@@ -6,6 +6,8 @@
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // F torch (hold for the high beam).
+//
+// Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
 #include <mach-o/dyld.h>
 
@@ -26,7 +28,9 @@
 #include "k3d/scene.h"
 #include "wor/group.h"
 #include "platform/app.h"
+#include "platform/audio.h"
 #include "render/renderer.h"
+#include "snd/world.h"
 
 namespace {
 
@@ -81,7 +85,8 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 
 class Viewer : public platform::AppHandler {
 public:
-    Viewer(render::Renderer& renderer, render::Camera camera) : renderer_(renderer), camera_(camera) {}
+    Viewer(render::Renderer& renderer, render::Camera camera, snd::SoundWorld* sound)
+        : renderer_(renderer), camera_(camera), sound_(sound) {}
 
     void update(f32 dt, const platform::Input& in) override {
         if (in.mouseDown) {
@@ -100,7 +105,8 @@ public:
         if (in.key('q')) move += core::Vec3{0, 0, -1};
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
         updateTorch(dt, in.key('f'));
-        fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
+        if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
+        fps_ =dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
     }
 
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
@@ -111,9 +117,10 @@ public:
         // The camera as --camera takes it, so a view can be reproduced exactly.
         f32 yaw = std::fmod(camera_.yaw / kDegToRad, 360.0f);
         if (yaw < 0) yaw += 360.0f;
-        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f",
+        const std::string sound = sound_ ? sound_->status() : "";
+        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f%s%s",
                       fps_, stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
-                      camera_.pitch / kDegToRad, speed_);
+                      camera_.pitch / kDegToRad, speed_, sound.empty() ? "" : " · ", sound.c_str());
         return status_;
     }
 
@@ -141,9 +148,10 @@ private:
     render::Renderer& renderer_;
     render::Camera camera_;
     render::FrameStats stats_;
+    snd::SoundWorld* sound_;
     f32 speed_ = 6.0f;
     f32 fps_ = 0;
-    char status_[160] = {};
+    char status_[256] = {};
 };
 
 }  // namespace
@@ -243,6 +251,20 @@ int main(int argc, char** argv) {
         return ok ? 0 : 1;
     }
 
-    Viewer viewer(renderer, camera);
+    // Sound: the level's ambience, heard from the camera. Declared in this order so the output
+    // stops before the sound world and engine go away.
+    std::unique_ptr<snd::System> soundSystem;
+    std::unique_ptr<snd::SoundWorld> soundWorld;
+    std::unique_ptr<platform::AudioOutput> audio;
+    if (!std::getenv("ZD_NO_SOUND")) {
+        soundSystem = std::make_unique<snd::System>(library, dataDir);
+        soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, scene);
+        if (std::getenv("ZD_SND_LIST")) soundWorld->list();
+        snd::System* system = soundSystem.get();
+        audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
+        if (!audio) LOG_WARN("no audio output: sound is off");
+    }
+
+    Viewer viewer(renderer, camera, soundWorld.get());
     return platform::run("ZOMBI viewer", width, height, device, viewer);
 }
