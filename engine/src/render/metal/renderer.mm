@@ -84,6 +84,7 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
+    bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
 };
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
@@ -150,6 +151,7 @@ struct GpuMaterial {
     id<MTLTexture> diffuse;
     id<MTLTexture> uv1Params;  // nil: no specular
     id<MTLTexture> rgbao;      // nil: no AO / self-illumination
+    id<MTLTexture> normalMap;  // nil: vertex normal
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
     f32 alphaThreshold = 0.5f;
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
@@ -255,6 +257,7 @@ struct Renderer::Impl {
         if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
         noToneMap = std::getenv("ZD_NO_TONEMAP") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
+        if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
 
         std::string source;
         for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
@@ -265,10 +268,10 @@ struct Renderer::Impl {
         if (!lib) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
-        const NSUInteger offsets[4] = {0, 12, 24, 32};
-        const MTLVertexFormat formats[4] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
-                                            MTLVertexFormatFloat2};
-        for (int i = 0; i < 4; i++) {
+        const NSUInteger offsets[5] = {0, 12, 24, 32, 40};
+        const MTLVertexFormat formats[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
+                                            MTLVertexFormatFloat2, MTLVertexFormatFloat4};
+        for (int i = 0; i < 5; i++) {
             vd.attributes[i].format = formats[i];
             vd.attributes[i].offset = offsets[i];
             vd.attributes[i].bufferIndex = 0;
@@ -418,6 +421,13 @@ struct Renderer::Impl {
                 gm.rimParams[2] = b->rim[2];
                 gm.rimParams[3] = b->specCubeIntensity();
                 gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+                if (u32 key = m->normalMapKey(); key && options.normalMaps) {
+                    if (auto t = assets.texture(key)) {
+                        gm.normalMap = texture(key, assets);
+                        // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
+                        if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
+                    }
+                }
                 if (u32 key = m->rgbaoKey()) {
                     gm.rgbao = texture(key, assets);
                     if (gm.rgbao) {
@@ -743,6 +753,7 @@ struct Renderer::Impl {
                 [enc setFragmentTexture:d.lightmap atIndex:1];
                 [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
                 [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];
+                [enc setFragmentTexture:d.material->normalMap ? d.material->normalMap : white atIndex:4];
             }
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:d.part->indexCount

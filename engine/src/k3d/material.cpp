@@ -75,6 +75,12 @@ void MaterialLayer::diffuseMultiplier(f32 out[4]) const {
     for (int i = 0; i < 4; i++) out[i] = s.color[i] * s.intensity;
 }
 
+u32 Material::normalMapKey() const {
+    const MaterialLayer* b = basicRabbids();
+    if (!b || b->textureSlots.size() < 2 || !b->slotParams[1].enabled) return 0;
+    return b->textureSlots[1];
+}
+
 u32 Material::rgbaoKey() const {
     const MaterialLayer* b = basicRabbids();
     if (!b || b->rgbaoMode == 0 || b->textureSlots.size() < 4 || !b->slotParams[3].enabled) return 0;

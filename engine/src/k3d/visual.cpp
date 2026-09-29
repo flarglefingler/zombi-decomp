@@ -44,6 +44,7 @@ struct VertexLayout {
     int uv0 = -1, uv1 = -1;
     bool halfUv = false;
     int normal = -1;
+    int tangent = -1;
 };
 
 VertexLayout layoutFor(u32 fmt) {
@@ -60,7 +61,7 @@ VertexLayout layoutFor(u32 fmt) {
     if (fmt & 0x8) off += 4;     // color0
     if (fmt & 0x8000) off += 4;  // color1
     if (fmt & 0x10) { l.normal = int(off); off += 4; }
-    if (fmt & 0x20) off += 4;    // tangent
+    if (fmt & 0x20) { l.tangent = int(off); off += 4; }  // UBYTE4N, * 2 - 1 like the normal
     if (fmt & 0x40) return l;    // blend weights/indices: not handled yet
     l.stride = off;
     l.ok = l.position >= 0;
@@ -227,6 +228,13 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
         } else {
             o.normal[2] = 1;
         }
+        if (l.tangent >= 0) {
+            for (int c = 0; c < 4; c++) o.tangent[c] = (f32(v[l.tangent + c]) - 127.5f) / 127.5f;
+            o.tangent[3] = o.tangent[3] < 0 ? -1.0f : 1.0f;
+        } else {
+            o.tangent[0] = 1;
+            o.tangent[3] = 1;
+        }
         int uvs[2] = {l.uv0, l.uv1};
         f32* dst[2] = {o.uv0, o.uv1};
         for (int u = 0; u < 2; u++) {
@@ -310,7 +318,9 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                     (!m.normals.empty() && n >= m.normals.size())) {
                     throw core::LoadError("triangle index out of range");
                 }
-                u64 key = u64(p) | (u64(uv) << 16) | (u64(n) << 32);
+                u16 tg = m.tangents.empty() ? 0 : t.tangent[c];
+                u16 bn = m.binormals.empty() ? 0 : t.binormal[c];
+                u64 key = u64(p) | (u64(uv) << 16) | (u64(n) << 32) | (u64(tg) << 48);
                 auto [it, inserted] = remap.try_emplace(key, u32(out.vertices.size()));
                 if (inserted) {
                     Vertex v{};
@@ -318,6 +328,15 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
                     v.position[0] = pos.x; v.position[1] = pos.y; v.position[2] = pos.z;
                     core::Vec3 nrm = m.normals.empty() ? core::Vec3{0, 0, 1} : m.normals[n];
                     v.normal[0] = nrm.x; v.normal[1] = nrm.y; v.normal[2] = nrm.z;
+                    v.tangent[0] = 1;
+                    v.tangent[3] = 1;
+                    if (tg < m.tangents.size()) {
+                        core::Vec3 tv = m.tangents[tg];
+                        v.tangent[0] = tv.x; v.tangent[1] = tv.y; v.tangent[2] = tv.z;
+                        if (bn < m.binormals.size()) {
+                            v.tangent[3] = core::dot(core::cross(nrm, tv), m.binormals[bn]) < 0 ? -1.0f : 1.0f;
+                        }
+                    }
                     if (!m.uv1.empty()) {
                         v.uv0[0] = m.uv1[uv].x;
                         v.uv0[1] = m.uv1[uv].y;

@@ -80,7 +80,8 @@ struct Vertex {
     f32 position[3];
     f32 normal[3];
     f32 uv0[2];
-    f32 uv1[2];  // lightmap UVs (zero when the mesh has no GPU data)
+    f32 uv1[2];      // lightmap UVs (zero when the mesh has no GPU data)
+    f32 tangent[4];  // xyz, w: binormal sign (binormal = cross(normal, tangent) * w, ComputeBumpVectorVS)
 };
 
 struct MeshPart {

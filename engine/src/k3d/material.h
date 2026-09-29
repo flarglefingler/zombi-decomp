@@ -68,6 +68,7 @@ struct Material {
     // g specular power / 100, b cubemap blur, a vertex colour blend.
     u32 uv1ParamsKey() const;
     u32 rgbaoKey() const;  // samp_RGBAO (slot 3), 0 when unused
+    u32 normalMapKey() const;  // samp_NormalMap (slot 1, USE_BUMP_TEXTURE), 0 when unused
     const MaterialLayer* basicRabbids() const;  // the base layer when it's a decoded BasicRabbids
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };

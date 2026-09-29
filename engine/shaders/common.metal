@@ -37,7 +37,8 @@ struct DrawUniforms {
     float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: spec cube intensity (f4_RimParams.w)
     float4 diffuseMultiplier;  // f4_Diffuse1Multiplier
     float4 rimParams;  // f4_RimParams: power, mul, normal tweening, spec cube intensity
-    uint4 features;    // x: RGBAO mode (1 AO, 2 self-illumination, 3 both), y: RGBAO on the second UV set, z: USE_RIM
+    uint4 features;    // x: RGBAO mode (1 AO, 2 self-illumination, 3 both), y: RGBAO on the second UV set, z: USE_RIM,
+                       // w: normal map (0 none, 1 RGB, 2 BC5)
 };
 
 // One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
@@ -69,6 +70,7 @@ struct VertexIn {
     float3 normal   [[attribute(1)]];
     float2 uv0      [[attribute(2)]];
     float2 uv1      [[attribute(3)]];
+    float4 tangent  [[attribute(4)]];  // xyz, w: binormal sign
 };
 
 // Full-screen triangle.

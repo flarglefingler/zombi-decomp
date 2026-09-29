@@ -46,6 +46,7 @@ fragment float4 fs_tonemap(QuadOut in [[stage_in]],
                            sampler samp [[sampler(0)]],
                            sampler clampSamp [[sampler(1)]]) {
     float3 hdrColor = hdr.read(uint2(in.position.xy)).rgb;
+    if (frame.counts.y != 0) return float4(saturate(hdrColor), 1.0);  // debug views: raw buffer
     float3 color = frame.exposure.z > 0.0 ? hdrColor : toneMap(hdrColor, frame);
 
     // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
