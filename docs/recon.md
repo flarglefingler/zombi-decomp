@@ -56,13 +56,17 @@ Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> da
 ## Data
 
 - 531 `.bfz` archives: 22.6 GB packed, 28.9 GB unpacked, 326,258 files, 972 worlds (`.wor`).
-- ZOMBI-Manager's parser opens all 531 archives. Container: magic `ABE`, file table, folder table, LZO-compressed chunks.
-- Fields it doesn't understand yet (`_d1`–`_d4`, the folder table) are probably why repacking loses data. The engine's `big::Interface` loader should explain them.
+- Container format is fully documented in `tools/zombi/bfz.py` (magic `ABE`, file/name/folder/chunk tables, LZO1X chunks of 512 KB).
+- **Every file has a unique 32-bit key**, in the file table field ZOMBI-Manager skipped. Keys are what files use to reference each other. What ZOMBI-Manager called "key" is just a previous-file index.
+- 213,235 distinct keys across 326,258 entries. 32,017 keys appear in several archives, always as the same file (same name and size), because shared assets get packed into multiple archives.
+- **Names aren't unique:** 20,565 names map to more than one key (localized voice lines, duplicated models, etc.). Never resolve by name.
+- 18 archives have header field 0x20 set to 2. Their chunk table leaves some file data unmapped, and the reader refuses those reads rather than guessing. Pending: reverse the exe's loader.
+- Wor archives are named `Wor_<KEY>_<part>.lin.bfz`, where KEY is the world key from the build log ("Wor Descriptors.txt" in ZOMBI-Manager). All 486 Wor archive keys appear in that log. Maps are split into layers: `_LA` level art/geometry, `_LD` level design, `_LGT` lighting, `_SND` sound, `_VFX` effects, plus `_Common`.
 - Most common types: `.tex` 59k, `.tdt` 43k, `.obj` 42k, `.vii` 28k, `.son` 27k, `.mta`/`.mtn` 19k, `.geo` 17k, `.mat` 9k, `.set` 9k, `.ai` 8.2k, `.reflx` 8.2k.
 
 ## Open questions / next steps
 1. Load both binaries into Ghidra (headless) and apply `abi_map.csv` names automatically.
 2. Handle the other 173 registration sites so the remaining ~170 names resolve.
 3. Find out what `.ai` and `.reflx` files are. They probably bind world objects to gamecode classes, which is the link between the data and the DLL.
-4. Read the `big::Interface` loader in the exe to fill in the unknown `.bfz` fields (needed for repacking/modding).
+4. Read the exe's bfz loader: type-2 chunk mapping, and the chunk checksum algorithm (needed for repacking).
 5. Work out what Ai2Cpp output looks like in the DLL: how one generated "AI model" is laid out, and how regular it is.
