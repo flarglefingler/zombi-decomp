@@ -14,10 +14,10 @@ precomp = lightmap × PS_LMScale + PS_LMOffset                            lightm
 
 Safe House room (`_LA` + `_LGT` worlds):
 
-- **Lightmaps**: 210 of 719 instances, mostly props. Lightmaps already include the ambient term.
-- **SH probe cloud**: one `PointCloud` light with 403 probes. The other 509 instances, including all the walls, floors and ceilings, take spherical harmonics from it.
+- **Lightmaps**: 684 of 719 instances, walls and floors included. Lightmaps already include the ambient term, and they carry the light of the many baking-only lights (the office's 3×6 grid of ceiling spots, for example).
+- **SH probe cloud**: one `PointCloud` light with 403 probes, for the 35 instances without a lightmap (and, in the game, for dynamic objects).
 - **Live lights**: 35 of 180. The other 145 are baking-only (`AreaLight`s, every light in the `_LA` world, and more). Of the 35, 29 are spots, 4 omnis and 2 box environment lights. Many are specular-only (flag `0x1000000`, the `Spec_spot` objects and others), so in this level the runtime lights mostly add highlights.
-- **Ambient**: world colour `(16, 16, 16)`.
+- **Ambient**: world colour `(16, 16, 16)`, but the Safe House's render-parameter volume sets it to black and adds the colour grade ([postprocess.md](postprocess.md)).
 
 ## Light files (`.lig`)
 
@@ -182,6 +182,7 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 - Where `f_ManualExposure`, `f_whitePoint`, the bloom and bright-pass constants come from: the HDR block's scalars aren't mapped to shader constants yet. The engine uses the shader-file constants `MIDDLE_GRAY` 0.72 and `LUM_WHITE` 1.5.
 - Where the albedo × precomputed-lighting product happens: no shader source does it. The engine assumes `albedo × precomp`, as in the forward path (`color.rgb *= precompLighting + ...`).
 - The shadow distance fade (`f4_Color.a`, light `+0x98`) is computed at runtime; the engine uses 1.
+- RNM lightmaps (75 entries in the game; the engine uses their first texture as a plain lightmap).
 - Whether the light buffer is RGB10A2 (packed, ÷4) on PC: the dispatcher sets `USE_RGB10A2` only when the view's `+0x268` is set and `+0x3E0` isn't (`0x4AEF60`). The engine assumes packed buffers, which makes the precomputed lighting 4× its stored value relative to the lights. If PC runs unpacked, the lights would be 4× brighter relative to lightmaps and SH.
 - The sun, box lights (type 5), spheric and infinite environment lights, light shafts.
 - The original's shadow filtering (`shadowFiltering.fx`); the engine uses 3×3 PCF.
