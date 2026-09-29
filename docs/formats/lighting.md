@@ -89,6 +89,21 @@ f4_LightInfo.zw = (1 / (cos little' − cos big), −cos big / (cos little' − 
 normal attenuation: m_normalAttFactor ≤ 0 → DISABLE_NORMAL_ATTENUATION; < 1 → NORMAL_ATTENUATION_INTENSITY
 ```
 
+## The player's torch
+
+The torch lights sit with the player's data (`Wor_F6000AA9`). Each mode is a spot light plus a small warm omni fill around the player:
+
+| File | Type | Colour × intensity | Near → far (m) | Cone (rad) | Notes |
+|---|---|---|---|---|---|
+| `PC_SpotLight_Low.lig` | spot | (0.99, 1.00, 0.87) × 0.9 | 1.5 → 16 | 0.10 – 0.45 | normal torch; normal attenuation 0.45 |
+| `PC_SpotLight.lig` | spot | (0.99, 1.00, 0.87) × 1.2 | 1.5 → 20 | 0.10 – 0.525 | high beam; normal attenuation 0.5 |
+| `PC_SpotLight_FPS_Low.lig` / `PC_SpotLight_FPS.lig` | omni | (1.00, 0.96, 0.80) × 0.32 / 0.42 | 0.45 → 2.0 / 2.2 | | fill, no specular |
+| `PC_SpotLight_Third.lig`, `PC_SpotLight_Spec.lig` | omni | | | | third-person fill, specular-only |
+
+The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a soft ring pattern peaking at 116/255) through the shadow mask (`USE_SHADOW_MASK`). The shadow pass stores `shadow × 0.5` so the mask can brighten, multiplies by `mask × 2` (neutral 0.5), and the light doubles it back (`shadowFiltering.fx`, `deferredLight.fx`): the beam gets `shadow × mask × 2`. All torch lights have flag 8, so they follow the world light factor, which some areas set as low as 0.25. The many `RDP_FlashLight_*` render-parameter volumes may raise it while the torch is on; that isn't traced. The flicker and fade curves (`c_flashlight_*.crv`, `FlashLight_VolFIntensity.crv`) are also here.
+
+The viewer's temporary torch (docs/engine.md) uses these files but ignores the world light factor and has no shadow.
+
 ## SH probe cloud (type 12)
 
 The point cloud's influence block (version ≥ 9, the only one shipped) holds:

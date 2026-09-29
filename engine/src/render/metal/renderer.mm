@@ -678,6 +678,92 @@ struct Renderer::Impl {
         lights.push_back(g);
     }
 
+    // An omni or spot light's constants (0x4AF640 / 0x4AFD20), without its shadow map.
+    static GpuLight makeLight(const k3d::Light& l, core::Vec3 position, core::Vec3 direction) {
+        GpuLight g{};
+        f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
+        core::Vec3 rgb = l.rgb();
+        g.position[0] = position.x;
+        g.position[1] = position.y;
+        g.position[2] = position.z;
+        g.position[3] = l.shadowParams[0];
+        g.color[0] = rgb.x * intensity;
+        g.color[1] = rgb.y * intensity;
+        g.color[2] = rgb.z * intensity;
+        g.color[3] = 1.0f;  // shadow distance fade: computed per frame by the engine, not decoded
+        // Distance attenuation: full up to near, zero at far.
+        f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
+        g.info[0] = -1.0f / (farR - l.nearRadius);
+        g.info[1] = farR / (farR - l.nearRadius);
+        if (l.type == k3d::LightType::Spot) {
+            f32 little = std::min(l.littleAlpha, l.bigAlpha - 0.001f);
+            f32 cosLittle = std::cos(little), cosBig = std::cos(l.bigAlpha);
+            g.info[2] = 1.0f / (cosLittle - cosBig);
+            g.info[3] = -cosBig / (cosLittle - cosBig);
+        }
+        g.direction[0] = direction.x;
+        g.direction[1] = direction.y;
+        g.direction[2] = direction.z;
+        g.direction[3] = l.shadowParams[1];
+        g.normalAtt[0] = l.normalAttFactor;
+        g.misc[0] = u32(l.type);
+        g.misc[1] = l.flags;
+        g.misc[3] = l.multiplier < 0 ? 1 : 0;
+        return g;
+    }
+
+    // --- Viewer torch (temporary, not part of the engine; see docs/engine.md) ---------------
+    // The player's torch lights from the game data: PC_SpotLight_Low.lig (normal) and
+    // PC_SpotLight.lig (high beam), both projecting FlashLight_DA.tex, with the small omni fill
+    // around the player, PC_SpotLight_FPS_Low.lig / PC_SpotLight_FPS.lig. Held at the camera.
+    static constexpr u32 kTorchLights[2] = {0x00000652, 0x44D0529C};
+    static constexpr u32 kTorchFills[2] = {0x00000654, 0x44D05523};
+    static constexpr u32 kTorchCookie = 0x68047BBC;
+    std::shared_ptr<const k3d::Light> torchLights[2], torchFills[2];
+    id<MTLTexture> torchCookie;
+    u32 torchMode = 0;  // 0 off, 1 normal, 2 high beam
+
+    void loadTorch(k3d::Assets& assets) {
+        for (int i = 0; i < 2; i++) {
+            try {
+                torchLights[i] = assets.light(kTorchLights[i]);
+                torchFills[i] = assets.light(kTorchFills[i]);
+            } catch (const core::LoadError&) {
+                torchLights[i] = torchFills[i] = nullptr;
+            }
+        }
+        torchCookie = rawTexture(kTorchCookie, assets);
+    }
+
+    // The torch's fill light around the player, or nothing when it's off.
+    std::optional<GpuLight> torchFill(const Camera& cam) const {
+        if (torchMode == 0 || !torchFills[torchMode - 1]) return std::nullopt;
+        GpuLight g = makeLight(*torchFills[torchMode - 1], cam.position, cam.forward());
+        g.misc[1] &= ~k3d::LightFlags::kScaleByWorldFactor;
+        return g;
+    }
+
+    // The torch as an extra spot light, or nothing when it's off.
+    std::optional<GpuLight> torchLight(const Camera& cam) const {
+        if (torchMode == 0 || !torchLights[torchMode - 1]) return std::nullopt;
+        const k3d::Light& l = *torchLights[torchMode - 1];
+        const core::Vec3 forward = cam.forward(), right = cam.right();
+        const core::Vec3 up = core::normalize(core::cross(right, forward));
+        // A little to the right of and below the eye, like a torch held at the shoulder.
+        const core::Vec3 pos = cam.position + right * 0.2f - up * 0.15f;
+        GpuLight g = makeLight(l, pos, forward);
+        // No torch shadow map, and full strength everywhere: the game's torch lights take the
+        // world light factor (flag 8), which some areas set as low as 0.25, and RDP_FlashLight
+        // volumes probably adjust that while the torch is on (not traced yet).
+        g.misc[1] &= ~(k3d::LightFlags::kCastShadows | k3d::LightFlags::kScaleByWorldFactor);
+        // The cookie is projected like a spot's shadow mask, over the cone.
+        core::Mat4 view = core::Mat4::lookAt(pos, pos + forward, up);
+        core::Mat4 proj = core::Mat4::perspective(2.0f * l.bigAlpha, 1.0f, 0.05f, std::max(l.farRadius, 0.1f));
+        copyMatrix(proj * view, g.shadowViewProj);
+        return g;
+    }
+    // -----------------------------------------------------------------------------------------
+
     void setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         lights.clear();
         shadowJobs.clear();
@@ -693,35 +779,8 @@ struct Renderer::Impl {
                 skipped++;  // box, sun and environment lights aren't drawn yet
                 continue;
             }
-            GpuLight g{};
-            f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
-            core::Vec3 rgb = l.rgb();
-            g.position[0] = sl.position.x;
-            g.position[1] = sl.position.y;
-            g.position[2] = sl.position.z;
-            g.position[3] = l.shadowParams[0];
-            g.color[0] = rgb.x * intensity;
-            g.color[1] = rgb.y * intensity;
-            g.color[2] = rgb.z * intensity;
-            g.color[3] = 1.0f;  // shadow distance fade: computed per frame by the engine, not decoded
-            // Distance attenuation (0x4AF640 / 0x4AFD20): full up to near, zero at far.
-            f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
-            g.info[0] = -1.0f / (farR - l.nearRadius);
-            g.info[1] = farR / (farR - l.nearRadius);
-            if (l.type == k3d::LightType::Spot) {
-                f32 little = std::min(l.littleAlpha, l.bigAlpha - 0.001f);
-                f32 cosLittle = std::cos(little), cosBig = std::cos(l.bigAlpha);
-                g.info[2] = 1.0f / (cosLittle - cosBig);
-                g.info[3] = -cosBig / (cosLittle - cosBig);
-            }
-            g.direction[0] = sl.direction.x;
-            g.direction[1] = sl.direction.y;
-            g.direction[2] = sl.direction.z;
-            g.direction[3] = l.shadowParams[1];
-            g.normalAtt[0] = l.normalAttFactor;
-            g.misc[0] = u32(l.type);
-            g.misc[1] = l.flags;
-            g.misc[3] = l.multiplier < 0 ? 1 : 0;
+            GpuLight g = makeLight(l, sl.position, sl.direction);
+            const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
             if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
                 core::Vec3 up = std::fabs(sl.direction.z) > 0.99f ? core::Vec3{1, 0, 0} : core::Vec3{0, 0, 1};
                 core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, up);
@@ -900,10 +959,10 @@ struct Renderer::Impl {
             auto prio = [&](u32 group) { const SettingsSource* w = winner[std::countr_zero(group)]; return w ? int(w->priority) : -1; };
             LOG_INFO("view settings: effects %05X; priorities colours %d, bloom %d, grade %d, noise %d, vignette %d, "
                      "chromatic %d; bloom threshold %.2f %.2f %.2f %.2f weight %.2f aspect %.2f; saturation %.2f; "
-                     "chromatic %.2f", s.effects, prio(Group::kColours), prio(Group::kBloom), prio(Group::kGrade),
+                     "chromatic %.2f; light factor %.2f", s.effects, prio(Group::kColours), prio(Group::kBloom), prio(Group::kGrade),
                      prio(Group::kNoise), prio(Group::kVignette), prio(Group::kChromatic), s.bloomThreshold[0],
                      s.bloomThreshold[1], s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight, s.bloomAspect,
-                     s.saturation, s.chromaticAberration);
+                     s.saturation, s.chromaticAberration, s.lightFactor);
         }
         return s;
     }
@@ -985,6 +1044,7 @@ struct Renderer::Impl {
             }
         }
         setLights(scene, assets);
+        loadTorch(assets);
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend",
@@ -1298,6 +1358,16 @@ struct Renderer::Impl {
         fu.exposure[2] = toneMap ? 0.0f : 1.0f;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
+        id<MTLBuffer> frameLights = lightBuffer;
+        if (auto torch = torchLight(cam)) {  // viewer torch: appended as the last light
+            std::vector<GpuLight> all = lights;
+            if (auto fill = torchFill(cam)) all.push_back(*fill);
+            all.push_back(*torch);
+            frameLights = [device newBufferWithBytes:all.data() length:all.size() * sizeof(GpuLight)
+                                             options:MTLResourceStorageModeShared];
+            fu.counts[0] = u32(all.size());
+            fu.counts[2] = u32(all.size());  // the torch's index + 1
+        }
         fu.debug[0] = sectionCut;
         std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
         fu.lighting[0] = vs.lightFactor;
@@ -1379,7 +1449,8 @@ struct Renderer::Impl {
         enc = [cb renderCommandEncoderWithDescriptor:lpass];
         [enc setRenderPipelineState:lighting];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentBuffer:lightBuffer offset:0 atIndex:3];
+        [enc setFragmentBuffer:frameLights offset:0 atIndex:3];
+        [enc setFragmentTexture:torchCookie ? torchCookie : white atIndex:6];
         [enc setFragmentTexture:albedoRT atIndex:0];
         [enc setFragmentTexture:normalRT atIndex:1];
         [enc setFragmentTexture:precompRT atIndex:2];
@@ -1510,6 +1581,8 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 Renderer::~Renderer() = default;
 
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
+
+void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
 
 FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
     return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,

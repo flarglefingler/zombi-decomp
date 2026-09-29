@@ -1,5 +1,6 @@
 // zd_dump <Data dir> <key hex>...
-// Prints name, size and FNV-1a hash of each file, for comparing with the Python tools.
+// Prints name, size and FNV-1a hash of each file, for comparing with the Python tools, and
+// the main fields of lights (.lig).
 // zd_dump <Data dir> --check-lights
 // Parses every .lig in the game and prints totals.
 
@@ -59,6 +60,16 @@ int main(int argc, char** argv) {
             for (u8 b : *data) h = (h ^ b) * 0x100000001b3ull;
             std::printf("%08X  %-48s %9zu  fnv=%016llx\n", key, lib.nameOf(key).c_str(), data->size(),
                         (unsigned long long)h);
+            const std::string name = lib.nameOf(key);
+            if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {
+                k3d::Light l = k3d::parseLight(res::Resource(std::move(*data)));
+                auto c = l.rgb();
+                std::printf("  light type %u flags %08X rgb %.2f %.2f %.2f x%.2f near %.2f far %.2f cone %.3f-%.3f rad "
+                            "nAtt %.2f shadow %.2f %.2f textures %08X %08X\n",
+                            unsigned(l.type), l.flags, c.x, c.y, c.z, l.multiplier, l.nearRadius, l.farRadius,
+                            l.littleAlpha, l.bigAlpha, l.normalAttFactor, l.shadowParams[0], l.shadowParams[1],
+                            l.textures[0], l.textures[1]);
+            }
         } catch (const core::LoadError& e) {
             std::printf("%08X  error: %s\n", key, e.what());
         }

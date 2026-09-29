@@ -12,7 +12,7 @@ engine/build/zd_viewer --map "/SafeHouse_Room/MAP_Topo/"
 
 Run it from the repo root: by default it reads the game from `references/app_339230/depot_339231/Data` and the world list from `references/ZOMBI-Manager-main/Wor Descriptors.txt` (override with `--data` / `--worlog`). Worlds can also be given as keys: `zd_viewer ADD0ED19`.
 
-Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to change speed, Esc to quit. The window title shows the camera the way `--camera` takes it, so a view can be reproduced.
+Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to change speed, Esc to quit. F switches on a torch, and holding F switches the high beam, like the game. The torch is a temporary viewing aid, not engine behaviour: it uses the player's torch lights from the data ([formats/lighting.md](formats/lighting.md)), held at the camera, at full strength regardless of the world light factor and without a shadow. It lives in `Renderer::setTorch` and the viewer's `updateTorch`, so it's easy to remove once there's a real player. `ZD_TORCH=1` (or `2` for the high beam) turns it on for `--screenshot`. The window title shows the camera the way `--camera` takes it, so a view can be reproduced.
 
 `--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]` renders offscreen and exits; `--frames` renders N frames from the same camera first, for effects that build up over frames (flare easing, feedback).
 

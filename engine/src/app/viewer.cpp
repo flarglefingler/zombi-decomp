@@ -3,9 +3,12 @@
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
 //
-// Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed.
+// Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
+// F torch (hold for the high beam).
 
 #include <mach-o/dyld.h>
+
+#include <cstdlib>
 
 #include <cmath>
 #include <cstdio>
@@ -68,6 +71,7 @@ public:
         if (in.key('e')) move += core::Vec3{0, 0, 1};
         if (in.key('q')) move += core::Vec3{0, 0, -1};
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
+        updateTorch(dt, in.key('f'));
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
     }
 
@@ -86,6 +90,26 @@ public:
     }
 
 private:
+    // Temporary viewer torch, like the game's controls: tap F for the torch, hold F to switch
+    // the high beam. Remove with Renderer::setTorch once there's a real player.
+    void updateTorch(f32 dt, bool down) {
+        if (down) {
+            torchHeld_ += dt;
+            if (torchOn_ && !torchSwitched_ && torchHeld_ >= 0.4f) {
+                torchHigh_ = !torchHigh_;
+                torchSwitched_ = true;
+            }
+        } else if (torchHeld_ > 0) {
+            if (!torchSwitched_) torchOn_ = !torchOn_;
+            torchHeld_ = 0;
+            torchSwitched_ = false;
+        }
+        renderer_.setTorch(torchOn_ ? (torchHigh_ ? 2 : 1) : 0);
+    }
+
+    bool torchOn_ = false, torchHigh_ = false, torchSwitched_ = false;
+    f32 torchHeld_ = 0;
+
     render::Renderer& renderer_;
     render::Camera camera_;
     render::FrameStats stats_;
@@ -167,6 +191,7 @@ int main(int argc, char** argv) {
     }
 
     if (!screenshot.empty()) {
+        if (const char* t = std::getenv("ZD_TORCH")) renderer.setTorch(u32(std::atoi(t)));  // temporary viewer torch
         bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());
         return ok ? 0 : 1;
