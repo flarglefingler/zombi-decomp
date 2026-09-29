@@ -1,14 +1,41 @@
 # Render settings and post-processing
 
-Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. The effect mask, render-parameter volumes, bloom, the colour remap (with `.crv` curves), desaturation, noise and the vignette are implemented. Still to do: stars, lens flares (and their dirt texture), bloom feedback, DOF, chromatic aberration and the other effects, and the overall brightness (see Tone mapping).
+Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings sources resolve by priority per parameter group like the original. The effect mask, bloom, the colour remap (with `.crv` curves), desaturation, noise, the vignette and chromatic aberration are implemented, and the Safe House matches retail PC screenshots closely. Still to do: lens flares (and their dirt texture), stars, bloom feedback, DOF, fullscreen colour and the other effects, and timed cross-fades between sources.
 
 ## Where the settings come from
 
 - Every world has a render-settings block in section 1, after its four editor views (read by `0x48A200`; see [lighting.md](lighting.md) for the lighting and HDR parts).
 - **Render-parameter volumes** (`.rdp`, tag `RDP`, 479 in the game) override them. An object carries one as component class 40 (constructor `0x746EE0`, load callback `0x7ABCA0`). The file is the 18-byte modifier header, the same render-settings block (`0x48A200` again), then, for modifier version > 1, `po_New->m_boxNear` and `po_New->m_boxFar` (3 floats each, the last 24 bytes). The boxes are in the object's local space, so its transform scales them.
 - The Safe House room's volume is `rdp_MSafeHouseRo.obj` in the `_LGT` world. Its boxes span about 74 × 77 × 21 m (object scale 13.2 × 1.65 × 5.3). Its settings: ambient black, light factor 0.5, colour remap with the `New_MSafeHouse_R/G/B/RGB.crv` curves, saturation 0.55, noise 0.5.
-- The engine blends the strongest volume at the camera into the world's settings, by how far inside the inner/outer boxes the camera is. The original's blending (two remap curve sets and a factor, `+0x12C`) isn't traced yet.
 - `WOR_RenderParamWorldChange` (a script function) switches which world's settings are active; `0x480D30` returns them.
+
+### How sources combine: priorities and parameter groups (`0x6A6940`)
+
+Every settings block starts with `u32 version, u8, u8 priority, [v > 0x11] u8, u8 viewport mask, u8` and, after the post block, has `u32 groups (+0x10)` (default `0x3FFFFFFF`; bit 13, HDR, is always cleared for version > 0x13) and two floats, fade in (`+8`) and fade out (`+0xC`). The groups say which parameters the block overrides. For each of the 30 groups the view takes the highest-priority active source that has the group's bit; a group nobody claims keeps the defaults (`+0x4310`). When a group's source changes, it cross-fades over the fade time, and an effect that's on in either the old or the new source stays on while its parameters fade from a neutral default.
+
+| Group | Parameters | Effect bit |
+|---|---|---|
+| `0x1` | viewport mask | |
+| `0x2` | colours: `+0x9C`, ambient, `+0xA4`, light factor, environment intensity, rim colour (`0x6AA330`) | |
+| `0x4` | fog (`0x6AB320`) | |
+| `0x8`, `0x10`, `0x20`, `0x40` | `+0xC8..+0xD0`, `+0xD4..+0xFC`, `+0x200..+0x20C`, `+0x1DC..` (the last sets AA) | |
+| `0x80` | bloom | `0x1` |
+| `0x100` | DOF | `0x4` |
+| `0x200` | refraction | `0x8` |
+| `0x400` | colour remap + saturation | `0x10` |
+| `0x800` | noise | `0x20` |
+| `0x1000` | remanence | `0x40` |
+| `0x2000` | HDR (never overridden) | |
+| `0x4000` | zoom blur | `0x100` |
+| `0x8000`, `0x100000` | slots 9, 10 | `0x200`, `0x400` |
+| `0x400000` | shake | `0x800` |
+| `0x1000000` | zoom blur extended | `0x1000` |
+| `0x2000000` | TAA | `0x2000` |
+| `0x4000000` | vignette | `0x4000` |
+| `0x8000000` | fullscreen colour | `0x8000` |
+| `0x10000000` | chromatic aberration | `0x10000` |
+
+The worlds' own blocks have priority 0 and no groups, so they don't contribute. In the Safe House the world-wide `.rdp` has priority 42 and groups `0x14000041` (vignette, chromatic aberration), and the room volume priority 64 and `0x100487` (colours, fog, bloom, grade). Inside the room you get the room's bloom and grade and the world-wide vignette and chromatic aberration, as in retail screenshots. The engine activates a volume while the camera is inside its outer box and switches groups instantly (the Safe House's fade times are 0).
 
 ## The post-process object (`0x4D4180`)
 
@@ -69,9 +96,9 @@ A world can also carry a **world-wide `.rdp`** in its `.mdf` (reference role `0x
 
 ## Tone mapping: not used in gameplay
 
-`postprocess/hdr_Rendering.fx` ("Trailer HDR" in the engine's feature list) is loaded by `0x485310`, but nothing ever draws its techniques: the handles it stores (`+0xA57C..`) are only referenced by that init function. The deferred lighting has a per-light alternative (`TONEMAP_ON_THE_FLY`, `view+0x264`, exposure `0.72 / adapted luminance` in `PS_HDRI`), off by default. So the PC build runs the post chain on the lit scene as it is.
+`postprocess/hdr_Rendering.fx` ("Trailer HDR" in the engine's feature list) is loaded by `0x485310`, but nothing ever draws its techniques: the handles it stores (`+0xA57C..`) are only referenced by that init function. The deferred lighting has a per-light alternative (`TONEMAP_ON_THE_FLY`, `view+0x264`, exposure `0.72 / adapted luminance` in `PS_HDRI`), off by default. So the PC build runs the post chain on the lit scene as it is, and so does the engine (`ZD_TONEMAP=1` brings back the old Reinhard stand-in for comparison).
 
-The engine still applies the Reinhard tone map by default as a stand-in (deviations.md #3). Without it, our Safe House frames come out several times brighter than the reference screenshots, so something else in the chain doesn't match yet. `ZD_NO_TONEMAP=1` renders the decoded chain.
+What made the scene look too bright without it was gamma: see "Gamma" in lighting.md.
 
 ## Post pass order (`postprocess/postprocess_main.fx`)
 
@@ -103,6 +130,10 @@ On whenever the effect mask's bit 0 is set (the loader forces the old `+0x4` swi
 Also in `0x4BAC30`: star glare (`+0xC`, never on in shipped settings; `+0x60`, `+0x64`), feedback into the previous frame's bloom (`+0x14`, 26 settings; not done), and the lens flare pass (below).
 
 The Safe House room volume sets threshold (0, 0, 0, 0.4), `W` 1.6, `A` 1.0, aspect 0.65. With a zero rgb threshold the whole scene is bloomed, and the passes gain about 2.7×, which gives a strong haze. The world-wide settings (bloom off there) have the defaults (0.75, 0.75, 0.75, 0.65), `W` 1.
+
+## Chromatic aberration (effect slot 16)
+
+Strength `s` = `+0x2F4`, the last float of the post block (version > 0x21, read by `0x488A00` on the sub-object at `+0x2F0`). On when `s > 0` (`0x5221D0`). `0x522150` sets `chromaticAberrationParams` = (1 − 0.01s, 1 − 0.02s), and `PS_Main` reads red at the pixel, green at `(uv − 0.5) × x + 0.5` and blue at `(uv − 0.5) × y + 0.5` (bilinear), before anything else. The Safe House's world-wide settings use 0.5 (58 settings have it on).
 
 ## Lens flares (not done)
 

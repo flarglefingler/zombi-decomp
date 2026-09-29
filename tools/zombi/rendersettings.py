@@ -26,7 +26,10 @@ def read_settings(r):
     v = s["version"] = r.u32()
     if v < 0x13:
         raise ValueError(f"render settings version {v} not supported")
-    r.skip(2 + (1 if v > 0x11 else 0) + 2)
+    s["byte0"], s["priority"] = r.u8(), r.u8()          # +0, +1: priority of the parameter groups
+    if v > 0x11:
+        r.u8()                                            # +4
+    s["viewports"], s["byte3"] = r.u8(), r.u8()           # +2: viewport mask, +3
     s["color9c"], s["ambient"], s["colora4"] = r.u32(), r.u32(), r.u32()
     if v > 0x10:
         r.skip(1)
@@ -62,6 +65,15 @@ def read_settings(r):
     if bv > 2: r.skip(8)
     if v >= 4:
         s["post"] = read_post(r)
+    # 0x48A200 continues: the parameter groups this block overrides, and its fade times.
+    s["groups"] = r.u32() if v >= 6 else 0x3FFFFFFF        # +0x10
+    if v < 0x10:
+        g = s["groups"]
+        s["groups"] = (g >> 1) & 0x7FFF0000 | (g & 0xFFFF)
+    if v > 6:
+        s["fade_in"], s["fade_out"] = r.f32(), r.f32()     # +8, +0xC
+    if v > 0x13:
+        s["groups"] &= ~0x2000                            # HDR is never overridden
     return s
 
 
@@ -125,7 +137,9 @@ def read_post(r):
     if v >= 0x1F:
         r.skip(36)
         if v > 0x20: r.skip(4)
-    if v > 0x21: r.skip(8)                                # 0x488A00
+    if v > 0x21:                                          # 0x488A00, on the sub-object at +0x2F0
+        r.u32()
+        p["chromatic_aberration"] = r.f32()               # +0x2F4
     return p
 
 

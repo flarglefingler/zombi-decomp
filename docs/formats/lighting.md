@@ -146,6 +146,12 @@ precomp.a   = Lightmap1.a;                                  // mask for dynamic 
 
 The precomputed light is stored in RGB10A2 buffers divided by `MAX_RGB10A2_RANGE` (4, `postprocess/hdr.fxh`). That's why the SH path adds `f4_Ambient / MAX_RGB10A2_RANGE`: lightmap and SH values are in those packed units, and the real light is 4× larger.
 
+## Gamma
+
+`.tex` flag `0x100000` marks gamma-encoded textures: colour maps and every lightmap have it, normal maps and `_ENC` maps never do. The engine gives such a texture the flag `0x10000000`, and on every bind `0x5A9630` sets `D3DSAMP_SRGBTEXTURE` from `texture flags & ((device+0x256C & 0x80 | 0x40) << 22)`, so albedo and lightmaps are converted to linear light when sampled. Lighting, bloom and the post chain then run on linear values. The back buffer only gets sRGB writes through the second bit (`0x20000000`, set by `0x5A10C0`), which needs device flag `0x80`; on PC the output isn't re-encoded. (That is also why `precompLighting.fxh` raises ORBIS lightmaps to the power 2.2 by hand.)
+
+The engine uses Metal's sRGB texture formats for flagged textures (`ZD_LINEAR_TEXTURES=1` turns this off). With it, and without the tone map, the Safe House matches retail PC screenshots in brightness and falloff.
+
 ## Lightmap UVs: the GPU vertex data
 
 Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `k3d/visual.cpp`). It's stored **big-endian** (Wii U layout); the PC loader byte-swaps it for mesh version > 46:

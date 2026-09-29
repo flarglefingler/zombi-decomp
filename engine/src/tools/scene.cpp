@@ -66,9 +66,10 @@ int main(int argc, char** argv) {
     }
     if (scene.settings) {
         const auto& st = *scene.settings;
-        std::printf("render settings v%u: ambient %06X, light factor %.2f, HDR v%u luminance control %.2f %.2f\n",
-                    st.version, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version, st.hdr.luminanceControl[0],
-                    st.hdr.luminanceControl[1]);
+        std::printf("render settings v%u: priority %u, groups %08X, effects %05X, ambient %06X, light factor %.2f, HDR v%u "
+                    "luminance control %.2f %.2f\n",
+                    st.version, st.priority, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.lightFactor,
+                    st.hdr.version, st.hdr.luminanceControl[0], st.hdr.luminanceControl[1]);
     }
     if (scene.worldRenderParams) {
         const auto& st = scene.worldRenderParams->settings;
@@ -152,6 +153,17 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+        }
+    }
+    // ZD_FIND=text: instances whose object or mesh name contains the text, with their centres.
+    if (const char* find = std::getenv("ZD_FIND")) {
+        const auto& lib = assets.library();
+        for (const auto& inst : scene.instances) {
+            std::string obj = lib.nameOf(inst.objectKey), mesh = lib.nameOf(inst.meshKey);
+            if (obj.find(find) == std::string::npos && mesh.find(find) == std::string::npos) continue;
+            auto m = assets.mesh(inst.meshKey);
+            core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
+            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f\n", obj.c_str(), mesh.c_str(), c.x, c.y, c.z);
         }
     }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.

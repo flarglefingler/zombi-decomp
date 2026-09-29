@@ -5,6 +5,7 @@
 #import <Metal/Metal.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -47,6 +48,7 @@ struct FrameUniforms {
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
     f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
     f32 bloom[4];           // x: 1 = ENABLE_BLOOM
+    f32 chromatic[4];       // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
 };
@@ -106,8 +108,7 @@ constexpr f32 kBloomRadius = 6.0f;  // +0x90, not in the files (default from 0x4
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
-// Settings that follow the camera: a world's render settings, or a render-parameter
-// volume's blended in by the camera's position in its boxes.
+// Render settings resolved for the view: the effect parameters the renderer uses.
 struct ViewSettings {
     f32 ambient[3] = {};
     f32 rimColor[3] = {1, 1, 1};
@@ -123,50 +124,28 @@ struct ViewSettings {
     f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};
     f32 bloomWeight = 1, bloomAlphaWeight = 1, bloomAspect = 1;
     u32 effects = 0;  // PostProcessSettings::effects
-
-    void lerpTo(const ViewSettings& o, f32 w) {
-        auto mix = [w](f32 a, f32 b) { return a + (b - a) * w; };
-        for (int i = 0; i < 3; i++) {
-            ambient[i] = mix(ambient[i], o.ambient[i]);
-            rimColor[i] = mix(rimColor[i], o.rimColor[i]);
-        }
-        lightFactor = mix(lightFactor, o.lightFactor);
-        envIntensity = mix(envIntensity, o.envIntensity);
-        exposure = mix(exposure, o.exposure);
-        saturation = mix(saturation, o.saturation);
-        noise = mix(noise, o.noise);
-        for (int i = 0; i < 4; i++) bloomThreshold[i] = mix(bloomThreshold[i], o.bloomThreshold[i]);
-        bloomWeight = mix(bloomWeight, o.bloomWeight);
-        bloomAlphaWeight = mix(bloomAlphaWeight, o.bloomAlphaWeight);
-        bloomAspect = mix(bloomAspect, o.bloomAspect);
-        // Which effects run can't be blended; the original's volume blending isn't traced, so
-        // the stronger side's mask is taken.
-        if (w >= 0.5f) effects = o.effects;
-        if (o.remap && !remap) {
-            for (int i = 0; i < 16; i++)
-                for (int c = 0; c < 3; c++) remapLut[i][c] = f32(i) / 15.0f;  // identity to blend from
-            remap = true;
-        }
-        if (o.remap) {
-            for (int i = 0; i < 16; i++)
-                for (int c = 0; c < 3; c++) remapLut[i][c] = mix(remapLut[i][c], o.remapLut[i][c]);
-        }
-        // The engine keeps the previous vignette texture when the new settings have none
-        // (+0x2D0 / +0x2CC); only a volume with its own texture replaces it.
-        if (o.vignette) {
-            vignette = o.vignette;
-            vignetteStrength = o.vignetteStrength;
-            vignetteCenter = o.vignetteCenter;
-            vignetteWidth = o.vignetteWidth;
-        }
-    }
+    f32 chromaticAberration = 0;  // +0x2F4
 };
 
-struct RenderVolume {
+// One source of render settings: the world's own block, its world-wide .rdp, or a volume.
+struct SettingsSource {
     ViewSettings settings;
+    u8 priority = 0;
+    u32 groups = 0;            // wor::RenderSettings::groups
+    bool hasBox = false;       // volumes apply while the camera is inside their outer box
     core::Mat4 worldToLocal;
-    f32 inner[3], outer[3];
+    f32 outer[3] = {};
 };
+
+// Parameter groups (wor::RenderSettings::groups) the engine resolves.
+namespace Group {
+constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
+constexpr u32 kBloom = 0x80;
+constexpr u32 kGrade = 0x400;         // colour remap + saturation
+constexpr u32 kNoise = 0x800;
+constexpr u32 kVignette = 0x4000000;
+constexpr u32 kChromatic = 0x10000000;
+}  // namespace Group
 
 struct GpuMesh {
     id<MTLBuffer> vertices;
@@ -219,6 +198,19 @@ MTLPixelFormat metalFormat(k3d::PixelFormat f) {
     return MTLPixelFormatInvalid;
 }
 
+// The sRGB variant for textures the engine samples with D3DSAMP_SRGBTEXTURE (0x5A9630).
+MTLPixelFormat srgbFormat(MTLPixelFormat f) {
+    switch (f) {
+        case MTLPixelFormatBGRA8Unorm: return MTLPixelFormatBGRA8Unorm_sRGB;
+        case MTLPixelFormatBC1_RGBA: return MTLPixelFormatBC1_RGBA_sRGB;
+        case MTLPixelFormatBC2_RGBA: return MTLPixelFormatBC2_RGBA_sRGB;
+        case MTLPixelFormatBC3_RGBA: return MTLPixelFormatBC3_RGBA_sRGB;
+        case MTLPixelFormatR8Unorm: return MTLPixelFormatR8Unorm_sRGB;
+        case MTLPixelFormatRG8Unorm: return MTLPixelFormatRG8Unorm_sRGB;
+        default: return f;  // BC4 / BC5 have no sRGB form
+    }
+}
+
 void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
 
 std::string readFile(const std::string& path) {
@@ -255,13 +247,12 @@ struct Renderer::Impl {
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
     RenderOptions options;
-    ViewSettings worldSettings;
-    std::vector<RenderVolume> volumes;
+    std::vector<SettingsSource> sources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
-    bool noToneMap = false;  // ZD_NO_TONEMAP: skip the "Trailer HDR" pass (experiment)
+    bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
@@ -269,6 +260,7 @@ struct Renderer::Impl {
     u32 bloomWidth = 0, bloomHeight = 0;
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
+    bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -331,8 +323,9 @@ struct Renderer::Impl {
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
         if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
-        noToneMap = std::getenv("ZD_NO_TONEMAP") != nullptr;
+        toneMap = std::getenv("ZD_TONEMAP") != nullptr;
         noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
+        srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
 
@@ -450,12 +443,13 @@ struct Renderer::Impl {
         return [device newTextureWithDescriptor:d];
     }
 
-    id<MTLTexture> uploadTexture(const k3d::TextureData& t) {
+    id<MTLTexture> uploadTexture(const k3d::TextureData& t, bool srgb = false) {
         const auto& base = t.levels[0];
         if (k3d::isBlockCompressed(t.format) && (base.width % 4 || base.height % 4)) return nil;
+        const MTLPixelFormat format = srgb ? srgbFormat(metalFormat(t.format)) : metalFormat(t.format);
         MTLTextureDescriptor* d = t.faces == 6
-            ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:metalFormat(t.format) size:base.width mipmapped:NO]
-            : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalFormat(t.format)
+            ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:format size:base.width mipmapped:NO]
+            : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
                                                                   width:base.width
                                                                  height:base.height
                                                               mipmapped:NO];
@@ -488,7 +482,9 @@ struct Renderer::Impl {
         auto it = textures.find(texKey);
         if (it == textures.end()) {
             id<MTLTexture> tex = nil;
-            if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data);
+            // .tex flag 0x100000 marks gamma-encoded textures (colour maps and lightmaps, never
+            // normal or _ENC maps); the engine samples them with D3DSAMP_SRGBTEXTURE.
+            if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data, srgbTextures && (t->desc.flags & 0x100000));
             it = textures.emplace(texKey, tex).first;
         }
         return it->second;
@@ -721,6 +717,7 @@ struct Renderer::Impl {
         v.bloomWeight = pp.bloomWeight;
         v.bloomAlphaWeight = pp.bloomAlphaWeight;
         v.bloomAspect = pp.bloomAspect;
+        v.chromaticAberration = pp.chromaticAberration;
         std::shared_ptr<const k3d::Curve> curves[4];
         for (int i = 0; i < 4; i++) {
             if (pp.remapCurves[i]) curves[i] = assets.curve(pp.remapCurves[i]);
@@ -756,42 +753,95 @@ struct Renderer::Impl {
     }
 
     void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
-        // A world-wide .rdp (from the world's .mdf) replaces the world's own settings.
-        if (scene.worldRenderParams) worldSettings = resolveSettings(scene.worldRenderParams->settings, assets);
-        else worldSettings = scene.settings ? resolveSettings(*scene.settings, assets) : ViewSettings{};
-        volumes.clear();
+        sources.clear();
+        auto add = [&](const wor::RenderSettings& rs) -> SettingsSource& {
+            SettingsSource& src = sources.emplace_back();
+            src.settings = resolveSettings(rs, assets);
+            src.priority = rs.priority;
+            src.groups = rs.groups;
+            return src;
+        };
+        if (scene.settings) add(*scene.settings);  // the world's own block (no groups in shipped worlds)
+        if (scene.worldRenderParams) add(scene.worldRenderParams->settings);
         for (const k3d::SceneRenderParams& rp : scene.renderParams) {
             if (!rp.params.hasBox) continue;
-            RenderVolume v;
-            v.settings = resolveSettings(rp.params.settings, assets);
+            SettingsSource& v = add(rp.params.settings);
+            v.hasBox = true;
             v.worldToLocal = rp.transform.inverse();
-            for (int i = 0; i < 3; i++) {
-                v.outer[i] = rp.params.boxFar[i];
-                v.inner[i] = std::min(rp.params.boxNear[i], rp.params.boxFar[i] - 0.001f);
-            }
-            volumes.push_back(v);
+            for (int i = 0; i < 3; i++) v.outer[i] = rp.params.boxFar[i];
         }
-        LOG_INFO("renderer: %zu render-parameter volumes", volumes.size());
+        LOG_INFO("renderer: %zu render-settings sources", sources.size());
     }
 
-    // The settings at the camera: the world's, with the strongest volume blended in by how far
-    // inside its inner/outer boxes the camera is.
+    // 0x6A6940: every parameter group takes its values from the highest-priority active source
+    // that overrides it (ties go to the later one); groups nobody overrides keep the defaults.
+    // Volumes are active while the camera is inside their outer box. The original cross-fades
+    // a group over the source's fade time; the Safe House's are 0, and the engine switches
+    // instantly.
     ViewSettings settingsAt(core::Vec3 p) const {
-        ViewSettings s = worldSettings;
-        const RenderVolume* best = nullptr;
-        f32 bestW = 0;
-        for (const RenderVolume& v : volumes) {
-            core::Vec3 l = v.worldToLocal.transformPoint(p);
-            f32 d[3] = {std::fabs(l.x), std::fabs(l.y), std::fabs(l.z)};
-            f32 w = 1;
-            for (int i = 0; i < 3; i++) w = std::min(w, std::clamp((v.outer[i] - d[i]) / (v.outer[i] - v.inner[i]), 0.0f, 1.0f));
-            if (w > bestW) bestW = w, best = &v;
+        const SettingsSource* winner[30] = {};
+        for (const SettingsSource& src : sources) {
+            if (src.hasBox) {
+                core::Vec3 l = src.worldToLocal.transformPoint(p);
+                if (std::fabs(l.x) > src.outer[0] || std::fabs(l.y) > src.outer[1] || std::fabs(l.z) > src.outer[2]) continue;
+            }
+            for (int g = 0; g < 30; g++) {
+                if ((src.groups >> g & 1) && (!winner[g] || src.priority >= winner[g]->priority)) winner[g] = &src;
+            }
         }
-        if (best) s.lerpTo(best->settings, bestW);
+        auto from = [&](u32 group) -> const ViewSettings* {
+            const SettingsSource* w = winner[std::countr_zero(group)];
+            return w ? &w->settings : nullptr;
+        };
+        ViewSettings s;
+        // The HDR group is never overridden; its exposure only feeds the tone map stand-in, taken
+        // from the strongest active source.
+        for (const SettingsSource* w : winner) {
+            if (w) s.exposure = w->settings.exposure;
+        }
+        if (auto o = from(Group::kColours)) {
+            std::copy(o->ambient, o->ambient + 3, s.ambient);
+            std::copy(o->rimColor, o->rimColor + 3, s.rimColor);
+            s.lightFactor = o->lightFactor;
+            s.envIntensity = o->envIntensity;
+        }
+        auto effect = [&](const ViewSettings* o, u32 bit) { s.effects |= o->effects & bit; };
+        if (auto o = from(Group::kBloom)) {
+            std::copy(o->bloomThreshold, o->bloomThreshold + 4, s.bloomThreshold);
+            s.bloomWeight = o->bloomWeight;
+            s.bloomAlphaWeight = o->bloomAlphaWeight;
+            s.bloomAspect = o->bloomAspect;
+            effect(o, 0x1);
+        }
+        if (auto o = from(Group::kGrade)) {
+            s.saturation = o->saturation;
+            s.remap = o->remap;
+            std::copy(&o->remapLut[0][0], &o->remapLut[0][0] + 16 * 3, &s.remapLut[0][0]);
+            effect(o, 0x10);
+        }
+        if (auto o = from(Group::kNoise)) {
+            s.noise = o->noise;
+            effect(o, 0x20);
+        }
+        if (auto o = from(Group::kVignette)) {
+            s.vignette = o->vignette;
+            s.vignetteStrength = o->vignetteStrength;
+            s.vignetteCenter = o->vignetteCenter;
+            s.vignetteWidth = o->vignetteWidth;
+            effect(o, 0x4000);
+        }
+        if (auto o = from(Group::kChromatic)) {
+            s.chromaticAberration = o->chromaticAberration;
+            effect(o, 0x10000);
+        }
         if (std::getenv("ZD_LOG_VIEW")) {
-            LOG_INFO("view settings: volume weight %.2f, effects %05X, bloom threshold %.2f %.2f %.2f %.2f, weight %.2f, "
-                     "aspect %.2f, saturation %.2f, noise %.2f", bestW, s.effects, s.bloomThreshold[0], s.bloomThreshold[1],
-                     s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight, s.bloomAspect, s.saturation, s.noise);
+            auto prio = [&](u32 group) { const SettingsSource* w = winner[std::countr_zero(group)]; return w ? int(w->priority) : -1; };
+            LOG_INFO("view settings: effects %05X; priorities colours %d, bloom %d, grade %d, noise %d, vignette %d, "
+                     "chromatic %d; bloom threshold %.2f %.2f %.2f %.2f weight %.2f aspect %.2f; saturation %.2f; "
+                     "chromatic %.2f", s.effects, prio(Group::kColours), prio(Group::kBloom), prio(Group::kGrade),
+                     prio(Group::kNoise), prio(Group::kVignette), prio(Group::kChromatic), s.bloomThreshold[0],
+                     s.bloomThreshold[1], s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight, s.bloomAspect,
+                     s.saturation, s.chromaticAberration);
         }
         return s;
     }
@@ -1035,7 +1085,7 @@ struct Renderer::Impl {
         fu.viewport[3] = 1.0f / f32(h);
         fu.exposure[0] = vs.exposure;
         fu.exposure[1] = kLumWhite;
-        fu.exposure[2] = noToneMap ? 1.0f : 0.0f;
+        fu.exposure[2] = toneMap ? 0.0f : 1.0f;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
         fu.debug[0] = sectionCut;
@@ -1057,6 +1107,11 @@ struct Renderer::Impl {
         for (int i = 0; i < 16; i++)
             for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
         fu.bloom[0] = !noBloom && (vs.effects & 1) ? 1.0f : 0.0f;  // +0x4 is always on; the mask decides
+        if ((vs.effects & 0x10000) && vs.chromaticAberration > 0.0f) {  // 0x5221D0, 0x522150
+            fu.chromatic[0] = 1.0f - vs.chromaticAberration * 0.01f;
+            fu.chromatic[1] = 1.0f - vs.chromaticAberration * 0.02f;
+            fu.chromatic[3] = 1.0f;
+        }
         {
             // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
             // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width

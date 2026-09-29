@@ -102,7 +102,10 @@ PostProcessSettings readPost(res::Reader& r) {
     }
     if (v > 0x1D) r.skip(12);
     if (v >= 0x1F) r.skip(v > 0x20 ? 40 : 36);
-    if (v > 0x21) r.skip(8);             // 0x488A00
+    if (v > 0x21) {                      // 0x488A00, on the sub-object at +0x2F0
+        r.readU32();
+        p.chromaticAberration = r.readF32();
+    }
     return p;
 }
 
@@ -110,9 +113,11 @@ RenderSettings readSettings(res::Reader& r) {
     RenderSettings s;
     s.version = r.readU32();
     if (s.version < 0x13) throw core::LoadError(core::format("render settings version %u not supported", s.version));
-    r.skip(2);
-    if (s.version > 0x11) r.skip(1);
-    r.skip(2);
+    r.readU8();                        // +0
+    s.priority = r.readU8();
+    if (s.version > 0x11) r.readU8();  // +4
+    s.viewports = r.readU8();
+    r.readU8();                        // +3
     s.color9C = r.readU32();
     s.ambient = r.readU32();
     s.colorA4 = r.readU32();
@@ -165,7 +170,15 @@ RenderSettings readSettings(res::Reader& r) {
     else r.readU32();
     if (v > 2) r.skip(8);
 
-    s.post = readPost(r);  // 0x4D4180; the settings continue, not read yet
+    s.post = readPost(r);  // 0x4D4180
+    if (s.version >= 6) s.groups = r.readU32();
+    if (s.version < 0x10) s.groups = ((s.groups >> 1) & 0x7FFF0000) | (s.groups & 0xFFFF);
+    if (s.version > 6) {
+        s.fadeIn = r.readF32();
+        s.fadeOut = r.readF32();
+    }
+    if (s.version > 0x13) s.groups &= ~0x2000u;  // the HDR group is never overridden
+    // Then 0x48A170, 0x48A720 and 0x489B10, not read yet.
     return s;
 }
 

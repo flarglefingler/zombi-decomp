@@ -27,6 +27,7 @@ struct FrameUniforms {
     float4 noiseTransform;  // noise UV scale xy, offset zw
     float4 vignette;   // f4_VignettingParams: y, z alpha scale/offset, w strength (0 = off)
     float4 bloom;      // x: 1 = ENABLE_BLOOM
+    float4 chromatic;  // chromaticAberrationParams: x green scale, y blue scale about the centre; w: 1 = on
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals)
 };

@@ -41,6 +41,7 @@ struct PostProcessSettings {
     u32 stars = 0;                  // +0xC: star glare passes (no shipped settings use them)
     u32 bloomFeedback = 0;          // +0x14: brightpass into the previous frame's bloom
     u32 autoLuminance = 0;          // +0x18: threshold follows the adapted luminance (FAKE_HDR_LUM)
+    f32 chromaticAberration = 0;    // +0x2F4: green / blue scaled by 1 - 0.01s / 1 - 0.02s about the centre
     bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
     f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)
@@ -55,6 +56,15 @@ struct PostProcessSettings {
 // volume's (.rdp). Applied to the view by 0x480C60.
 struct RenderSettings {
     u32 version = 0;
+    // Which parameter groups this block overrides, and how strongly (0x48A200 header and tail).
+    // The view keeps, per group, the highest-priority active source (0x6A6940); groups 0x2
+    // colours (ambient, light factor, rim...), 0x4 fog, 0x80 bloom, 0x100 DOF, 0x400 colour
+    // remap + saturation, 0x800 noise, 0x4000000 vignette, 0x8000000 fullscreen colour,
+    // 0x10000000 chromatic aberration (see postprocess.md for the full list).
+    u8 priority = 0;              // +1
+    u8 viewports = 0xFF;          // +2
+    u32 groups = 0x3FFFFFFF;      // +0x10
+    f32 fadeIn = 0, fadeOut = 0;  // +8, +0xC: seconds for a group to cross-fade to / away from this block
     u32 color9C = 0;      // +0x9C, handed to 0x476F20 (not identified yet)
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
     u32 colorA4 = 0;      // +0xA4

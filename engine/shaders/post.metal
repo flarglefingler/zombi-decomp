@@ -120,6 +120,13 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     float3 color = scene.read(uint2(in.position.xy)).rgb;
     if (frame.counts.y != 0) return float4(saturate(color), 1.0);  // debug views: raw buffer
 
+    // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre
+    if (frame.chromatic.w > 0.0) {
+        float2 uvG = (in.uv - 0.5) * frame.chromatic.x + 0.5;
+        float2 uvB = (in.uv - 0.5) * frame.chromatic.y + 0.5;
+        color = float3(scene.sample(clampSamp, in.uv).r, scene.sample(clampSamp, uvG).g, scene.sample(clampSamp, uvB).b);
+    }
+
     // ENABLE_BLOOM: a screen blend, plus half the blurred luminance
     if (frame.bloom.x > 0.0) {
         float4 b = bloom.sample(clampSamp, in.uv);
