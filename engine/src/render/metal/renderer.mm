@@ -46,6 +46,7 @@ struct FrameUniforms {
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
     f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
+    f32 bloom[4];           // x: 1 = ENABLE_BLOOM
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
 };
@@ -93,8 +94,15 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
     bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
-    bool grainAfterRemap = true;  // add the film grain after the colour remap (ZD_ORIGINAL_GRAIN=1 for the original order)
 };
+// post.metal BloomPass
+struct BloomPassUniforms {
+    f32 params[4];     // f4_LogBlurParams
+    f32 threshold[4];  // f4_Threshold
+    f32 texel[4];
+};
+
+constexpr f32 kBloomRadius = 6.0f;  // +0x90, not in the files (default from 0x488110)
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
@@ -112,6 +120,9 @@ struct ViewSettings {
     f32 remapLut[16][3] = {};
     id<MTLTexture> vignette = nil;  // f4_VignettingParams: y = 1/2w, z = -(c - w)/2w, w = strength
     f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
+    f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};
+    f32 bloomWeight = 1, bloomAlphaWeight = 1, bloomAspect = 1;
+    u32 effects = 0;  // PostProcessSettings::effects
 
     void lerpTo(const ViewSettings& o, f32 w) {
         auto mix = [w](f32 a, f32 b) { return a + (b - a) * w; };
@@ -124,6 +135,13 @@ struct ViewSettings {
         exposure = mix(exposure, o.exposure);
         saturation = mix(saturation, o.saturation);
         noise = mix(noise, o.noise);
+        for (int i = 0; i < 4; i++) bloomThreshold[i] = mix(bloomThreshold[i], o.bloomThreshold[i]);
+        bloomWeight = mix(bloomWeight, o.bloomWeight);
+        bloomAlphaWeight = mix(bloomAlphaWeight, o.bloomAlphaWeight);
+        bloomAspect = mix(bloomAspect, o.bloomAspect);
+        // Which effects run can't be blended; the original's volume blending isn't traced, so
+        // the stronger side's mask is taken.
+        if (w >= 0.5f) effects = o.effects;
         if (o.remap && !remap) {
             for (int i = 0; i < 16; i++)
                 for (int c = 0; c < 3; c++) remapLut[i][c] = f32(i) / 15.0f;  // identity to blend from
@@ -216,7 +234,8 @@ std::string readFile(const std::string& path) {
 struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
-    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, tonemap, shadow;
+    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
+    id<MTLRenderPipelineState> scenePass, bloomDownscale, bloomBrightpass, bloomBlur, postPass;
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
     id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal;
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
@@ -245,6 +264,11 @@ struct Renderer::Impl {
     bool noToneMap = false;  // ZD_NO_TONEMAP: skip the "Trailer HDR" pass (experiment)
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
+    id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
+    id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
+    u32 bloomWidth = 0, bloomHeight = 0;
+    int bloomResult = 0;             // which bloomRT holds the finished bloom
+    bool noBloom = false;            // ZD_NO_BLOOM (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -308,9 +332,9 @@ struct Renderer::Impl {
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
         if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
         noToneMap = std::getenv("ZD_NO_TONEMAP") != nullptr;
+        noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
-        if (std::getenv("ZD_ORIGINAL_GRAIN")) options.grainAfterRemap = false;
 
         std::string source;
         for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
@@ -338,7 +362,11 @@ struct Renderer::Impl {
         gbufferMask = makePipeline(lib, "vs_gbuffer", "fs_gbuffer_mask", gbuf, kDepthFormatMtl(), vd);
         forwardBlend = makePipeline(lib, "vs_gbuffer", "fs_forward_blend", {kHdrFormat}, kDepthFormatMtl(), vd, true);
         lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        tonemap = makePipeline(lib, "vs_quad", "fs_tonemap", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
+        scenePass = makePipeline(lib, "vs_quad", "fs_scene", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        bloomDownscale = makePipeline(lib, "vs_quad", "fs_bloom_downscale", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        bloomBrightpass = makePipeline(lib, "vs_quad", "fs_bloom_brightpass", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        bloomBlur = makePipeline(lib, "vs_quad", "fs_bloom_blur", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        postPass = makePipeline(lib, "vs_quad", "fs_post", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
@@ -682,14 +710,21 @@ struct Renderer::Impl {
         const f32* lc = rs.hdr.luminanceControl;
         f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
         v.exposure = kMiddleGray / std::max(adapted, 1e-3f);
-        // Post effects are active by the engine's own tests (0x51FA10, 0x5201C0).
+        // Post effects run when their bit in the settings' effect mask is set and they pass their
+        // own tests (0x51FA10, 0x5201C0, 0x521F10).
         const wor::PostProcessSettings& pp = rs.post;
-        v.saturation = std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
-        v.noise = pp.noise > 1.0f / 255.0f ? pp.noise : 0.0f;
+        v.effects = pp.effects;
+        const bool grade = (pp.effects & 0x10) != 0, noiseOn = (pp.effects & 0x20) != 0;
+        v.saturation = grade && std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
+        v.noise = noiseOn && pp.noise > 1.0f / 255.0f ? pp.noise : 0.0f;
+        std::copy(pp.bloomThreshold, pp.bloomThreshold + 4, v.bloomThreshold);
+        v.bloomWeight = pp.bloomWeight;
+        v.bloomAlphaWeight = pp.bloomAlphaWeight;
+        v.bloomAspect = pp.bloomAspect;
         std::shared_ptr<const k3d::Curve> curves[4];
         for (int i = 0; i < 4; i++) {
             if (pp.remapCurves[i]) curves[i] = assets.curve(pp.remapCurves[i]);
-            v.remap |= curves[i] != nullptr;
+            v.remap |= grade && curves[i] != nullptr;
         }
         if (pp.vignetteTexture) {
             u32 key = pp.vignetteTexture;
@@ -753,6 +788,11 @@ struct Renderer::Impl {
             if (w > bestW) bestW = w, best = &v;
         }
         if (best) s.lerpTo(best->settings, bestW);
+        if (std::getenv("ZD_LOG_VIEW")) {
+            LOG_INFO("view settings: volume weight %.2f, effects %05X, bloom threshold %.2f %.2f %.2f %.2f, weight %.2f, "
+                     "aspect %.2f, saturation %.2f, noise %.2f", bestW, s.effects, s.bloomThreshold[0], s.bloomThreshold[1],
+                     s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight, s.bloomAspect, s.saturation, s.noise);
+        }
         return s;
     }
 
@@ -854,6 +894,10 @@ struct Renderer::Impl {
         lightParamsRT = makeTarget(kLightParamsFormat, w, h);
         depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         hdrRT = makeTarget(kHdrFormat, w, h);
+        sceneRT = makeTarget(kHdrFormat, w, h);
+        bloomWidth = std::max(w / 4, 1u);
+        bloomHeight = std::max(h / 4, 1u);
+        for (auto& t : bloomRT) t = makeTarget(kHdrFormat, bloomWidth, bloomHeight);
         targetWidth = w;
         targetHeight = h;
     }
@@ -906,6 +950,47 @@ struct Renderer::Impl {
         }
     }
 
+    // 0x4BAC30: the scene downscaled by 4, the brightpass, then 8 log-blur passes: four
+    // directions at 6 texels, then the same four reversed at a third of the length.
+    template <typename QuadPass>
+    void encodeBloom(QuadPass& quadPass, const ViewSettings& vs, u32 w, u32 h) {
+        BloomPassUniforms p{};
+        p.texel[0] = 1.0f / f32(w);
+        p.texel[1] = 1.0f / f32(h);
+        quadPass(bloomRT[0], bloomDownscale, sceneRT, &p);
+
+        const f32 dx = 1.0f / f32(bloomWidth), dy = 1.0f / f32(bloomHeight);
+        p = {};
+        p.params[0] = dx;
+        p.params[1] = dy;
+        std::copy(vs.bloomThreshold, vs.bloomThreshold + 4, p.threshold);
+        quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p);
+
+        const f32 weight = vs.bloomWeight, alphaWeight = vs.bloomAlphaWeight, r = kBloomRadius;
+        f32 ax = vs.bloomAspect, ay = 1.0f;  // +0x58 over 1 shortens y instead
+        if (ax > 1.0f) {
+            ay = 1.0f / ax;
+            ax = 1.0f;
+        }
+        const f32 dirs[4][2] = {{-1.0f, -1.5f}, {-1.5f, 1.0f}, {1.5f, -1.0f}, {1.0f, 1.5f}};
+        const f32 weights[4] = {weight * 0.5f, weight * 2.0f * 0.33333334f, weight * 3.0f * 0.25f,
+                                weight * 12.0f * 0.06666667f};
+        int src = 1;
+        for (int i = 0; i < 8; i++) {
+            const int k = i % 4;
+            const f32 s = i < 4 ? 1.0f : -0.33f;
+            p = {};
+            p.params[0] = dirs[k][0] * dx * r * ax * s;
+            p.params[1] = dirs[k][1] * dy * r * ay * s;
+            p.params[2] = weights[k];
+            p.params[3] = weights[k] * alphaWeight * (i < 4 ? 0.5f : 1.0f);
+            const int dst = src == 1 ? 2 : 1;
+            quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p);
+            src = dst;
+        }
+        bloomResult = src;
+    }
+
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
         for (size_t i = 0; i < shadowJobs.size(); i++) {
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -953,7 +1038,6 @@ struct Renderer::Impl {
         fu.exposure[2] = noToneMap ? 1.0f : 0.0f;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
-        fu.counts[2] = options.grainAfterRemap ? 1 : 0;
         fu.debug[0] = sectionCut;
         std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
         fu.lighting[0] = vs.lightFactor;
@@ -962,7 +1046,7 @@ struct Renderer::Impl {
         fu.post[1] = vs.noise * 0.25f;
         fu.post[2] = vs.noise * -0.125f;
         fu.post[3] = vs.remap ? 1.0f : 0.0f;
-        if (vs.vignette) {
+        if (vs.vignette && (vs.effects & 0x4000)) {
             // 0x521DF0
             f32 lo = vs.vignetteCenter - vs.vignetteWidth;
             f32 range = (vs.vignetteWidth + vs.vignetteCenter) - lo;
@@ -972,6 +1056,7 @@ struct Renderer::Impl {
         }
         for (int i = 0; i < 16; i++)
             for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
+        fu.bloom[0] = !noBloom && (vs.effects & 1) ? 1.0f : 0.0f;  // +0x4 is always on; the mask decides
         {
             // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
             // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width
@@ -1067,13 +1152,33 @@ struct Renderer::Impl {
             [enc endEncoding];
         }
 
-        // Tone mapping into the output
+        // Tone mapping into the post chain's source
+        auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
+                            const BloomPassUniforms* pass) {
+            MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
+            d.colorAttachments[0].texture = target;
+            d.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            d.colorAttachments[0].storeAction = MTLStoreActionStore;
+            id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
+            [e setRenderPipelineState:pipe];
+            [e setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            if (pass) [e setFragmentBytes:pass length:sizeof(*pass) atIndex:2];
+            [e setFragmentTexture:source atIndex:0];
+            [e setFragmentSamplerState:clampSampler atIndex:0];
+            [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [e endEncoding];
+        };
+        quadPass(sceneRT, scenePass, hdrRT, nullptr);
+        if (fu.bloom[0] > 0) encodeBloom(quadPass, vs, w, h);
+
+        // postprocess_main.fx into the output
         enc = [cb renderCommandEncoderWithDescriptor:output];
-        [enc setRenderPipelineState:tonemap];
+        [enc setRenderPipelineState:postPass];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:hdrRT atIndex:0];
+        [enc setFragmentTexture:sceneRT atIndex:0];
         [enc setFragmentTexture:noiseTexture atIndex:1];
         [enc setFragmentTexture:vs.vignette ? vs.vignette : white atIndex:2];
+        [enc setFragmentTexture:bloomRT[bloomResult] atIndex:3];
         [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

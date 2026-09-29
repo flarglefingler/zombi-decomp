@@ -109,6 +109,13 @@ int main(int argc, char** argv) {
             std::printf("%s (%s), lightmap %s, bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n", lib.nameOf(inst.objectKey).c_str(),
                         lib.nameOf(inst.meshKey).c_str(), lib.nameOf(inst.lightmapKey).c_str(), lo.x, lo.y, lo.z, hi.x,
                         hi.y, hi.z);
+            if (inst.lightmapKey) {
+                if (auto t = assets.texture(inst.lightmapKey)) {
+                    const auto& d = t->desc;
+                    std::printf("  lightmap scale %.3f %.3f %.3f, offset %.3f %.3f %.3f\n", d.colorScale[0], d.colorScale[1],
+                                d.colorScale[2], d.colorOffset[0], d.colorOffset[1], d.colorOffset[2]);
+                }
+            }
             if (mesh->render.hasColor) {
                 f32 mn[4] = {1, 1, 1, 1}, mx[4] = {}, avg[4] = {};
                 for (const auto& v : mesh->render.vertices) {

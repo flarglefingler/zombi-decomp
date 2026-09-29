@@ -25,9 +25,23 @@ struct HdrSettings {
 // Offsets are the object's; only the fields the renderer uses are kept.
 struct PostProcessSettings {
     u32 version = 0;
-    u32 flags = 0;                  // +0x2F8 (bit 0x10: colour remap)
+    // +0x2F8: which post effects run. Bit i switches on the effect object in slot i of the post
+    // chain (0x4B8170): 0 bloom + lens flares, 1 AA, 2 DOF, 3 refraction, 4 colour remap +
+    // desaturation, 5 noise, 6 remanence, 7 box blur, 8 zoom blur, 11 shake, 12 zoom blur
+    // extended, 13 TAA, 14 vignette, 15 fullscreen colour, 16 chromatic aberration. An effect
+    // also has to pass its own test (0x4B99D0). The loader sets bits 2 and 4 from their switches.
+    u32 effects = 0;
     f32 luminanceWeights[4] = {};   // +0x30
-    bool remapEnabled = false;
+    // Bloom (0x4BAC30). The loader forces +0x4 (bloom on) to 1, so every settings block blooms.
+    f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};  // +0x40: f4_Threshold (rgb, luminance)
+    f32 bloomWeight = 1;            // +0x50: blur weight for rgb (and f4_BloomBooster.x)
+    f32 bloomAlphaWeight = 1;       // +0x54: blur weight for the luminance in alpha
+    f32 bloomAspect = 1;            // +0x58: stretches the blur horizontally (> 1) or vertically
+    f32 bloomBoosterA = 0.75f;      // +0x5C
+    u32 stars = 0;                  // +0xC: star glare passes (no shipped settings use them)
+    u32 bloomFeedback = 0;          // +0x14: brightpass into the previous frame's bloom
+    u32 autoLuminance = 0;          // +0x18: threshold follows the adapted luminance (FAKE_HDR_LUM)
+    bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
     f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)
     f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)

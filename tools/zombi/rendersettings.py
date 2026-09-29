@@ -71,19 +71,26 @@ def read_post(r):
     v = p["version"] = r.u32()
     r.u32()
     p["flags2f8"] = r.u32() if v >= 5 else 0
-    r.skip(8)
+    r.skip(8)                                             # +0x4 bloom on, +0x8 (the loader forces both to 1)
     p["luminance_weights"] = r.floats(4)                  # +0x30
-    r.skip(16)                                            # +0x40
+    p["bloom_threshold"] = r.floats(4)                    # +0x40: f4_Threshold
     r.u32()                                               # 0x488A80
     if v >= 9: r.ref()
-    if v != 0: r.skip(8)
-    if v > 3: r.skip(32)
-    if v > 9: r.skip(20)
-    if v > 10: r.skip(4)
+    p["bloom_weight"], p["bloom_alpha_weight"] = r.floats(2) if v != 0 else (1.0, 1.0)  # +0x50, +0x54
+    if v > 3:
+        p["stars"], p["bloom_feedback"], p["field10"] = r.u32(), r.u32(), r.u32()  # +0xC, +0x14, +0x10
+        p["field64"], p["star_length"], p["field68"], p["field6c"] = r.floats(4)    # +0x64, +0x60, +0x68, +0x6C
+        p["bloom_aspect"] = r.f32()                                                 # +0x58
+    if v > 9:
+        p["auto_luminance"] = r.u32()                     # +0x18 (FAKE_HDR_LUM)
+        r.skip(16)                                        # +0xA0..+0xAC
+    if v > 10: p["bloom_booster_a"] = r.f32()             # +0x5C
     if v > 11:
-        r.skip(8)
-        if v > 0x1f: r.skip(4)
-    if v > 0x1a: r.skip(24)
+        r.skip(8)                                         # +0x70, +0x74
+        if v > 0x1f: r.skip(4)                            # +0x78
+    if v > 0x1a:
+        p["field1c"], p["field20"] = r.u32(), r.u32()     # +0x1C, +0x20
+        p["fields80"] = r.floats(4)                       # +0x80..+0x8C
     if v > 1:
         r.u32(); r.skip(32)
         if v > 0x22: r.skip(4)

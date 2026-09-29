@@ -1,6 +1,6 @@
 # Render settings and post-processing
 
-Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Render-parameter volumes, the colour remap (with `.crv` curves), desaturation and noise are implemented. Still to do: bloom, stars, lens flares (and their dirt texture), the vignette's runtime texture, DOF and the other effects.
+Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. The effect mask, render-parameter volumes, bloom, the colour remap (with `.crv` curves), desaturation, noise and the vignette are implemented. Still to do: stars, lens flares (and their dirt texture), bloom feedback, DOF, chromatic aberration and the other effects, and the overall brightness (see Tone mapping).
 
 ## Where the settings come from
 
@@ -32,17 +32,48 @@ Version 35 in all shipped data. The same object is the global post-process manag
 
 Read order (version-gated) is in `readPost()` in `engine/src/wor/world.cpp` and in [tools/zombi/rendersettings.py](../../tools/zombi/rendersettings.py). The world version stops there; the settings continue (`+0x10` flags, `0x48A170` → `0x4D6EB0`, `0x48A720`, `0x489B10`) and aren't read yet.
 
-When each effect is on (the effects' own tests):
-- colour remap: any of the eight curves set (`0x51FA10`);
-- desaturation: `|1 − saturation| > 1/255`;
-- noise: `+0x174 > 1/255` (`0x5201C0`); the worlds default to 0.5, so grain is on everywhere;
-- vignette: a texture set (`0x521F10`). A volume without a texture keeps the previous one (`+0x2D0`), so the world-wide vignette survives inside grading volumes.
+### Which effects run: the effect mask (`+0x2F8`)
+
+`+0x2F8` is a mask over the post chain's 17 effect objects, created in this order by `0x4B8170` (slot i at `+0x340 + 4i`, switched on by bit i). An effect runs when its bit is set **and** it passes its own test (`0x4B99D0` clears the bits whose test fails). The loader overwrites two bits from their switches: bit 2 from the DOF switch, bit 4 from the colour remap switch.
+
+| Bit | Effect (key builder) | Settings with it on (of 479 `.rdp`) |
+|---|---|---|
+| 0 | bloom + lens flares (`0x4BAA70`: `ENABLE_BLOOM`, `ENABLE_BLOOM_DEPTH_FOG`, `ENABLE_LENSFLARE`) | 279 |
+| 1 | AA | 0 |
+| 2 | depth of field | 32 |
+| 3 | refraction | 10 |
+| 4 | colour remap + desaturation | 245 |
+| 5 | noise | **5** |
+| 6 | remanence | 3 |
+| 7 | box blur | 0 |
+| 8 | zoom blur | 3 |
+| 11 | shake | 1 |
+| 12 | zoom blur extended | 0 |
+| 13 | TAA | 0 |
+| 14 | vignette | 66 |
+| 15 | fullscreen colour | 29 |
+| 16 | chromatic aberration | 58 |
+
+The effects' own tests:
+- colour remap: any of the eight curves set (`0x51FA10`); desaturation: `|1 − saturation| > 1/255`;
+- noise: `+0x174 > 1/255` (`0x5201C0`). Every settings block has a noise value (0.5 by default), but only 5 switch noise on (`SEWER_RDP_Viv`, `05_LABO_SEWER_Gabarit`, `BPalace_exterior`, `RDP_Scanner`, `09_Test_Menu`), so film grain is almost never visible;
+- vignette: a texture set (`0x521F10`). A volume without a texture keeps the previous one (`+0x2D0`).
+
+In the Safe House, the room volume's mask is `0x11` (bloom, colour grade) and the world-wide one's is `0x14000` (vignette, chromatic aberration). Inside the room: bloom and the grade, no grain, no vignette.
+
+The live post object (`view+0xA5A0`, constructed by `0x4B8170` on the post-parameter base `0x487390`) gets the active settings by a full member copy every frame (`0x51BB00`, from `0x480D30`'s settings), so everything, the mask included, comes from one settings block at a time. How the original blends a volume's settings with the world's isn't traced; the engine takes the stronger side's mask.
 
 A world can also carry a **world-wide `.rdp`** in its `.mdf` (reference role `0x10028`: class 40 plus flag `0x10000`; the loader then allocates its own settings object). It replaces the world's settings. The Safe House `_LGT` world's is `MSafeHouseRo_Topo_LGT.rdp`: ambient (38, 38, 38), noise 0.5, vignette `LGT_vignette.tex` with strength 1.3, centre 0.48, width 0.52.
 
 **The PC build's `LGT_vignette.PC.tdt` is blank** (all DXT5 blocks zero, every copy in every archive), so on PC the vignette is a flat ~5% darkening. See deviations.md #1 for what the engine does about it. `vignette_DA.tex` (used by `RDP_FrontGates`) is a real one: black, alpha 0 in the centre up to ~145/255 in the corners.
 
-## Post pass order (`postprocess/postprocess_main.fx`, after tone mapping)
+## Tone mapping: not used in gameplay
+
+`postprocess/hdr_Rendering.fx` ("Trailer HDR" in the engine's feature list) is loaded by `0x485310`, but nothing ever draws its techniques: the handles it stores (`+0xA57C..`) are only referenced by that init function. The deferred lighting has a per-light alternative (`TONEMAP_ON_THE_FLY`, `view+0x264`, exposure `0.72 / adapted luminance` in `PS_HDRI`), off by default. So the PC build runs the post chain on the lit scene as it is.
+
+The engine still applies the Reinhard tone map by default as a stand-in (deviations.md #3). Without it, our Safe House frames come out several times brighter than the reference screenshots, so something else in the chain doesn't match yet. `ZD_NO_TONEMAP=1` renders the decoded chain.
+
+## Post pass order (`postprocess/postprocess_main.fx`)
 
 refraction → TAA → DOF → remanence → box blur → zoom blur → **bloom** (screen blend, plus `bloom.a / 2`) → lens flare (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → fullscreen colour → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = decoded; the engine does noise, desaturation, colour remap and vignette. The pass is the frame's last (`0x4B9120`, which also letterboxes to 16:9); it reads the scene with `UnpackColor`.
 
@@ -59,6 +90,19 @@ Loader `0xB61080`: `u32 version, f32 minx, miny, maxx, maxy, u32 sample count (�
 `0x51FD50` fills a 32×32 A8R8G8B8 texture from the engine's LCG (`u = (u·0xF25 + 0x7385) & 0x1FFFF`, byte `((u >> 8) ^ u) % 255`, seed 42): per texel A = a, R = d & a, G = a & c, B = a & b. It's sampled with the point/wrap sampler state (`view+0x1428`, filter 1, made by `0x4823C0`). Every frame `0x51FFE0` picks a new UV scale (1.1–1.2 texels per 32 pixels of the back buffer, × `+0x178`/`+0x17C`) and offset from a random table.
 
 The grain goes in before the desaturation and the colour remap. Steep remap curves multiply it: the Safe House curves are steep between about 0.25 and 0.35, and turn ±6 levels of grain into ±15–22 in the mid-tones of our frames. The engine adds it after the remap by default (deviations.md #3). The strength, texture, tiling, sampler and shader order were all checked against the exe; no option or runtime scale was found.
+
+## Bloom (`0x4BAC30`)
+
+On whenever the effect mask's bit 0 is set (the loader forces the old `+0x4` switch on). The PC build renders it with `USE_RGB10A2` (`0x4B87B0` adds the key when `view+0x268` is set, which the view's constructor `0x475BE0` does), so the buffers hold colour / 4.
+
+1. The scene downscaled by 4 (`PS_Downscale4x4`: four bilinear taps, a 4×4 box), kept by `0x51C570`.
+2. Brightpass (`PS_BloomBrightpass`) into a quarter-size target: the max of the centre and its four diagonal neighbours, `a = dot(rgb, LUM_VECTOR)`, then per component `c > f4_Threshold / 4 ? c : 0`. `f4_Threshold` = `+0x40` (plus `lum × 0.25 − 0.25` when `+0x18` auto luminance is on; no shipped settings use it). The non-RGB10A2 variant, `f4_BloomBooster.xxxy × (c − T)`, isn't used on PC.
+3. Eight `PS_LogBlur` passes, ping-ponging two quarter-size targets. Each keeps `saturate(1 − w)` of the centre and adds `w / 3` of three taps at `+offset` and `±offset / 2`, with separate weights for rgb (`w`) and alpha (`wa`). With `R` = `+0x90` (6 texels, from the defaults `0x488110`; not in the files), `W` = `+0x50`, `A` = `+0x54`, and the aspect `+0x58` scaling x (or y by its inverse when above 1), passes 0–3 use offsets (−1, −1.5), (−1.5, 1), (1.5, −1), (1, 1.5) × `R` texels and `w` = `W` × (0.5, 2/3, 0.75, 0.8), `wa` = `w × A / 2`. Passes 4–7 repeat them at −0.33 × the offset with `wa` = `w × A`. When `W` > 1 the passes gain (`w` > 1 drops the centre and adds `w` in total).
+4. `PS_Main` merges it: `c + b − c·b + b.a / 2`, on the unpacked scene with the packed bloom.
+
+Also in `0x4BAC30`: star glare (`+0xC`, never on in shipped settings; `+0x60`, `+0x64`), feedback into the previous frame's bloom (`+0x14`, 26 settings; not done), and the lens flare pass (below).
+
+The Safe House room volume sets threshold (0, 0, 0, 0.4), `W` 1.6, `A` 1.0, aspect 0.65. With a zero rgb threshold the whole scene is bloomed, and the passes gain about 2.7×, which gives a strong haze. The world-wide settings (bloom off there) have the defaults (0.75, 0.75, 0.75, 0.65), `W` 1.
 
 ## Lens flares (not done)
 

@@ -180,7 +180,7 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 ## Open
 
 - Where `f_ManualExposure`, `f_whitePoint`, the bloom and bright-pass constants come from: the HDR block's scalars aren't mapped to shader constants yet. The engine uses the shader-file constants `MIDDLE_GRAY` 0.72 and `LUM_WHITE` 1.5.
-- Where the albedo × precomputed-lighting product happens: no shader source does it. The engine assumes `albedo × precomp`, as in the forward path (`color.rgb *= precompLighting + ...`).
+- ~~Where the albedo × precomputed-lighting product happens~~: `0x51B760`, during the deferred lighting (`0x4AEF60`). It draws `core/utils.fx` `tech_MulConst` (texture × `ps_MulConstColor`) with the albedo buffer (`samp_Albedo`) and (2, 2, 2, 1), blend state `0x19` (Zero / SrcColor, RGB only), onto the precomputed-lighting buffer, which is the scene buffer the lights then add to. So the scene = precomp × albedo, the ×2 undoing `BIAS_ALBEDO`. Lightmap values stay under about 0.25 (`PS_LMScale` tops out near 0.26), consistent with packed RGB10A2 units.
 - The shadow distance fade (`f4_Color.a`, light `+0x98`) is computed at runtime; the engine uses 1.
 - RNM lightmaps (75 entries in the game; the engine uses their first texture as a plain lightmap).
 - Whether the light buffer is RGB10A2 (packed, ÷4) on PC: the dispatcher sets `USE_RGB10A2` only when the view's `+0x268` is set and `+0x3E0` isn't (`0x4AEF60`). The engine assumes packed buffers, which makes the precomputed lighting 4× its stored value relative to the lights. If PC runs unpacked, the lights would be 4× brighter relative to lightmaps and SH.

@@ -41,21 +41,38 @@ PostProcessSettings readPost(res::Reader& r) {
     PostProcessSettings p;
     u32 v = p.version = r.readU32();
     r.readU32();
-    if (v >= 5) p.flags = r.readU32();
+    if (v >= 5) p.effects = r.readU32();
     r.skip(8);
     readVec4(r, p.luminanceWeights);
-    r.skip(16);
+    readVec4(r, p.bloomThreshold);
     r.readU32();                         // 0x488A80
     if (v >= 9) r.readU32();             //   curve reference
-    if (v != 0) r.skip(8);
-    if (v > 3) r.skip(32);
-    if (v > 9) r.skip(20);
-    if (v > 10) r.skip(4);
+    if (v != 0) {
+        p.bloomWeight = r.readF32();
+        p.bloomAlphaWeight = r.readF32();
+    }
+    if (v > 3) {
+        p.stars = r.readU32();
+        p.bloomFeedback = r.readU32();
+        r.readU32();                     // +0x10
+        r.skip(16);                      // +0x64, +0x60 (star length), +0x68, +0x6C
+        p.bloomAspect = r.readF32();
+    }
+    if (v > 9) {
+        p.autoLuminance = r.readU32();
+        r.skip(16);                      // +0xA0..+0xAC
+    }
+    if (v > 10) p.bloomBoosterA = r.readF32();
     if (v > 11) r.skip(v > 0x1F ? 12 : 8);
     if (v > 0x1A) r.skip(24);
-    if (v > 1) r.skip(v > 0x22 ? 40 : 36);
+    if (v > 1) {
+        bool dof = (r.readU32() & 1) != 0;  // the DOF switch sets effects bit 2
+        p.effects = (p.effects & ~4u) | (dof ? 4u : 0u);
+        r.skip(v > 0x22 ? 36 : 32);
+    }
     if (v > 2) {
         p.remapEnabled = (r.readU32() & 1) != 0;
+        p.effects = (p.effects & ~0x10u) | (p.remapEnabled ? 0x10u : 0u);
         for (u32& c : p.remapCurves) c = r.readU32();
     }
     if (v > 5) p.saturation = r.readF32();
