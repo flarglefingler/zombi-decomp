@@ -8,10 +8,12 @@
 
 #include "big/archive.h"
 #include "core/math.h"
+#include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
 #include "k3d/texture.h"
 #include "k3d/visual.h"
+#include "wor/world.h"
 
 namespace k3d {
 
@@ -36,6 +38,7 @@ public:
         TextureData data;
     };
     std::shared_ptr<const Texture> texture(u32 texKey);  // .tex + its .tdt pixels
+    std::shared_ptr<const Light> light(u32 ligKey);
 
     // Visual instance (.vii) -> the visual (.geo/.lod) it draws.
     u32 visualOfInstance(u32 viiKey);
@@ -51,6 +54,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const std::vector<u32>>> materialLists_;
     std::unordered_map<u32, std::shared_ptr<const Material>> materials_;
     std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
+    std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
     std::unordered_set<u32> failed_;
 };
 
@@ -58,19 +62,35 @@ struct DrawInstance {
     u32 objectKey = 0;
     u32 viiKey = 0;        // visual instance
     u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none
+    bool hasSh = false;    // no lightmap: lit by the probe cloud (USE_SH)
+    f32 sh[16] = {};       // PS_SHData c0..c3, sampled at the bounds centre
     u32 meshKey = 0;
     core::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
 };
 
+// A light component placed by its object.
+struct SceneLight {
+    u32 objectKey = 0;
+    u32 ligKey = 0;
+    std::shared_ptr<const Light> light;
+    core::Mat4 transform;   // object transform (rows = axes)
+    core::Vec3 position;
+    core::Vec3 direction;   // the object's Y axis: where spots and box lights point
+};
+
 struct Scene {
     std::vector<DrawInstance> instances;
+    std::vector<SceneLight> lights;
+    std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
+    std::optional<wor::RenderSettings> settings;     // from the first world that has them
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
     size_t objectsFailed = 0;
     size_t lightmapLists = 0;
     size_t instancesWithLightmap = 0;
+    size_t bakeOnlyLights = 0;  // not live at runtime (Light::live)
 };
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);

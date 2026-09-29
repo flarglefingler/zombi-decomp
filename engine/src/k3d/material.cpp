@@ -61,6 +61,11 @@ u32 Material::diffuseKey() const {
     return layers[0].textureSlots[0];
 }
 
+u32 Material::uv1ParamsKey() const {
+    if (layers.empty() || layers[0].className != "BasicRabbids" || layers[0].textureSlots.size() < 3) return 0;
+    return layers[0].textureSlots[2];
+}
+
 // zd_MAT_Load (0x54B2B0).
 std::vector<u32> parseMaterialList(const res::Resource& resource) {
     resource.expectTag("MAT_");

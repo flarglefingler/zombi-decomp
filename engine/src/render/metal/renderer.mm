@@ -6,11 +6,20 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
 #include <unordered_map>
 #include <vector>
 
 #include "core/log.h"
 
+// Frame structure, after the game's deferred renderer:
+//   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
+//   2. G-buffer: albedo, normal, precomputed lighting (lightmap, or SH + ambient)
+//   3. lighting: precomputed lighting * albedo + every live omni/spot light (0x4AEF60)
+//   4. forward: alpha-blended materials over the lit scene
+//   5. tone mapping (hdr_Rendering.fx) into the output
 namespace render {
 
 core::Vec3 Camera::forward() const {
@@ -23,16 +32,45 @@ core::Mat4 Camera::view() const { return core::Mat4::lookAt(position, position +
 
 namespace {
 
+// Must match shaders/common.metal.
 struct FrameUniforms {
     f32 viewProj[16];
+    f32 invViewProj[16];
     f32 cameraPos[4];
-    f32 sunDir[4];
-    f32 params[4];
+    f32 ambient[4];
+    f32 viewport[4];
+    f32 exposure[4];
+    f32 debug[4];
+    u32 counts[4];
 };
 
 struct DrawUniforms {
     f32 model[16];
+    f32 lmScale[4];
+    f32 lmOffset[4];
+    f32 sh[16];
+    f32 params[4];
 };
+
+struct GpuLight {
+    f32 position[4];
+    f32 color[4];
+    f32 info[4];
+    f32 direction[4];
+    f32 normalAtt[4];
+    u32 misc[4];
+    f32 shadowViewProj[16];
+};
+
+constexpr MTLPixelFormat kAlbedoFormat = MTLPixelFormatRGBA8Unorm;
+constexpr MTLPixelFormat kNormalFormat = MTLPixelFormatRGBA16Float;
+constexpr MTLPixelFormat kPrecompFormat = MTLPixelFormatRGBA16Float;
+constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
+constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
+constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
+constexpr u32 kShadowSize = 1024;
+constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
+constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
 struct GpuMesh {
     id<MTLBuffer> vertices;
@@ -42,6 +80,7 @@ struct GpuMesh {
 
 struct GpuMaterial {
     id<MTLTexture> diffuse;
+    id<MTLTexture> uv1Params;  // nil: no specular
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
 };
 
@@ -49,8 +88,9 @@ struct DrawItem {
     const GpuMesh* mesh;
     const k3d::MeshPart* part;
     const GpuMaterial* material;
-    core::Mat4 model;
-    core::Vec3 center;  // for back-to-front sorting of blended draws
+    id<MTLTexture> lightmap;  // nil: SH or ambient only
+    DrawUniforms uniforms;
+    core::Vec3 center;        // for back-to-front sorting of blended draws
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -67,15 +107,24 @@ MTLPixelFormat metalFormat(k3d::PixelFormat f) {
     return MTLPixelFormatInvalid;
 }
 
+void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
+
+std::string readFile(const std::string& path) {
+    std::ifstream f(path);
+    if (!f) throw core::LoadError("can't read shader: " + path);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
+}
+
 }  // namespace
 
 struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
-    id<MTLRenderPipelineState> pipelines[3];  // indexed by k3d::AlphaMode
-    id<MTLDepthStencilState> depthWrite;
-    id<MTLDepthStencilState> depthTestOnly;
-    id<MTLSamplerState> sampler;
+    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, tonemap, shadow;
+    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff;
+    id<MTLSamplerState> sampler, shadowSampler;
     id<MTLTexture> white;
 
     std::unordered_map<u32, GpuMesh> meshes;
@@ -84,14 +133,55 @@ struct Renderer::Impl {
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, blend;
 
-    Impl(id<MTLDevice> dev, const std::string& shaderPath) : device(dev) {
-        queue = [device newCommandQueue];
+    std::vector<GpuLight> lights;
+    id<MTLBuffer> lightBuffer;
+    std::vector<core::Mat4> shadowJobs;  // light view-projection per shadow map slice
+    id<MTLTexture> shadowMaps;
+    bool shadowsDirty = false;
+    f32 ambient[3] = {};
+    f32 exposure = kMiddleGray;
+    u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
+    f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
 
+    id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
+    u32 targetWidth = 0, targetHeight = 0;
+
+    id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
+                                            std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
+                                            MTLVertexDescriptor* vd, bool blend = false) {
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = [lib newFunctionWithName:@(vs)];
+        pd.fragmentFunction = fs ? [lib newFunctionWithName:@(fs)] : nil;
+        pd.vertexDescriptor = vd;
+        int i = 0;
+        for (MTLPixelFormat f : colors) pd.colorAttachments[i++].pixelFormat = f;
+        pd.depthAttachmentPixelFormat = depth;
+        if (blend) {
+            auto* c = pd.colorAttachments[0];
+            c.blendingEnabled = YES;
+            c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+            c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+            c.sourceAlphaBlendFactor = MTLBlendFactorOne;
+            c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        }
         NSError* error = nil;
-        NSString* source = [NSString stringWithContentsOfFile:@(shaderPath.c_str()) encoding:NSUTF8StringEncoding error:&error];
-        if (!source) throw core::LoadError("can't read shaders: " + shaderPath);
-        id<MTLLibrary> library = [device newLibraryWithSource:source options:nil error:&error];
-        if (!library) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
+        id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!p) throw core::LoadError(core::format("pipeline %s/%s: %s", vs, fs ? fs : "-", error.localizedDescription.UTF8String));
+        return p;
+    }
+
+    Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev) {
+        queue = [device newCommandQueue];
+        if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
+        if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
+
+        std::string source;
+        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
+            source += readFile(shaderDir + "/" + file) + "\n";
+        }
+        NSError* error = nil;
+        id<MTLLibrary> lib = [device newLibraryWithSource:@(source.c_str()) options:nil error:&error];
+        if (!lib) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
         const NSUInteger offsets[4] = {0, 12, 24, 32};
@@ -104,25 +194,13 @@ struct Renderer::Impl {
         }
         vd.layouts[0].stride = sizeof(k3d::Vertex);
 
-        const char* fragments[3] = {"fs_opaque", "fs_mask", "fs_blend"};
-        for (int i = 0; i < 3; i++) {
-            MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-            pd.vertexFunction = [library newFunctionWithName:@"vs_main"];
-            pd.fragmentFunction = [library newFunctionWithName:@(fragments[i])];
-            pd.vertexDescriptor = vd;
-            pd.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
-            pd.depthAttachmentPixelFormat = MTLPixelFormat(kDepthFormat);
-            if (i == int(k3d::AlphaMode::Blend)) {
-                auto* c = pd.colorAttachments[0];
-                c.blendingEnabled = YES;
-                c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
-                c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-                c.sourceAlphaBlendFactor = MTLBlendFactorOne;
-                c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-            }
-            pipelines[i] = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-            if (!pipelines[i]) throw core::LoadError(std::string("pipeline failed: ") + error.localizedDescription.UTF8String);
-        }
+        auto gbuf = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
+        gbufferOpaque = makePipeline(lib, "vs_gbuffer", "fs_gbuffer", gbuf, kDepthFormatMtl(), vd);
+        gbufferMask = makePipeline(lib, "vs_gbuffer", "fs_gbuffer_mask", gbuf, kDepthFormatMtl(), vd);
+        forwardBlend = makePipeline(lib, "vs_gbuffer", "fs_forward_blend", {kHdrFormat}, kDepthFormatMtl(), vd, true);
+        lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        tonemap = makePipeline(lib, "vs_quad", "fs_tonemap", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
+        shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
 
         MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
         dd.depthCompareFunction = MTLCompareFunctionLess;
@@ -130,6 +208,8 @@ struct Renderer::Impl {
         depthWrite = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthWriteEnabled = NO;
         depthTestOnly = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthCompareFunction = MTLCompareFunctionAlways;
+        depthOff = [device newDepthStencilStateWithDescriptor:dd];
 
         MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
         sd.minFilter = MTLSamplerMinMagFilterLinear;
@@ -140,12 +220,38 @@ struct Renderer::Impl {
         sd.maxAnisotropy = 8;
         sampler = [device newSamplerStateWithDescriptor:sd];
 
+        MTLSamplerDescriptor* ss = [MTLSamplerDescriptor new];
+        ss.minFilter = MTLSamplerMinMagFilterLinear;
+        ss.magFilter = MTLSamplerMinMagFilterLinear;
+        ss.sAddressMode = MTLSamplerAddressModeClampToEdge;
+        ss.tAddressMode = MTLSamplerAddressModeClampToEdge;
+        ss.compareFunction = MTLCompareFunctionLessEqual;
+        shadowSampler = [device newSamplerStateWithDescriptor:ss];
+
         MTLTextureDescriptor* wd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                       width:1 height:1 mipmapped:NO];
         white = [device newTextureWithDescriptor:wd];
         const u32 px = 0xFFFFFFFF;
         [white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&px bytesPerRow:4];
         fallbackMaterial.diffuse = white;
+
+        shadowMaps = makeShadowMaps(1);
+        GpuLight none{};
+        lightBuffer = [device newBufferWithBytes:&none length:sizeof(none) options:MTLResourceStorageModeShared];
+    }
+
+    static MTLPixelFormat kDepthFormatMtl() { return MTLPixelFormat(kDepthFormat); }
+
+    id<MTLTexture> makeShadowMaps(u32 slices) {
+        MTLTextureDescriptor* d = [MTLTextureDescriptor new];
+        d.textureType = MTLTextureType2DArray;
+        d.pixelFormat = kShadowFormat;
+        d.width = kShadowSize;
+        d.height = kShadowSize;
+        d.arrayLength = std::max(slices, 1u);
+        d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        d.storageMode = MTLStorageModePrivate;
+        return [device newTextureWithDescriptor:d];
     }
 
     id<MTLTexture> uploadTexture(const k3d::TextureData& t) {
@@ -178,6 +284,16 @@ struct Renderer::Impl {
         return tex;
     }
 
+    id<MTLTexture> texture(u32 texKey, k3d::Assets& assets) {
+        auto it = textures.find(texKey);
+        if (it == textures.end()) {
+            id<MTLTexture> tex = nil;
+            if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data);
+            it = textures.emplace(texKey, tex).first;
+        }
+        return it->second;
+    }
+
     const GpuMaterial* gpuMaterial(u32 mtaKey, k3d::Assets& assets) {
         if (!mtaKey) return &fallbackMaterial;
         if (auto it = materials.find(mtaKey); it != materials.end()) return &it->second;
@@ -185,16 +301,86 @@ struct Renderer::Impl {
         if (auto m = assets.material(mtaKey)) {
             gm.alpha = m->alpha();
             if (u32 texKey = m->diffuseKey()) {
-                auto it = textures.find(texKey);
-                if (it == textures.end()) {
-                    id<MTLTexture> tex = nil;
-                    if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data);
-                    it = textures.emplace(texKey, tex).first;
-                }
-                if (it->second) gm.diffuse = it->second;
+                if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
             }
+            if (u32 texKey = m->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
         return &materials.emplace(mtaKey, gm).first->second;
+    }
+
+    void setLights(const k3d::Scene& scene) {
+        lights.clear();
+        shadowJobs.clear();
+        size_t skipped = 0;
+        f32 lightFactor = scene.settings ? scene.settings->lightFactor : 1.0f;
+        for (const k3d::SceneLight& sl : scene.lights) {
+            const k3d::Light& l = *sl.light;
+            if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
+                skipped++;  // box, sun and environment lights aren't drawn yet
+                continue;
+            }
+            GpuLight g{};
+            f32 intensity = std::fabs(l.multiplier);
+            if (l.flags & k3d::LightFlags::kScaleByWorldFactor) intensity *= lightFactor;
+            core::Vec3 rgb = l.rgb();
+            g.position[0] = sl.position.x;
+            g.position[1] = sl.position.y;
+            g.position[2] = sl.position.z;
+            g.position[3] = l.shadowParams[0];
+            g.color[0] = rgb.x * intensity;
+            g.color[1] = rgb.y * intensity;
+            g.color[2] = rgb.z * intensity;
+            g.color[3] = 1.0f;  // shadow distance fade: computed per frame by the engine, not decoded
+            // Distance attenuation (0x4AF640 / 0x4AFD20): full up to near, zero at far.
+            f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
+            g.info[0] = -1.0f / (farR - l.nearRadius);
+            g.info[1] = farR / (farR - l.nearRadius);
+            if (l.type == k3d::LightType::Spot) {
+                f32 little = std::min(l.littleAlpha, l.bigAlpha - 0.001f);
+                f32 cosLittle = std::cos(little), cosBig = std::cos(l.bigAlpha);
+                g.info[2] = 1.0f / (cosLittle - cosBig);
+                g.info[3] = -cosBig / (cosLittle - cosBig);
+            }
+            g.direction[0] = sl.direction.x;
+            g.direction[1] = sl.direction.y;
+            g.direction[2] = sl.direction.z;
+            g.direction[3] = l.shadowParams[1];
+            g.normalAtt[0] = l.normalAttFactor;
+            g.misc[0] = u32(l.type);
+            g.misc[1] = l.flags;
+            g.misc[3] = l.multiplier < 0 ? 1 : 0;
+            if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
+                core::Vec3 up = std::fabs(sl.direction.z) > 0.99f ? core::Vec3{1, 0, 0} : core::Vec3{0, 0, 1};
+                core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, up);
+                f32 fov = std::min(2.0f * l.bigAlpha + 0.05f, 3.0f);
+                core::Mat4 proj = core::Mat4::perspective(fov, 1.0f, 0.05f, std::max(farR, 0.1f));
+                core::Mat4 vp = proj * view;
+                copyMatrix(vp, g.shadowViewProj);
+                shadowJobs.push_back(vp);
+                g.misc[2] = u32(shadowJobs.size());
+            }
+            lights.push_back(g);
+        }
+        if (!lights.empty()) {
+            lightBuffer = [device newBufferWithBytes:lights.data()
+                                              length:lights.size() * sizeof(GpuLight)
+                                             options:MTLResourceStorageModeShared];
+        }
+        shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
+        shadowsDirty = !shadowJobs.empty();
+
+        if (scene.settings) {
+            u32 a = scene.settings->ambient;
+            ambient[0] = f32(a & 0xFF) / 255.0f;
+            ambient[1] = f32((a >> 8) & 0xFF) / 255.0f;
+            ambient[2] = f32((a >> 16) & 0xFF) / 255.0f;
+            // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy.
+            const f32* lc = scene.settings->hdr.luminanceControl;
+            f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
+            exposure = kMiddleGray / std::max(adapted, 1e-3f);
+        }
+        LOG_INFO("renderer: %zu lights (%zu with shadow maps), %zu not drawn yet; ambient %.3f %.3f %.3f",
+                 lights.size(), shadowJobs.size(), skipped, ambient[0], ambient[1], ambient[2]);
     }
 
     void setScene(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -216,11 +402,30 @@ struct Renderer::Impl {
                                                 options:MTLResourceStorageModeShared];
                 gm.parts = rm.parts;
             }
+
+            DrawUniforms du{};
+            copyMatrix(inst.transform, du.model);
+            id<MTLTexture> lightmap = nil;
+            if (inst.lightmapKey) {
+                auto t = assets.texture(inst.lightmapKey);
+                lightmap = t ? texture(inst.lightmapKey, assets) : nil;
+                if (lightmap) {
+                    std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
+                    std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
+                    du.lmScale[3] = 1;
+                }
+            }
+            if (inst.hasSh) {
+                std::copy(inst.sh, inst.sh + 16, du.sh);
+                du.params[0] = 1;
+            }
+            du.params[1] = 0.5f;  // alpha test threshold; f4_AlphaThreshold isn't decoded yet
+
             core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
             core::Vec3 center = inst.transform.transformPoint(localCenter);
             for (size_t p = 0; p < gm.parts.size(); p++) {
                 const GpuMaterial* mat = gpuMaterial(p < inst.partMaterials.size() ? inst.partMaterials[p] : 0, assets);
-                DrawItem item{&gm, &gm.parts[p], mat, inst.transform, center};
+                DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center};
                 switch (mat->alpha) {
                     case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
                     case k3d::AlphaMode::Mask: mask.push_back(item); break;
@@ -228,55 +433,173 @@ struct Renderer::Impl {
                 }
             }
         }
+        setLights(scene);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu blend",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), blend.size());
     }
 
-    FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* pass, const Camera& cam, u32 w, u32 h) {
+    id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:format
+                                                                                     width:w height:h mipmapped:NO];
+        d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        d.storageMode = MTLStorageModePrivate;
+        return [device newTextureWithDescriptor:d];
+    }
+
+    void ensureTargets(u32 w, u32 h) {
+        if (w == targetWidth && h == targetHeight) return;
+        albedoRT = makeTarget(kAlbedoFormat, w, h);
+        normalRT = makeTarget(kNormalFormat, w, h);
+        precompRT = makeTarget(kPrecompFormat, w, h);
+        lightParamsRT = makeTarget(kLightParamsFormat, w, h);
+        depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
+        hdrRT = makeTarget(kHdrFormat, w, h);
+        targetWidth = w;
+        targetHeight = h;
+    }
+
+    void drawItems(id<MTLRenderCommandEncoder> enc, const std::vector<DrawItem>& items, FrameStats& stats,
+                   bool bindTextures) {
+        for (const DrawItem& d : items) {
+            [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
+            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            if (bindTextures) {
+                DrawUniforms u = d.uniforms;
+                u.params[2] = d.material->uv1Params ? 1.0f : 0.0f;
+                [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
+                [enc setFragmentTexture:d.material->diffuse atIndex:0];
+                [enc setFragmentTexture:d.lightmap atIndex:1];
+                [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
+            }
+            [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                            indexCount:d.part->indexCount
+                             indexType:MTLIndexTypeUInt32
+                           indexBuffer:d.mesh->indices
+                     indexBufferOffset:d.part->firstIndex * sizeof(u32)];
+            stats.drawCalls++;
+        }
+    }
+
+    void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
+        for (size_t i = 0; i < shadowJobs.size(); i++) {
+            MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            pass.depthAttachment.texture = shadowMaps;
+            pass.depthAttachment.slice = i;
+            pass.depthAttachment.loadAction = MTLLoadActionClear;
+            pass.depthAttachment.storeAction = MTLStoreActionStore;
+            pass.depthAttachment.clearDepth = 1.0;
+            id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+            [enc setRenderPipelineState:shadow];
+            [enc setDepthStencilState:depthWrite];
+            [enc setCullMode:MTLCullModeNone];
+            [enc setDepthBias:0.0f slopeScale:2.0f clamp:0.0f];
+            f32 vp[16];
+            copyMatrix(shadowJobs[i], vp);
+            [enc setVertexBytes:vp length:sizeof(vp) atIndex:1];
+            drawItems(enc, opaque, stats, false);
+            drawItems(enc, mask, stats, false);
+            [enc endEncoding];
+        }
+        shadowsDirty = false;
+    }
+
+    FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
         FrameStats stats;
+        ensureTargets(w, h);
+        if (shadowsDirty) renderShadowMaps(cb, stats);
+
         FrameUniforms fu{};
         core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), 0.05f, 3000.0f);
         core::Mat4 vp = proj * cam.view();
-        std::copy(std::begin(vp.m), std::end(vp.m), fu.viewProj);
+        copyMatrix(vp, fu.viewProj);
+        copyMatrix(vp.inverse(), fu.invViewProj);
         fu.cameraPos[0] = cam.position.x;
         fu.cameraPos[1] = cam.position.y;
         fu.cameraPos[2] = cam.position.z;
-        core::Vec3 sun = core::normalize({0.35f, 0.25f, 0.9f});
-        fu.sunDir[0] = sun.x;
-        fu.sunDir[1] = sun.y;
-        fu.sunDir[2] = sun.z;
-        fu.params[0] = 0.5f;  // alpha test threshold; the real one (f4_AlphaThreshold) isn't decoded yet
+        std::copy(ambient, ambient + 3, fu.ambient);
+        fu.viewport[0] = f32(w);
+        fu.viewport[1] = f32(h);
+        fu.viewport[2] = 1.0f / f32(w);
+        fu.viewport[3] = 1.0f / f32(h);
+        fu.exposure[0] = exposure;
+        fu.exposure[1] = kLumWhite;
+        fu.counts[0] = u32(lights.size());
+        fu.counts[1] = debugView;
+        fu.debug[0] = sectionCut;
 
-        std::sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
-            return core::length(a.center - cam.position) > core::length(b.center - cam.position);
-        });
-
-        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+        // G-buffer
+        MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
+        id<MTLTexture> gtargets[4] = {albedoRT, normalRT, precompRT, lightParamsRT};
+        for (int i = 0; i < 4; i++) {
+            gpass.colorAttachments[i].texture = gtargets[i];
+            gpass.colorAttachments[i].loadAction = MTLLoadActionClear;
+            gpass.colorAttachments[i].storeAction = MTLStoreActionStore;
+            gpass.colorAttachments[i].clearColor = MTLClearColorMake(0, 0, 0, 0);
+        }
+        gpass.depthAttachment.texture = depthRT;
+        gpass.depthAttachment.loadAction = MTLLoadActionClear;
+        gpass.depthAttachment.storeAction = MTLStoreActionStore;
+        gpass.depthAttachment.clearDepth = 1.0;
+        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:gpass];
         [enc setCullMode:MTLCullModeNone];
+        [enc setDepthStencilState:depthWrite];
         [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentSamplerState:sampler atIndex:0];
+        [enc setRenderPipelineState:gbufferOpaque];
+        drawItems(enc, opaque, stats, true);
+        [enc setRenderPipelineState:gbufferMask];
+        drawItems(enc, mask, stats, true);
+        [enc endEncoding];
 
-        auto drawList = [&](const std::vector<DrawItem>& items, k3d::AlphaMode mode) {
-            [enc setRenderPipelineState:pipelines[int(mode)]];
-            [enc setDepthStencilState:mode == k3d::AlphaMode::Blend ? depthTestOnly : depthWrite];
-            for (const DrawItem& d : items) {
-                DrawUniforms du;
-                std::copy(std::begin(d.model.m), std::end(d.model.m), du.model);
-                [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
-                [enc setVertexBytes:&du length:sizeof(du) atIndex:2];
-                [enc setFragmentTexture:d.material->diffuse atIndex:0];
-                [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
-                                indexCount:d.part->indexCount
-                                 indexType:MTLIndexTypeUInt32
-                               indexBuffer:d.mesh->indices
-                         indexBufferOffset:d.part->firstIndex * sizeof(u32)];
-                stats.drawCalls++;
-            }
-        };
-        drawList(opaque, k3d::AlphaMode::Opaque);
-        drawList(mask, k3d::AlphaMode::Mask);
-        drawList(blend, k3d::AlphaMode::Blend);
+        // Lighting
+        MTLRenderPassDescriptor* lpass = [MTLRenderPassDescriptor renderPassDescriptor];
+        lpass.colorAttachments[0].texture = hdrRT;
+        lpass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        lpass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        enc = [cb renderCommandEncoderWithDescriptor:lpass];
+        [enc setRenderPipelineState:lighting];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentBuffer:lightBuffer offset:0 atIndex:3];
+        [enc setFragmentTexture:albedoRT atIndex:0];
+        [enc setFragmentTexture:normalRT atIndex:1];
+        [enc setFragmentTexture:precompRT atIndex:2];
+        [enc setFragmentTexture:depthRT atIndex:3];
+        [enc setFragmentTexture:shadowMaps atIndex:4];
+        [enc setFragmentTexture:lightParamsRT atIndex:5];
+        [enc setFragmentSamplerState:shadowSampler atIndex:1];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+
+        // Forward (alpha-blended materials)
+        if (!blend.empty()) {
+            std::sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
+                return core::length(a.center - cam.position) > core::length(b.center - cam.position);
+            });
+            MTLRenderPassDescriptor* fpass = [MTLRenderPassDescriptor renderPassDescriptor];
+            fpass.colorAttachments[0].texture = hdrRT;
+            fpass.colorAttachments[0].loadAction = MTLLoadActionLoad;
+            fpass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            fpass.depthAttachment.texture = depthRT;
+            fpass.depthAttachment.loadAction = MTLLoadActionLoad;
+            fpass.depthAttachment.storeAction = MTLStoreActionDontCare;
+            enc = [cb renderCommandEncoderWithDescriptor:fpass];
+            [enc setCullMode:MTLCullModeNone];
+            [enc setDepthStencilState:depthTestOnly];
+            [enc setRenderPipelineState:forwardBlend];
+            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentSamplerState:sampler atIndex:0];
+            drawItems(enc, blend, stats, true);
+            [enc endEncoding];
+        }
+
+        // Tone mapping into the output
+        enc = [cb renderCommandEncoderWithDescriptor:output];
+        [enc setRenderPipelineState:tonemap];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentTexture:hdrRT atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
         return stats;
     }
@@ -287,21 +610,11 @@ struct Renderer::Impl {
         cd.usage = MTLTextureUsageRenderTarget;
         cd.storageMode = MTLStorageModePrivate;
         id<MTLTexture> color = [device newTextureWithDescriptor:cd];
-        MTLTextureDescriptor* dd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kDepthFormat)
-                                                                                      width:w height:h mipmapped:NO];
-        dd.usage = MTLTextureUsageRenderTarget;
-        dd.storageMode = MTLStorageModePrivate;
-        id<MTLTexture> depth = [device newTextureWithDescriptor:dd];
 
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = color;
-        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
-        pass.depthAttachment.texture = depth;
-        pass.depthAttachment.loadAction = MTLLoadActionClear;
-        pass.depthAttachment.storeAction = MTLStoreActionDontCare;
-        pass.depthAttachment.clearDepth = 1.0;
 
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         encode(cb, pass, cam, w, h);
@@ -313,6 +626,7 @@ struct Renderer::Impl {
         [blit endEncoding];
         [cb commit];
         [cb waitUntilCompleted];
+        if (cb.error) LOG_ERROR("frame failed: %s", cb.error.localizedDescription.UTF8String);
 
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
         CGContextRef ctx = CGBitmapContextCreate(readback.contents, w, h, 8, w * 4, cs,
@@ -333,8 +647,8 @@ struct Renderer::Impl {
     }
 };
 
-Renderer::Renderer(void* device, const std::string& shaderPath)
-    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device, shaderPath)) {}
+Renderer::Renderer(void* device, const std::string& shaderDir)
+    : impl_(std::make_unique<Impl>((__bridge id<MTLDevice>)device, shaderDir)) {}
 
 Renderer::~Renderer() = default;
 

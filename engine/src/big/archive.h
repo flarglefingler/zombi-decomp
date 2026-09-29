@@ -66,6 +66,7 @@ public:
     std::string nameOf(u32 key) const;                    // "" if unknown
 
     size_t archiveCount() const { return archives_.size(); }
+    const std::vector<std::unique_ptr<Archive>>& archives() const { return archives_; }
     size_t keyCount() const { return index_.size(); }
 
 private:

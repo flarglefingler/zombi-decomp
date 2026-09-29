@@ -1,0 +1,69 @@
+// Shared declarations. The renderer compiles common.metal, gbuffer.metal, lighting.metal
+// and post.metal as one source, in that order.
+//
+// Hand-written Metal after the game's HLSL (Shaders/ in the game folder), not translated.
+// Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4);
+// these shaders keep real (unpacked) values in half-float targets instead.
+
+#include <metal_stdlib>
+using namespace metal;
+
+constant float kMaxRgb10a2Range = 4.0;  // postprocess/hdr.fxh MAX_RGB10A2_RANGE
+constant float kSpecPowerScale = 100.0;  // UV1ParamsMap.g * 100 (basic.fx forward path)
+
+struct FrameUniforms {
+    float4x4 viewProj;
+    float4x4 invViewProj;
+    float4 cameraPos;
+    float4 ambient;    // rgb: ps_GlobalLighting.f4_Ambient
+    float4 viewport;   // width, height, 1/width, 1/height
+    float4 exposure;   // x: MIDDLE_GRAY / adapted luminance, y: white point
+    float4 debug;      // x: section cut, drop geometry above this world Z (debug)
+    uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals)
+};
+
+struct DrawUniforms {
+    float4x4 model;
+    float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
+    float4 lmOffset;   // PS_LMOffset
+    float4 sh[4];      // PS_SHData c0..c3 (packed units)
+    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS
+};
+
+// One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts,
+// in world space instead of view space.
+struct GpuLight {
+    float4 position;   // xyz; w: spot shadow blur (f4_LightPos.w)
+    float4 color;      // rgb: colour * |intensity|; a: shadow distance fade
+    float4 info;       // f4_LightInfo: xy distance attenuation (d * x + y), zw angular (cos * z + w)
+    float4 direction;  // xyz: spot direction; w: shadow distance attenuation power
+    float4 normalAtt;  // x: m_normalAttFactor
+    uint4 misc;        // x: type (0 omni, 4 spot), y: flags, z: shadow slice + 1 (0 = none), w: 1 = subtractive
+    float4x4 shadowViewProj;
+};
+
+constant uint kLightShadowDistAtt = 0x10;
+constant uint kLightNoSpecular = 0x80000;
+constant uint kLightNoDiffuse = 0x1000000;
+constant uint kLightDynamicOnly = 0x8000000;
+
+struct VertexIn {
+    float3 position [[attribute(0)]];
+    float3 normal   [[attribute(1)]];
+    float2 uv0      [[attribute(2)]];
+    float2 uv1      [[attribute(3)]];
+};
+
+// Full-screen triangle.
+struct QuadOut {
+    float4 position [[position]];
+    float2 uv;
+};
+
+vertex QuadOut vs_quad(uint vid [[vertex_id]]) {
+    float2 p = float2((vid << 1) & 2, vid & 2);
+    QuadOut out;
+    out.position = float4(p * 2.0 - 1.0, 0.0, 1.0);
+    out.uv = float2(p.x, 1.0 - p.y);
+    return out;
+}

@@ -16,6 +16,8 @@ Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to
 
 `--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg]` renders one frame offscreen and exits.
 
+Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals; `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light.
+
 ## Layout
 
 | Directory | What | LyN equivalent |
@@ -24,8 +26,8 @@ Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to
 | `src/big` | `.bfz` archives, key library, LZO1X decompressor (our own) | BIG |
 | `src/res` | resource container (header, data, reference table) and reader | file header / serializer |
 | `src/obj` | game objects: transform, components | OBJ |
-| `src/wor` | worlds (object lists) | WOR |
-| `src/k3d` | visuals/meshes, materials, textures, asset cache, scene assembly | K3D |
+| `src/wor` | worlds: object lists, render settings (ambient, HDR) | WOR |
+| `src/k3d` | visuals/meshes, materials, textures, lights and SH probes, lightmaps, asset cache, scene assembly | K3D, LIG |
 | `src/render` | renderer interface; `metal/` backend | K3D renderer |
 | `src/platform` | window, input, main loop; `macos/` backend | |
 | `src/app` | the viewer | |
@@ -42,8 +44,21 @@ Rules:
 - `zd_dump`: 312 files, including one of 155 MB, byte-identical to `tools/zombi/bfz.py`.
 - `zd_scene ADD0ED19`: same counts as `tools/export_glb.py` (789 objects, 704 instances, 353 meshes, 129,711 triangles, 218 materials: 138 opaque / 49 mask / 31 blend).
 
+## Renderer
+
+Deferred, like the original (formulas and sources: [formats/lighting.md](formats/lighting.md)):
+
+1. Shadow maps for live shadow-casting spots (1024², rendered once: the scene is static).
+2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo, world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient), light params (specular intensity and power from the `_ENC` map).
+3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights).
+4. Forward pass for alpha-blended materials (lit by their precomputed lighting only).
+5. Tone mapping (`post.metal`, after `postprocess/hdr_Rendering.fx`): Reinhard with a white point on Yxy luminance, `MIDDLE_GRAY` 0.72, `LUM_WHITE` 1.5, exposure clamped by the world's `t_LuminanceControl`.
+
+The game draws one screen quad per light; the engine loops over the lights in one pass. The result is the same, but the original's structure (stencil volumes, per-light blend states) isn't mirrored.
+
 ## Not done yet
 
-- Baked lighting (lightmaps, per-vertex RLI streams). Lighting is a placeholder sun + sky.
-- Normal/specular maps, the real alpha test threshold, other material classes (BasicOpaque, sky, sprites...), cube maps, animated textures.
+- Environment lights (cubemaps), the sun, box lights, light shafts, bloom, blue shift, eye adaptation, fog and smog.
+- The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
+- The RGBAO slot (AO, self-illumination), `f4_Diffuse1Multiplier`, the real alpha-test threshold, other material classes (BasicOpaque, sky, sprites...), animated textures.
 - Culling, streaming, anything beyond static geometry.

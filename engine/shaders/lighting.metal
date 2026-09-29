@@ -1,0 +1,112 @@
+// Deferred lighting, after lighting/deferredLight.fx.
+//
+// The game draws one quad per light into a light buffer that the G-buffer pass seeded with
+// the precomputed lighting; this pass does the same sum in one full-screen draw:
+//     albedo * precomp + sum over lights of (diffuse attenuation * light colour * albedo)
+// Lights with the "dynamic only" flag skip lightmapped pixels, like the game's
+// EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Specular is Phong on the reflected view vector,
+// with intensity and power from the G-buffer (UV1 params map).
+
+// computeNormalAttenuation with DISABLE_NORMAL_ATTENUATION / NORMAL_ATTENUATION_INTENSITY
+// picked the way the engine picks them (0x4AFD20): <= 0 disables, (0, 1) lerps.
+static float normalAttenuation(float3 n, float3 l, float factor) {
+    if (factor <= 0.0) return 1.0;
+    float att = saturate(dot(n, l));
+    return factor < 1.0 ? mix(1.0, att, factor) : att;
+}
+
+static float spotShadow(constant GpuLight& light, float3 worldPos, depth2d_array<float> shadowMaps,
+                        sampler shadowSampler) {
+    float4 p = light.shadowViewProj * float4(worldPos, 1.0);
+    if (p.w <= 0.0) return 1.0;
+    float3 ndc = p.xyz / p.w;
+    float2 uv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
+    if (any(uv < 0.0) || any(uv > 1.0)) return 1.0;
+    uint slice = light.misc.z - 1;
+    float2 texel = 1.0 / float2(shadowMaps.get_width(), shadowMaps.get_height());
+    float depth = ndc.z - 0.0005;
+    float lit = 0.0;
+    for (int y = -1; y <= 1; y++) {
+        for (int x = -1; x <= 1; x++) {
+            lit += shadowMaps.sample_compare(shadowSampler, uv + float2(x, y) * texel, slice, depth);
+        }
+    }
+    return lit / 9.0;
+}
+
+fragment float4 fs_lighting(QuadOut in [[stage_in]],
+                            constant FrameUniforms& frame [[buffer(1)]],
+                            constant GpuLight* lights [[buffer(3)]],
+                            texture2d<float> albedoTex [[texture(0)]],
+                            texture2d<float> normalTex [[texture(1)]],
+                            texture2d<float> precompTex [[texture(2)]],
+                            depth2d<float> depthTex [[texture(3)]],
+                            depth2d_array<float> shadowMaps [[texture(4)]],
+                            texture2d<float> lightParamsTex [[texture(5)]],
+                            sampler shadowSampler [[sampler(1)]]) {
+    uint2 px = uint2(in.position.xy);
+    float depth = depthTex.read(px);
+    if (depth >= 1.0) return float4(0.0, 0.0, 0.0, 1.0);
+
+    float4 albedo = albedoTex.read(px);
+    float3 n = normalTex.read(px).xyz;
+    float3 precomp = precompTex.read(px).rgb;
+    float4 lightParams = lightParamsTex.read(px);
+    float specIntensity = lightParams.x;
+    float specPower = lightParams.y * kSpecPowerScale;
+    bool dynamicPixel = albedo.a > 0.5;
+
+    float2 ndcXY = float2(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
+    float4 wp = frame.invViewProj * float4(ndcXY, depth, 1.0);
+    float3 worldPos = wp.xyz / wp.w;
+    float3 reflected = reflect(normalize(worldPos - frame.cameraPos.xyz), n);
+
+    uint debugView = frame.counts.y;
+    if (debugView == 3) return float4(albedo.rgb, 1.0);
+    if (debugView == 4) return float4(n * 0.5 + 0.5, 1.0);
+    if (debugView == 6) {
+        float m = 0.0, a = 0.0;
+        for (uint i = 0; i < frame.counts.x; i++) {
+            float d = length(lights[i].position.xyz - worldPos);
+            m = max(m, saturate(d * lights[i].info.x + lights[i].info.y));
+            a = max(a, float(lights[i].misc.y & 0xFF) / 255.0);
+        }
+        return float4(m, a, 0.0, 1.0);
+    }
+    if (debugView == 5) return float4(float(frame.counts.x) / 64.0, lights[0].color.g, fract(length(worldPos - lights[0].position.xyz) / 10.0), 1.0);
+    float3 color = debugView == 2 ? 0.0 : albedo.rgb * precomp;
+    if (debugView == 1) return float4(color, 1.0);
+    for (uint i = 0; i < frame.counts.x; i++) {
+        constant GpuLight& light = lights[i];
+        if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
+        bool useDiffuse = !(light.misc.y & kLightNoDiffuse);
+        bool useSpecular = !(light.misc.y & kLightNoSpecular) && specIntensity > 0.0;
+        if (!useDiffuse && !useSpecular) continue;
+
+        float3 l = light.position.xyz - worldPos;
+        float dist = length(l);
+        l /= max(dist, 1e-5);
+        float distAtt = saturate(dist * light.info.x + light.info.y);
+        float att = distAtt;
+        if (light.misc.x == 4) {
+            att *= saturate(dot(l, -light.direction.xyz) * light.info.z + light.info.w);
+            if (light.misc.z != 0 && att > 0.0) {
+                float shadow = spotShadow(light, worldPos, shadowMaps, shadowSampler);
+                float fade = light.color.a;
+                if (light.misc.y & kLightShadowDistAtt) fade *= pow(distAtt, light.direction.w);
+                att *= mix(1.0, shadow, fade);
+            }
+        }
+        if (att <= 0.0) continue;
+        // ComputeLightingOutput
+        float3 lightColor = att * light.color.rgb;
+        float3 contribution = 0.0;
+        if (useDiffuse) contribution += normalAttenuation(n, l, light.normalAtt.x) * lightColor * albedo.rgb;
+        if (useSpecular) {
+            float spec = pow(saturate(dot(l, reflected)), max(specPower, 1e-3));
+            contribution += spec * lightColor * specIntensity;
+        }
+        color += light.misc.w ? -contribution : contribution;
+    }
+    return float4(max(color, 0.0), 1.0);
+}

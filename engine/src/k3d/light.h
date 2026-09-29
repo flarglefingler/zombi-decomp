@@ -1,0 +1,125 @@
+#pragma once
+
+#include <array>
+#include <optional>
+#include <vector>
+
+#include "core/math.h"
+#include "res/resource.h"
+
+// Lights (.lig, tag LIG). Loader: the light component's load callback (0x7E7530) reads the
+// modifier header, then zd_LIG_Load (0x507600) the light itself; field names are the
+// engine's serializer labels. Format notes: docs/formats/lighting.md.
+namespace k3d {
+
+// The header every modifier resource starts with (read by 0x6ECC80).
+struct ModifierHeader {
+    u16 mdfVersion = 0;  // mu16_MDF_Version
+    u32 flags = 0;       // mu32_Flags
+    u16 type = 0;        // u16Type
+    u16 id = 0;          // mu16_ID
+};
+
+// The type byte at LIG+0x90. The deferred renderer (0x4AEF60) draws 0, 4, 5 and 9;
+// 6-8 are environment (cubemap) lights. 12-14 are never drawn: the probe cloud feeds
+// spherical harmonics, and area lights only exist for baking.
+enum class LightType : u8 {
+    Omni = 0,
+    Direct = 3,
+    Spot = 4,
+    BoxDir = 5,
+    BoxEnv = 6,
+    SphericEnv = 7,
+    InfiniteEnv = 8,
+    Sun = 9,
+    PointCloud = 12,
+    Area = 14,
+};
+
+// Bits of the light flags (LIG+0xA4, mt_Params.u32_Flags).
+namespace LightFlags {
+constexpr u32 kEnabled = 0x1;
+constexpr u32 kBakeOnly = 0x4;                    // lightmap/probe baking only, never live
+constexpr u32 kScaleByWorldFactor = 0x8;          // intensity *= world light factor
+constexpr u32 kShadowDistAttenuation = 0x10;      // SHADOW_USE_DIST_ATTENUATION
+constexpr u32 kCastShadows = 0x40;
+constexpr u32 kLightShaft = 0x200;                // with kCastShadows: volumetric shaft
+constexpr u32 kVsm = 0x400000;                    // m_vsmEpsilon / m_vsmLightBleedingScale follow
+constexpr u32 kNoSpecular = 0x80000;              // clears USE_SPECULAR
+constexpr u32 kNoDiffuse = 0x1000000;             // clears USE_DIFFUSE
+constexpr u32 kNoAmbientOcclusion = 0x2000000;    // clears USE_AMBIANT_OCCLUSION
+constexpr u32 kNoSelfIllum = 0x4000000;           // clears USE_SELFILLUM
+constexpr u32 kDynamicOnly = 0x8000000;           // stencil skips lightmapped pixels (EXCLUDE_LIGHTMAPPED_OBJECTS)
+}  // namespace LightFlags
+
+// Spherical harmonics probe cloud (type 12): probes, a tetrahedral mesh over them and a
+// 2D grid (XY) listing the tetrahedra that overlap each cell.
+struct ShProbe {
+    core::Vec3 position;  // probe.m_pos
+    u32 flags = 0;
+    f32 sh[16];           // four float4: c0 (constant), c1..c3 (x, y, z), as PS_SHData
+};
+
+struct ProbeCloud {
+    std::vector<ShProbe> probes;
+    std::vector<f32> tetraDets;             // m_shTetraDets
+    std::vector<std::array<u16, 4>> tetras; // probe indices
+    std::vector<u16> cellTetras;            // concatenated per-cell tetra lists
+    u16 gridX = 0, gridY = 0;
+    core::Vec2 gridMin, gridMax;
+    std::vector<u16> cellCounts;            // gridX * gridY, row-major in Y
+    std::vector<u32> cellFirst;             // derived: start of each cell in cellTetras
+
+    // Barycentric-interpolated SH at a point; falls back to the nearest probe outside the mesh.
+    bool sample(core::Vec3 p, f32 out[16]) const;
+};
+
+struct Light {
+    ModifierHeader header;
+    u32 version = 0;       // low 20 bits of the 0x56xxxxxx marker (35 in shipped data)
+    LightType type = LightType::Omni;
+    u8 b91 = 0;            // LIG+0x91
+    u8 lightMask = 0;      // LIG+0xAC (u16_LightMask in JD4)
+    u8 bAD = 0;            // LIG+0xAD
+    u8 b92 = 0;            // LIG+0x92
+    u8 b94 = 0;            // LIG+0x94
+    u32 flags = 0;         // LIG+0xA4, see LightFlags
+    u32 color = 0;         // LIG+0xA8, bytes R, G, B, A
+    f32 multiplier = 0;    // LIG+0xB0 (f32_MulFactor); negative = subtractive light
+    f32 normalAttFactor = 1;  // mt_Params.m_normalAttFactor: <=0 no N.L, (0,1) lerp, >=1 N.L
+    f32 shadowLodDist = 0;    // mf_ShadowLodDist
+    u32 editableRenderMask = 0;  // mu32_EditableRenderMask
+    u32 viewportVisibility = 0;  // m_viewportVisibilityInitValue
+    f32 vsmEpsilon = 0, vsmLightBleedingScale = 0;
+    u32 textures[2] = {};  // two optional .tex refs (projection)
+    f32 shadowParams[2] = {};  // LIG+0x9C (spot shadow blur), +0xA0 (shadow distance attenuation power)
+
+    // Type data (LIG+0xB8 -> pt_Omni / pt_Spot / ...).
+    f32 nearRadius = 0, farRadius = 0;  // t_Near.f32_Radius, t_Far.f32_Radius
+    f32 littleAlpha = 0, bigAlpha = 0;  // spot inner/outer half-angles, radians
+    f32 shaft[3] = {};                  // f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity
+    core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
+    core::Vec3 envOffset;               // t_OffsetRendering (types 6-8)
+    f32 envParams[7] = {};              // types 6-8 and 10: not named yet
+
+    // Trailing block (0x514C20): influence volume and, for point clouds, the probes.
+    u32 influenceVersion = 0;
+    core::Vec3 boxHalfSize;             // m_boxHalfSize
+    std::optional<ProbeCloud> probeCloud;
+
+    // The light component's activation test (0x759340 with 0x507140): enabled, and not a
+    // baking-only light, except that the probe cloud is always live.
+    bool live() const {
+        if (!(flags & LightFlags::kEnabled)) return false;
+        return type == LightType::PointCloud || (!(flags & LightFlags::kBakeOnly) && b91 != 1);
+    }
+
+    core::Vec3 rgb() const {
+        return {f32(color & 0xFF) / 255.0f, f32((color >> 8) & 0xFF) / 255.0f, f32((color >> 16) & 0xFF) / 255.0f};
+    }
+};
+
+ModifierHeader readModifierHeader(res::Reader& r);  // throws core::LoadError
+Light parseLight(const res::Resource& resource);    // throws core::LoadError
+
+}  // namespace k3d

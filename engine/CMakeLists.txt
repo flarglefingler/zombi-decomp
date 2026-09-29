@@ -22,6 +22,7 @@ add_library(zd_engine STATIC
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
+  src/k3d/light.cpp
   src/k3d/lightmap.cpp
   src/k3d/scene.cpp
 )
@@ -46,5 +47,8 @@ set_source_files_properties(src/render/metal/renderer.mm src/platform/macos/app.
 # The viewer. Shaders are compiled at startup from the copy next to the executable.
 add_executable(zd_viewer src/app/viewer.cpp)
 target_link_libraries(zd_viewer PRIVATE zd_render zd_platform)
-add_custom_command(TARGET zd_viewer POST_BUILD
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:zd_viewer>/shaders)
+file(GLOB ZD_SHADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.metal)
+add_custom_target(zd_shaders ALL
+  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/shaders ${CMAKE_BINARY_DIR}/shaders
+  SOURCES ${ZD_SHADERS})
+add_dependencies(zd_viewer zd_shaders)

@@ -145,7 +145,7 @@ int main(int argc, char** argv) {
              scene.objectsWithoutMesh, scene.objectsFailed);
 
     void* device = platform::createMetalDevice();
-    render::Renderer renderer(device, (executableDir() / "shaders" / "viewer.metal").string());
+    render::Renderer renderer(device, (executableDir() / "shaders").string());
     renderer.setScene(scene, assets);
 
     render::Camera camera;

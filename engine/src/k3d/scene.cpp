@@ -114,6 +114,20 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     }
 }
 
+std::shared_ptr<const Light> Assets::light(u32 ligKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = lights_.find(ligKey); it != lights_.end()) return it->second;
+    if (failedBefore(ligKey)) return nullptr;
+    try {
+        auto l = std::make_shared<Light>(parseLight(*load(ligKey)));
+        lights_[ligKey] = l;
+        return l;
+    } catch (const std::exception& e) {
+        markFailed(ligKey, "light", e);
+        return nullptr;
+    }
+}
+
 namespace {
 
 bool hasTag(const std::vector<u8>& bytes, const char* tag) {
@@ -156,6 +170,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             auto bytes = lib.read(worldKey);
             if (!bytes) throw core::LoadError("not in any archive");
             worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
+            if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
             collectLightmaps(lib, worlds.back(), lightmaps, scene.lightmapLists);
         } catch (const std::exception& e) {
             LOG_ERROR("world %08X: %s", worldKey, e.what());
@@ -172,6 +187,26 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 if (!bytes) throw core::LoadError("not in any archive");
                 obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
                 positions.push_back(o.transform.translation);
+
+                if (const res::Ref* lig = o.component(obj::kComponentLight)) {
+                    auto light = assets.light(lig->key);
+                    if (light && !light->live()) scene.bakeOnlyLights++;
+                    if (light && light->live()) {
+                        SceneLight sl;
+                        sl.objectKey = objectKey;
+                        sl.ligKey = lig->key;
+                        sl.light = light;
+                        sl.transform = o.transform.matrix();
+                        sl.position = o.transform.translation;
+                        const f32* y = o.transform.transform + 4;  // row 1: the Y axis
+                        sl.direction = core::normalize({y[0], y[1], y[2]});
+                        if (light->type == LightType::PointCloud) {
+                            if (!scene.probeCloud && light->probeCloud) scene.probeCloud = light;
+                        } else {
+                            scene.lights.push_back(std::move(sl));
+                        }
+                    }
+                }
 
                 const res::Ref* visual = o.component(obj::kComponentVisual);
                 u32 visualKey = visual ? assets.visualOfInstance(visual->key) : 0;
@@ -199,6 +234,17 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.objectsFailed++;
                 LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
             }
+        }
+    }
+
+    // Objects without a lightmap take spherical harmonics from the probe cloud, sampled
+    // at their bounds centre.
+    if (scene.probeCloud) {
+        for (DrawInstance& inst : scene.instances) {
+            if (inst.lightmapKey) continue;
+            auto mesh = assets.mesh(inst.meshKey);
+            core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            inst.hasSh = scene.probeCloud->probeCloud->sample(c, inst.sh);
         }
     }
 

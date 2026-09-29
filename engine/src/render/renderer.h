@@ -28,21 +28,22 @@ struct FrameStats {
 
 class Renderer {
 public:
-    // device: id<MTLDevice>. shaderPath: the .metal source compiled at startup.
-    Renderer(void* device, const std::string& shaderPath);
+    // device: id<MTLDevice>. shaderDir: the shaders/ folder, compiled at startup.
+    Renderer(void* device, const std::string& shaderDir);
     ~Renderer();
 
     // Uploads the meshes, materials and textures the scene uses.
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
 
-    // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*.
+    // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*
+    // with one kColorFormat attachment (no depth); the final tone-mapped image goes there.
     FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
 
     // Renders one frame offscreen and writes it as a PNG.
     bool renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path);
 
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
-    static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float
+    static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets
 
 private:
     struct Impl;

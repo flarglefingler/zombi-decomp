@@ -33,6 +33,9 @@ struct Material {
     std::vector<MaterialLayer> layers;  // only the first is complete (class data has no length)
 
     u32 diffuseKey() const;
+    // samp_UV1ParamsMap (BasicRabbids slot 2, "_ENC" textures): r specular intensity,
+    // g specular power / 100, b cubemap blur, a vertex colour blend.
+    u32 uv1ParamsKey() const;
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 

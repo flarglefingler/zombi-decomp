@@ -1,30 +1,140 @@
-# Baked lighting (lightmaps)
+# Lighting
 
-Status: lightmaps are fully decoded (including per-vertex lightmap UVs, from the GPU mesh data). In the Safe House they only cover about 17% of surfaces (mostly props); the rest is lit by real-time lights and an ambient probe cloud. See "How a level is lit".
+Status: decoded end to end for the Safe House. Lightmaps, light files, the SH probe cloud and the world's lighting and HDR settings all load, and the engine renders them with the game's formulas. Open items are at the bottom.
 
-## How a level is lit (Safe House room)
+## How a level is lit
 
-- **Lightmaps**: 210 of 704 level-art instances. Every lightmap list in the game (52) was checked: the rest have none.
-- **Real-time lights**: the `_LGT` world holds about 100 light objects: 42 `SPOT`, 29 `AreaLight`, 8 `OMNI`, 14 `Spec`, 6 `Neon`, plus `selfIllum` objects. Each has a `.lig` component (role 9). The big architecture (walls, floors, ceilings) has no baked lighting at all (no RLI streams, neutral vertex colours), so it's lit by these, through `lighting/deferredLight.fx` with shadow maps (`shadowMap.fx`, `shadowFiltering.fx`).
-- **Ambient**: a `PointCloud` light (430 KB) and `Envlight` lights, most likely probes feeding the spherical-harmonics path (`USE_SH`).
-
-`.lig` files start with the same `0xC0DEC0DE` header as `.vii`, then packed fields (colour bytes, floats at unaligned offsets). Sizes: 136-196 bytes, by light type. Not decoded yet.
-
-## The lightmap chain
+The G-buffer pass writes each pixel's *precomputed lighting*, and then the deferred pass adds the live lights:
 
 ```
-world _LGT layer ──► .lml (tag LML, "lightmap list")
-                       entry per visual instance: {u32 .vii key, u16 type (1), u16 width, u16 height, u16 0, u32 .tex key}
+final = albedo × precomp + Σ live lights (diffuse and specular)          (then HDR tone mapping)
+precomp = lightmap × PS_LMScale + PS_LMOffset                            lightmapped objects
+        = saturate(SH(normal)) + ambient                                 everything else (USE_SH)
+```
+
+Safe House room (`_LA` + `_LGT` worlds):
+
+- **Lightmaps**: 210 of 719 instances, mostly props. Lightmaps already include the ambient term.
+- **SH probe cloud**: one `PointCloud` light with 403 probes. The other 509 instances, including all the walls, floors and ceilings, take spherical harmonics from it.
+- **Live lights**: 35 of 180. The other 145 are baking-only (`AreaLight`s, every light in the `_LA` world, and more). Of the 35, 29 are spots, 4 omnis and 2 box environment lights. Many are specular-only (flag `0x1000000`, the `Spec_spot` objects and others), so in this level the runtime lights mostly add highlights.
+- **Ambient**: world colour `(16, 16, 16)`.
+
+## Light files (`.lig`)
+
+Parsers: [tools/zombi/light.py](../../tools/zombi/light.py), `engine/src/k3d/light.cpp`. All 3,792 lights in the game parse exactly (every file is version 35). `zd_dump <Data> --check-lights` re-checks them.
+
+A light is a component: an object references its `.lig` with role 9 (component class 9, constructor `0x7591D0`, vtable `0xCA43E0`). The load callback (`0x7E7530`) reads the modifier header and then the light (`0x507600`):
+
+| Field | Engine offset | Notes |
+|---|---|---|
+| modifier header | | `u32 0xC0DEC0DE, u16 mu16_MDF_Version, u32 mu32_Flags, u16 u16Type, u16 mu16_ID, u32 ref` (`0x6ECC80`; the same 18 bytes start `.lml` and other modifiers) |
+| `u32 0x56000000 \| version`, `u8 type` | `+0x90` type | an unversioned file stores the type in the low byte instead |
+| `u8`, `u8` | `+0x91`, `+0xAC` | `+0xAC` is JD4's `u16_LightMask` |
+| `u32 flags` | `+0xA4` | see below |
+| `u32 colour` | `+0xA8` | bytes R, G, B, A; converted by `0xB60270` (÷255, no gamma) |
+| `f32 multiplier` | `+0xB0` | JD4 `f32_MulFactor`. Negative values give a subtractive light (blend mode 6) |
+| `u8 u8 u8` | `+0xAD +0x92 +0x94` | |
+| `f32 mt_Params.m_normalAttFactor` | `+0xB4` | |
+| `f32 mf_ShadowLodDist` | `+0xC4` | |
+| `u32 mu32_EditableRenderMask` | `+0xC0` | |
+| `u32 m_viewportVisibilityInitValue` | `+0x88` | |
+| `f32 m_vsmEpsilon, m_vsmLightBleedingScale` | `+0xC8` | only if flags `& 0x400000` |
+| 2 × texture ref | `+0xD4`, `+0xD8` | |
+| type data | `*(+0xB8)` | by type, below |
+| `f32, f32` | `+0x9C`, `+0xA0` | only if flags `& 0x40`: spot shadow blur (`f4_LightPos.w`), shadow distance attenuation power (`f4_SpotDir.w`) |
+| influence block | | `0x514C20`: `u32 version (10)`, `u32` flags, 5 × `u32`, `u32`, `u32 n` + n × 16 bytes, `u32`, `vec3 m_boxHalfSize`, [point cloud], 3 × `u32` |
+
+Type data, with the renderer that draws each type (`0x4AEF60`):
+
+| Type | Name (serializer labels) | Data | Drawn by |
+|---|---|---|---|
+| 0 | `pt_Omni` | `t_Near.f32_Radius, t_Far.f32_Radius` | `tech_OmniLighting2D` (`0x4AF640`) |
+| 3 | `pt_Direct` | same | |
+| 4 | `pt_Spot` | radii, `f_LittleAlpha, f_BigAlpha` (half-angles, radians), `f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity` | `tech_SpotLighting2D` (`0x4AFD20`) |
+| 5 | `pt_BoxDir` | `vec3 t_Near, t_Far`, shaft ×3 | `tech_BoxLightDir2D` (`0x4AE5A0`) |
+| 6, 7, 8 | box / spheric / infinite environment | (6: `vec3 t_Near, t_Far`; 7: 2 floats), cubemap ref, `f32`, `vec3 t_OffsetRendering`, 6 × `f32` | `tech_BoxEnvLight` etc. (`0x4B1490`, `0x4B30E0`, `0x4B1AB0`) |
+| 9 | `pt_Sun` | `f_MaxShadowDist, f_CascadeFactor`, 4 × `u8`, `t_SunVolumMin/Max`, `f_ThresholdFarCulling`, 4 × `vec4` shadow biases | `tech_SunLight2D` (`0x4B0330`) |
+| 10 | ? | 7 floats | not drawn |
+| 12 | SH point cloud | the probes, in the influence block | feeds `PS_SHData` |
+| 13, 14 | ?, area light | none | never drawn (baking only) |
+
+Flags (`+0xA4`), from the shader-define toggles in `0x4AEF60` and the activation test:
+
+| Bit | Meaning |
+|---|---|
+| `0x1` | enabled |
+| `0x4` | baking only: never live |
+| `0x8` | intensity × the world's light factor |
+| `0x10` | `SHADOW_USE_DIST_ATTENUATION` |
+| `0x40` | casts shadows (with `0x200`, spots and boxes also get a volumetric shaft) |
+| `0x80000` | no specular (clears `USE_SPECULAR`) |
+| `0x800000` | shadow related (forced on below version 0x1F) |
+| `0x1000000` | no diffuse (clears `USE_DIFFUSE`): specular-only light |
+| `0x2000000`, `0x4000000` | clear `USE_AMBIANT_OCCLUSION`, `USE_SELFILLUM` |
+| `0x8000000` | lights only non-lightmapped pixels (the light volume stencil runs with `EXCLUDE_LIGHTMAPPED_OBJECTS`) |
+
+A light is **live** when (`0x759340`, `0x507140`) it's enabled and either it's the point cloud or (`flags & 4) == 0` and `+0x91 != 1`.
+
+The light's position is the object's translation; spots and box lights point along the object's **Y axis** (the second row of the transform). In the Safe House every ceiling spot has Y = (0, 0, −1).
+
+### Light maths (CPU side of the deferred passes)
+
+```
+intensity = |multiplier| (× world light factor if flags & 8)
+f4_Color.rgb = colour.rgb × intensity
+far' = max(near + 0.0001, far)
+f4_LightInfo.xy = (−1 / (far' − near), far' / (far' − near))       → saturate(d·x + y): 1 inside near, 0 at far
+little' = min(little, big − 0.001)
+f4_LightInfo.zw = (1 / (cos little' − cos big), −cos big / (cos little' − cos big))   spots only
+normal attenuation: m_normalAttFactor ≤ 0 → DISABLE_NORMAL_ATTENUATION; < 1 → NORMAL_ATTENUATION_INTENSITY
+```
+
+## SH probe cloud (type 12)
+
+The point cloud's influence block (version ≥ 9, the only one shipped) holds:
+
+```
+u8, u32 probe count, per probe: vec3 probe.m_pos, u32, 16 × f32 (c0, c1, c2, c3: RGBA each, as PS_SHData)
+u32 tetrahedron count, f32 m_shTetraDets[count], u16 probe index[count][4]
+u32 n, u16 tetrahedron list[n]
+u16 cells X, u16 cells Y, vec2 grid min, vec2 grid max, u16 tetrahedra per cell[X × Y]   (row-major in Y; cells take consecutive runs of the list)
+```
+
+All 52 clouds parse exactly, 20,175 probes in total. Safe House: 403 probes, 2,334 tetrahedra, a 64 × 64 grid.
+
+A probe's SH are evaluated by `precompLighting.fxh` as `saturate(c0 + n.x·c1 + n.y·c2 + n.z·c3)` with the world normal. The engine samples the cloud at each non-lightmapped instance's bounds centre: it finds the tetrahedron containing the point through the grid and interpolates barycentrically, falling back to the nearest probe. How the original picks the sample point isn't traced yet.
+
+## World lighting and HDR settings
+
+The world's section 1 starts with four editor views (`0x6151B0`, 84 bytes each at version ≥ 6: version, `camMatrix`, `isoZoom`, a float, `u32_Flags`, `u32_DrawGlobalMask`). The render settings follow (`0x48A200`); `0x480C60` applies them to the view:
+
+| Field | Offset | Safe House | Use |
+|---|---|---|---|
+| version | | 23 | |
+| 4 × `u8` | | | |
+| `u32` colour | `+0x9C` | (94, 89, 86) | handed to `0x476F20`, not identified |
+| `u32` colour | `+0xA0` | (16, 16, 16) | **ambient**: `ps_GlobalLighting.f4_Ambient` (`0x476EE0`, `0x4CF530`) |
+| `u32` colour | `+0xA4` | white | |
+| `u8`, `f32`, `u32`, `u32` | `+0xA8 +0xAC +0xC0 +0xC4` | 0, 1.0, 1.0, white | `+0xAC` light factor (flag 8), `+0xC4` rim colour |
+| 4 × `f32` | `+0xB0` | 1, 1, 1, 1 | |
+| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (fog?, v4), `0x47A650` (smog, v7) |
+| HDR block | `+0x124` | | `0x47A920`, below |
+
+HDR block, in file order: `u32` version (6), floats at `+0x04 +0x08 +0x0C +0x14 +0x1C +0x24 [+0x18 +0x20 +0x28] +0x2C`, `vec4 t_BlueShiftVector` (0.47, 0.45, 0.43), `vec4 t_LuminanceVector` (0.2125, 0.7154, 0.0721), `vec4 t_GaussianVector` (3, 3, 3, 1.5), floats at `+0x9C +0x78 +0xA8 +0xA4 +0x74 +0x10 +0x30`, `vec4 t_LuminanceControl` (1, 1, 0, 0). `hdr_Rendering.fx` clamps the adapted luminance to `LUMINANCE_CONTROL.xy`, so in the Safe House exposure is fixed.
+
+## Lightmaps
+
+```
+world ──► .mdf (modifier list; world reference with flags 0x10000001) ──► .lml (tag LML, "lightmap list")
+          entry per visual instance: {u32 .vii key, u16 type (1), u16 width, u16 height, u16 0, u32 .tex key}
                                                                                               │
                                      .tex (TEX_ v19): m_colorScaleAndOffset[0] = RGB scale ◄──┘  offset = [1] (0 in shipped data)
                                        └─► .tdt pixels (usually DXT1)
 ```
 
 - Lightmap textures are named `k<vii key>_<name>_LM.tex`: one lightmap per visual instance.
-- A world's `.mdf` (modifier list, referenced by the world with flags `0x10000001`) references its `.lml`. Safe House room: world `ADD0D640` (`_LGT`) → `MSafeHouseRo_Topo_LGT.mdf` → `MSafeHouse_Topo_LGT.lml` (key `ADD0D6CF`), 2,073 entries. Header: `u32 0xC0DEC0DE, u16 4, u16 5, ...`, entries start at offset 22 and are 16 bytes each. Each entry's `.vii` and `.tex` keys are also in the reference table.
+- Safe House room: world `ADD0D640` (`_LGT`) → `MSafeHouseRo_Topo_LGT.mdf` → `MSafeHouse_Topo_LGT.lml` (key `ADD0D6CF`), 2,073 entries. The `.lml` starts with the 18-byte modifier header; the entry count is at +18 and 16-byte entries start at +22.
 - Per-texture scale examples: wet floor sign (0.033, 0.026, 0.017), plywood wall (0.37, 0.29, 0.16).
-
-## How the shader uses it
 
 `Shaders/lighting/precompLighting.fxh`, `USE_LIGHTMAP` path:
 
@@ -34,19 +144,17 @@ precomp.rgb = Lightmap1.rgb * PS_LMScale.rgb + PS_LMOffset.rgb;
 precomp.a   = Lightmap1.a;                                  // mask for dynamic shadows
 ```
 
-`PS_LMScale` / `PS_LMOffset` are the `.tex` file's `m_colorScaleAndOffset`. Lightmaps "already contain the ambient term". The precomputed light goes into the G-buffer packed by `MAX_RGB10A2_RANGE` (= 4, `postprocess/hdr.fxh`), is multiplied with albedo in the deferred lighting, and the HDR result is exposed with eye adaptation (`color *= MIDDLE_GRAY (0.72) / adaptedLum`) and tone-mapped (`LUM_WHITE` = 1.5) in `postprocess/hdr_Rendering.fx`.
-
-Objects without a lightmap use spherical harmonics (`USE_SH`, `PS_SHData`) or per-vertex RLI streams; not decoded yet.
+The precomputed light is stored in RGB10A2 buffers divided by `MAX_RGB10A2_RANGE` (4, `postprocess/hdr.fxh`). That's why the SH path adds `f4_Ambient / MAX_RGB10A2_RANGE`: lightmap and SH values are in those packed units, and the real light is 4× larger.
 
 ## Lightmap UVs: the GPU vertex data
 
-Decoded. Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `k3d/visual.cpp`), stored **big-endian** (Wii U layout; the PC loader byte-swaps it for mesh version > 46):
+Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `k3d/visual.cpp`). It's stored **big-endian** (Wii U layout); the PC loader byte-swaps it for mesh version > 46:
 
 - Vertex buffer (`0x4A1950`): marker `0xC0DE0002`, 4 × u32, raw vertices.
 - Index block (`0x4A1280`, marker version 6): groups `{index count, first index, triangle count, material (0xFFFFFFFF = element's), u32}` and two parallel u16 buffers (`0x4A1070`: marker, count, size, restart, vertex count, data). Buffer 0 indexes the GPU vertices; buffer 1 is unknown.
 - `u32` vertex format ID, a `u16`-per-vertex table (unknown), `u32`, then a type-1 bounding volume (`0xB72400`: version, flags, version, `getCenterPriv()`, `getHalfVectPriv()`).
 
-The vertex format ID is a component bitmask. The layout comes from the engine's vertex format builder (`0x4C51F0`) and its type table (`0x5BA940`, engine type → `D3DDECLTYPE`); engine usage = D3D usage + 1:
+The vertex format ID is a component bitmask. The layout comes from the engine's vertex format builder (`0x4C51F0`) and its type table (`0x5BA940`, engine type → `D3DDECLTYPE`). Engine usage = D3D usage + 1:
 
 | Bit | Element | Type |
 |---|---|---|
@@ -68,3 +176,11 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 ```
 
 `VS_CompressedPosParam` is (bounding volume centre, max(half extents) / 32767²). Checked across the game: decoded positions match the CPU points within 0.1% of the mesh size in 10,415 meshes (the ~150 exceptions are gore/VFX pieces), and the wet floor sign's surface area matches exactly.
+
+## Open
+
+- Where `f_ManualExposure`, `f_whitePoint`, the bloom and bright-pass constants come from: the HDR block's scalars aren't mapped to shader constants yet. The engine uses the shader-file constants `MIDDLE_GRAY` 0.72 and `LUM_WHITE` 1.5.
+- Where the albedo × precomputed-lighting product happens: no shader source does it. The engine assumes `albedo × precomp`, as in the forward path (`color.rgb *= precompLighting + ...`).
+- The shadow distance fade (`f4_Color.a`, light `+0x98`) is computed at runtime; the engine uses 1.
+- Environment lights (cubemap specular), the sun, box lights, light shafts, the RGBAO (AO / self-illumination) slot, `f4_Diffuse1Multiplier`, the real alpha-test threshold.
+- The original's shadow filtering (`shadowFiltering.fx`); the engine uses 3×3 PCF.

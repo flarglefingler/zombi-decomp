@@ -43,6 +43,33 @@ int main(int argc, char** argv) {
                 meshes.size(), triangles, materials.size(), textured, untextured, alpha[0], alpha[1], alpha[2]);
     std::printf("lightmap lists %zu, instances with a lightmap %zu of %zu\n", scene.lightmapLists,
                 scene.instancesWithLightmap, scene.instances.size());
+    size_t byType[16] = {}, shadowed = 0, withSh = 0;
+    for (const auto& l : scene.lights) {
+        byType[u8(l.light->type) & 15]++;
+        if (l.light->flags & k3d::LightFlags::kCastShadows) shadowed++;
+    }
+    for (const auto& inst : scene.instances) withSh += inst.hasSh;
+    std::printf("lights %zu (omni %zu, spot %zu, box %zu, env %zu, area %zu), casting shadows %zu, bake-only %zu; "
+                "probe cloud %s, instances with SH %zu\n",
+                scene.lights.size(), byType[0], byType[4], byType[5], byType[6] + byType[7] + byType[8], byType[14],
+                shadowed, scene.bakeOnlyLights, scene.probeCloud ? "yes" : "no", withSh);
+    if (std::getenv("ZD_LIST_LIGHTS")) {
+        for (const auto& l : scene.lights) {
+            const k3d::Light& L = *l.light;
+            auto c = L.rgb();
+            std::printf("  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
+                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f\n",
+                        assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x,
+                        l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
+                        L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor);
+        }
+    }
+    if (scene.settings) {
+        const auto& st = *scene.settings;
+        std::printf("render settings v%u: ambient %06X, light factor %.2f, HDR v%u luminance control %.2f %.2f\n",
+                    st.version, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version, st.hdr.luminanceControl[0],
+                    st.hdr.luminanceControl[1]);
+    }
     std::printf("focus %.1f %.1f %.1f; library %ld ms, scene + assets %ld ms\n", scene.focus.x, scene.focus.y,
                 scene.focus.z, ms(t0, t1), ms(t1, t2));
     return 0;
