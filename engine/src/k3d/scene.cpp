@@ -305,6 +305,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 }
             }
 
+            // Sound components are only collected here; snd::SoundWorld reads them.
+            if (o.component(19) || o.component(22) || o.component(23)) {
+                scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
+            }
+
             if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;

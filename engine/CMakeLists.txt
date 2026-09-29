@@ -19,6 +19,7 @@ add_library(zd_engine STATIC
   src/res/resource.cpp
   src/obj/object.cpp
   src/obj/group.cpp
+  src/obj/zone.cpp
   src/wor/world.cpp
   src/wor/group.cpp
   src/k3d/texture.cpp
@@ -29,6 +30,17 @@ add_library(zd_engine STATIC
   src/k3d/light.cpp
   src/k3d/lightmap.cpp
   src/k3d/scene.cpp
+  src/snd/wave.cpp
+  src/snd/set.cpp
+  src/snd/smp.cpp
+  src/snd/smx.cpp
+  src/snd/attenuation.cpp
+  src/snd/mixer.cpp
+  src/snd/stream.cpp
+  src/snd/system.cpp
+  src/snd/kit.cpp
+  src/snd/field.cpp
+  src/snd/world.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 
@@ -37,14 +49,16 @@ add_executable(zd_dump src/tools/dump.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine)
 add_executable(zd_scene src/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
+add_executable(zd_sound src/tools/sound.cpp)
+target_link_libraries(zd_sound PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer.
 add_library(zd_render STATIC src/render/metal/renderer.mm)
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
-add_library(zd_platform STATIC src/platform/macos/app.mm)
+add_library(zd_platform STATIC src/platform/macos/app.mm src/platform/macos/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine "-framework AppKit" "-framework Metal" "-framework MetalKit"
-                      "-framework QuartzCore")
+                      "-framework QuartzCore" "-framework AudioToolbox" "-framework CoreAudio")
 set_source_files_properties(src/render/metal/renderer.mm src/platform/macos/app.mm
                             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 

@@ -27,6 +27,10 @@ struct Element {
     u16 flags = 0;       // element+6
     std::string name;    // "elementName"
     std::vector<Triangle> triangles;
+    // The last 4 bytes of each triangle's 18-byte record (skipped by the PC K3D loader):
+    // u16 low, u16 high. Sound-field meshes (SNF, docs/formats/sound.md) keep the triangle's
+    // area UID for layer 0 in the low half and layer 1 in the high half.
+    std::vector<u32> faceTags;
 };
 
 struct VertexStream {  // per-point u32 data, probably baked lighting (RLI)

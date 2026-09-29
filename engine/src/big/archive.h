@@ -31,6 +31,9 @@ public:
     // Throws core::LoadError, including for data the chunk table doesn't map
     // (18 archives with header field 0x20 == 2; see bfz.py).
     std::vector<u8> read(const Entry& entry) const;
+    // Part of a file: `size` bytes from `offset` (clamped to the file). Used to stream sounds
+    // from the SndStream archives without unpacking the whole file.
+    std::vector<u8> read(const Entry& entry, u64 offset, u64 size) const;
 
 private:
     struct Chunk {

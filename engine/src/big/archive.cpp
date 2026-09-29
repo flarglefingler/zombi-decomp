@@ -102,11 +102,16 @@ std::shared_ptr<const std::vector<u8>> Archive::chunkData(const Chunk& chunk) co
     return data;
 }
 
-std::vector<u8> Archive::read(const Entry& entry) const {
+std::vector<u8> Archive::read(const Entry& entry) const { return read(entry, 0, entry.size); }
+
+std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
+    offset = std::min(offset, entry.size);
+    size = std::min(size, entry.size - offset);
     std::vector<u8> out;
-    out.reserve(entry.size);
-    u64 pos = entry.offset;
-    const u64 end = entry.offset + entry.size;
+    out.reserve(size);
+    u64 pos = entry.offset + offset;
+    const u64 end = pos + size;
+    if (size == 0) return out;
     for (const Chunk& c : chunks_) {
         u64 cEnd = c.unpackedOffset + c.size;
         if (cEnd <= pos || c.unpackedOffset >= end) continue;

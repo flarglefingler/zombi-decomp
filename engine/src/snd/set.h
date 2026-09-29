@@ -1,0 +1,101 @@
+#pragma once
+
+#include <vector>
+
+#include "res/resource.h"
+#include "snd/volume.h"
+
+// Sound sets (.set, tag SET_, versions 8..22; SLib type 3). Loader 0x5E9970 (the type-3
+// vtable 0xC8C4A0 + 0x18): u32 version, then {u16 tag; payload} until tag 0. Every tag read
+// sets bit `tag` of the override mask (+0x144); a set that names a parent (tag 5) inherits
+// every field whose bit isn't set (0x5E9040). Field names are the loader's labels.
+// Format notes: docs/formats/sound.md.
+namespace snd {
+
+// SLib resource types (the factory 0x5C2E10). In sound resources a reference with flags 1
+// carries the type in its role.
+enum class SlibType : u32 { Set = 3, SceneMix = 5, Micro = 6, MultiPlayer = 7, Wave = 10 };
+
+// Per-file settings (tags 1 and 23): 6 x 4 bytes.
+struct FileDesc {
+    f32 blankDuration = 0;  // f_BlankDuration: length of an empty slot, s
+    f32 chance = 100;       // f_Chance: weight for the random modes, % for mode 4
+    f32 delay = 0;          // f_Delay: start delay, s (0x5C9510)
+    f32 deltaDelay = 0;     // f_DeltaDelay: +- random on the delay
+    f32 volume = 0;         // f_Volume: dB, added as round(v * 100) mB (0x5C6EB0)
+    u32 flags = 0;          // u_Flags: bit 1 loop; bits 0 and 2 probably resident / streamed
+
+    bool loop() const { return (flags & 2) != 0; }
+};
+
+// 3D volume insert (type 6, class at 0x5FBEE0; attenuation 0x5F3830). Per axis i: near,
+// mid, far distances; the gain curve is 0 mB up to near, log10 from near to mid, linear
+// from mid to far. See snd/attenuation.h.
+struct Volume3d {
+    u32 flags = 1;              // bit 0 spherical; bits 1..3 per-axis (box) falloff on that axis
+    f32 range[3][3] = {};       // +0x20: [axis][near, mid, far]
+    f32 boxSize = 0;            // +0x10
+    f32 rolloff[3] = {};        // +0x50: log-region factor
+    f32 slope[3] = {};          // +0x5C: gainMid / (far - mid)
+    f32 gainMid[3] = {};        // +0x44: linear gain at mid
+    u32 mask = 0;               // version >= 2
+    u32 curves[3] = {};         // version >= 3: optional .crv per axis replacing the formula
+};
+
+// An insert (an effect in the set's chain; factory 0x5E1250). Only what playback uses is
+// kept; the rest is parsed to stay in step.
+struct Insert {
+    u16 type = 0;
+    u16 version = 0;
+    u32 flags = 0;          // pan, 3D volume and user inserts
+    u32 curveKey = 0;       // fade in / out, user and filter curves
+    f32 duration = 0;       // fade in (3) / out (4): seconds
+    Volume3d volume3d;      // type 6
+
+    static constexpr u16 kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24;
+    bool isUser() const { return type >= 8 && type < 24; }  // RTPC curves (0x5E6310)
+};
+
+struct SoundSet {
+    u32 version = 0;
+    u32 overrideMask = 0;    // +0x144: bit n set when tag n was read
+    u32 parentKey = 0;       // tag 5
+    Millibel volume = 0;     // mi_Volume
+    u32 group = 0;           // mu_Group: bus (scene-mix group id)
+    u32 fileCount = 0;       // mu_FileCount
+    u32 playMode = 0;        // me_PlayMode (8 is read as 0)
+    u32 loopBegin = 0;       // mu_FileLoopBegin (chain / sequence modes)
+    u32 loopEnd = 0;         // mu_FileLoopEnd
+    i32 loopCount = 0;       // mu_FileLoopCount (-1 forever)
+    u32 modeFlags = 0;       // mu_ModeFlags: 2 / 4 no-repeat for the random modes
+    Millibel volRandomMax = 0;  // mi_VolRandomMax
+    Millibel volRandomMin = 0;  // mi_VolRandomMin
+    f32 priorityScale = 0;   // mf_PriorityScale
+    u16 priority = 0;        // ms_Priority
+    u16 playingMax = 0;      // mu_PlayingMaxCount
+    u32 playingLimitation = 0;  // me_PlayingLimitation
+    u16 flags = 0;           // us_Flags (masked 0x3F9C)
+    u32 category = 0;        // mu_CategoryId (Categories.sca)
+    u32 xfade = 0;           // m_xfadeDurationOverloading
+    u32 microMask = 0;       // mu_MicroMask
+    u32 curveKey = 0;        // tag 26 (+0x44)
+    std::vector<FileDesc> fileDescs;  // by file slot
+    std::vector<u32> files;           // by slot: the referenced key (0x5E9560), usually a .son
+    std::vector<u32> fileTypes;       // SLib type of each file reference
+    std::vector<Insert> inserts;
+
+    bool has(u32 tag) const { return (overrideMask >> tag) & 1; }
+    const Insert* insert(u16 type) const;
+    // The play modes (0x5C7980): 0 sorted, 1 weighted random, 2 chain sorted, 3 chain random,
+    // 4 multi (each file by chance), 5 sequence sorted, 6 sequence random, 7 language slot,
+    // 9 cross-fading random sequence.
+    bool loops() const;  // any file loops
+};
+
+SoundSet parseSet(const res::Resource& resource);  // throws core::LoadError
+
+// Fills the fields `child` doesn't override from its (already resolved) parent (0x5E9040).
+// Inserts: the parent's inserts of types the child doesn't have are added.
+void inheritSet(SoundSet& child, const SoundSet& parent);
+
+}  // namespace snd

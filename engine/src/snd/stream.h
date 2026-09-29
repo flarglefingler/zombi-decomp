@@ -1,0 +1,56 @@
+#pragma once
+
+#include <condition_variable>
+#include <deque>
+#include <memory>
+#include <mutex>
+#include <thread>
+#include <unordered_map>
+#include <vector>
+
+#include "big/archive.h"
+#include "snd/mixer.h"
+#include "snd/wave.h"
+
+// Wave data for voices, loaded on a background thread (the original's "SLib Streaming
+// Thread", 0x5D3900). Waves in the SndStream_Common archives (ambience beds, music, voice)
+// and very long ones are streamed: a ring buffer per voice is refilled from the archive in
+// small reads, so a 57-second bed never sits unpacked in memory. The rest are loaded whole
+// once and kept, like SLib's resident waves.
+namespace snd {
+
+class Streamer {
+public:
+    // background: false for offline rendering, where the caller runs flush() itself.
+    explicit Streamer(const big::Library& library, bool background = true);
+    ~Streamer();
+
+    // A source for one voice of `waveKey`. nullptr if the wave can't be played or the stream
+    // limit (SND_MaxStream[PC] = 10) is reached.
+    std::shared_ptr<Source> open(u32 waveKey, const WaveFormat& format, bool loop);
+
+    size_t activeStreams() const;
+    // Loads every pending resident wave and fills every stream before returning. Only for a
+    // Streamer without its background thread (offline rendering and tests).
+    void flush();
+
+    static constexpr size_t kMaxStreams = 10;
+
+    struct Pcm;
+    class StreamSource;
+
+private:
+    void run();
+    bool work();  // one pass over the jobs and streams; true if anything was done
+
+    const big::Library& lib_;
+    mutable std::mutex mutex_;
+    std::condition_variable wake_;
+    bool quit_ = false;
+    std::deque<std::pair<u32, std::shared_ptr<Pcm>>> loads_;
+    std::unordered_map<u32, std::shared_ptr<Pcm>> resident_;
+    std::vector<std::weak_ptr<StreamSource>> streams_;
+    std::thread thread_;
+};
+
+}  // namespace snd

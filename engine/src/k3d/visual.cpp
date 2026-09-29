@@ -187,7 +187,13 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
                 for (int i = 0; i < 3; i++) d[i] = r.readU16();
             }
         }
-        r.skip(size_t(nTris) * 0x12);  // colour indices + more, skipped by the engine on PC
+        // Colour indices and more, skipped by the engine on PC; the last 4 bytes carry the
+        // sound-field area IDs on SNF meshes.
+        e.faceTags.resize(nTris);
+        for (u32& tag : e.faceTags) {
+            const u8* rec = r.take(0x12);
+            tag = u32(core::readU16(rec + 14)) | (u32(core::readU16(rec + 16)) << 16);
+        }
         if (m.flags & 0x4000) r.skip(size_t(nTris) * 12);
         if (e.flags & 0x80) r.skip(nTris);
         if (e.flags & 0x20) r.skip(size_t(nTris) * 6);

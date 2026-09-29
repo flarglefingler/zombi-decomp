@@ -1,0 +1,65 @@
+#pragma once
+
+#include <vector>
+
+#include "core/math.h"
+#include "res/resource.h"
+
+// Sound kits (.skm, tag SNK, version 17): object component class 22, the emitter. It names a
+// sound (a set, multi-player...) or a list of banks, and carries a small player: when to play
+// (u_PlayMode), when to stop (mu_StopMode), delays, limits and how the sound follows the
+// object (localizer). Loader 0x80B8B0 (component vtable 0xCA4B50); the player's per-frame
+// state machine is 0x6E0240. Format notes: docs/formats/sound.md.
+namespace snd {
+
+constexpr u32 kComponentSoundKit = 22;
+
+struct SoundKit {
+    // Play / stop mode, low byte (conditions 0x6E1770 / 0x6E19C0).
+    enum Mode : u8 {
+        None = 0,        // no player: gamecode plays bank items (actors, weapons...)
+        Zone = 1,        // the activator is inside one of the object's event zones
+        Condition = 2,   // a KUHC condition graph evaluated by gamecode
+        OnceAtStart = 3, // true while the play count is 0
+        Always = 4,      // re-triggers whenever the sound has finished
+        ActivatedWithControl = 5,  // signal bit 1 (object activation "with control", 0x75EFC0)
+        Activated = 6,   // signal bit 4 (object activation)
+        MixState = 7,    // a scene-mix group state (SLib +0x1808 -> +0x2F14[index])
+    };
+
+    u32 version = 0;
+    bool useBank = false;        // m_useBank
+    u32 soundKey = 0;            // the sound (no bank)
+    u32 soundType = 0;           // m_soundFileType: SLib type (3 set, 5 scene mix, 6 micro, 7 multi-player)
+    std::vector<u32> banks;      // .snk, when useBank
+
+    // u_PlayMode: low byte the mode; byte 1 bit 0 inverts the condition (modes 1, 2, 7);
+    // byte 2 the limit kind (1 or 3: a count, 2: custom); byte 3 == 1 re-triggers while the
+    // condition holds.
+    u32 playMode = 0;
+    u32 playZone = 0;            // mu_PlayActivationZde: index among the object's zones (mode 1)
+    u32 playArg = 0;             // mode 7: the group index
+    bool playActivatorIsMicro = true;  // 0x846F50: u8 1 = a micro (mu_MicId), else an object
+    u32 playActivator = 0;
+    bool playCondition = false;  // a KUHC graph follows (not parsed)
+    f32 playDelay = 0;           // seconds (player +0x10)
+    u16 playLimit = 0;           // mu_PlayLimit
+    u16 stopLimit = 0;           // mu_StopLimit
+    u32 stopMode = 0;            // mu_StopMode, same encoding
+    u32 stopZone = 0;
+    f32 stopDelay = 0;           // (+0x30)
+    u16 localizerMode = 0;       // mu_LocalizerMode: 0 static at the object, 1 follows it...
+    u16 localizerFlag = 0;
+    u32 maxInstance = 0;         // mu_MaxInstance
+    bool complete = false;       // the player data was read to its end (no condition graph)
+
+    u8 mode() const { return u8(playMode & 0xFF); }
+    u8 stopModeByte() const { return u8(stopMode & 0xFF); }
+    bool inverted() const { return (playMode & 0xFF00) == 0x100; }
+    u8 limitKind() const { return u8((playMode >> 16) & 0xFF); }
+    bool retrigger() const { return (playMode >> 24) == 1; }
+};
+
+SoundKit parseSoundKit(const res::Resource& resource);  // throws core::LoadError
+
+}  // namespace snd

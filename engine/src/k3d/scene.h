@@ -102,6 +102,14 @@ struct SceneRenderParams {
     core::Mat4 transform;  // object transform; scales the boxes
 };
 
+// An object with sound components (event zones 19, sound kits 22, sound fields 23), for snd.
+struct SceneSoundObject {
+    u32 objectKey = 0;
+    u32 controlFlags = 0;        // mu32_ControlFlags: bit 0x4 = applied (active) at load
+    core::Mat4 transform;        // world transform (rows = axes)
+    std::vector<res::Ref> refs;  // the object's references; component class in the role
+};
+
 struct Scene {
     std::vector<DrawInstance> instances;
     std::vector<SceneLight> lights;
@@ -112,6 +120,7 @@ struct Scene {
     // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
     // compete by priority (only those applied at start count without scripts).
     std::vector<SceneRenderParams> worldModifiers;
+    std::vector<SceneSoundObject> soundObjects;
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;

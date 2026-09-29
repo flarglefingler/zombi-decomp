@@ -32,6 +32,13 @@ void Resource::expectTag(const char* tag) const {
     if (tag_ != tag) throw core::LoadError(core::format("expected %s, got %s", tag, tag_.c_str()));
 }
 
+u32 Resource::keyAt(size_t dataOffset, u32 stored) const {
+    for (const Ref& r : refs_) {
+        if (!r.resolvedByLoader() && r.role == dataOffset) return r.key;
+    }
+    return stored;
+}
+
 const u8* Reader::take(size_t n) {
     if (n > remaining()) throw core::LoadError("read past the end of a resource section");
     const u8* p = data_.data() + pos_;
