@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <set>
 
 #include "core/log.h"
@@ -187,6 +188,51 @@ int main(int argc, char** argv) {
                             assets.library().nameOf(e.texture).c_str(), e.dirt ? assets.library().nameOf(e.dirt).c_str() : "-",
                             e.flags, e.blend, e.size[0], e.size[1], e.position, e.edgeFade, e.intensity,
                             e.color & 0xFFFFFF, e.alpha[0], e.alpha[1], e.aspect[0], e.aspect[1], e.rotation);
+            }
+        }
+    }
+    // ZD_LIST_SFX=1 (or =text to filter by object or material name): every draw whose material
+    // has a SplashRabbids layer or more than one layer, with each layer's parameters.
+    if (const char* filter = std::getenv("ZD_LIST_SFX")) {
+        const auto& lib = assets.library();
+        const bool all = std::strcmp(filter, "1") == 0;
+        for (const auto& inst : scene.instances) {
+            auto mesh = assets.mesh(inst.meshKey);
+            for (size_t p = 0; p < mesh->render.parts.size() && p < inst.partMaterials.size(); p++) {
+                auto m = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
+                if (!m) continue;
+                bool splash = false;
+                for (const auto& l : m->layers) splash |= l.className == "SplashRabbids";
+                if (!splash && m->layers.size() < 2) continue;
+                const std::string obj = lib.nameOf(inst.objectKey), mat = lib.nameOf(inst.partMaterials[p]);
+                if (!all && obj.find(filter) == std::string::npos && mat.find(filter) == std::string::npos) continue;
+                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                std::printf("%-40s %-36s at %7.1f %7.1f %6.1f%s%s\n", obj.c_str(), mat.c_str(), c.x, c.y, c.z,
+                            mesh->render.hasColor ? "" : " (no vertex colours)", inst.lightmapKey ? " (lightmap)" : "");
+                for (const auto& l : m->layers) {
+                    std::printf("    %-13s %-30s%s group %u", l.className.c_str(), l.name.c_str(), l.inactive ? " INACTIVE" : "",
+                                l.groupId);
+                    if (l.isClass("SplashRabbids")) {
+                        const auto& s = l.splash;
+                        std::printf(" blend %u flags %06X colour %.2f %.2f %.2f %.2f self-illum %.2f depth %.2f spec %.2f/%.0f "
+                                    "cube %.2f/%.2f anim %.0fx%.0f @%.2f near %.2f ang %.2f refract %.3f%s",
+                                    s.blendMode, s.flags, l.slotParams[0].color[0], l.slotParams[0].color[1],
+                                    l.slotParams[0].color[2], l.slotParams[0].color[3], s.selfIllum, s.depthFactor,
+                                    s.specIntensity, s.specPower, s.cubeIntensity, s.cubeBlur, s.animColumns, s.animLines,
+                                    s.animSpeed, s.nearFade, s.angularFade, s.refractionIntensity, s.onlyRefract ? " only" : "");
+                        for (int k = 0; k < 4; k++)
+                            if (s.curves[k].key) std::printf(" curve%d %s", k, lib.nameOf(s.curves[k].key).c_str());
+                        std::printf(" U %.3f V %.3f", s.curves[2].value, s.curves[3].value);
+                        for (int u = 0; u < 3; u++)
+                            for (const auto& md : s.uv[u].modifiers)
+                                std::printf(" uv%d:mod%u(%.2f %.2f)", u, md.type, md.value[0], md.value[1]);
+                    }
+                    for (size_t s = 0; s < l.textureSlots.size(); s++) {
+                        bool on = s >= l.slotParams.size() || l.slotParams[s].enabled;
+                        if (l.textureSlots[s]) std::printf(" [%zu]%s%s", s, lib.nameOf(l.textureSlots[s]).c_str(), on ? "" : " (off)");
+                    }
+                    std::printf("\n");
+                }
             }
         }
     }

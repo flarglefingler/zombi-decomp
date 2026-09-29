@@ -25,7 +25,8 @@ Loader: `zd_MTA_Load` (`0x54CAF0`). All 3,945 in the game are version 6.
 `u32 version, u16, f32 (1.0), u32, u32, u32, u16 layer count`, then per layer:
 
 - `char[0x40]` class name, instantiated as `K3D_material_<name>` from a class registry. `K3D_material_BasicTransparent` is hard-renamed to `PixelLitTransparency`.
-- `u32 flags, u32, string (u32 length + bytes), u32 sub-material key (.mat), u32`. Flags bit 0 marks the layer **inactive**: `0x4D3DE0` sets the draw's `+0xF` bit 0 to its inverse and the draw loop `0x5A6580` skips it; scripts switch layers with `MAT_ActivateMaterialMask`. 62 materials have layer 0 inactive (a few skies, `Gl_Gl_LoU_Glass`, some ceilings, VFX overlays). The engine only uses the flag to pick a sky layer so far.
+- `u32 flags (+0x08), u32 group ID (+0x14), string (u32 length + bytes), u32 sub-material key (.mat, +0x20), u32 (+0x18)`. Flags bit 0 marks the layer **inactive**: `0x4D3DE0` sets the draw's `+0xF` bit 0 to its inverse and the draw loop `0x5A6580` skips it; scripts switch layers with `MAT_ActivateMaterialMask`. 62 materials have layer 0 inactive (a few skies, `Gl_Gl_LoU_Glass`, some ceilings, VFX overlays); 118 layers in all. The data fits: the runtime overlays (HeavyRain, puddle ripples, Burning, some Putrefaction) are the inactive ones, the LightRain ones are active. The group ID names what a layer is for: 1 "LightRain …", 2 "HeavyRain …", 11 Putrefaction, 12 Burning, 51 pickable weapon, 31–33 others. The render instance keeps a layer-enable mask (visual instance `+0xF0`, all bits set by default, `0x4D08A2`) that messages 0x62 and 0x67 change per group; nothing in the AI DLL calls `MAT_ActivateMaterialMask`.
+- Every active layer is its own draw, each in the pass its class and settings pick (the layer loop `0x5A6EA0`). The engine does the same. A layer of a class it doesn't read keeps the old white opaque stand-in only when it's the base layer, and never for the classes that don't draw scene colour (`CastShadowOnly`, `PostProcessMask`, `Refraction`, `SmogRabbids`). `ZD_FIRST_LAYER=1` draws only the first active layer, for comparisons. The rule comes from the code; a few character materials would show odd layers (`H_COP_Suit`'s `TEST_Body_GreenCOP`), which are probably switched by script.
 - class data, read by the class's virtual `Load` (vtable +100)
 
 Classes in use (count of `.mta` files by base layer):
@@ -72,7 +73,109 @@ Checked: for every BasicRabbids and SplashRabbids material in the game, each non
 
 ### SplashRabbids class data (version 18 shipped)
 
-`u32 version, u32 flags (+0x58)`, then 5 slots of 24 bytes `{u32 texture key, 5 × u32}` (2 slots before v7, 3 before v13), then 4 × `{u32 key, u32}` (callback `0xB619F0`), `u32 (+0x60)`, ...
+`K3D_material_SplashRabbids` (vtable `0xC6E548`) is the general VFX material, `rabbids/SfxMat.fx`: water (rivers, swamps, drains), rain sheets, fog cards, light glows and beams, spider webs, signs, and the particles' sprites ([vfx.md](vfx.md)). There is no water shader in the shipped game: `material/ocean.fx` and `material/reflection.fx` have no material class and nothing in the PC shader cache.
+
+Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, constants), shader key `0x503250`, per-frame update `0x503580`. Read order (version gates as in the loader; every shipped layer is version 18):
+
+| # | Field (member) | Read when | Use |
+|---|---|---|---|
+| 1 | u32 version | | |
+| 2 | u32 flags (`+0x58`) | | below; `v < 0x11`: `\|= 0xC` |
+| 3 | 5 slots `{u32 texture, f32 colour[4], u32 enabled}` (`+0x68 + 0x1C i`) | 2 slots if `v < 7`, 3 if `v < 13` | 0 diffuse, 1 normal map, 2 `_ENC`, 3 refraction layer 1, 4 refraction layer 2 |
+| 4 | 4 × `{u32 .crv key, f32 value}` (`+0xF4`..`+0x110`) | `v != 0` | threshold, opacity, U speed, V speed; the curve (`0xB619F0`) replaces the value |
+| 5 | u32 blend mode (`+0x60`) | | 0 G-buffer; 1..4 forward |
+| 6 | u32 sprite lighting (`+0x64`) | `v > 0x11` | 1 `SPRITE_LIGHTING_HALF_NORMAL`, 2 `…_NO_NORMAL` (plus half normal in the pixel shader) |
+| 7 | f32 clock period (`+0x54`), 4 skipped bytes | `v > 1` | clock wrap with flag `0x20`, sheet period |
+| 8 | f32 depth transparency factor (`+0x128`) | `v > 2` | soft edges |
+| 9 | f32 specular intensity (`+0x114`), power (`+0x118`), self-illumination (`+0x124`) | `v > 3` | |
+| 10 | f32 sheet speed (`+0x134`), columns (`+0x138`), [`v > 10`] lines (`+0x13C`) | `v > 4` | |
+| 11 | UV mapper 0 (`+0x160`) | `v > 5` | the diffuse, normal and `_ENC` UVs |
+| 12 | (fix-up) | `v < 8`, blend ≠ 0, no flag `0x80` | self-illumination = 1 |
+| 13 | f32 cube intensity (`+0x11C`), cube blur (`+0x120`) | `v > 8` | |
+| 14 | vec3 noise intensity (`+0x1C4`), scale (`+0x1D0`), speed (`+0x1DC`) | `v > 9` | vertex waves |
+| 15 | f32 refraction intensity (`+0x2A0`), UV mapper 1 (`+0x1F0`), UV mapper 2 (`+0x248`), [`v > 13`] u32 only-refract (`+0x2A4`), [`v > 14`] u32 refraction mask (`+0x2A8`) | `v > 12` | |
+| 16 | u32 UV2 details (`+0x1BC`) | `v > 11` | `USE_UV2DETAILS`: the second UV set |
+| 17 | f32 near-fade distance (`+0x12C`), angular fade (`+0x130`) | `v > 15` | |
+| 18 | (fix-up) | blend 0 | flags `&= ~(0x4 \| 0x8 \| 0x200)` |
+
+Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
+
+Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,761 of 3,945 (`zd_dump --check-materials`), with 998 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+
+**Flags (`+0x58`).**
+
+| Bit | Meaning |
+|---|---|
+| `0x4` / `0x8` | allow `USE_SMOG` / `USE_FOG` (forward). BasicRabbids' key builder (`0x4FFDC0`) uses the same two bits |
+| `0x10` | the material clock runs |
+| `0x20` | the clock wraps at the period instead of 256 s |
+| `0x40` | `USE_ALPHATEST` against the threshold |
+| `0x80` / `0x100` | `DO_DIFFUSE_LIGHTING` / `DO_SPECULAR_LIGHTING` (forward) |
+| `0x200` | `USE_DEPTH_TRANSPARENCY` |
+| `0x400` / `0x800` | `USE_ANIMATED_TEXTURE` / `USE_ANIMATED_BLEND`; `USE_ANIMATED_LINES` when lines ≠ 1 |
+| `0x1000` | `USE_PARTICLE_TIME`: the four curves are evaluated per vertex from the particle's age |
+| `0x2000` | allow `BOX_ENV0/1` (cube map reflections) |
+| `0x4000` | noise weighted by vertex red, and vertex RGB → 0.5 |
+| `0x8000` | noise only pushes outwards (`f4_NoiseIntensity.w` = 0 instead of −100000) |
+| `0x40000` / `0x80000` | `USE_NEAR_FADE` / `USE_ANGULAR_FADE` |
+| `0x100000` | `USE_LIGHTING_TO_ALPHA` |
+| `0x200000` | `USE_INSTANCECOLOR` |
+| `0x400000` | `DONT_USE_VERTEX_COLOR_RGB` |
+
+**Textures.** The diffuse is used only when its slot is enabled (else the default white). The normal map needs its slot enabled and either lighting (`0x180`) or blend 0; a BC5 map (format byte 32) adds `USE_NORMALMAP_BC5`. `_ENC` (`USE_ENCODED`): r specular intensity, g power, b cube blur. The refraction layer 2's enable flag is ignored: `USE_REFRACTION2` is on whenever the slot has a key (`0x5017C0` tests `+0xD8` only).
+
+**Blend modes and techniques.** Techniques: `tech_GBuffer`, `tech_Forward`, `tech_ZOnly`, `tech_BackBufferCopy`, `tech_OnlyRefract`.
+
+| Blend | Technique | Blend state (`0x4ABA00`) | Colour | Alpha | Layers |
+|---|---|---|---|---|---|
+| 0 | `tech_GBuffer` | none | | | 62 |
+| 1 | `tech_Forward` | `0x25` | SrcAlpha / InvSrcAlpha | Zero / InvSrcAlpha | 589 |
+| 2 | `tech_Forward` | `0x26` | One / InvSrcAlpha | Zero / InvSrcAlpha | 2 |
+| 3 | `tech_Forward` | `0x27` | SrcAlpha / One | Zero / InvSrcAlpha | 342 |
+| 4 | `tech_Forward` | `0x28` | One / One | Zero / InvSrcAlpha | 3 |
+
+Forward draws always have `USE_ALPHABLEND`; fog, smog and the box environment lights are masked by flags `0x8`, `0x4` and `0x2000`, and `USE_SH` stays only when lit. Blend 0 draws with alpha test or noise also get `tech_ZOnly` and shadow-map instances. The blend states carry a 3-bit field (1 for the additive states, 2 for multiply) whose reader wasn't found; the shader fogs towards the fog colour whatever the blend.
+
+**Refraction** (`+0x1C0`): blend 1 or 3, intensity > 0, slot 3 set and enabled (87 layers). The main draw then uses blend state 0 (it composites itself) with `tech_OnlyRefract` when `+0x2A4` is set, else `tech_Forward` with `USE_REFRACTION1` (+ `2`, + `USE_REFRACTIONADDALPHA` for blend 3, + `USE_REFRACTIONMASK` with `+0x2A8`). An extra instance comes first, `tech_BackBufferCopy`: it copies the scene under the object into `RenderTargetID_CopyBackBuffer` (render-target set 1: the scene set with RT0 replaced), depth-tested LESSEQUAL **with depth writes**. `0x4809E0` allocates the copy target and clears it to 0 once per frame when any collected object has render flag `0x4000000`, and releases it after the transparency list. The main draw reads the copy at the pixel, shifted by the refraction layers (`r.xy · 2 − 1`, × `r.a`, × intensity), and keeps the shifted value only where the copy's alpha is 1, i.e. inside what the object itself copied, so foreground objects never bleed in. Opaque refraction (`tech_OnlyRefract`) writes the shifted copy with alpha 1.
+
+**Constants.** VS `VS_MatConst` (c17, 7 registers or 19 with `USE_PARTICLE_TIME`):
+
+| Reg | Name | Value |
+|---|---|---|
+| c17 | `f4_Curves` | threshold, opacity, U and V translation at the material clock (all 0 with particle time) |
+| c18 | `f4_Anim` | columns × lines, 1 / columns, period (`+0x54` with flag `0x20`, else 256), speed |
+| c19 | `f4_NoiseSpeed` | noise speed |
+| c20 | `f4_NoiseIntensity` | noise intensity, w = 0 with flag `0x8000`, else −100000 |
+| c21 | `f4_NoiseScale` | noise scale / 2π, w = 1 with flag `0x4000` |
+| c22 | `f4_AnimLines` | lines, 1 / lines, 1 / (columns × lines) |
+| c23 | `f4_Fades` | 1 / near fade, −max(angular fade, 1) (the shader takes `abs()`) |
+| c24–c35 | curve tables | particle time: each curve's first five samples as four linear segments (`0x502560`; x is the sample's own 0..1 position, y scaled to the range) |
+| c47 + 2n | `mat_UV1..3` | the UV mappers' matrices (`0x5A4AC0`) |
+
+PS `PS_MatConst` (c5): `f4_Params[0]` = (specular intensity × 4 when blend ≠ 0, power × 0.01 when blend = 0, cube blur, cube intensity × 0.25); `f4_Params[1]` = (1 / columns, −1, self-illumination, depth factor); `f4_Color` = slot 0's colour; `f4_refractParam` = (slot 4's alpha: the layer-2 blend, refraction intensity).
+
+**Clocks.** Three, all from TIME's dt (`0x469930`, clamped to 1/6 s):
+- the global time (`Trans_VS_Global.f4_Ambient.w`): sheets without particle time (`speed · posmod(T, period)`) and the noise;
+- the material clock (`+0x50`, `0x503580`, once per frame): advances with flag `0x10` unless the layer is inactive, and wraps at 256 s (or the period). `f4_Curves` = (curve or value) for threshold and opacity, (curve, or speed × clock) for U and V. The scroll therefore jumps by speed × 256 every 256 s (known-bugs.md);
+- the UV clock (`DAT_00D9B4F0`, `0x5A58B0`, reset on level load): every UV modifier.
+
+**Shader** (`rabbids/SfxMat.fx`, checked against the PC blobs). Vertex: geometric noise in object space (`ComputeCos4`); vertex colour × 2, alpha × opacity, × instance colour; UVs: `mat_UV1 · uv` with `USE_UV_TRANSFORM`, + the curve scroll, then the sheet (`u = (u + floor(t · cols · lines)) / cols`, and with lines `v = 1 − (1 − v + floor(t · lines)) / lines`, so line 0 is at the bottom); refraction UVs from the untransformed UVs; near fade `saturate(clip.w / near)`; angular fade `saturate(|V · N| · max(ang, 1))`; per-vertex half-Lambert omni and spot lights (up to 3 + 6) summed with a weighted direction; box environment attenuation per env light. Pixel: diffuse × vertex colour (second sheet frame blended in), alpha test, × `f4_Color`; lit: precomputed lighting (SH, or the lightmap sampled **at the diffuse UVs**, known-bugs.md) + self-illumination, ×4, plus N·L × vertex light, and specular `pow(saturate(L · R), power) · vertex light + cube(R, blur · 4) · att · cube intensity`, × specular intensity; unlit: × self-illumination; fog on clip w; soft edges `saturate((GBufferZ − clip.z) · factor)` against the G-buffer's linear depth (0 where there's no geometry, so soft draws vanish over the sky); `PackColor`; refraction.
+
+**UV mappers and modifiers.** Mapper (`0x4ED1E0`): `u32 version`; if > 5: `u8 type` (1 = planar gizmo: `USE_PLANAR*`), `u8 axis`, `u8`, `u8 count`, then per modifier a class name (u32 length + string; `char[0x40]` below version 7) and its data. `K3D_UVModifier_TileAnimationFixedDT` is skipped as 0x14 bytes. Each modifier's data starts with an 8-byte base (`0x549B70`) and a u32 version:
+
+| Class | Load | Data after the version | Draw-time matrix (`0x5A4BC0`, T = UV clock) |
+|---|---|---|---|
+| Translation | `0x54A2D0` | f32 speed u, v; u32 flags (1 animate u, 2 animate v) | offset `((T − 1) · animated + 1) · speed` |
+| Scale | `0x549D00` | f32 scale u, v; [v > 1] centre; [v > 2] u32 flags (1 animate) | `((T − 1) · flag + 1) · scale` about the centre |
+| Rotation | `0x549BF0` | f32 speed; [v > 1] centre; u32 flags (1 animate) | angle `((T − 1) · flag + 1) · speed` in **radians** about the centre (the CPU `Apply` `0x548E00` uses degrees) |
+| TileAnimation | `0x54A1F0` | u16 columns, u16 rows, f32 rate (inverted in version 1) | frame `N · frac(int(rate · T) / N)` (+N when the rate is negative); scale (1 / columns, 1 / rows), offset (frac(frame / columns), 1 − row / rows) |
+| Sinus | `0x54A0D0` | f32 amplitude u, frequency u, amplitude v, frequency v | offset `sin(freq · T) · amplitude` |
+| SinusRotation | `0x549E50` | f32 amplitude, frequency, centre u, v | angle `sin(freq · T) · amplitude` about the centre |
+| SinusScale | `0x549F60` | 6 × f32 (not shipped) | not decoded |
+
+Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/k3d/material.cpp` builds the matrix; planar mappers are treated as plain ones (one shipped foam material).
+
+**The engine** draws SplashRabbids with `engine/shaders/sfxmat.metal`: blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, planar mappers, smog.
 
 ### CrackDirt class data (version 10 shipped, all 219)
 
@@ -121,14 +224,14 @@ Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/Src
 
 The dome is unlit: a gradient `lerp(down, up, 1 − (1 − s²)³)` with `s = saturate(d.z · 1/(hi − lo) − lo/(hi − lo))` on the direction `d` of the object-space position, optionally tinted away from the sun (back colour), with a halo and a sun disc; texture layer 0, when on, replaces it with `tex.rgb × colour.rgb × vertex colour × (1 + tex.a × colour.a)`, and layers 1–3 blend over by their alpha. Vertex colour 0 isn't doubled here. The shipped skies use only the gradient (`Mat_CloudSky`, Gas Station) or layer 0; none enable the sun, halo, back colour or other layers, the scroll never advances (only the unused Dynamic Sky moves it), and the sun direction would come from the view's type-9 light. The sky renderer (`view+0x2F18`, pass bit `0x20000`) draws them after the deferred lights and the fog, before the transparent draws: opaque, depth test less-equal, no depth writes, packed like the scene. Depth stays cleared under the sky, so the bloom depth fog reads 0 there.
 
-Shipped: `Wa_Overcast` (Brick Lane; on RavensFlat and FrontMissions the SkyMat layer is inactive and a SplashRabbids layer with the same texture is drawn), `Mat_CloudSkyFoggy` (Thames, Nursery, Buckingham, where a BasicRabbids layer 0 is inactive), `Mat_SkyNightBrightCloud` (Church), `Mat_CloudSky` (Gas Station), and two level-design test ones. The engine draws the SplashRabbids-only domes with their SkyMat layer until SplashRabbids is implemented.
+Shipped: `Wa_Overcast` (Brick Lane; on RavensFlat and FrontMissions the SkyMat layer is inactive and a SplashRabbids layer with the same texture is drawn), `Mat_CloudSkyFoggy` (Thames, Nursery, Buckingham, where a BasicRabbids layer 0 is inactive), `Mat_SkyNightBrightCloud` (Church), `Mat_CloudSky` (Gas Station), and two level-design test ones. The engine draws whichever layers are active, so those domes draw with their SplashRabbids layer in the forward pass.
 
 ### Alpha, from the shader-key builders
 
 | Class | Alpha test (`USE_ALPHATEST`) | Alpha blend (`USE_ALPHABLEND`) |
 |---|---|---|
 | BasicRabbids (`0x4FFDC0`) | flags & `0x40`; adds `DXT1_ALPHATEST` when the diffuse is DXT1 | transparency field (+0x58) ≠ 0: forward pass instead of the G-buffer |
-| SplashRabbids (`0x503250`, `0x501F4E`) | flags & `0x40` | always |
+| SplashRabbids (`0x503250`, `0x5017C0`) | flags & `0x40` | blend mode ≠ 0; blend 0 is the G-buffer pass |
 | CrackDirt (`crackDirt.fx`) | no | always (decal) |
 
 The alpha test threshold is `f4_AlphaThreshold` in the shader. Which material field feeds it isn't decoded yet, so the exporter uses 0.5.

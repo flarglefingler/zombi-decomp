@@ -1,5 +1,8 @@
 #include "k3d/material.h"
 
+#include <algorithm>
+#include <cmath>
+
 namespace k3d {
 namespace {
 
@@ -32,17 +35,163 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     if (l.classVersion > 0x12) l.alphaThreshold = r.readF32();  // +0x60
 }
 
-// K3D_material_SplashRabbids::Load (0x5028F0), version 18 shipped.
-// Its shader key always has USE_ALPHABLEND (0x501F4E).
-void readSplashRabbids(res::Reader& r, MaterialLayer& l) {
-    l.classVersion = r.readU32();
-    l.classFlags = r.readU32();
-    int slots = l.classVersion < 7 ? 2 : l.classVersion < 13 ? 3 : 5;
-    for (int i = 0; i < slots; i++) {
-        l.textureSlots.push_back(r.readU32());
-        r.skip(20);
+// One UV modifier's data (its Load, vtable +0x1C). Returns false for a class whose data isn't
+// known, since the list has no lengths.
+bool readUvModifier(res::Reader& r, const std::string& name, UvModifier& m) {
+    static const struct {
+        const char* name;
+        u8 type;
+    } kTypes[] = {{"K3D_UVModifier_Translation", UvModifier::Translation},
+                  {"K3D_UVModifier_Scale", UvModifier::Scale},
+                  {"K3D_UVModifier_Rotation", UvModifier::Rotation},
+                  {"K3D_UVModifier_TileAnimation", UvModifier::TileAnimation},
+                  {"K3D_UVModifier_Sinus", UvModifier::Sinus},
+                  {"K3D_UVModifier_SinusRotation", UvModifier::SinusRotation},
+                  {"K3D_UVModifier_SinusScale", UvModifier::SinusScale}};
+    m.type = 0;
+    for (const auto& t : kTypes)
+        if (name == t.name) m.type = t.type;
+    if (!m.type) return false;
+    r.skip(8);  // base class (0x549B70): u32, u32
+    const u32 v = m.version = r.readU32();
+    switch (m.type) {
+        case UvModifier::Translation:  // 0x54A2D0
+            m.value[0] = r.readF32();
+            m.value[1] = r.readF32();
+            m.flags = r.readU32();
+            break;
+        case UvModifier::Scale:  // 0x549D00
+            m.value[0] = r.readF32();
+            m.value[1] = r.readF32();
+            if (v > 1) {
+                m.center[0] = r.readF32();
+                m.center[1] = r.readF32();
+            }
+            if (v > 2) m.flags = r.readU32();
+            break;
+        case UvModifier::Rotation:  // 0x549BF0
+            m.value[0] = r.readF32();
+            if (v > 1) {
+                m.center[0] = r.readF32();
+                m.center[1] = r.readF32();
+            }
+            m.flags = r.readU32();
+            break;
+        case UvModifier::TileAnimation:  // 0x54A1F0
+            m.columns = r.readU16();
+            m.rows = r.readU16();
+            m.rate = r.readF32();
+            if (v == 1) m.rate = 1.0f / m.rate;
+            break;
+        case UvModifier::Sinus:  // 0x54A0D0: amplitude u (+0x10), frequency u, amplitude v, frequency v
+            m.value[0] = r.readF32();
+            m.freq[0] = r.readF32();
+            m.value[1] = r.readF32();
+            m.freq[1] = r.readF32();
+            break;
+        case UvModifier::SinusRotation:  // 0x549E50: amplitude (+0x10), frequency, centre
+            m.value[0] = r.readF32();
+            m.freq[0] = r.readF32();
+            m.center[0] = r.readF32();
+            m.center[1] = r.readF32();
+            break;
+        case UvModifier::SinusScale:  // 0x549F60
+            for (f32& f : m.raw) f = r.readF32();
+            break;
     }
-    l.alpha = AlphaMode::Blend;
+    return true;
+}
+
+// A UV mapper (0x4ED1E0). Returns false when a modifier's data can't be read.
+bool readUvMapper(res::Reader& r, UvMapper& mapper) {
+    mapper.version = r.readU32();
+    if (mapper.version <= 5) return true;
+    mapper.type = r.readU8();
+    mapper.axis = r.readU8();
+    mapper.byte36 = r.readU8();
+    const u8 count = r.readU8();
+    for (u8 i = 0; i < count; i++) {
+        const std::string name = mapper.version < 7 ? r.readFixedString(0x40) : r.readString();
+        if (name == "K3D_UVModifier_TileAnimationFixedDT") {
+            r.skip(0x14);
+            continue;
+        }
+        UvModifier m;
+        if (!readUvModifier(r, name, m)) return false;
+        mapper.modifiers.push_back(m);
+    }
+    return true;
+}
+
+// K3D_material_SplashRabbids::Load (0x5028F0), version 18 shipped (the version gates follow the
+// loader). Every shipped layer reads exactly to its end. Returns false when a UV modifier can't
+// be read.
+bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
+    SplashParams& s = l.splash;
+    const u32 v = l.classVersion = r.readU32();
+    s.flags = r.readU32();
+    if (v < 0x11) s.flags |= 0xC;
+    const int slots = v < 7 ? 2 : v < 13 ? 3 : 5;
+    l.textureSlots.assign(5, 0);
+    l.slotParams.assign(5, MaterialLayer::SlotParams{});
+    l.slotParams[4].color[3] = 0.5f;  // +0xEC default
+    for (int i = 0; i < slots; i++) {  // +0x68 + 0x1C i: {key, colour +0x70.., enabled +0x6C}
+        l.textureSlots[i] = r.readU32();
+        for (f32& c : l.slotParams[i].color) c = r.readF32();
+        l.slotParams[i].enabled = r.readU32();
+    }
+    if (v != 0) {
+        for (SplashParams::Curve& c : s.curves) {  // loaded through 0xB619F0
+            c.key = r.readU32();
+            c.value = r.readF32();
+        }
+    }
+    s.blendMode = r.readU32();                  // +0x60
+    if (v > 0x11) s.spriteLighting = r.readU32();  // +0x64
+    if (v > 1) {
+        s.period = r.readF32();                 // +0x54
+        r.skip(4);
+    }
+    if (v > 2) s.depthFactor = r.readF32();     // +0x128
+    if (v > 3) {
+        s.specIntensity = r.readF32();          // +0x114
+        s.specPower = r.readF32();              // +0x118
+        s.selfIllum = r.readF32();              // +0x124
+    }
+    if (v > 4) {
+        s.animSpeed = r.readF32();              // +0x134
+        s.animColumns = r.readF32();            // +0x138
+        if (v > 10) s.animLines = r.readF32();  // +0x13C
+    }
+    if (v > 5 && !readUvMapper(r, s.uv[0])) return false;  // +0x160
+    if (v < 8 && s.blendMode != 0 && !(s.flags & SplashFlags::kDiffuseLighting)) s.selfIllum = 1;
+    if (v > 8) {
+        s.cubeIntensity = r.readF32();          // +0x11C
+        s.cubeBlur = r.readF32();               // +0x120
+    }
+    if (v > 9) {
+        for (f32& f : s.noiseIntensity) f = r.readF32();  // +0x1C4
+        for (f32& f : s.noiseScale) f = r.readF32();      // +0x1D0
+        for (f32& f : s.noiseSpeed) f = r.readF32();      // +0x1DC
+    }
+    if (v > 12) {
+        s.refractionIntensity = r.readF32();    // +0x2A0
+        if (!readUvMapper(r, s.uv[1])) return false;  // +0x1F0
+        if (!readUvMapper(r, s.uv[2])) return false;  // +0x248
+        if (v > 13) s.onlyRefract = r.readU32();      // +0x2A4
+        if (v > 14) s.refractionMask = r.readU32();   // +0x2A8
+    }
+    if (v > 11) s.uv2Details = r.readU32();     // +0x1BC
+    if (v > 15) {
+        s.nearFade = r.readF32();               // +0x12C
+        s.angularFade = r.readF32();            // +0x130
+    }
+    if (s.blendMode == 0) s.flags &= ~(SplashFlags::kSmog | SplashFlags::kFog | SplashFlags::kDepthTransparency);
+    l.classFlags = s.flags;
+    // Blend mode 0 is tech_GBuffer (alpha-tested with flag 0x40); the others are forward
+    // (USE_ALPHABLEND, 0x501F4E).
+    l.alpha = s.blendMode != 0 ? AlphaMode::Blend : (s.flags & SplashFlags::kAlphaTest) ? AlphaMode::Mask : AlphaMode::Opaque;
+    return true;
 }
 
 // K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
@@ -92,31 +241,6 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
     for (int i = 0; i < 4; i++) l.textureSlots.push_back(s.textureEnable[i] ? s.textures[i] : 0);
 }
 
-// The UV mapper's modifier list (0x4ED1E0). Only K3D_UVModifier_Scale is decoded (its
-// Load, 0x549D00); returns false for any other modifier, whose data length is unknown.
-bool readUvModifiers(res::Reader& r, MaterialLayer& l) {
-    u32 version = r.readU32();
-    if (version <= 5) return true;
-    r.skip(3);
-    u8 count = r.readU8();
-    for (u8 i = 0; i < count; i++) {
-        std::string name = version < 7 ? r.readFixedString(0x40) : r.readString();
-        if (name == "K3D_UVModifier_TileAnimationFixedDT") {
-            r.skip(0x14);
-        } else if (name == "K3D_UVModifier_Scale") {
-            r.skip(8);  // base class (0x549B70)
-            u32 v = r.readU32();
-            l.crackDirt.uvScale[0] = r.readF32();
-            l.crackDirt.uvScale[1] = r.readF32();
-            if (v > 1) r.skip(8);
-            if (v > 2) r.skip(4);
-        } else {
-            return false;
-        }
-    }
-    return true;
-}
-
 // K3D_material_CrackDirt::Load (0x4F0530), version 10 shipped. crackDirt.fx is a decal
 // blended into the G-buffer. Returns false when the data couldn't be read to its end.
 bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
@@ -146,7 +270,13 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
     cd.blendMode = r.readU32();
     cd.fadeNear = r.readF32();
     cd.fadeFar = r.readF32();
-    if (!readUvModifiers(r, l)) return false;
+    UvMapper mapper;
+    if (!readUvMapper(r, mapper)) return false;
+    for (const UvModifier& m : mapper.modifiers) {  // 3 shipped decals have a Scale modifier
+        if (m.type != UvModifier::Scale) continue;
+        cd.uvScale[0] = m.value[0];
+        cd.uvScale[1] = m.value[1];
+    }
     if (l.classVersion > 8) r.skip(12);  // +0x178..+0x180
     if (l.classVersion > 9) {
         cd.hardnessCenter = r.readF32();
@@ -161,9 +291,69 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
 
 }  // namespace
 
+// 0x5A4BC0 with the modifiers' draw-time data (their copy functions 0x54A7D0, 0x54A660, 0x54A620,
+// 0x54A750, 0x54A720, 0x54A6B0). The matrix is 2x3 in row-vector form, M = M * N per modifier,
+// so each modifier applies to the result of the ones before it.
+void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
+    // m = [[a, b], [c, d]], translation (e, f): u' = u a + v c + e, v' = u b + v d + f
+    f32 a = 1, b = 0, c = 0, d = 1, e = 0, f = 0;
+    auto apply = [&](f32 na, f32 nb, f32 nc, f32 nd, f32 ne, f32 nf) {
+        const f32 a2 = a * na + b * nc, b2 = a * nb + b * nd;
+        const f32 c2 = c * na + d * nc, d2 = c * nb + d * nd;
+        const f32 e2 = e * na + f * nc + ne, f2 = e * nb + f * nd + nf;
+        a = a2, b = b2, c = c2, d = d2, e = e2, f = f2;
+    };
+    // Rotation by `angle` about (cu, cv) (0x5A4820): [[cos, -sin], [sin, cos]]
+    auto rotate = [&](f32 angle, f32 cu, f32 cv) {
+        const f32 cs = std::cos(angle), sn = std::sin(angle);
+        apply(cs, -sn, sn, cs, cu - cu * cs - cv * sn, cv - cv * cs + cu * sn);
+    };
+    for (const UvModifier& m : mapper.modifiers) {
+        switch (m.type) {
+            case UvModifier::Translation: {  // offset = ((T - 1) * animated + 1) * speed
+                const f32 au = (m.flags & 1) ? 1.0f : 0.0f, av = (m.flags & 2) ? 1.0f : 0.0f;
+                apply(1, 0, 0, 1, ((t - 1) * au + 1) * m.value[0], ((t - 1) * av + 1) * m.value[1]);
+                break;
+            }
+            case UvModifier::Scale: {  // about the centre
+                const f32 k = (t - 1) * ((m.flags & 1) ? 1.0f : 0.0f) + 1;
+                const f32 su = k * m.value[0], sv = k * m.value[1];
+                apply(su, 0, 0, sv, m.center[0] - su * m.center[0], m.center[1] - sv * m.center[1]);
+                break;
+            }
+            case UvModifier::Rotation:  // radians here (the CPU Apply 0x548E00 uses degrees)
+                rotate(((t - 1) * ((m.flags & 1) ? 1.0f : 0.0f) + 1) * m.value[0], m.center[0], m.center[1]);
+                break;
+            case UvModifier::TileAnimation: {  // 0x5A4920
+                const f32 cols = f32(m.columns), rows = f32(m.rows), n = cols * rows;
+                const f32 k = f32(int(m.rate * t)) * (1.0f / n);
+                const f32 x = (n * (k - f32(int(k))) + (m.rate < 0 ? n : 0.0f)) * (1.0f / cols);
+                const f32 row = f32(int(x));
+                apply(1.0f / cols, 0, 0, 1.0f / rows, x - row, 1.0f - (1.0f / rows) * row);
+                break;
+            }
+            case UvModifier::Sinus:
+                apply(1, 0, 0, 1, std::sin(m.freq[0] * t) * m.value[0], std::sin(m.freq[1] * t) * m.value[1]);
+                break;
+            case UvModifier::SinusRotation:
+                rotate(std::sin(m.freq[0] * t) * m.value[0], m.center[0], m.center[1]);
+                break;
+            default:  // SinusScale: not shipped, its draw-time copy isn't decoded
+                break;
+        }
+    }
+    const f32 m[8] = {a, c, 0, e, b, d, 0, f};
+    std::copy(m, m + 8, out);
+}
+
 u32 Material::diffuseKey() const {
     if (layers.empty() || layers[0].textureSlots.empty()) return 0;
     return layers[0].textureSlots[0];
+}
+
+u32 MaterialLayer::slotKey(size_t i) const {
+    if (i >= textureSlots.size() || i >= slotParams.size() || !slotParams[i].enabled) return 0;
+    return textureSlots[i];
 }
 
 void MaterialLayer::diffuseMultiplier(f32 out[4]) const {
@@ -171,49 +361,9 @@ void MaterialLayer::diffuseMultiplier(f32 out[4]) const {
     for (int i = 0; i < 4; i++) out[i] = s.color[i] * s.intensity;
 }
 
-u32 Material::normalMapKey() const {
-    const MaterialLayer* b = basicRabbids();
-    if (!b || b->textureSlots.size() < 2 || !b->slotParams[1].enabled) return 0;
-    return b->textureSlots[1];
-}
-
-u32 Material::rgbaoKey() const {
-    const MaterialLayer* b = basicRabbids();
-    if (!b || b->rgbaoMode == 0 || b->textureSlots.size() < 4 || !b->slotParams[3].enabled) return 0;
-    return b->textureSlots[3];
-}
-
-const MaterialLayer* Material::basicRabbids() const {
-    if (layers.empty() || layers[0].className != "BasicRabbids" || !layers[0].classDecoded) return nullptr;
-    return &layers[0];
-}
-
-const MaterialLayer* Material::sky() const {
-    const MaterialLayer* firstActive = nullptr;
-    for (const MaterialLayer& l : layers) {
-        if (!l.inactive) {
-            firstActive = &l;
-            break;
-        }
-    }
-    if (firstActive && firstActive->className == "SkyMat" && firstActive->classDecoded) return firstActive;
-    const bool drawable = firstActive && (firstActive->className == "BasicRabbids" || firstActive->className == "CrackDirt");
-    if (!drawable) {
-        for (const MaterialLayer& l : layers)
-            if (l.className == "SkyMat" && l.classDecoded) return &l;
-    }
-    return nullptr;
-}
-
 const MaterialLayer* Material::crackDirt() const {
     if (layers.empty() || layers[0].className != "CrackDirt" || layers[0].classVersion < 7) return nullptr;
     return &layers[0];
-}
-
-u32 Material::uv1ParamsKey() const {
-    const MaterialLayer* b = basicRabbids();
-    if (!b || b->textureSlots.size() < 3 || !b->slotParams[2].enabled) return 0;
-    return b->textureSlots[2];
 }
 
 // zd_MAT_Load (0x54B2B0).
@@ -246,30 +396,34 @@ Material parseMaterial(const res::Resource& resource) {
     for (u16 i = 0; i < layerCount; i++) {
         MaterialLayer l;
         l.className = r.readFixedString(0x40);
-        l.inactive = (r.readU32() & 1) != 0;
-        r.skip(4);
+        l.headerFlags = r.readU32();  // +0x08
+        l.inactive = (l.headerFlags & 1) != 0;
+        l.groupId = r.readU32();      // +0x14
         l.name = r.readString();
         l.subMaterialKey = r.readU32();
-        r.skip(4);
+        r.skip(4);                    // +0x18
         bool complete = false;  // class data read to its end, so the next layer can be read
+        bool decoded = true;    // the layer's fields are usable
         if (l.className == "BasicRabbids") {
             readBasicRabbids(r, l);
             complete = true;
         } else if (l.className == "SplashRabbids") {
-            readSplashRabbids(r, l);
+            complete = decoded = readSplashRabbids(r, l);
         } else if (l.className == "CrackDirt") {
             complete = readCrackDirt(r, l);
         } else if (l.className == "SkyMat") {
             readSkyMat(r, l);
             complete = true;
         } else {
-            m.layers.push_back(std::move(l));
-            break;  // unknown class data length: can't reach the next layer
+            decoded = false;  // unknown class data length: can't reach the next layer
         }
-        l.classDecoded = true;
+        l.classDecoded = decoded;
         m.layers.push_back(std::move(l));
         if (!complete) break;
+        if (i + 1 == layerCount) m.allLayersRead = true;
     }
+    if (layerCount == 0) m.allLayersRead = true;
+    m.trailingBytes = r.remaining();
     return m;
 }
 

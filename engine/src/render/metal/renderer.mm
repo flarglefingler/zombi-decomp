@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "vfx/particles.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
@@ -61,6 +62,7 @@ struct FrameUniforms {
     f32 worldFogRange[4];   // x: 1 - max fog, y: 1 = fog on
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
+    f32 time[4];            // x: global time (Trans_VS_Global.f4_Ambient.w)
 };
 
 struct DrawUniforms {
@@ -247,6 +249,70 @@ struct GpuMesh {
     std::vector<k3d::MeshPart> parts;
 };
 
+// sfxmat.metal feature bits (the SfxMat.fx defines).
+namespace Sfx {
+constexpr u32 kAnimatedTexture = 1u << 0, kAnimatedBlend = 1u << 1, kAnimatedLines = 1u << 2, kParticleTime = 1u << 3;
+constexpr u32 kUvTransform = 1u << 4, kAlphaTest = 1u << 5, kDiffuseLighting = 1u << 6, kSpecularLighting = 1u << 7;
+constexpr u32 kBump = 1u << 8, kBc5 = 1u << 9, kEncoded = 1u << 10, kDepthTransparency = 1u << 11;
+constexpr u32 kNearFade = 1u << 12, kAngularFade = 1u << 13, kLightingToAlpha = 1u << 14, kInstanceColor = 1u << 15;
+constexpr u32 kNoVertexRgb = 1u << 16, kFog = 1u << 17, kRefraction1 = 1u << 18, kRefraction2 = 1u << 19;
+constexpr u32 kRefractionAddAlpha = 1u << 20, kRefractionMask = 1u << 21, kUv2Details = 1u << 22;
+constexpr u32 kNoiseX = 1u << 23, kNoiseY = 1u << 24, kNoiseZ = 1u << 25;
+constexpr u32 kSpriteHalfNormal = 1u << 26, kSpriteNoNormal = 1u << 27, kBoxEnv = 1u << 28;
+}  // namespace Sfx
+
+// sfxmat.metal SfxUniforms
+struct SfxUniforms {
+    f32 model[16];
+    f32 curves[4];
+    f32 anim[4];
+    f32 noiseSpeed[4];
+    f32 noiseIntensity[4];
+    f32 noiseScale[4];
+    f32 animLines[4];
+    f32 fades[4];
+    f32 curveTables[12][4];
+    f32 uvMat[6][4];
+    f32 params[2][4];
+    f32 color[4];
+    f32 refractParam[4];
+    f32 instanceColor[4];
+    f32 sh[16];
+    f32 lmScale[4];
+    f32 lmOffset[4];
+    u32 features[4];
+    u32 lights[12];
+    u32 lightCounts[4];
+};
+
+// A SplashRabbids layer (K3D_material_SplashRabbids): what the compile step 0x5017C0 and the
+// key builder 0x503250 derive from its class data, and the per-frame state of 0x503580.
+struct SfxMaterial {
+    k3d::SplashParams p;
+    bool frozen = false;          // layer header bit 0: the clock doesn't run
+    u32 features = 0;             // Sfx:: bits (USE_FOG is added per frame when the view has fog)
+    bool refraction = false;      // +0x1C0: blend 1 or 3, intensity > 0, refraction layer 1 set
+    bool onlyRefract = false;     // tech_OnlyRefract
+    bool lit = false;             // flags 0x180
+    id<MTLTexture> diffuse, normal, encoded, refract1, refract2;
+    std::shared_ptr<const k3d::Curve> curves[4];  // threshold, opacity, U, V
+    f32 curveTables[12][4] = {};  // USE_PARTICLE_TIME: the curves as 4 linear segments (0x502560)
+    f32 anim[4] = {}, noiseSpeed[4] = {}, noiseIntensity[4] = {}, noiseScale[4] = {}, animLines[4] = {}, fades[4] = {};
+    f32 params[2][4] = {}, color[4] = {}, refractParam[4] = {};
+    // per frame
+    f32 clock = 0;                // +0x50
+    f32 curvesNow[4] = {};        // f4_Curves
+    f32 uvMat[3][8] = {};         // mat_UV1..3 at the UV clock
+};
+
+// The forward lights a SplashRabbids draw gets (VS c55..: up to 3 omni and 6 spot) and its two
+// box environment lights (BOX_ENV0/1).
+struct ForwardLights {
+    u32 index[12] = {};
+    u32 omni = 0, spot = 0;
+    u32 env[2] = {};  // light index + 1, 0 = none
+};
+
 struct GpuMaterial {
     id<MTLTexture> diffuse;
     id<MTLTexture> uv1Params;  // nil: no specular
@@ -272,6 +338,8 @@ struct GpuMaterial {
     f32 skyConst[16][4] = {};
     u32 skyFlags = 0;                    // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
     id<MTLTexture> skyLayers[4];
+    // SplashRabbids (sfxmat.metal): blend 0 in the G-buffer, the rest in the forward pass
+    std::shared_ptr<SfxMaterial> sfx;
 };
 
 // post.metal SkyUniforms
@@ -287,6 +355,8 @@ struct DrawItem {
     id<MTLTexture> lightmap;  // nil: SH or ambient only
     DrawUniforms uniforms;
     core::Vec3 center;        // for back-to-front sorting of blended draws
+    f32 radius = 0;           // bounding sphere, for picking forward lights
+    ForwardLights forwardLights;  // SplashRabbids draws
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -351,9 +421,37 @@ struct Renderer::Impl {
 
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, id<MTLTexture>> textures;
-    std::unordered_map<u32, GpuMaterial> materials;
+    std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
+    std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
+    // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
+    id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
+    const vfx::ParticleWorld* particleWorld = nullptr;
+    struct EmitterGpu {                // per emitter: its instance constants and forward lights
+        DrawUniforms uniforms{};
+        ForwardLights lights;
+        std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
+    };
+    std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
+    std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
+    id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
+    u32 quadIndexCapacity = 0;       // quads
+    // One particle draw this frame: a batch of quads with one material layer.
+    struct ParticleDraw {
+        const vfx::ParticleBatch* batch;
+        const GpuMaterial* material;
+        const EmitterGpu* gpu;
+    };
+    // SplashRabbids pipelines (sfxmat.metal): forward by blend mode (0 = the refraction
+    // composite, blend state 0), tech_OnlyRefract, tech_BackBufferCopy, tech_GBuffer
+    id<MTLRenderPipelineState> sfxForward[5], sfxOnlyRefract, sfxCopy, sfxGBuffer;
+    id<MTLDepthStencilState> depthLessEqualWrite;  // tech_BackBufferCopy: LESSEQUAL with depth writes (0x163C)
+    std::vector<std::shared_ptr<SfxMaterial>> sfxMaterials;
+    std::vector<f32> lightRadius;  // per light: the far radius (omni, spot), for picking forward lights
+    // The engine clocks (0x469930): the accumulated time (Trans_VS_Global.f4_Ambient.w) and the
+    // UV modifiers' clock (0x5A58B0), both from the frame's clamped dt.
+    f32 globalTime = 0, uvClock = 0;
 
     std::vector<GpuLight> lights;
     id<MTLBuffer> lightBuffer;
@@ -369,6 +467,8 @@ struct Renderer::Impl {
     bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
+    id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
+    id<MTLTexture> sceneDepthRT;     // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
     // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
     // size (bloomRT[0]). The bloom and DOF targets are A8R8G8B8, as on PC.
@@ -383,6 +483,9 @@ struct Renderer::Impl {
     id<MTLSamplerState> linearWrapSampler;
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
     bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
+    bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
+    bool noSfx = false;              // ZD_NO_SFX=1 skips the forward SplashRabbids draws (debug)
+    bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -441,6 +544,34 @@ struct Renderer::Impl {
         return p;
     }
 
+    // SplashRabbids blend states 0x25..0x28 (0x4ABA00): colour by blend mode, alpha Zero /
+    // InvSrcAlpha; mode 0 = blend state 0 (no blending).
+    id<MTLRenderPipelineState> makeSfxPipeline(id<MTLLibrary> lib, const char* vs, const char* fs, MTLPixelFormat color,
+                                               u32 blendMode, MTLVertexDescriptor* vd) {
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = [lib newFunctionWithName:@(vs)];
+        pd.fragmentFunction = [lib newFunctionWithName:@(fs)];
+        pd.vertexDescriptor = vd;
+        pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+        auto* c = pd.colorAttachments[0];
+        c.pixelFormat = color;
+        if (blendMode != 0) {
+            static const MTLBlendFactor src[5] = {MTLBlendFactorOne, MTLBlendFactorSourceAlpha, MTLBlendFactorOne,
+                                                  MTLBlendFactorSourceAlpha, MTLBlendFactorOne};
+            static const MTLBlendFactor dst[5] = {MTLBlendFactorZero, MTLBlendFactorOneMinusSourceAlpha,
+                                                  MTLBlendFactorOneMinusSourceAlpha, MTLBlendFactorOne, MTLBlendFactorOne};
+            c.blendingEnabled = YES;
+            c.sourceRGBBlendFactor = src[blendMode];
+            c.destinationRGBBlendFactor = dst[blendMode];
+            c.sourceAlphaBlendFactor = MTLBlendFactorZero;
+            c.destinationAlphaBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        }
+        NSError* error = nil;
+        id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!p) throw core::LoadError(core::format("pipeline %s/%s: %s", vs, fs, error.localizedDescription.UTF8String));
+        return p;
+    }
+
     Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev) {
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
@@ -448,17 +579,25 @@ struct Renderer::Impl {
         toneMap = std::getenv("ZD_TONEMAP") != nullptr;
         noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
         srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
+        firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
+        noSfx = std::getenv("ZD_NO_SFX") != nullptr;
+        noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
         if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
         std::string source;
-        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "post.metal"}) {
+        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "sfxmat.metal", "particles.metal",
+                                 "post.metal"}) {
             source += readFile(shaderDir + "/" + file) + "\n";
         }
         NSError* error = nil;
-        id<MTLLibrary> lib = [device newLibraryWithSource:@(source.c_str()) options:nil error:&error];
+        // A refracting SplashRabbids draws the same geometry twice (the copy, then the object at
+        // LESSEQUAL), so positions must come out identical across pipelines.
+        MTLCompileOptions* co = [MTLCompileOptions new];
+        co.preserveInvariance = YES;
+        id<MTLLibrary> lib = [device newLibraryWithSource:@(source.c_str()) options:co error:&error];
         if (!lib) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
@@ -532,6 +671,29 @@ struct Renderer::Impl {
             if (!flareVisibilityPass)
                 throw core::LoadError(std::string("flare visibility pipeline: ") + error.localizedDescription.UTF8String);
         }
+        for (u32 b = 0; b < 5; b++) sfxForward[b] = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_forward", kHdrFormat, b, vd);
+        sfxOnlyRefract = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_only_refract", kHdrFormat, 0, vd);
+        sfxCopy = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_copy", kHdrFormat, 0, vd);
+        sfxGBuffer = makePipeline(lib, "vs_sfx", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), vd);
+        {
+            // vfx::ParticleVertex
+            MTLVertexDescriptor* pvd = [MTLVertexDescriptor vertexDescriptor];
+            const NSUInteger poff[5] = {offsetof(vfx::ParticleVertex, position), offsetof(vfx::ParticleVertex, uv),
+                                        offsetof(vfx::ParticleVertex, normal), offsetof(vfx::ParticleVertex, life),
+                                        offsetof(vfx::ParticleVertex, color)};
+            const MTLVertexFormat pfmt[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat2, MTLVertexFormatFloat3,
+                                             MTLVertexFormatFloat, MTLVertexFormatUChar4Normalized};
+            for (int i = 0; i < 5; i++) {
+                pvd.attributes[i].format = pfmt[i];
+                pvd.attributes[i].offset = poff[i];
+                pvd.attributes[i].bufferIndex = 0;
+            }
+            pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
+            for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(lib, "vs_particle", "fs_sfx_forward", kHdrFormat, b, pvd);
+            psfxOnlyRefract = makeSfxPipeline(lib, "vs_particle", "fs_sfx_only_refract", kHdrFormat, 0, pvd);
+            psfxCopy = makeSfxPipeline(lib, "vs_particle", "fs_sfx_copy", kHdrFormat, 0, pvd);
+            psfxGBuffer = makePipeline(lib, "vs_particle", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), pvd);
+        }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
@@ -544,6 +706,9 @@ struct Renderer::Impl {
         depthTestOnly = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthCompareFunction = MTLCompareFunctionLessEqual;
         depthDecal = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthWriteEnabled = YES;
+        depthLessEqualWrite = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthWriteEnabled = NO;
         dd.depthCompareFunction = MTLCompareFunctionAlways;
         depthOff = [device newDepthStencilStateWithDescriptor:dd];
 
@@ -670,13 +835,45 @@ struct Renderer::Impl {
         return it->second;
     }
 
-    const GpuMaterial* gpuMaterial(u32 mtaKey, k3d::Assets& assets) {
-        if (!mtaKey) return &fallbackMaterial;
-        if (auto it = materials.find(mtaKey); it != materials.end()) return &it->second;
+    // Undecoded classes the engine draws as a white opaque stand-in when they're a base layer.
+    // The ones below never draw into the scene colour (a shadow caster, the post chain's
+    // refraction and mask buffers, smog volumes), so they're skipped instead.
+    static bool neverInSceneColour(const std::string& className) {
+        return className == "CastShadowOnly" || className == "PostProcessMask" || className == "Refraction" ||
+               className == "SmogRabbids";
+    }
+
+    // The layers of a material that draw: every active layer, each its own draw (the layer
+    // loop 0x5A6EA0 skips layers whose draw flag 0x4D3DE0 cleared, i.e. inactive ones). A layer
+    // of a class the engine doesn't decode draws as a white opaque stand-in when it's the base
+    // layer (as before), and not at all otherwise. -1 = the fallback material (no .mta).
+    std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets) {
+        std::vector<int> out;
+        auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+        if (!m || m->layers.empty()) {
+            out.push_back(-1);
+            return out;
+        }
+        for (size_t i = 0; i < m->layers.size(); i++) {
+            const k3d::MaterialLayer& l = m->layers[i];
+            if (l.inactive) continue;
+            if (!l.classDecoded && (i != 0 || neverInSceneColour(l.className))) continue;
+            out.push_back(int(i));
+            if (firstLayerOnly) break;
+        }
+        return out;
+    }
+
+    const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets) {
+        if (!mtaKey || layerIndex < 0) return &fallbackMaterial;
+        const u64 cacheKey = (u64(u32(layerIndex)) << 32) | mtaKey;
+        if (auto it = materials.find(cacheKey); it != materials.end()) return &it->second;
         GpuMaterial gm = fallbackMaterial;
-        if (auto m = assets.material(mtaKey)) {
-            gm.alpha = m->alpha();
-            if (const k3d::MaterialLayer* b = m->basicRabbids()) {
+        auto m = assets.material(mtaKey);
+        if (m && size_t(layerIndex) < m->layers.size()) {
+            const k3d::MaterialLayer& layer = m->layers[layerIndex];
+            gm.alpha = layer.alpha;
+            if (const k3d::MaterialLayer* b = layer.isClass("BasicRabbids") ? &layer : nullptr) {
                 gm.alphaThreshold = b->alphaThreshold;
                 b->diffuseMultiplier(gm.diffuseMultiplier);
                 gm.rimParams[0] = b->rimPower();
@@ -690,35 +887,194 @@ struct Renderer::Impl {
                 } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
                     gm.features2[0] = 2;
                 }
-                if (u32 key = m->normalMapKey(); key && options.normalMaps) {
+                if (u32 key = b->normalMapKey(); key && options.normalMaps) {
                     if (auto t = assets.texture(key)) {
                         gm.normalMap = texture(key, assets);
                         // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
                         if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
                     }
                 }
-                if (u32 key = m->rgbaoKey()) {
+                if (u32 key = b->rgbaoKey()) {
                     gm.rgbao = texture(key, assets);
                     if (gm.rgbao) {
                         gm.features[0] = b->rgbaoMode;
                         gm.features[1] = (b->classFlags & k3d::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
                     }
                 }
+                if (u32 texKey = b->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
             }
-            if (const k3d::MaterialLayer* cd = m->crackDirt()) {
-                setupDecal(gm, *cd, assets);
-                return &materials.emplace(mtaKey, gm).first->second;
+            if (layer.isClass("CrackDirt") && layer.classVersion >= 7) {
+                setupDecal(gm, layer, assets);
+            } else if (layer.isClass("SkyMat")) {
+                setupSky(gm, layer, assets);
+            } else if (layer.isClass("SplashRabbids")) {
+                setupSfx(gm, layer, assets);
+            } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
+                if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
             }
-            if (const k3d::MaterialLayer* sk = m->sky()) {
-                setupSky(gm, *sk, assets);
-                return &materials.emplace(mtaKey, gm).first->second;
-            }
-            if (u32 texKey = m->diffuseKey()) {
-                if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
-            }
-            if (u32 texKey = m->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
-        return &materials.emplace(mtaKey, gm).first->second;
+        return &materials.emplace(cacheKey, gm).first->second;
+    }
+
+    // 0x502560: a curve as 3 x float4 for ComputeCurve: its first five samples (the last one
+    // repeated) as four linear segments. x is the sample's own 0..1 position, y is scaled to the
+    // curve's range; without a curve, the value at x = 0, 0.25, 0.5, 0.75, 1.
+    static void curveTable(const k3d::Curve* c, f32 value, f32 out[3][4]) {
+        f32 x[5] = {0, 0.25f, 0.5f, 0.75f, 1}, y[5] = {value, value, value, value, value};
+        if (c && !c->samples.empty()) {
+            for (size_t i = 0; i < 5; i++) {
+                const k3d::Curve::Sample& s = c->samples[std::min(i, c->samples.size() - 1)];
+                x[i] = s.x;
+                y[i] = s.y * (c->maxY - c->minY) + c->minY;
+            }
+        }
+        for (int k = 0; k < 4; k++) {
+            const f32 dx = x[k + 1] - x[k];
+            const f32 slope = std::fabs(dx) > 1e-7f ? (y[k + 1] - y[k]) / dx : 0.0f;
+            out[0][k] = slope;
+            out[1][k] = y[k] - x[k] * slope;
+        }
+        out[2][0] = x[1], out[2][1] = x[2], out[2][2] = x[3], out[2][3] = 0;
+    }
+
+    // SplashRabbids: the textures, defines and constants of its compile step (0x5017C0) and key
+    // builder (0x503250).
+    void setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+        auto sm = std::make_shared<SfxMaterial>();
+        SfxMaterial& m = *sm;
+        const k3d::SplashParams& p = m.p = l.splash;
+        m.frozen = l.inactive;
+        const u32 flags = p.flags, blend = p.blendMode;
+        namespace F = k3d::SplashFlags;
+        m.lit = (flags & (F::kDiffuseLighting | F::kSpecularLighting)) != 0;
+        m.refraction = (blend == 1 || blend == 3) && p.refractionIntensity > 0 && l.slotKey(3);
+        m.onlyRefract = m.refraction && p.onlyRefract;
+        u32& f = m.features;
+
+        // Textures: the diffuse only when enabled (else the default white); the normal map when
+        // enabled and lit, or for the G-buffer; the refraction layer 2 whenever it has a key.
+        m.diffuse = white;
+        if (u32 key = l.slotKey(0)) {
+            if (id<MTLTexture> t = texture(key, assets)) m.diffuse = t;
+        }
+        m.normal = m.encoded = m.refract1 = m.refract2 = white;
+        if (u32 key = l.slotKey(1); key && (m.lit || blend == 0)) {
+            if (auto t = assets.texture(key)) {
+                if (id<MTLTexture> tex = texture(key, assets)) {
+                    m.normal = tex;
+                    f |= Sfx::kBump;
+                    if (t->data.format == k3d::PixelFormat::BC5) f |= Sfx::kBc5;  // format byte 32
+                }
+            }
+        }
+        if (u32 key = l.slotKey(2)) {
+            if (id<MTLTexture> t = texture(key, assets)) {
+                m.encoded = t;
+                f |= Sfx::kEncoded;
+            }
+        }
+        if (m.refraction) {
+            if (id<MTLTexture> t = texture(l.textureSlots[3], assets)) m.refract1 = t;
+            f |= Sfx::kRefraction1;
+            if (l.textureSlots[4]) {  // its enable flag is ignored (0x5017C0: +0xD8 != 0)
+                if (id<MTLTexture> t = texture(l.textureSlots[4], assets)) m.refract2 = t;
+                f |= Sfx::kRefraction2;
+            }
+            if (blend == 3) f |= Sfx::kRefractionAddAlpha;
+            if (p.refractionMask) f |= Sfx::kRefractionMask;
+        }
+
+        // Defines
+        if (flags & F::kAnimatedTexture) {
+            f |= Sfx::kAnimatedTexture;
+            if (flags & F::kAnimatedBlend) f |= Sfx::kAnimatedBlend;
+            if (p.animLines != 1.0f) f |= Sfx::kAnimatedLines;
+        }
+        if (flags & F::kParticleTime) f |= Sfx::kParticleTime;
+        // USE_UV_TRANSFORM: the draw's UV block has a mapper with modifiers (or planar), 0x5A5190
+        if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
+            f |= Sfx::kUvTransform;
+        if (flags & F::kAlphaTest) f |= Sfx::kAlphaTest;
+        if (flags & F::kNoVertexRgb) f |= Sfx::kNoVertexRgb;
+        if (p.spriteLighting == 1 || p.spriteLighting == 2) f |= Sfx::kSpriteHalfNormal;
+        if (p.spriteLighting == 2) f |= Sfx::kSpriteNoNormal;
+        if (p.noiseIntensity[0] != 0) f |= Sfx::kNoiseX;
+        if (p.noiseIntensity[1] != 0) f |= Sfx::kNoiseY;
+        if (p.noiseIntensity[2] != 0) f |= Sfx::kNoiseZ;
+        if (p.uv2Details) f |= Sfx::kUv2Details;
+        if (flags & F::kNearFade) f |= Sfx::kNearFade;
+        if (flags & F::kAngularFade) f |= Sfx::kAngularFade;
+        if (blend != 0) {  // tech_Forward only
+            if (flags & F::kDiffuseLighting) f |= Sfx::kDiffuseLighting;
+            if (flags & F::kSpecularLighting) f |= Sfx::kSpecularLighting;
+            if ((flags & F::kBoxEnv) && (flags & F::kSpecularLighting)) f |= Sfx::kBoxEnv;
+            if (flags & F::kLightingToAlpha) f |= Sfx::kLightingToAlpha;
+            if (flags & F::kInstanceColor) f |= Sfx::kInstanceColor;
+            if (flags & F::kDepthTransparency) f |= Sfx::kDepthTransparency;
+        }
+        if (m.onlyRefract)  // tech_OnlyRefract strips the lighting, bump and encoded defines
+            f &= ~(Sfx::kDiffuseLighting | Sfx::kSpecularLighting | Sfx::kBump | Sfx::kEncoded | Sfx::kBoxEnv);
+
+        // VS_MatConst
+        const f32 cols = p.animColumns, lines = p.animLines;
+        m.anim[0] = cols * lines, m.anim[1] = 1.0f / cols;
+        m.anim[2] = (flags & F::kClockPeriod) ? p.period : 256.0f, m.anim[3] = p.animSpeed;
+        m.animLines[0] = lines, m.animLines[1] = 1.0f / lines, m.animLines[2] = 1.0f / (cols * lines);
+        for (int k = 0; k < 3; k++) {
+            m.noiseSpeed[k] = p.noiseSpeed[k];
+            m.noiseIntensity[k] = p.noiseIntensity[k];
+            m.noiseScale[k] = p.noiseScale[k] * 0.15915494f;  // 1 / 2 pi
+        }
+        m.noiseIntensity[3] = (flags & F::kNoisePositive) ? 0.0f : -100000.0f;
+        m.noiseScale[3] = (flags & F::kNoiseVertexRed) ? 1.0f : 0.0f;
+        m.fades[0] = 1.0f / p.nearFade;
+        m.fades[1] = -std::max(p.angularFade, 1.0f);
+        for (int k = 0; k < 4; k++)
+            if (p.curves[k].key) m.curves[k] = assets.curve(p.curves[k].key);
+        if (flags & F::kParticleTime) {
+            for (int k = 0; k < 4; k++) curveTable(m.curves[k].get(), p.curves[k].value, &m.curveTables[3 * k]);
+        }
+        // PS_MatConst
+        m.params[0][0] = p.specIntensity * (blend != 0 ? 4.0f : 1.0f);
+        m.params[0][1] = p.specPower * (blend == 0 ? 0.01f : 1.0f);
+        m.params[0][2] = p.cubeBlur;
+        m.params[0][3] = p.cubeIntensity * 0.25f;
+        m.params[1][0] = 1.0f / cols, m.params[1][1] = -1.0f;
+        m.params[1][2] = p.selfIllum, m.params[1][3] = p.depthFactor;
+        std::copy(l.slotParams[0].color, l.slotParams[0].color + 4, m.color);
+        m.refractParam[0] = l.slotParams[4].color[3];
+        m.refractParam[1] = p.refractionIntensity;
+
+        updateSfx(m, 0);
+        gm.sfx = sm;
+        gm.alpha = l.alpha;
+        sfxMaterials.push_back(sm);
+    }
+
+    // 0x503580, once per frame: the material clock (+0x50), wrapped at 256 s or the period,
+    // and f4_Curves from the curves at that clock. With USE_PARTICLE_TIME f4_Curves is zero (the
+    // shader evaluates the curves per vertex). The UV matrices come from the UV clock.
+    void updateSfx(SfxMaterial& m, f32 dt) {
+        namespace F = k3d::SplashFlags;
+        const k3d::SplashParams& p = m.p;
+        if (p.flags & F::kParticleTime) {
+            std::fill(m.curvesNow, m.curvesNow + 4, 0.0f);
+        } else {
+            if (!m.frozen) {
+                if (p.flags & F::kClockRuns) m.clock += dt;
+                const f32 wrap = (p.flags & F::kClockPeriod) ? p.period : 256.0f;
+                if (wrap > 0)
+                    while (m.clock > wrap) m.clock -= wrap;
+            }
+            for (int k = 0; k < 4; k++) {
+                if (m.curves[k]) {
+                    m.curvesNow[k] = m.curves[k]->evaluate(m.clock);
+                } else {
+                    m.curvesNow[k] = k < 2 ? p.curves[k].value : p.curves[k].value * m.clock;
+                }
+            }
+        }
+        for (int i = 0; i < 3; i++) k3d::uvMatrix(p.uv[i], uvClock, m.uvMat[i]);
     }
 
     // SkyMat: the shader key (0x4D6C20) and PS_ElemConst (0x4D6740). There's no sun light in
@@ -921,10 +1277,45 @@ struct Renderer::Impl {
     }
     // -----------------------------------------------------------------------------------------
 
+    // The forward lights of a lit SplashRabbids draw (forwardLightingCount.fxh: 3 omni, 6 spot).
+    // How the game picks them isn't traced: the engine takes the nearest omni and spot lights
+    // whose range reaches the draw's bounding sphere, and the two box environment lights that
+    // weigh most at its centre.
+    ForwardLights pickForwardLights(core::Vec3 center, f32 radius) const {
+        std::vector<std::pair<f32, u32>> omni, spot, env;
+        for (u32 i = 0; i < lights.size(); i++) {
+            const GpuLight& g = lights[i];
+            const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+            const f32 d = core::length(pos - center);
+            if (g.misc[0] == 6) {  // box environment light: its box weight at the centre
+                core::Mat4 toBox;
+                std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
+                const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
+                const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
+                f32 w = 1;
+                for (int k = 0; k < 3; k++)
+                    w = std::min(w, std::clamp((g.direction[k] - a[k]) / (g.direction[k] - g.info[k]), 0.0f, 1.0f));
+                if (w > 0 && g.misc[2]) env.push_back({-w, i});
+                continue;
+            }
+            if (i >= lightRadius.size() || d > lightRadius[i] + radius) continue;
+            (g.misc[0] == 4 ? spot : omni).push_back({d, i});
+        }
+        std::sort(omni.begin(), omni.end());
+        std::sort(spot.begin(), spot.end());
+        std::sort(env.begin(), env.end());
+        ForwardLights fl;
+        for (size_t k = 0; k < omni.size() && fl.omni < 3; k++) fl.index[fl.omni++] = omni[k].second;
+        for (size_t k = 0; k < spot.size() && fl.spot < 6; k++) fl.index[fl.omni + fl.spot++] = spot[k].second;
+        for (size_t k = 0; k < env.size() && k < 2; k++) fl.env[k] = env[k].second + 1;
+        return fl;
+    }
+
     void setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         lights.clear();
         shadowJobs.clear();
         envMaps.clear();
+        lightRadius.clear();
         size_t skipped = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
@@ -949,7 +1340,10 @@ struct Renderer::Impl {
                 g.misc[2] = u32(shadowJobs.size());
             }
             lights.push_back(g);
+            lightRadius.resize(lights.size(), 0.0f);
+            lightRadius.back() = farR;
         }
+        lightRadius.resize(lights.size(), 0.0f);
         if (!lights.empty()) {
             lightBuffer = [device newBufferWithBytes:lights.data()
                                               length:lights.size() * sizeof(GpuLight)
@@ -1480,6 +1874,8 @@ struct Renderer::Impl {
         mask.clear();
         decals.clear();
         blend.clear();
+        sfxOpaque.clear();
+        skies.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
             if (!mesh || mesh->render.vertices.empty()) continue;
@@ -1518,31 +1914,53 @@ struct Renderer::Impl {
 
             core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
             core::Vec3 center = inst.transform.transformPoint(localCenter);
+            f32 radius = 0;  // the bounds' corners in the world, around the centre
+            for (int c = 0; c < 8; c++) {
+                const core::Vec3 corner{(c & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
+                                        (c & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
+                                        (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
+                radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
+            }
             for (size_t p = 0; p < gm.parts.size(); p++) {
-                const GpuMaterial* mat = gpuMaterial(p < inst.partMaterials.size() ? inst.partMaterials[p] : 0, assets);
-                DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center};
-                if (mat->decal) {
-                    decals.push_back(item);
-                    continue;
-                }
-                if (mat->sky) {
-                    skies.push_back(item);
-                    continue;
-                }
-                switch (mat->alpha) {
-                    case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
-                    case k3d::AlphaMode::Mask: mask.push_back(item); break;
-                    case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
+                for (int layer : drawnLayers(mtaKey, assets)) {
+                    const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
+                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}};
+                    if (mat->sfx) {  // SplashRabbids: tech_GBuffer for blend mode 0, else forward
+                        (mat->sfx->p.blendMode == 0 ? sfxOpaque : blend).push_back(item);
+                        continue;
+                    }
+                    if (mat->decal) {
+                        decals.push_back(item);
+                        continue;
+                    }
+                    if (mat->sky) {
+                        skies.push_back(item);
+                        continue;
+                    }
+                    switch (mat->alpha) {
+                        case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
+                        case k3d::AlphaMode::Mask: mask.push_back(item); break;
+                        case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                    }
                 }
             }
         }
+        probeCloud = scene.probeCloud;
         setLights(scene, assets);
+        size_t sfxForwardDraws = 0;
+        for (DrawItem& d : blend) {
+            if (!d.material->sfx) continue;
+            sfxForwardDraws++;
+            if (d.material->sfx->lit) d.forwardLights = pickForwardLights(d.center, d.radius);
+        }
         loadTorch(assets);
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
-        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend, %zu sky",
+        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
+                 "(%zu SplashRabbids), %zu SplashRabbids G-buffer, %zu sky",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 skies.size());
+                 sfxForwardDraws, sfxOpaque.size(), skies.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -1561,6 +1979,8 @@ struct Renderer::Impl {
         lightParamsRT = makeTarget(kLightParamsFormat, w, h);
         depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         hdrRT = makeTarget(kHdrFormat, w, h);
+        copyRT = makeTarget(kHdrFormat, w, h);
+        sceneDepthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         sceneRT = makeTarget(kHdrFormat, w, h);
         aaRT = makeTarget(kHdrFormat, w, h);
         postRT = makeTarget(kHdrFormat, w, h);
@@ -1576,6 +1996,67 @@ struct Renderer::Impl {
         lensRT = makeTarget(kHdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
         targetWidth = w;
         targetHeight = h;
+    }
+
+    // A SplashRabbids draw's constants: the material's, this frame's clocks, the instance's.
+    SfxUniforms sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog) const {
+        SfxUniforms u{};
+        std::copy(du.model, du.model + 16, u.model);
+        std::copy(m.curvesNow, m.curvesNow + 4, u.curves);
+        std::copy(m.anim, m.anim + 4, u.anim);
+        std::copy(m.noiseSpeed, m.noiseSpeed + 4, u.noiseSpeed);
+        std::copy(m.noiseIntensity, m.noiseIntensity + 4, u.noiseIntensity);
+        std::copy(m.noiseScale, m.noiseScale + 4, u.noiseScale);
+        std::copy(m.animLines, m.animLines + 4, u.animLines);
+        std::copy(m.fades, m.fades + 4, u.fades);
+        std::copy(&m.curveTables[0][0], &m.curveTables[0][0] + 48, &u.curveTables[0][0]);
+        std::copy(&m.uvMat[0][0], &m.uvMat[0][0] + 24, &u.uvMat[0][0]);
+        std::copy(&m.params[0][0], &m.params[0][0] + 8, &u.params[0][0]);
+        std::copy(m.color, m.color + 4, u.color);
+        std::copy(m.refractParam, m.refractParam + 4, u.refractParam);
+        std::copy(du.instanceColor, du.instanceColor + 4, u.instanceColor);
+        const bool gbuffer = m.p.blendMode == 0;
+        u.features[0] = m.features;
+        // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
+        if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
+        // Precomputed lighting only for the G-buffer and lit forward draws (USE_SH is masked out
+        // of unlit ones).
+        if (gbuffer || m.lit) {
+            u.features[1] = du.params[0] > 0 ? 1 : 0;
+            std::copy(du.sh, du.sh + 16, u.sh);
+            std::copy(du.lmScale, du.lmScale + 4, u.lmScale);
+            std::copy(du.lmOffset, du.lmOffset + 4, u.lmOffset);
+        }
+        u.features[2] = du.features2[0] & 1;  // the mesh has vertex colours
+        std::copy(fl.index, fl.index + 12, u.lights);
+        u.lightCounts[0] = fl.omni, u.lightCounts[1] = fl.spot, u.lightCounts[2] = fl.env[0], u.lightCounts[3] = fl.env[1];
+        return u;
+    }
+
+    // Binds a SplashRabbids draw's constants and textures. `copy` is what samp_BackBufferCopy
+    // reads (the copy target, or the scene for tech_BackBufferCopy).
+    void bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial& m, const SfxUniforms& u, id<MTLTexture> lightmap,
+                 id<MTLTexture> copy) {
+        [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
+        [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
+        id<MTLTexture> tex[7] = {m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
+        for (int i = 0; i < 7; i++) [enc setFragmentTexture:tex[i] atIndex:i];
+        for (int k = 0; k < 2; k++) {
+            id<MTLTexture> env = blackCube;
+            if (u32 li = u.lightCounts[2 + k]; li && lights[li - 1].misc[2] && lights[li - 1].misc[2] <= envMaps.size())
+                env = envMaps[lights[li - 1].misc[2] - 1];
+            [enc setFragmentTexture:env atIndex:8 + k];
+        }
+    }
+
+    void drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats) {
+        [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                        indexCount:d.part->indexCount
+                         indexType:MTLIndexTypeUInt32
+                       indexBuffer:d.mesh->indices
+                 indexBufferOffset:d.part->firstIndex * sizeof(u32)];
+        stats.drawCalls++;
     }
 
     void drawItems(id<MTLRenderCommandEncoder> enc, const std::vector<DrawItem>& items, FrameStats& stats,
@@ -1879,6 +2360,189 @@ struct Renderer::Impl {
         return drawn > 0;
     }
 
+    // One frame of the engine clocks: TIME's dt is clamped to 1/6 s (0x469930, DAT_00D30204),
+    // then the global time and the UV clock (0x5A58B0) advance, and each SplashRabbids material
+    // runs its per-frame update (0x503580).
+    void advance(f32 dt) {
+        dt = std::clamp(dt, 0.0f, kMaxFrameTime);
+        globalTime += dt;
+        uvClock += dt;
+        for (const auto& m : sfxMaterials) updateSfx(*m, dt);
+    }
+    static constexpr f32 kMaxFrameTime = 0.16666667f;
+
+    // The transparency pass (0x4809E0). The game draws its transparent list unsorted, in
+    // collection order; the engine sorts back to front by bounds centre (a part's layers share a
+    // centre, so the stable sort keeps them in layer order). A refracting SplashRabbids draw
+    // (render flag 0x4000000) first copies the scene under itself into the copy target with
+    // tech_BackBufferCopy (depth tested and written), then draws reading that copy with blend
+    // state 0. The copy target is cleared once per frame and kept between objects. Particle
+    // systems sort with the rest by their emitter's position.
+    void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, id<MTLBuffer> frameLights,
+                       const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
+        struct Entry {
+            const DrawItem* item;
+            const ParticleDraw* particles;
+            f32 distance;
+        };
+        std::vector<Entry> entries;
+        entries.reserve(blend.size() + particleDraws.size());
+        bool anySfx = !particleDraws.empty();
+        for (const DrawItem& d : blend) {
+            entries.push_back({&d, nullptr, core::length(d.center - cam.position)});
+            anySfx |= d.material->sfx != nullptr;
+        }
+        for (const ParticleDraw& p : particleDraws) entries.push_back({nullptr, &p, core::length(p.batch->center - cam.position)});
+        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.distance > b.distance; });
+        if (entries.empty()) return;
+        if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
+            id<MTLBlitCommandEncoder> be = [cb blitCommandEncoder];
+            [be copyFromTexture:depthRT toTexture:sceneDepthRT];
+            [be endEncoding];
+        }
+        const bool viewFog = fu.worldFogRange[1] > 0;
+        bool copyCleared = false;
+        id<MTLRenderCommandEncoder> enc = nil;
+        auto begin = [&](id<MTLTexture> target, MTLLoadAction load) {
+            MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+            p.colorAttachments[0].texture = target;
+            p.colorAttachments[0].loadAction = load;
+            p.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+            p.colorAttachments[0].storeAction = MTLStoreActionStore;
+            p.depthAttachment.texture = depthRT;
+            p.depthAttachment.loadAction = MTLLoadActionLoad;
+            p.depthAttachment.storeAction = MTLStoreActionStore;  // the post chain reads depth
+            enc = [cb renderCommandEncoderWithDescriptor:p];
+            [enc setCullMode:MTLCullModeNone];
+            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+            [enc setFragmentSamplerState:sampler atIndex:0];
+            [enc setFragmentSamplerState:clampSampler atIndex:1];  // samp_BackBufferCopy (mgr+0x141C, bilinear)
+            [enc setFragmentTexture:sceneDepthRT atIndex:7];
+        };
+        begin(hdrRT, MTLLoadActionLoad);
+        for (const Entry& en : entries) {
+            if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
+                [enc setDepthStencilState:depthTestOnly];
+                [enc setRenderPipelineState:forwardBlend];
+                drawItem(enc, *en.item, stats, true);
+                continue;
+            }
+            if (en.item ? noSfx : noParticles) continue;
+            const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
+            const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, en.item->forwardLights, viewFog)
+                                          : sfxUniforms(m, en.particles->gpu->uniforms, en.particles->gpu->lights, viewFog);
+            id<MTLTexture> lightmap = en.item ? en.item->lightmap : nil;
+            auto draw = [&]() {
+                if (en.item) {
+                    drawIndexed(enc, *en.item, stats);
+                } else {
+                    drawParticles(enc, *en.particles, particleVertices, stats);
+                }
+            };
+            if (m.refraction) {
+                // tech_BackBufferCopy into the copy target, then the object over the scene.
+                [enc endEncoding];
+                begin(copyRT, copyCleared ? MTLLoadActionLoad : MTLLoadActionClear);
+                copyCleared = true;
+                [enc setRenderPipelineState:en.item ? sfxCopy : psfxCopy];
+                [enc setDepthStencilState:depthLessEqualWrite];
+                bindSfx(enc, m, u, lightmap, hdrRT);
+                draw();
+                [enc endEncoding];
+                begin(hdrRT, MTLLoadActionLoad);
+                if (m.onlyRefract) {
+                    [enc setRenderPipelineState:en.item ? sfxOnlyRefract : psfxOnlyRefract];
+                } else {
+                    [enc setRenderPipelineState:en.item ? sfxForward[0] : psfxForward[0]];
+                }
+                [enc setDepthStencilState:depthDecal];
+                bindSfx(enc, m, u, lightmap, copyRT);
+                draw();
+                continue;
+            }
+            const u32 b = std::min(m.p.blendMode, 4u);
+            [enc setRenderPipelineState:en.item ? sfxForward[b] : psfxForward[b]];
+            [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
+            bindSfx(enc, m, u, lightmap, nil);
+            draw();
+        }
+        [enc endEncoding];
+    }
+
+    void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
+        [enc setVertexBuffer:vertices offset:0 atIndex:0];
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                        indexCount:p.batch->vertexCount / 4 * 6
+                         indexType:MTLIndexTypeUInt32
+                       indexBuffer:quadIndices
+                 indexBufferOffset:0
+                     instanceCount:1
+                        baseVertex:p.batch->firstVertex
+                      baseInstance:0];
+        stats.drawCalls++;
+    }
+
+    // The particle systems' quads for this frame, and a draw per batch and material layer.
+    id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+                                 std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws) {
+        if (!particleWorld) return nil;
+        const core::Vec3 forward = cam.forward(), right = cam.right();
+        const core::Vec3 up = core::cross(right, forward);
+        particleWorld->build(cam.position, right, up, forward, vertices, batches);
+        if (vertices.empty()) return nil;
+        u32 maxQuads = 0;
+        for (const vfx::ParticleBatch& b : batches) {
+            maxQuads = std::max(maxQuads, b.vertexCount / 4);
+            auto it = emitterGpu.find(b.emitter);
+            if (it == emitterGpu.end()) continue;
+            for (const GpuMaterial* m : it->second.layers) draws.push_back({&b, m, &it->second});
+        }
+        if (maxQuads > quadIndexCapacity) {
+            quadIndexCapacity = std::max(maxQuads, 1024u);
+            std::vector<u32> idx(size_t(quadIndexCapacity) * 6);
+            for (u32 q = 0; q < quadIndexCapacity; q++) {
+                const u32 base[6] = {0, 1, 2, 0, 2, 3};
+                for (int k = 0; k < 6; k++) idx[q * 6 + k] = q * 4 + base[k];
+            }
+            quadIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+        }
+        return [device newBufferWithBytes:vertices.data()
+                                   length:vertices.size() * sizeof(vfx::ParticleVertex)
+                                  options:MTLResourceStorageModeShared];
+    }
+
+    void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
+        particleWorld = world;
+        emitterGpu.clear();
+        if (!world) return;
+        size_t layers = 0;
+        for (const vfx::ParticleSystem& sys : world->systems()) {
+            for (const vfx::Emitter& e : sys.emitters) {
+                EmitterGpu g;
+                DrawUniforms& du = g.uniforms;
+                copyMatrix(core::Mat4::identity(), du.model);
+                std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
+                du.features2[0] = 1;  // vertex colours
+                const core::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+                const vfx::EmitterDef& d = *e.def;
+                const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
+                                      0.5f * (d.boundsMax[2] - d.boundsMin[2])};
+                // SH at the emitter (the probe cloud), like any object without a lightmap
+                if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
+                g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f));
+                for (int layer : drawnLayers(e.materialKey, assets)) {
+                    const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
+                    if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
+                }
+                layers += g.layers.size();
+                emitterGpu.emplace(&e, std::move(g));
+            }
+        }
+        LOG_INFO("renderer: %zu emitters, %zu particle material layers", emitterGpu.size(), layers);
+    }
+
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
         for (size_t i = 0; i < shadowJobs.size(); i++) {
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -1897,6 +2561,7 @@ struct Renderer::Impl {
             [enc setVertexBytes:vp length:sizeof(vp) atIndex:1];
             drawItems(enc, opaque, stats, false);
             drawItems(enc, mask, stats, false);
+            drawItems(enc, sfxOpaque, stats, false);
             [enc endEncoding];
         }
         shadowsDirty = false;
@@ -1937,6 +2602,7 @@ struct Renderer::Impl {
             fu.counts[2] = u32(all.size());  // the torch's index + 1
         }
         fu.debug[0] = sectionCut;
+        fu.time[0] = globalTime;
         std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
         fu.lighting[0] = vs.lightFactor;
         fu.lighting[1] = vs.envIntensity;
@@ -2020,6 +2686,13 @@ struct Renderer::Impl {
             frameIndex++;
         }
 
+        // Particles: this frame's quads (the G-buffer takes blend mode 0, the forward pass the rest)
+        std::vector<vfx::ParticleVertex> particleQuads;
+        std::vector<vfx::ParticleBatch> particleBatches;
+        std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward;
+        id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws);
+        for (const ParticleDraw& p : particleDraws) (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
+
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
         id<MTLTexture> gtargets[4] = {albedoRT, normalRT, precompRT, lightParamsRT};
@@ -2043,6 +2716,26 @@ struct Renderer::Impl {
         drawItems(enc, opaque, stats, true);
         [enc setRenderPipelineState:gbufferMask];
         drawItems(enc, mask, stats, true);
+        // SplashRabbids blend mode 0 (tech_GBuffer)
+        if (!sfxOpaque.empty()) {
+            [enc setRenderPipelineState:sfxGBuffer];
+            [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+            for (const DrawItem& d : sfxOpaque) {
+                const SfxMaterial& m = *d.material->sfx;
+                bindSfx(enc, m, sfxUniforms(m, d.uniforms, d.forwardLights, false), d.lightmap, nil);
+                drawIndexed(enc, d, stats);
+            }
+        }
+        // Particles with blend mode 0 (tech_GBuffer)
+        if (!particleOpaque.empty() && !noParticles) {
+            [enc setRenderPipelineState:psfxGBuffer];
+            [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+            for (const ParticleDraw& p : particleOpaque) {
+                const SfxMaterial& m = *p.material->sfx;
+                bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, p.gpu->lights, false), nil, nil);
+                drawParticles(enc, p, particleVertices, stats);
+            }
+        }
         // CrackDirt decals, in scene order
         [enc setDepthStencilState:depthDecal];
         [enc setDepthBias:-1.0f slopeScale:-1.0f clamp:0.0f];
@@ -2126,28 +2819,8 @@ struct Renderer::Impl {
             [enc endEncoding];
         }
 
-        // Forward (alpha-blended materials)
-        if (!blend.empty()) {
-            std::sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
-                return core::length(a.center - cam.position) > core::length(b.center - cam.position);
-            });
-            MTLRenderPassDescriptor* fpass = [MTLRenderPassDescriptor renderPassDescriptor];
-            fpass.colorAttachments[0].texture = hdrRT;
-            fpass.colorAttachments[0].loadAction = MTLLoadActionLoad;
-            fpass.colorAttachments[0].storeAction = MTLStoreActionStore;
-            fpass.depthAttachment.texture = depthRT;
-            fpass.depthAttachment.loadAction = MTLLoadActionLoad;
-            fpass.depthAttachment.storeAction = MTLStoreActionStore;  // the post chain reads depth
-            enc = [cb renderCommandEncoderWithDescriptor:fpass];
-            [enc setCullMode:MTLCullModeNone];
-            [enc setDepthStencilState:depthTestOnly];
-            [enc setRenderPipelineState:forwardBlend];
-            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-            [enc setFragmentSamplerState:sampler atIndex:0];
-            drawItems(enc, blend, stats, true);
-            [enc endEncoding];
-        }
+        // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
+        encodeForward(cb, fu, cam, frameLights, particleForward, particleVertices, stats);
 
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
@@ -2286,6 +2959,10 @@ Renderer::~Renderer() = default;
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
 
 void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
+
+void Renderer::advance(f32 dt) { impl_->advance(dt); }
+
+void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) { impl_->setParticles(world, assets); }
 
 FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
     return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,

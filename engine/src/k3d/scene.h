@@ -110,9 +110,18 @@ struct SceneSoundObject {
     std::vector<res::Ref> refs;  // the object's references; component class in the role
 };
 
+// A particle system (component class 10) placed by its object.
+struct SceneParticles {
+    u32 objectKey = 0;
+    u32 parKey = 0;        // .par
+    core::Mat4 transform;  // the object's world transform
+    bool scripted = false; // the object also has an .ai component: gamecode starts and drives it
+};
+
 struct Scene {
     std::vector<DrawInstance> instances;
     std::vector<SceneLight> lights;
+    std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;
     std::vector<SceneRenderParams> renderParams;
     std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any

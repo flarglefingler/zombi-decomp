@@ -1,5 +1,5 @@
-// Shared declarations. The renderer compiles common.metal, gbuffer.metal, lighting.metal
-// and post.metal as one source, in that order.
+// Shared declarations. The renderer compiles common.metal, gbuffer.metal, lighting.metal,
+// sky.metal, sfxmat.metal, particles.metal and post.metal as one source, in that order.
 //
 // Hand-written Metal after the game's HLSL (Shaders/ in the game folder), not translated.
 // Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4);
@@ -42,6 +42,7 @@ struct FrameUniforms {
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals),
                        // z: the viewer torch's light index + 1 (0 = off)
+    float4 time;       // x: the global time (Trans_VS_Global.f4_Ambient.w, TIME_Get), seconds
 };
 
 struct DrawUniforms {

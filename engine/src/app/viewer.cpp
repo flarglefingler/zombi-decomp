@@ -3,6 +3,7 @@
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
 //             [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
+//             [--time seconds]
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // F torch (hold for the high beam).
@@ -31,6 +32,7 @@
 #include "platform/audio.h"
 #include "render/renderer.h"
 #include "snd/world.h"
+#include "vfx/particles.h"
 
 namespace {
 
@@ -85,8 +87,8 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 
 class Viewer : public platform::AppHandler {
 public:
-    Viewer(render::Renderer& renderer, render::Camera camera, snd::SoundWorld* sound)
-        : renderer_(renderer), camera_(camera), sound_(sound) {}
+    Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera, snd::SoundWorld* sound)
+        : renderer_(renderer), particles_(particles), camera_(camera), sound_(sound) {}
 
     void update(f32 dt, const platform::Input& in) override {
         if (in.mouseDown) {
@@ -105,6 +107,8 @@ public:
         if (in.key('q')) move += core::Vec3{0, 0, -1};
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
         updateTorch(dt, in.key('f'));
+        renderer_.advance(dt);
+        particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
         if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
     }
@@ -146,6 +150,7 @@ private:
     f32 torchHeld_ = 0;
 
     render::Renderer& renderer_;
+    vfx::ParticleWorld& particles_;
     render::Camera camera_;
     render::FrameStats stats_;
     snd::SoundWorld* sound_;
@@ -161,6 +166,7 @@ int main(int argc, char** argv) {
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
     std::string mapPart, wogArg, screenshot, cameraArg;
     u32 frames = 1;
+    f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
     u32 width = 1600, height = 900;
     std::vector<u32> worlds;
 
@@ -180,6 +186,7 @@ int main(int argc, char** argv) {
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
+        else if (a == "--time") startTime = f32(std::atof(value().c_str()));
         else if (a == "--size") std::sscanf(value().c_str(), "%ux%u", &width, &height);
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
@@ -231,6 +238,8 @@ int main(int argc, char** argv) {
     void* device = platform::createMetalDevice();
     render::Renderer renderer(device, (executableDir() / "shaders").string());
     renderer.setScene(scene, assets);
+    vfx::ParticleWorld particles(scene, assets);
+    renderer.setParticles(&particles, assets);
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};
@@ -246,6 +255,27 @@ int main(int argc, char** argv) {
 
     if (!screenshot.empty()) {
         if (const char* t = std::getenv("ZD_TORCH")) renderer.setTorch(u32(std::atoi(t)));  // temporary viewer torch
+        // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
+        // second, so animated materials and effects are deterministic and running.
+        const f32 runFor = startTime >= 0 ? startTime : 10.0f;
+        for (f32 t = 0; t + 1e-4f < runFor; t += 1.0f / 30.0f) {
+            renderer.advance(std::min(1.0f / 30.0f, runFor - t));
+            particles.update(std::min(1.0f / 30.0f, runFor - t));
+        }
+        LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
+        if (std::getenv("ZD_LIST_PARTICLES")) {  // every running system and its emitters
+            for (const vfx::ParticleSystem& s : particles.systems()) {
+                LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(), library.nameOf(s.parKey).c_str(),
+                         s.position.x, s.position.y, s.position.z);
+                for (const vfx::Emitter& e : s.emitters) {
+                    LOG_INFO("  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
+                             "orientation %u, material %s",
+                             library.nameOf(e.element.pamKey).c_str(), e.particles.size(), e.capacity, e.state,
+                             e.def->nbPerSec * e.element.freqFactor, e.def->phases[0].timeMin, e.def->phases[0].timeMax, e.def->shape,
+                             e.def->shapeMode, e.def->speedType, e.def->orientation, library.nameOf(e.materialKey).c_str());
+                }
+            }
+        }
         bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());
         return ok ? 0 : 1;
@@ -265,6 +295,6 @@ int main(int argc, char** argv) {
         if (!audio) LOG_WARN("no audio output: sound is off");
     }
 
-    Viewer viewer(renderer, camera, soundWorld.get());
+    Viewer viewer(renderer, particles, camera, soundWorld.get());
     return platform::run("ZOMBI viewer", width, height, device, viewer);
 }

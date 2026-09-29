@@ -13,8 +13,10 @@ namespace obj {
 constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
 constexpr u32 kComponentGroup = 4;   // reference role: .igr prefab group (obj/group.h)
 constexpr u32 kComponentLight = 9;   // reference role: .lig light
+constexpr u32 kComponentParticles = 10;  // reference role: .par particle system (vfx/par.h)
 constexpr u32 kComponentRenderParams = 40;  // reference role: .rdp render-parameter volume
 constexpr u32 kComponentLensFlare = 83;     // reference role: .lns lens flare
+constexpr u32 kComponentAi = 69;            // reference role: .ai gamecode instance (the object is script-driven)
 
 // The engine's 0x90-byte transform block (zd_Transform_Serialize, 0x51A400).
 struct Transform {

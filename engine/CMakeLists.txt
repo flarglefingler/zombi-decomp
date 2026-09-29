@@ -41,6 +41,9 @@ add_library(zd_engine STATIC
   src/snd/kit.cpp
   src/snd/field.cpp
   src/snd/world.cpp
+  src/vfx/par.cpp
+  src/vfx/pam.cpp
+  src/vfx/particles.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 

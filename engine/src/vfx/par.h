@@ -1,0 +1,50 @@
+#pragma once
+
+#include <vector>
+
+#include "core/math.h"
+#include "res/resource.h"
+
+// Particle systems (.par, tag PAR, resource version 53): an object's component class 10 (the
+// PAR modifier, vtable 0xCA44C0). A system is a list of emitter elements, each with a local
+// transform and a .pam holding its parameters. Load callback 0x7EA4D0, element 0x7EA170.
+// Format notes: docs/formats/vfx.md.
+namespace vfx {
+
+// Element flags (+0x550, the generator's +0x524).
+namespace ElementFlags {
+constexpr u32 kVisible = 0x1;
+constexpr u32 kUpdated = 0x2;       // the update (0x4E6FD0) runs only with it
+constexpr u32 kEmitting = 0x4;      // the spawn driver (0x4DF4A0) spawns only with it: the element starts on its own
+constexpr u32 kStopRequested = 0x8;
+constexpr u32 kFollowObject = 0x100;
+constexpr u32 kEmitterSpace = 0x200;  // particles stored in emitter space
+}  // namespace ElementFlags
+
+struct ParticleElement {
+    u32 version = 0;
+    u32 flags = 0;              // ElementFlags
+    u8 id = 0;                  // mu8_ID
+    core::Mat4 local;           // mo_PARticuleElem.getLocalMatrix(): rows are the axes, translation in metres
+    f32 freqFactor = 1;         // mf32_FreqFactor: emission rate multiplier
+    f32 freqFactorInit = 1;
+    f32 lifeTimeFactor = 1;     // EmitterLifeTimeFactor
+    f32 delayFactor = 1;        // DelayBeforeGenerationFactor
+    f32 intervalFactor = 1;     // IntervalBetweenTwoPhasisFactor
+    f32 randomSeedFactor = 1;
+    f32 autoStopLoopFactor = 1;
+    u32 pamKey = 0;             // .pam
+};
+
+struct ParticleSystemDef {
+    std::vector<ParticleElement> elements;  // empty sub-system slots are dropped
+    u8 zList = 0;               // u8_ZList (3..7)
+    u32 drawMask = 0;           // u32_DrawMask
+    u32 globalColor = 0xFFFFFFFF;  // +0x1B0 (use not traced)
+    f32 globalSize = 1;         // +0x1AC (use not traced)
+    size_t trailingBytes = 0;   // left after the last field (0 in every shipped file)
+};
+
+ParticleSystemDef parseParticleSystem(const res::Resource& resource);  // throws core::LoadError
+
+}  // namespace vfx
