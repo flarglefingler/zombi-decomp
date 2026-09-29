@@ -47,8 +47,16 @@ struct FrameUniforms {
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
     f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
-    f32 bloom[4];           // x: 1 = ENABLE_BLOOM
+    f32 bloom[4];           // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
     f32 chromatic[4];       // chromaticAberrationParams.f4_Param0: x green scale, y blue scale; w: 1 = on
+    f32 cameraForward[4];   // xyz: for view depth (GBufferZRead)
+    f32 fogCoef[4];         // bloomDepthFogParams.curveCoefDir
+    f32 fogOffset[4];       // bloomDepthFogParams.curveOffset
+    f32 fogParams[4];       // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
+    f32 dof[4];             // x: 1 = ENABLE_DOF
+    f32 fullscreen[4];      // f4_FullscreenColorParams: rgba / 255 (a = 0: off)
+    f32 aaWeights[4];       // ED_ps_Param: xyz normalised luminance weights, w threshold
+    f32 aaParams[4];        // ES_ps_Param: x direction step, y z weight, z: 1 = show edges
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
 };
@@ -87,6 +95,9 @@ constexpr MTLPixelFormat kNormalFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kPrecompFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
 constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
+constexpr MTLPixelFormat kPackedFormat = MTLPixelFormatRGB10A2Unorm;  // A2R10G10B10, colour / 4
+constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;       // A8R8G8B8 (bloom, DOF)
+constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postprocess/hdr.fxh
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
 constexpr u32 kMaxEnvMaps = 8;  // shaders/common.metal
@@ -138,7 +149,6 @@ struct GpuLensFlare {
 // lens_dirt2_D peaks at 20/255; the restore stretches it to the full range (deviations.md #3).
 constexpr f32 kLensDirtRestore = 255.0f / 20.0f;
 
-constexpr f32 kBloomRadius = 6.0f;  // +0x90, not in the files (default from 0x488110)
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
@@ -151,7 +161,22 @@ struct ViewSettings {
     f32 exposure = kMiddleGray;
     f32 saturation = 1;
     f32 noise = 0;
-    bool remap = false;
+    bool remap = false;               // a curve is set (0x51FA10)
+    // The colour remap curves: red, green, blue, then a master curve. A settings block has its
+    // own curves; the volumes' composite has 16-point linear curves (0x488B30).
+    struct RemapCurves {
+        std::shared_ptr<const k3d::Curve> exact[4];
+        bool sampled = false;
+        f32 samples[4][16] = {};
+        f32 eval(int k, f32 x) const {
+            if (sampled) {
+                const f32 t = std::clamp(x, 0.0f, 1.0f) * 15.0f;
+                const int i = std::min(int(t), 14);
+                return samples[k][i] + (samples[k][i + 1] - samples[k][i]) * (t - f32(i));
+            }
+            return exact[k] ? exact[k]->evaluate(x) : x;
+        }
+    } remapCurves;
     f32 remapLut[16][3] = {};
     id<MTLTexture> vignette = nil;  // f4_VignettingParams: y = 1/2w, z = -(c - w)/2w, w = strength
     f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
@@ -159,22 +184,43 @@ struct ViewSettings {
     f32 bloomWeight = 1, bloomAlphaWeight = 1, bloomAspect = 1;
     u32 effects = 0;  // PostProcessSettings::effects
     f32 chromaticAberration = 0;  // +0x2F4
+    // The rest of the bloom group: blur radius, feedback, depth fog (postprocess.md, Bloom).
+    struct BloomExtra {
+        f32 radius = 6;                 // +0x90
+        bool feedback = false;          // +0x14
+        f32 feedbackFactor = 0.75f;     // +0x5C
+        bool depthFog = false;          // +0x24
+        u32 fogBloomRange = 0xFFFFFFFF, fogColorLow = 0, fogColorHigh = 0xFFFFFFFF;
+        f32 fogSaturation = 1, mergeScale = 1, fogDensity = 1, fogDepth[2] = {4, 50}, fogStrength = 1;
+        f32 fogFade = 0;                // +0xD8: 1 with depth fog on, faded by the cross-fade
+    } bloomExtra;
+    struct Dof {
+        f32 nearRamp[2] = {0.5f, 2}, farRamp[2] = {40, 50}, blurSpread = 2, border = 4;
+    } dof;
+    wor::RenderSettings::AntiAliasing aa;  // group 0x40
+    u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
+    f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
 };
 
-// One source of render settings: the world's own block, its world-wide .rdp, or a volume.
+// One source of render settings: a world modifier (global) or a render-parameter volume
+// (weighted by where the camera is in its boxes).
 struct SettingsSource {
     ViewSettings settings;
     u8 priority = 0;
+    u8 layer = 0;              // volumes stack by layer (+4)
     u32 groups = 0;            // wor::RenderSettings::groups
-    bool hasBox = false;       // volumes apply while the camera is inside their outer box
-    core::Mat4 worldToLocal;
-    f32 outer[3] = {};
+    bool volume = false;
+    core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
+    f32 nearBox[3] = {}, farBox[3] = {};
 };
 
 // Parameter groups (wor::RenderSettings::groups) the engine resolves.
 namespace Group {
 constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
-constexpr u32 kBloom = 0x80;
+constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
+constexpr u32 kDof = 0x100;
+constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
+constexpr u32 kFullscreenColor = 0x8000000;
 constexpr u32 kGrade = 0x400;         // colour remap + saturation
 constexpr u32 kNoise = 0x800;
 constexpr u32 kVignette = 0x4000000;
@@ -261,7 +307,9 @@ struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
-    id<MTLRenderPipelineState> scenePass, bloomDownscale, bloomBrightpass, bloomBlur, postPass, flarePass;
+    id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
+    id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
+    id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass;
     id<MTLComputePipelineState> flareVisibilityPass;
     id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
     bool flareFirstFrame = true;    // the flares' flag 0x40, set on load
@@ -295,10 +343,17 @@ struct Renderer::Impl {
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
+    // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
+    // size (bloomRT[0]). The bloom and DOF targets are A8R8G8B8, as on PC.
+    id<MTLTexture> halfRT;
+    id<MTLTexture> aaRT, postRT;     // the post chain's pass 0 (AA) and pass 1 outputs when more passes follow
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
+    id<MTLTexture> dofRT, dofTempRT; // half size: DOF_result, DOF_temp
     id<MTLTexture> lensRT;           // half size: lens flares (0x4BAC30's po_TempBloomTex)
     u32 bloomWidth = 0, bloomHeight = 0;
     int bloomResult = 0;             // which bloomRT holds the finished bloom
+    bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
+    id<MTLSamplerState> linearWrapSampler;
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
     bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
     u32 targetWidth = 0, targetHeight = 0;
@@ -398,9 +453,15 @@ struct Renderer::Impl {
         forwardBlend = makePipeline(lib, "vs_gbuffer", "fs_forward_blend", {kHdrFormat}, kDepthFormatMtl(), vd, true);
         lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         scenePass = makePipeline(lib, "vs_quad", "fs_scene", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        bloomDownscale = makePipeline(lib, "vs_quad", "fs_bloom_downscale", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        bloomBrightpass = makePipeline(lib, "vs_quad", "fs_bloom_brightpass", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        bloomBlur = makePipeline(lib, "vs_quad", "fs_bloom_blur", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        downscale = makePipeline(lib, "vs_quad", "fs_downscale2x2", {kPackedFormat}, MTLPixelFormatInvalid, nil);
+        bloomBrightpass = makePipeline(lib, "vs_quad", "fs_bloom_brightpass", {kLdrFormat}, MTLPixelFormatInvalid, nil);
+        bloomBlur = makePipeline(lib, "vs_quad", "fs_bloom_blur", {kLdrFormat}, MTLPixelFormatInvalid, nil);
+        dofFirst = makePipeline(lib, "vs_quad", "fs_dof_first", {kLdrFormat}, MTLPixelFormatInvalid, nil);
+        aaPass = makePipeline(lib, "vs_quad", "fs_aa", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        postPassHdr = makePipeline(lib, "vs_quad", "fs_post", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        chromaticPass = makePipeline(lib, "vs_quad", "fs_chromatic", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
+        dofBorder = makePipeline(lib, "vs_quad", "fs_dof_border", {kLdrFormat}, MTLPixelFormatInvalid, nil);
+        dofBlur = makePipeline(lib, "vs_quad", "fs_dof_blur", {kLdrFormat}, MTLPixelFormatInvalid, nil);
         postPass = makePipeline(lib, "vs_quad", "fs_post", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
         {
             // Blend state 14 (0x4ABA00): SrcAlpha / One
@@ -468,6 +529,14 @@ struct Renderer::Impl {
         cs.sAddressMode = MTLSamplerAddressModeClampToEdge;
         cs.tAddressMode = MTLSamplerAddressModeClampToEdge;
         clampSampler = [device newSamplerStateWithDescriptor:cs];
+
+        // State 5 (bilinear, wrap): the bloom and DOF results in the main pass.
+        MTLSamplerDescriptor* lw = [MTLSamplerDescriptor new];
+        lw.minFilter = MTLSamplerMinMagFilterLinear;
+        lw.magFilter = MTLSamplerMinMagFilterLinear;
+        lw.sAddressMode = MTLSamplerAddressModeRepeat;
+        lw.tAddressMode = MTLSamplerAddressModeRepeat;
+        linearWrapSampler = [device newSamplerStateWithDescriptor:lw];
 
         MTLTextureDescriptor* wd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                       width:1 height:1 mipmapped:NO];
@@ -839,11 +908,32 @@ struct Renderer::Impl {
         v.bloomAlphaWeight = pp.bloomAlphaWeight;
         v.bloomAspect = pp.bloomAspect;
         v.chromaticAberration = pp.chromaticAberration;
-        std::shared_ptr<const k3d::Curve> curves[4];
+        ViewSettings::BloomExtra& b = v.bloomExtra;
+        b.radius = pp.bloomRadius;
+        b.feedback = pp.bloomFeedback != 0;
+        b.feedbackFactor = pp.bloomBoosterA;
+        b.depthFog = pp.depthFog;
+        b.fogBloomRange = pp.fogBloomRange;
+        b.fogColorLow = pp.fogColorLow;
+        b.fogColorHigh = pp.fogColorHigh;
+        b.fogSaturation = pp.fogSaturation;
+        b.mergeScale = pp.bloomMergeScale;
+        b.fogDensity = pp.fogDensity;
+        b.fogDepth[0] = pp.fogDepth[0];
+        b.fogDepth[1] = pp.fogDepth[1];
+        b.fogStrength = pp.fogStrength;
+        v.aa = rs.aa;
+        v.fullscreenColor = pp.fullscreenColor;
+        std::copy(pp.dofNear, pp.dofNear + 2, v.dof.nearRamp);
+        std::copy(pp.dofFar, pp.dofFar + 2, v.dof.farRamp);
+        v.dof.blurSpread = pp.dofBlurSpread;
+        v.dof.border = pp.dofBorder;
         for (int i = 0; i < 4; i++) {
-            if (pp.remapCurves[i]) curves[i] = assets.curve(pp.remapCurves[i]);
-            v.remap |= grade && curves[i] != nullptr;
+            if (pp.remapCurves[i]) v.remapCurves.exact[i] = assets.curve(pp.remapCurves[i]);
+            v.remap |= grade && v.remapCurves.exact[i] != nullptr;
         }
+        for (int k = 0; k < 4; k++) v.fullscreenRgba[k] = f32((pp.fullscreenColor >> (8 * k)) & 0xFF) / 255.0f;
+        v.bloomExtra.fogFade = pp.depthFog ? 1.0f : 0.0f;  // set by the loader (end of 0x4D4180)
         if (pp.vignetteTexture) {
             u32 key = pp.vignetteTexture;
             auto t = assets.texture(key);
@@ -857,112 +947,394 @@ struct Renderer::Impl {
             v.vignetteCenter = pp.vignetteCenter;
             v.vignetteWidth = pp.vignetteWidth;
         }
-        if (v.remap) {
-            // 0x51F2C0: 16 samples per channel of master(channel(x)), stored as 8-bit texels.
-            for (int c = 0; c < 3; c++) {
-                f32 x = 0;
-                for (int i = 0; i < 16; i++) {
-                    f32 y = curves[c] ? curves[c]->evaluate(x) : x;
-                    if (curves[3]) y = curves[3]->evaluate(y);
-                    y = std::clamp(std::fabs(y), 0.0f, 1.0f);
-                    v.remapLut[i][c] = f32(int(y * 255.0f + 0.5f)) / 255.0f;
-                    x += 0.06666667f;
-                }
-            }
-        }
         return v;
     }
 
     void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
         sources.clear();
-        auto add = [&](const wor::RenderSettings& rs) -> SettingsSource& {
+        size_t volumes = 0, scripted = 0;
+        auto add = [&](const wor::RenderParams& rp) -> SettingsSource& {
             SettingsSource& src = sources.emplace_back();
-            src.settings = resolveSettings(rs, assets);
-            src.priority = rs.priority;
-            src.groups = rs.groups;
+            src.settings = resolveSettings(rp.settings, assets);
+            src.priority = rp.settings.priority;
+            src.layer = rp.settings.layer;
+            src.groups = rp.settings.groups;
             return src;
         };
-        if (scene.settings) add(*scene.settings);  // the world's own block (no groups in shipped worlds)
-        if (scene.worldRenderParams) add(scene.worldRenderParams->settings);
+        // World modifiers (global) in world order, then the object volumes. Only those applied
+        // at start: the rest wait for a script (MDF_ControlApplySet). The worlds' own settings
+        // blocks aren't a source; the base is the engine's defaults.
+        for (const k3d::SceneRenderParams& wm : scene.worldModifiers) {
+            if (wm.params.applied) add(wm.params);
+            else scripted++;
+        }
         for (const k3d::SceneRenderParams& rp : scene.renderParams) {
             if (!rp.params.hasBox) continue;
-            SettingsSource& v = add(rp.params.settings);
-            v.hasBox = true;
+            if (!rp.params.applied) {
+                scripted++;
+                continue;
+            }
+            SettingsSource& v = add(rp.params);
+            v.volume = true;
             v.worldToLocal = rp.transform.inverse();
-            for (int i = 0; i < 3; i++) v.outer[i] = rp.params.boxFar[i];
+            std::copy(rp.params.boxNear, rp.params.boxNear + 3, v.nearBox);
+            std::copy(rp.params.boxFar, rp.params.boxFar + 3, v.farBox);
+            volumes++;
         }
-        LOG_INFO("renderer: %zu render-settings sources", sources.size());
+        LOG_INFO("renderer: render settings from %zu world modifiers and %zu volumes (%zu more wait for scripts)",
+                 sources.size() - volumes, volumes, scripted);
     }
 
-    // 0x6A6940: every parameter group takes its values from the highest-priority active source
-    // that overrides it (ties go to the later one); groups nobody overrides keep the defaults.
-    // Volumes are active while the camera is inside their outer box. The original cross-fades
-    // a group over the source's fade time; the Safe House's are 0, and the engine switches
-    // instantly.
-    ViewSettings settingsAt(core::Vec3 p) const {
-        const SettingsSource* winner[30] = {};
-        for (const SettingsSource& src : sources) {
-            if (src.hasBox) {
-                core::Vec3 l = src.worldToLocal.transformPoint(p);
-                if (std::fabs(l.x) > src.outer[0] || std::fabs(l.y) > src.outer[1] || std::fabs(l.z) > src.outer[2]) continue;
-            }
-            for (int g = 0; g < 30; g++) {
-                if ((src.groups >> g & 1) && (!winner[g] || src.priority >= winner[g]->priority)) winner[g] = &src;
-            }
+    // The neutral block (mgr+0x4310, 0x6A8AB0): what an effect fades from or to when one side
+    // of a blend doesn't have it on.
+    static ViewSettings neutralSettings() {
+        ViewSettings n;
+        std::fill(n.bloomThreshold, n.bloomThreshold + 4, 1.0f);
+        n.bloomWeight = n.bloomAlphaWeight = 0;
+        n.bloomAspect = 1;
+        n.bloomExtra.radius = 8;
+        return n;
+    }
+
+    // 0x747600: a volume's weight at the camera. Per axis of the object's scaled space, 1 inside
+    // the inner box falling to 0 at the outer box; the smallest of the three.
+    static f32 volumeWeight(const SettingsSource& v, core::Vec3 p) {
+        const core::Vec3 q = v.worldToLocal.transformPoint(p);
+        const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
+        f32 w = 1;
+        for (int i = 0; i < 3; i++) {
+            const f32 range = v.farBox[i] - v.nearBox[i];
+            const f32 s = range > 0 ? std::clamp((v.farBox[i] - a[i]) / range, 0.0f, 1.0f) : (a[i] <= v.farBox[i] ? 1.0f : 0.0f);
+            w = std::min(w, s);
         }
-        auto from = [&](u32 group) -> const ViewSettings* {
-            const SettingsSource* w = winner[std::countr_zero(group)];
-            return w ? &w->settings : nullptr;
+        return w;
+    }
+
+    struct Weighted {
+        const SettingsSource* src;
+        f32 w;
+    };
+
+    // 0x6ACED0: the volumes of one group stacked by layer, highest first, each layer only
+    // covering what the ones above left. Returns the coverage; the weights become shares.
+    static f32 layerWeights(std::vector<Weighted>& vols) {
+        std::stable_sort(vols.begin(), vols.end(), [](const Weighted& a, const Weighted& b) { return a.src->layer > b.src->layer; });
+        f32 layerSum[256] = {};
+        for (const Weighted& v : vols) layerSum[v.src->layer] += v.w;
+        f32 acc = 0, rem = 1;
+        int cur = -1;
+        for (Weighted& v : vols) {
+            if (cur == -1) {
+                cur = v.src->layer;
+            } else if (v.src->layer < cur) {
+                acc += layerSum[cur] * rem;
+                rem = std::max(0.0f, 1.0f - acc);
+                cur = v.src->layer;
+            }
+            v.w *= rem;
+        }
+        f32 total = 0;
+        for (const Weighted& v : vols) total += v.w;
+        if (total > 0)
+            for (Weighted& v : vols) v.w /= total;
+        return std::min(total, 1.0f);
+    }
+
+    static f32 lerp(f32 a, f32 b, f32 t) { return a + (b - a) * t; }
+    static u32 lerpBytes(u32 a, u32 b, f32 t) {
+        u32 out = 0;
+        for (int k = 0; k < 4; k++) {
+            const f32 v = lerp(f32((a >> (8 * k)) & 0xFF), f32((b >> (8 * k)) & 0xFF), t);
+            out |= u32(std::clamp(int(v + 0.5f), 0, 255)) << (8 * k);
+        }
+        return out;
+    }
+
+    // One group of `out` from `from` towards `to` by b (0x6A6940's per-group functions). An
+    // effect that's off on one side fades from or to the neutral values, and stays on until
+    // the blend is done.
+    static void blendGroup(u32 group, const ViewSettings& from, const ViewSettings& to, f32 b, ViewSettings& out,
+                           const ViewSettings& neutral) {
+        auto side = [&](const ViewSettings& v, u32 bit) -> const ViewSettings& { return (v.effects & bit) ? v : neutral; };
+        auto effect = [&](u32 bit) {
+            const bool on = b >= 1.0f ? (to.effects & bit) != 0 : ((from.effects | to.effects) & bit) != 0;
+            out.effects = on ? (out.effects | bit) : (out.effects & ~bit);
         };
-        ViewSettings s;
-        // The HDR group is never overridden; its exposure only feeds the tone map stand-in, taken
-        // from the strongest active source.
-        for (const SettingsSource* w : winner) {
-            if (w) s.exposure = w->settings.exposure;
+        const f32 bs = std::clamp(b, 0.0f, 1.0f);
+        switch (group) {
+        case Group::kColours:  // 0x6AA330
+            for (int i = 0; i < 3; i++) {
+                out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
+                out.rimColor[i] = lerp(from.rimColor[i], to.rimColor[i], b);
+            }
+            out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
+            out.envIntensity = lerp(from.envIntensity, to.envIntensity, b);
+            break;
+        case Group::kBloom: {  // 0x487A60: switches OR'ed, values lerped
+            const ViewSettings &f = side(from, 0x1), &t = side(to, 0x1);
+            for (int i = 0; i < 4; i++) out.bloomThreshold[i] = lerp(f.bloomThreshold[i], t.bloomThreshold[i], b);
+            out.bloomWeight = lerp(f.bloomWeight, t.bloomWeight, b);
+            out.bloomAlphaWeight = lerp(f.bloomAlphaWeight, t.bloomAlphaWeight, b);
+            out.bloomAspect = lerp(f.bloomAspect, t.bloomAspect, b);
+            const ViewSettings::BloomExtra &fe = f.bloomExtra, &te = t.bloomExtra;
+            ViewSettings::BloomExtra& oe = out.bloomExtra;
+            oe.radius = lerp(fe.radius, te.radius, b);
+            oe.feedback = b >= 1.0f ? te.feedback : (fe.feedback || te.feedback);
+            oe.feedbackFactor = lerp(fe.feedbackFactor, te.feedbackFactor, b);
+            oe.depthFog = b >= 1.0f ? te.depthFog : (fe.depthFog || te.depthFog);
+            oe.fogBloomRange = lerpBytes(fe.fogBloomRange, te.fogBloomRange, b);
+            oe.fogColorLow = lerpBytes(fe.fogColorLow, te.fogColorLow, b);
+            oe.fogColorHigh = lerpBytes(fe.fogColorHigh, te.fogColorHigh, b);
+            oe.fogSaturation = lerp(fe.fogSaturation, te.fogSaturation, b);
+            oe.mergeScale = lerp(fe.mergeScale, te.mergeScale, b);
+            oe.fogDensity = lerp(fe.fogDensity, te.fogDensity, b);
+            oe.fogDepth[0] = lerp(fe.fogDepth[0], te.fogDepth[0], b);
+            oe.fogDepth[1] = lerp(fe.fogDepth[1], te.fogDepth[1], b);
+            oe.fogStrength = lerp(fe.fogStrength, te.fogStrength, b);
+            oe.fogFade = lerp(fe.fogFade, te.fogFade, b);
+            effect(0x1);
+            break;
         }
-        if (auto o = from(Group::kColours)) {
-            std::copy(o->ambient, o->ambient + 3, s.ambient);
-            std::copy(o->rimColor, o->rimColor + 3, s.rimColor);
-            s.lightFactor = o->lightFactor;
-            s.envIntensity = o->envIntensity;
+        case Group::kDof: {  // 0x6A8D70
+            const ViewSettings &f = side(from, 0x4), &t = side(to, 0x4);
+            for (int i = 0; i < 2; i++) {
+                out.dof.nearRamp[i] = lerp(f.dof.nearRamp[i], t.dof.nearRamp[i], b);
+                out.dof.farRamp[i] = lerp(f.dof.farRamp[i], t.dof.farRamp[i], b);
+            }
+            out.dof.blurSpread = lerp(f.dof.blurSpread, t.dof.blurSpread, b);
+            out.dof.border = lerp(f.dof.border, t.dof.border, b);
+            effect(0x4);
+            break;
         }
-        auto effect = [&](const ViewSettings* o, u32 bit) { s.effects |= o->effects & bit; };
-        if (auto o = from(Group::kBloom)) {
-            std::copy(o->bloomThreshold, o->bloomThreshold + 4, s.bloomThreshold);
-            s.bloomWeight = o->bloomWeight;
-            s.bloomAlphaWeight = o->bloomAlphaWeight;
-            s.bloomAspect = o->bloomAspect;
-            effect(o, 0x1);
+        case Group::kGrade: {  // 0x487E20 + the LUT builder 0x51F140
+            const ViewSettings &f = side(from, 0x10), &t = side(to, 0x10);
+            out.saturation = lerp(f.saturation, t.saturation, b);
+            out.remap = b >= 1.0f ? t.remap : (f.remap || t.remap);
+            out.remapCurves = t.remapCurves;
+            // 16 samples per channel: y = lerp(from_c(x), to_c(x), b), then the masters the
+            // same way, stored as 8-bit texels.
+            for (int c = 0; c < 3; c++) {
+                for (int i = 0; i < 16; i++) {
+                    const f32 x = f32(i) * 0.06666667f;
+                    const f32 y = lerp(f.remapCurves.eval(c, x), t.remapCurves.eval(c, x), b);
+                    f32 m = std::fabs(lerp(f.remapCurves.eval(3, y), t.remapCurves.eval(3, y), b));
+                    m = std::clamp(m, 0.0f, 1.0f);
+                    out.remapLut[i][c] = f32(int(m * 255.0f + 0.5f)) / 255.0f;
+                }
+            }
+            effect(0x10);
+            break;
         }
-        if (auto o = from(Group::kGrade)) {
-            s.saturation = o->saturation;
-            s.remap = o->remap;
-            std::copy(&o->remapLut[0][0], &o->remapLut[0][0] + 16 * 3, &s.remapLut[0][0]);
-            effect(o, 0x10);
+        case Group::kNoise: {  // 0x6A9110
+            const ViewSettings &f = side(from, 0x20), &t = side(to, 0x20);
+            out.noise = lerp(f.noise, t.noise, bs);
+            effect(0x20);
+            break;
         }
-        if (auto o = from(Group::kNoise)) {
-            s.noise = o->noise;
-            effect(o, 0x20);
+        case Group::kAntiAliasing:  // instant
+            out.aa = to.aa;
+            out.effects = to.aa.enabled ? (out.effects | 0x2) : (out.effects & ~0x2u);
+            break;
+        case Group::kVignette: {  // 0x6A94F0; a blend of two different textures isn't done yet
+            const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
+            out.vignette = t.vignette ? t.vignette : f.vignette;
+            out.vignetteStrength = lerp(f.vignetteStrength, t.vignetteStrength, bs);
+            out.vignetteCenter = lerp(f.vignetteCenter, t.vignetteCenter, bs);
+            out.vignetteWidth = lerp(f.vignetteWidth, t.vignetteWidth, bs);
+            effect(0x4000);
+            break;
         }
-        if (auto o = from(Group::kVignette)) {
-            s.vignette = o->vignette;
-            s.vignetteStrength = o->vignetteStrength;
-            s.vignetteCenter = o->vignetteCenter;
-            s.vignetteWidth = o->vignetteWidth;
-            effect(o, 0x4000);
+        case Group::kFullscreenColor: {  // 0x487FB0: a side without it has the other's colour, alpha 0
+            f32 fc[4], tc[4];
+            std::copy(from.fullscreenRgba, from.fullscreenRgba + 4, fc);
+            std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
+            if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
+            if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
+            for (int k = 0; k < 4; k++) out.fullscreenRgba[k] = lerp(fc[k], tc[k], b);
+            effect(0x8000);
+            break;
         }
-        if (auto o = from(Group::kChromatic)) {
-            s.chromaticAberration = o->chromaticAberration;
-            effect(o, 0x10000);
+        case Group::kChromatic: {  // 0x487DF0
+            const ViewSettings &f = side(from, 0x10000), &t = side(to, 0x10000);
+            out.chromaticAberration = lerp(f.chromaticAberration, t.chromaticAberration, b);
+            effect(0x10000);
+            break;
+        }
+        default:
+            break;
+        }
+    }
+
+    // The volumes' composite for one group (0x6AC490): colours, bloom and the grade are the
+    // share-weighted sums of the volumes (bloom and grade only from volumes that have them on);
+    // any other group a volume claims comes out neutral and off.
+    static void compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c) {
+        switch (group) {
+        case Group::kColours:
+            std::fill(c.ambient, c.ambient + 3, 0.0f);
+            std::fill(c.rimColor, c.rimColor + 3, 0.0f);
+            c.lightFactor = c.envIntensity = 0;
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                for (int i = 0; i < 3; i++) {
+                    c.ambient[i] += v.w * s.ambient[i];
+                    c.rimColor[i] += v.w * s.rimColor[i];
+                }
+                c.lightFactor += v.w * s.lightFactor;
+                c.envIntensity += v.w * s.envIntensity;
+            }
+            break;
+        case Group::kBloom: {
+            ViewSettings z;  // the composite starts from zeros (0x48A7A0)
+            std::fill(z.bloomThreshold, z.bloomThreshold + 4, 0.0f);
+            z.bloomWeight = z.bloomAlphaWeight = z.bloomAspect = 0;
+            z.bloomExtra = {};
+            z.bloomExtra.radius = z.bloomExtra.feedbackFactor = 0;
+            z.bloomExtra.fogSaturation = z.bloomExtra.mergeScale = z.bloomExtra.fogDensity = z.bloomExtra.fogStrength = 0;
+            z.bloomExtra.fogDepth[0] = z.bloomExtra.fogDepth[1] = 0;
+            f32 range[3] = {}, low[3] = {}, high[3] = {};
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                if (!(s.effects & 0x1)) continue;
+                z.effects |= 0x1;
+                for (int i = 0; i < 4; i++) z.bloomThreshold[i] += v.w * s.bloomThreshold[i];
+                z.bloomWeight += v.w * s.bloomWeight;
+                z.bloomAlphaWeight += v.w * s.bloomAlphaWeight;
+                z.bloomAspect += v.w * s.bloomAspect;
+                const ViewSettings::BloomExtra& e = s.bloomExtra;
+                ViewSettings::BloomExtra& o = z.bloomExtra;
+                o.radius += v.w * e.radius;
+                o.feedback |= e.feedback;
+                o.feedbackFactor += v.w * e.feedbackFactor;
+                o.depthFog |= e.depthFog;
+                for (int k = 0; k < 3; k++) {
+                    range[k] += v.w * f32((e.fogBloomRange >> (8 * k)) & 0xFF);
+                    low[k] += v.w * f32((e.fogColorLow >> (8 * k)) & 0xFF);
+                    high[k] += v.w * f32((e.fogColorHigh >> (8 * k)) & 0xFF);
+                }
+                o.fogSaturation += v.w * e.fogSaturation;
+                o.mergeScale += v.w * e.mergeScale;
+                o.fogDensity += v.w * e.fogDensity;
+                o.fogDepth[0] += v.w * e.fogDepth[0];
+                o.fogDepth[1] += v.w * e.fogDepth[1];
+                o.fogStrength += v.w * e.fogStrength;
+                o.fogFade += v.w * e.fogFade;
+            }
+            auto pack = [](const f32 v[3]) {
+                u32 out = 0;
+                for (int k = 0; k < 3; k++) out |= u32(std::clamp(int(v[k] + 0.5f), 0, 255)) << (8 * k);
+                return out;
+            };
+            z.bloomExtra.fogBloomRange = pack(range);
+            z.bloomExtra.fogColorLow = pack(low);
+            z.bloomExtra.fogColorHigh = pack(high);
+            std::copy(z.bloomThreshold, z.bloomThreshold + 4, c.bloomThreshold);
+            c.bloomWeight = z.bloomWeight;
+            c.bloomAlphaWeight = z.bloomAlphaWeight;
+            c.bloomAspect = z.bloomAspect;
+            c.bloomExtra = z.bloomExtra;
+            c.effects = (c.effects & ~0x1u) | (z.effects & 0x1);
+            break;
+        }
+        case Group::kGrade: {
+            ViewSettings::RemapCurves r;
+            r.sampled = true;
+            f32 sat = 0;
+            bool any = false;
+            for (const Weighted& v : vols) {
+                const ViewSettings& s = v.src->settings;
+                if (!(s.effects & 0x10)) continue;
+                any = true;
+                sat += v.w * s.saturation;
+                for (int k = 0; k < 4; k++)
+                    for (int i = 0; i < 16; i++) r.samples[k][i] += v.w * s.remapCurves.eval(k, f32(i) / 15.0f);
+            }
+            c.remapCurves = r;
+            c.saturation = sat;
+            c.remap = any;
+            c.effects = any ? (c.effects | 0x10) : (c.effects & ~0x10u);
+            break;
+        }
+        default: {  // claimed with the neutral values, effect off
+            static const u32 effectOf[][2] = {{Group::kDof, 0x4},        {Group::kNoise, 0x20},
+                                              {Group::kVignette, 0x4000}, {Group::kFullscreenColor, 0x8000},
+                                              {Group::kChromatic, 0x10000}};
+            const ViewSettings n = neutralSettings();
+            blendGroup(group, n, n, 1.0f, c, n);
+            for (const auto& e : effectOf)
+                if (e[0] == group) c.effects &= ~e[1];
+            if (group == Group::kAntiAliasing) c.aa.enabled = false, c.effects &= ~0x2u;
+            break;
+        }
+        }
+    }
+
+    // 0x6A6940 for one view: per parameter group, the highest-priority global source (world
+    // modifiers, over the engine's defaults), with the volumes' composite blended over it by
+    // its coverage when the composite's priority is at least as high. Timed cross-fades only
+    // happen when scripts switch world modifiers, so there are none here.
+    ViewSettings settingsAt(core::Vec3 p) const {
+        static const u32 kGroups[] = {Group::kColours, Group::kBloom,    Group::kDof,             Group::kGrade,
+                                      Group::kNoise,   Group::kAntiAliasing, Group::kVignette, Group::kFullscreenColor,
+                                      Group::kChromatic};
+        const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
+        const ViewSettings neutral = neutralSettings();
+
+        std::vector<Weighted> active;
+        for (const SettingsSource& src : sources) {
+            if (!src.volume) continue;
+            const f32 w = volumeWeight(src, p);
+            if (w > 0) active.push_back({&src, w});
+        }
+        // The composite's priority: the highest of the volumes feeding colours, fog, bloom or grade.
+        int compositePriority = -1;
+        for (const Weighted& v : active) {
+            if (v.src->groups & (Group::kColours | 0x4 | Group::kBloom | Group::kGrade))
+                compositePriority = std::max(compositePriority, int(v.src->priority));
+        }
+
+        ViewSettings s = base;
+        f32 coverage[32] = {};
+        int winnerPriority[32] = {};
+        for (u32 group : kGroups) {
+            const int g = std::countr_zero(group);
+            const ViewSettings* global = &base;
+            int priority = 0;
+            for (const SettingsSource& src : sources) {  // ties go to the later source
+                if (!src.volume && (src.groups & group) && src.priority >= priority) {
+                    global = &src.settings;
+                    priority = src.priority;
+                }
+            }
+            std::vector<Weighted> vols;
+            for (const Weighted& v : active)
+                if (v.src->groups & group) vols.push_back(v);
+            f32 c = vols.empty() ? 0.0f : layerWeights(vols);
+            if (c > 0 && compositePriority >= priority) {
+                ViewSettings composite = neutral;
+                compositeGroup(group, vols, composite);
+                blendGroup(group, *global, composite, c, s, neutral);
+                winnerPriority[g] = compositePriority;
+            } else {
+                blendGroup(group, *global, *global, 1.0f, s, neutral);
+                winnerPriority[g] = priority;
+                c = 0;
+            }
+            coverage[g] = c;
         }
         if (std::getenv("ZD_LOG_VIEW")) {
-            auto prio = [&](u32 group) { const SettingsSource* w = winner[std::countr_zero(group)]; return w ? int(w->priority) : -1; };
-            LOG_INFO("view settings: effects %05X; priorities colours %d, bloom %d, grade %d, noise %d, vignette %d, "
-                     "chromatic %d; bloom threshold %.2f %.2f %.2f %.2f weight %.2f aspect %.2f; saturation %.2f; "
-                     "chromatic %.2f; light factor %.2f", s.effects, prio(Group::kColours), prio(Group::kBloom), prio(Group::kGrade),
-                     prio(Group::kNoise), prio(Group::kVignette), prio(Group::kChromatic), s.bloomThreshold[0],
-                     s.bloomThreshold[1], s.bloomThreshold[2], s.bloomThreshold[3], s.bloomWeight, s.bloomAspect,
-                     s.saturation, s.chromaticAberration, s.lightFactor);
+            auto info = [&](u32 group) {
+                const int g = std::countr_zero(group);
+                return core::format("%d%s", winnerPriority[g], coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
+            };
+            LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
+                     "chromatic %s, AA %s; bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
+                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f",
+                     s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
+                     info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
+                     info(Group::kAntiAliasing).c_str(), s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
+                     s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
+                     s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor);
         }
         return s;
     }
@@ -1068,9 +1440,17 @@ struct Renderer::Impl {
         depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         hdrRT = makeTarget(kHdrFormat, w, h);
         sceneRT = makeTarget(kHdrFormat, w, h);
-        bloomWidth = std::max(w / 4, 1u);
-        bloomHeight = std::max(h / 4, 1u);
-        for (auto& t : bloomRT) t = makeTarget(kHdrFormat, bloomWidth, bloomHeight);
+        aaRT = makeTarget(kHdrFormat, w, h);
+        postRT = makeTarget(kHdrFormat, w, h);
+        const u32 hw = std::max(w / 2, 1u), hh = std::max(h / 2, 1u);
+        halfRT = makeTarget(kPackedFormat, hw, hh);
+        dofRT = makeTarget(kLdrFormat, hw, hh);
+        dofTempRT = makeTarget(kLdrFormat, hw, hh);
+        bloomWidth = std::max(hw / 2, 1u);
+        bloomHeight = std::max(hh / 2, 1u);
+        bloomRT[0] = makeTarget(kPackedFormat, bloomWidth, bloomHeight);
+        bloomRT[1] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
+        bloomRT[2] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
         lensRT = makeTarget(kHdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
         targetWidth = w;
         targetHeight = h;
@@ -1127,20 +1507,61 @@ struct Renderer::Impl {
     // 0x4BAC30: the scene downscaled by 4, the brightpass, then 8 log-blur passes: four
     // directions at 6 texels, then the same four reversed at a third of the length.
     template <typename QuadPass>
-    void encodeBloom(QuadPass& quadPass, const ViewSettings& vs, u32 w, u32 h) {
+    // Slot 17 (0x51C090): the scene downscaled to half size, then to quarter size, with
+    // tech_Downscale2x2 (a bilinear tap: a 2x2 box), packed like the RGB10A2 scene buffer.
+    void encodeDownscale(QuadPass& quadPass, id<MTLTexture> source) {
         BloomPassUniforms p{};
-        p.texel[0] = 1.0f / f32(w);
-        p.texel[1] = 1.0f / f32(h);
-        quadPass(bloomRT[0], bloomDownscale, sceneRT, &p);
+        p.params[0] = 1.0f / kMaxRgb10a2Range;
+        quadPass(halfRT, downscale, source, &p, nil);
+        p.params[0] = 1.0f;
+        quadPass(bloomRT[0], downscale, halfRT, &p, nil);
+    }
 
-        const f32 dx = 1.0f / f32(bloomWidth), dy = 1.0f / f32(bloomHeight);
+    // DOF (slot 2, 0x51CDA0) at half size: FirstPass (blur amount from view depth into alpha),
+    // BorderPass (spreads near blur), one BlurPass.
+    template <typename QuadPass>
+    void encodeDof(QuadPass& quadPass, const ViewSettings& vs) {
+        const ViewSettings::Dof& d = vs.dof;
+        const f32 hw = f32(halfRT.width);
+        BloomPassUniforms p{};
+        // f4_DOFParams: near = saturate((d - F8) / (F8 - F4)), far = saturate((d - F104) / (F104 - F100))
+        const f32 nearD = d.nearRamp[1] - d.nearRamp[0], farD = d.farRamp[1] - d.farRamp[0];
+        p.params[0] = 1.0f / nearD;
+        p.params[1] = -d.nearRamp[1] / nearD;
+        p.params[2] = 1.0f / farD;
+        p.params[3] = -d.farRamp[1] / farD;
+        quadPass(dofRT, dofFirst, halfRT, &p, depthRT);
+        // f4_DOFBorderParams = (F10C/W, F10C/W, -F10C/2W, -F10C/2W), taps at +/-xw and +/-zy
         p = {};
+        p.params[0] = d.border / hw;
+        p.params[1] = -0.5f * d.border / hw;
+        p.params[2] = -0.5f * d.border / hw;
+        p.params[3] = d.border / hw;
+        quadPass(dofTempRT, dofBorder, dofRT, &p, nil);
+        // f4_LogBlurParams = (-F108/640, -F108/240), four taps at +/-0.25 of it (fixed UV units)
+        p = {};
+        p.params[0] = 0.25f * -d.blurSpread / 640.0f;
+        p.params[1] = 0.25f * -d.blurSpread / 240.0f;
+        quadPass(dofRT, dofBlur, dofTempRT, &p, nil);
+    }
+
+    template <typename QuadPass>
+    void encodeBloom(QuadPass& quadPass, const ViewSettings& vs) {
+        const ViewSettings::BloomExtra& be = vs.bloomExtra;
+        const f32 dx = 1.0f / f32(bloomWidth), dy = 1.0f / f32(bloomHeight);
+        BloomPassUniforms p{};
         p.params[0] = dx;
         p.params[1] = dy;
+        // Feedback (+0x14) blends the brightpass into last frame's bloom with BLENDFACTOR +0x5C,
+        // but the target is cleared first, so on PC it only scales the brightpass (not on the
+        // first frame it's on).
+        p.params[2] = 1.0f;
+        if (be.feedback && bloomFeedbackPrev) p.params[2] = f32(int(be.feedbackFactor * 255.5f + 0.5f) & 0xFF) / 255.0f;
+        bloomFeedbackPrev = be.feedback;
         std::copy(vs.bloomThreshold, vs.bloomThreshold + 4, p.threshold);
-        quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p);
+        quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p, nil);
 
-        const f32 weight = vs.bloomWeight, alphaWeight = vs.bloomAlphaWeight, r = kBloomRadius;
+        const f32 weight = vs.bloomWeight, alphaWeight = vs.bloomAlphaWeight, r = be.radius;
         f32 ax = vs.bloomAspect, ay = 1.0f;  // +0x58 over 1 shortens y instead
         if (ax > 1.0f) {
             ay = 1.0f / ax;
@@ -1159,7 +1580,7 @@ struct Renderer::Impl {
             p.params[2] = weights[k];
             p.params[3] = weights[k] * alphaWeight * (i < 4 ? 0.5f : 1.0f);
             const int dst = src == 1 ? 2 : 1;
-            quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p);
+            quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p, nil);
             src = dst;
         }
         bloomResult = src;
@@ -1386,7 +1807,44 @@ struct Renderer::Impl {
         }
         for (int i = 0; i < 16; i++)
             for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
-        fu.bloom[0] = !noBloom && (vs.effects & 1) ? 1.0f : 0.0f;  // +0x4 is always on; the mask decides
+        // +0x4 is always on; the mask decides, and the bloom test (0x4BC8A0) needs a blur weight.
+        const bool bloomWeights = vs.bloomWeight >= 1.0f / 255.0f || vs.bloomAlphaWeight >= 1.0f / 255.0f;
+        fu.bloom[0] = !noBloom && (vs.effects & 1) && bloomWeights ? 1.0f : 0.0f;
+        const core::Vec3 forward = cam.forward();
+        fu.cameraForward[0] = forward.x;
+        fu.cameraForward[1] = forward.y;
+        fu.cameraForward[2] = forward.z;
+        if (fu.bloom[0] > 0 && vs.bloomExtra.depthFog) {
+            // bloomDepthFogParams (0x4BC6D0): colours per byte / 255; the ramp over the bloom
+            // value per channel, the other over view depth.
+            const ViewSettings::BloomExtra& be = vs.bloomExtra;
+            for (int k = 0; k < 3; k++) {
+                auto byteOf = [k](u32 c) { return f32((c >> (8 * k)) & 0xFF) / 255.0f; };
+                const f32 lo = byteOf(be.fogColorLow), hi = byteOf(be.fogColorHigh), range = byteOf(be.fogBloomRange);
+                fu.fogCoef[k] = range > 0 ? (hi - lo) / range : 1e6f;
+                fu.fogOffset[k] = lo;
+            }
+            const f32 depthRange = be.fogDepth[1] - be.fogDepth[0];
+            fu.fogCoef[3] = 1.0f / depthRange;
+            fu.fogOffset[3] = -be.fogDepth[0] / depthRange;
+            fu.fogParams[0] = be.fogSaturation;
+            fu.fogParams[1] = be.mergeScale;
+            fu.fogParams[2] = be.fogDensity;
+            fu.fogParams[3] = be.fogStrength;  // x +0xD8, the cross-fade weight (1 when settled)
+            fu.bloom[2] = 1.0f;
+        }
+        fu.dof[0] = (vs.effects & 0x4) ? 1.0f : 0.0f;  // the DOF test (0x521BE0) always passes
+        if ((vs.effects & 0x8000) && vs.fullscreenColor != 0) {  // test 0x522070, constant 0x521FF0
+            for (int k = 0; k < 4; k++) fu.fullscreen[k] = f32((vs.fullscreenColor >> (8 * k)) & 0xFF) / 255.0f;
+        }
+        if (vs.effects & 0x2) {  // AA (slot 1), constants 0x51C940 / 0x51CAD0
+            const f32 sum = vs.aa.weights[0] + vs.aa.weights[1] + vs.aa.weights[2];
+            for (int k = 0; k < 3; k++) fu.aaWeights[k] = sum != 0 ? vs.aa.weights[k] / sum : 0.0f;
+            fu.aaWeights[3] = vs.aa.threshold;
+            fu.aaParams[0] = vs.aa.step;
+            fu.aaParams[1] = vs.aa.zWeight;
+            fu.aaParams[2] = (vs.aa.flags & 1) ? 1.0f : 0.0f;
+        }
         if ((vs.effects & 0x10000) && vs.chromaticAberration > 0.0f) {  // 0x5221D0, 0x522150
             fu.chromatic[0] = 1.0f - vs.chromaticAberration * 0.01f;
             fu.chromatic[1] = 1.0f - vs.chromaticAberration * 0.02f;
@@ -1490,7 +1948,7 @@ struct Renderer::Impl {
 
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
-                            const BloomPassUniforms* pass) {
+                            const BloomPassUniforms* pass, id<MTLTexture> source2) {
             MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
             d.colorAttachments[0].texture = target;
             d.colorAttachments[0].loadAction = MTLLoadActionDontCare;
@@ -1500,30 +1958,66 @@ struct Renderer::Impl {
             [e setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             if (pass) [e setFragmentBytes:pass length:sizeof(*pass) atIndex:2];
             [e setFragmentTexture:source atIndex:0];
+            if (source2) [e setFragmentTexture:source2 atIndex:1];
             [e setFragmentSamplerState:clampSampler atIndex:0];
             [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             [e endEncoding];
         };
-        quadPass(sceneRT, scenePass, hdrRT, nullptr);
+        quadPass(sceneRT, scenePass, hdrRT, nullptr, nil);
+        // The post chain runs up to three passes (0x4B8830, 0x4B9120): AA, then everything
+        // else, then chromatic aberration. Each reads the previous pass's output.
+        id<MTLTexture> source = sceneRT;
+        if (vs.effects & 0x2) {
+            quadPass(aaRT, aaPass, sceneRT, nullptr, nil);
+            source = aaRT;
+        }
+        // Slot 17's downscale runs when bloom or DOF needs it (effect flag 0x20000).
+        if (fu.bloom[0] > 0 || fu.dof[0] > 0) encodeDownscale(quadPass, source);
+        if (fu.dof[0] > 0) encodeDof(quadPass, vs);
         if (fu.bloom[0] > 0) {
-            encodeBloom(quadPass, vs, w, h);
+            encodeBloom(quadPass, vs);
             // Lens flares are drawn by the bloom effect (0x4BAC30), so only when bloom runs.
             if (encodeLensFlares(cb, fu, vp, cam, w, h)) fu.bloom[1] = 1;
+        } else {
+            bloomFeedbackPrev = false;
         }
+        // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
+        const bool mainEffects = fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 || fu.post[0] != 1.0f ||
+                                 fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0;
+        const bool chromaticPassOn = fu.chromatic[3] > 0 && mainEffects;
+        if (chromaticPassOn) fu.chromatic[2] = 1.0f;
 
-        // postprocess_main.fx into the output
-        enc = [cb renderCommandEncoderWithDescriptor:output];
-        [enc setRenderPipelineState:postPass];
+        // postprocess_main.fx
+        MTLRenderPassDescriptor* mainPass = output;
+        if (chromaticPassOn) {
+            mainPass = [MTLRenderPassDescriptor renderPassDescriptor];
+            mainPass.colorAttachments[0].texture = postRT;
+            mainPass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            mainPass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        }
+        enc = [cb renderCommandEncoderWithDescriptor:mainPass];
+        [enc setRenderPipelineState:chromaticPassOn ? postPassHdr : postPass];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:sceneRT atIndex:0];
+        [enc setFragmentTexture:source atIndex:0];
         [enc setFragmentTexture:noiseTexture atIndex:1];
         [enc setFragmentTexture:vs.vignette ? vs.vignette : white atIndex:2];
         [enc setFragmentTexture:bloomRT[bloomResult] atIndex:3];
         [enc setFragmentTexture:lensRT atIndex:4];
+        [enc setFragmentTexture:depthRT atIndex:5];
+        [enc setFragmentTexture:dofRT atIndex:6];
         [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];
+        [enc setFragmentSamplerState:linearWrapSampler atIndex:2];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
+        if (chromaticPassOn) {
+            enc = [cb renderCommandEncoderWithDescriptor:output];
+            [enc setRenderPipelineState:chromaticPass];
+            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentTexture:postRT atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [enc endEncoding];
+        }
         return stats;
     }
 

@@ -109,7 +109,9 @@ struct Scene {
     std::vector<SceneRenderParams> renderParams;
     std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
     std::optional<wor::RenderSettings> settings;     // from the first world that has them
-    std::optional<wor::RenderParams> worldRenderParams;  // world-wide .rdp from a world's .mdf; replaces `settings`
+    // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
+    // compete by priority (only those applied at start count without scripts).
+    std::vector<SceneRenderParams> worldModifiers;
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;

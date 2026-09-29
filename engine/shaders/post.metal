@@ -41,7 +41,11 @@ fragment float4 fs_scene(QuadOut in [[stage_in]],
                          constant FrameUniforms& frame [[buffer(1)]],
                          texture2d<float> hdr [[texture(0)]]) {
     float3 color = hdr.read(uint2(in.position.xy)).rgb;
-    if (frame.counts.y != 0 || frame.exposure.z > 0.0) return float4(color, 1.0);
+    if (frame.counts.y != 0) return float4(color, 1.0);
+    // The PC's scene buffer is A2R10G10B10 holding colour / 4 (USE_RGB10A2), so the lit scene
+    // tops out at 4.
+    color = clamp(color, 0.0, kMaxRgb10a2Range);
+    if (frame.exposure.z > 0.0) return float4(color, 1.0);
     return float4(toneMap(color, frame), 1.0);
 }
 
@@ -52,19 +56,64 @@ struct BloomPass {
     float4 texel;      // xy: the source's texel size
 };
 
-// PS_Downscale4x4: four bilinear taps one source texel from the centre, averaged (a 4x4 box).
-// Packs the result like the RGB10A2 scene buffer.
-fragment float4 fs_bloom_downscale(QuadOut in [[stage_in]],
-                                   constant BloomPass& pass [[buffer(2)]],
-                                   texture2d<float> scene [[texture(0)]],
-                                   sampler samp [[sampler(0)]]) {
-    float2 d = pass.texel.xy;
-    float4 c = scene.sample(samp, in.uv + float2(-d.x, -d.y));
-    c += scene.sample(samp, in.uv + float2(d.x, d.y));
-    c += scene.sample(samp, in.uv + float2(-d.x, d.y));
-    c += scene.sample(samp, in.uv + float2(d.x, -d.y));
-    c /= 4.0;
-    return float4(c.rgb / kMaxRgb10a2Range, c.a);
+// Slot 17's scene downscale (0x51C090): tech_Downscale2x2, one bilinear tap between four
+// source texels (a 2x2 box; bilinear, mirror). params.x packs the full-size scene (1/4).
+fragment float4 fs_downscale2x2(QuadOut in [[stage_in]],
+                                constant BloomPass& pass [[buffer(2)]],
+                                texture2d<float> source [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::mirrored_repeat);
+    float4 c = source.sample(s, in.uv);
+    return float4(c.rgb * pass.params.x, c.a);
+}
+
+// View-space depth like GBufferZRead on PC: the G-buffer normal target's w, view z in metres.
+// Where nothing was drawn the original reads its cleared target (taken as 0; not verified).
+static float viewDepth(constant FrameUniforms& frame, depth2d<float> depth, float2 uv) {
+    uint2 size = uint2(depth.get_width(), depth.get_height());
+    uint2 px = min(uint2(uv * float2(size)), size - 1);
+    float z = depth.read(px);
+    if (z >= 1.0) return 0.0;
+    float4 wp = frame.invViewProj * float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0);
+    return dot(wp.xyz / wp.w - frame.cameraPos.xyz, frame.cameraForward.xyz);
+}
+
+// PS_DOF_FirstPass: the unpacked half-size scene (clamped to 1 by the A8R8G8B8 target), and in
+// alpha 0.5 * near + 0.5 * far: 0 full near blur, 0.5 sharp, 1 full far blur.
+fragment float4 fs_dof_first(QuadOut in [[stage_in]],
+                             constant FrameUniforms& frame [[buffer(1)]],
+                             constant BloomPass& pass [[buffer(2)]],
+                             texture2d<float> source [[texture(0)]],
+                             depth2d<float> depth [[texture(1)]]) {
+    constexpr sampler s(filter::linear, address::mirrored_repeat);
+    float d = viewDepth(frame, depth, in.uv);
+    float2 nearFar = saturate(pass.params.xz * d + pass.params.yw);
+    float4 c = source.sample(s, in.uv);
+    return float4(saturate(c.rgb * kMaxRgb10a2Range), 0.5 * nearFar.x + 0.5 * nearFar.y);
+}
+
+// PS_DOF_BorderPass: the smallest blur amount of the centre and four point taps, blended back
+// toward the centre's (spreads near blur over edges).
+fragment float4 fs_dof_border(QuadOut in [[stage_in]],
+                              constant BloomPass& pass [[buffer(2)]],
+                              texture2d<float> source [[texture(0)]]) {
+    constexpr sampler s(filter::nearest, address::clamp_to_edge);
+    float2 o1 = pass.params.xy, o2 = pass.params.zw;
+    float4 c = source.sample(s, in.uv);
+    float m = min(min(source.sample(s, in.uv + o1).a, source.sample(s, in.uv - o1).a),
+                  min(source.sample(s, in.uv + o2).a, source.sample(s, in.uv - o2).a));
+    m = min(m, c.a);
+    return float4(c.rgb, mix(m, c.a, saturate(4.0 * m)));
+}
+
+// PS_DOF_BlurPass: four bilinear taps at the corners of +/-params.xy, averaged.
+fragment float4 fs_dof_blur(QuadOut in [[stage_in]],
+                            constant BloomPass& pass [[buffer(2)]],
+                            texture2d<float> source [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::mirrored_repeat);
+    float2 o = pass.params.xy;
+    float4 c = source.sample(s, in.uv + o) + source.sample(s, in.uv - o) + source.sample(s, in.uv + float2(o.x, -o.y)) +
+               source.sample(s, in.uv + float2(-o.x, o.y));
+    return c * 0.25;
 }
 
 // PS_BloomBrightpass (USE_RGB10A2): the max of the centre and four diagonal neighbours,
@@ -80,7 +129,7 @@ fragment float4 fs_bloom_brightpass(QuadOut in [[stage_in]],
     c = max(c, max(c0, c1));
     c.a = dot(c.rgb, kLumVector);
     float4 t = pass.threshold / kMaxRgb10a2Range;
-    return select(float4(0.0), c, c > t);
+    return select(float4(0.0), c, c > t) * pass.params.z;  // z: the bloom feedback's blend factor
 }
 
 // PS_LogBlur: the centre weighted (1 - w), three taps (+offset, +/-offset/2) at w/3 each;
@@ -236,22 +285,41 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
                         texture2d<float> vignette [[texture(2)]],
                         texture2d<float> bloom [[texture(3)]],
                         texture2d<float> lens [[texture(4)]],
+                        depth2d<float> depth [[texture(5)]],
+                        texture2d<float> dofTex [[texture(6)]],
                         sampler samp [[sampler(0)]],
-                        sampler clampSamp [[sampler(1)]]) {
+                        sampler clampSamp [[sampler(1)]],
+                        sampler wrapSamp [[sampler(2)]]) {
     float3 color = scene.read(uint2(in.position.xy)).rgb;
     if (frame.counts.y == 7) return float4(saturate(lens.sample(clampSamp, in.uv).rgb * 4.0), 1.0);  // flare buffer
     if (frame.counts.y != 0) return float4(saturate(color), 1.0);  // debug views: raw buffer
 
-    // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre
-    if (frame.chromatic.w > 0.0) {
+    // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre. Only here when
+    // nothing else runs; otherwise it's the last pass (fs_chromatic).
+    if (frame.chromatic.w > 0.0 && frame.chromatic.z == 0.0) {
         float2 uvG = (in.uv - 0.5) * frame.chromatic.x + 0.5;
         float2 uvB = (in.uv - 0.5) * frame.chromatic.y + 0.5;
         color = float3(scene.sample(clampSamp, in.uv).r, scene.sample(clampSamp, uvG).g, scene.sample(clampSamp, uvB).b);
     }
 
+    // ENABLE_DOF: towards the blurred scene by 2 * |amount - 0.5|
+    if (frame.dof.x > 0.0) {
+        float4 d = dofTex.sample(wrapSamp, in.uv);
+        color = mix(color, d.rgb, 2.0 * abs(d.a - 0.5));
+    }
+
     // ENABLE_BLOOM: a screen blend, plus half the blurred luminance
     if (frame.bloom.x > 0.0) {
-        float4 b = bloom.sample(clampSamp, in.uv);
+        float4 b = bloom.sample(wrapSamp, in.uv);  // packed units (colour / 4)
+        // ENABLE_BLOOM_DEPTH_FOG: blend toward a colour ramped by the bloom, desaturated, by
+        // view depth; the bloom itself is scaled.
+        if (frame.bloom.z > 0.0) {
+            float4 t = saturate(float4(b.rgb, viewDepth(frame, depth, in.uv)) * frame.fogCoef + frame.fogOffset);
+            float3 fogColor = mix(float3(dot(t.rgb, kLumVector)), t.rgb, frame.fogParams.x);
+            float f = pow(max(t.a, 1e-4), frame.fogParams.z) * frame.fogParams.w;
+            color = mix(color, fogColor, f);
+            b.rgb *= frame.fogParams.y;
+        }
         color = color + b.rgb - color * b.rgb + b.a / 2.0;
     }
     // ENABLE_LENSFLARE: a screen blend
@@ -270,6 +338,8 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     if (frame.post.w > 0.0) {
         color = float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
     }
+    // ENABLE_FULLSCREENCOLOR (no PostProcessMask objects: the whole screen)
+    if (frame.fullscreen.w > 0.0) color = mix(color, frame.fullscreen.rgb, frame.fullscreen.a);
     // ENABLE_VIGNETTING
     if (frame.vignette.w > 0.0) {
         float4 image = vignette.sample(clampSamp, in.uv);
@@ -277,4 +347,59 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
         color = mix(color, image.rgb, saturate(alpha * frame.vignette.w));
     }
     return float4(saturate(color), 1.0);
+}
+
+// Chromatic aberration as the post chain's last pass (0x522120): the finished image read again,
+// green and blue nearer the centre (bilinear).
+fragment float4 fs_chromatic(QuadOut in [[stage_in]],
+                             constant FrameUniforms& frame [[buffer(1)]],
+                             texture2d<float> source [[texture(0)]]) {
+    constexpr sampler s(filter::linear, address::clamp_to_edge);
+    float2 uvG = (in.uv - 0.5) * frame.chromatic.x + 0.5;
+    float2 uvB = (in.uv - 0.5) * frame.chromatic.y + 0.5;
+    return float4(saturate(float3(source.sample(s, in.uv).r, source.sample(s, uvG).g, source.sample(s, uvB).b)), 1.0);
+}
+
+// AA (slot 1, 0x51C710): PS_EdgeDetect marks pixels that differ from four half-texel
+// neighbours by more than the threshold; PS_EdgeSmooth replaces those with the centre and
+// four taps along the local gradient (a gradient filter from FXAA), the rest are copied
+// (PS_CopyAA). The original does it in three draws with the stencil; one pass is the same.
+fragment float4 fs_aa(QuadOut in [[stage_in]],
+                      constant FrameUniforms& frame [[buffer(1)]],
+                      texture2d<float> scene [[texture(0)]]) {
+    constexpr sampler point(filter::nearest, address::clamp_to_edge);
+    constexpr sampler bilinear(filter::linear, address::clamp_to_edge);
+    const float2 px = frame.viewport.zw;
+    const float2 uv = in.uv;
+    const float3 c = scene.sample(point, uv).rgb;
+
+    // PS_EdgeDetect: ED_vs_Param offsets (.5, 1), (1, -.5), (-.5, -1), (-1, .5) pixels
+    float3 n = scene.sample(bilinear, uv + float2(0.5, 1.0) * px).rgb + scene.sample(bilinear, uv + float2(1.0, -0.5) * px).rgb +
+               scene.sample(bilinear, uv + float2(-0.5, -1.0) * px).rgb + scene.sample(bilinear, uv + float2(-1.0, 0.5) * px).rgb;
+    if (dot(abs(c * -4.0 + n), frame.aaWeights.xyz) < frame.aaWeights.w) return float4(c, 1.0);
+    if (frame.aaParams.z > 0.0) return float4(1.0, 0.0, 0.0, 1.0);  // DISPLAY_AA_EDGES
+
+    // f3_EdgeSmooth, on unpacked colour (the original's packed maths comes out the same)
+    const float third = 1.0 / 3.0;
+    float lumaNe = dot(scene.sample(point, uv + float2(1.0, -1.0) * px).rgb, float3(third)) + 1.0 / 384.0;
+    float lumaSw = dot(scene.sample(point, uv + float2(-1.0, 1.0) * px).rgb, float3(third));
+    float lumaNw = dot(scene.sample(point, uv + float2(-1.0, -1.0) * px).rgb, float3(third));
+    float lumaSe = dot(scene.sample(point, uv + float2(1.0, 1.0) * px).rgb, float3(third));
+    float3 dir;
+    dir.x = -lumaNe + lumaSw - lumaNw + lumaSe;
+    dir.y = -lumaNe + lumaSw + lumaNw - lumaSe;
+    dir.z = frame.aaParams.y;
+    dir = normalize(dir);
+    float lumaC = dot(c, float3(third));
+    float2 dir2 = float2(lumaSw - lumaC, lumaNw - lumaC);
+    float2 dir3 = float2(lumaC - lumaNe, lumaC - lumaSe);
+    float conv = smoothstep(-0.1, 0.0, dot(dir2, dir3));
+    dir.xy *= conv * 1.2;
+    dir.xy *= 1.2 - smoothstep(0.0, 0.7, min(abs(dir.x), abs(dir.y)));
+    dir.xy *= px;
+    // f4_DirectionShift = (s, 2s, 3s, 4s); taps at .yyww
+    float4 v12 = dir.xyxy * float4(2.0, 2.0, 4.0, 4.0) * frame.aaParams.x;
+    float3 sum = c + scene.sample(point, uv + v12.xy).rgb + scene.sample(point, uv + v12.zw).rgb +
+                 scene.sample(point, uv - v12.xy).rgb + scene.sample(point, uv - v12.zw).rgb;
+    return float4(sum / 5.0, 1.0);
 }

@@ -26,8 +26,17 @@ struct FrameUniforms {
     float4 post;       // x: saturation (f4_SaturationParams.a), yz: f4_NoiseParams.xy, w: 1 = colour remap
     float4 noiseTransform;  // noise UV scale xy, offset zw
     float4 vignette;   // f4_VignettingParams: y, z alpha scale/offset, w strength (0 = off)
-    float4 bloom;      // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE
-    float4 chromatic;  // chromaticAberrationParams: x green scale, y blue scale about the centre; w: 1 = on
+    float4 bloom;      // x: 1 = ENABLE_BLOOM, y: 1 = ENABLE_LENSFLARE, z: 1 = ENABLE_BLOOM_DEPTH_FOG
+    float4 chromatic;  // chromaticAberrationParams: x green scale, y blue scale about the centre;
+                       // z: 1 = in its own last pass; w: 1 = on
+    float4 cameraForward;  // xyz: for view depth
+    float4 fogCoef;    // bloomDepthFogParams.curveCoefDir
+    float4 fogOffset;  // bloomDepthFogParams.curveOffset
+    float4 fogParams;  // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
+    float4 dof;        // x: 1 = ENABLE_DOF
+    float4 fullscreen; // f4_FullscreenColorParams: rgba (a = 0: off)
+    float4 aaWeights;  // xyz: normalised edge luminance weights, w: threshold
+    float4 aaParams;   // x: direction step, y: z weight, z: 1 = show edges
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals),
                        // z: the viewer torch's light index + 1 (0 = off)

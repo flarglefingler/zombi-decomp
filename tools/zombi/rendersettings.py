@@ -58,7 +58,11 @@ def read_settings(r):
     hv = r.u32()                                          # 0x47A920 (HDR)
     r.skip(24 + (12 if hv > 5 else 0) + 4 + 48 + 28)
     s["luminance_control"] = r.floats(4)
-    av = r.u32(); r.skip(8 + (24 if av > 1 else 0))       # 0x489BF0
+    av = r.u32()                                          # 0x489BF0: anti-aliasing (+0x1DC..)
+    s["aa_enabled"], s["aa_flags"] = r.u32(), r.u32()
+    if av > 1:
+        s["aa_weights"] = r.floats(3)
+        s["aa_threshold"], s["aa_z_weight"], s["aa_step"] = r.f32(), r.f32(), r.f32()
     bv = r.u32(); r.u32()                                 # 0x48A040
     if bv < 2: r.skip(8)
     else: r.u32()
@@ -86,12 +90,12 @@ def read_post(r):
     r.skip(8)                                             # +0x4 bloom on, +0x8 (the loader forces both to 1)
     p["luminance_weights"] = r.floats(4)                  # +0x30
     p["bloom_threshold"] = r.floats(4)                    # +0x40: f4_Threshold
-    r.u32()                                               # 0x488A80
-    if v >= 9: r.ref()
+    p["bloom_radius"] = r.f32()                           # +0x90 (0x488A80)
+    if v >= 9: r.ref()                                    # +0x94: a .crv animating it
     p["bloom_weight"], p["bloom_alpha_weight"] = r.floats(2) if v != 0 else (1.0, 1.0)  # +0x50, +0x54
     if v > 3:
-        p["stars"], p["bloom_feedback"], p["field10"] = r.u32(), r.u32(), r.u32()  # +0xC, +0x14, +0x10
-        p["field64"], p["star_length"], p["field68"], p["field6c"] = r.floats(4)    # +0x64, +0x60, +0x68, +0x6C
+        p["stars"], p["bloom_feedback"], p["god_rays"] = r.u32(), r.u32(), r.u32()  # +0xC, +0x14, +0x10
+        p["star_length"], p["star_gain"], p["field68"], p["field6c"] = r.floats(4)  # +0x64, +0x60, +0x68, +0x6C
         p["bloom_aspect"] = r.f32()                                                 # +0x58
     if v > 9:
         p["auto_luminance"] = r.u32()                     # +0x18 (FAKE_HDR_LUM)
@@ -104,8 +108,11 @@ def read_post(r):
         p["field1c"], p["field20"] = r.u32(), r.u32()     # +0x1C, +0x20
         p["fields80"] = r.floats(4)                       # +0x80..+0x8C
     if v > 1:
-        r.u32(); r.skip(32)
-        if v > 0x22: r.skip(4)
+        p["dof"] = r.u32() & 1                            # effects bit 2
+        dof = r.floats(8)                                 # +0xF0..+0x10C
+        p["dof_near"], p["dof_far"] = dof[1:3], dof[4:6]  # +0xF4, +0xF8; +0x100, +0x104
+        p["dof_blur_spread"], p["dof_border"] = dof[6], dof[7]  # +0x108, +0x10C (+0xF0, +0xFC unused on PC)
+        if v > 0x22: r.skip(4)                            # +0x110
     if v > 2:
         p["remap_enabled"] = r.u32() & 1
         p["remap_curves"] = [r.ref() for _ in range(4)]    # +0x138: R, G, B, master
@@ -133,10 +140,15 @@ def read_post(r):
         p["vignette_texture"] = r.ref()                   # +0x2CC
     if v > 0x1C:
         p["vignette_center"], p["vignette_width"] = r.f32(), r.f32()  # +0x2DC, +0x2E0
-    if v > 0x1D: r.skip(12)
-    if v >= 0x1F:
-        r.skip(36)
-        if v > 0x20: r.skip(4)
+    if v > 0x1D:                                          # fullscreen colour
+        p["fullscreen_flags"], p["fullscreen_color"] = r.u32(), r.u32()  # +0x2E4, +0x2E8 (bytes R, G, B, A)
+        p["fullscreen_mask_default"] = r.f32()            # +0x2EC
+    if v >= 0x1F:                                         # bloom depth fog
+        p["depth_fog"] = r.u32() & 1                      # +0x24
+        p["fog_bloom_range"], p["fog_color_low"], p["fog_color_high"] = r.u32(), r.u32(), r.u32()  # +0xBC, +0xB4, +0xB8
+        (p["fog_saturation"], p["bloom_merge_scale"], p["fog_density"],
+         p["fog_depth_start"], p["fog_depth_end"]) = r.floats(5)  # +0xC0..+0xD0
+        if v > 0x20: p["fog_strength"] = r.f32()          # +0xD4
     if v > 0x21:                                          # 0x488A00, on the sub-object at +0x2F0
         r.u32()
         p["chromatic_aberration"] = r.f32()               # +0x2F4

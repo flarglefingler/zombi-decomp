@@ -165,7 +165,7 @@ bool hasTag(const std::vector<u8>& bytes, const char* tag) {
 // world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
 // parameters, reference role 0x10028: component class 40 with flag 0x10000)
 void collectWorldModifiers(const big::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
-                           std::optional<wor::RenderParams>& renderParams) {
+                           std::vector<SceneRenderParams>& renderParams) {
     for (const res::Ref& ref : world.refs) {
         auto mdf = lib.read(ref.key);
         if (!mdf || !hasTag(*mdf, "MDF_")) continue;
@@ -178,8 +178,11 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
                     LightmapList list = parseLightmapList(res::Resource(std::move(*bytes)));
                     out.insert(list.begin(), list.end());
                     lists++;
-                } else if (hasTag(*bytes, "RDP") && !renderParams) {
-                    renderParams = wor::parseRenderParams(res::Resource(std::move(*bytes)));
+                } else if (hasTag(*bytes, "RDP")) {
+                    SceneRenderParams sp;
+                    sp.objectKey = mref.key;
+                    sp.params = wor::parseRenderParams(res::Resource(std::move(*bytes)));
+                    renderParams.push_back(std::move(sp));
                 }
             } catch (const std::exception& e) {
                 LOG_WARN("modifier %08X (%s): %s", mref.key, lib.nameOf(mref.key).c_str(), e.what());
@@ -204,7 +207,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             if (!bytes) throw core::LoadError("not in any archive");
             worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
-            collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldRenderParams);
+            collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldModifiers);
         } catch (const std::exception& e) {
             LOG_ERROR("world %08X: %s", worldKey, e.what());
         }

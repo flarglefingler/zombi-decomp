@@ -37,15 +37,35 @@ struct PostProcessSettings {
     f32 bloomWeight = 1;            // +0x50: blur weight for rgb (and f4_BloomBooster.x)
     f32 bloomAlphaWeight = 1;       // +0x54: blur weight for the luminance in alpha
     f32 bloomAspect = 1;            // +0x58: stretches the blur horizontally (> 1) or vertically
-    f32 bloomBoosterA = 0.75f;      // +0x5C
+    f32 bloomBoosterA = 0.75f;      // +0x5C: also the feedback blend factor
+    f32 bloomRadius = 6;            // +0x90: blur tap distance in quarter-size texels (0x488A80)
     u32 stars = 0;                  // +0xC: star glare passes (no shipped settings use them)
-    u32 bloomFeedback = 0;          // +0x14: brightpass into the previous frame's bloom
+    u32 bloomFeedback = 0;          // +0x14: on PC this only scales the brightpass by +0x5C
     u32 autoLuminance = 0;          // +0x18: threshold follows the adapted luminance (FAKE_HDR_LUM)
+    // Bloom depth fog (+0x24, version >= 0x1F; ENABLE_BLOOM_DEPTH_FOG): blends the scene toward
+    // a colour ramped by the bloom, by view depth, and scales the bloom merge. Bloom group.
+    bool depthFog = false;          // +0x24
+    u32 fogBloomRange = 0xFFFFFFFF; // +0xBC: bytes r, g, b: bloom value where the ramp ends
+    u32 fogColorLow = 0;            // +0xB4: ramp colour at bloom 0
+    u32 fogColorHigh = 0xFFFFFFFF;  // +0xB8: ramp colour at the range
+    f32 fogSaturation = 1;          // +0xC0
+    f32 bloomMergeScale = 1;        // +0xC4: multiplies the bloom in the merge
+    f32 fogDensity = 1;             // +0xC8: exponent on the depth ramp
+    f32 fogDepth[2] = {4, 50};      // +0xCC, +0xD0: depth ramp, metres
+    f32 fogStrength = 1;            // +0xD4
+    // Depth of field (slot 2; switch -> effects bit 2). DOF group.
+    f32 dofNear[2] = {0.5f, 2};     // +0xF4, +0xF8: full near blur up to +0xF8, sharp from 2*F8 - F4
+    f32 dofFar[2] = {40, 50};       // +0x100, +0x104: far blur from +0x104, full at 2*F104 - F100
+    f32 dofBlurSpread = 2;          // +0x108: blur pass tap spread
+    f32 dofBorder = 4;              // +0x10C: border pass tap distance, DOF texels
     f32 chromaticAberration = 0;    // +0x2F4: green / blue scaled by 1 - 0.01s / 1 - 0.02s about the centre
     bool remapEnabled = false;      // the colour remap switch (effects bit 4)
     u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
     f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)
     f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)
+    u32 fullscreenFlags = 1;        // +0x2E4: bit 2 ignores the PostProcessMask
+    u32 fullscreenColor = 0;        // +0x2E8: bytes R, G, B, A; the effect runs when non-zero
+    f32 fullscreenMaskDefault = 0;  // +0x2EC
     u32 vignetteTexture = 0;        // +0x2CC
     f32 vignetteStrength = 0;       // +0x2D8
     f32 vignetteCenter = 0.5f;      // +0x2DC
@@ -63,6 +83,7 @@ struct RenderSettings {
     // 0x10000000 chromatic aberration (see postprocess.md for the full list).
     u8 priority = 0;              // +1
     u8 viewports = 0xFF;          // +2
+    u8 layer = 0;                 // +4: stacking order of render-parameter volumes (0x6ACED0)
     u32 groups = 0x3FFFFFFF;      // +0x10
     f32 fadeIn = 0, fadeOut = 0;  // +8, +0xC: seconds for a group to cross-fade to / away from this block
     u32 color9C = 0;      // +0x9C, handed to 0x476F20 (not identified yet)
@@ -72,6 +93,16 @@ struct RenderSettings {
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
     HdrSettings hdr;
+    // Edge anti-aliasing (0x489BF0, settings +0x1DC; group 0x40): an edge detect and an
+    // FXAA-like smooth, run as the post chain's first pass when enabled.
+    struct AntiAliasing {
+        bool enabled = false;         // +0x1DC
+        u32 flags = 0;                // +0x1E0: bit 0 shows the detected edges
+        f32 weights[3] = {1, 1, 1};   // +0x1E4..+0x1EC: luminance weights (normalised when used)
+        f32 threshold = 0.1f;         // +0x1F0
+        f32 zWeight = 0.1f;           // +0x1F4
+        f32 step = 0.5f;              // +0x1F8
+    } aa;
     PostProcessSettings post;
 };
 
@@ -83,6 +114,9 @@ struct RenderParams {
     f32 boxNear[3] = {};  // po_New->m_boxNear
     f32 boxFar[3] = {};   // po_New->m_boxFar
     bool hasBox = false;
+    // Modifier header mu32_Flags bit 0: applied when the level starts (0x63EBC0); otherwise a
+    // script switches it on (MDF_ControlApplySet).
+    bool applied = true;
 };
 
 RenderParams parseRenderParams(const res::Resource& resource);  // throws core::LoadError

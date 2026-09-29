@@ -71,19 +71,22 @@ int main(int argc, char** argv) {
                     st.version, st.priority, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.lightFactor,
                     st.hdr.version, st.hdr.luminanceControl[0], st.hdr.luminanceControl[1]);
     }
-    if (scene.worldRenderParams) {
-        const auto& st = scene.worldRenderParams->settings;
-        std::printf("world render parameters: ambient %06X, saturation %.2f, noise %.2f, vignette %s (strength %.2f, "
-                    "centre %.2f, width %.2f)\n",
-                    st.ambient & 0xFFFFFF, st.post.saturation, st.post.noise,
-                    assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
+    for (const auto& wm : scene.worldModifiers) {
+        const auto& st = wm.params.settings;
+        std::printf("world modifier %s (%s): priority %u, layer %u, groups %08X, effects %05X, ambient %06X, "
+                    "saturation %.2f, noise %.2f, vignette %s (strength %.2f, centre %.2f, width %.2f)\n",
+                    assets.library().nameOf(wm.objectKey).c_str(), wm.params.applied ? "applied" : "script-driven",
+                    st.priority, st.layer, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.post.saturation,
+                    st.post.noise, assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
                     st.post.vignetteCenter, st.post.vignetteWidth);
     }
     for (const auto& rp : scene.renderParams) {
         const auto& post = rp.params.settings.post;
-        std::printf("render parameters %s: ambient %06X, light factor %.2f, remap %s (%s), saturation %.2f, noise %.2f, "
-                    "box near %.1f %.1f %.1f far %.1f %.1f %.1f\n",
-                    assets.library().nameOf(rp.objectKey).c_str(), rp.params.settings.ambient & 0xFFFFFF,
+        std::printf("render parameters %s (%s, priority %u, layer %u, groups %08X): ambient %06X, light factor %.2f, "
+                    "remap %s (%s), saturation %.2f, noise %.2f, box near %.1f %.1f %.1f far %.1f %.1f %.1f\n",
+                    assets.library().nameOf(rp.objectKey).c_str(), rp.params.applied ? "applied" : "script-driven",
+                    rp.params.settings.priority, rp.params.settings.layer, rp.params.settings.groups,
+                    rp.params.settings.ambient & 0xFFFFFF,
                     rp.params.settings.lightFactor, post.remapEnabled ? "on" : "off",
                     assets.library().nameOf(post.remapCurves[3]).c_str(), post.saturation, post.noise,
                     rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2], rp.params.boxFar[0],

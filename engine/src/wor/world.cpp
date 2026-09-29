@@ -45,17 +45,17 @@ PostProcessSettings readPost(res::Reader& r) {
     r.skip(8);
     readVec4(r, p.luminanceWeights);
     readVec4(r, p.bloomThreshold);
-    r.readU32();                         // 0x488A80
-    if (v >= 9) r.readU32();             //   curve reference
+    p.bloomRadius = r.readF32();         // 0x488A80: +0x90
+    if (v >= 9) r.readU32();             //   a .crv animating it (none shipped)
     if (v != 0) {
         p.bloomWeight = r.readF32();
         p.bloomAlphaWeight = r.readF32();
     }
     if (v > 3) {
-        p.stars = r.readU32();
-        p.bloomFeedback = r.readU32();
-        r.readU32();                     // +0x10
-        r.skip(16);                      // +0x64, +0x60 (star length), +0x68, +0x6C
+        p.stars = r.readU32() & 1;
+        p.bloomFeedback = r.readU32() & 1;
+        r.readU32();                     // +0x10 god rays
+        r.skip(16);                      // +0x64 star length, +0x60 star gain, +0x68, +0x6C
         p.bloomAspect = r.readF32();
     }
     if (v > 9) {
@@ -68,7 +68,15 @@ PostProcessSettings readPost(res::Reader& r) {
     if (v > 1) {
         bool dof = (r.readU32() & 1) != 0;  // the DOF switch sets effects bit 2
         p.effects = (p.effects & ~4u) | (dof ? 4u : 0u);
-        r.skip(v > 0x22 ? 36 : 32);
+        r.readF32();                     // +0xF0 (f4_DOFParams2, which no PC shader reads)
+        p.dofNear[0] = r.readF32();
+        p.dofNear[1] = r.readF32();
+        r.readF32();                     // +0xFC (f4_DOFParams2)
+        p.dofFar[0] = r.readF32();
+        p.dofFar[1] = r.readF32();
+        p.dofBlurSpread = r.readF32();
+        p.dofBorder = r.readF32();
+        if (v > 0x22) r.readU32();       // +0x110, unused by the DOF
     }
     if (v > 2) {
         p.remapEnabled = (r.readU32() & 1) != 0;
@@ -100,8 +108,23 @@ PostProcessSettings readPost(res::Reader& r) {
         p.vignetteCenter = r.readF32();
         p.vignetteWidth = r.readF32();
     }
-    if (v > 0x1D) r.skip(12);
-    if (v >= 0x1F) r.skip(v > 0x20 ? 40 : 36);
+    if (v > 0x1D) {                      // fullscreen colour
+        p.fullscreenFlags = r.readU32();
+        p.fullscreenColor = r.readU32();
+        p.fullscreenMaskDefault = r.readF32();
+    }
+    if (v >= 0x1F) {
+        p.depthFog = (r.readU32() & 1) != 0;
+        p.fogBloomRange = r.readU32();
+        p.fogColorLow = r.readU32();
+        p.fogColorHigh = r.readU32();
+        p.fogSaturation = r.readF32();
+        p.bloomMergeScale = r.readF32();
+        p.fogDensity = r.readF32();
+        p.fogDepth[0] = r.readF32();
+        p.fogDepth[1] = r.readF32();
+        if (v > 0x20) p.fogStrength = r.readF32();
+    }
     if (v > 0x21) {                      // 0x488A00, on the sub-object at +0x2F0
         r.readU32();
         p.chromaticAberration = r.readF32();
@@ -115,7 +138,7 @@ RenderSettings readSettings(res::Reader& r) {
     if (s.version < 0x13) throw core::LoadError(core::format("render settings version %u not supported", s.version));
     r.readU8();                        // +0
     s.priority = r.readU8();
-    if (s.version > 0x11) r.readU8();  // +4
+    if (s.version > 0x11) s.layer = r.readU8();  // +4
     s.viewports = r.readU8();
     r.readU8();                        // +3
     s.color9C = r.readU32();
@@ -158,10 +181,16 @@ RenderSettings readSettings(res::Reader& r) {
 
     s.hdr = readHdr(r);  // 0x47A920
 
-    // 0x489BF0
+    // 0x489BF0: anti-aliasing
     v = r.readU32();
-    r.skip(8);
-    if (v > 1) r.skip(24);
+    s.aa.enabled = r.readU32() != 0;
+    s.aa.flags = r.readU32();
+    if (v > 1) {
+        for (f32& w : s.aa.weights) w = r.readF32();
+        s.aa.threshold = r.readF32();
+        s.aa.zWeight = r.readF32();
+        s.aa.step = r.readF32();
+    }
 
     // 0x48A040
     v = r.readU32();
@@ -210,8 +239,11 @@ RenderParams parseRenderParams(const res::Resource& resource) {
     res::Reader r(data);
     if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("render parameters without 0xC0DEC0DE header");
     u16 mdfVersion = r.readU16();
-    r.skip(12);
+    if (mdfVersion == 3) r.skip(2);
+    const u32 flags = r.readU32();  // mu32_Flags
+    r.skip(8);                      // type, id, reference slot
     RenderParams p;
+    p.applied = (flags & 1) != 0;
     p.settings = readSettings(r);
     if (mdfVersion > 1) {
         // The settings' tail isn't parsed; the boxes are the last 24 bytes.
