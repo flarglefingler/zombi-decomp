@@ -40,7 +40,7 @@ Parser: [tools/zombi/geo.py](../../tools/zombi/geo.py). It parses all 10,843 uni
 - Pools in that order: points / normals / tangents / binormals as `f32×3`, colors as `u32`, UVs as `f32×2`
 - Per element: `u16` index, `u16`, `u16` flags, `u32` triangle count, `elementName` (u32 length + bytes), then triangles as **15 × u16**: five index triplets into points, UV1, normals, tangents and binormals. Each attribute has its own index, like Wavefront OBJ. Then 18 bytes per triangle that the engine skips on PC, plus optional per-triangle blocks controlled by the element flags (`0x80`: 1 byte, `0x20`: 6 bytes) and mesh flag `0x4000` (12 bytes).
 - Extra streams: `{u32 has_type, [u32 type], 0x20 bytes, u32 per point, u32, u32}`. These are probably baked per-vertex lighting (JD4 has `VIS_RLIFactorSet`). Types seen: 0 (2,187), 255 (807), 1 (108).
-- After that come the GPU buffers and more (normal blend params, per-element tables, a `loadFromBuffer` block), then a sub-object with its own virtual `Load` (`+100`). Not parsed yet. PC builds keep only this GPU copy at runtime and skip the CPU pools, but the pools are still in the file, which is what the exporter uses.
+- After that come the GPU buffers and more (normal blend params, per-element tables, a `loadFromBuffer` block), then a sub-object with its own virtual `Load` (`+100`). Not parsed yet. The engine keeps the CPU pools in memory only when the mesh flags have bit `0x08` or `0x10` set, and skips over them otherwise. They're always in the file, though, and they're what the exporter uses.
 
 The points, normals, tangents and binormals checked so far are consistent: the three direction pools are all unit length.
 
