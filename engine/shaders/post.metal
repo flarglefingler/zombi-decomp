@@ -257,6 +257,12 @@ fragment float4 fs_flare(FlareOut in [[stage_in]],
                 for (int x = 0; x < 4; x++)
                     raw += dirt.sample(samp, in.dirtUV + (float2(x, y) - 1.5) * texel * 1.5);
             raw /= 16.0;
+            // DXT1 keeps green at 6 bits and red and blue at 5, so the texture's faint haze
+            // (1-2/255) only survived in green. Below about 6/255 the colour isn't trustworthy:
+            // those texels become grey at their brightest channel.
+            float level = max(raw.r, max(raw.g, raw.b));
+            float trust = saturate((level * 255.0 - 2.0) / 4.0);
+            raw.rgb = mix(float3(level), raw.rgb, trust);
             d = float4(raw.rgb * e.dirt.z, raw.a);
         } else {
             d = dirt.sample(samp, in.dirtUV);

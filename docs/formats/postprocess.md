@@ -248,6 +248,6 @@ The engine draws into a half-size buffer. It replaces the occlusion query by sam
 
 ### Lens dirt
 
-Flares use one dirt texture, `lens_dirt2_D.tex`: 1280×720 DXT1 with the gamma flag. `lens_dirttest_D.tex` exists but nothing references it. `lens_dirt2_D` peaks at 20/255 (99% of texels are at most 4/255), so after the sRGB decode it contributes at most 0.7%, and the PC build shows almost no dirt.
+Flares use one dirt texture, `lens_dirt2_D.tex`: 1280×720 DXT1 with the gamma flag. Half its texels are a faint haze at 1–2/255, and 93% of those are pure green (mean 0.1, 1.1, 0.1): DXT1's 6-bit green is the only channel fine enough for such low values. The brighter texels (the blobs and smudges) are close to neutral. `lens_dirttest_D.tex` exists but nothing references it. `lens_dirt2_D` peaks at 20/255 (99% of texels are at most 4/255), so after the sRGB decode it contributes at most 0.7%, and the PC build shows almost no dirt.
 
 The flares are built for a visible dirt image. Their plain glow and streak elements use intensities of 0.2 to 0.75, while the dirt elements use 1.25 to 16 and are sized up to 10 m. The engine brings it back (deviations.md #3).
