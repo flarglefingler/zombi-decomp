@@ -3,3 +3,8 @@ address,kind,name,comment
 0x006db3d0,function,zd_AIMapping_ReadFile,"Reads AIFunctionsMapping.txt: CreateFileA/ReadFile, strtok per line, skips ' comment lines, atoi(index) + name into a std::map"
 0x00b7e6e0,function,zd_AIRegistry_Register,"thiscall on zd_g_AIRegistry. Args: id, descriptor* {script wrapper, native entry, id, ?, kind, const char* name}"
 0x00da7520,label,zd_g_AIRegistry,Registry that every AI-callable engine function is registered into
+0x00475300,function,zd_RES_TypeIndexFromTag,"Linear search of the resource type table (0xC65B80, 162 x {char tag[8], u32 version, char ext[12]}); returns index or 0xA2 if unknown"
+0x00475350,function,zd_RES_TypeVersion,Returns the current format version for a resource type index
+0x004696a0,function,zd_RES_CheckHeader,"thiscall on a parsed resource header {+0 tag, +4 version, ...}; arg = expected type index. Returns 0 ok, 1 empty, 2 wrong type, 3 version newer than engine"
+0x00468440,function,zd_Stream_SerializeU32,"Reads/writes a u32 field. Second arg is a label string: the stringified source expression, e.g. ""pt_Sec->flags"""
+0x004683d0,function,zd_Stream_SerializeU16,"Reads/writes a u16 field with a label string, e.g. ""mu16_MDF_Version"""

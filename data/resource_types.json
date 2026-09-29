@@ -1,0 +1,974 @@
+[
+ {
+  "index": 0,
+  "tag": "ACI",
+  "version": 1,
+  "ext": ".aci"
+ },
+ {
+  "index": 1,
+  "tag": "ACK",
+  "version": 5,
+  "ext": ".ack"
+ },
+ {
+  "index": 2,
+  "tag": "ACT",
+  "version": 60,
+  "ext": ".act"
+ },
+ {
+  "index": 3,
+  "tag": "AFX",
+  "version": 0,
+  "ext": ".afx"
+ },
+ {
+  "index": 4,
+  "tag": "AI",
+  "version": 5,
+  "ext": ".ai"
+ },
+ {
+  "index": 5,
+  "tag": "ANI",
+  "version": 4,
+  "ext": ".ani"
+ },
+ {
+  "index": 6,
+  "tag": "AVR",
+  "version": 0,
+  "ext": ".avr"
+ },
+ {
+  "index": 7,
+  "tag": "BVO",
+  "version": 2,
+  "ext": ".bvo"
+ },
+ {
+  "index": 8,
+  "tag": "CAM",
+  "version": 0,
+  "ext": ".cam"
+ },
+ {
+  "index": 9,
+  "tag": "CFG_",
+  "version": 1,
+  "ext": ".cfg"
+ },
+ {
+  "index": 10,
+  "tag": "TFLG",
+  "version": 0,
+  "ext": ".cfg"
+ },
+ {
+  "index": 11,
+  "tag": "GMTP",
+  "version": 0,
+  "ext": ".cfg"
+ },
+ {
+  "index": 12,
+  "tag": "BON_",
+  "version": 1,
+  "ext": ".cfg"
+ },
+ {
+  "index": 13,
+  "tag": "SPCF",
+  "version": 0,
+  "ext": ".cfg"
+ },
+ {
+  "index": 14,
+  "tag": "SNDC",
+  "version": 0,
+  "ext": ".cfg"
+ },
+ {
+  "index": 15,
+  "tag": "CHN_",
+  "version": 1,
+  "ext": ".chn"
+ },
+ {
+  "index": 16,
+  "tag": "COB",
+  "version": 27,
+  "ext": ".coi"
+ },
+ {
+  "index": 17,
+  "tag": "CON",
+  "version": 14,
+  "ext": ".con"
+ },
+ {
+  "index": 18,
+  "tag": "CRV_",
+  "version": 4,
+  "ext": ".crv"
+ },
+ {
+  "index": 19,
+  "tag": "CTB",
+  "version": 0,
+  "ext": ".ctb"
+ },
+ {
+  "index": 20,
+  "tag": "DAT_",
+  "version": 0,
+  "ext": ".dat"
+ },
+ {
+  "index": 21,
+  "tag": "DUSG",
+  "version": 1,
+  "ext": ".dgm"
+ },
+ {
+  "index": 22,
+  "tag": "DST",
+  "version": 1,
+  "ext": ".dst"
+ },
+ {
+  "index": 23,
+  "tag": "DYN",
+  "version": 4,
+  "ext": ".dyn"
+ },
+ {
+  "index": 24,
+  "tag": "ECO",
+  "version": 4,
+  "ext": ".eco"
+ },
+ {
+  "index": 25,
+  "tag": "EDA_",
+  "version": 1,
+  "ext": ".eda"
+ },
+ {
+  "index": 26,
+  "tag": "EFC_",
+  "version": 1,
+  "ext": ".efc"
+ },
+ {
+  "index": 27,
+  "tag": "EFG_",
+  "version": 1,
+  "ext": ".efg"
+ },
+ {
+  "index": 28,
+  "tag": "EFL_",
+  "version": 1,
+  "ext": ".efl"
+ },
+ {
+  "index": 29,
+  "tag": "ERU_",
+  "version": 3,
+  "ext": ".eru"
+ },
+ {
+  "index": 30,
+  "tag": "EVE",
+  "version": 4,
+  "ext": ".eve"
+ },
+ {
+  "index": 31,
+  "tag": "ENUM",
+  "version": 0,
+  "ext": ".enum"
+ },
+ {
+  "index": 32,
+  "tag": "FCG_",
+  "version": 0,
+  "ext": ".fcg"
+ },
+ {
+  "index": 33,
+  "tag": "FCL_",
+  "version": 0,
+  "ext": ".fcl"
+ },
+ {
+  "index": 34,
+  "tag": "FCT_",
+  "version": 0,
+  "ext": ".fct"
+ },
+ {
+  "index": 35,
+  "tag": "FEU_",
+  "version": 0,
+  "ext": ".feu"
+ },
+ {
+  "index": 36,
+  "tag": "FFD_",
+  "version": 0,
+  "ext": ".ffd"
+ },
+ {
+  "index": 37,
+  "tag": "FIR",
+  "version": 8,
+  "ext": ".fir"
+ },
+ {
+  "index": 38,
+  "tag": "FOD_",
+  "version": 0,
+  "ext": ".fod"
+ },
+ {
+  "index": 39,
+  "tag": "FX__",
+  "version": 0,
+  "ext": ".fx"
+ },
+ {
+  "index": 40,
+  "tag": "FXH_",
+  "version": 0,
+  "ext": ".fxh"
+ },
+ {
+  "index": 41,
+  "tag": "FXM_",
+  "version": 0,
+  "ext": ".fxm"
+ },
+ {
+  "index": 42,
+  "tag": "FXO_",
+  "version": 0,
+  "ext": ".fxo"
+ },
+ {
+  "index": 43,
+  "tag": "GBV",
+  "version": 1,
+  "ext": ".gbv"
+ },
+ {
+  "index": 44,
+  "tag": "VISU",
+  "version": 0,
+  "ext": ".geo"
+ },
+ {
+  "index": 45,
+  "tag": "EFF",
+  "version": 1,
+  "ext": ".gfx"
+ },
+ {
+  "index": 46,
+  "tag": "GG",
+  "version": 0,
+  "ext": ".gg"
+ },
+ {
+  "index": 47,
+  "tag": "GML_",
+  "version": 2,
+  "ext": ".gml"
+ },
+ {
+  "index": 48,
+  "tag": "GMS_",
+  "version": 1,
+  "ext": ".gms"
+ },
+ {
+  "index": 49,
+  "tag": "GRI",
+  "version": 0,
+  "ext": ".gri"
+ },
+ {
+  "index": 50,
+  "tag": "GRP_",
+  "version": 0,
+  "ext": ".grp"
+ },
+ {
+  "index": 51,
+  "tag": "GZ",
+  "version": 7,
+  "ext": ".gzn"
+ },
+ {
+  "index": 52,
+  "tag": "SPCH",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 53,
+  "tag": "HSPC",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 54,
+  "tag": "PVH_",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 55,
+  "tag": "TRLR",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 56,
+  "tag": "NKH",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 57,
+  "tag": "TXTH",
+  "version": 0,
+  "ext": ".h"
+ },
+ {
+  "index": 58,
+  "tag": "HE__",
+  "version": 1,
+  "ext": ".he"
+ },
+ {
+  "index": 59,
+  "tag": "GRP",
+  "version": 2,
+  "ext": ".igr"
+ },
+ {
+  "index": 60,
+  "tag": "IK3",
+  "version": 0,
+  "ext": ".ik3"
+ },
+ {
+  "index": 61,
+  "tag": "INL",
+  "version": 0,
+  "ext": ".inl"
+ },
+ {
+  "index": 62,
+  "tag": "SCR",
+  "version": 1,
+  "ext": ".ins"
+ },
+ {
+  "index": 63,
+  "tag": "NK_",
+  "version": 3,
+  "ext": ".kit"
+ },
+ {
+  "index": 64,
+  "tag": "LCFG",
+  "version": 0,
+  "ext": ".lcfg"
+ },
+ {
+  "index": 65,
+  "tag": "LG",
+  "version": 4,
+  "ext": ".lg"
+ },
+ {
+  "index": 66,
+  "tag": "LGM",
+  "version": 0,
+  "ext": ".lgm"
+ },
+ {
+  "index": 67,
+  "tag": "LIG",
+  "version": 0,
+  "ext": ".lig"
+ },
+ {
+  "index": 68,
+  "tag": "LINK",
+  "version": 5,
+  "ext": ".link"
+ },
+ {
+  "index": 69,
+  "tag": "LIP",
+  "version": 0,
+  "ext": ".lip"
+ },
+ {
+  "index": 70,
+  "tag": "FIRM",
+  "version": 0,
+  "ext": ".lnk"
+ },
+ {
+  "index": 71,
+  "tag": "VISU",
+  "version": 0,
+  "ext": ".lod"
+ },
+ {
+  "index": 72,
+  "tag": "LOO",
+  "version": 0,
+  "ext": ".loo"
+ },
+ {
+  "index": 73,
+  "tag": "MAT_",
+  "version": 4,
+  "ext": ".mat"
+ },
+ {
+  "index": 74,
+  "tag": "MDF_",
+  "version": 1,
+  "ext": ".mdf"
+ },
+ {
+  "index": 75,
+  "tag": "MDL_",
+  "version": 1,
+  "ext": ".mdl"
+ },
+ {
+  "index": 76,
+  "tag": "MIC_",
+  "version": 0,
+  "ext": ".mic"
+ },
+ {
+  "index": 77,
+  "tag": "MPH_",
+  "version": 36,
+  "ext": ".mph"
+ },
+ {
+  "index": 78,
+  "tag": "MPK",
+  "version": 3,
+  "ext": ".mpk"
+ },
+ {
+  "index": 79,
+  "tag": "MRM_",
+  "version": 0,
+  "ext": ".mrm"
+ },
+ {
+  "index": 80,
+  "tag": "MSSG",
+  "version": 0,
+  "ext": ".msg"
+ },
+ {
+  "index": 81,
+  "tag": "MTA",
+  "version": 3,
+  "ext": ".mta"
+ },
+ {
+  "index": 82,
+  "tag": "MOTI",
+  "version": 56,
+  "ext": ".mtn"
+ },
+ {
+  "index": 83,
+  "tag": "NET",
+  "version": 2,
+  "ext": ".net"
+ },
+ {
+  "index": 84,
+  "tag": "OBJ_",
+  "version": 12,
+  "ext": ".obj"
+ },
+ {
+  "index": 85,
+  "tag": "OCC",
+  "version": 2,
+  "ext": ".occ"
+ },
+ {
+  "index": 86,
+  "tag": "JOYP",
+  "version": 0,
+  "ext": ".pad"
+ },
+ {
+  "index": 87,
+  "tag": "PAM_",
+  "version": 10,
+  "ext": ".pam"
+ },
+ {
+  "index": 88,
+  "tag": "PAR",
+  "version": 53,
+  "ext": ".par"
+ },
+ {
+  "index": 89,
+  "tag": "PP__",
+  "version": 0,
+  "ext": ".pp"
+ },
+ {
+  "index": 90,
+  "tag": "RDP",
+  "version": 2,
+  "ext": ".rdp"
+ },
+ {
+  "index": 91,
+  "tag": "REF_",
+  "version": 1,
+  "ext": ".ref"
+ },
+ {
+  "index": 92,
+  "tag": "RFLX",
+  "version": 0,
+  "ext": ".reflx"
+ },
+ {
+  "index": 93,
+  "tag": "RFXI",
+  "version": 0,
+  "ext": ".rflxi"
+ },
+ {
+  "index": 94,
+  "tag": "REP",
+  "version": 9,
+  "ext": ".rep"
+ },
+ {
+  "index": 95,
+  "tag": "RUL_",
+  "version": 0,
+  "ext": ".rul"
+ },
+ {
+  "index": 96,
+  "tag": "SCA_",
+  "version": 5,
+  "ext": ".sca"
+ },
+ {
+  "index": 97,
+  "tag": "SCP_",
+  "version": 6,
+  "ext": ".scp"
+ },
+ {
+  "index": 98,
+  "tag": "SDP",
+  "version": 1,
+  "ext": ".sdp"
+ },
+ {
+  "index": 99,
+  "tag": "SET_",
+  "version": 22,
+  "ext": ".set"
+ },
+ {
+  "index": 100,
+  "tag": "SHP_",
+  "version": 9,
+  "ext": ".shp"
+ },
+ {
+  "index": 101,
+  "tag": "SKE_",
+  "version": 1,
+  "ext": ".ske"
+ },
+ {
+  "index": 102,
+  "tag": "SKL",
+  "version": 5,
+  "ext": ".skl"
+ },
+ {
+  "index": 103,
+  "tag": "SNK",
+  "version": 17,
+  "ext": ".skm"
+ },
+ {
+  "index": 104,
+  "tag": "SKN_",
+  "version": 21,
+  "ext": ".skn"
+ },
+ {
+  "index": 105,
+  "tag": ".sld",
+  "version": 6,
+  "ext": ".sld"
+ },
+ {
+  "index": 106,
+  "tag": "SMP_",
+  "version": 6,
+  "ext": ".smp"
+ },
+ {
+  "index": 107,
+  "tag": "SMX_",
+  "version": 4107,
+  "ext": ".smx"
+ },
+ {
+  "index": 108,
+  "tag": "SNB_",
+  "version": 0,
+  "ext": ".snb"
+ },
+ {
+  "index": 109,
+  "tag": "SND_",
+  "version": 0,
+  "ext": ".snd"
+ },
+ {
+  "index": 110,
+  "tag": "SNF",
+  "version": 10,
+  "ext": ".snf"
+ },
+ {
+  "index": 111,
+  "tag": "SNK_",
+  "version": 0,
+  "ext": ".snk"
+ },
+ {
+  "index": 112,
+  "tag": "SNL",
+  "version": 1,
+  "ext": ".snl"
+ },
+ {
+  "index": 113,
+  "tag": "SNS_",
+  "version": 0,
+  "ext": ".sns"
+ },
+ {
+  "index": 114,
+  "tag": "SPO_",
+  "version": 2,
+  "ext": ".spo"
+ },
+ {
+  "index": 115,
+  "tag": "SRL_",
+  "version": 3,
+  "ext": ".srl"
+ },
+ {
+  "index": 116,
+  "tag": "SVA_",
+  "version": 1,
+  "ext": ".sva"
+ },
+ {
+  "index": 117,
+  "tag": "SWP_",
+  "version": 0,
+  "ext": ".swp"
+ },
+ {
+  "index": 118,
+  "tag": "TBL",
+  "version": 0,
+  "ext": ".tbl"
+ },
+ {
+  "index": 119,
+  "tag": "TDT_",
+  "version": 0,
+  "ext": ".tdt"
+ },
+ {
+  "index": 120,
+  "tag": "TED",
+  "version": 0,
+  "ext": ".ted"
+ },
+ {
+  "index": 121,
+  "tag": "TEX_",
+  "version": 19,
+  "ext": ".tex"
+ },
+ {
+  "index": 122,
+  "tag": "TRE_",
+  "version": 36,
+  "ext": ".tre"
+ },
+ {
+  "index": 123,
+  "tag": "TRG",
+  "version": 14,
+  "ext": ".trg"
+ },
+ {
+  "index": 124,
+  "tag": "TRL_",
+  "version": 34,
+  "ext": ".trl"
+ },
+ {
+  "index": 125,
+  "tag": "Flex",
+  "version": 8,
+  "ext": ".tsr"
+ },
+ {
+  "index": 126,
+  "tag": "TXD_",
+  "version": 10,
+  "ext": ".txd"
+ },
+ {
+  "index": 127,
+  "tag": "OSC_",
+  "version": 0,
+  "ext": ".osc"
+ },
+ {
+  "index": 128,
+  "tag": "OLI_",
+  "version": 2,
+  "ext": ".oli"
+ },
+ {
+  "index": 129,
+  "tag": "TXT",
+  "version": 2,
+  "ext": ".txi"
+ },
+ {
+  "index": 130,
+  "tag": "VAR_",
+  "version": 0,
+  "ext": ".var"
+ },
+ {
+  "index": 131,
+  "tag": "VIF",
+  "version": 4,
+  "ext": ".vif"
+ },
+ {
+  "index": 132,
+  "tag": "VIS",
+  "version": 40,
+  "ext": ".vii"
+ },
+ {
+  "index": 133,
+  "tag": "VP",
+  "version": 8,
+  "ext": ".vp"
+ },
+ {
+  "index": 134,
+  "tag": "WOG_",
+  "version": 2,
+  "ext": ".wog"
+ },
+ {
+  "index": 135,
+  "tag": "WOL_",
+  "version": 1,
+  "ext": ".wol"
+ },
+ {
+  "index": 136,
+  "tag": "WOR_",
+  "version": 3,
+  "ext": ".wor"
+ },
+ {
+  "index": 137,
+  "tag": "WTR",
+  "version": 0,
+  "ext": ".wtr"
+ },
+ {
+  "index": 138,
+  "tag": "ZDE",
+  "version": 7,
+  "ext": ".zde"
+ },
+ {
+  "index": 139,
+  "tag": "BEU",
+  "version": 0,
+  "ext": ".beu"
+ },
+ {
+  "index": 140,
+  "tag": "FIP",
+  "version": 0,
+  "ext": ".cfg"
+ },
+ {
+  "index": 141,
+  "tag": "CLU",
+  "version": 0,
+  "ext": ".clu"
+ },
+ {
+  "index": 142,
+  "tag": "STB",
+  "version": 0,
+  "ext": ".stb"
+ },
+ {
+  "index": 143,
+  "tag": "STK",
+  "version": 2,
+  "ext": ".stk"
+ },
+ {
+  "index": 144,
+  "tag": "STM",
+  "version": 1,
+  "ext": ".stm"
+ },
+ {
+  "index": 145,
+  "tag": "ANS",
+  "version": 0,
+  "ext": ".ans"
+ },
+ {
+  "index": 146,
+  "tag": "SON",
+  "version": 0,
+  "ext": ".son"
+ },
+ {
+  "index": 147,
+  "tag": "NAV_",
+  "version": 17,
+  "ext": ".nav"
+ },
+ {
+  "index": 148,
+  "tag": "NMOB",
+  "version": 0,
+  "ext": ".nmo"
+ },
+ {
+  "index": 149,
+  "tag": "SLP",
+  "version": 0,
+  "ext": ".slp"
+ },
+ {
+  "index": 150,
+  "tag": "LNS",
+  "version": 6,
+  "ext": ".lns"
+ },
+ {
+  "index": 151,
+  "tag": "ANNO",
+  "version": 0,
+  "ext": ".ano"
+ },
+ {
+  "index": 152,
+  "tag": "ANV",
+  "version": 0,
+  "ext": ".anv"
+ },
+ {
+  "index": 153,
+  "tag": "CINA",
+  "version": 36,
+  "ext": ".cina"
+ },
+ {
+  "index": 154,
+  "tag": "PRJ",
+  "version": 1,
+  "ext": ".prj"
+ },
+ {
+  "index": 155,
+  "tag": "LML",
+  "version": 0,
+  "ext": ".lml"
+ },
+ {
+  "index": 156,
+  "tag": "SSG",
+  "version": 1,
+  "ext": ".ssg"
+ },
+ {
+  "index": 157,
+  "tag": "DOM",
+  "version": 7,
+  "ext": ".dom"
+ },
+ {
+  "index": 158,
+  "tag": "",
+  "version": 8,
+  "ext": "."
+ },
+ {
+  "index": 159,
+  "tag": "",
+  "version": 2,
+  "ext": "."
+ },
+ {
+  "index": 160,
+  "tag": "",
+  "version": 2,
+  "ext": "."
+ },
+ {
+  "index": 161,
+  "tag": "XXX",
+  "version": 0,
+  "ext": ".xxx"
+ }
+]
