@@ -75,7 +75,8 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
     if (depth >= 1.0) return float4(0.0, 0.0, 0.0, 1.0);
 
     float4 albedo = albedoTex.read(px);
-    float3 n = normalTex.read(px).xyz;
+    albedo.rgb *= kBiasAlbedoFactor;
+    float3 n = normalize(normalTex.read(px).xyz);  // decals blend normals
     float3 precomp = precompTex.read(px).rgb;
     float4 lightParams = lightParamsTex.read(px);
     float specIntensity = lightParams.x;

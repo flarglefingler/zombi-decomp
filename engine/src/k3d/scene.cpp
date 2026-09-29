@@ -23,19 +23,18 @@ void Assets::markFailed(u32 key, const char* what, const std::exception& e) {
     }
 }
 
-u32 Assets::visualOfInstance(u32 viiKey) {
+std::shared_ptr<const VisualInstance> Assets::visualInstance(u32 viiKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = visualInstances_.find(viiKey); it != visualInstances_.end()) return it->second;
+    if (failedBefore(viiKey)) return nullptr;
     try {
-        auto vii = load(viiKey);
-        vii->expectTag("VIS");
-        for (const res::Ref& ref : vii->refs()) {
-            auto bytes = lib_.read(ref.key);
-            if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "VISU", 4) == 0) return ref.key;
-        }
+        auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(*load(viiKey)));
+        visualInstances_.emplace(viiKey, vi);
+        return vi;
     } catch (const std::exception& e) {
-        std::lock_guard<std::mutex> lock(mutex_);
         markFailed(viiKey, "visual instance", e);
+        return nullptr;
     }
-    return 0;
 }
 
 std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
@@ -243,7 +242,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 }
 
                 const res::Ref* visual = o.component(obj::kComponentVisual);
-                u32 visualKey = visual ? assets.visualOfInstance(visual->key) : 0;
+                auto vi = visual ? assets.visualInstance(visual->key) : nullptr;
+                u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
                 if (!mesh) {
                     scene.objectsWithoutMesh++;
@@ -257,6 +257,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     scene.instancesWithLightmap++;
                 }
                 inst.meshKey = visualKey;
+                vi->instanceColorRgba(inst.instanceColor);
+                std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = o.transform.matrix();
                 auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
                 for (const MeshPart& part : mesh->render.parts) {

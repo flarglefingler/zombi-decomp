@@ -45,22 +45,71 @@ void readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     l.alpha = AlphaMode::Blend;
 }
 
-// K3D_material_CrackDirt::Load (0x4F0530), version 10 shipped. Returned as
-// [diffuse, (always empty), ENC, normal map]; the diffuse is identified by texture
-// names only (see material.md). crackDirt.fx is a blended decal.
-void readCrackDirt(res::Reader& r, MaterialLayer& l) {
+// The UV mapper's modifier list (0x4ED1E0). Only K3D_UVModifier_Scale is decoded (its
+// Load, 0x549D00); returns false for any other modifier, whose data length is unknown.
+bool readUvModifiers(res::Reader& r, MaterialLayer& l) {
+    u32 version = r.readU32();
+    if (version <= 5) return true;
+    r.skip(3);
+    u8 count = r.readU8();
+    for (u8 i = 0; i < count; i++) {
+        std::string name = version < 7 ? r.readFixedString(0x40) : r.readString();
+        if (name == "K3D_UVModifier_TileAnimationFixedDT") {
+            r.skip(0x14);
+        } else if (name == "K3D_UVModifier_Scale") {
+            r.skip(8);  // base class (0x549B70)
+            u32 v = r.readU32();
+            l.crackDirt.uvScale[0] = r.readF32();
+            l.crackDirt.uvScale[1] = r.readF32();
+            if (v > 1) r.skip(8);
+            if (v > 2) r.skip(4);
+        } else {
+            return false;
+        }
+    }
+    return true;
+}
+
+// K3D_material_CrackDirt::Load (0x4F0530), version 10 shipped. crackDirt.fx is a decal
+// blended into the G-buffer. Returns false when the data couldn't be read to its end.
+bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.alpha = AlphaMode::Blend;
-    if (l.classVersion < 7) return;
-    l.classFlags = r.readU32();
-    u32 a = r.readU32();
-    r.skip(24);
-    u32 b = r.readU32();
-    r.skip(4);
-    u32 c = r.readU32();
-    r.skip(24 + 16);
-    u32 d = r.readU32();
-    l.textureSlots = {a, b, c, d};
+    if (l.classVersion < 7) return false;
+    auto& cd = l.crackDirt;
+    l.classFlags = r.readU32();  // +0x74: USE_UV2DETAILS
+    l.textureSlots.assign(5, 0);
+    l.slotParams.assign(5, MaterialLayer::SlotParams{});
+    auto slot = [&](int i) {
+        l.textureSlots[i] = r.readU32();
+        l.slotParams[i].enabled = r.readU32();
+    };
+    slot(0);  // diffuse
+    MaterialLayer::SlotParams& diffuse = l.slotParams[0];
+    for (int c = 3; c >= 0; c--) diffuse.color[c] = r.readF32();  // +0x104 down to +0xF8
+    diffuse.intensity = r.readF32();                              // +0x108
+    slot(1);  // mask
+    slot(2);  // specular
+    r.skip(20);  // +0x13C..+0x130 colour, +0x140
+    r.skip(16);  // +0x16C..+0x160
+    slot(3);  // bump
+    if (l.classVersion > 7) r.skip(20);  // +0x158, +0x154, +0x14C, +0x150, +0x15C
+    cd.alpha = r.readF32();
+    r.skip(8);  // +0x190, +0x194
+    cd.blendMode = r.readU32();
+    cd.fadeNear = r.readF32();
+    cd.fadeFar = r.readF32();
+    if (!readUvModifiers(r, l)) return false;
+    if (l.classVersion > 8) r.skip(12);  // +0x178..+0x180
+    if (l.classVersion > 9) {
+        cd.hardnessCenter = r.readF32();
+        cd.hardnessWidth = r.readF32();
+        cd.noiseScale = r.readF32();
+        slot(4);  // noise
+        cd.noiseStrength = r.readF32();
+        cd.noiseOffset = r.readF32();
+    }
+    return true;
 }
 
 }  // namespace
@@ -89,6 +138,11 @@ u32 Material::rgbaoKey() const {
 
 const MaterialLayer* Material::basicRabbids() const {
     if (layers.empty() || layers[0].className != "BasicRabbids" || !layers[0].classDecoded) return nullptr;
+    return &layers[0];
+}
+
+const MaterialLayer* Material::crackDirt() const {
+    if (layers.empty() || layers[0].className != "CrackDirt" || layers[0].classVersion < 7) return nullptr;
     return &layers[0];
 }
 
@@ -132,18 +186,19 @@ Material parseMaterial(const res::Resource& resource) {
         l.name = r.readString();
         l.subMaterialKey = r.readU32();
         r.skip(4);
+        bool complete = false;  // class data read to its end, so the next layer can be read
         if (l.className == "BasicRabbids") {
             readBasicRabbids(r, l);
+            complete = true;
         } else if (l.className == "SplashRabbids") {
             readSplashRabbids(r, l);
         } else if (l.className == "CrackDirt") {
-            readCrackDirt(r, l);
+            complete = readCrackDirt(r, l);
         } else {
             m.layers.push_back(std::move(l));
             break;  // unknown class data length: can't reach the next layer
         }
         l.classDecoded = true;
-        bool complete = l.className == "BasicRabbids";  // the other readers stop early
         m.layers.push_back(std::move(l));
         if (!complete) break;
     }

@@ -1,6 +1,6 @@
 // G-buffer pass, after rabbids/basic.fx (GM_ps_Main) and lighting/precompLighting.fxh.
 //
-// Targets: 0 albedo (a: 1 = dynamic, i.e. lit by SH instead of a lightmap),
+// Targets: 0 albedo / 2 (BIAS_ALBEDO; a: 1 = dynamic, i.e. lit by SH instead of a lightmap),
 //          1 world normal, 2 precomputed lighting (lightmap or SH + ambient),
 //          3 light params (GBufferWrite f4_Buffer1): specular intensity, specular power / 100,
 //            cubemap specular intensity, cubemap blur.
@@ -17,6 +17,8 @@ struct GBufferVertexOut {
     float3 binormal;
     float2 uv0;
     float2 uv1;
+    float4 color;  // vertex colour 0, raw
+    float fade;    // crackDirt.fx z fade, before saturate
 };
 
 struct GBufferOut {
@@ -39,9 +41,22 @@ vertex GBufferVertexOut vs_gbuffer(VertexIn in [[stage_in]],
     float3 t = normalize((draw.model * float4(in.tangent.xyz, 0.0)).xyz);
     out.tangent = t;
     out.binormal = cross(n, t) * in.tangent.w;
-    out.uv0 = in.uv0;
+    out.uv0 = in.uv0 * draw.uvScale.xy;
     out.uv1 = in.uv1;
+    out.color = in.color;
+    out.fade = out.position.w * out.position.w * draw.decalFade.x + draw.decalFade.y;
     return out;
+}
+
+// VS_ComputeVertexColor: colour 0 * 2 with USE_RLI1, otherwise 1; then the instance colour.
+static float4 vertexColor(constant DrawUniforms& draw, GBufferVertexOut in) {
+    float4 color = (draw.features2.x & 1) ? in.color * 2.0 : float4(1.0);
+    if (draw.features2.x & 4) {
+        color.rgb *= draw.extraParam.xyz;  // USE_INSTANCECOLOR2
+    } else if (draw.features2.x & 2) {
+        color *= draw.instanceColor;       // USE_INSTANCECOLOR
+    }
+    return color;
 }
 
 // convertNormalMap (system.fxh) then GetWorldSpaceNormal (basic.fx).
@@ -101,7 +116,8 @@ static GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, constant Draw
     if (in.worldPos.z > frame.debug.x) discard_fragment();
     float3 n = mappedNormal(draw, in, normalMap, samp);
     float4 params = draw.params.z > 0.0 ? uv1Params.sample(samp, in.uv0) : float4(0.0, 0.0, 0.0, 1.0);
-    // PS_ComputeAlbedo: lerp(1, vertex colour, UV1ParamsMap.a); the vertex colour is 1 without RLI.
+    // PS_ComputeAlbedo: albedo * lerp(1, vertex colour, UV1ParamsMap.a)
+    albedo *= mix(float4(1.0), vertexColor(draw, in), params.a);
     float4 rgbao = getRgbao(draw, in, rgbaoTex, samp);
     float ao = rgbao.a;
     if (draw.features.z) {
@@ -113,7 +129,7 @@ static GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, constant Draw
         albedo.rgb += rim * frame.rimColor.rgb;
     }
     GBufferOut out;
-    out.albedo = float4(albedo.rgb, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
+    out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
     out.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
     out.normal = float4(n, 0.0);
     out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap, samp), 1.0);
@@ -156,13 +172,61 @@ fragment float4 fs_forward_blend(GBufferVertexOut in [[stage_in]],
                                  constant DrawUniforms& draw [[buffer(2)]],
                                  texture2d<float> diffuse [[texture(0)]],
                                  texture2d<float> lightmap [[texture(1)]],
+                                 texture2d<float> uv1Params [[texture(2)]],
                                  texture2d<float> rgbaoTex [[texture(3)]],
                                  sampler samp [[sampler(0)]]) {
     float4 c = diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier;
+    float blend = draw.params.z > 0.0 ? uv1Params.sample(samp, in.uv0).a : 1.0;
+    c *= mix(float4(1.0), vertexColor(draw, in), blend);
     float3 n = normalize(in.normal);
     float4 rgbao = getRgbao(draw, in, rgbaoTex, samp);
     float3 light = precompLighting(draw, frame, in.uv1, n, rgbao.a, rgbao.rgb, lightmap, samp);
     return float4(c.rgb * light, c.a);
+}
+
+// crackDirt.fx ps_CrackDirt_GBufferMonoPass: a decal blended into the G-buffer after the
+// opaque draws (tech_CrackDirt_GM). It leaves the precomputed lighting alone, so it takes the
+// lighting of the surface under it. Which targets it writes and how it blends are pipeline
+// state (see the renderer): alpha blend, additive, or multiply for UNBIAS_ALBEDO.
+struct DecalOut {
+    float4 albedo      [[color(0)]];
+    float4 normal      [[color(1)]];
+    float4 lightParams [[color(3)]];
+};
+
+// HLSL smoothstep, including equal edges (a step).
+static float hlslSmoothstep(float a, float b, float x) {
+    float t = a != b ? saturate((x - a) / (b - a)) : (x > a ? 1.0 : 0.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+fragment DecalOut fs_decal(GBufferVertexOut in [[stage_in]],
+                           constant FrameUniforms& frame [[buffer(1)]],
+                           constant DrawUniforms& draw [[buffer(2)]],
+                           texture2d<float> diffuse [[texture(0)]],
+                           texture2d<float> specular [[texture(2)]],
+                           texture2d<float> normalMap [[texture(4)]],
+                           sampler samp [[sampler(0)]]) {
+    if (in.worldPos.z > frame.debug.x) discard_fragment();
+    float4 color = (draw.features2.x & 1) ? in.color * (255.0 / 128.0) : float4(1.0);
+    float blend = draw.decalAlpha.w * color.a * saturate(in.fade);
+    float3 albedo = 0.0;
+    if (draw.features2.y & 1) {
+        float4 tex = diffuse.sample(samp, in.uv0);
+        if (draw.features2.w && tex.a > 0.0) tex.rgb /= tex.a;  // DXT1_DIFFUSE
+        albedo = tex.rgb * draw.decalDiffuse.rgb * color.rgb;
+        blend *= tex.a;
+    }
+    // USE_MASK and USE_NOISE: no shipped material has those textures.
+    blend = hlslSmoothstep(draw.decalSpecular.y, draw.decalSpecular.z, blend);
+    float3 lightParams = (draw.features2.y & 2) ? blend * specular.sample(samp, in.uv0).rgb : 0.0;
+    if (draw.features2.z) albedo *= kBiasAlbedoFactor;  // UNBIAS_ALBEDO
+
+    DecalOut out;
+    out.albedo = float4(albedo / kBiasAlbedoFactor, blend);
+    out.normal = float4(mappedNormal(draw, in, normalMap, samp), blend);
+    out.lightParams = float4(lightParams, blend);
+    return out;
 }
 
 // Depth only, for shadow maps.

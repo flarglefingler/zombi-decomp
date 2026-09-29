@@ -42,8 +42,7 @@ public:
     std::shared_ptr<const Light> light(u32 ligKey);
     std::shared_ptr<const Curve> curve(u32 crvKey);
 
-    // Visual instance (.vii) -> the visual (.geo/.lod) it draws.
-    u32 visualOfInstance(u32 viiKey);
+    std::shared_ptr<const VisualInstance> visualInstance(u32 viiKey);
 
 private:
     std::optional<res::Resource> load(u32 key);
@@ -58,6 +57,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
     std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
     std::unordered_map<u32, std::shared_ptr<const Curve>> curves_;
+    std::unordered_map<u32, std::shared_ptr<const VisualInstance>> visualInstances_;
     std::unordered_set<u32> failed_;
 };
 
@@ -67,6 +67,8 @@ struct DrawInstance {
     u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none
     bool hasSh = false;    // no lightmap: lit by the probe cloud (USE_SH)
     f32 sh[16] = {};       // PS_SHData c0..c3, sampled at the bounds centre
+    f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
+    f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)
     u32 meshKey = 0;
     core::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)

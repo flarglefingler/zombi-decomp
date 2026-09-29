@@ -17,7 +17,25 @@ Loader: `zd_VIS_LoadCallback` (`0x7DCEB0`), JD4's `VIS::p_Callback_LoadVIS`. Fie
 
 `fileDrawMask` → mesh ref (loaded with `zd_VISU_LoadCallback`) → material ref (loaded with `0x54B4B0`) → `u8_ZList` → `po_New->getVisualInstance().mu8_LightMask` → `po_New->mu8_PostRenderMask` → `lightmapGroup` → `po_New->mu32_ColorObject` → 2-3 × `f32_Value` → `viewportVisibilityFlags` → `u32_LightmapVersion` → `f32_Value` → `po_New->mf32_LMMul` → `po_New->mu32_SpecFlags` → `useSortingPlane` (+ `sortingPlane.t_RelativePos`, `t_Normal`, `u8_Priority`) → `sdw` (+ shadow block) → `instanceFlags` → `mu32_EditorDrawFlags` → `extra` (vec3) → `instanceColor` → 2 × `color` → lightmap/probe data...
 
-Not parsed yet. For drawing, only the mesh reference is needed so far, and it's also the first entry in the `.vii`'s reference table.
+Parser: `parseVisualInstance` in `engine/src/k3d/visual.cpp`. All 27,446 `.vii` files in the game are version 40 and read exactly to their end. Layout for version 40 (section 1 offsets):
+
+| Offset | Field |
+|---|---|
+| 0x00 | 18-byte file header (`C0DEC0DE`, the same as a modifier's) |
+| 0x12 | u32 `fileDrawMask` |
+| 0x16 | u32 visual key (`.geo`/`.lod`) |
+| 0x1A | u32 material list key (`.mat`); 0 in the files looked at |
+| 0x1E | u8 `u8_ZList`, u8 `mu8_LightMask` (`+0x90`), u8 `mu8_PostRenderMask`, u8 `lightmapGroup` (`+0x10D`) |
+| 0x22 | u32 `mu32_ColorObject`, 3 × f32 (`+0xA4`, `+0xA8`, `+0xAC`), u32 `viewportVisibilityFlags` (`+0x88`) |
+| 0x36 | u32 `u32_LightmapVersion` (+ f32 if non-zero), f32, u32 `mf32_LMMul`, u32 `mu32_SpecFlags` |
+| | u32 `useSortingPlane` (+ vec3 position, vec3 normal, u8 priority), u32 `sdw` (+ a versioned shadow block); both 0 in every file |
+| | u32 `instanceFlags` (`+0xC`; `& 0xFF142FF7` when any of `0xEBD008` is set), u32 `mu32_EditorDrawFlags` |
+| | vec3 `extra` (`+0xD8`), u32 **`instanceColor`** (`+0xE4`), 2 × u32 `color` (`+0xE8`, `+0xEC`) |
+| | u32 `extensionCount` + extensions; 0 in every file |
+
+**Instance colour.** `instanceColor` is RGBA bytes (low byte red, like light colours). It reaches the shader as `VS_Object_param.f4_ExtraColor`, and `extra` as `f3_ExtraParam`. A BasicRabbids material with flag `0x1` (`USE_INSTANCECOLOR`) multiplies its vertex colour by the instance colour; with flag `0x8000` (`USE_INSTANCECOLOR2`) it multiplies the vertex colour's RGB by `extra` instead (`VS_ComputeVertexColor`). The vertex colour then scales the albedo by `lerp(1, colour, UV1ParamsMap.a)`. This is how one greyscale texture takes many colours: 9,049 placements (a third) have a non-white instance colour. For example, the Safe House office carpet (`CarpetFloor.mta`, flag `0x1`) is a light grey texture that `LT_Floor01Travel.vii` tints (0.30, 0.46, 0.50). The float conversion (÷ 255, byte order) is inferred from the data and the retail look; the constant upload isn't traced yet.
+
+**Vertex colour.** Meshes whose vertex format has colour 0 (bit `0x8`, nearly all of them) get `USE_RLI1` (`0x4D4070`). BasicRabbids uses colour 0 × 2; CrackDirt uses colour 0 × 255/128. Colour 0 is (128, 128, 128, 128) on most meshes, which makes both neutral.
 
 ## .geo (tag `VISU`)
 

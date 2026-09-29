@@ -59,6 +59,14 @@ struct DrawUniforms {
     f32 diffuseMultiplier[4];
     f32 rimParams[4];
     u32 features[4];
+    u32 features2[4];
+    f32 instanceColor[4];
+    f32 extraParam[4];
+    f32 uvScale[4];
+    f32 decalDiffuse[4];
+    f32 decalSpecular[4];
+    f32 decalAlpha[4];
+    f32 decalFade[4];
 };
 
 struct GpuLight {
@@ -85,6 +93,7 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
     bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
+    bool grainAfterRemap = true;  // add the film grain after the colour remap (ZD_ORIGINAL_GRAIN=1 for the original order)
 };
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
@@ -157,6 +166,16 @@ struct GpuMaterial {
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
     u32 features[4] = {};                // DrawUniforms.features
+    // CrackDirt decals (uv1Params holds the specular map, normalMap the bump map)
+    bool decal = false;
+    u32 decalBlend = 0;                  // 0 alpha blend, 1 additive, 2 multiply
+    u32 decalTargets = 0;                // 1 albedo, 2 light params, 4 normal
+    u32 features2[4] = {};               // DrawUniforms.features2 (x: instance colour bits; y, z, w)
+    f32 uvScale[2] = {1, 1};
+    f32 decalDiffuse[4] = {1, 1, 1, 1};
+    f32 decalSpecular[4] = {};
+    f32 decalAlpha[4] = {};
+    f32 fadeNear = 0, fadeFar = 0;
 };
 
 struct DrawItem {
@@ -198,7 +217,8 @@ struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, tonemap, shadow;
-    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff;
+    id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
+    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal;
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
     id<MTLTexture> white;
     id<MTLTexture> blackCube;
@@ -208,7 +228,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, id<MTLTexture>> textures;
     std::unordered_map<u32, GpuMaterial> materials;
     GpuMaterial fallbackMaterial;
-    std::vector<DrawItem> opaque, mask, blend;
+    std::vector<DrawItem> opaque, mask, decals, blend;
 
     std::vector<GpuLight> lights;
     id<MTLBuffer> lightBuffer;
@@ -251,6 +271,38 @@ struct Renderer::Impl {
         return p;
     }
 
+    // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
+    // written (RGB only) only when the decal has the matching texture.
+    id<MTLRenderPipelineState> makeDecalPipeline(id<MTLLibrary> lib, MTLVertexDescriptor* vd, u32 blendMode, u32 targets) {
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = [lib newFunctionWithName:@"vs_gbuffer"];
+        pd.fragmentFunction = [lib newFunctionWithName:@"fs_decal"];
+        pd.vertexDescriptor = vd;
+        const MTLPixelFormat formats[4] = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
+        const u32 targetBit[4] = {1, 4, 0, 2};  // albedo, normal, precomputed lighting, light params
+        for (int i = 0; i < 4; i++) {
+            auto* c = pd.colorAttachments[i];
+            c.pixelFormat = formats[i];
+            bool on = targetBit[i] && (targets & targetBit[i]);
+            c.writeMask = on ? (MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue) : MTLColorWriteMaskNone;
+            if (!on) continue;
+            c.blendingEnabled = YES;
+            switch (blendMode) {
+                case 0: c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+                        c.destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha; break;
+                case 1: c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+                        c.destinationRGBBlendFactor = MTLBlendFactorOne; break;
+                default: c.sourceRGBBlendFactor = MTLBlendFactorZero;
+                         c.destinationRGBBlendFactor = MTLBlendFactorSourceColor; break;
+            }
+        }
+        pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+        NSError* error = nil;
+        id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!p) throw core::LoadError(core::format("decal pipeline: %s", error.localizedDescription.UTF8String));
+        return p;
+    }
+
     Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev) {
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
@@ -258,6 +310,7 @@ struct Renderer::Impl {
         noToneMap = std::getenv("ZD_NO_TONEMAP") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
+        if (std::getenv("ZD_ORIGINAL_GRAIN")) options.grainAfterRemap = false;
 
         std::string source;
         for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
@@ -268,10 +321,12 @@ struct Renderer::Impl {
         if (!lib) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
-        const NSUInteger offsets[5] = {0, 12, 24, 32, 40};
-        const MTLVertexFormat formats[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
-                                            MTLVertexFormatFloat2, MTLVertexFormatFloat4};
-        for (int i = 0; i < 5; i++) {
+        const NSUInteger offsets[6] = {offsetof(k3d::Vertex, position), offsetof(k3d::Vertex, normal),
+                                       offsetof(k3d::Vertex, uv0), offsetof(k3d::Vertex, uv1),
+                                       offsetof(k3d::Vertex, tangent), offsetof(k3d::Vertex, color)};
+        const MTLVertexFormat formats[6] = {MTLVertexFormatFloat3, MTLVertexFormatFloat3, MTLVertexFormatFloat2,
+                                            MTLVertexFormatFloat2, MTLVertexFormatFloat4, MTLVertexFormatFloat4};
+        for (int i = 0; i < 6; i++) {
             vd.attributes[i].format = formats[i];
             vd.attributes[i].offset = offsets[i];
             vd.attributes[i].bufferIndex = 0;
@@ -285,6 +340,8 @@ struct Renderer::Impl {
         lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         tonemap = makePipeline(lib, "vs_quad", "fs_tonemap", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
+        for (u32 b = 0; b < 3; b++)
+            for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
 
         MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
         dd.depthCompareFunction = MTLCompareFunctionLess;
@@ -292,6 +349,8 @@ struct Renderer::Impl {
         depthWrite = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthWriteEnabled = NO;
         depthTestOnly = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthCompareFunction = MTLCompareFunctionLessEqual;
+        depthDecal = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthCompareFunction = MTLCompareFunctionAlways;
         depthOff = [device newDepthStencilStateWithDescriptor:dd];
 
@@ -421,6 +480,12 @@ struct Renderer::Impl {
                 gm.rimParams[2] = b->rim[2];
                 gm.rimParams[3] = b->specCubeIntensity();
                 gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+                // key builder 0x4FFDC0: USE_INSTANCECOLOR2 wins over USE_INSTANCECOLOR
+                if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor2) {
+                    gm.features2[0] = 4;
+                } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
+                    gm.features2[0] = 2;
+                }
                 if (u32 key = m->normalMapKey(); key && options.normalMaps) {
                     if (auto t = assets.texture(key)) {
                         gm.normalMap = texture(key, assets);
@@ -436,12 +501,61 @@ struct Renderer::Impl {
                     }
                 }
             }
+            if (const k3d::MaterialLayer* cd = m->crackDirt()) {
+                setupDecal(gm, *cd, assets);
+                return &materials.emplace(mtaKey, gm).first->second;
+            }
             if (u32 texKey = m->diffuseKey()) {
                 if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
             }
             if (u32 texKey = m->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
         return &materials.emplace(mtaKey, gm).first->second;
+    }
+
+    // CrackDirt: the textures, key flags and constants its draw setup (0x4EFF50) picks.
+    void setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+        const auto& cd = l.crackDirt;
+        gm.decal = true;
+        auto slotTexture = [&](int i) -> std::shared_ptr<const k3d::Assets::Texture> {
+            if (!l.textureSlots[i] || !l.slotParams[i].enabled) return nullptr;
+            return assets.texture(l.textureSlots[i]);
+        };
+        if (auto t = slotTexture(0)) {  // USE_DIFFUSE (+ DXT1_DIFFUSE)
+            gm.diffuse = texture(l.textureSlots[0], assets);
+            gm.decalTargets |= 1;
+            gm.features2[1] |= 1;
+            gm.features2[3] = t->data.format == k3d::PixelFormat::DXT1 ? 1 : 0;
+        }
+        if (slotTexture(2)) {  // USE_SPECULAR
+            gm.uv1Params = texture(l.textureSlots[2], assets);
+            gm.decalTargets |= 2;
+            gm.features2[1] |= 2;
+        }
+        if (auto t = slotTexture(3)) {  // USE_BUMP (+ USE_NORMALMAP_BC5)
+            gm.normalMap = texture(l.textureSlots[3], assets);
+            gm.decalTargets |= 4;
+            gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
+        }
+        l.diffuseMultiplier(gm.decalDiffuse);
+        if ((gm.decalTargets & 2) && !(gm.decalTargets & 1)) gm.decalDiffuse[0] = gm.decalDiffuse[1] = 1;
+        gm.decalSpecular[0] = -1;
+        gm.decalSpecular[1] = cd.hardnessCenter - cd.hardnessWidth;
+        gm.decalSpecular[2] = cd.hardnessCenter + cd.hardnessWidth;
+        gm.decalSpecular[3] = cd.noiseScale;
+        gm.decalAlpha[0] = cd.noiseOffset;
+        gm.decalAlpha[1] = cd.noiseStrength;
+        gm.decalAlpha[2] = -1;
+        gm.decalAlpha[3] = cd.alpha;
+        gm.fadeNear = cd.fadeNear;
+        gm.fadeFar = cd.fadeFar;
+        gm.uvScale[0] = cd.uvScale[0];
+        gm.uvScale[1] = cd.uvScale[1];
+        if (cd.blendMode == 5) gm.decalBlend = 1;
+        if (cd.blendMode == 0xB) {
+            gm.decalBlend = 2;
+            gm.features2[2] = 1;  // UNBIAS_ALBEDO
+        }
     }
 
     // Box environment light (0x4B1490): a cubemap applied inside a box.
@@ -664,6 +778,7 @@ struct Renderer::Impl {
     void setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         opaque.clear();
         mask.clear();
+        decals.clear();
         blend.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
@@ -683,6 +798,9 @@ struct Renderer::Impl {
 
             DrawUniforms du{};
             copyMatrix(inst.transform, du.model);
+            du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
+            std::copy(inst.instanceColor, inst.instanceColor + 4, du.instanceColor);
+            std::copy(inst.extraParam, inst.extraParam + 3, du.extraParam);
             id<MTLTexture> lightmap = nil;
             if (inst.lightmapKey) {
                 auto t = assets.texture(inst.lightmapKey);
@@ -703,6 +821,10 @@ struct Renderer::Impl {
             for (size_t p = 0; p < gm.parts.size(); p++) {
                 const GpuMaterial* mat = gpuMaterial(p < inst.partMaterials.size() ? inst.partMaterials[p] : 0, assets);
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center};
+                if (mat->decal) {
+                    decals.push_back(item);
+                    continue;
+                }
                 switch (mat->alpha) {
                     case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
                     case k3d::AlphaMode::Mask: mask.push_back(item); break;
@@ -712,8 +834,8 @@ struct Renderer::Impl {
         }
         setLights(scene, assets);
         setViewSettings(scene, assets);
-        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu blend",
-                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), blend.size());
+        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend",
+                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -738,16 +860,35 @@ struct Renderer::Impl {
 
     void drawItems(id<MTLRenderCommandEncoder> enc, const std::vector<DrawItem>& items, FrameStats& stats,
                    bool bindTextures) {
-        for (const DrawItem& d : items) {
+        for (const DrawItem& d : items) drawItem(enc, d, stats, bindTextures);
+    }
+
+    void drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures) {
+        {
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
-            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            DrawUniforms u = d.uniforms;
+            u.uvScale[0] = u.uvScale[1] = 1;
             if (bindTextures) {
-                DrawUniforms u = d.uniforms;
-                u.params[1] = d.material->alphaThreshold;
-                u.params[2] = d.material->uv1Params ? 1.0f : 0.0f;
-                std::copy(d.material->diffuseMultiplier, d.material->diffuseMultiplier + 4, u.diffuseMultiplier);
-                std::copy(d.material->rimParams, d.material->rimParams + 4, u.rimParams);
-                std::copy(d.material->features, d.material->features + 4, u.features);
+                const GpuMaterial& m = *d.material;
+                u.params[1] = m.alphaThreshold;
+                u.params[2] = m.uv1Params ? 1.0f : 0.0f;
+                std::copy(m.diffuseMultiplier, m.diffuseMultiplier + 4, u.diffuseMultiplier);
+                std::copy(m.rimParams, m.rimParams + 4, u.rimParams);
+                std::copy(m.features, m.features + 4, u.features);
+                u.features2[0] |= m.features2[0];
+                for (int i = 1; i < 4; i++) u.features2[i] = m.features2[i];
+                if (m.decal) {
+                    u.uvScale[0] = m.uvScale[0];
+                    u.uvScale[1] = m.uvScale[1];
+                    std::copy(m.decalDiffuse, m.decalDiffuse + 4, u.decalDiffuse);
+                    std::copy(m.decalSpecular, m.decalSpecular + 4, u.decalSpecular);
+                    std::copy(m.decalAlpha, m.decalAlpha + 4, u.decalAlpha);
+                    // f4_FadeNearFar_Env (0x4EFF50)
+                    f32 farD = m.fadeFar, nearD = m.fadeNear;
+                    if (farD - 0.001f - nearD < 0) nearD = farD - 0.001f;
+                    u.decalFade[0] = -1.0f / (farD * farD - nearD * nearD);
+                    u.decalFade[1] = -(u.decalFade[0] * farD * farD);
+                }
                 [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
                 [enc setFragmentTexture:d.material->diffuse atIndex:0];
                 [enc setFragmentTexture:d.lightmap atIndex:1];
@@ -755,6 +896,7 @@ struct Renderer::Impl {
                 [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];
                 [enc setFragmentTexture:d.material->normalMap ? d.material->normalMap : white atIndex:4];
             }
+            [enc setVertexBytes:&u length:sizeof(DrawUniforms) atIndex:2];
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:d.part->indexCount
                              indexType:MTLIndexTypeUInt32
@@ -811,6 +953,7 @@ struct Renderer::Impl {
         fu.exposure[2] = noToneMap ? 1.0f : 0.0f;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
+        fu.counts[2] = options.grainAfterRemap ? 1 : 0;
         fu.debug[0] = sectionCut;
         std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
         fu.lighting[0] = vs.lightFactor;
@@ -869,6 +1012,13 @@ struct Renderer::Impl {
         drawItems(enc, opaque, stats, true);
         [enc setRenderPipelineState:gbufferMask];
         drawItems(enc, mask, stats, true);
+        // CrackDirt decals, in scene order
+        [enc setDepthStencilState:depthDecal];
+        [enc setDepthBias:-1.0f slopeScale:-1.0f clamp:0.0f];
+        for (const DrawItem& d : decals) {
+            [enc setRenderPipelineState:decalPipelines[d.material->decalBlend][d.material->decalTargets]];
+            drawItem(enc, d, stats, true);
+        }
         [enc endEncoding];
 
         // Lighting

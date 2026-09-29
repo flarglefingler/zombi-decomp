@@ -88,6 +88,89 @@ int main(int argc, char** argv) {
                     rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2], rp.params.boxFar[0],
                     rp.params.boxFar[1], rp.params.boxFar[2]);
     }
+    // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
+    if (const char* probe = std::getenv("ZD_PROBE")) {
+        core::Vec3 p{};
+        std::sscanf(probe, "%f,%f,%f", &p.x, &p.y, &p.z);
+        const auto& lib = assets.library();
+        for (const auto& inst : scene.instances) {
+            auto mesh = assets.mesh(inst.meshKey);
+            core::Vec3 lo{1e30f, 1e30f, 1e30f}, hi{-1e30f, -1e30f, -1e30f};
+            for (int i = 0; i < 8; i++) {
+                core::Vec3 c{(i & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
+                             (i & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
+                             (i & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
+                core::Vec3 w = inst.transform.transformPoint(c);
+                lo = {std::min(lo.x, w.x), std::min(lo.y, w.y), std::min(lo.z, w.z)};
+                hi = {std::max(hi.x, w.x), std::max(hi.y, w.y), std::max(hi.z, w.z)};
+            }
+            const f32 e = 0.05f;  // flat meshes
+            if (p.x < lo.x - e || p.y < lo.y - e || p.z < lo.z - e || p.x > hi.x + e || p.y > hi.y + e || p.z > hi.z + e) continue;
+            std::printf("%s (%s), lightmap %s, bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n", lib.nameOf(inst.objectKey).c_str(),
+                        lib.nameOf(inst.meshKey).c_str(), lib.nameOf(inst.lightmapKey).c_str(), lo.x, lo.y, lo.z, hi.x,
+                        hi.y, hi.z);
+            if (mesh->render.hasColor) {
+                f32 mn[4] = {1, 1, 1, 1}, mx[4] = {}, avg[4] = {};
+                for (const auto& v : mesh->render.vertices) {
+                    for (int c = 0; c < 4; c++) {
+                        mn[c] = std::min(mn[c], v.color[c]);
+                        mx[c] = std::max(mx[c], v.color[c]);
+                        avg[c] += v.color[c] / f32(mesh->render.vertices.size());
+                    }
+                }
+                std::printf("  colour 0 over %zu vertices: min %.2f %.2f %.2f %.2f, max %.2f %.2f %.2f %.2f, mean %.2f %.2f %.2f %.2f\n",
+                            mesh->render.vertices.size(), mn[0], mn[1], mn[2], mn[3], mx[0], mx[1], mx[2], mx[3], avg[0],
+                            avg[1], avg[2], avg[3]);
+            }
+            for (u32 mta : inst.partMaterials) {
+                auto m = mta ? assets.material(mta) : nullptr;
+                if (!m) continue;
+                std::printf("  %s\n", lib.nameOf(mta).c_str());
+                for (const auto& layer : m->layers) {
+                    f32 mul[4];
+                    layer.diffuseMultiplier(mul);
+                    std::printf("    %s v%u flags %08X mul %.2f %.2f %.2f:", layer.className.c_str(), layer.classVersion,
+                                layer.classFlags, mul[0], mul[1], mul[2]);
+                    for (size_t s = 0; s < layer.textureSlots.size(); s++) {
+                        bool on = s >= layer.slotParams.size() || layer.slotParams[s].enabled;
+                        if (layer.textureSlots[s])
+                            std::printf(" [%zu]%s%s", s, lib.nameOf(layer.textureSlots[s]).c_str(), on ? "" : " (off)");
+                    }
+                    std::printf("\n");
+                    if (layer.className == "CrackDirt") {
+                        const auto& cd = layer.crackDirt;
+                        std::printf("    alpha %.2f, blend %u, fade %.0f-%.0f, hardness %.2f +/- %.2f, uv scale %.2f %.2f\n",
+                                    cd.alpha, cd.blendMode, cd.fadeNear, cd.fadeFar, cd.hardnessCenter, cd.hardnessWidth,
+                                    cd.uvScale[0], cd.uvScale[1]);
+                    }
+                }
+            }
+        }
+    }
+    // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
+    if (std::getenv("ZD_LIST_DECALS")) {
+        const auto& lib = assets.library();
+        for (const auto& inst : scene.instances) {
+            auto mesh = assets.mesh(inst.meshKey);
+            for (size_t p = 0; p < mesh->render.parts.size() && p < inst.partMaterials.size(); p++) {
+                auto m = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
+                const char* filter = std::getenv("ZD_LIST_DECALS");
+                bool byName = filter[0] != '1' && lib.nameOf(inst.partMaterials[p]).find(filter) != std::string::npos;
+                if (!m || (!m->crackDirt() && !byName)) continue;
+                const auto& part = mesh->render.parts[p];
+                f32 lo = 1, hi = 0;
+                for (u32 i = 0; i < part.indexCount; i++) {
+                    f32 a = mesh->render.vertices[mesh->render.indices[part.firstIndex + i]].color[3];
+                    lo = std::min(lo, a);
+                    hi = std::max(hi, a);
+                }
+                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                std::printf("decal %-40s %-36s at %7.1f %7.1f %6.1f, vertex alpha %.2f-%.2f%s\n",
+                            lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.partMaterials[p]).c_str(), c.x, c.y, c.z,
+                            lo, hi, mesh->render.hasColor ? "" : " (no colours)");
+            }
+        }
+    }
     std::printf("focus %.1f %.1f %.1f; library %ld ms, scene + assets %ld ms\n", scene.focus.x, scene.focus.y,
                 scene.focus.z, ms(t0, t1), ms(t1, t2));
     return 0;

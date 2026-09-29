@@ -1,8 +1,9 @@
 // Tone mapping, after postprocess/hdr_Rendering.fx (ps_FinalRendering with b_UseToneMap):
 // Reinhard with a white point on the luminance of the Yxy colour. Then the parts of
 // postprocess/postprocess_main.fx (PS_Main) that are decoded, in its order: noise,
-// desaturation, colour remap, vignette. Bloom, stars, lens effects and the blue shift
-// aren't done yet. Output stays in gamma space, like the original.
+// desaturation, colour remap, vignette (by default the noise goes after the remap, see
+// deviations.md #3). Bloom, stars, lens effects and the blue shift aren't done yet. Output
+// stays in gamma space, like the original.
 
 static float3 rgbToXyz(float3 c) {
     return float3(dot(float3(0.5141364, 0.3238786, 0.16036376), c),
@@ -49,17 +50,25 @@ fragment float4 fs_tonemap(QuadOut in [[stage_in]],
     if (frame.counts.y != 0) return float4(saturate(hdrColor), 1.0);  // debug views: raw buffer
     float3 color = frame.exposure.z > 0.0 ? hdrColor : toneMap(hdrColor, frame);
 
-    // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
+    // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y. By default it's added after the
+    // colour remap instead, so steep remap curves don't multiply it (deviations.md #3).
+    float3 grain = 0.0;
     if (frame.post.y > 0.0) {
         float2 uv = in.uv * frame.noiseTransform.xy + frame.noiseTransform.zw;
-        color += frame.post.y * noise.sample(samp, uv).rgb + frame.post.z;
+        grain = frame.post.y * noise.sample(samp, uv).rgb + frame.post.z;
     }
-    // ENABLE_DESAT
-    if (frame.post.x != 1.0) color = mix(float3(dot(color, kLumVector)), color, frame.post.x);
+    bool grainAfterRemap = frame.counts.z != 0;
+    if (!grainAfterRemap) color += grain;
+    // ENABLE_DESAT (linear, so the moved grain gets the same desaturation)
+    if (frame.post.x != 1.0) {
+        color = mix(float3(dot(color, kLumVector)), color, frame.post.x);
+        grain = mix(float3(dot(grain, kLumVector)), grain, frame.post.x);
+    }
     // ENABLE_COLOREMAP
     if (frame.post.w > 0.0) {
         color = float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
     }
+    if (grainAfterRemap) color += grain;
     // ENABLE_VIGNETTING
     if (frame.vignette.w > 0.0) {
         float4 image = vignette.sample(clampSamp, in.uv);

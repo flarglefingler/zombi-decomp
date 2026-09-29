@@ -6,6 +6,8 @@
 #include <limits>
 #include <unordered_map>
 
+#include "k3d/light.h"  // readModifierHeader
+
 namespace k3d {
 namespace {
 
@@ -45,6 +47,7 @@ struct VertexLayout {
     bool halfUv = false;
     int normal = -1;
     int tangent = -1;
+    int color0 = -1;
 };
 
 VertexLayout layoutFor(u32 fmt) {
@@ -58,7 +61,7 @@ VertexLayout layoutFor(u32 fmt) {
     l.halfUv = (fmt & 0x800) != 0;
     if (fmt & 0x2) { l.uv0 = int(off); off += l.halfUv ? 4 : 8; }
     if (fmt & 0x4) { l.uv1 = int(off); off += l.halfUv ? 4 : 8; }
-    if (fmt & 0x8) off += 4;     // color0
+    if (fmt & 0x8) { l.color0 = int(off); off += 4; }  // UBYTE4N
     if (fmt & 0x8000) off += 4;  // color1
     if (fmt & 0x10) { l.normal = int(off); off += 4; }
     if (fmt & 0x20) { l.tangent = int(off); off += 4; }  // UBYTE4N, * 2 - 1 like the normal
@@ -211,6 +214,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
     f32 scale = std::max({g.boundsHalf.x, g.boundsHalf.y, g.boundsHalf.z}) / (32767.0f * 32767.0f);
 
     out.vertices.resize(g.vertexCount);
+    out.hasColor = l.color0 >= 0;
     for (u32 i = 0; i < g.vertexCount; i++) {
         const u8* v = g.vertices.data() + size_t(i) * l.stride;
         Vertex& o = out.vertices[i];
@@ -235,6 +239,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
             o.tangent[0] = 1;
             o.tangent[3] = 1;
         }
+        for (int c = 0; c < 4; c++) o.color[c] = l.color0 >= 0 ? f32(v[l.color0 + c]) / 255.0f : 1.0f;
         int uvs[2] = {l.uv0, l.uv1};
         f32* dst[2] = {o.uv0, o.uv1};
         for (int u = 0; u < 2; u++) {
@@ -354,6 +359,58 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
         if (part.indexCount) out.parts.push_back(part);
     }
     return out;
+}
+
+// zd_VIS_LoadCallback (0x7DCEB0). Every .vii in the game is version 40 and reads to its end.
+VisualInstance parseVisualInstance(const res::Resource& resource) {
+    resource.expectTag("VIS");
+    const u32 version = resource.version();
+    if (version < 0x1B || version > 40) {
+        throw core::LoadError(core::format("visual instance version %u not supported", version));
+    }
+    res::Reader r(resource.data());
+    readModifierHeader(r);  // zd_FileHeader
+    VisualInstance vi;
+    vi.drawMask = r.readU32();
+    vi.visualKey = r.readU32();
+    vi.materialListKey = r.readU32();
+    vi.zList = r.readU8();
+    vi.lightMask = r.readU8();       // mu8_LightMask
+    vi.postRenderMask = r.readU8();  // mu8_PostRenderMask
+    if (version > 0x26) vi.lightmapGroup = r.readU8();
+    r.skip(4 + 8);                   // mu32_ColorObject, two floats (+0xA4, +0xA8)
+    if (version > 0x27) r.skip(4);   // +0xAC
+    if (version > 0x23) r.skip(4);   // viewportVisibilityFlags
+    if (version < 0x19) r.skip(8);
+    if (r.readU32() != 0) r.skip(4);  // u32_LightmapVersion
+    r.skip(12);                      // f32_Value, mf32_LMMul, mu32_SpecFlags
+    if (r.readU32() != 0) r.skip(25);  // useSortingPlane: position, normal, priority
+    if (r.readU32() != 0) {          // sdw
+        u32 v = r.readU32();
+        if (v != 0) {
+            r.skip(20);
+            if (v > 4) r.skip(4);
+            r.skip(16);
+            if (v < 2) r.skip(2);
+            r.skip(4);
+            if (v == 3) r.skip(4);
+            r.skip(12);
+        }
+        r.skip(4);
+    }
+    vi.instanceFlags = r.readU32();
+    if (vi.instanceFlags & 0xEBD008) vi.instanceFlags &= 0xFF142FF7;
+    r.skip(4);  // mu32_EditorDrawFlags
+    for (f32& e : vi.extra) e = r.readF32();
+    vi.instanceColor = r.readU32();
+    vi.colors[0] = r.readU32();
+    vi.colors[1] = r.readU32();
+    // Then (version > 0x1A) the extension list; no shipped .vii has one.
+    return vi;
+}
+
+void VisualInstance::instanceColorRgba(f32 out[4]) const {
+    for (int c = 0; c < 4; c++) out[c] = f32((instanceColor >> (8 * c)) & 0xFF) / 255.0f;
 }
 
 }  // namespace k3d

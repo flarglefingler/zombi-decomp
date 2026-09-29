@@ -75,6 +75,23 @@ struct Visual {
 
 Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
 
+// Visual instance (.vii, tag VIS, version 40 everywhere): one placement's draw settings.
+// Loader zd_VIS_LoadCallback (0x7DCEB0); format notes in docs/formats/visual.md.
+struct VisualInstance {
+    u32 visualKey = 0;         // .geo / .lod
+    u32 materialListKey = 0;   // .mat
+    u32 drawMask = 0;          // fileDrawMask
+    u8 zList = 0, lightMask = 0, postRenderMask = 0, lightmapGroup = 0;
+    u32 instanceFlags = 0;
+    f32 extra[3] = {};         // +0xD8: f3_ExtraParam (USE_INSTANCECOLOR2 multiplies the vertex colour by it)
+    u32 instanceColor = 0xFFFFFFFF;  // +0xE4, RGBA bytes: f4_ExtraColor (USE_INSTANCECOLOR)
+    u32 colors[2] = {};        // +0xE8, +0xEC
+
+    void instanceColorRgba(f32 out[4]) const;
+};
+
+VisualInstance parseVisualInstance(const res::Resource& resource);  // throws core::LoadError
+
 // GPU-ready mesh: one vertex per unique (point, uv, normal) corner.
 struct Vertex {
     f32 position[3];
@@ -82,6 +99,7 @@ struct Vertex {
     f32 uv0[2];
     f32 uv1[2];      // lightmap UVs (zero when the mesh has no GPU data)
     f32 tangent[4];  // xyz, w: binormal sign (binormal = cross(normal, tangent) * w, ComputeBumpVectorVS)
+    f32 color[4];    // colour 0 (f4_Color1 in basic.fx, f4_Col in crackDirt.fx), raw 0..1
 };
 
 struct MeshPart {
@@ -95,6 +113,7 @@ struct RenderMesh {
     std::vector<u32> indices;
     std::vector<MeshPart> parts;
     core::Vec3 boundsMin, boundsMax;
+    bool hasColor = false;  // the vertex format has colour 0: shaders get USE_RLI1 (0x4D4070)
 };
 
 // Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh.

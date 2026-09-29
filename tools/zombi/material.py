@@ -108,10 +108,10 @@ def _slots_splash_rabbids(r):
 
 def _slots_crack_dirt(r):
     """CrackDirt (0x4F0530), version >= 7. Texture keys at class-data offsets 8/36/44/88
-    (members +0xF0/+0x10C/+0x128/+0x144). Returned as [diffuse, B, ENC, normal map].
-    Which key is the diffuse comes from the texture names (_DA/_D/_DAT on 206 of 210);
-    the sampler binding code (0x49AB40) isn't traced yet. crackDirt.fx blends the decal
-    by texture alpha x vertex alpha x f4_Alpha.w, so it's always BLEND."""
+    (members +0xF0/+0x10C/+0x128/+0x144). Returned as [diffuse, mask, specular (_ENC),
+    bump (_NM)], the samplers the draw setup (0x4EFF50) binds them to. crackDirt.fx is a
+    G-buffer decal blended by texture alpha x vertex alpha x f4_Alpha.w, so it's always
+    BLEND. The full layout is in docs/formats/material.md (the engine reads all of it)."""
     version = r.u32()
     if version < 7:
         return version, 0, [], "BLEND", {}

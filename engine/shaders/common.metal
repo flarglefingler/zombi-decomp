@@ -11,6 +11,7 @@ using namespace metal;
 constant float kMaxRgb10a2Range = 4.0;  // postprocess/hdr.fxh MAX_RGB10A2_RANGE
 constant float3 kLumVector = float3(0.299, 0.587, 0.114);  // system/system.fxh LUM_VECTOR
 constant float kSpecPowerScale = 100.0;  // UV1ParamsMap.g * 100 (basic.fx forward path)
+constant float kBiasAlbedoFactor = 2.0;  // include/ReadGBuffer.fxh: the G-buffer holds albedo / 2
 
 struct FrameUniforms {
     float4x4 viewProj;
@@ -26,7 +27,8 @@ struct FrameUniforms {
     float4 noiseTransform;  // noise UV scale xy, offset zw
     float4 vignette;   // f4_VignettingParams: y, z alpha scale/offset, w strength (0 = off)
     float4 remap[16];  // colour remap: 16 steps, rgb
-    uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals)
+    uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals),
+                       // z: 1 = film grain after the colour remap (deviations.md #3)
 };
 
 struct DrawUniforms {
@@ -34,11 +36,21 @@ struct DrawUniforms {
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)
-    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: spec cube intensity (f4_RimParams.w)
+    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: unused
     float4 diffuseMultiplier;  // f4_Diffuse1Multiplier
     float4 rimParams;  // f4_RimParams: power, mul, normal tweening, spec cube intensity
     uint4 features;    // x: RGBAO mode (1 AO, 2 self-illumination, 3 both), y: RGBAO on the second UV set, z: USE_RIM,
                        // w: normal map (0 none, 1 RGB, 2 BC5)
+    uint4 features2;   // x: 1 USE_RLI1 (the mesh has vertex colour 0), 2 USE_INSTANCECOLOR, 4 USE_INSTANCECOLOR2;
+                       // y: decal textures (1 USE_DIFFUSE, 2 USE_SPECULAR), z: UNBIAS_ALBEDO, w: DXT1_DIFFUSE
+    float4 instanceColor;  // VS_Object_param.f4_ExtraColor
+    float4 extraParam;     // VS_Object_param.f3_ExtraParam
+    float4 uvScale;    // xy: UV modifier scale (1 = none)
+    // crackDirt.fx constants
+    float4 decalDiffuse;   // f4_Diffuse
+    float4 decalSpecular;  // f4_Specular: yz mask hardness (smoothstep edges), w noise UV scale
+    float4 decalAlpha;     // f4_Alpha: w alpha
+    float4 decalFade;      // f4_FadeNearFar_Env: fade = saturate(w * w * x + y) on clip w
 };
 
 // One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
@@ -71,6 +83,7 @@ struct VertexIn {
     float2 uv0      [[attribute(2)]];
     float2 uv1      [[attribute(3)]];
     float4 tangent  [[attribute(4)]];  // xyz, w: binormal sign
+    float4 color    [[attribute(5)]];  // vertex colour 0, 0..1
 };
 
 // Full-screen triangle.

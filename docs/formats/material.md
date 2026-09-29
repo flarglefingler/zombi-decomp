@@ -76,12 +76,32 @@ Checked: for every BasicRabbids and SplashRabbids material in the game, each non
 
 ### CrackDirt class data (version 10 shipped, all 219)
 
-Loader `0x4F0530`. `u32 version, u32 flags (+0x74)`, then texture keys interleaved with parameters at class-data offsets **8** (member `+0xF0`), **36** (`+0x10C`), **44** (`+0x128`) and **88** (`+0x144`), plus a fifth one (`+0x114`) after a variable-size block (`0x4ED1E0`).
+Loader `0x4F0530`; the draw setup `0x4EFF50` turns the fields into `crackDirt.fx` defines and constants. Read order (members in parentheses), for version ≥ 7:
 
-- Offset 8 is the diffuse (with alpha). The evidence is names only: `_DA`/`_D`/`_DAT` on 206 of 210 non-empty keys. The sampler binding code (`0x49AB40`, shared with BasicOpaque) isn't traced yet.
-- Offset 44 is always an `_ENC` texture, offset 88 is always a normal map (`_NM`), and offset 36 is always empty.
-- Every key sits at an offset its reference table lists.
-- `crackDirt.fx` is a blended decal written after the G-buffer: blend = texture alpha × vertex alpha × `f4_Alpha.w` × distance fade (plus optional noise).
+| Field | Use |
+|---|---|
+| u32 version, u32 flags (`+0x74`) | flags ≠ 0: `USE_UV2DETAILS` |
+| diffuse slot: u32 key (`+0xF0`), u32 enable (`+0xF4`), f32 colour **w, z, y, x** (`+0x104`..`+0xF8`), f32 intensity (`+0x108`) | sampler 3; `USE_DIFFUSE`, plus `DXT1_DIFFUSE` for DXT1; `f4_Diffuse` = colour × intensity |
+| mask slot: u32 key (`+0x10C`), u32 enable (`+0x110`) | sampler 5, `USE_MASK` (no shipped material has the texture) |
+| specular slot: u32 key (`+0x128`), u32 enable (`+0x12C`), 4 × f32 colour, u32 (`+0x140`) | sampler 4 (an `_ENC` map), `USE_SPECULAR` |
+| 4 × f32 (`+0x16C`..`+0x160`) | |
+| bump slot: u32 key (`+0x144`), u32 enable (`+0x148`) | sampler 0 (an `_NM` map), `USE_BUMP`, plus `USE_NORMALMAP_BC5` for BC5 |
+| version > 7: 5 × f32 (`+0x158`, `+0x154`, `+0x14C`, `+0x150`, `+0x15C`) | |
+| f32 alpha (`+0x184`) | `f4_Alpha.w` |
+| 2 × u32 (`+0x190`, `+0x194`) | |
+| u32 blend mode (`+0x198`) | 0 alpha blend, 5 additive, 0xB multiply (+ `UNBIAS_ALBEDO`) |
+| f32 fade near, far (`+0x170`, `+0x174`) | `f4_FadeNearFar_Env` = (−1 / (far² − near²), far² / (far² − near²)), on clip w; near is clamped to far − 0.001 |
+| UV modifiers (`0x4ED1E0`): u32 version; if > 5: 3 × u8, u8 count, then per modifier a class name (u32 length + string) and its data | `K3D_UVModifier_Scale` (Load `0x549D00`): 8-byte base, u32 version, f32 scale u, v, [v > 1] 2 × f32, [v > 2] u32 |
+| version > 8: 3 × f32 (`+0x178`..`+0x180`) | |
+| version > 9: f32 hardness centre (`+0x188`), half-width (`+0x18C`), noise UV scale (`+0x11C`), noise slot (u32 key `+0x114`, u32 enable `+0x118`), f32 noise strength (`+0x120`), offset (`+0x124`) | `f4_Specular` = (−1, c − w, c + w, noise scale); `f4_Alpha.xy` = (offset, strength); sampler 6, `USE_NOISE` (no shipped texture) |
+
+Every shipped CrackDirt material reads exactly to its end (3 have a Scale modifier), so later layers can be read too. A slot is on when its key and enable flag are both set.
+
+`crackDirt.fx` (`tech_CrackDirt_GM`) is a **G-buffer decal**, drawn after the opaque geometry. Blend = `f4_Alpha.w` × vertex alpha × 255/128 × saturate(fade) × diffuse alpha, then `smoothstep(f4_Specular.y, f4_Specular.z, blend)`. It blends three things: the albedo (diffuse × `f4_Diffuse` × vertex colour × 255/128), the light params (blend × specular map) and the normal. It leaves the precomputed lighting alone, so a decal is lit like the surface under it, and it draws nothing where there's no surface.
+
+Vertex alpha is the artists' paint mask: large dirt and debris planes are painted in with it. For example, `LT_Floor01Etage01_dirt02` (a 19 × 23 m `debris_base_DA` plane) has vertex alpha 0–0.36 and belongs on the floor of the room outside the Safe House, in `MSafeHouse_Topo_LA`.
+
+Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/SrcColor (mode 0xB). Only the targets the decal has textures for are written, RGB only. The engine's exact write-mask bits (`0x700` is always on, `0x7000` with a diffuse) don't map cleanly onto the three outputs. The engine writes the albedo when there's a diffuse, the light params when there's a specular map and the normal when there's a bump map.
 
 ### Alpha, from the shader-key builders
 
