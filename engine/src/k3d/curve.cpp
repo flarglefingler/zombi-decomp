@@ -55,7 +55,12 @@ f32 Curve::evaluate(f32 x) const {
                     case 2: k = u * u; break;
                     case 3: k = std::sin((a.param0 * 6.2831855f + 3.1415927f) * u + 4.712389f) * 0.5f + 0.5f; break;
                     case 4: k = (int((a.param0 * 2.0f + 1.0f) * u + 0.5f) & 1) ? 1.0f : 0.0f; break;
-                    case 5: k = u; break;  // Bezier (0xB618F0) not implemented: linear
+                    case 5: {  // cubic Hermite with the sample's two tangents (0xB618F0), clamped to 0..1
+                        const f32 dx = b.x - a.x;
+                        const f32 m0 = dx * a.param0, m1 = dx * a.param1;
+                        const f32 h = ((u * (m0 + m1 + (a.y - b.y) * 2.0f) + ((b.y - a.y) * 3.0f - m0 * 2.0f - m1)) * u + m0) * u + a.y;
+                        return (maxY - minY) * std::clamp(h, 0.0f, 1.0f) + minY;
+                    }
                     default: k = 0; break;
                 }
                 y = (b.y - a.y) * k + a.y;
