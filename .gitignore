@@ -9,3 +9,8 @@ orig/
 .venv/
 __pycache__/
 .DS_Store
+
+# Ghidra project (local only; large and binary)
+ghidra/
+*.gpr
+*.rep/

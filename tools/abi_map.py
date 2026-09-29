@@ -124,12 +124,51 @@ def scan_dll_calls(dll_path):
     return counts, unresolved
 
 
+def scan_dll_interfaces(dll_path):
+    """Map each engine interface requested in rabbids_Library_start to the global it is stored in.
+
+    Pattern, repeated 44 times:
+      push <name string>; ...; call [eax+0x20]; test eax,eax; je; mov eax,[eax]; mov eax,[eax+0xc]; mov [global],eax
+    """
+    pe = pefile.PE(dll_path, fast_load=True)
+    base = pe.OPTIONAL_HEADER.ImageBase
+    pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_EXPORT"]])
+    start = next(s.address for s in pe.DIRECTORY_ENTRY_EXPORT.symbols if s.name == b"rabbids_Library_start")
+    md = Cs(CS_ARCH_X86, CS_MODE_32)
+    code = pe.get_data(start, 0x800)
+
+    interfaces = []
+    last_push = None
+    pending = None
+    for ins in md.disasm(code, base + start):
+        if ins.mnemonic == "push" and ins.op_str.startswith("0x"):
+            last_push = int(ins.op_str, 16)
+        elif ins.mnemonic == "call" and ins.op_str == "dword ptr [eax + 0x20]":
+            pending = pe.get_data(last_push - base, 96).split(b"\0")[0].decode()
+        elif pending and ins.mnemonic == "mov" and ins.op_str.startswith("dword ptr [0x") and ins.op_str.endswith(", eax"):
+            interfaces.append((int(ins.op_str[11:21], 16), pending))
+            pending = None
+        elif ins.mnemonic == "ret":
+            break
+    return base + start, interfaces
+
+
 def main():
     depot = Path(sys.argv[1])
     out = Path(sys.argv[2])
+    dll = depot / "AInative/bin/dll/Rabbids.win32.f.dll"
     mapping = load_mapping(depot / "AIFunctionsMapping.txt")
     regs = scan_exe_registrations(depot / "ZOMBI.exe")
-    calls, unresolved = scan_dll_calls(depot / "AInative/bin/dll/Rabbids.win32.f.dll")
+    calls, unresolved = scan_dll_calls(dll)
+
+    start_va, interfaces = scan_dll_interfaces(dll)
+    iface_out = out.with_name("dll_interfaces.csv")
+    with open(iface_out, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["global", "interface"])
+        for addr, name in interfaces:
+            w.writerow(["0x%08x" % addr, name])
+    print(f"dll interfaces:           {len(interfaces)} (from rabbids_Library_start @ 0x{start_va:08x}) -> {iface_out}")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:

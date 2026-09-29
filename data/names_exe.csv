@@ -1,0 +1,5 @@
+address,kind,name,comment
+0x0061e5f0,function,zd_AINative_LoadFunctionsMapping,"Copies ""AIFunctionsMapping.txt"" into a buffer, runs several init functions, then hands the path to the mapping loader"
+0x006db3d0,function,zd_AIMapping_ReadFile,"Reads AIFunctionsMapping.txt: CreateFileA/ReadFile, strtok per line, skips ' comment lines, atoi(index) + name into a std::map"
+0x00b7e6e0,function,zd_AIRegistry_Register,"thiscall on zd_g_AIRegistry. Args: id, descriptor* {script wrapper, native entry, id, ?, kind, const char* name}"
+0x00da7520,label,zd_g_AIRegistry,Registry that every AI-callable engine function is registered into
