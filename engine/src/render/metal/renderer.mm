@@ -1,4 +1,5 @@
 #include "render/renderer.h"
+#include "render/metal/gpu_profiler.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -6,6 +7,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -34,7 +36,7 @@ core::Mat4 Camera::view() const { return core::Mat4::lookAt(position, position +
 
 namespace {
 
-// Must match shaders/common.metal.
+// Must match shaders/include/common.h.
 struct FrameUniforms {
     f32 viewProj[16];
     f32 invViewProj[16];
@@ -104,7 +106,7 @@ constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;       // A8R8G8B
 constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postprocess/hdr.fxh
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
-constexpr u32 kMaxEnvMaps = 8;  // shaders/common.metal
+constexpr u32 kMaxEnvMaps = 8;  // shaders/include/common.h
 constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontGates), the game's one non-blank vignette
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
@@ -114,14 +116,14 @@ struct RenderOptions {
     bool restoreLensDirt = true;  // undo the PC's crushed lens dirt texture (ZD_PC_LENS_DIRT=1 to keep it)
     f32 lensDirtStrength = 1;     // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
-// post.metal BloomPass
+// shaders/include/postprocess.h BloomPass
 struct BloomPassUniforms {
     f32 params[4];     // f4_LogBlurParams
     f32 threshold[4];  // f4_Threshold
     f32 texel[4];
 };
 
-// post.metal FlareElement
+// shaders/lighting/lensFlare.metal FlareElement
 struct FlareElementUniforms {
     f32 centerHalf[4];
     f32 rotation[4];
@@ -131,14 +133,14 @@ struct FlareElementUniforms {
     u32 pad[3];
 };
 
-// post.metal FlareQuery: one flare's occlusion box (tech_LensFlare_OcclQuery).
+// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion box (tech_LensFlare_OcclQuery).
 struct FlareQueryUniforms {
     f32 box[8][4];   // corners, world space
     u32 flare;
     u32 pad[3];
 };
 
-// post.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
+// shaders/lighting/lensFlare.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
 struct FlareVisibilityUniforms {
     f32 fade;        // distance fades (flare flags 2 and 4)
     f32 smoothing;   // +0x3C
@@ -249,7 +251,7 @@ struct GpuMesh {
     std::vector<k3d::MeshPart> parts;
 };
 
-// sfxmat.metal feature bits (the SfxMat.fx defines).
+// shaders/include/sfxMat.h feature bits (the SfxMat.fx defines).
 namespace Sfx {
 constexpr u32 kAnimatedTexture = 1u << 0, kAnimatedBlend = 1u << 1, kAnimatedLines = 1u << 2, kParticleTime = 1u << 3;
 constexpr u32 kUvTransform = 1u << 4, kAlphaTest = 1u << 5, kDiffuseLighting = 1u << 6, kSpecularLighting = 1u << 7;
@@ -261,7 +263,7 @@ constexpr u32 kNoiseX = 1u << 23, kNoiseY = 1u << 24, kNoiseZ = 1u << 25;
 constexpr u32 kSpriteHalfNormal = 1u << 26, kSpriteNoNormal = 1u << 27, kBoxEnv = 1u << 28;
 }  // namespace Sfx
 
-// sfxmat.metal SfxUniforms
+// shaders/include/sfxMat.h SfxUniforms
 struct SfxUniforms {
     f32 model[16];
     f32 curves[4];
@@ -338,11 +340,11 @@ struct GpuMaterial {
     f32 skyConst[16][4] = {};
     u32 skyFlags = 0;                    // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
     id<MTLTexture> skyLayers[4];
-    // SplashRabbids (sfxmat.metal): blend 0 in the G-buffer, the rest in the forward pass
+    // SplashRabbids (rabbids/sfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
 };
 
-// post.metal SkyUniforms
+// shaders/material/skyMat.metal SkyUniforms
 struct SkyUniforms {
     f32 c[16][4];
     u32 flags[4];
@@ -387,14 +389,6 @@ MTLPixelFormat srgbFormat(MTLPixelFormat f) {
 }
 
 void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
-
-std::string readFile(const std::string& path) {
-    std::ifstream f(path);
-    if (!f) throw core::LoadError("can't read shader: " + path);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    return ss.str();
-}
 
 }  // namespace
 
@@ -443,7 +437,7 @@ struct Renderer::Impl {
         const GpuMaterial* material;
         const EmitterGpu* gpu;
     };
-    // SplashRabbids pipelines (sfxmat.metal): forward by blend mode (0 = the refraction
+    // SplashRabbids pipelines (rabbids/sfxMat.metal): forward by blend mode (0 = the refraction
     // composite, blend state 0), tech_OnlyRefract, tech_BackBufferCopy, tech_GBuffer
     id<MTLRenderPipelineState> sfxForward[5], sfxOnlyRefract, sfxCopy, sfxGBuffer;
     id<MTLDepthStencilState> depthLessEqualWrite;  // tech_BackBufferCopy: LESSEQUAL with depth writes (0x163C)
@@ -462,6 +456,27 @@ struct Renderer::Impl {
     std::vector<SettingsSource> sources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
+    std::unique_ptr<GpuProfiler> profiler;  // ZD_PROFILE=1
+
+    // Every pass goes through these: a label for GPU captures, and timestamps when profiling.
+    id<MTLRenderCommandEncoder> beginPass(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* d, const char* label) {
+        if (profiler) profiler->attach(d, label);
+        id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
+        e.label = @(label);
+        return e;
+    }
+    id<MTLComputeCommandEncoder> beginCompute(id<MTLCommandBuffer> cb, const char* label) {
+        id<MTLComputeCommandEncoder> e =
+            profiler ? [cb computeCommandEncoderWithDescriptor:profiler->computePass(label)] : [cb computeCommandEncoder];
+        e.label = @(label);
+        return e;
+    }
+    id<MTLBlitCommandEncoder> beginBlit(id<MTLCommandBuffer> cb, const char* label) {
+        id<MTLBlitCommandEncoder> e =
+            profiler ? [cb blitCommandEncoderWithDescriptor:profiler->blitPass(label)] : [cb blitCommandEncoder];
+        e.label = @(label);
+        return e;
+    }
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
     bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
@@ -573,6 +588,7 @@ struct Renderer::Impl {
     }
 
     Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev) {
+        profiler = GpuProfiler::create(device);
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
         if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
@@ -587,18 +603,11 @@ struct Renderer::Impl {
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
         if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
-        std::string source;
-        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "sfxmat.metal", "particles.metal",
-                                 "post.metal"}) {
-            source += readFile(shaderDir + "/" + file) + "\n";
-        }
+        // The shader library the build compiled from shaders/ (CMakeLists.txt).
         NSError* error = nil;
-        // A refracting SplashRabbids draws the same geometry twice (the copy, then the object at
-        // LESSEQUAL), so positions must come out identical across pipelines.
-        MTLCompileOptions* co = [MTLCompileOptions new];
-        co.preserveInvariance = YES;
-        id<MTLLibrary> lib = [device newLibraryWithSource:@(source.c_str()) options:co error:&error];
-        if (!lib) throw core::LoadError(std::string("shader compile failed: ") + error.localizedDescription.UTF8String);
+        NSURL* libUrl = [NSURL fileURLWithPath:@((shaderDir + "/zombi.metallib").c_str())];
+        id<MTLLibrary> lib = [device newLibraryWithURL:libUrl error:&error];
+        if (!lib) throw core::LoadError(std::string("shader library: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
         const NSUInteger offsets[6] = {offsetof(k3d::Vertex, position), offsetof(k3d::Vertex, normal),
@@ -2115,9 +2124,9 @@ struct Renderer::Impl {
     void encodeDownscale(QuadPass& quadPass, id<MTLTexture> source) {
         BloomPassUniforms p{};
         p.params[0] = 1.0f / kMaxRgb10a2Range;
-        quadPass(halfRT, downscale, source, &p, nil);
+        quadPass(halfRT, downscale, source, &p, nil, "post: downscale 1/2");
         p.params[0] = 1.0f;
-        quadPass(bloomRT[0], downscale, halfRT, &p, nil);
+        quadPass(bloomRT[0], downscale, halfRT, &p, nil, "post: downscale 1/4");
     }
 
     // DOF (slot 2, 0x51CDA0) at half size: FirstPass (blur amount from view depth into alpha),
@@ -2133,19 +2142,19 @@ struct Renderer::Impl {
         p.params[1] = -d.nearRamp[1] / nearD;
         p.params[2] = 1.0f / farD;
         p.params[3] = -d.farRamp[1] / farD;
-        quadPass(dofRT, dofFirst, halfRT, &p, depthRT);
+        quadPass(dofRT, dofFirst, halfRT, &p, depthRT, "post: DOF");
         // f4_DOFBorderParams = (F10C/W, F10C/W, -F10C/2W, -F10C/2W), taps at +/-xw and +/-zy
         p = {};
         p.params[0] = d.border / hw;
         p.params[1] = -0.5f * d.border / hw;
         p.params[2] = -0.5f * d.border / hw;
         p.params[3] = d.border / hw;
-        quadPass(dofTempRT, dofBorder, dofRT, &p, nil);
+        quadPass(dofTempRT, dofBorder, dofRT, &p, nil, "post: DOF");
         // f4_LogBlurParams = (-F108/640, -F108/240), four taps at +/-0.25 of it (fixed UV units)
         p = {};
         p.params[0] = 0.25f * -d.blurSpread / 640.0f;
         p.params[1] = 0.25f * -d.blurSpread / 240.0f;
-        quadPass(dofRT, dofBlur, dofTempRT, &p, nil);
+        quadPass(dofRT, dofBlur, dofTempRT, &p, nil, "post: DOF");
     }
 
     template <typename QuadPass>
@@ -2162,7 +2171,7 @@ struct Renderer::Impl {
         if (be.feedback && bloomFeedbackPrev) p.params[2] = f32(int(be.feedbackFactor * 255.5f + 0.5f) & 0xFF) / 255.0f;
         bloomFeedbackPrev = be.feedback;
         std::copy(vs.bloomThreshold, vs.bloomThreshold + 4, p.threshold);
-        quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p, nil);
+        quadPass(bloomRT[1], bloomBrightpass, bloomRT[0], &p, nil, "post: bloom");
 
         const f32 weight = vs.bloomWeight, alphaWeight = vs.bloomAlphaWeight, r = be.radius;
         f32 ax = vs.bloomAspect, ay = 1.0f;  // +0x58 over 1 shortens y instead
@@ -2183,7 +2192,7 @@ struct Renderer::Impl {
             p.params[2] = weights[k];
             p.params[3] = weights[k] * alphaWeight * (i < 4 ? 0.5f : 1.0f);
             const int dst = src == 1 ? 2 : 1;
-            quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p, nil);
+            quadPass(bloomRT[dst], bloomBlur, bloomRT[src], &p, nil, "post: bloom");
             src = dst;
         }
         bloomResult = src;
@@ -2238,14 +2247,14 @@ struct Renderer::Impl {
 
         // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
         // against the scene's depth; any pixel passing makes the flare visible.
-        id<MTLBlitCommandEncoder> be = [cb blitCommandEncoder];
+        id<MTLBlitCommandEncoder> be = beginBlit(cb, "lens flare query reset");
         [be fillBuffer:flareHits range:NSMakeRange(0, flareHits.length) value:0];
         [be endEncoding];
         MTLRenderPassDescriptor* qp = [MTLRenderPassDescriptor renderPassDescriptor];
         qp.depthAttachment.texture = depthRT;
         qp.depthAttachment.loadAction = MTLLoadActionLoad;
         qp.depthAttachment.storeAction = MTLStoreActionStore;
-        id<MTLRenderCommandEncoder> qe = [cb renderCommandEncoderWithDescriptor:qp];
+        id<MTLRenderCommandEncoder> qe = beginPass(cb, qp, "lens flare queries");
         [qe setRenderPipelineState:flareQueryPass];
         [qe setDepthStencilState:depthDecal];  // less-equal, no depth writes
         [qe setCullMode:MTLCullModeNone];
@@ -2263,7 +2272,7 @@ struct Renderer::Impl {
 
         // Each flare's visibility: the query result times the distance fades, eased over
         // frames by the smoothing factor (0xC13C60). It stays on the GPU.
-        id<MTLComputeCommandEncoder> ce = [cb computeCommandEncoder];
+        id<MTLComputeCommandEncoder> ce = beginCompute(cb, "lens flare visibility");
         [ce setComputePipelineState:flareVisibilityPass];
         [ce setBuffer:flareVisibility offset:0 atIndex:3];
         [ce setBuffer:flareHits offset:0 atIndex:4];
@@ -2290,7 +2299,7 @@ struct Renderer::Impl {
         d.colorAttachments[0].loadAction = MTLLoadActionClear;
         d.colorAttachments[0].storeAction = MTLStoreActionStore;
         d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
-        id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
+        id<MTLRenderCommandEncoder> e = beginPass(cb, d, "lens flares");
         [e setRenderPipelineState:flarePass];
         [e setVertexBuffer:flareVisibility offset:0 atIndex:3];
         [e setFragmentSamplerState:clampSampler atIndex:0];
@@ -2396,7 +2405,7 @@ struct Renderer::Impl {
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.distance > b.distance; });
         if (entries.empty()) return;
         if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
-            id<MTLBlitCommandEncoder> be = [cb blitCommandEncoder];
+            id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
             [be copyFromTexture:depthRT toTexture:sceneDepthRT];
             [be endEncoding];
         }
@@ -2412,7 +2421,7 @@ struct Renderer::Impl {
             p.depthAttachment.texture = depthRT;
             p.depthAttachment.loadAction = MTLLoadActionLoad;
             p.depthAttachment.storeAction = MTLStoreActionStore;  // the post chain reads depth
-            enc = [cb renderCommandEncoderWithDescriptor:p];
+            enc = beginPass(cb, p, target == hdrRT ? "forward" : "forward: refraction copy");
             [enc setCullMode:MTLCullModeNone];
             [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
@@ -2551,7 +2560,7 @@ struct Renderer::Impl {
             pass.depthAttachment.loadAction = MTLLoadActionClear;
             pass.depthAttachment.storeAction = MTLStoreActionStore;
             pass.depthAttachment.clearDepth = 1.0;
-            id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+            id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "shadow map");
             [enc setRenderPipelineState:shadow];
             [enc setDepthStencilState:depthWrite];
             [enc setCullMode:MTLCullModeNone];
@@ -2568,6 +2577,8 @@ struct Renderer::Impl {
     }
 
     FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+        const auto cpuStart = std::chrono::steady_clock::now();
+        if (profiler) profiler->beginFrame();
         FrameStats stats;
         ensureTargets(w, h);
         if (shadowsDirty) renderShadowMaps(cb, stats);
@@ -2706,7 +2717,7 @@ struct Renderer::Impl {
         gpass.depthAttachment.loadAction = MTLLoadActionClear;
         gpass.depthAttachment.storeAction = MTLStoreActionStore;
         gpass.depthAttachment.clearDepth = 1.0;
-        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:gpass];
+        id<MTLRenderCommandEncoder> enc = beginPass(cb, gpass, "G-buffer");
         [enc setCullMode:MTLCullModeNone];
         [enc setDepthStencilState:depthWrite];
         [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
@@ -2750,7 +2761,7 @@ struct Renderer::Impl {
         lpass.colorAttachments[0].texture = hdrRT;
         lpass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         lpass.colorAttachments[0].storeAction = MTLStoreActionStore;
-        enc = [cb renderCommandEncoderWithDescriptor:lpass];
+        enc = beginPass(cb, lpass, "deferred lights");
         [enc setRenderPipelineState:lighting];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentBuffer:frameLights offset:0 atIndex:3];
@@ -2776,7 +2787,7 @@ struct Renderer::Impl {
             gp.colorAttachments[0].texture = hdrRT;
             gp.colorAttachments[0].loadAction = MTLLoadActionLoad;
             gp.colorAttachments[0].storeAction = MTLStoreActionStore;
-            enc = [cb renderCommandEncoderWithDescriptor:gp];
+            enc = beginPass(cb, gp, "fog");
             [enc setRenderPipelineState:fogPass];
             [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentTexture:depthRT atIndex:0];
@@ -2794,7 +2805,7 @@ struct Renderer::Impl {
             sp.depthAttachment.texture = depthRT;
             sp.depthAttachment.loadAction = MTLLoadActionLoad;
             sp.depthAttachment.storeAction = MTLStoreActionStore;
-            enc = [cb renderCommandEncoderWithDescriptor:sp];
+            enc = beginPass(cb, sp, "sky");
             [enc setRenderPipelineState:skyPass];
             [enc setDepthStencilState:depthDecal];  // less-equal, no depth writes
             [enc setCullMode:MTLCullModeNone];
@@ -2824,12 +2835,12 @@ struct Renderer::Impl {
 
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
-                            const BloomPassUniforms* pass, id<MTLTexture> source2) {
+                            const BloomPassUniforms* pass, id<MTLTexture> source2, const char* label) {
             MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
             d.colorAttachments[0].texture = target;
             d.colorAttachments[0].loadAction = MTLLoadActionDontCare;
             d.colorAttachments[0].storeAction = MTLStoreActionStore;
-            id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
+            id<MTLRenderCommandEncoder> e = beginPass(cb, d, label);
             [e setRenderPipelineState:pipe];
             [e setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             if (pass) [e setFragmentBytes:pass length:sizeof(*pass) atIndex:2];
@@ -2839,12 +2850,12 @@ struct Renderer::Impl {
             [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             [e endEncoding];
         };
-        quadPass(sceneRT, scenePass, hdrRT, nullptr, nil);
+        quadPass(sceneRT, scenePass, hdrRT, nullptr, nil, "post: scene");
         // The post chain runs up to three passes (0x4B8830, 0x4B9120): AA, then everything
         // else, then chromatic aberration. Each reads the previous pass's output.
         id<MTLTexture> source = sceneRT;
         if (vs.effects & 0x2) {
-            quadPass(aaRT, aaPass, sceneRT, nullptr, nil);
+            quadPass(aaRT, aaPass, sceneRT, nullptr, nil, "post: AA");
             source = aaRT;
         }
         // Slot 17's downscale runs when bloom or DOF needs it (effect flag 0x20000).
@@ -2871,7 +2882,7 @@ struct Renderer::Impl {
             mainPass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
             mainPass.colorAttachments[0].storeAction = MTLStoreActionStore;
         }
-        enc = [cb renderCommandEncoderWithDescriptor:mainPass];
+        enc = beginPass(cb, mainPass, "post: main");
         [enc setRenderPipelineState:chromaticPassOn ? postPassHdr : postPass];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentTexture:source atIndex:0];
@@ -2887,13 +2898,15 @@ struct Renderer::Impl {
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
         if (chromaticPassOn) {
-            enc = [cb renderCommandEncoderWithDescriptor:output];
+            enc = beginPass(cb, output, "post: chromatic aberration");
             [enc setRenderPipelineState:chromaticPass];
             [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentTexture:postRT atIndex:0];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             [enc endEncoding];
         }
+        if (profiler)
+            profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
         return stats;
     }
 

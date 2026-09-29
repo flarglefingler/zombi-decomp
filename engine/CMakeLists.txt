@@ -56,20 +56,38 @@ add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer.
-add_library(zd_render STATIC src/render/metal/renderer.mm)
+add_library(zd_render STATIC src/render/metal/renderer.mm src/render/metal/gpu_profiler.mm)
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 add_library(zd_platform STATIC src/platform/macos/app.mm src/platform/macos/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine "-framework AppKit" "-framework Metal" "-framework MetalKit"
                       "-framework QuartzCore" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(src/render/metal/renderer.mm src/platform/macos/app.mm
+set_source_files_properties(src/render/metal/renderer.mm src/render/metal/gpu_profiler.mm src/platform/macos/app.mm
                             PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
-# The viewer. Shaders are compiled at startup from the copy next to the executable.
+# The viewer. It loads the shader library from shaders/zombi.metallib next to the executable.
 add_executable(zd_viewer src/app/viewer.cpp)
 target_link_libraries(zd_viewer PRIVATE zd_render zd_platform)
-file(GLOB ZD_SHADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.metal)
-add_custom_target(zd_shaders ALL
-  COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_SOURCE_DIR}/shaders ${CMAKE_BINARY_DIR}/shaders
-  SOURCES ${ZD_SHADERS})
+# Shaders: each .metal file (laid out like the game's Shaders/ folders) is compiled on its own
+# and linked into one library next to the executables. -fpreserve-invariance: a refracting
+# SplashRabbids draws the same geometry through two pipelines, so positions must match.
+file(GLOB_RECURSE ZD_SHADER_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.metal)
+file(GLOB_RECURSE ZD_SHADER_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.h)
+file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/shaders/air)
+set(ZD_SHADER_AIR)
+foreach(src ${ZD_SHADER_SOURCES})
+  file(RELATIVE_PATH rel ${CMAKE_SOURCE_DIR}/shaders ${src})
+  string(REPLACE "/" "_" airName ${rel})
+  set(air ${CMAKE_BINARY_DIR}/shaders/air/${airName}.air)
+  add_custom_command(OUTPUT ${air}
+    COMMAND xcrun -sdk macosx metal -c -fpreserve-invariance -I ${CMAKE_SOURCE_DIR}/shaders ${src} -o ${air}
+    DEPENDS ${src} ${ZD_SHADER_HEADERS}
+    COMMENT "Compiling shader ${rel}" VERBATIM)
+  list(APPEND ZD_SHADER_AIR ${air})
+endforeach()
+add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/shaders/zombi.metallib
+  COMMAND xcrun -sdk macosx metallib ${ZD_SHADER_AIR} -o ${CMAKE_BINARY_DIR}/shaders/zombi.metallib
+  DEPENDS ${ZD_SHADER_AIR}
+  COMMENT "Linking zombi.metallib" VERBATIM)
+add_custom_target(zd_shaders ALL DEPENDS ${CMAKE_BINARY_DIR}/shaders/zombi.metallib SOURCES ${ZD_SHADER_SOURCES} ${ZD_SHADER_HEADERS})
 add_dependencies(zd_viewer zd_shaders)

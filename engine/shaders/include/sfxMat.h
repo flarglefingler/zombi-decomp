@@ -1,6 +1,6 @@
 // SplashRabbids, after rabbids/SfxMat.fx: the general VFX material (water, rain sheets, fog
 // cards, spider webs, light glows, particles). One vertex stage per geometry kind (meshes here,
-// particles in particles.metal) feeding shared pixel stages:
+// particles in material/particles.metal) feeding shared pixel stages:
 //   fs_sfx_forward      tech_Forward: alpha, premultiplied, additive or One/One (pipeline state),
 //                       or blend state 0 when it composites the refraction itself
 //   fs_sfx_only_refract tech_OnlyRefract
@@ -13,6 +13,12 @@
 // i.e. real units, so the shader's own pairs (precomputed lighting x 4, specular intensity x 4,
 // cube intensity x 0.25, env attenuation x MAX_RGB10A2_RANGE) are kept as they are and PackColor
 // is dropped. The output is clamped to what the packed target can hold.
+//
+// This header holds the feature bits, the constants and the shared vertex code; the pixel
+// stages are in rabbids/sfxMat.metal, the particle vertex stage in material/particles.metal.
+#pragma once
+
+#include "include/common.h"
 
 constant uint kSfxAnimatedTexture = 1u << 0;   // USE_ANIMATED_TEXTURE
 constant uint kSfxAnimatedBlend = 1u << 1;     // USE_ANIMATED_BLEND
@@ -98,7 +104,7 @@ struct SfxVertexIn {
 };
 
 // ComputeCurve: a 4-segment piecewise-linear curve (0x502560).
-static float sfxCurve(constant SfxUniforms& u, uint first, float t) {
+static inline float sfxCurve(constant SfxUniforms& u, uint first, float t) {
     float4 v = u.curveTables[first] * t + u.curveTables[first + 1];
     float3 c = t - u.curveTables[first + 2].xyz;
     if (c.y < 0.0) return c.x < 0.0 ? v.x : v.y;
@@ -106,7 +112,7 @@ static float sfxCurve(constant SfxUniforms& u, uint first, float t) {
 }
 
 // ComputeCos4: four cosines of angles in turns, as a polynomial.
-static float4 cos4(float4 a) {
+static inline float4 cos4(float4 a) {
     const float4 k = float4(1.0, -19.7392 + 0.4, 64.9394 + 1.0, -85.4568 + 3.125);
     a = fract(a) - 0.5;
     float4 a2 = a * a, a4 = a2 * a2, a6 = a4 * a2;
@@ -114,7 +120,7 @@ static float4 cos4(float4 a) {
 }
 
 // ComputeGeomNoise, in object space on the global clock.
-static void geomNoise(constant SfxUniforms& u, float time, thread float3& pos, thread float4& color) {
+static inline void geomNoise(constant SfxUniforms& u, float time, thread float3& pos, thread float4& color) {
     const uint f = u.features.x;
     if (!(f & (kSfxNoiseX | kSfxNoiseY | kSfxNoiseZ))) return;
     float3 delta = 0.0;
@@ -139,7 +145,7 @@ static void geomNoise(constant SfxUniforms& u, float time, thread float3& pos, t
 }
 
 // VS_ComputeVertexColor
-static float4 sfxVertexColor(constant SfxUniforms& u, float4 c, float lifetime) {
+static inline float4 sfxVertexColor(constant SfxUniforms& u, float4 c, float lifetime) {
     const uint f = u.features.x;
     float opacity = (f & kSfxParticleTime) ? sfxCurve(u, 3, lifetime) : u.curves.y;
     float4 color = (f & kSfxNoVertexRgb) ? float4(0.5, 0.5, 0.5, c.w) : c;
@@ -149,13 +155,13 @@ static float4 sfxVertexColor(constant SfxUniforms& u, float4 c, float lifetime) 
     return color;
 }
 
-static float2 applyUvMatrix(constant SfxUniforms& u, uint mapper, float2 uv) {
+static inline float2 applyUvMatrix(constant SfxUniforms& u, uint mapper, float2 uv) {
     float4 src = float4(uv, 0.0, 1.0);
     return float2(dot(src, u.uvMat[mapper * 2]), dot(src, u.uvMat[mapper * 2 + 1]));
 }
 
 // VS_ComputeTexCoords
-static float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float lifetime, float globalTime) {
+static inline float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float lifetime, float globalTime) {
     const uint f = u.features.x;
     float2 translate = (f & kSfxParticleTime) ? float2(sfxCurve(u, 6, lifetime), sfxCurve(u, 9, lifetime)) : u.curves.zw;
     if (f & kSfxUvTransform) uvIn = applyUvMatrix(u, 0, uvIn);
@@ -181,21 +187,21 @@ static float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float lifetime,
 
 // A box environment light's attenuation at a point (ComputeEnvLighting, the same box maths as
 // the deferred ps_Main_BoxEnv), with the view's environment intensity.
-static float envAttenuation(constant GpuLight& light, float envIntensity, float3 p) {
+static inline float envAttenuation(constant GpuLight& light, float envIntensity, float3 p) {
     float3 d = (light.shadowViewProj * float4(p - light.position.xyz, 0.0)).xyz;
     float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
     return min(min(a.x, a.y), a.z) * envIntensity;
 }
 
 // The forward light constants: the renderer's light colour (as the deferred pass uses it).
-static float3 forwardLightColor(constant FrameUniforms& frame, constant GpuLight& l) {
+static inline float3 forwardLightColor(constant FrameUniforms& frame, constant GpuLight& l) {
     float3 c = l.color.rgb;
     if (l.misc.y & kLightScaleByWorldFactor) c *= frame.lighting.x;
     return l.misc.w ? -c : c;
 }
 
 // FW_vs_Main (and the common part of the other vertex shaders).
-static SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& frame, constant SfxUniforms& u,
+static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& frame, constant SfxUniforms& u,
                               constant GpuLight* lights) {
     const uint f = u.features.x;
     const float globalTime = frame.time.x;
@@ -262,231 +268,5 @@ static SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& frame, con
         if (u.lightCounts.w) out.envAtt.y = envAttenuation(lights[u.lightCounts.w - 1], frame.lighting.y, world.xyz);
         out.envAtt *= kMaxRgb10a2Range;
     }
-    return out;
-}
-
-vertex SfxVertexOut vs_sfx(VertexIn in [[stage_in]],
-                           constant FrameUniforms& frame [[buffer(1)]],
-                           constant SfxUniforms& u [[buffer(2)]],
-                           constant GpuLight* lights [[buffer(3)]]) {
-    SfxVertexIn v;
-    v.position = in.position;
-    v.normal = in.normal;
-    v.tangent = in.tangent;
-    v.uv0 = in.uv0;
-    v.uv1 = in.uv1;
-    v.color = in.color;
-    v.lifetime = 0.0;  // meshes have no particle age in NORMAL.w
-    return sfxVertex(v, frame, u, lights);
-}
-
-struct SfxTextures {
-    texture2d<float> diffuse;
-    texture2d<float> normalMap;
-    texture2d<float> encoded;
-    texture2d<float> refract1;
-    texture2d<float> refract2;
-    texture2d<float> copy;      // samp_BackBufferCopy: the copy target (or the scene, for tech_BackBufferCopy)
-    texture2d<float> lightmap;
-};
-
-// PS_ComputeAlbedo
-static float4 sfxAlbedo(constant SfxUniforms& u, SfxVertexOut in, texture2d<float> diffuse, sampler s) {
-    const uint f = u.features.x;
-    float4 tex = diffuse.sample(s, in.texcoords.xy);
-    if (f & kSfxAnimatedBlend) {
-        float2 uv2 = (f & kSfxAnimatedLines) ? float2(in.texcoords.x + u.params[1].x, in.texcoords.z) : in.texcoords.zy;
-        tex = mix(tex, diffuse.sample(s, uv2), in.texcoords.w);
-    }
-    float4 c = in.color * tex;
-    if ((f & kSfxAlphaTest) && c.a - in.threshold < 0.0) discard_fragment();
-    return c * u.color;
-}
-
-// GetBumpNormal (the normal map follows the diffuse UVs, animation included)
-static float3 sfxBumpNormal(constant SfxUniforms& u, SfxVertexOut in, texture2d<float> normalMap, sampler s,
-                            thread float3& mapped) {
-    const uint f = u.features.x;
-    float4 tex = normalMap.sample(s, in.texcoords.xy);
-    if (f & kSfxAnimatedBlend) {
-        float2 uv2 = (f & kSfxAnimatedLines) ? float2(in.texcoords.x + u.params[1].x, in.texcoords.z) : in.texcoords.zy;
-        tex = mix(tex, normalMap.sample(s, uv2), in.texcoords.w);
-    }
-    float3 m;
-    if (f & kSfxBc5) {
-        m.xy = tex.xy * 2.0 - 1.0;
-        m.z = sqrt(max(1.0 + dot(m.xy, -m.xy), 0.0));
-    } else {
-        m = tex.xyz * 2.0 - 1.0;
-    }
-    mapped = m;
-    return normalize(m.x * in.tangent + m.y * in.binormal + m.z * in.normal);
-}
-
-// GetPrecompLightingAndShadow for SfxMat: the lightmap is sampled at the diffuse UVs (the
-// shader passes f4_TexCoords01; known-bugs.md), SH on the world normal otherwise. Real units.
-static float3 sfxPrecomp(constant SfxUniforms& u, constant FrameUniforms& frame, float2 uv, float3 n, float selfIllum,
-                         texture2d<float> lightmap, sampler s) {
-    float3 precomp = 0.0;
-    if (u.lmScale.w > 0.0) {
-        precomp = lightmap.sample(s, uv).rgb * u.lmScale.rgb + u.lmOffset.rgb;
-    } else {
-        if (u.features.y) precomp = saturate(u.sh[0].rgb + n.x * u.sh[1].rgb + n.y * u.sh[2].rgb + n.z * u.sh[3].rgb);
-        precomp += frame.ambient.rgb / kMaxRgb10a2Range;
-    }
-    return (precomp + selfIllum) * kMaxRgb10a2Range;
-}
-
-// computeRefractColorPS: the scene behind, shifted by the refraction layers where the shifted
-// lookup stays inside the copied region (alpha 1).
-static float3 sfxRefractColor(constant SfxUniforms& u, SfxVertexOut in, float alpha, float2 screenUv, SfxTextures t,
-                              sampler s, sampler copySampler) {
-    const uint f = u.features.x;
-    float4 r = t.refract1.sample(s, in.refractUv.xy);
-    if (f & kSfxRefraction2) r = mix(r, t.refract2.sample(s, in.refractUv.zw), u.refractParam.x);
-    r.xy = r.xy * 2.0 - 1.0;
-    if (f & kSfxRefractionMask) r.a *= alpha;
-    float2 shift = r.xy * r.a * u.refractParam.y;
-
-    float4 base = t.copy.sample(copySampler, screenUv);
-    float4 shifted = t.copy.sample(copySampler, screenUv + shift);
-    shifted.w = shifted.w >= 1.0 ? 1.0 : 0.0;
-    return mix(base.xyz, shifted.xyz, shifted.w);
-}
-
-// What the RGB10A2 target can hold: 0..4 in real units, alpha 0..1.
-static float4 packedRange(float4 c) {
-    return float4(clamp(c.rgb, 0.0, kMaxRgb10a2Range), saturate(c.a));
-}
-
-// FW_ps_Main
-fragment float4 fs_sfx_forward(SfxVertexOut in [[stage_in]],
-                               constant FrameUniforms& frame [[buffer(1)]],
-                               constant SfxUniforms& u [[buffer(2)]],
-                               texture2d<float> diffuse [[texture(0)]],
-                               texture2d<float> normalMap [[texture(1)]],
-                               texture2d<float> encoded [[texture(2)]],
-                               texture2d<float> refract1 [[texture(3)]],
-                               texture2d<float> refract2 [[texture(4)]],
-                               texture2d<float> copy [[texture(5)]],
-                               texture2d<float> lightmap [[texture(6)]],
-                               depth2d<float> sceneDepth [[texture(7)]],
-                               texturecube<float> env0 [[texture(8)]],
-                               texturecube<float> env1 [[texture(9)]],
-                               sampler s [[sampler(0)]],
-                               sampler copySampler [[sampler(1)]]) {
-    if (in.worldPos.z > frame.debug.x) discard_fragment();
-    const uint f = u.features.x;
-    float4 color = sfxAlbedo(u, in, diffuse, s);
-    const float2 screenUv = in.screenPos.xy / in.screenPos.w;
-    const float z = in.screenPos.w;
-
-    float specIntensity = u.params[0].x, specPower = u.params[0].y, cubeBlur = u.params[0].z;
-    const float cubeIntensity = u.params[0].w;
-    if (f & kSfxEncoded) {
-        float4 e = encoded.sample(s, in.texcoords.xy);
-        specIntensity = e.x;
-        specPower = e.y;
-        cubeBlur = e.z;
-    }
-    const float selfIllum = u.params[1].z;
-
-    if (f & (kSfxDiffuseLighting | kSfxSpecularLighting)) {
-        float3 mapped = float3(0, 0, 1);
-        float3 n = (f & kSfxBump) ? sfxBumpNormal(u, in, normalMap, s, mapped) : in.normal;
-        n = normalize(n);
-        float3 vertexLighting = in.vtxLighting;
-        float3 lightDir = normalize(in.lightDir);
-        float3 pixelLighting = sfxPrecomp(u, frame, in.texcoords.xy, n, selfIllum, lightmap, s);
-        float3 specLight = 0.0;
-        if (f & kSfxSpriteHalfNormal) {
-            if (f & kSfxDiffuseLighting) pixelLighting += vertexLighting;
-        } else {
-            if (f & kSfxDiffuseLighting) pixelLighting += dot(n, lightDir) * vertexLighting;
-            if (f & kSfxSpecularLighting) {
-                float3 r = reflect(normalize(in.worldPos - frame.cameraPos.xyz), n);
-                specLight = pow(saturate(dot(lightDir, r)), specPower) * vertexLighting;
-                if (f & kSfxBoxEnv) {
-                    specLight += env0.sample(s, r, level(cubeBlur * 4.0)).rgb * in.envAtt.x * cubeIntensity;
-                    specLight += env1.sample(s, r, level(cubeBlur * 4.0)).rgb * in.envAtt.y * cubeIntensity;
-                }
-            }
-        }
-        if (f & kSfxDiffuseLighting) color.rgb *= pixelLighting;
-        if (!(f & kSfxSpriteHalfNormal) && (f & kSfxSpecularLighting)) color.rgb += specIntensity * specLight;
-    } else {
-        color.rgb *= selfIllum;
-    }
-
-    // ComputeForwardFogAndSmog (fog only; smog volumes aren't drawn)
-    if ((f & kSfxFog) && frame.worldFogRange.y > 0.0) color.rgb = mix(frame.worldFog.rgb, color.rgb, fogTransmission(frame, z));
-
-    if (f & kSfxDepthTransparency) {
-        // GBufferZRead: the opaque scene's view depth (0 where there's no geometry), against the
-        // un-divided clip z
-        uint2 px = uint2(in.position.xy);
-        float d = sceneDepth.read(px);
-        float opaque = 0.0;
-        if (d < 1.0) {
-            float2 ndc = float2(screenUv.x * 2.0 - 1.0, 1.0 - screenUv.y * 2.0);
-            float4 wp = frame.invViewProj * float4(ndc, d, 1.0);
-            opaque = dot(wp.xyz / wp.w - frame.cameraPos.xyz, frame.cameraForward.xyz);
-        }
-        color.a *= saturate((opaque - in.screenPos.z) * u.params[1].w);
-    }
-
-    if (f & kSfxRefraction1) {
-        SfxTextures t{diffuse, normalMap, encoded, refract1, refract2, copy, lightmap};
-        float3 base = sfxRefractColor(u, in, color.a, screenUv, t, s, copySampler);
-        color.rgb = (f & kSfxRefractionAddAlpha) ? base + color.rgb * color.a : mix(base, color.rgb, color.a);
-    }
-    return packedRange(color);
-}
-
-// FW_ps_OnlyRefract: the refracted scene only, alpha 1.
-fragment float4 fs_sfx_only_refract(SfxVertexOut in [[stage_in]],
-                                    constant FrameUniforms& frame [[buffer(1)]],
-                                    constant SfxUniforms& u [[buffer(2)]],
-                                    texture2d<float> diffuse [[texture(0)]],
-                                    texture2d<float> refract1 [[texture(3)]],
-                                    texture2d<float> refract2 [[texture(4)]],
-                                    texture2d<float> copy [[texture(5)]],
-                                    sampler s [[sampler(0)]],
-                                    sampler copySampler [[sampler(1)]]) {
-    if (in.worldPos.z > frame.debug.x) discard_fragment();
-    float4 color = sfxAlbedo(u, in, diffuse, s);
-    const float2 screenUv = in.screenPos.xy / in.screenPos.w;
-    SfxTextures t{diffuse, diffuse, diffuse, refract1, refract2, copy, diffuse};
-    return packedRange(float4(sfxRefractColor(u, in, color.a, screenUv, t, s, copySampler), 1.0));
-}
-
-// BackBufferCopy_ps_Main: the scene under the object, alpha 1, into the copy target.
-fragment float4 fs_sfx_copy(SfxVertexOut in [[stage_in]],
-                            texture2d<float> scene [[texture(5)]],
-                            sampler copySampler [[sampler(1)]]) {
-    return float4(scene.sample(copySampler, in.screenPos.xy / in.screenPos.w).rgb, 1.0);
-}
-
-// GM_ps_Main (blend mode 0): the usual G-buffer write, like basic.fx's (albedo / 2, dynamic).
-fragment GBufferOut fs_sfx_gbuffer(SfxVertexOut in [[stage_in]],
-                                   constant FrameUniforms& frame [[buffer(1)]],
-                                   constant SfxUniforms& u [[buffer(2)]],
-                                   texture2d<float> diffuse [[texture(0)]],
-                                   texture2d<float> normalMap [[texture(1)]],
-                                   texture2d<float> encoded [[texture(2)]],
-                                   texture2d<float> lightmap [[texture(6)]],
-                                   sampler s [[sampler(0)]]) {
-    if (in.worldPos.z > frame.debug.x) discard_fragment();
-    const uint f = u.features.x;
-    float3 mapped = float3(0, 0, 1);
-    float3 n = (f & kSfxBump) ? sfxBumpNormal(u, in, normalMap, s, mapped) : normalize(in.normal);
-    float4 albedo = sfxAlbedo(u, in, diffuse, s);
-    float4 spec = float4(u.params[0].xyz, u.params[0].w);  // intensity, power / 100, cube blur, cube intensity
-    if (f & kSfxEncoded) spec.xyz = encoded.sample(s, in.texcoords.xy).xyz;
-    GBufferOut out;
-    out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, 1.0);  // gbuffer.dynamic = 1
-    out.normal = float4(n, 0.0);
-    out.precomp = float4(sfxPrecomp(u, frame, in.texcoords.xy, n, u.params[1].z, lightmap, s), 1.0);
-    out.lightParams = float4(spec.x, spec.y, spec.w, spec.z);
     return out;
 }

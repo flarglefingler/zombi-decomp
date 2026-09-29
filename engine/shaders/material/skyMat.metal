@@ -3,6 +3,8 @@
 // depth. A vertical gradient on the direction in the dome's own space, with an optional back
 // tint, halo and sun, or texture layers; layer 0 replaces the gradient.
 
+#include "include/common.h"
+
 struct SkyUniforms {
     float4 c[16];  // PS_ElemConst (0x4D6740): c0 ColorUp, c1 ColorDown, c2 SlopeParam, c3 SunDir,
                    // c4 SunColor, c5 SunHaloColor, c6 SunPower, c7 ColorBack, c8 + 2i layer i

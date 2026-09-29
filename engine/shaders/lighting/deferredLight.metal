@@ -7,6 +7,8 @@
 // EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Specular is Phong on the reflected view vector,
 // with intensity and power from the G-buffer (UV1 params map).
 
+#include "include/common.h"
+
 // computeNormalAttenuation with DISABLE_NORMAL_ATTENUATION / NORMAL_ATTENUATION_INTENSITY
 // picked the way the engine picks them (0x4AFD20): <= 0 disables, (0, 1) lerps.
 static float normalAttenuation(float3 n, float3 l, float factor) {

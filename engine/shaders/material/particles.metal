@@ -1,6 +1,8 @@
 // Particles: the quads the CPU builds each frame (vfx/particles.cpp), shaded like any
-// SplashRabbids draw (sfxmat.metal) with the particle's normalised age in NORMAL.w for
+// SplashRabbids draw (rabbids/sfxMat.metal) with the particle's normalised age in NORMAL.w for
 // USE_PARTICLE_TIME. Positions are already in the world (SfxUniforms.model is the identity).
+
+#include "include/sfxMat.h"
 
 struct ParticleVertexIn {
     float3 position [[attribute(0)]];

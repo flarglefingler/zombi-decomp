@@ -175,7 +175,7 @@ PS `PS_MatConst` (c5): `f4_Params[0]` = (specular intensity × 4 when blend ≠ 
 
 Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/k3d/material.cpp` builds the matrix; planar mappers are treated as plain ones (one shipped foam material).
 
-**The engine** draws SplashRabbids with `engine/shaders/sfxmat.metal`: blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, planar mappers, smog.
+**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, planar mappers, smog.
 
 ### CrackDirt class data (version 10 shipped, all 219)
 

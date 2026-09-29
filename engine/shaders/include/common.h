@@ -1,9 +1,14 @@
-// Shared declarations. The renderer compiles common.metal, gbuffer.metal, lighting.metal,
-// sky.metal, sfxmat.metal, particles.metal and post.metal as one source, in that order.
+// Shared declarations for every shader: frame and draw constants, lights, the vertex
+// layout, the full-screen triangle's output, and small helpers.
 //
-// Hand-written Metal after the game's HLSL (Shaders/ in the game folder), not translated.
-// Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4);
-// these shaders keep real (unpacked) values in half-float targets instead.
+// Hand-written Metal after the game's HLSL (Shaders/ in the game folder), not translated. The
+// folders follow the game's: include/ (shared headers), core/, rabbids/, material/, lighting/
+// and postprocess/, each file named after the .fx it follows. They're compiled into one
+// library at build time (CMakeLists.txt).
+//
+// Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4); these
+// shaders keep real (unpacked) values in half-float targets instead.
+#pragma once
 
 #include <metal_stdlib>
 using namespace metal;
@@ -105,14 +110,6 @@ struct QuadOut {
     float4 position [[position]];
     float2 uv;
 };
-
-vertex QuadOut vs_quad(uint vid [[vertex_id]]) {
-    float2 p = float2((vid << 1) & 2, vid & 2);
-    QuadOut out;
-    out.position = float4(p * 2.0 - 1.0, 0.0, 1.0);
-    out.uv = float2(p.x, 1.0 - p.y);
-    return out;
-}
 
 // The fog's transmission at a view depth in metres (smog.fxh ComputeInvFogAmount):
 // saturate(max(exp2(z * log2(1 - k/10000)), 1 - max fog)).
