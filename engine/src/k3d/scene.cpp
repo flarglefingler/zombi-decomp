@@ -127,6 +127,20 @@ std::shared_ptr<const Light> Assets::light(u32 ligKey) {
     }
 }
 
+std::shared_ptr<const LensFlare> Assets::lensFlare(u32 lnsKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = lensFlares_.find(lnsKey); it != lensFlares_.end()) return it->second;
+    if (failedBefore(lnsKey)) return nullptr;
+    try {
+        auto f = std::make_shared<const LensFlare>(parseLensFlare(*load(lnsKey)));
+        lensFlares_.emplace(lnsKey, f);
+        return f;
+    } catch (const std::exception& e) {
+        markFailed(lnsKey, "lens flare", e);
+        return nullptr;
+    }
+}
+
 std::shared_ptr<const Curve> Assets::curve(u32 crvKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (auto it = curves_.find(crvKey); it != curves_.end()) return it->second;
@@ -218,6 +232,17 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         scene.renderParams.push_back(std::move(sp));
                     } catch (const std::exception& e) {
                         LOG_WARN("render parameters %08X (%s): %s", rdp->key, lib.nameOf(rdp->key).c_str(), e.what());
+                    }
+                }
+
+                if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
+                    if (auto flare = assets.lensFlare(lns->key)) {
+                        SceneLensFlare sf;
+                        sf.objectKey = objectKey;
+                        sf.flare = flare;
+                        sf.transform = o.transform.matrix();
+                        sf.position = o.transform.translation;
+                        scene.lensFlares.push_back(std::move(sf));
                     }
                 }
 

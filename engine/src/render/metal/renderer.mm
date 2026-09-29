@@ -96,6 +96,8 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
     bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
+    bool restoreLensDirt = true;  // undo the PC's crushed lens dirt texture (ZD_PC_LENS_DIRT=1 to keep it)
+    f32 lensDirtStrength = 1;     // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 // post.metal BloomPass
 struct BloomPassUniforms {
@@ -103,6 +105,26 @@ struct BloomPassUniforms {
     f32 threshold[4];  // f4_Threshold
     f32 texel[4];
 };
+
+// post.metal FlareElement
+struct FlareElementUniforms {
+    f32 centerHalf[4];
+    f32 rotation[4];
+    f32 color[4];
+    f32 dirt[4];
+    f32 box[8][4];
+};
+
+// A lens flare placed in the scene, with its element textures.
+struct GpuLensFlare {
+    std::shared_ptr<const k3d::LensFlare> flare;
+    core::Vec3 position;
+    f32 box[8][4];                       // occlusion box corners, world space
+    std::vector<id<MTLTexture>> sprites, dirts;
+};
+
+// lens_dirt2_D peaks at 20/255; the restore stretches it to the full range (deviations.md #3).
+constexpr f32 kLensDirtRestore = 255.0f / 20.0f;
 
 constexpr f32 kBloomRadius = 6.0f;  // +0x90, not in the files (default from 0x488110)
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
@@ -227,7 +249,9 @@ struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
-    id<MTLRenderPipelineState> scenePass, bloomDownscale, bloomBrightpass, bloomBlur, postPass;
+    id<MTLRenderPipelineState> scenePass, bloomDownscale, bloomBrightpass, bloomBlur, postPass, flarePass;
+    std::vector<GpuLensFlare> flares;
+    std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
     id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal;
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
@@ -257,6 +281,7 @@ struct Renderer::Impl {
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
+    id<MTLTexture> lensRT;           // half size: lens flares (0x4BAC30's po_TempBloomTex)
     u32 bloomWidth = 0, bloomHeight = 0;
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
@@ -328,6 +353,8 @@ struct Renderer::Impl {
         srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
+        if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
+        if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
         std::string source;
         for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
@@ -360,6 +387,22 @@ struct Renderer::Impl {
         bloomBrightpass = makePipeline(lib, "vs_quad", "fs_bloom_brightpass", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         bloomBlur = makePipeline(lib, "vs_quad", "fs_bloom_blur", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         postPass = makePipeline(lib, "vs_quad", "fs_post", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
+        {
+            // Blend state 14 (0x4ABA00): SrcAlpha / One
+            MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+            pd.vertexFunction = [lib newFunctionWithName:@"vs_flare"];
+            pd.fragmentFunction = [lib newFunctionWithName:@"fs_flare"];
+            auto* c = pd.colorAttachments[0];
+            c.pixelFormat = kHdrFormat;
+            c.blendingEnabled = YES;
+            c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+            c.destinationRGBBlendFactor = MTLBlendFactorOne;
+            c.sourceAlphaBlendFactor = MTLBlendFactorOne;
+            c.destinationAlphaBlendFactor = MTLBlendFactorOne;
+            NSError* error = nil;
+            flarePass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+            if (!flarePass) throw core::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
+        }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
@@ -924,6 +967,7 @@ struct Renderer::Impl {
         }
         setLights(scene, assets);
         setViewSettings(scene, assets);
+        setLensFlares(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size());
     }
@@ -948,6 +992,7 @@ struct Renderer::Impl {
         bloomWidth = std::max(w / 4, 1u);
         bloomHeight = std::max(h / 4, 1u);
         for (auto& t : bloomRT) t = makeTarget(kHdrFormat, bloomWidth, bloomHeight);
+        lensRT = makeTarget(kHdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
         targetWidth = w;
         targetHeight = h;
     }
@@ -1039,6 +1084,127 @@ struct Renderer::Impl {
             src = dst;
         }
         bloomResult = src;
+    }
+
+    id<MTLTexture> rawTexture(u32 texKey, k3d::Assets& assets) {
+        auto it = rawTextures.find(texKey);
+        if (it == rawTextures.end()) {
+            id<MTLTexture> tex = nil;
+            if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data, false);
+            it = rawTextures.emplace(texKey, tex).first;
+        }
+        return it->second;
+    }
+
+    void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets) {
+        flares.clear();
+        for (const k3d::SceneLensFlare& sf : scene.lensFlares) {
+            GpuLensFlare g;
+            g.flare = sf.flare;
+            g.position = sf.position;
+            for (int i = 0; i < 8; i++) {
+                core::Vec3 c{(i & 1) ? sf.flare->boxMax[0] : sf.flare->boxMin[0], (i & 2) ? sf.flare->boxMax[1] : sf.flare->boxMin[1],
+                             (i & 4) ? sf.flare->boxMax[2] : sf.flare->boxMin[2]};
+                core::Vec3 w = sf.transform.transformPoint(c);
+                g.box[i][0] = w.x, g.box[i][1] = w.y, g.box[i][2] = w.z, g.box[i][3] = 1;
+            }
+            for (const k3d::LensFlare::Element& e : sf.flare->elements) {
+                g.sprites.push_back(e.texture ? texture(e.texture, assets) : nil);
+                id<MTLTexture> dirt = nil;
+                if (e.dirt) dirt = options.restoreLensDirt ? rawTexture(e.dirt, assets) : texture(e.dirt, assets);
+                g.dirts.push_back(dirt);
+            }
+            flares.push_back(std::move(g));
+        }
+        LOG_INFO("renderer: %zu lens flares", flares.size());
+    }
+
+    // 0xC13C60 for every flare, into the half-size lens flare buffer. Returns false when
+    // nothing was drawn.
+    bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
+                          u32 w, u32 h) {
+        if (flares.empty()) return false;
+        MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
+        d.colorAttachments[0].texture = lensRT;
+        d.colorAttachments[0].loadAction = MTLLoadActionClear;
+        d.colorAttachments[0].storeAction = MTLStoreActionStore;
+        d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+        id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
+        [e setRenderPipelineState:flarePass];
+        [e setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [e setVertexTexture:depthRT atIndex:0];
+        [e setFragmentSamplerState:clampSampler atIndex:0];
+        const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
+        const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
+        const core::Vec3 forward = cam.forward();
+        int drawn = 0;
+        for (const GpuLensFlare& g : flares) {
+            const k3d::LensFlare& f = *g.flare;
+            const core::Vec3 p = g.position;
+            const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
+                                 vp.at(1, 0) * p.x + vp.at(1, 1) * p.y + vp.at(1, 2) * p.z + vp.at(1, 3), 0,
+                                 vp.at(3, 0) * p.x + vp.at(3, 1) * p.y + vp.at(3, 2) * p.z + vp.at(3, 3)};
+            if (clip[3] <= 1e-4f) continue;
+            const f32 lx = clip[0] / clip[3] * 0.5f + 0.5f, ly = clip[1] / clip[3] * 0.5f + 0.5f;
+            const f32 cx = 0.5f - lx, cy = 0.5f - ly;
+            const f32 dist = std::sqrt(cx * cx + cy * cy);  // from the screen centre
+            // Distance fades (flare flags 2 and 4), then the intensity. The original also eases
+            // the visibility over frames (+0x3C); the engine applies it at once.
+            const f32 camDist = core::length(cam.position - p);
+            f32 fade = 1;
+            if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
+            if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
+            const f32 visibility = fade * f.intensity;
+            const bool inFront = core::dot(p - cam.position, forward) > 0;
+            for (size_t i = 0; i < f.elements.size(); i++) {
+                const k3d::LensFlare::Element& el = f.elements[i];
+                if (!g.sprites[i]) continue;
+                auto lerpBy = [&](const f32 v[2], u32 flag) { return (el.flags & flag) ? (1 - dist) * v[0] + v[1] * dist : v[0]; };
+                f32 size = lerpBy(el.size, 2);
+                const f32 alpha = lerpBy(el.alpha, 8);
+                const f32 aspect = lerpBy(el.aspect, 4);
+                const f32 ex = el.position * cx + 0.5f, ey = el.position * cy + 0.5f;
+                if (el.flags & 0x20) size /= clip[3] * tanHalfFov;
+                f32 angle = el.rotation * 0.017453292f;
+                bool flip = false;
+                if (el.flags & 1) {  // turned to face the light
+                    const f32 dx = 0.5f - ex, dy = 0.5f - ey;
+                    const f32 r = std::sqrt(dx * dx + dy * dy);
+                    f32 a = r > 0 ? std::acos(std::clamp(std::fabs(dx) / r, 0.0f, 1.0f)) : 0.0f;
+                    if (ex < 0.5f) a = -a, flip = true;
+                    if (ey < 0.5f) a = -a;
+                    angle += a;
+                }
+                const f32 edge = inFront ? std::clamp(el.edgeFade * (1 - dist * 1.4142135f), 0.0f, 1.0f) : 0.0f;
+                const f32 a = visibility * alpha * edge;
+                if (a < 1.0f / 255.0f) continue;
+                FlareElementUniforms u{};
+                u.centerHalf[0] = ex, u.centerHalf[1] = ey;
+                u.centerHalf[2] = size * aspect * 0.5f, u.centerHalf[3] = size * 0.5f;
+                u.rotation[0] = std::cos(angle), u.rotation[1] = std::sin(angle), u.rotation[2] = flip ? 1.0f : 0.0f;
+                u.rotation[3] = screenAspect;
+                // 0.25 because the lens buffer is merged in packed RGB10A2 units like the bloom
+                const f32 k = el.intensity * 0.25f / 255.0f;
+                u.color[0] = f32(el.color & 0xFF) * k;
+                u.color[1] = f32((el.color >> 8) & 0xFF) * k;
+                u.color[2] = f32((el.color >> 16) & 0xFF) * k;
+                u.color[3] = a;
+                if (g.dirts[i]) {
+                    u.dirt[0] = 1;
+                    u.dirt[1] = options.restoreLensDirt ? 1.0f : 0.0f;
+                    u.dirt[2] = kLensDirtRestore * options.lensDirtStrength;
+                }
+                std::copy(&g.box[0][0], &g.box[0][0] + 32, &u.box[0][0]);
+                [e setVertexBytes:&u length:sizeof(u) atIndex:2];
+                [e setFragmentBytes:&u length:sizeof(u) atIndex:2];
+                [e setFragmentTexture:g.sprites[i] atIndex:1];
+                [e setFragmentTexture:g.dirts[i] ? g.dirts[i] : white atIndex:2];
+                [e drawPrimitives:MTLPrimitiveTypeTriangleStrip vertexStart:0 vertexCount:4];
+                drawn++;
+            }
+        }
+        [e endEncoding];
+        return drawn > 0;
     }
 
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
@@ -1224,7 +1390,11 @@ struct Renderer::Impl {
             [e endEncoding];
         };
         quadPass(sceneRT, scenePass, hdrRT, nullptr);
-        if (fu.bloom[0] > 0) encodeBloom(quadPass, vs, w, h);
+        if (fu.bloom[0] > 0) {
+            encodeBloom(quadPass, vs, w, h);
+            // Lens flares are drawn by the bloom effect (0x4BAC30), so only when bloom runs.
+            if (encodeLensFlares(cb, fu, vp, cam, w, h)) fu.bloom[1] = 1;
+        }
 
         // postprocess_main.fx into the output
         enc = [cb renderCommandEncoderWithDescriptor:output];
@@ -1234,6 +1404,7 @@ struct Renderer::Impl {
         [enc setFragmentTexture:noiseTexture atIndex:1];
         [enc setFragmentTexture:vs.vignette ? vs.vignette : white atIndex:2];
         [enc setFragmentTexture:bloomRT[bloomResult] atIndex:3];
+        [enc setFragmentTexture:lensRT atIndex:4];
         [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

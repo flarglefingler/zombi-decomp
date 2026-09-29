@@ -76,8 +76,12 @@ public:
     }
 
     const char* status() override {
-        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · %.1f, %.1f, %.1f · speed %.1f", fps_,
-                      stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, speed_);
+        // The camera as --camera takes it, so a view can be reproduced exactly.
+        f32 yaw = std::fmod(camera_.yaw / kDegToRad, 360.0f);
+        if (yaw < 0) yaw += 360.0f;
+        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f",
+                      fps_, stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
+                      camera_.pitch / kDegToRad, speed_);
         return status_;
     }
 

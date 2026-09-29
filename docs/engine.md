@@ -12,11 +12,11 @@ engine/build/zd_viewer --map "/SafeHouse_Room/MAP_Topo/"
 
 Run it from the repo root: by default it reads the game from `references/app_339230/depot_339231/Data` and the world list from `references/ZOMBI-Manager-main/Wor Descriptors.txt` (override with `--data` / `--worlog`). Worlds can also be given as keys: `zd_viewer ADD0ED19`.
 
-Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to change speed, Esc to quit.
+Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to change speed, Esc to quit. The window title shows the camera the way `--camera` takes it, so a view can be reproduced.
 
 `--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg]` renders one frame offscreen and exits.
 
-Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals; `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the camera's blended settings each frame.
+Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the camera's blended settings each frame; `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements.
 
 ## Layout
 
@@ -52,8 +52,7 @@ Deferred, like the original (formulas and sources: [formats/lighting.md](formats
 2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
 3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and box environment lights (cubemap reflections).
 4. Forward pass for alpha-blended materials (lit by their precomputed lighting only).
-5. Post (`post.metal`): the scene (no tone map, like the PC build), then bloom at quarter size (downscale, brightpass, 8 log-blur passes), then `postprocess_main.fx`'s effects into the output. Each effect runs only when the active settings' effect mask switches it on.
-5. Tone mapping and post (`post.metal`, after `postprocess/hdr_Rendering.fx` and `postprocess_main.fx`): Reinhard with a white point on Yxy luminance (`MIDDLE_GRAY` 0.72, `LUM_WHITE` 1.5, exposure clamped by `t_LuminanceControl`), then film grain, desaturation and the colour remap ([formats/postprocess.md](formats/postprocess.md)).
+5. Post (`post.metal`): the scene (no tone map, like the PC build), then bloom at quarter size (downscale, brightpass, 8 log-blur passes), then the lens flares into a half-size buffer (`lighting/lensFlare.fx`, with the lens dirt), then `postprocess_main.fx`'s effects into the output. Each effect runs only when the active settings' effect mask switches it on ([formats/postprocess.md](formats/postprocess.md)).
 
 Settings that follow the camera (ambient, light factor, exposure, grading) come from the world, blended with the strongest render-parameter volume (`.rdp`) at the camera position.
 

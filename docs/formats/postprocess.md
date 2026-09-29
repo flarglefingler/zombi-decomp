@@ -1,6 +1,6 @@
 # Render settings and post-processing
 
-Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings sources resolve by priority per parameter group like the original. The effect mask, bloom, the colour remap (with `.crv` curves), desaturation, noise, the vignette and chromatic aberration are implemented, and the Safe House matches retail PC screenshots closely. Still to do: lens flares (and their dirt texture), stars, bloom feedback, DOF, fullscreen colour and the other effects, and timed cross-fades between sources.
+Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings sources resolve by priority per parameter group like the original. The effect mask, bloom, lens flares (with the lens dirt restored, deviations.md #3), the colour remap (with `.crv` curves), desaturation, noise, the vignette and chromatic aberration are implemented, and the Safe House matches retail PC screenshots closely. Still to do: stars, bloom feedback, DOF, fullscreen colour and the other effects, timed cross-fades between sources, and the flares' visibility easing.
 
 ## Where the settings come from
 
@@ -102,7 +102,7 @@ What made the scene look too bright without it was gamma: see "Gamma" in lightin
 
 ## Post pass order (`postprocess/postprocess_main.fx`)
 
-refraction → TAA → DOF → remanence → box blur → zoom blur → **bloom** (screen blend, plus `bloom.a / 2`) → lens flare (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → fullscreen colour → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = decoded; the engine does noise, desaturation, colour remap and vignette. The pass is the frame's last (`0x4B9120`, which also letterboxes to 16:9); it reads the scene with `UnpackColor`.
+**chromatic aberration** (how the scene is read) → refraction → TAA → DOF → remanence → box blur → zoom blur → **bloom** (screen blend, plus `bloom.a / 2`) → **lens flare** (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → fullscreen colour → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = decoded and done by the engine. The pass is the frame's last (`0x4B9120`, which also letterboxes to 16:9); it reads the scene with `UnpackColor`.
 
 ## Colour remap
 
@@ -135,6 +135,47 @@ The Safe House room volume sets threshold (0, 0, 0, 0.4), `W` 1.6, `A` 1.0, aspe
 
 Strength `s` = `+0x2F4`, the last float of the post block (version > 0x21, read by `0x488A00` on the sub-object at `+0x2F0`). On when `s > 0` (`0x5221D0`). `0x522150` sets `chromaticAberrationParams` = (1 − 0.01s, 1 − 0.02s), and `PS_Main` reads red at the pixel, green at `(uv − 0.5) × x + 0.5` and blue at `(uv − 0.5) × y + 0.5` (bilinear), before anything else. The Safe House's world-wide settings use 0.5 (58 settings have it on).
 
-## Lens flares (not done)
+## Lens flares (`.lns`, component class 83)
 
-Component class 83 on light objects references `.lns` files (493 in the game; the Safe House `_LGT` world has `Neon_lensflare_*` and `Lensflare_*`). `lighting/lensFlare.fx` draws each flare as a screen-space sprite and, with `USE_DIRT_TEXTURE`, multiplies it by a dirt texture sampled in screen space; that's where the lens dirt comes from.
+An object carries a flare as component class 83 (493 `.lns` files; the Safe House `_LGT` world has `Neon_lensflare_*` and `Lensflare*`). The flares draw inside the bloom pass (`0x4BAC30`), so they need the effect mask's bit 0.
+
+### File (tag `LNS`, version 6 everywhere; loader `0x8342A0`)
+
+After the modifier header:
+
+| Field | Read when | Notes |
+|---|---|---|
+| `u32` viewport mask | version > 5 | |
+| `u32` flags (`+0x28`) | | 2 fade in with distance, 4 fade out with distance, 0x40 take the first visibility at once (cleared after use) |
+| `f32` fade in near, far (`+0x2C`, `+0x30`); fade out near, far (`+0x34`, `+0x38`) | version > 1 | metres from the camera |
+| `f32` smoothing (`+0x3C`) | version > 2 | how fast the visibility follows the occlusion result, per frame |
+| `f32` intensity (`+0x44`, copied to `+0x4C`), then a `.crv` reference | version > 3 | clamped to 0..1 |
+| box min, box max (3 floats each) | version > 4 | the occlusion query's box, in object space |
+| `u32` element count, then the elements | | |
+
+Each element (0x44 bytes in memory): texture reference (`+0x00`), [version > 3] dirt texture reference (`+0x04`), `u32` flags (`+0x08`), `u32` blend state (`+0x0C`), `f32` size (`+0x10`), [version ≠ 0] second size (`+0x14`), position (`+0x18`), intensity (`+0x20`), [version ≠ 0] `u32` colour (`+0x24`), alpha (`+0x28`), [version ≠ 0] second alpha (`+0x2C`), edge fade (`+0x1C`), [version ≠ 0] aspect, second aspect, `+0x38`, `+0x3C`, [version > 1] rotation in degrees (`+0x40`). Every shipped element uses blend state 14 (SrcAlpha / One).
+
+### Drawing (`0xC13C60`, per flare, per frame)
+
+1. Distance fades: flag 2 multiplies by `saturate((d − in near) / (in far − in near))`, flag 4 by `1 − saturate((d − out near) / (out far − out near))`.
+2. Visibility: the occlusion query on the box (`tech_LensFlare_OcclQuery`) gives 1 if any pixel passed. The stored visibility moves toward `query × fades` by the smoothing factor each frame, times the intensity.
+3. The light's screen position `l` (0..1, y up); `c = 0.5 − l`, `dist = |c|`.
+4. Per element:
+   - Its centre is `position × c + 0.5`: −1 sits on the light, 1 is mirrored through the screen centre.
+   - Flags 2, 4 and 8 blend size, aspect and alpha toward their second values by `dist`.
+   - Flag 0x20 makes the size world-sized: it is divided by `clip w × tan(fovY / 2)`.
+   - Flag 1 turns the sprite toward the screen centre.
+   - The quad is `size` screen heights tall and `size × aspect` wide.
+5. Edge fade: `saturate(edge × (1 − √2 × dist))`, 0 when the light is behind the camera. Alpha = visibility × alpha × edge fade; elements under 1/255 are skipped.
+6. Colour: the colour's bytes (the first byte is red) / 255 × intensity. When the view packs its buffers as RGB10A2 (view `+0x268`, with `+0x3E0` clear), which the PC build does, it is also × 0.25.
+7. `PS_LensFlare_Render`: sprite × dirt × colour. With `USE_DIRT_TEXTURE`, the dirt texture is sampled at the pixel's screen position (y up, so the image is flipped). Both textures go through the usual sRGB decode for gamma-flagged textures (`0x5A9630`).
+
+`PS_Main` merges the flare buffer after bloom with a screen blend, `c + l − c·l`, on the unpacked scene.
+
+The engine draws into a half-size buffer. It replaces the occlusion query by sampling the depth buffer on a 5×5 grid over the box's screen rectangle: the flare counts as visible if any sample isn't in front of the box's nearest point. The visibility doesn't ease yet: it takes the new value at once.
+
+### Lens dirt
+
+Flares use one dirt texture, `lens_dirt2_D.tex`: 1280×720 DXT1 with the gamma flag. `lens_dirttest_D.tex` exists but nothing references it. `lens_dirt2_D` peaks at 20/255 (99% of texels are at most 4/255), so after the sRGB decode it contributes at most 0.7%, and the PC build shows almost no dirt.
+
+The flares are built for a visible dirt image. Their plain glow and streak elements use intensities of 0.2 to 0.75, while the dirt elements use 1.25 to 16 and are sized up to 10 m. The engine brings it back (deviations.md #3).

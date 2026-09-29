@@ -88,6 +88,9 @@ int main(int argc, char** argv) {
                     assets.library().nameOf(post.remapCurves[3]).c_str(), post.saturation, post.noise,
                     rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2], rp.params.boxFar[0],
                     rp.params.boxFar[1], rp.params.boxFar[2]);
+        const core::Mat4& t = rp.transform;
+        std::printf("  transform: x axis %.2f %.2f %.2f, y axis %.2f %.2f %.2f, z axis %.2f %.2f %.2f, origin %.2f %.2f %.2f\n",
+                    t.m[0], t.m[1], t.m[2], t.m[4], t.m[5], t.m[6], t.m[8], t.m[9], t.m[10], t.m[12], t.m[13], t.m[14]);
     }
     // ZD_PROBE="x,y,z": the instances whose world bounds contain the point, with their materials.
     if (const char* probe = std::getenv("ZD_PROBE")) {
@@ -152,6 +155,24 @@ int main(int argc, char** argv) {
                                     cd.uvScale[0], cd.uvScale[1]);
                     }
                 }
+            }
+        }
+    }
+    if (std::getenv("ZD_LIST_FLARES")) {
+        for (const auto& f : scene.lensFlares) {
+            std::printf("flare %-40s at %7.1f %7.1f %6.1f, %zu elements, box %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
+                        assets.library().nameOf(f.objectKey).c_str(), f.position.x, f.position.y, f.position.z,
+                        f.flare->elements.size(), f.flare->boxMin[0], f.flare->boxMin[1], f.flare->boxMin[2],
+                        f.flare->boxMax[0], f.flare->boxMax[1], f.flare->boxMax[2]);
+            std::printf("  flags %X, intensity %.2f, fade in %.1f..%.1f, out %.1f..%.1f\n", f.flare->flags,
+                        f.flare->intensity, f.flare->fadeIn[0], f.flare->fadeIn[1], f.flare->fadeOut[0],
+                        f.flare->fadeOut[1]);
+            for (const auto& e : f.flare->elements) {
+                std::printf("  %-20s dirt %-18s flags %2X blend %2u size %5.2f %5.2f pos %5.2f edge %4.1f "
+                            "intensity %5.2f colour %06X alpha %4.2f %4.2f aspect %5.2f %5.2f rot %.0f\n",
+                            assets.library().nameOf(e.texture).c_str(), e.dirt ? assets.library().nameOf(e.dirt).c_str() : "-",
+                            e.flags, e.blend, e.size[0], e.size[1], e.position, e.edgeFade, e.intensity,
+                            e.color & 0xFFFFFF, e.alpha[0], e.alpha[1], e.aspect[0], e.aspect[1], e.rotation);
             }
         }
     }

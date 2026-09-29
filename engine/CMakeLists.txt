@@ -23,6 +23,7 @@ add_library(zd_engine STATIC
   src/k3d/material.cpp
   src/k3d/visual.cpp
   src/k3d/curve.cpp
+  src/k3d/lensflare.cpp
   src/k3d/light.cpp
   src/k3d/lightmap.cpp
   src/k3d/scene.cpp

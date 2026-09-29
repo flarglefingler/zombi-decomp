@@ -9,6 +9,7 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "k3d/curve.h"
+#include "k3d/lensflare.h"
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
@@ -41,6 +42,7 @@ public:
     std::shared_ptr<const Texture> texture(u32 texKey);  // .tex + its .tdt pixels
     std::shared_ptr<const Light> light(u32 ligKey);
     std::shared_ptr<const Curve> curve(u32 crvKey);
+    std::shared_ptr<const LensFlare> lensFlare(u32 lnsKey);
 
     std::shared_ptr<const VisualInstance> visualInstance(u32 viiKey);
 
@@ -57,6 +59,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
     std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
     std::unordered_map<u32, std::shared_ptr<const Curve>> curves_;
+    std::unordered_map<u32, std::shared_ptr<const LensFlare>> lensFlares_;
     std::unordered_map<u32, std::shared_ptr<const VisualInstance>> visualInstances_;
     std::unordered_set<u32> failed_;
 };
@@ -84,6 +87,14 @@ struct SceneLight {
     core::Vec3 direction;   // the object's Y axis: where spots and box lights point
 };
 
+// A lens flare placed by its object.
+struct SceneLensFlare {
+    u32 objectKey = 0;
+    std::shared_ptr<const LensFlare> flare;
+    core::Mat4 transform;
+    core::Vec3 position;
+};
+
 // A render-parameter volume placed by its object.
 struct SceneRenderParams {
     u32 objectKey = 0;
@@ -94,6 +105,7 @@ struct SceneRenderParams {
 struct Scene {
     std::vector<DrawInstance> instances;
     std::vector<SceneLight> lights;
+    std::vector<SceneLensFlare> lensFlares;
     std::vector<SceneRenderParams> renderParams;
     std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
     std::optional<wor::RenderSettings> settings;     // from the first world that has them

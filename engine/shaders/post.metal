@@ -99,6 +99,98 @@ fragment float4 fs_bloom_blur(QuadOut in [[stage_in]],
     return color;
 }
 
+// Lens flares (lighting/lensFlare.fx, drawn by 0xC13C60 into a half-size buffer). One quad per
+// flare element; the CPU works out its centre, size, rotation and colour like the original.
+// The original's visibility comes from an occlusion query on the flare's box; the engine
+// samples the depth buffer over the box's screen rectangle instead.
+struct FlareElement {
+    float4 centerHalf;  // xy: centre (screen uv, y up); z: half width before the screen aspect; w: half height
+    float4 rotation;    // x cos, y sin; z: 1 = UVs flipped (flag 1, left half); w: screen width / height
+    float4 color;       // PS_LensFlareParams.color
+    float4 dirt;        // x: 1 = USE_DIRT_TEXTURE; y: 1 = restore the PC's crushed dirt (raw texture), z: its scale
+    float4 box[8];      // occlusion box corners, world space
+};
+
+struct FlareOut {
+    float4 position [[position]];
+    float2 uv;
+    float2 dirtUV;
+    float visibility;
+};
+
+static float flareVisibility(constant FrameUniforms& frame, constant FlareElement& e, depth2d<float> depth) {
+    float2 lo = float2(1e9), hi = float2(-1e9);
+    float nearest = 1.0;
+    for (int i = 0; i < 8; i++) {
+        float4 c = frame.viewProj * e.box[i];
+        if (c.w <= 1e-4) return 1.0;  // the camera is inside or behind part of the box
+        float3 n = c.xyz / c.w;
+        lo = min(lo, n.xy);
+        hi = max(hi, n.xy);
+        nearest = min(nearest, n.z);
+    }
+    lo = max(lo, float2(-1.0));
+    hi = min(hi, float2(1.0));
+    if (any(lo >= hi)) return 0.0;  // off screen
+    float2 size = float2(depth.get_width(), depth.get_height());
+    for (int y = 0; y < 5; y++) {
+        for (int x = 0; x < 5; x++) {
+            float2 ndc = mix(lo, hi, (float2(x, y) + 0.5) / 5.0);
+            float2 px = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * size;
+            float d = depth.read(uint2(clamp(px, float2(0.0), size - 1.0)));
+            if (d >= nearest - 1e-5) return 1.0;  // a pixel where nothing is in front of the box
+        }
+    }
+    return 0.0;
+}
+
+vertex FlareOut vs_flare(uint vid [[vertex_id]],
+                         constant FrameUniforms& frame [[buffer(1)]],
+                         constant FlareElement& e [[buffer(2)]],
+                         depth2d<float> depth [[texture(0)]]) {
+    float2 q = float2((vid & 1) ? 1.0 : -1.0, (vid & 2) ? 1.0 : -1.0);
+    float2 p = q * e.centerHalf.zw;
+    float2 r = float2(p.x * e.rotation.x + p.y * e.rotation.y, -p.x * e.rotation.y + p.y * e.rotation.x);
+    r.x /= e.rotation.w;
+    float2 uv = e.centerHalf.xy + r;
+    FlareOut out;
+    out.position = float4(uv * 2.0 - 1.0, 0.0, 1.0);
+    float2 t = q * 0.5 + 0.5;
+    out.uv = e.rotation.z > 0.0 ? float2(1.0 - t.x, t.y) : float2(t.x, 1.0 - t.y);
+    out.dirtUV = uv;  // screen position with y up, as the original samples it (so the image is flipped)
+    out.visibility = flareVisibility(frame, e, depth);
+    return out;
+}
+
+fragment float4 fs_flare(FlareOut in [[stage_in]],
+                         constant FlareElement& e [[buffer(2)]],
+                         texture2d<float> sprite [[texture(1)]],
+                         texture2d<float> dirt [[texture(2)]],
+                         sampler samp [[sampler(0)]]) {
+    float4 color = sprite.sample(samp, in.uv);
+    if (e.dirt.x > 0.0) {  // USE_DIRT_TEXTURE
+        float4 d;
+        if (e.dirt.y > 0.0) {
+            // deviations.md #3: read the dirt texture as stored (the PC decodes it as sRGB,
+            // which leaves at most 0.7%) and stretch its 0..20/255 to the full range. Its faint
+            // haze only has a few levels, so a 16-tap blur over about 6 texels smooths the steps.
+            float2 texel = 1.0 / float2(dirt.get_width(), dirt.get_height());
+            float4 raw = 0.0;
+            for (int y = 0; y < 4; y++)
+                for (int x = 0; x < 4; x++)
+                    raw += dirt.sample(samp, in.dirtUV + (float2(x, y) - 1.5) * texel * 1.5);
+            raw /= 16.0;
+            d = float4(raw.rgb * e.dirt.z, raw.a);
+        } else {
+            d = dirt.sample(samp, in.dirtUV);
+        }
+        color *= d;
+    }
+    color *= e.color;
+    color.a *= in.visibility;
+    return color;
+}
+
 // A 16-texel remap texture read with linear filtering at the original's coordinate,
 // (c + 0.5/16) * 15/16 (slightly off the texel centres; see known-bugs.md).
 static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
@@ -115,9 +207,11 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
                         texture2d<float> noise [[texture(1)]],
                         texture2d<float> vignette [[texture(2)]],
                         texture2d<float> bloom [[texture(3)]],
+                        texture2d<float> lens [[texture(4)]],
                         sampler samp [[sampler(0)]],
                         sampler clampSamp [[sampler(1)]]) {
     float3 color = scene.read(uint2(in.position.xy)).rgb;
+    if (frame.counts.y == 7) return float4(saturate(lens.sample(clampSamp, in.uv).rgb * 4.0), 1.0);  // flare buffer
     if (frame.counts.y != 0) return float4(saturate(color), 1.0);  // debug views: raw buffer
 
     // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre
@@ -131,6 +225,11 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     if (frame.bloom.x > 0.0) {
         float4 b = bloom.sample(clampSamp, in.uv);
         color = color + b.rgb - color * b.rgb + b.a / 2.0;
+    }
+    // ENABLE_LENSFLARE: a screen blend
+    if (frame.bloom.y > 0.0) {
+        float3 l = lens.sample(clampSamp, in.uv).rgb;
+        color = color + l - color * l;
     }
     // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
     if (frame.post.y > 0.0) {
