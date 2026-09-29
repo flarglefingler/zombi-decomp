@@ -36,6 +36,9 @@ public:
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
     // Viewer-only, temporary: the player's torch held at the camera. 0 off, 1 on, 2 high beam.
     void setTorch(u32 mode);
+    // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
+    // material clocks). dt is clamped to 1/6 s like the game's TIME.
+    void advance(f32 dt);
 
     // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*
     // with one kColorFormat attachment (no depth); the final tone-mapped image goes there.

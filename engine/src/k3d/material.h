@@ -104,7 +104,7 @@ constexpr u32 kAnimatedBlend = 0x800;      // USE_ANIMATED_BLEND
 constexpr u32 kParticleTime = 0x1000;      // USE_PARTICLE_TIME: curves over the particle's age
 constexpr u32 kBoxEnv = 0x2000;            // allows BOX_ENV0/1
 constexpr u32 kNoiseVertexRed = 0x4000;    // noise weighted by vertex red (f4_NoiseScale.w)
-constexpr u32 kNoiseUnclamped = 0x8000;    // f4_NoiseIntensity.w = 0 instead of -100000
+constexpr u32 kNoisePositive = 0x8000;     // noise only pushes outwards: f4_NoiseIntensity.w = 0 instead of -100000
 constexpr u32 kNearFade = 0x40000;         // USE_NEAR_FADE
 constexpr u32 kAngularFade = 0x80000;      // USE_ANGULAR_FADE
 constexpr u32 kLightingToAlpha = 0x100000; // USE_LIGHTING_TO_ALPHA
