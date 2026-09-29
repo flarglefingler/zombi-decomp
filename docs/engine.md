@@ -16,9 +16,9 @@ Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to
 
 `--wog <level state>` loads the worlds the game loads for a level state (a `.wog` world group, by name or key; see [formats/world.md](formats/world.md)), for example `--wog M02_SupermarketEXTtoSupermarketSAS1`. It's more faithful than `--map`, which loads an area's `MAP_Topo` folder: that misses the shared Common and mission worlds and can mix day and night. Prefab group members are loaded either way.
 
-`--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]` renders offscreen and exits; `--frames` renders N frames from the same camera first, for effects that build up over frames (flare easing, feedback).
+`--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N] [--time seconds]` renders offscreen and exits; `--frames` renders N frames from the same camera first, for effects that build up over frames (flare easing, feedback). Before that, the game clocks and the particles run `--time` seconds of game time (default 10) in 1/30 s steps, so animated materials and ambient effects are running and the result is deterministic.
 
-Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the combined settings each frame (which priority won each group, and the volumes' coverage); `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements.
+Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the combined settings each frame (which priority won each group, and the volumes' coverage); `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements. `ZD_LIST_SFX=1` (zd_scene; or `=text` to filter by object or material name) lists the draws with SplashRabbids or several layers, with each layer's parameters; `ZD_FIRST_LAYER=1` draws only each material's first active layer; `ZD_NO_SFX=1` skips the forward SplashRabbids draws and `ZD_NO_PARTICLES=1` the particles; `ZD_LIST_PARTICLES=1` (zd_viewer, with `--screenshot`) lists every running emitter.
 
 ## Layout
 
@@ -30,6 +30,7 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 | `src/obj` | game objects: transform, components | OBJ |
 | `src/wor` | worlds: object lists, render settings (ambient, HDR) | WOR |
 | `src/k3d` | visuals/meshes, materials, textures, lights and SH probes, lightmaps, asset cache, scene assembly | K3D, LIG |
+| `src/vfx` | particle systems (`.par`), emitters (`.pam`), the CPU simulation and quad building | PAR |
 | `src/render` | renderer interface; `metal/` backend | K3D renderer |
 | `src/platform` | window, input, main loop; `macos/` backend | |
 | `src/app` | the viewer | |
@@ -45,6 +46,7 @@ Rules:
 
 - `zd_dump`: 312 files, including one of 155 MB, byte-identical to `tools/zombi/bfz.py`.
 - `zd_scene ADD0ED19`: same counts as `tools/export_glb.py` (789 objects, 704 instances, 353 meshes, 129,711 triangles, 218 materials: 138 opaque / 49 mask / 31 blend).
+- `zd_dump <Data> --check-materials`: all 3,945 `.mta` parse; the 3,761 whose layers are all of decoded classes read to their last layer and end exactly. `--check-vfx`: all 763 `.par` and 1,142 `.pam` read exactly.
 
 ## Renderer
 
@@ -53,21 +55,29 @@ Deferred, like the original (formulas and sources: [formats/lighting.md](formats
 1. Shadow maps for live shadow-casting spots (1024², rendered once: the scene is static).
 2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
 3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and box environment lights (cubemap reflections).
-4. Fog (when the settings switch it on), then the skies (`sky.metal`, after `material/skyMat.fx`: unlit, depth-tested without writing depth), then the forward pass for alpha-blended materials (lit by their precomputed lighting only, fogged).
+4. Fog (when the settings switch it on), then the skies (`sky.metal`, after `material/skyMat.fx`: unlit, depth-tested without writing depth), then the forward pass, the game's transparency list (`0x4809E0`): alpha-blended BasicRabbids (lit by their precomputed lighting only, fogged), SplashRabbids (`sfxmat.metal`, after `rabbids/SfxMat.fx`: water, rain sheets, fog cards, glows, signs) and the particles (`particles.metal`), sorted back to front. A refracting SplashRabbids draw first copies the scene under itself into a copy target (depth-tested and depth-writing), then draws over the scene reading it; soft edges read the opaque scene's depth as it was before this pass. SplashRabbids with blend mode 0 draw in the G-buffer after the alpha-tested draws. Formats and shading: [formats/material.md](formats/material.md), [formats/vfx.md](formats/vfx.md).
 5. Post (`post.metal`), in the original's passes ([formats/postprocess.md](formats/postprocess.md)): the scene (no tone map, clamped to the PC's packed range); edge anti-aliasing (pass 0); the half- and quarter-size downscale; DOF at half size; bloom at quarter size (brightpass, 8 log-blur passes) and the lens flares into a half-size buffer (`lighting/lensFlare.fx`, with the lens dirt); `postprocess_main.fx`'s effects (pass 1); chromatic aberration as the last pass. Each effect runs only when the combined settings switch it on. The render settings come from the world modifiers applied at start and the render-parameter volumes, weighted by the camera's position in their boxes.
 
 Settings that follow the camera (ambient, light factor, exposure, grading) come from the world, blended with the strongest render-parameter volume (`.rdp`) at the camera position.
 
+Every active layer of a material draws, each as its own draw in its own pass. The engine clocks follow TIME (`0x469930`, dt clamped to 1/6 s): the global time, the UV modifiers' clock and each SplashRabbids material's clock advance in `Renderer::advance`; the particles run fixed 1/30 s steps (`vfx::ParticleWorld::update`).
+
 The game draws one screen quad per light; the engine loops over the lights in one pass. The result is the same, but the original's structure (stencil volumes, per-light blend states) isn't mirrored.
+
+Approximations in the forward pass, until the game's code for them is traced:
+- The game draws its transparent list unsorted, in collection order (the visibility traversal, not traced); the engine sorts by bounds centre, back to front, keeping a part's layers in order.
+- A lit SplashRabbids draw gets up to 3 omni and 6 spot lights per vertex (`forwardLightingCount.fxh`). The engine picks the nearest ones whose range reaches the draw's bounds, and the two box environment lights that weigh most at its centre, and uses the light colours of the deferred pass (× the world light factor for flag-8 lights). The game's CPU choice and constant upload (VS c55..) aren't traced.
+- The G-buffer's linear depth for soft edges is the engine's reconstructed view depth; the original's near plane (which offsets `clip.z`) isn't known, the engine's is 5 cm.
 
 ## Not done yet
 
 Rendering, roughly in order of how much it changes the look:
-- Smog volumes (3 worlds; the fog is done).
-- Particles and other effect emitters (the `_VFX` worlds' objects, component class 10 with 18 and 22), and objects with component class 4 (16 in Brick Lane; not identified).
+- Smog volumes (3 worlds; the fog is done), and so `USE_SMOG` in forward materials.
+- The rest of the particle system ([formats/vfx.md](formats/vfx.md#the-engine)): sub-emitters, mesh particles, trails, force fields (flies), world collision, scripted and gamecode-spawned effects (impacts, blood, explosions), the `.ssg` rain splashes (`K3D_material_GPUSprite`).
+- Camera-attached effects: the rain cylinder (`VFX_Camera_Rain.obj`) and the drops on the lens (`VFX_Camera_Water_OnLens`), attached by gameplay.
 - The sun, box lights, spheric and infinite environment lights, light shafts (volumetric).
-- Water: rivers (`VFX_River_Surface`, foam) with `material/ocean.fx`, puddles and splashes (VFX materials), rain drops on the lens (`VFX_Camera_Water_OnLens`).
-- Other material classes (sprites, BasicOpaque, SfxMat...), animated textures, refraction (glass, heat haze) and its post pass, RNM lightmaps.
+- Forward BasicRabbids (puddles, glass) use only their precomputed lighting: no normal map, specular or cube map yet.
+- Other material classes (BasicOpaque, Refraction and its post pass, PostProcessMask, Projector, SimpleSprite, VertexLitTransparency…), RNM lightmaps, planar UV mappers.
 - The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
 - Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
 
