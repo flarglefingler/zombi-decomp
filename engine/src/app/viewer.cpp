@@ -106,7 +106,7 @@ public:
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
         updateTorch(dt, in.key('f'));
         if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
-        fps_ =dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
+        fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
     }
 
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
