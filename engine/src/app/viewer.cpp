@@ -1,6 +1,7 @@
 // zd_viewer: flies around ZOMBI levels.
 //
-//   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [world key hex...]
+//   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
+//             [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
@@ -8,6 +9,8 @@
 
 #include <mach-o/dyld.h>
 
+#include <algorithm>
+#include <cctype>
 #include <cstdlib>
 
 #include <cmath>
@@ -21,6 +24,7 @@
 
 #include "core/log.h"
 #include "k3d/scene.h"
+#include "wor/group.h"
 #include "platform/app.h"
 #include "render/renderer.h"
 
@@ -49,6 +53,30 @@ std::vector<u32> worldsMatching(const std::string& logPath, const std::string& p
         }
     }
     return keys;
+}
+
+// A resource key by file name: an exact match (case-insensitive, extension optional) first,
+// otherwise the only name containing the text. 0 if none or ambiguous.
+u32 findByName(const big::Library& lib, const std::string& text, const std::string& ext) {
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(u8(c)));
+        return s;
+    };
+    const std::string want = lower(text), wantExt = lower(ext);
+    std::vector<std::pair<u32, std::string>> partial;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            const std::string name = lower(e.name);
+            if (name.size() < wantExt.size() || name.compare(name.size() - wantExt.size(), wantExt.size(), wantExt) != 0) continue;
+            if (name == want || name == want + wantExt) return e.key;
+            if (name.find(want) != std::string::npos) partial.push_back({e.key, e.name});
+        }
+    }
+    std::sort(partial.begin(), partial.end());
+    partial.erase(std::unique(partial.begin(), partial.end()), partial.end());
+    if (partial.size() == 1) return partial[0].first;
+    for (const auto& [k, n] : partial) LOG_INFO("  candidate %08X %s", k, n.c_str());
+    return 0;
 }
 
 class Viewer : public platform::AppHandler {
@@ -123,7 +151,7 @@ private:
 int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
-    std::string mapPart, screenshot, cameraArg;
+    std::string mapPart, wogArg, screenshot, cameraArg;
     u32 frames = 1;
     u32 width = 1600, height = 900;
     std::vector<u32> worlds;
@@ -140,6 +168,7 @@ int main(int argc, char** argv) {
         if (a == "--data") dataDir = value();
         else if (a == "--worlog") worLog = value();
         else if (a == "--map") mapPart = value();
+        else if (a == "--wog") wogArg = value();
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
@@ -162,17 +191,34 @@ int main(int argc, char** argv) {
         LOG_INFO("--map \"%s\": %zu worlds", mapPart.c_str(), found.size());
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
+    big::Library library(dataDir);
+    LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
+    if (!wogArg.empty()) {
+        // A level state (.wog world group), by key or name: the worlds the game loads for it.
+        u32 key = 0;
+        char* end = nullptr;
+        u32 asKey = u32(std::strtoul(wogArg.c_str(), &end, 16));
+        if (end && *end == 0 && library.find(asKey)) key = asKey;
+        if (!key) key = findByName(library, wogArg, ".wog");
+        if (!key) {
+            LOG_ERROR("--wog \"%s\": no such world group", wogArg.c_str());
+            return 2;
+        }
+        auto found = wor::worldsToLoad(library, key);
+        LOG_INFO("--wog %s: %zu worlds", library.nameOf(key).c_str(), found.size());
+        worlds.insert(worlds.end(), found.begin(), found.end());
+    }
     if (worlds.empty()) {
         LOG_ERROR("no worlds given (pass world keys, or --map <path part>)");
         return 2;
     }
 
-    big::Library library(dataDir);
-    LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
     k3d::Assets assets(library);
     k3d::Scene scene = k3d::buildScene(assets, worlds);
-    LOG_INFO("%zu objects, %zu drawn, %zu without a mesh, %zu failed", scene.objectCount, scene.instances.size(),
-             scene.objectsWithoutMesh, scene.objectsFailed);
+    LOG_INFO("%zu objects, %zu drawn, %zu without a mesh, %zu failed; %zu from %zu prefab groups, %zu hierarchy "
+             "children, %zu helper meshes skipped",
+             scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed, scene.groupMembers,
+             scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = platform::createMetalDevice();
     render::Renderer renderer(device, (executableDir() / "shaders").string());

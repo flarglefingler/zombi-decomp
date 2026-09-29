@@ -9,6 +9,14 @@ const res::Ref* Object::component(u32 role) const {
     return nullptr;
 }
 
+std::vector<const res::Ref*> Object::components(u32 role) const {
+    std::vector<const res::Ref*> out;
+    for (const res::Ref& r : refs) {
+        if (r.role == role && r.resolvedByLoader()) out.push_back(&r);
+    }
+    return out;
+}
+
 Object parse(const res::Resource& resource) {
     resource.expectTag("OBJ_");
     if (resource.version() != 12) {

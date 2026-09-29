@@ -1,9 +1,13 @@
 #include "k3d/scene.h"
 
 #include <algorithm>
+#include <unordered_set>
+#include <unordered_map>
+#include <functional>
 #include <cstring>
 
 #include "core/log.h"
+#include "obj/group.h"
 #include "obj/object.h"
 #include "wor/world.h"
 
@@ -213,68 +217,147 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         }
     }
 
+    // Every object: the ones the worlds list, and the members of the prefab groups they carry
+    // (component class 4). Members are in world space and no world lists them; groups nest.
+    struct Loaded {
+        u32 key;
+        obj::Object object;
+        core::Mat4 world;  // the object's transform composed with its father's
+        bool placed = false;
+    };
+    std::vector<Loaded> objects;
+    std::unordered_map<u32, size_t> byKey;
+    std::unordered_set<u32> queued;
     for (const wor::World& world : worlds) {
         LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
-
-        for (u32 objectKey : world.objectKeys) {
+        std::vector<u32> queue(world.objectKeys.rbegin(), world.objectKeys.rend());
+        while (!queue.empty()) {
+            const u32 objectKey = queue.back();
+            queue.pop_back();
+            if (!queued.insert(objectKey).second) continue;
             scene.objectCount++;
             try {
                 auto bytes = lib.read(objectKey);
                 if (!bytes) throw core::LoadError("not in any archive");
                 obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
-                positions.push_back(o.transform.translation);
-
-                if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
+                if (const res::Ref* grp = o.component(obj::kComponentGroup)) {
                     try {
-                        auto rbytes = lib.read(rdp->key);
-                        if (!rbytes) throw core::LoadError("not in any archive");
-                        SceneRenderParams sp;
-                        sp.objectKey = objectKey;
-                        sp.params = wor::parseRenderParams(res::Resource(std::move(*rbytes)));
-                        sp.transform = o.transform.matrix();
-                        scene.renderParams.push_back(std::move(sp));
-                    } catch (const std::exception& e) {
-                        LOG_WARN("render parameters %08X (%s): %s", rdp->key, lib.nameOf(rdp->key).c_str(), e.what());
-                    }
-                }
-
-                if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
-                    if (auto flare = assets.lensFlare(lns->key)) {
-                        SceneLensFlare sf;
-                        sf.objectKey = objectKey;
-                        sf.flare = flare;
-                        sf.transform = o.transform.matrix();
-                        sf.position = o.transform.translation;
-                        scene.lensFlares.push_back(std::move(sf));
-                    }
-                }
-
-                if (const res::Ref* lig = o.component(obj::kComponentLight)) {
-                    auto light = assets.light(lig->key);
-                    if (light && !light->live()) scene.bakeOnlyLights++;
-                    if (light && light->live()) {
-                        SceneLight sl;
-                        sl.objectKey = objectKey;
-                        sl.ligKey = lig->key;
-                        sl.light = light;
-                        sl.transform = o.transform.matrix();
-                        sl.position = o.transform.translation;
-                        const f32* y = o.transform.transform + 4;  // row 1: the Y axis
-                        sl.direction = core::normalize({y[0], y[1], y[2]});
-                        if (light->type == LightType::PointCloud) {
-                            if (!scene.probeCloud && light->probeCloud) scene.probeCloud = light;
-                        } else {
-                            scene.lights.push_back(std::move(sl));
+                        auto gbytes = lib.read(grp->key);
+                        if (!gbytes) throw core::LoadError("not in any archive");
+                        obj::Group group = obj::parseGroup(res::Resource(std::move(*gbytes)));
+                        scene.groups++;
+                        for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
+                            if (!it->key) continue;
+                            queue.push_back(it->key);
+                            scene.groupMembers++;
                         }
+                    } catch (const std::exception& e) {
+                        LOG_WARN("group %08X (%s): %s", grp->key, lib.nameOf(grp->key).c_str(), e.what());
                     }
                 }
+                byKey[objectKey] = objects.size();
+                objects.push_back({objectKey, std::move(o), {}, false});
+            } catch (const std::exception& e) {
+                scene.objectsFailed++;
+                LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
+            }
+        }
+    }
 
-                const res::Ref* visual = o.component(obj::kComponentVisual);
-                auto vi = visual ? assets.visualInstance(visual->key) : nullptr;
+    // A child in a hierarchy stores its transform relative to its father (zd_OBJ_CreateHierarchy,
+    // 0x62ED80). The composition rule isn't traced; the usual world = father * local fits.
+    std::function<const core::Mat4&(size_t)> place = [&](size_t i) -> const core::Mat4& {
+        Loaded& l = objects[i];
+        if (l.placed) return l.world;
+        l.placed = true;  // set first: a cycle ends at the local transform
+        l.world = l.object.transform.matrix();
+        if (l.object.fatherKey) {
+            auto it = byKey.find(l.object.fatherKey);
+            if (it != byKey.end() && it->second != i) {
+                l.world = place(it->second) * l.world;
+                scene.hierarchyChildren++;
+            } else {
+                scene.fatherlessChildren++;
+            }
+        }
+        return l.world;
+    };
+    for (size_t i = 0; i < objects.size(); i++) place(i);
+
+    for (const Loaded& l : objects) {
+        const u32 objectKey = l.key;
+        const obj::Object& o = l.object;
+        const core::Mat4& world = l.world;
+        const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+        positions.push_back(position);
+        try {
+            if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
+                try {
+                    auto rbytes = lib.read(rdp->key);
+                    if (!rbytes) throw core::LoadError("not in any archive");
+                    SceneRenderParams sp;
+                    sp.objectKey = objectKey;
+                    sp.params = wor::parseRenderParams(res::Resource(std::move(*rbytes)));
+                    sp.transform = world;
+                    scene.renderParams.push_back(std::move(sp));
+                } catch (const std::exception& e) {
+                    LOG_WARN("render parameters %08X (%s): %s", rdp->key, lib.nameOf(rdp->key).c_str(), e.what());
+                }
+            }
+
+            if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
+                if (auto flare = assets.lensFlare(lns->key)) {
+                    SceneLensFlare sf;
+                    sf.objectKey = objectKey;
+                    sf.flare = flare;
+                    sf.transform = world;
+                    sf.position = position;
+                    scene.lensFlares.push_back(std::move(sf));
+                }
+            }
+
+            if (const res::Ref* lig = o.component(obj::kComponentLight)) {
+                auto light = assets.light(lig->key);
+                if (light && !light->live()) scene.bakeOnlyLights++;
+                if (light && light->live()) {
+                    SceneLight sl;
+                    sl.objectKey = objectKey;
+                    sl.ligKey = lig->key;
+                    sl.light = light;
+                    sl.transform = world;
+                    sl.position = position;
+                    sl.direction = core::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
+                    if (light->type == LightType::PointCloud) {
+                        if (!scene.probeCloud && light->probeCloud) scene.probeCloud = light;
+                    } else {
+                        scene.lights.push_back(std::move(sl));
+                    }
+                }
+            }
+
+            // An object can carry several visuals (617 in the game: water surfaces with foam and
+            // depth layers, for one); each is drawn.
+            const auto visuals = o.components(obj::kComponentVisual);
+            if (visuals.empty()) scene.objectsWithoutMesh++;
+            for (const res::Ref* visual : visuals) {
+                auto vi = assets.visualInstance(visual->key);
                 u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
                 if (!mesh) {
                     scene.objectsWithoutMesh++;
+                    continue;
+                }
+                // Helper geometry: sector boxes (mu8_SpecialObject 30) and meshes with no material
+                // at all (collision proxies, spawner shapes). None shows in retail; how the game
+                // skips a material-less mesh isn't traced.
+                if (o.specialObject == 30 || (!mesh->materialListKey && !vi->materialListKey)) {
+                    scene.helperMeshes++;
+                    continue;
+                }
+                // deviations.md #4: the AI minimap meshes in the Common worlds cover the ground;
+                // the game presumably hides them from their AI.
+                if (lib.nameOf(objectKey).rfind("LD_AI_MiniMap", 0) == 0) {
+                    scene.hiddenMinimaps++;
                     continue;
                 }
                 DrawInstance inst;
@@ -287,17 +370,19 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.meshKey = visualKey;
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
-                inst.transform = o.transform.matrix();
-                auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
+                inst.transform = world;
+                // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
+                const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
+                auto list = listKey ? assets.materialList(listKey) : nullptr;
                 for (const MeshPart& part : mesh->render.parts) {
                     u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
                     inst.partMaterials.push_back(mta);
                 }
                 scene.instances.push_back(std::move(inst));
-            } catch (const std::exception& e) {
-                scene.objectsFailed++;
-                LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
             }
+        } catch (const std::exception& e) {
+            scene.objectsFailed++;
+            LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
         }
     }
 

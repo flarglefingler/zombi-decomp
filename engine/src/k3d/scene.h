@@ -115,6 +115,10 @@ struct Scene {
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
+    size_t groups = 0, groupMembers = 0;   // prefab groups followed, and their members
+    size_t hierarchyChildren = 0, fatherlessChildren = 0;
+    size_t helperMeshes = 0;               // sector boxes and material-less meshes, not drawn
+    size_t hiddenMinimaps = 0;             // deviations.md #4
     size_t objectsFailed = 0;
     size_t lightmapLists = 0;
     size_t instancesWithLightmap = 0;

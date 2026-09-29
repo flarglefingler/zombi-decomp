@@ -65,6 +65,32 @@ Each resolved reference becomes a component. `role` is looked up in the engine's
 
 Coordinates are Z-up.
 
+References with flag `0x10000000` aren't components: their role is the byte offset of a key inside section 1, like the references of other resources. On objects these are the editor links `mh_Prefab_Grp` (role 18), `mh_Prefab_OriginalObj` (22) and the hierarchy's father (273); the keys don't exist in the data.
+
+**Hierarchy.** An object with a father stores its transform relative to it (`zd_OBJ_SerializeHierarchy` `0x62F040`, `zd_OBJ_CreateHierarchy` `0x62ED80`). The engine composes world = father × local; the exact rule isn't traced, and every file seen has hierarchy flags 0. They're small things: keypad lights, door tags, digicodes, often children of prefab members.
+
+**Several visuals.** An object can carry more than one visual component (617 in the game, water surfaces with their foam and depth layers among them); each one is drawn.
+
+**Visual instance material.** A `.vii` can name its own material list (`.mat`, section offset `0x1A`; 536 in the game), which replaces the mesh's (`zd_VIS_LoadCallback` `0x7DCEB0`).
+
+**Helper geometry.** Sector volumes (`SCT_*`, exactly the objects with `mu8_SpecialObject` 30) and 130 meshes with no material at all (collision proxies `LD_Col*`/`COL_*`, rain spawner shapes) never show in retail. The engine skips both; how the game skips a material-less mesh isn't traced.
+
+## Prefab groups (`.igr`, tag `GRP`, version 2)
+
+An object carries one as component class 4. Loader `0x7E0D40` (not a function in Ghidra; from the disassembly): the 18-byte modifier header, `big::RefSerializer` for the group itself (0 in the files), `u32 objCount`, then per member a reference and a `u32 flag`, a `char[0x40]` name and, from version 2, `po_New->mu32_Prefab_Revision`. Members are loaded with `zd_OBJ_LoadCallback` (`0x6E9740`) into the group's `+0x30` array, with the owner's world (and its position offset). "[GRP]ERR5029: GRP modifier $k%08X contains a hole." flags a null member.
+
+804 groups list 4,862 members. **No world lists them**, so a viewer that only walks the worlds misses them: vehicles (the Brick Lane ambulance, the Safe House subway car), trees, facades, the Buckingham Palace skyline and barricades. Member transforms are in world space. 21 members are groups themselves. Some members are lights.
+
+## World groups (`.wog`, tag `WOG_`, version 2)
+
+A level state is one `.wog` (669 in `Gen_Common_0`), picked by scripts (`WOR_LoadGroup` `0x6B2F10`, `WOR_LoadDynamicGroup`, `WOR_PreloadGroup`) or at boot (`0x45B830`, "Loading wog/wol %#x..."). Section 1: `u32 count`, then count × `{u32 key, vec3 offset}` (only `MAP_kit.wog` places anything: `ELLIPSE_RTC_CINE.wog` at (600, 800, −1200)). The references are the entries: `role & 3` is 1 for a world, 3 for a nested group; `role >> 2` is a streaming slot, 0 to load now, 1–7 queued for prefetch in that order. `0x613670` flattens a group, `0x612850`/`0x610CB0` queue the prefetch slots, `0x611920` keeps the slot-0 entries and `0x60E940` loads each world with its offset.
+
+A level state nests the region's Common group (its shared props and `_GEN` world, often with the sky), the mission's group (LD and SND worlds), the area's Topo group (one lighting and one VFX world: day and night are separate states) and the next area's airlock (`SAS`). Names read `<Mission>_<A>to<B>.wog`: in A, heading to B. Every state also pulls in `MAP_kit.wog`, about 30 `_kit_*` template worlds (player, weapons, effects, zombies) placed near the origin, which the game clones; a viewer skips them. `WOG_To_Bin_<Area>.wog` just lists an area's states for packaging.
+
+Loading an area's `MAP_Topo` folder instead misses the Common and mission worlds (the Buckingham FrontGates container is in `MBukPaBF_Topo_GEN`) and, for the Palace, mixes the day and night lighting. `zd_viewer --wog <state>` loads a state's slot-0 worlds; for example `M02_SupermarketEXTtoSupermarketSAS1` (Brick Lane Supermarket), `M06_PalacetoPalaceSAS1` (Buckingham Palace, day), `M04M05_FrontGatestoFrontGatesSASshelter` (FrontGates), `M01M02_SafeHouseSUBtoSafeHouseSAS1` (Safe House subway).
+
+The Common worlds' AI minimap meshes (`LD_AI_MiniMap*`, up to 256 × 108 m) cover the ground; no data flag hides them, so their AI presumably does. The engine skips them by name (deviations.md #4).
+
 ## Runtime object (partial)
 
 | Offset | Field |

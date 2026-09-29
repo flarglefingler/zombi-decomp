@@ -11,6 +11,7 @@
 namespace obj {
 
 constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
+constexpr u32 kComponentGroup = 4;   // reference role: .igr prefab group (obj/group.h)
 constexpr u32 kComponentLight = 9;   // reference role: .lig light
 constexpr u32 kComponentRenderParams = 40;  // reference role: .rdp render-parameter volume
 constexpr u32 kComponentLensFlare = 83;     // reference role: .lns lens flare
@@ -50,7 +51,8 @@ struct Object {
     u32 componentCount = 0;     // u32_Nb
     std::vector<res::Ref> refs; // components: role = component class ID
 
-    const res::Ref* component(u32 role) const;
+    const res::Ref* component(u32 role) const;              // the first component of a class
+    std::vector<const res::Ref*> components(u32 role) const;  // all of them (e.g. several visuals)
 };
 
 Object parse(const res::Resource& resource);  // throws core::LoadError

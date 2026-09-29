@@ -1,0 +1,35 @@
+#pragma once
+
+#include <vector>
+
+#include "big/archive.h"
+#include "res/resource.h"
+
+// World groups (.wog, tag WOG_, version 2): a level state is one group, which lists worlds and
+// nests other groups. Each reference's role: & 3 is 1 for a world, 3 for a group; >> 2 is a
+// streaming slot (0 loads now, higher slots are queued). Flattening 0x613670, the "load now"
+// filter 0x611920, world loading 0x60E940. Scripts pick the group (WOR_LoadGroup).
+namespace wor {
+
+struct WorldGroup {
+    struct Entry {
+        u32 key = 0;
+        bool group = false;  // role & 3 == 3
+        u32 slot = 0;        // role >> 2
+    };
+    std::vector<Entry> entries;
+    struct Placement {       // section 1: position offsets (only MAP_kit uses them)
+        u32 key = 0;
+        f32 offset[3] = {};
+    };
+    std::vector<Placement> placements;
+};
+
+WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::LoadError
+
+// The worlds a group loads now: slot-0 entries, nested groups flattened, in order, without
+// the kit groups (MAP_kit, _kit_ZombiePuppet_*: templates the game clones, placed near the
+// origin).
+std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey);
+
+}  // namespace wor

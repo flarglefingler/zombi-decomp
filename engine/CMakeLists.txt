@@ -18,7 +18,9 @@ add_library(zd_engine STATIC
   src/big/archive.cpp
   src/res/resource.cpp
   src/obj/object.cpp
+  src/obj/group.cpp
   src/wor/world.cpp
+  src/wor/group.cpp
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
