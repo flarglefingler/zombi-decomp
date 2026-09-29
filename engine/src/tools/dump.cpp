@@ -41,6 +41,61 @@ static int checkLights(const big::Library& lib) {
     return failed ? 1 : 0;
 }
 
+// Parses every .mta: how many are read to their last layer, and whether those end exactly.
+static int checkMaterials(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t files = 0, failed = 0, full = 0, exact = 0;
+    std::map<std::string, size_t> layers, stoppedAt;
+    std::map<unsigned, size_t> splashBlend, modifiers;
+    size_t splashLayers = 0, inactive = 0, refraction = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mta") != 0) continue;
+            if (!seen.insert(e.key).second) continue;
+            files++;
+            try {
+                k3d::Material m = k3d::parseMaterial(res::Resource(archive->read(e)));
+                for (const k3d::MaterialLayer& l : m.layers) {
+                    layers[l.className]++;
+                    inactive += l.inactive;
+                    if (!l.isClass("SplashRabbids")) continue;
+                    splashLayers++;
+                    splashBlend[l.splash.blendMode]++;
+                    if (l.textureSlots[3] && l.slotParams[3].enabled && l.splash.refractionIntensity > 0 &&
+                        (l.splash.blendMode == 1 || l.splash.blendMode == 3))
+                        refraction++;
+                    for (const k3d::UvMapper& mp : l.splash.uv)
+                        for (const k3d::UvModifier& md : mp.modifiers) modifiers[md.type]++;
+                }
+                if (m.allLayersRead) {
+                    full++;
+                    if (m.trailingBytes == 0) {
+                        exact++;
+                    } else {
+                        std::printf("%08X %s: %zu bytes left after the last layer\n", e.key, e.name.c_str(), m.trailingBytes);
+                    }
+                } else if (!m.layers.empty()) {
+                    stoppedAt[m.layers.back().className]++;
+                }
+            } catch (const core::LoadError& err) {
+                failed++;
+                std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
+            }
+        }
+    }
+    std::printf("materials: %zu, %zu failed, %zu read to the last layer (%zu end exactly)\n", files, failed, full, exact);
+    std::printf("layers read by class:");
+    for (auto& [c, n] : layers) std::printf(" %s %zu", c.c_str(), n);
+    std::printf("\nstopped at an undecoded layer:");
+    for (auto& [c, n] : stoppedAt) std::printf(" %s %zu", c.c_str(), n);
+    std::printf("\nSplashRabbids layers %zu (%zu refracting); blend modes:", splashLayers, refraction);
+    for (auto [b, n] : splashBlend) std::printf(" %u:%zu", b, n);
+    std::printf("; UV modifiers by type:");
+    for (auto [t, n] : modifiers) std::printf(" %u:%zu", t, n);
+    std::printf("; inactive layers (all classes) %zu\n", inactive);
+    return failed ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
@@ -49,6 +104,7 @@ int main(int argc, char** argv) {
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
+    if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     for (int i = 2; i < argc; i++) {
         u32 key = u32(std::strtoul(argv[i], nullptr, 16));
         try {

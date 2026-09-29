@@ -351,7 +351,7 @@ struct Renderer::Impl {
 
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, id<MTLTexture>> textures;
-    std::unordered_map<u32, GpuMaterial> materials;
+    std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
 
@@ -383,6 +383,7 @@ struct Renderer::Impl {
     id<MTLSamplerState> linearWrapSampler;
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
     bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
+    bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -448,6 +449,7 @@ struct Renderer::Impl {
         toneMap = std::getenv("ZD_TONEMAP") != nullptr;
         noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
         srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
+        firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
@@ -670,13 +672,45 @@ struct Renderer::Impl {
         return it->second;
     }
 
-    const GpuMaterial* gpuMaterial(u32 mtaKey, k3d::Assets& assets) {
-        if (!mtaKey) return &fallbackMaterial;
-        if (auto it = materials.find(mtaKey); it != materials.end()) return &it->second;
+    // Undecoded classes the engine draws as a white opaque stand-in when they're a base layer.
+    // The ones below never draw into the scene colour (a shadow caster, the post chain's
+    // refraction and mask buffers, smog volumes), so they're skipped instead.
+    static bool neverInSceneColour(const std::string& className) {
+        return className == "CastShadowOnly" || className == "PostProcessMask" || className == "Refraction" ||
+               className == "SmogRabbids";
+    }
+
+    // The layers of a material that draw: every active layer, each its own draw (the layer
+    // loop 0x5A6EA0 skips layers whose draw flag 0x4D3DE0 cleared, i.e. inactive ones). A layer
+    // of a class the engine doesn't decode draws as a white opaque stand-in when it's the base
+    // layer (as before), and not at all otherwise. -1 = the fallback material (no .mta).
+    std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets) {
+        std::vector<int> out;
+        auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+        if (!m || m->layers.empty()) {
+            out.push_back(-1);
+            return out;
+        }
+        for (size_t i = 0; i < m->layers.size(); i++) {
+            const k3d::MaterialLayer& l = m->layers[i];
+            if (l.inactive) continue;
+            if (!l.classDecoded && (i != 0 || neverInSceneColour(l.className))) continue;
+            out.push_back(int(i));
+            if (firstLayerOnly) break;
+        }
+        return out;
+    }
+
+    const GpuMaterial* gpuMaterial(u32 mtaKey, int layerIndex, k3d::Assets& assets) {
+        if (!mtaKey || layerIndex < 0) return &fallbackMaterial;
+        const u64 cacheKey = (u64(u32(layerIndex)) << 32) | mtaKey;
+        if (auto it = materials.find(cacheKey); it != materials.end()) return &it->second;
         GpuMaterial gm = fallbackMaterial;
-        if (auto m = assets.material(mtaKey)) {
-            gm.alpha = m->alpha();
-            if (const k3d::MaterialLayer* b = m->basicRabbids()) {
+        auto m = assets.material(mtaKey);
+        if (m && size_t(layerIndex) < m->layers.size()) {
+            const k3d::MaterialLayer& layer = m->layers[layerIndex];
+            gm.alpha = layer.alpha;
+            if (const k3d::MaterialLayer* b = layer.isClass("BasicRabbids") ? &layer : nullptr) {
                 gm.alphaThreshold = b->alphaThreshold;
                 b->diffuseMultiplier(gm.diffuseMultiplier);
                 gm.rimParams[0] = b->rimPower();
@@ -690,35 +724,31 @@ struct Renderer::Impl {
                 } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
                     gm.features2[0] = 2;
                 }
-                if (u32 key = m->normalMapKey(); key && options.normalMaps) {
+                if (u32 key = b->normalMapKey(); key && options.normalMaps) {
                     if (auto t = assets.texture(key)) {
                         gm.normalMap = texture(key, assets);
                         // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
                         if (gm.normalMap) gm.features[3] = t->data.format == k3d::PixelFormat::BC5 ? 2 : 1;
                     }
                 }
-                if (u32 key = m->rgbaoKey()) {
+                if (u32 key = b->rgbaoKey()) {
                     gm.rgbao = texture(key, assets);
                     if (gm.rgbao) {
                         gm.features[0] = b->rgbaoMode;
                         gm.features[1] = (b->classFlags & k3d::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
                     }
                 }
+                if (u32 texKey = b->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
             }
-            if (const k3d::MaterialLayer* cd = m->crackDirt()) {
-                setupDecal(gm, *cd, assets);
-                return &materials.emplace(mtaKey, gm).first->second;
+            if (layer.isClass("CrackDirt") && layer.classVersion >= 7) {
+                setupDecal(gm, layer, assets);
+            } else if (layer.isClass("SkyMat")) {
+                setupSky(gm, layer, assets);
+            } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
+                if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
             }
-            if (const k3d::MaterialLayer* sk = m->sky()) {
-                setupSky(gm, *sk, assets);
-                return &materials.emplace(mtaKey, gm).first->second;
-            }
-            if (u32 texKey = m->diffuseKey()) {
-                if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
-            }
-            if (u32 texKey = m->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
-        return &materials.emplace(mtaKey, gm).first->second;
+        return &materials.emplace(cacheKey, gm).first->second;
     }
 
     // SkyMat: the shader key (0x4D6C20) and PS_ElemConst (0x4D6740). There's no sun light in
@@ -1519,20 +1549,23 @@ struct Renderer::Impl {
             core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
             core::Vec3 center = inst.transform.transformPoint(localCenter);
             for (size_t p = 0; p < gm.parts.size(); p++) {
-                const GpuMaterial* mat = gpuMaterial(p < inst.partMaterials.size() ? inst.partMaterials[p] : 0, assets);
-                DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center};
-                if (mat->decal) {
-                    decals.push_back(item);
-                    continue;
-                }
-                if (mat->sky) {
-                    skies.push_back(item);
-                    continue;
-                }
-                switch (mat->alpha) {
-                    case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
-                    case k3d::AlphaMode::Mask: mask.push_back(item); break;
-                    case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
+                for (int layer : drawnLayers(mtaKey, assets)) {
+                    const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
+                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center};
+                    if (mat->decal) {
+                        decals.push_back(item);
+                        continue;
+                    }
+                    if (mat->sky) {
+                        skies.push_back(item);
+                        continue;
+                    }
+                    switch (mat->alpha) {
+                        case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
+                        case k3d::AlphaMode::Mask: mask.push_back(item); break;
+                        case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                    }
                 }
             }
         }
@@ -2128,7 +2161,8 @@ struct Renderer::Impl {
 
         // Forward (alpha-blended materials)
         if (!blend.empty()) {
-            std::sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
+            // Back to front; a part's layers share a centre, so the stable sort keeps them in layer order.
+            std::stable_sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
                 return core::length(a.center - cam.position) > core::length(b.center - cam.position);
             });
             MTLRenderPassDescriptor* fpass = [MTLRenderPassDescriptor renderPassDescriptor];

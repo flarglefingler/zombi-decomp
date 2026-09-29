@@ -16,9 +16,107 @@ enum class AlphaMode : u8 {
     Blend,   // forward pass with USE_ALPHABLEND
 };
 
+// A UV modifier (K3D_UVModifier_*), as its Load reads it. Every modifier's data starts with an
+// 8-byte base (0x549B70) and a u32 version. Fields by type:
+//   Translation (0x54A2D0): value = speed u, v; flags 1 animate u, 2 animate v
+//   Scale (0x549D00):       value = scale u, v; center; flags 1 animate
+//   Rotation (0x549BF0):    value[0] = speed (radians at draw time); center; flags 1 animate
+//   TileAnimation (0x54A1F0): columns, rows, rate (frames per second, stored inverted in version 1)
+//   Sinus (0x54A0D0):       value = amplitude u, v; freq = frequency u, v
+//   SinusRotation (0x549E50): value[0] = amplitude, freq[0] = frequency; center
+//   SinusScale (0x549F60):  not shipped; its six floats are kept in raw
+struct UvModifier {
+    enum Type : u8 { Translation = 1, Scale = 2, Rotation = 3, TileAnimation = 4, Sinus = 5, SinusRotation = 6, SinusScale = 7 };
+    u8 type = 0;
+    u32 version = 0;
+    f32 value[2] = {};
+    f32 freq[2] = {};
+    f32 center[2] = {};
+    u32 flags = 0;
+    u16 columns = 1, rows = 1;
+    f32 rate = 0;
+    f32 raw[6] = {};
+};
+
+// A UV mapper (loader 0x4ED1E0): a planar gizmo option and a list of UV modifiers applied in
+// order at draw time.
+struct UvMapper {
+    u32 version = 0;
+    u8 type = 0;   // 1 = planar gizmo (USE_PLANAR*): u, v from the position (not decoded further)
+    u8 axis = 0;   // planar: axis in the low nibble, mode in the high nibble
+    u8 byte36 = 0;
+    std::vector<UvModifier> modifiers;  // K3D_UVModifier_TileAnimationFixedDT entries are skipped, as the loader does
+
+    // The UV block's flag 0x40000 (0x5A5190) that turns USE_UV_TRANSFORM on: any modifier, or planar.
+    bool transforms() const { return !modifiers.empty() || type == 1; }
+};
+
+// The draw-time UV matrix of a mapper (0x5A4BC0), at UV clock `time`: two rows, u' = row0 . (u, v, 0, 1),
+// v' = row1 . (u, v, 0, 1). The shader gets it as mat_UV1..3 (VS c47 + 2 * mapper). Planar mappers
+// are treated as plain ones.
+void uvMatrix(const UvMapper& mapper, f32 time, f32 out[8]);
+
+// K3D_material_SplashRabbids (rabbids/SfxMat.fx), the general VFX material: water, rain sheets, fog
+// cards, particles. Load 0x5028F0, defaults 0x5014B0; the draw setup 0x5017C0 and the shader key
+// 0x503250 turn these into defines and constants (docs/formats/material.md).
+struct SplashParams {
+    u32 flags = 0xC;              // +0x58 (see SplashFlags)
+    u32 blendMode = 1;            // +0x60: 0 G-buffer, 1 alpha, 2 premultiplied, 3 additive, 4 One/One
+    u32 spriteLighting = 0;       // +0x64: 1 SPRITE_LIGHTING_HALF_NORMAL, 2 ..._NO_NORMAL (+ HALF_NORMAL)
+    struct Curve {                // 4 x {u32 .crv key, f32 value}: the value is used when there's no curve
+        u32 key = 0;
+        f32 value = 0;
+    } curves[4] = {{0, 0.5f}, {0, 1}, {0, 0}, {0, 0}};  // threshold (+0xF4), opacity (+0xFC), U speed (+0x104), V speed (+0x10C)
+    f32 period = 1;               // +0x54: clock wrap with flag 0x20, and the sheet animation period
+    f32 depthFactor = 1;          // +0x128: USE_DEPTH_TRANSPARENCY factor (f4_Params[1].w)
+    f32 specIntensity = 0;        // +0x114
+    f32 specPower = 1;            // +0x118
+    f32 selfIllum = 0;            // +0x124
+    f32 animSpeed = 1;            // +0x134
+    f32 animColumns = 16;         // +0x138
+    f32 animLines = 1;            // +0x13C: USE_ANIMATED_LINES when != 1
+    f32 cubeIntensity = 1;        // +0x11C
+    f32 cubeBlur = 0.5f;          // +0x120
+    f32 noiseIntensity[3] = {};   // +0x1C4: USE_GEOM_NOISE_X/Y/Z when non-zero
+    f32 noiseScale[3] = {1, 1, 1};  // +0x1D0
+    f32 noiseSpeed[3] = {};       // +0x1DC
+    f32 refractionIntensity = 1;  // +0x2A0
+    u32 onlyRefract = 0;          // +0x2A4: tech_OnlyRefract
+    u32 refractionMask = 0;       // +0x2A8: USE_REFRACTIONMASK
+    u32 uv2Details = 0;           // +0x1BC: USE_UV2DETAILS
+    f32 nearFade = 1;             // +0x12C: USE_NEAR_FADE distance
+    f32 angularFade = 1;          // +0x130: USE_ANGULAR_FADE factor
+    UvMapper uv[3];               // +0x160 diffuse/normal/_ENC UVs, +0x1F0 refraction layer 1, +0x248 layer 2
+};
+
+// SplashRabbids flags (+0x58), from the key builders 0x503250 / 0x5017C0 and the update 0x503580.
+namespace SplashFlags {
+constexpr u32 kSmog = 0x4;                 // allows USE_SMOG
+constexpr u32 kFog = 0x8;                  // allows USE_FOG
+constexpr u32 kClockRuns = 0x10;           // the material clock (+0x50) advances
+constexpr u32 kClockPeriod = 0x20;         // the clock wraps at +0x54 instead of 256 s
+constexpr u32 kAlphaTest = 0x40;           // USE_ALPHATEST
+constexpr u32 kDiffuseLighting = 0x80;     // DO_DIFFUSE_LIGHTING
+constexpr u32 kSpecularLighting = 0x100;   // DO_SPECULAR_LIGHTING
+constexpr u32 kDepthTransparency = 0x200;  // USE_DEPTH_TRANSPARENCY (soft edges)
+constexpr u32 kAnimatedTexture = 0x400;    // USE_ANIMATED_TEXTURE
+constexpr u32 kAnimatedBlend = 0x800;      // USE_ANIMATED_BLEND
+constexpr u32 kParticleTime = 0x1000;      // USE_PARTICLE_TIME: curves over the particle's age
+constexpr u32 kBoxEnv = 0x2000;            // allows BOX_ENV0/1
+constexpr u32 kNoiseVertexRed = 0x4000;    // noise weighted by vertex red (f4_NoiseScale.w)
+constexpr u32 kNoiseUnclamped = 0x8000;    // f4_NoiseIntensity.w = 0 instead of -100000
+constexpr u32 kNearFade = 0x40000;         // USE_NEAR_FADE
+constexpr u32 kAngularFade = 0x80000;      // USE_ANGULAR_FADE
+constexpr u32 kLightingToAlpha = 0x100000; // USE_LIGHTING_TO_ALPHA
+constexpr u32 kInstanceColor = 0x200000;   // USE_INSTANCECOLOR
+constexpr u32 kNoVertexRgb = 0x400000;     // DONT_USE_VERTEX_COLOR_RGB
+}  // namespace SplashFlags
+
 struct MaterialLayer {
     std::string className;  // e.g. "BasicRabbids" -> K3D_material_BasicRabbids
     std::string name;
+    u32 headerFlags = 0;    // layer +0x08 (bit 0: inactive)
+    u32 groupId = 0;        // layer +0x14: 1 LightRain, 2 HeavyRain, 11 Putrefaction, 12 Burning, ... (MAT_ActivateMaterialMask)
     u32 subMaterialKey = 0;
     u32 classVersion = 0;
     u32 classFlags = 0;
@@ -84,6 +182,21 @@ struct MaterialLayer {
         u32 textureEnable[4] = {1, 1, 1, 1};          // +0x180
     } sky;
 
+    // SplashRabbids fields. Texture slots: 0 diffuse, 1 normal map, 2 _ENC, 3 refraction layer 1,
+    // 4 refraction layer 2; colours in slotParams (slot 0's is f4_Color, slot 4's alpha the layer
+    // blend).
+    SplashParams splash;
+
+    // A texture slot's key when both the key and the slot's enable flag are set, else 0.
+    u32 slotKey(size_t i) const;
+    bool isClass(const char* name) const { return classDecoded && className == name; }
+
+    // BasicRabbids slots. samp_UV1ParamsMap (slot 2, "_ENC" textures): r specular intensity,
+    // g specular power / 100, b cubemap blur, a vertex colour blend.
+    u32 uv1ParamsKey() const { return slotKey(2); }
+    u32 rgbaoKey() const { return rgbaoMode ? slotKey(3) : 0; }  // samp_RGBAO (slot 3), 0 when unused
+    u32 normalMapKey() const { return slotKey(1); }  // samp_NormalMap (slot 1, USE_BUMP_TEXTURE), 0 when unused
+
     // PS_MatConst as the key builder sets it.
     void diffuseMultiplier(f32 out[4]) const;  // slot 0 colour * intensity
     f32 rimPower() const { return rim[1]; }     // f4_RimParams.x
@@ -102,20 +215,14 @@ constexpr u32 kInstanceColor2 = 0x8000;   // USE_INSTANCECOLOR2 (instead of kIns
 }  // namespace BasicRabbidsFlags
 
 struct Material {
-    // Class data has no length, so layers after an undecoded class are missing.
+    // Class data has no length, so layers after an undecoded class are missing. Every active
+    // layer is drawn, each as its own draw (the layer loop 0x5A6EA0 / 0x5A6580).
     std::vector<MaterialLayer> layers;
+    bool allLayersRead = false;  // every layer's class data was read to its end
+    size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
 
-    u32 diffuseKey() const;
-    // samp_UV1ParamsMap (BasicRabbids slot 2, "_ENC" textures): r specular intensity,
-    // g specular power / 100, b cubemap blur, a vertex colour blend.
-    u32 uv1ParamsKey() const;
-    u32 rgbaoKey() const;  // samp_RGBAO (slot 3), 0 when unused
-    u32 normalMapKey() const;  // samp_NormalMap (slot 1, USE_BUMP_TEXTURE), 0 when unused
-    const MaterialLayer* basicRabbids() const;  // the base layer when it's a decoded BasicRabbids
+    u32 diffuseKey() const;  // the base layer's slot 0
     const MaterialLayer* crackDirt() const;     // the base layer when it's a decoded CrackDirt decal
-    // The sky layer to draw: the first active layer when it's SkyMat, or a SkyMat layer when the
-    // first active one is a class the engine can't draw yet (SplashRabbids on a few domes).
-    const MaterialLayer* sky() const;
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 
