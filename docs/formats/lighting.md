@@ -182,5 +182,8 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 - Where `f_ManualExposure`, `f_whitePoint`, the bloom and bright-pass constants come from: the HDR block's scalars aren't mapped to shader constants yet. The engine uses the shader-file constants `MIDDLE_GRAY` 0.72 and `LUM_WHITE` 1.5.
 - Where the albedo × precomputed-lighting product happens: no shader source does it. The engine assumes `albedo × precomp`, as in the forward path (`color.rgb *= precompLighting + ...`).
 - The shadow distance fade (`f4_Color.a`, light `+0x98`) is computed at runtime; the engine uses 1.
-- Environment lights (cubemap specular), the sun, box lights, light shafts, the RGBAO (AO / self-illumination) slot, `f4_Diffuse1Multiplier`, the real alpha-test threshold.
+- Whether the light buffer is RGB10A2 (packed, ÷4) on PC: the dispatcher sets `USE_RGB10A2` only when the view's `+0x268` is set and `+0x3E0` isn't (`0x4AEF60`). The engine assumes packed buffers, which makes the precomputed lighting 4× its stored value relative to the lights. If PC runs unpacked, the lights would be 4× brighter relative to lightmaps and SH.
+- The sun, box lights (type 5), spheric and infinite environment lights, light shafts.
 - The original's shadow filtering (`shadowFiltering.fx`); the engine uses 3×3 PCF.
+
+Box environment lights (type 6, `0x4B1490`) are drawn: `f4_LightBoxAtt` = far / (near' − far) per axis, with the box's inverse transform scaled so the attenuation is `saturate((far − |d|) / (far − near'))` per axis, taking the minimum; `f4_ViewBoxCenter.w` = the world's `+0xC0` (1.0 in the Safe House); twist = the first float of the environment data. Their cubemaps are `.tdt` kind 6: six faces, each level after the first prefixed by its size.

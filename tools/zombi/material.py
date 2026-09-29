@@ -61,14 +61,14 @@ def _read_string(r):
 
 def _slots_basic_rabbids(r):
     version, flags = r.u32(), r.u32()
-    slots = []
+    slots, slot_params = [], []
     for _ in range(5 if version >= 3 else 4):
         key = r.u32()
-        r.skip(16)
-        if version >= 6:
-            r.skip(4)
-        r.skip(4)
+        color = r.floats(4)
+        intensity = r.f32() if version >= 6 else 1.0
+        enabled = r.u32()
         slots.append(key)
+        slot_params.append({"color": color, "intensity": intensity, "enabled": enabled})
     transparency = r.u32() if version != 0 else 0
     if transparency:
         alpha = "BLEND"
@@ -79,12 +79,19 @@ def _slots_basic_rabbids(r):
     if version < 17:
         raise ResourceError(f"BasicRabbids version {version} not supported")
     # Constants (defaults from the constructor, 0x4FFBB0). Every shipped material ends here.
-    r.u32()                                    # +0x5C
-    rim = r.floats(4)                          # f4_RimParams: power, mul, tweening, spec cube intensity
+    rgbao_mode = r.u32()                       # +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
+    f0 = r.floats(4)                           # +0xF0: rim mul, rim power, tweening, spec cube intensity * 4
     r.skip(20)                                 # +0x100 object (0x515A90)
-    diffuse_mul = r.floats(4)                  # f4_Diffuse1Multiplier
+    r.floats(4)                                # +0x104, not a shader constant
     threshold = r.f32() if version > 0x12 else 0.5  # f4_AlphaThreshold.x
-    constants = {"rim_params": rim, "diffuse_multiplier": diffuse_mul, "alpha_threshold": threshold}
+    s0 = slot_params[0]
+    constants = {
+        "slot_params": slot_params,
+        "rgbao_mode": rgbao_mode,
+        "diffuse_multiplier": tuple(c * s0["intensity"] for c in s0["color"]),  # f4_Diffuse1Multiplier
+        "rim_params": (f0[1], f0[0], f0[2], f0[3] * 0.25),                       # f4_RimParams
+        "alpha_threshold": threshold,
+    }
     return version, flags, slots, alpha, constants
 
 

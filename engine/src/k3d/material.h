@@ -28,11 +28,36 @@ struct MaterialLayer {
     AlphaMode alpha = AlphaMode::Opaque;
     bool classDecoded = false;
 
-    // BasicRabbids constants (PS_MatConst), defaults from its constructor (0x4FFBB0).
-    f32 diffuseMultiplier[4] = {1, 1, 1, 1};  // f4_Diffuse1Multiplier (+0x104)
-    f32 rimParams[4] = {1, 4, 0.5f, 0};       // f4_RimParams: power, mul, normal tweening, spec cube intensity (+0xF0)
-    f32 alphaThreshold = 0.5f;                // f4_AlphaThreshold.x (+0x60)
+    // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
+    // enable flag; a slot is used when its key and flag are both non-zero.
+    struct SlotParams {
+        f32 color[4] = {1, 1, 1, 1};
+        f32 intensity = 1;
+        u32 enabled = 1;
+    };
+    std::vector<SlotParams> slotParams;
+
+    // BasicRabbids fields (defaults from its constructor, 0x4FFBB0); how its shader key
+    // builder (0x4FFDC0) uses them is in the comments.
+    u32 rgbaoMode = 0;              // +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
+    f32 rim[4] = {1, 4, 0.5f, 0};   // +0xF0: rim mul, rim power, normal tweening, spec cube intensity
+    f32 params104[4] = {1, 1, 1, 1};  // +0x104, not used by the shader constants
+    f32 alphaThreshold = 0.5f;      // +0x60: f4_AlphaThreshold.x
+
+    // PS_MatConst as the key builder sets it.
+    void diffuseMultiplier(f32 out[4]) const;  // slot 0 colour * intensity
+    f32 rimPower() const { return rim[1]; }     // f4_RimParams.x
+    f32 rimMul() const { return rim[0]; }       // f4_RimParams.y
+    f32 specCubeIntensity() const { return rim[3] * 0.25f; }  // f4_RimParams.w
 };
+
+// BasicRabbids flags (+0x50) the renderer uses.
+namespace BasicRabbidsFlags {
+constexpr u32 kAlphaTest = 0x40;
+constexpr u32 kUv2Details = 0x800;     // USE_UV2DETAILS: RGBAO sampled with the second UV set
+constexpr u32 kRim = 0x1000;           // USE_RIM
+constexpr u32 kRimVertexNormal = 0x2000;  // USE_RIM_VERTEX_NORMAL
+}  // namespace BasicRabbidsFlags
 
 struct Material {
     // Class data has no length, so layers after an undecoded class are missing.
@@ -42,6 +67,7 @@ struct Material {
     // samp_UV1ParamsMap (BasicRabbids slot 2, "_ENC" textures): r specular intensity,
     // g specular power / 100, b cubemap blur, a vertex colour blend.
     u32 uv1ParamsKey() const;
+    u32 rgbaoKey() const;  // samp_RGBAO (slot 3), 0 when unused
     const MaterialLayer* basicRabbids() const;  // the base layer when it's a decoded BasicRabbids
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };

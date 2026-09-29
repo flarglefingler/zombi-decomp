@@ -49,8 +49,8 @@ Rules:
 Deferred, like the original (formulas and sources: [formats/lighting.md](formats/lighting.md)):
 
 1. Shadow maps for live shadow-casting spots (1024², rendered once: the scene is static).
-2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo, world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient), light params (specular intensity and power from the `_ENC` map).
-3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights).
+2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, rim), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity).
+3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and box environment lights (cubemap reflections).
 4. Forward pass for alpha-blended materials (lit by their precomputed lighting only).
 5. Tone mapping (`post.metal`, after `postprocess/hdr_Rendering.fx`): Reinhard with a white point on Yxy luminance, `MIDDLE_GRAY` 0.72, `LUM_WHITE` 1.5, exposure clamped by the world's `t_LuminanceControl`.
 
@@ -58,7 +58,7 @@ The game draws one screen quad per light; the engine loops over the lights in on
 
 ## Not done yet
 
-- Environment lights (cubemaps), the sun, box lights, light shafts, bloom, blue shift, eye adaptation, fog and smog.
+- The sun, box lights, spheric and infinite environment lights, light shafts; the post-process chain (`postprocess_main.fx`: bloom, colour remap, noise, vignetting, DOF), blue shift, eye adaptation, fog and smog.
 - The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
-- The RGBAO slot (AO, self-illumination), `f4_Diffuse1Multiplier`, the real alpha-test threshold, other material classes (BasicOpaque, sky, sprites...), animated textures.
+- Instance colours, RLI vertex colours, other material classes (BasicOpaque, sky, sprites...), animated textures.
 - Culling, streaming, anything beyond static geometry.

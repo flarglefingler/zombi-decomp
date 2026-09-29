@@ -41,6 +41,7 @@ struct FrameUniforms {
     f32 viewport[4];
     f32 exposure[4];
     f32 debug[4];
+    f32 rimColor[4];
     u32 counts[4];
 };
 
@@ -51,6 +52,8 @@ struct DrawUniforms {
     f32 sh[16];
     f32 params[4];
     f32 diffuseMultiplier[4];
+    f32 rimParams[4];
+    u32 features[4];
 };
 
 struct GpuLight {
@@ -83,10 +86,12 @@ struct GpuMesh {
 struct GpuMaterial {
     id<MTLTexture> diffuse;
     id<MTLTexture> uv1Params;  // nil: no specular
+    id<MTLTexture> rgbao;      // nil: no AO / self-illumination
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
     f32 alphaThreshold = 0.5f;
-    f32 cubeSpecIntensity = 0;
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
+    f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
+    u32 features[4] = {};                // DrawUniforms.features
 };
 
 struct DrawItem {
@@ -146,6 +151,7 @@ struct Renderer::Impl {
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
     f32 ambient[3] = {};
+    f32 rimColor[3] = {1, 1, 1};
     f32 exposure = kMiddleGray;
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
@@ -322,8 +328,19 @@ struct Renderer::Impl {
             gm.alpha = m->alpha();
             if (const k3d::MaterialLayer* b = m->basicRabbids()) {
                 gm.alphaThreshold = b->alphaThreshold;
-                gm.cubeSpecIntensity = b->rimParams[3];
-                std::copy(b->diffuseMultiplier, b->diffuseMultiplier + 4, gm.diffuseMultiplier);
+                b->diffuseMultiplier(gm.diffuseMultiplier);
+                gm.rimParams[0] = b->rimPower();
+                gm.rimParams[1] = b->rimMul();
+                gm.rimParams[2] = b->rim[2];
+                gm.rimParams[3] = b->specCubeIntensity();
+                gm.features[2] = (b->classFlags & k3d::BasicRabbidsFlags::kRim) ? 1 : 0;
+                if (u32 key = m->rgbaoKey()) {
+                    gm.rgbao = texture(key, assets);
+                    if (gm.rgbao) {
+                        gm.features[0] = b->rgbaoMode;
+                        gm.features[1] = (b->classFlags & k3d::BasicRabbidsFlags::kUv2Details) ? 1 : 0;
+                    }
+                }
             }
             if (u32 texKey = m->diffuseKey()) {
                 if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
@@ -440,6 +457,8 @@ struct Renderer::Impl {
             ambient[0] = f32(a & 0xFF) / 255.0f;
             ambient[1] = f32((a >> 8) & 0xFF) / 255.0f;
             ambient[2] = f32((a >> 16) & 0xFF) / 255.0f;
+            u32 rc = scene.settings->rimColor;
+            for (int i = 0; i < 3; i++) rimColor[i] = f32((rc >> (8 * i)) & 0xFF) / 255.0f;
             // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy.
             const f32* lc = scene.settings->hdr.luminanceControl;
             f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
@@ -532,12 +551,14 @@ struct Renderer::Impl {
                 DrawUniforms u = d.uniforms;
                 u.params[1] = d.material->alphaThreshold;
                 u.params[2] = d.material->uv1Params ? 1.0f : 0.0f;
-                u.params[3] = d.material->cubeSpecIntensity;
                 std::copy(d.material->diffuseMultiplier, d.material->diffuseMultiplier + 4, u.diffuseMultiplier);
+                std::copy(d.material->rimParams, d.material->rimParams + 4, u.rimParams);
+                std::copy(d.material->features, d.material->features + 4, u.features);
                 [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
                 [enc setFragmentTexture:d.material->diffuse atIndex:0];
                 [enc setFragmentTexture:d.lightmap atIndex:1];
                 [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
+                [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];
             }
             [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                             indexCount:d.part->indexCount
@@ -594,6 +615,7 @@ struct Renderer::Impl {
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
         fu.debug[0] = sectionCut;
+        std::copy(rimColor, rimColor + 3, fu.rimColor);
 
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];

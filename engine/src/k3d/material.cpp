@@ -12,9 +12,11 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     int slots = l.classVersion >= 3 ? 5 : 4;
     for (int i = 0; i < slots; i++) {
         l.textureSlots.push_back(r.readU32());
-        r.skip(16);
-        if (l.classVersion >= 6) r.skip(4);
-        r.skip(4);
+        MaterialLayer::SlotParams sp;
+        for (f32& c : sp.color) c = r.readF32();
+        if (l.classVersion >= 6) sp.intensity = r.readF32();
+        sp.enabled = r.readU32();
+        l.slotParams.push_back(sp);
     }
     u32 transparency = l.classVersion != 0 ? r.readU32() : 0;  // +0x58
     if (transparency != 0) {
@@ -23,10 +25,10 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
         l.alpha = AlphaMode::Mask;
     }
     if (l.classVersion < 17) throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
-    r.readU32();                                             // +0x5C
-    for (int i = 0; i < 4; i++) l.rimParams[i] = r.readF32();  // +0xF0..+0xFC
-    r.skip(20);                                              // +0x100 object (0x515A90): vec4, u32
-    for (f32& v : l.diffuseMultiplier) v = r.readF32();       // +0x104
+    l.rgbaoMode = r.readU32();                                // +0x5C
+    for (f32& v : l.rim) v = r.readF32();                     // +0xF0..+0xFC
+    r.skip(20);                                               // +0x100 object (0x515A90): vec4, u32
+    for (f32& v : l.params104) v = r.readF32();               // +0x104
     if (l.classVersion > 0x12) l.alphaThreshold = r.readF32();  // +0x60
 }
 
@@ -68,14 +70,26 @@ u32 Material::diffuseKey() const {
     return layers[0].textureSlots[0];
 }
 
+void MaterialLayer::diffuseMultiplier(f32 out[4]) const {
+    SlotParams s = slotParams.empty() ? SlotParams{} : slotParams[0];
+    for (int i = 0; i < 4; i++) out[i] = s.color[i] * s.intensity;
+}
+
+u32 Material::rgbaoKey() const {
+    const MaterialLayer* b = basicRabbids();
+    if (!b || b->rgbaoMode == 0 || b->textureSlots.size() < 4 || !b->slotParams[3].enabled) return 0;
+    return b->textureSlots[3];
+}
+
 const MaterialLayer* Material::basicRabbids() const {
     if (layers.empty() || layers[0].className != "BasicRabbids" || !layers[0].classDecoded) return nullptr;
     return &layers[0];
 }
 
 u32 Material::uv1ParamsKey() const {
-    if (layers.empty() || layers[0].className != "BasicRabbids" || layers[0].textureSlots.size() < 3) return 0;
-    return layers[0].textureSlots[2];
+    const MaterialLayer* b = basicRabbids();
+    if (!b || b->textureSlots.size() < 3 || !b->slotParams[2].enabled) return 0;
+    return b->textureSlots[2];
 }
 
 // zd_MAT_Load (0x54B2B0).

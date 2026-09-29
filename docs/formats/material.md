@@ -42,7 +42,29 @@ Classes in use (count of `.mta` files by base layer):
 
 `u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then version-gated fields (not parsed yet).
 
-After the transparency, versions 17-19 (all shipped) continue with, in order: `u32 (+0x5C)`, `f4_RimParams` (4 × f32 at `+0xF0`: rim power, rim mul, rim normal tweening, **cubemap specular intensity**), a 20-byte block (`0x515A90`: vec4 + u32, at `+0x100`), `f4_Diffuse1Multiplier` (4 × f32 at `+0x104`) and, from version 19, `f4_AlphaThreshold.x` (f32 at `+0x60`). Defaults (constructor `0x4FFBB0`): rim (1, 4, 0.5, 0), multiplier (1, 1, 1, 1), threshold 0.5. Every shipped BasicRabbids material ends exactly there, so multi-layer materials can be followed to their next layer (96 have 2 or 3 layers).
+Each slot is `{u32 texture key, f32 colour[4], f32 intensity (v ≥ 6), u32 enabled}`; a slot is used only when both its key and its flag are non-zero.
+
+After the transparency, versions 17-19 (all shipped) continue with, in order: `u32 RGBAO mode (+0x5C)`, 4 × f32 at `+0xF0`, a 20-byte block (`0x515A90`: vec4 + u32, at `+0x100`), 4 × f32 at `+0x104`, and from version 19 `f32 alpha threshold (+0x60)`. Defaults (constructor `0x4FFBB0`): `+0xF0` (1, 4, 0.5, 0), `+0x104` (1, 1, 1, 1), threshold 0.5. Every shipped BasicRabbids material ends exactly there, so multi-layer materials can be followed to their next layer (96 have 2 or 3 layers).
+
+The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
+
+- `f4_Diffuse1Multiplier` = slot 0's colour × its intensity.
+- `f4_RimParams` = (`+0xF4` rim power, `+0xF0` rim mul, `+0xF8` normal tweening, `+0xFC` × 0.25 cubemap specular intensity).
+- `f4_AlphaThreshold` = (`+0x60`, 0, 0, 0).
+- Slot 3 (sampler 8, RGBAO) by mode `+0x5C`: 1 `USE_AO`, 2 `USE_SELFILLUM`, 3 both.
+- Flags `+0x50`:
+
+| Bit | Define |
+|---|---|
+| `0x1` | `USE_INSTANCECOLOR` |
+| `0x8000` | `USE_INSTANCECOLOR2` (instead of the above) |
+| `0x40` | `USE_ALPHATEST`, plus `DXT1_ALPHATEST` for DXT1 diffuse maps |
+| `0x80`, `0x100` | `DO_DIFFUSE_LIGHTING`, `DO_SPECULAR_LIGHTING` (forward pass) |
+| `0x800` | `USE_UV2DETAILS`: the RGBAO map uses the second UV set |
+| `0x1000` | `USE_RIM` |
+| `0x2000` | `USE_RIM_VERTEX_NORMAL` |
+
+The normal map in slot 1 sets `USE_BUMP_TEXTURE`, plus `USE_NORMALMAP_BC5` for BC5 maps. Slot 2 sets `USE_UV1_PARAMS`.
 
 Slot meaning = the shader's sampler registers (`rabbids/basic.fx`): **0 `samp_DiffuseMap`**, 1 `samp_NormalMap`, 2 `samp_UV1ParamsMap` (the `_ENC` textures: r specular intensity, g specular power / 100, b cubemap blur, a vertex colour blend). Slot 3 holds `_RGBAO` / `_AO` / `_SI` maps (sampler 8, `samp_RGBAO`); slot 4 is rarely used.
 
