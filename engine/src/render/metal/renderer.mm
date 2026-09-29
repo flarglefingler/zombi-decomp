@@ -50,6 +50,7 @@ struct DrawUniforms {
     f32 lmOffset[4];
     f32 sh[16];
     f32 params[4];
+    f32 diffuseMultiplier[4];
 };
 
 struct GpuLight {
@@ -69,6 +70,7 @@ constexpr MTLPixelFormat kLightParamsFormat = MTLPixelFormatRGBA8Unorm;
 constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
+constexpr u32 kMaxEnvMaps = 8;  // shaders/common.metal
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
@@ -82,6 +84,9 @@ struct GpuMaterial {
     id<MTLTexture> diffuse;
     id<MTLTexture> uv1Params;  // nil: no specular
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
+    f32 alphaThreshold = 0.5f;
+    f32 cubeSpecIntensity = 0;
+    f32 diffuseMultiplier[4] = {1, 1, 1, 1};
 };
 
 struct DrawItem {
@@ -126,6 +131,8 @@ struct Renderer::Impl {
     id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff;
     id<MTLSamplerState> sampler, shadowSampler;
     id<MTLTexture> white;
+    id<MTLTexture> blackCube;
+    std::vector<id<MTLTexture>> envMaps;  // environment light cubemaps, by slot
 
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, id<MTLTexture>> textures;
@@ -235,6 +242,15 @@ struct Renderer::Impl {
         [white replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:&px bytesPerRow:4];
         fallbackMaterial.diffuse = white;
 
+        MTLTextureDescriptor* cd = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                         size:1 mipmapped:NO];
+        blackCube = [device newTextureWithDescriptor:cd];
+        const u32 black = 0xFF000000;
+        for (int f = 0; f < 6; f++) {
+            [blackCube replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 slice:f withBytes:&black
+                         bytesPerRow:4 bytesPerImage:4];
+        }
+
         shadowMaps = makeShadowMaps(1);
         GpuLight none{};
         lightBuffer = [device newBufferWithBytes:&none length:sizeof(none) options:MTLResourceStorageModeShared];
@@ -257,11 +273,13 @@ struct Renderer::Impl {
     id<MTLTexture> uploadTexture(const k3d::TextureData& t) {
         const auto& base = t.levels[0];
         if (k3d::isBlockCompressed(t.format) && (base.width % 4 || base.height % 4)) return nil;
-        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalFormat(t.format)
-                                                                                     width:base.width
-                                                                                    height:base.height
-                                                                                 mipmapped:NO];
-        d.mipmapLevelCount = t.levels.size();
+        MTLTextureDescriptor* d = t.faces == 6
+            ? [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:metalFormat(t.format) size:base.width mipmapped:NO]
+            : [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:metalFormat(t.format)
+                                                                  width:base.width
+                                                                 height:base.height
+                                                              mipmapped:NO];
+        d.mipmapLevelCount = t.mips;
         d.usage = MTLTextureUsageShaderRead;
         if (t.format == k3d::PixelFormat::L8 || t.format == k3d::PixelFormat::BC4) {
             d.swizzle = MTLTextureSwizzleChannelsMake(MTLTextureSwizzleRed, MTLTextureSwizzleRed, MTLTextureSwizzleRed,
@@ -277,9 +295,11 @@ struct Renderer::Impl {
                                       ? NSUInteger(std::max(1u, (l.width + 3) / 4)) * k3d::blockBytes(t.format)
                                       : NSUInteger(l.width) * k3d::bytesPerPixel(t.format);
             [tex replaceRegion:MTLRegionMake2D(0, 0, l.width, l.height)
-                   mipmapLevel:i
+                   mipmapLevel:i % t.mips
+                         slice:i / t.mips
                      withBytes:l.pixels.data()
-                   bytesPerRow:rowBytes];
+                   bytesPerRow:rowBytes
+                 bytesPerImage:0];
         }
         return tex;
     }
@@ -300,6 +320,11 @@ struct Renderer::Impl {
         GpuMaterial gm = fallbackMaterial;
         if (auto m = assets.material(mtaKey)) {
             gm.alpha = m->alpha();
+            if (const k3d::MaterialLayer* b = m->basicRabbids()) {
+                gm.alphaThreshold = b->alphaThreshold;
+                gm.cubeSpecIntensity = b->rimParams[3];
+                std::copy(b->diffuseMultiplier, b->diffuseMultiplier + 4, gm.diffuseMultiplier);
+            }
             if (u32 texKey = m->diffuseKey()) {
                 if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
             }
@@ -308,13 +333,54 @@ struct Renderer::Impl {
         return &materials.emplace(mtaKey, gm).first->second;
     }
 
-    void setLights(const k3d::Scene& scene) {
+    // Box environment light (0x4B1490): a cubemap applied inside a box.
+    void addBoxEnvLight(const k3d::SceneLight& sl, f32 envIntensity, k3d::Assets& assets) {
+        const k3d::Light& l = *sl.light;
+        GpuLight g{};
+        g.position[0] = sl.position.x;
+        g.position[1] = sl.position.y;
+        g.position[2] = sl.position.z;
+        const core::Vec3 nearE = l.boxNear, farE = l.boxFar;
+        g.info[0] = std::min(nearE.x, farE.x - 0.001f);
+        g.info[1] = std::min(nearE.y, farE.y - 0.001f);
+        g.info[2] = std::min(nearE.z, farE.z - 0.001f);
+        g.direction[0] = farE.x;
+        g.direction[1] = farE.y;
+        g.direction[2] = farE.z;
+        g.normalAtt[0] = l.envParams[0];  // twist
+        g.normalAtt[1] = envIntensity;
+        core::Mat4 toBox;  // rows: the object's unit axes
+        for (int axis = 0; axis < 3; axis++) {
+            core::Vec3 a = core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
+            toBox.at(axis, 0) = a.x;
+            toBox.at(axis, 1) = a.y;
+            toBox.at(axis, 2) = a.z;
+        }
+        copyMatrix(toBox, g.shadowViewProj);
+        g.misc[0] = u32(l.type);
+        g.misc[1] = l.flags;
+        if (l.textures[0] && envMaps.size() < kMaxEnvMaps) {
+            if (id<MTLTexture> cube = texture(l.textures[0], assets); cube && cube.textureType == MTLTextureTypeCube) {
+                envMaps.push_back(cube);
+                g.misc[2] = u32(envMaps.size());
+            }
+        }
+        lights.push_back(g);
+    }
+
+    void setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         lights.clear();
         shadowJobs.clear();
+        envMaps.clear();
         size_t skipped = 0;
         f32 lightFactor = scene.settings ? scene.settings->lightFactor : 1.0f;
+        f32 envIntensity = scene.settings ? scene.settings->envIntensity : 1.0f;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
+            if (l.type == k3d::LightType::BoxEnv) {
+                addBoxEnvLight(sl, envIntensity, assets);
+                continue;
+            }
             if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
                 skipped++;  // box, sun and environment lights aren't drawn yet
                 continue;
@@ -379,8 +445,8 @@ struct Renderer::Impl {
             f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
             exposure = kMiddleGray / std::max(adapted, 1e-3f);
         }
-        LOG_INFO("renderer: %zu lights (%zu with shadow maps), %zu not drawn yet; ambient %.3f %.3f %.3f",
-                 lights.size(), shadowJobs.size(), skipped, ambient[0], ambient[1], ambient[2]);
+        LOG_INFO("renderer: %zu lights (%zu with shadow maps, %zu environment maps), %zu not drawn yet; ambient %.3f %.3f %.3f",
+                 lights.size(), shadowJobs.size(), envMaps.size(), skipped, ambient[0], ambient[1], ambient[2]);
     }
 
     void setScene(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -419,7 +485,6 @@ struct Renderer::Impl {
                 std::copy(inst.sh, inst.sh + 16, du.sh);
                 du.params[0] = 1;
             }
-            du.params[1] = 0.5f;  // alpha test threshold; f4_AlphaThreshold isn't decoded yet
 
             core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
             core::Vec3 center = inst.transform.transformPoint(localCenter);
@@ -433,7 +498,7 @@ struct Renderer::Impl {
                 }
             }
         }
-        setLights(scene);
+        setLights(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu blend",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), blend.size());
     }
@@ -465,7 +530,10 @@ struct Renderer::Impl {
             [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
             if (bindTextures) {
                 DrawUniforms u = d.uniforms;
+                u.params[1] = d.material->alphaThreshold;
                 u.params[2] = d.material->uv1Params ? 1.0f : 0.0f;
+                u.params[3] = d.material->cubeSpecIntensity;
+                std::copy(d.material->diffuseMultiplier, d.material->diffuseMultiplier + 4, u.diffuseMultiplier);
                 [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
                 [enc setFragmentTexture:d.material->diffuse atIndex:0];
                 [enc setFragmentTexture:d.lightmap atIndex:1];
@@ -567,6 +635,10 @@ struct Renderer::Impl {
         [enc setFragmentTexture:depthRT atIndex:3];
         [enc setFragmentTexture:shadowMaps atIndex:4];
         [enc setFragmentTexture:lightParamsRT atIndex:5];
+        for (u32 i = 0; i < kMaxEnvMaps; i++) {
+            [enc setFragmentTexture:i < envMaps.size() ? envMaps[i] : blackCube atIndex:8 + i];
+        }
+        [enc setFragmentSamplerState:sampler atIndex:0];
         [enc setFragmentSamplerState:shadowSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];

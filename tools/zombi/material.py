@@ -49,6 +49,7 @@ class Layer:
     class_flags: int = 0
     texture_slots: list = field(default_factory=list)  # texture key per slot (0 = empty)
     alpha_mode: str = "OPAQUE"  # OPAQUE, MASK (alpha test) or BLEND
+    constants: dict = field(default_factory=dict)  # class constants, where decoded
 
 
 def _read_string(r):
@@ -75,7 +76,16 @@ def _slots_basic_rabbids(r):
         alpha = "MASK"
     else:
         alpha = "OPAQUE"
-    return version, flags, slots, alpha
+    if version < 17:
+        raise ResourceError(f"BasicRabbids version {version} not supported")
+    # Constants (defaults from the constructor, 0x4FFBB0). Every shipped material ends here.
+    r.u32()                                    # +0x5C
+    rim = r.floats(4)                          # f4_RimParams: power, mul, tweening, spec cube intensity
+    r.skip(20)                                 # +0x100 object (0x515A90)
+    diffuse_mul = r.floats(4)                  # f4_Diffuse1Multiplier
+    threshold = r.f32() if version > 0x12 else 0.5  # f4_AlphaThreshold.x
+    constants = {"rim_params": rim, "diffuse_multiplier": diffuse_mul, "alpha_threshold": threshold}
+    return version, flags, slots, alpha, constants
 
 
 def _slots_splash_rabbids(r):
@@ -86,7 +96,7 @@ def _slots_splash_rabbids(r):
         key = r.u32()
         r.skip(20)
         slots.append(key)
-    return version, flags, slots, "BLEND"
+    return version, flags, slots, "BLEND", {}
 
 
 def _slots_crack_dirt(r):
@@ -97,7 +107,7 @@ def _slots_crack_dirt(r):
     by texture alpha x vertex alpha x f4_Alpha.w, so it's always BLEND."""
     version = r.u32()
     if version < 7:
-        return version, 0, [], "BLEND"
+        return version, 0, [], "BLEND", {}
     flags = r.u32()
     key_a = r.u32()
     r.skip(24)
@@ -106,7 +116,7 @@ def _slots_crack_dirt(r):
     key_c = r.u32()
     r.skip(24 + 16)
     key_d = r.u32()
-    return version, flags, [key_a, key_b, key_c, key_d], "BLEND"
+    return version, flags, [key_a, key_b, key_c, key_d], "BLEND", {}
 
 
 CLASS_SLOT_READERS = {
@@ -142,8 +152,10 @@ def parse_mta(data):
         reader = CLASS_SLOT_READERS.get(class_name)
         if reader is None:
             break  # unknown class data length: can't find the next layer
-        layer.class_version, layer.class_flags, layer.texture_slots, layer.alpha_mode = reader(r)
-        break  # the slot readers don't consume the whole class data yet
+        (layer.class_version, layer.class_flags, layer.texture_slots, layer.alpha_mode,
+         layer.constants) = reader(r)
+        if class_name != "BasicRabbids":
+            break  # the other readers don't consume the whole class data yet
     return layers
 
 

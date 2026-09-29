@@ -62,7 +62,7 @@ static GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, constant Draw
     float4 params = draw.params.z > 0.0 ? uv1Params.sample(samp, in.uv0) : float4(0.0, 0.0, 0.0, 1.0);
     GBufferOut out;
     out.albedo = float4(albedo.rgb, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
-    out.lightParams = float4(params.r, params.g, 0.0, params.b);
+    out.lightParams = float4(params.r, params.g, draw.params.w, params.b);
     out.normal = float4(n, 0.0);
     out.precomp = float4(precompLighting(draw, frame, in.uv1, n, lightmap, samp), 1.0);
     return out;
@@ -75,7 +75,8 @@ fragment GBufferOut fs_gbuffer(GBufferVertexOut in [[stage_in]],
                                texture2d<float> lightmap [[texture(1)]],
                                texture2d<float> uv1Params [[texture(2)]],
                                sampler samp [[sampler(0)]]) {
-    return writeGBuffer(in, diffuse.sample(samp, in.uv0), draw, frame, lightmap, uv1Params, samp);
+    // PS_ComputeAlbedo: diffuse * f4_Diffuse1Multiplier (vertex colour is 1 without RLI)
+    return writeGBuffer(in, diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier, draw, frame, lightmap, uv1Params, samp);
 }
 
 // USE_ALPHATEST
@@ -86,8 +87,8 @@ fragment GBufferOut fs_gbuffer_mask(GBufferVertexOut in [[stage_in]],
                                     texture2d<float> lightmap [[texture(1)]],
                                     texture2d<float> uv1Params [[texture(2)]],
                                     sampler samp [[sampler(0)]]) {
-    float4 c = diffuse.sample(samp, in.uv0);
-    if (c.a < draw.params.y) discard_fragment();
+    float4 c = diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier;
+    if (c.a < draw.params.y) discard_fragment();  // clip(albedo.a - f4_AlphaThreshold)
     return writeGBuffer(in, c, draw, frame, lightmap, uv1Params, samp);
 }
 
@@ -99,7 +100,7 @@ fragment float4 fs_forward_blend(GBufferVertexOut in [[stage_in]],
                                  texture2d<float> diffuse [[texture(0)]],
                                  texture2d<float> lightmap [[texture(1)]],
                                  sampler samp [[sampler(0)]]) {
-    float4 c = diffuse.sample(samp, in.uv0);
+    float4 c = diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier;
     float3 n = normalize(in.normal);
     float3 light = precompLighting(draw, frame, in.uv1, n, lightmap, samp);
     return float4(c.rgb * light, c.a);

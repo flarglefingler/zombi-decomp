@@ -28,6 +28,7 @@ struct RenderSettings {
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
     u32 colorA4 = 0;      // +0xA4
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
+    f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
     HdrSettings hdr;
 };

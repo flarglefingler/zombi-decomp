@@ -27,20 +27,27 @@ struct DrawUniforms {
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)
-    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS
+    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: spec cube intensity (f4_RimParams.w)
+    float4 diffuseMultiplier;  // f4_Diffuse1Multiplier
 };
 
-// One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts,
-// in world space instead of view space.
+// One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
+// PS_BoxEnvConsts, in world space instead of view space.
+//   omni, spot: info = f4_LightInfo (xy distance, zw angular attenuation)
+//   box environment (6): info.xyz = inner half-extents (t_Near, clamped), direction.xyz = outer
+//     half-extents (t_Far), normalAtt.x = diffuse twist, normalAtt.y = intensity,
+//     shadowViewProj = world -> box space rotation, misc.z = environment map slot + 1
 struct GpuLight {
     float4 position;   // xyz; w: spot shadow blur (f4_LightPos.w)
     float4 color;      // rgb: colour * |intensity|; a: shadow distance fade
-    float4 info;       // f4_LightInfo: xy distance attenuation (d * x + y), zw angular (cos * z + w)
+    float4 info;
     float4 direction;  // xyz: spot direction; w: shadow distance attenuation power
     float4 normalAtt;  // x: m_normalAttFactor
-    uint4 misc;        // x: type (0 omni, 4 spot), y: flags, z: shadow slice + 1 (0 = none), w: 1 = subtractive
+    uint4 misc;        // x: type (0 omni, 4 spot, 6 box environment), y: flags, z: shadow slice / env map + 1, w: 1 = subtractive
     float4x4 shadowViewProj;
 };
+
+constant uint kMaxEnvMaps = 8;
 
 constant uint kLightShadowDistAtt = 0x10;
 constant uint kLightNoSpecular = 0x80000;

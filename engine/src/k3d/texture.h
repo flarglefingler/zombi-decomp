@@ -33,7 +33,9 @@ struct TextureLevel {
 
 struct TextureData {
     PixelFormat format = PixelFormat::DXT1;
-    std::vector<TextureLevel> levels;  // largest first
+    u32 faces = 1;                     // 6 for cube maps (.tdt kind 6)
+    u32 mips = 0;
+    std::vector<TextureLevel> levels;  // face-major: levels[face * mips + mip], largest first
 };
 
 struct TextureDesc {

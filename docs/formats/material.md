@@ -42,7 +42,9 @@ Classes in use (count of `.mta` files by base layer):
 
 `u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then version-gated fields (not parsed yet).
 
-Slot meaning = the shader's sampler registers (`rabbids/basic.fx`): **0 `samp_DiffuseMap`**, 1 `samp_NormalMap`, 2 `samp_UV1ParamsMap`. HoleMasks and RGBAO use registers 6 and 8.
+After the transparency, versions 17-19 (all shipped) continue with, in order: `u32 (+0x5C)`, `f4_RimParams` (4 × f32 at `+0xF0`: rim power, rim mul, rim normal tweening, **cubemap specular intensity**), a 20-byte block (`0x515A90`: vec4 + u32, at `+0x100`), `f4_Diffuse1Multiplier` (4 × f32 at `+0x104`) and, from version 19, `f4_AlphaThreshold.x` (f32 at `+0x60`). Defaults (constructor `0x4FFBB0`): rim (1, 4, 0.5, 0), multiplier (1, 1, 1, 1), threshold 0.5. Every shipped BasicRabbids material ends exactly there, so multi-layer materials can be followed to their next layer (96 have 2 or 3 layers).
+
+Slot meaning = the shader's sampler registers (`rabbids/basic.fx`): **0 `samp_DiffuseMap`**, 1 `samp_NormalMap`, 2 `samp_UV1ParamsMap` (the `_ENC` textures: r specular intensity, g specular power / 100, b cubemap blur, a vertex colour blend). Slot 3 holds `_RGBAO` / `_AO` / `_SI` maps (sampler 8, `samp_RGBAO`); slot 4 is rarely used.
 
 Checked: for every BasicRabbids and SplashRabbids material in the game, each non-empty slot key sits at an offset its reference table lists (7,322 of 7,322). Empty slots hold 0.
 

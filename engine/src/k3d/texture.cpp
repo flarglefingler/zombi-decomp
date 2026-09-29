@@ -82,18 +82,23 @@ TextureData parseTdt(const res::Resource& resource) {
     u32 w = r.readU16();
     u32 h = r.readU16();
     if (!knownFormat(format)) throw core::LoadError(core::format("texture format %u not supported", format));
-    if (kind != 1) throw core::LoadError(core::format("texture kind %u not supported (only 2D)", kind));
+    if (kind != 1 && kind != 6) throw core::LoadError(core::format("texture kind %u not supported", kind));
 
+    // Every level after the first carries its size, including each cube face's first level.
     TextureData t;
     t.format = PixelFormat(format);
-    for (u8 i = 0; i < mips; i++) {
-        if (i > 0) {
-            w = r.readU16();
-            h = r.readU16();
+    t.faces = kind == 6 ? 6 : 1;
+    t.mips = mips;
+    for (u32 face = 0; face < t.faces; face++) {
+        for (u8 i = 0; i < mips; i++) {
+            if (face > 0 || i > 0) {
+                w = r.readU16();
+                h = r.readU16();
+            }
+            size_t size = levelSize(t.format, w, h);
+            const u8* p = r.take(size);
+            t.levels.push_back({w, h, std::vector<u8>(p, p + size)});
         }
-        size_t size = levelSize(t.format, w, h);
-        const u8* p = r.take(size);
-        t.levels.push_back({w, h, std::vector<u8>(p, p + size)});
     }
     if (r.remaining() != 0) throw core::LoadError("unparsed bytes after texture levels");
     return t;

@@ -3,8 +3,9 @@
 namespace k3d {
 namespace {
 
-// K3D_material_BasicRabbids::Load (0x500400), versions 17-19 shipped.
-// Alpha rules from its shader-key builder (0x4FFDC0).
+// K3D_material_BasicRabbids::Load (0x500400), versions 17-19 shipped (older layouts
+// throw). Alpha rules from its shader-key builder (0x4FFDC0). Every shipped material
+// ends exactly where this reader stops.
 void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.classFlags = r.readU32();
@@ -21,6 +22,12 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     } else if (l.classFlags & 0x40) {
         l.alpha = AlphaMode::Mask;
     }
+    if (l.classVersion < 17) throw core::LoadError(core::format("BasicRabbids version %u not supported", l.classVersion));
+    r.readU32();                                             // +0x5C
+    for (int i = 0; i < 4; i++) l.rimParams[i] = r.readF32();  // +0xF0..+0xFC
+    r.skip(20);                                              // +0x100 object (0x515A90): vec4, u32
+    for (f32& v : l.diffuseMultiplier) v = r.readF32();       // +0x104
+    if (l.classVersion > 0x12) l.alphaThreshold = r.readF32();  // +0x60
 }
 
 // K3D_material_SplashRabbids::Load (0x5028F0), version 18 shipped.
@@ -59,6 +66,11 @@ void readCrackDirt(res::Reader& r, MaterialLayer& l) {
 u32 Material::diffuseKey() const {
     if (layers.empty() || layers[0].textureSlots.empty()) return 0;
     return layers[0].textureSlots[0];
+}
+
+const MaterialLayer* Material::basicRabbids() const {
+    if (layers.empty() || layers[0].className != "BasicRabbids" || !layers[0].classDecoded) return nullptr;
+    return &layers[0];
 }
 
 u32 Material::uv1ParamsKey() const {
@@ -111,8 +123,9 @@ Material parseMaterial(const res::Resource& resource) {
             break;  // unknown class data length: can't reach the next layer
         }
         l.classDecoded = true;
+        bool complete = l.className == "BasicRabbids";  // the other readers stop early
         m.layers.push_back(std::move(l));
-        break;  // the class readers don't consume all of their data yet
+        if (!complete) break;
     }
     return m;
 }

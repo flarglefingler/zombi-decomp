@@ -47,7 +47,7 @@ RenderSettings readSettings(res::Reader& r) {
     s.colorA4 = r.readU32();
     if (s.version > 0x10) r.skip(1);
     s.lightFactor = r.readF32();
-    r.readU32();  // +0xC0
+    s.envIntensity = r.readF32();
     s.rimColor = r.readU32();
     if (s.version > 0x14) r.skip(16);  // four floats at +0xB0, clamped to 1 below version 0x17
 

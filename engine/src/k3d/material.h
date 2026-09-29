@@ -27,15 +27,22 @@ struct MaterialLayer {
     std::vector<u32> textureSlots;
     AlphaMode alpha = AlphaMode::Opaque;
     bool classDecoded = false;
+
+    // BasicRabbids constants (PS_MatConst), defaults from its constructor (0x4FFBB0).
+    f32 diffuseMultiplier[4] = {1, 1, 1, 1};  // f4_Diffuse1Multiplier (+0x104)
+    f32 rimParams[4] = {1, 4, 0.5f, 0};       // f4_RimParams: power, mul, normal tweening, spec cube intensity (+0xF0)
+    f32 alphaThreshold = 0.5f;                // f4_AlphaThreshold.x (+0x60)
 };
 
 struct Material {
-    std::vector<MaterialLayer> layers;  // only the first is complete (class data has no length)
+    // Class data has no length, so layers after an undecoded class are missing.
+    std::vector<MaterialLayer> layers;
 
     u32 diffuseKey() const;
     // samp_UV1ParamsMap (BasicRabbids slot 2, "_ENC" textures): r specular intensity,
     // g specular power / 100, b cubemap blur, a vertex colour blend.
     u32 uv1ParamsKey() const;
+    const MaterialLayer* basicRabbids() const;  // the base layer when it's a decoded BasicRabbids
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 

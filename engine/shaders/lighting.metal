@@ -34,6 +34,30 @@ static float spotShadow(constant GpuLight& light, float3 worldPos, depth2d_array
     return lit / 9.0;
 }
 
+// ps_Main_BoxEnv: a cubemap lit inside a box, fading from the inner to the outer box.
+// The cubemaps are stored in light-buffer units (see "no need to pack color" in the
+// original), hence the scale to real units.
+static float3 boxEnvLight(constant GpuLight& light, float3 worldPos, float3 n, float3 reflected, float3 albedo,
+                          float specIntensity, float cubeSpecIntensity, float cubeSpecBlur,
+                          array<texturecube<float>, kMaxEnvMaps> envMaps, sampler samp) {
+    if (light.misc.z == 0) return 0.0;
+    float3 d = (light.shadowViewProj * float4(worldPos - light.position.xyz, 0.0)).xyz;
+    float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
+    float att = min(min(a.x, a.y), a.z) * light.normalAtt.y;
+    if (att <= 0.0) return 0.0;
+    texturecube<float> env = envMaps[light.misc.z - 1];
+    float3 result = 0.0;
+    if (!(light.misc.y & kLightNoDiffuse)) {
+        float3 l = normalize(light.position.xyz - worldPos);
+        float3 twisted = n + l * -light.normalAtt.x;
+        result += env.sample(samp, twisted, level(4.0)).rgb * att * albedo;
+    }
+    if (!(light.misc.y & kLightNoSpecular)) {
+        result += env.sample(samp, reflected, level(cubeSpecBlur)).rgb * att * cubeSpecIntensity * specIntensity;
+    }
+    return result * kMaxRgb10a2Range;
+}
+
 fragment float4 fs_lighting(QuadOut in [[stage_in]],
                             constant FrameUniforms& frame [[buffer(1)]],
                             constant GpuLight* lights [[buffer(3)]],
@@ -43,6 +67,8 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
                             depth2d<float> depthTex [[texture(3)]],
                             depth2d_array<float> shadowMaps [[texture(4)]],
                             texture2d<float> lightParamsTex [[texture(5)]],
+                            array<texturecube<float>, kMaxEnvMaps> envMaps [[texture(8)]],
+                            sampler linearSampler [[sampler(0)]],
                             sampler shadowSampler [[sampler(1)]]) {
     uint2 px = uint2(in.position.xy);
     float depth = depthTex.read(px);
@@ -54,6 +80,8 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
     float4 lightParams = lightParamsTex.read(px);
     float specIntensity = lightParams.x;
     float specPower = lightParams.y * kSpecPowerScale;
+    float cubeSpecIntensity = lightParams.z;
+    float cubeSpecBlur = lightParams.w * 4.0;  // ps_lightParamUnscale.w: the environment maps have 5 mips
     bool dynamicPixel = albedo.a > 0.5;
 
     float2 ndcXY = float2(in.uv.x * 2.0 - 1.0, 1.0 - in.uv.y * 2.0);
@@ -79,6 +107,11 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
     for (uint i = 0; i < frame.counts.x; i++) {
         constant GpuLight& light = lights[i];
         if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
+        if (light.misc.x == 6) {
+            color += boxEnvLight(light, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
+                                 cubeSpecBlur, envMaps, linearSampler);
+            continue;
+        }
         bool useDiffuse = !(light.misc.y & kLightNoDiffuse);
         bool useSpecular = !(light.misc.y & kLightNoSpecular) && specIntensity > 0.0;
         if (!useDiffuse && !useSpecular) continue;
