@@ -1,0 +1,11 @@
+# Game files are never committed. Everyone supplies their own copy.
+# references/ holds the local game depot and other local-only reference material.
+references/
+orig/
+*.bfz
+*.exe
+*.dll
+
+.venv/
+__pycache__/
+.DS_Store

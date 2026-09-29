@@ -1,0 +1,68 @@
+# Recon: ZOMBI (PC, Steam depot 339231)
+
+First pass, 2026-09-29. Everything here was found by static analysis, without running the game.
+
+## Binaries
+
+| | ZOMBI.exe (engine) | Rabbids.win32.f.dll (gamecode) |
+|---|---|---|
+| Format | PE32, x86, no ASLR, base 0x400000 | PE32 DLL, x86, no ASLR, base 0x10000000 |
+| Compiler | MSVC 2012 (v110, MSVCR110) | MSVC 2012 (v110) |
+| Build date | 2021-11-11 (relinked, probably for the Ubisoft Connect update) | 2015-09-21 |
+| PDB path | `G:\ZOMBIU\ZURelease\LyN-Standalone_f.pdb` | `C:\ZombiU\ZURelease\AINative\bin\dll\Rabbids.win32.f.pdb` |
+| `.text` size | 8.4 MB | 3.1 MB |
+| Optimization | Much of it looks unoptimized: about 2,400 debug-style `this` spills, un-inlined getters | Optimized |
+| Renderer | Direct3D 9 (`d3d9`, `d3dx9_43`) | none |
+
+RTTI is almost absent: 6 class names, all from the Bink video player. The engine is mostly C with module prefixes (`OBJ_`, `WOR_`, `ACT_`, ...), the same style as Jade.
+
+### Third-party code in the exe we don't need to decompile
+- OpenSSL: 212 source paths
+- UbiServices client SDK and curl (online services, Uplay)
+- Gear: Ubisoft's core library for memory, threads, input, files, serialization. About 40 source paths.
+- Bink video (`binkw32.dll`), LZO Pro (`lzopro.dll`), Steam, Uplay
+
+## Engine ↔ gamecode contract
+
+The DLL has one export, `rabbids_Library_start` at 0x1000C320. It receives a service registry from the engine and asks for **44 named interfaces**:
+
+```
+mem::AllocatorInterface   trace::MessageBoxInterface   LyNUserManagerInterface
+reflx::ClassRegistratorInterface   reflx::IdentifiableServicesInterface
+gamenet::Interface   gamenet::Private   ai::EngineInterface   loa::Interface
+lynutils::DisplayInterface   physics::Interface   big::Interface   loading::Interface
+savegame::SaveInterface   platform::PlayerInterface   bootEnvironment::Interface
+FIRe::FIRe_Interface   TeXTs::DialogSDK_Interface   io::Interface   navigation::Interface
+slib::ai   snk::Interface   snf::Interface   snl::Interface   Interface
+textProjector::Interface   lynutils::UbiServicesInterface   rendezvous::{Interface,
+UserStorageInterface, TrackingInterface, MessageStoreInterface, LeaderboardInterface,
+FriendInterface, UserContentStoreInterface, NotificationInterface, UPlayInterface,
+ProfileInterface}   vip::ManagerInterface   award::ManagerInterface
+user::ManagerInterface   presence::ManagerInterface   dominapse::Interface
+error::Interface   CameraTracker::Interface
+```
+
+### The AI function table (the main channel)
+- At startup the engine reads `AIFunctionsMapping.txt` (reader at 0x6DB3D0: `CreateFileA` → `strtok` → skips `'` comment lines → `atoi`) and builds a pointer table indexed by the numbers in the file.
+- The DLL fetches that table from `ai::EngineInterface` (vtable +0xC) and stores it in the global **0x1035C308**.
+- Every engine call from gamecode looks like `mov reg,[0x1035C308]; call [reg + index*4]`.
+- **5,015 call sites**, **377 distinct engine functions**. Every one of them has a name in the mapping file.
+- Each engine function is registered in the exe by a call to `0xB7E6E0` on the registry at `0xDA7520`. The call passes a descriptor: `{script_wrapper, native_entry, id, ?, kind, name}`. The script wrapper pops arguments from the AI interpreter stack. The native entry is a plain cdecl function, the one the DLL calls, and it usually forwards to the real engine implementation.
+- **1,611 / 1,782** mapped names are resolved to exe addresses (173 registration sites still use a stack layout the scanner doesn't handle).
+- Sanity check: for all 339 used functions that could be checked, the number of arguments the DLL pushes is consistent with what the exe function reads.
+
+Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> data/abi_map.csv`.
+
+## Data
+
+- 531 `.bfz` archives: 22.6 GB packed, 28.9 GB unpacked, 326,258 files, 972 worlds (`.wor`).
+- ZOMBI-Manager's parser opens all 531 archives. Container: magic `ABE`, file table, folder table, LZO-compressed chunks.
+- Fields it doesn't understand yet (`_d1`–`_d4`, the folder table) are probably why repacking loses data. The engine's `big::Interface` loader should explain them.
+- Most common types: `.tex` 59k, `.tdt` 43k, `.obj` 42k, `.vii` 28k, `.son` 27k, `.mta`/`.mtn` 19k, `.geo` 17k, `.mat` 9k, `.set` 9k, `.ai` 8.2k, `.reflx` 8.2k.
+
+## Open questions / next steps
+1. Load both binaries into Ghidra (headless) and apply `abi_map.csv` names automatically.
+2. Handle the other 173 registration sites so the remaining ~170 names resolve.
+3. Find out what `.ai` and `.reflx` files are. They probably bind world objects to gamecode classes, which is the link between the data and the DLL.
+4. Read the `big::Interface` loader in the exe to fill in the unknown `.bfz` fields (needed for repacking/modding).
+5. Work out what Ai2Cpp output looks like in the DLL: how one generated "AI model" is laid out, and how regular it is.
