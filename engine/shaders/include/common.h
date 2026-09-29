@@ -45,7 +45,8 @@ struct FrameUniforms {
     float4 worldFog;   // f4_FogColor: rgb (bytes / 255), w = log2(1 - density / 10000)
     float4 worldFogRange;  // x: 1 - max fog, y: 1 = fog on
     float4 remap[16];  // colour remap: 16 steps, rgb
-    uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals),
+    uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals,
+                       //   7 lens flare buffer, 8 lights per tile),
                        // z: the viewer torch's light index + 1 (0 = off)
     float4 time;       // x: the global time (Trans_VS_Global.f4_Ambient.w, TIME_Get), seconds
 };
@@ -89,6 +90,7 @@ struct GpuLight {
 };
 
 constant uint kMaxEnvMaps = 8;
+constant uint kLightTileSize = 16;  // lighting/lightCulling.metal: pixels per light tile side
 
 constant uint kLightScaleByWorldFactor = 0x8;
 constant uint kLightShadowDistAtt = 0x10;

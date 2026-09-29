@@ -43,6 +43,7 @@ private:
     std::map<std::string, std::pair<f64, u32>> passes_;  // label -> total ms, samples
     f64 frameGpuMs_ = 0, frameCpuMs_ = 0;
     u32 frames_ = 0, framesSinceReport_ = 0;
+    u64 lastEnd_ = 0;  // the latest pass end so far, in any frame (frames overlap on the GPU)
 };
 
 }  // namespace render

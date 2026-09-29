@@ -32,7 +32,7 @@ struct FrameStats {
 
 class Renderer {
 public:
-    // device: id<MTLDevice>. shaderDir: the shaders/ folder, compiled at startup.
+    // device: id<MTLDevice>. shaderDir: the folder holding zombi.metallib (built with the engine).
     Renderer(void* device, const std::string& shaderDir);
     ~Renderer();
 

@@ -75,7 +75,35 @@ vertex FlareOut vs_flare(uint vid [[vertex_id]],
     out.uv = e.rotation.z > 0.0 ? float2(1.0 - t.x, t.y) : float2(t.x, 1.0 - t.y);
     out.dirtUV = uv;  // screen position with y up, as the original samples it (so the image is flipped)
     out.visibility = visibility[e.flare];
+    // The original skips elements whose alpha with the visibility is under 1/255 (the CPU
+    // only knows the alpha): the quad collapses to a point and draws nothing.
+    if (e.color.a * out.visibility < 1.0 / 255.0) out.position = float4(0.0, 0.0, 0.0, 1.0);
     return out;
+}
+
+// deviations.md #3, once per dirt texture: read it as stored (the PC decodes it as sRGB, which
+// leaves at most 0.7%); fs_flare stretches its 0..20/255 to the full range. Its faint haze only
+// has a few levels, so a 16-tap blur over about 6 texels smooths the steps.
+kernel void cs_restore_lens_dirt(texture2d<float> dirt [[texture(0)]],
+                                 texture2d<float, access::write> restored [[texture(1)]],
+                                 sampler samp [[sampler(0)]],
+                                 uint2 gid [[thread_position_in_grid]]) {
+    const uint2 size = uint2(restored.get_width(), restored.get_height());
+    if (any(gid >= size)) return;
+    const float2 texel = 1.0 / float2(size);
+    const float2 uv = (float2(gid) + 0.5) * texel;
+    float4 raw = 0.0;
+    for (int y = 0; y < 4; y++)
+        for (int x = 0; x < 4; x++)
+            raw += dirt.sample(samp, uv + (float2(x, y) - 1.5) * texel * 1.5, level(0.0));
+    raw /= 16.0;
+    // DXT1 keeps green at 6 bits and red and blue at 5, so the texture's faint haze (1-2/255)
+    // only survived in green. Below about 6/255 the colour isn't trustworthy: those texels
+    // become grey at their brightest channel.
+    float level = max(raw.r, max(raw.g, raw.b));
+    float trust = saturate((level * 255.0 - 2.0) / 4.0);
+    raw.rgb = mix(float3(level), raw.rgb, trust);
+    restored.write(raw, gid);
 }
 
 fragment float4 fs_flare(FlareOut in [[stage_in]],
@@ -85,27 +113,8 @@ fragment float4 fs_flare(FlareOut in [[stage_in]],
                          sampler samp [[sampler(0)]]) {
     float4 color = sprite.sample(samp, in.uv);
     if (e.dirt.x > 0.0) {  // USE_DIRT_TEXTURE
-        float4 d;
-        if (e.dirt.y > 0.0) {
-            // deviations.md #3: read the dirt texture as stored (the PC decodes it as sRGB,
-            // which leaves at most 0.7%) and stretch its 0..20/255 to the full range. Its faint
-            // haze only has a few levels, so a 16-tap blur over about 6 texels smooths the steps.
-            float2 texel = 1.0 / float2(dirt.get_width(), dirt.get_height());
-            float4 raw = 0.0;
-            for (int y = 0; y < 4; y++)
-                for (int x = 0; x < 4; x++)
-                    raw += dirt.sample(samp, in.dirtUV + (float2(x, y) - 1.5) * texel * 1.5);
-            raw /= 16.0;
-            // DXT1 keeps green at 6 bits and red and blue at 5, so the texture's faint haze
-            // (1-2/255) only survived in green. Below about 6/255 the colour isn't trustworthy:
-            // those texels become grey at their brightest channel.
-            float level = max(raw.r, max(raw.g, raw.b));
-            float trust = saturate((level * 255.0 - 2.0) / 4.0);
-            raw.rgb = mix(float3(level), raw.rgb, trust);
-            d = float4(raw.rgb * e.dirt.z, raw.a);
-        } else {
-            d = dirt.sample(samp, in.dirtUV);
-        }
+        float4 d = dirt.sample(samp, in.dirtUV);
+        if (e.dirt.y > 0.0) d.rgb *= e.dirt.z;  // restored (cs_restore_lens_dirt): stretch it
         color *= d;
     }
     color *= e.color;

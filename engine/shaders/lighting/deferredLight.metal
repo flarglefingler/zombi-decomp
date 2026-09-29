@@ -4,7 +4,8 @@
 // the precomputed lighting; this pass does the same sum in one full-screen draw:
 //     albedo * precomp + sum over lights of (diffuse attenuation * light colour * albedo)
 // Lights with the "dynamic only" flag skip lightmapped pixels, like the game's
-// EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Specular is Phong on the reflected view vector,
+// EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Each pixel only visits the lights that reach its
+// 16x16 tile (lighting/lightCulling.metal), in the same order. Specular is Phong on the reflected view vector,
 // with intensity and power from the G-buffer (UV1 params map).
 
 #include "include/common.h"
@@ -63,6 +64,7 @@ static float3 boxEnvLight(constant GpuLight& light, float envIntensity, float3 w
 fragment float4 fs_lighting(QuadOut in [[stage_in]],
                             constant FrameUniforms& frame [[buffer(1)]],
                             constant GpuLight* lights [[buffer(3)]],
+                            constant uint* tileMasks [[buffer(4)]],  // cs_cull_lights: per tile, a bit per light
                             texture2d<float> albedoTex [[texture(0)]],
                             texture2d<float> normalTex [[texture(1)]],
                             texture2d<float> precompTex [[texture(2)]],
@@ -108,50 +110,63 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
     if (debugView == 5) return float4(float(frame.counts.x) / 64.0, lights[0].color.g, fract(length(worldPos - lights[0].position.xyz) / 10.0), 1.0);
     float3 color = debugView == 2 ? 0.0 : albedo.rgb * precomp;
     if (debugView == 1) return float4(color, 1.0);
-    for (uint i = 0; i < frame.counts.x; i++) {
-        constant GpuLight& light = lights[i];
-        if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
-        if (light.misc.x == 6) {
-            color += boxEnvLight(light, frame.lighting.y, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
-                                 cubeSpecBlur, envMaps, linearSampler);
-            continue;
-        }
-        bool useDiffuse = !(light.misc.y & kLightNoDiffuse);
-        bool useSpecular = !(light.misc.y & kLightNoSpecular) && specIntensity > 0.0;
-        if (!useDiffuse && !useSpecular) continue;
+    const uint words = (frame.counts.x + 31) / 32;
+    const uint tilesAcross = (uint(frame.viewport.x) + kLightTileSize - 1) / kLightTileSize;
+    constant uint* tileMask = tileMasks + ((px.y / kLightTileSize) * tilesAcross + px.x / kLightTileSize) * words;
+    if (debugView == 8) {  // lights per tile: green up to 8, yellow to 16, red to 32
+        uint n = 0;
+        for (uint w = 0; w < words; w++) n += popcount(tileMask[w]);
+        float t = float(n);
+        return float4(saturate((t - 8.0) / 8.0), saturate(t / 8.0) * (1.0 - saturate((t - 16.0) / 16.0)), 0.0, 1.0);
+    }
+    for (uint w = 0; w < words; w++) {
+        for (uint bits = tileMask[w]; bits != 0;) {
+            const uint i = w * 32 + ctz(bits);
+            bits &= bits - 1;
+            constant GpuLight& light = lights[i];
+            if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
+            if (light.misc.x == 6) {
+                color += boxEnvLight(light, frame.lighting.y, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
+                                     cubeSpecBlur, envMaps, linearSampler);
+                continue;
+            }
+            bool useDiffuse = !(light.misc.y & kLightNoDiffuse);
+            bool useSpecular = !(light.misc.y & kLightNoSpecular) && specIntensity > 0.0;
+            if (!useDiffuse && !useSpecular) continue;
 
-        float3 l = light.position.xyz - worldPos;
-        float dist = length(l);
-        l /= max(dist, 1e-5);
-        float distAtt = saturate(dist * light.info.x + light.info.y);
-        float att = distAtt;
-        if (light.misc.x == 4) {
-            att *= saturate(dot(l, -light.direction.xyz) * light.info.z + light.info.w);
-            if (i + 1 == frame.counts.z && att > 0.0) {
-                // Viewer torch (temporary): its FlashLight_DA cookie, applied like a spot's
-                // shadow mask (mask.r * 2, deferredLight.fx USE_SHADOW_MASK).
-                float4 p = light.shadowViewProj * float4(worldPos, 1.0);
-                float2 uv = p.xy / p.w * float2(0.5, -0.5) + 0.5;
-                att *= torchCookie.sample(linearSampler, uv).r * 2.0;
+            float3 l = light.position.xyz - worldPos;
+            float dist = length(l);
+            l /= max(dist, 1e-5);
+            float distAtt = saturate(dist * light.info.x + light.info.y);
+            float att = distAtt;
+            if (light.misc.x == 4) {
+                att *= saturate(dot(l, -light.direction.xyz) * light.info.z + light.info.w);
+                if (i + 1 == frame.counts.z && att > 0.0) {
+                    // Viewer torch (temporary): its FlashLight_DA cookie, applied like a spot's
+                    // shadow mask (mask.r * 2, deferredLight.fx USE_SHADOW_MASK).
+                    float4 p = light.shadowViewProj * float4(worldPos, 1.0);
+                    float2 uv = p.xy / p.w * float2(0.5, -0.5) + 0.5;
+                    att *= torchCookie.sample(linearSampler, uv).r * 2.0;
+                }
+                if (light.misc.z != 0 && att > 0.0) {
+                    float shadow = spotShadow(light, worldPos, shadowMaps, shadowSampler);
+                    float fade = light.color.a;
+                    if (light.misc.y & kLightShadowDistAtt) fade *= pow(distAtt, light.direction.w);
+                    att *= mix(1.0, shadow, fade);
+                }
             }
-            if (light.misc.z != 0 && att > 0.0) {
-                float shadow = spotShadow(light, worldPos, shadowMaps, shadowSampler);
-                float fade = light.color.a;
-                if (light.misc.y & kLightShadowDistAtt) fade *= pow(distAtt, light.direction.w);
-                att *= mix(1.0, shadow, fade);
+            if (att <= 0.0) continue;
+            // ComputeLightingOutput
+            float3 lightColor = att * light.color.rgb;
+            if (light.misc.y & kLightScaleByWorldFactor) lightColor *= frame.lighting.x;
+            float3 contribution = 0.0;
+            if (useDiffuse) contribution += normalAttenuation(n, l, light.normalAtt.x) * lightColor * albedo.rgb;
+            if (useSpecular) {
+                float spec = pow(saturate(dot(l, reflected)), max(specPower, 1e-3));
+                contribution += spec * lightColor * specIntensity;
             }
+            color += light.misc.w ? -contribution : contribution;
         }
-        if (att <= 0.0) continue;
-        // ComputeLightingOutput
-        float3 lightColor = att * light.color.rgb;
-        if (light.misc.y & kLightScaleByWorldFactor) lightColor *= frame.lighting.x;
-        float3 contribution = 0.0;
-        if (useDiffuse) contribution += normalAttenuation(n, l, light.normalAtt.x) * lightColor * albedo.rgb;
-        if (useSpecular) {
-            float spec = pow(saturate(dot(l, reflected)), max(specPower, 1e-3));
-            contribution += spec * lightColor * specIntensity;
-        }
-        color += light.misc.w ? -contribution : contribution;
     }
     return float4(max(color, 0.0), 1.0);
 }
