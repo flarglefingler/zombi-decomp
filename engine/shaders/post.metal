@@ -150,8 +150,7 @@ fragment float4 fs_bloom_blur(QuadOut in [[stage_in]],
 
 // Lens flares (lighting/lensFlare.fx, drawn by 0xC13C60 into a half-size buffer). One quad per
 // flare element; the CPU works out its centre, size, rotation and colour like the original.
-// The original's visibility comes from an occlusion query on the flare's box; the engine
-// samples the depth buffer over the box's screen rectangle instead.
+// Visibility comes from an occlusion query on the flare's box, as in the original.
 struct FlareElement {
     float4 centerHalf;  // xy: centre (screen uv, y up); z: half width before the screen aspect; w: half height
     float4 rotation;    // x cos, y sin; z: 1 = UVs flipped (flag 1, left half); w: screen width / height
@@ -161,11 +160,15 @@ struct FlareElement {
 };
 
 struct FlareVisibilityIn {
-    float4 box[8];      // occlusion box corners, world space
     float fade;         // distance fades (flare flags 2 and 4)
     float smoothing;    // +0x3C
     float intensity;    // +0x4C
     uint first;         // flag 0x40: take the new value at once
+    uint flare;
+};
+
+struct FlareQuery {
+    float4 box[8];      // corners, world space
     uint flare;
 };
 
@@ -176,48 +179,29 @@ struct FlareOut {
     float visibility;
 };
 
-// Stands in for the occlusion query: 1 if any depth sample over the box's screen rectangle
-// isn't in front of the box's nearest point.
-static float flareOcclusion(constant FrameUniforms& frame, constant float4* box, depth2d<float> depth) {
-    float2 lo = float2(1e9), hi = float2(-1e9);
-    float nearest = 1.0;
-    int behind = 0;
-    for (int i = 0; i < 8; i++) {
-        float4 c = frame.viewProj * box[i];
-        if (c.w <= 1e-4) {
-            behind++;
-            continue;
-        }
-        float3 n = c.xyz / c.w;
-        lo = min(lo, n.xy);
-        hi = max(hi, n.xy);
-        nearest = min(nearest, n.z);
-    }
-    if (behind == 8) return 0.0;  // all behind the camera: the query draws nothing
-    if (behind > 0) return 1.0;   // the camera is inside or next to the box
-    lo = max(lo, float2(-1.0));
-    hi = min(hi, float2(1.0));
-    if (any(lo >= hi)) return 0.0;  // off screen
-    float2 size = float2(depth.get_width(), depth.get_height());
-    for (int y = 0; y < 5; y++) {
-        for (int x = 0; x < 5; x++) {
-            float2 ndc = mix(lo, hi, (float2(x, y) + 0.5) / 5.0);
-            float2 px = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * size;
-            float d = depth.read(uint2(clamp(px, float2(0.0), size - 1.0)));
-            if (d >= nearest - 1e-5) return 1.0;
-        }
-    }
-    return 0.0;
+// The occlusion query (tech_LensFlare_OcclQuery): the flare's box, drawn with the depth test
+// against the scene and no writes. Any fragment that survives marks the flare visible.
+constant uchar kBoxTriangles[36] = {0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1,
+                                    2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3};
+
+vertex float4 vs_flare_query(uint vid [[vertex_id]],
+                             constant FrameUniforms& frame [[buffer(1)]],
+                             constant FlareQuery& q [[buffer(2)]]) {
+    return frame.viewProj * q.box[kBoxTriangles[vid]];
+}
+
+[[early_fragment_tests]] fragment void fs_flare_query(constant FlareQuery& q [[buffer(2)]],
+                                                      device atomic_uint* hits [[buffer(3)]]) {
+    atomic_store_explicit(&hits[q.flare], 1u, memory_order_relaxed);
 }
 
 // 0xC13C60: v = ((query * fades - v) * smoothing + v) * intensity, or query * fades * intensity
 // on the first frame. The intensity is applied to the stored value every frame, as in the
 // original, so a flare below full intensity settles lower than its first frame.
-kernel void cs_flare_visibility(constant FrameUniforms& frame [[buffer(1)]],
-                                constant FlareVisibilityIn& in [[buffer(2)]],
+kernel void cs_flare_visibility(constant FlareVisibilityIn& in [[buffer(2)]],
                                 device float* state [[buffer(3)]],
-                                depth2d<float> depth [[texture(0)]]) {
-    float target = flareOcclusion(frame, in.box, depth) * in.fade;
+                                device const uint* hits [[buffer(4)]]) {
+    float target = (hits[in.flare] != 0 ? 1.0 : 0.0) * in.fade;
     float v = state[in.flare];
     state[in.flare] = in.first != 0 ? target * in.intensity : ((target - v) * in.smoothing + v) * in.intensity;
 }

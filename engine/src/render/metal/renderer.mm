@@ -127,9 +127,15 @@ struct FlareElementUniforms {
     u32 pad[3];
 };
 
+// post.metal FlareQuery: one flare's occlusion box (tech_LensFlare_OcclQuery).
+struct FlareQueryUniforms {
+    f32 box[8][4];   // corners, world space
+    u32 flare;
+    u32 pad[3];
+};
+
 // post.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
 struct FlareVisibilityUniforms {
-    f32 box[8][4];   // occlusion box corners, world space
     f32 fade;        // distance fades (flare flags 2 and 4)
     f32 smoothing;   // +0x3C
     f32 intensity;   // +0x4C
@@ -311,6 +317,8 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass;
     id<MTLComputePipelineState> flareVisibilityPass;
+    id<MTLRenderPipelineState> flareQueryPass;
+    id<MTLBuffer> flareHits;        // per flare: 1 when a pixel of its box passed the depth test this frame
     id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
     bool flareFirstFrame = true;    // the flares' flag 0x40, set on load
     std::vector<GpuLensFlare> flares;
@@ -478,6 +486,12 @@ struct Renderer::Impl {
             NSError* error = nil;
             flarePass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             if (!flarePass) throw core::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
+            MTLRenderPipelineDescriptor* qd = [MTLRenderPipelineDescriptor new];
+            qd.vertexFunction = [lib newFunctionWithName:@"vs_flare_query"];
+            qd.fragmentFunction = [lib newFunctionWithName:@"fs_flare_query"];
+            qd.depthAttachmentPixelFormat = kDepthFormatMtl();
+            flareQueryPass = [device newRenderPipelineStateWithDescriptor:qd error:&error];
+            if (!flareQueryPass) throw core::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
             flareVisibilityPass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_flare_visibility"]
                                                                         error:&error];
             if (!flareVisibilityPass)
@@ -1617,7 +1631,9 @@ struct Renderer::Impl {
             flares.push_back(std::move(g));
         }
         flareVisibility = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(f32)
-                                              options:MTLResourceStorageModePrivate];
+                                              options:MTLResourceStorageModeShared];
+        flareHits = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(u32)
+                                        options:MTLResourceStorageModePrivate];
         flareFirstFrame = true;
         LOG_INFO("renderer: %zu lens flares", flares.size());
     }
@@ -1631,13 +1647,37 @@ struct Renderer::Impl {
         const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
         const core::Vec3 forward = cam.forward();
 
-        // Each flare's visibility: the occlusion test times the distance fades, eased over
+        // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
+        // against the scene's depth; any pixel passing makes the flare visible.
+        id<MTLBlitCommandEncoder> be = [cb blitCommandEncoder];
+        [be fillBuffer:flareHits range:NSMakeRange(0, flareHits.length) value:0];
+        [be endEncoding];
+        MTLRenderPassDescriptor* qp = [MTLRenderPassDescriptor renderPassDescriptor];
+        qp.depthAttachment.texture = depthRT;
+        qp.depthAttachment.loadAction = MTLLoadActionLoad;
+        qp.depthAttachment.storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> qe = [cb renderCommandEncoderWithDescriptor:qp];
+        [qe setRenderPipelineState:flareQueryPass];
+        [qe setDepthStencilState:depthDecal];  // less-equal, no depth writes
+        [qe setCullMode:MTLCullModeNone];
+        [qe setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [qe setFragmentBuffer:flareHits offset:0 atIndex:3];
+        for (size_t fi = 0; fi < flares.size(); fi++) {
+            FlareQueryUniforms q{};
+            std::copy(&flares[fi].box[0][0], &flares[fi].box[0][0] + 32, &q.box[0][0]);
+            q.flare = u32(fi);
+            [qe setVertexBytes:&q length:sizeof(q) atIndex:2];
+            [qe setFragmentBytes:&q length:sizeof(q) atIndex:2];
+            [qe drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:36];
+        }
+        [qe endEncoding];
+
+        // Each flare's visibility: the query result times the distance fades, eased over
         // frames by the smoothing factor (0xC13C60). It stays on the GPU.
         id<MTLComputeCommandEncoder> ce = [cb computeCommandEncoder];
         [ce setComputePipelineState:flareVisibilityPass];
-        [ce setBytes:&fu length:sizeof(fu) atIndex:1];
         [ce setBuffer:flareVisibility offset:0 atIndex:3];
-        [ce setTexture:depthRT atIndex:0];
+        [ce setBuffer:flareHits offset:0 atIndex:4];
         for (size_t fi = 0; fi < flares.size(); fi++) {
             const k3d::LensFlare& f = *flares[fi].flare;
             const f32 camDist = core::length(cam.position - flares[fi].position);
@@ -1645,7 +1685,6 @@ struct Renderer::Impl {
             if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
             if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
             FlareVisibilityUniforms v{};
-            std::copy(&flares[fi].box[0][0], &flares[fi].box[0][0] + 32, &v.box[0][0]);
             v.fade = fade;
             v.smoothing = f.smoothing;
             v.intensity = f.intensity;
@@ -2049,6 +2088,12 @@ struct Renderer::Impl {
         [cb commit];
         [cb waitUntilCompleted];
         if (cb.error) LOG_ERROR("frame failed: %s", cb.error.localizedDescription.UTF8String);
+        if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
+            const f32* v = static_cast<const f32*>(flareVisibility.contents);
+            for (size_t i = 0; i < flares.size(); i++)
+                LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f", i, flares[i].position.x, flares[i].position.y,
+                         flares[i].position.z, v[i]);
+        }
 
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
         CGContextRef ctx = CGBitmapContextCreate(readback.contents, w, h, 8, w * 4, cs,

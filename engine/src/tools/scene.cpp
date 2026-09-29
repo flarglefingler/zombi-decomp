@@ -2,6 +2,7 @@
 // Builds a scene and loads every mesh, material and texture it uses, then prints totals.
 
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <set>
@@ -167,6 +168,13 @@ int main(int argc, char** argv) {
                         assets.library().nameOf(f.objectKey).c_str(), f.position.x, f.position.y, f.position.z,
                         f.flare->elements.size(), f.flare->boxMin[0], f.flare->boxMin[1], f.flare->boxMin[2],
                         f.flare->boxMax[0], f.flare->boxMax[1], f.flare->boxMax[2]);
+            {
+                const core::Mat4& t = f.transform;
+                auto len = [&](int c) { return std::sqrt(t.m[c * 4] * t.m[c * 4] + t.m[c * 4 + 1] * t.m[c * 4 + 1] + t.m[c * 4 + 2] * t.m[c * 4 + 2]); };
+                std::printf("  object scale %.3f %.3f %.3f: box size in the world %.2f x %.2f x %.2f m\n", len(0), len(1), len(2),
+                            (f.flare->boxMax[0] - f.flare->boxMin[0]) * len(0), (f.flare->boxMax[1] - f.flare->boxMin[1]) * len(1),
+                            (f.flare->boxMax[2] - f.flare->boxMin[2]) * len(2));
+            }
             std::printf("  flags %X, intensity %.2f, fade in %.1f..%.1f, out %.1f..%.1f\n", f.flare->flags,
                         f.flare->intensity, f.flare->fadeIn[0], f.flare->fadeIn[1], f.flare->fadeOut[0],
                         f.flare->fadeOut[1]);

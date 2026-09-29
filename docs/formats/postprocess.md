@@ -244,7 +244,7 @@ Each element (0x44 bytes in memory): texture reference (`+0x00`), [version > 3] 
 
 `PS_Main` merges the flare buffer after bloom with a screen blend, `c + l − c·l`, on the unpacked scene.
 
-The engine draws into a half-size buffer. It replaces the occlusion query by sampling the depth buffer on a 5×5 grid over the box's screen rectangle: the flare counts as visible if any sample isn't in front of the box's nearest point. A small compute pass updates each flare's visibility on the GPU every frame, eased like the original (known-bugs.md #4).
+The occlusion query is drawn in the same frame (the "Z Color buffer" pass, `0x4CA3C0` → `0xC13AC0`): a helper mesh transformed by the flare's render instance, with `tech_LensFlare_OcclQuery`; any pixel passing counts, and so does a query that hasn't finished. The `.lns` box is in the flare object's space, whose scale is small, so in the world the boxes are 0.2–2 m around the lamp. The engine draws into a half-size buffer and does the query the same way: the box's 12 triangles against the scene's depth, with no depth writes, and a fragment that survives marks the flare visible. Transparent surfaces (glass) aren't in the depth buffer, so flares show through windows, as in the original. A small compute pass updates each flare's visibility on the GPU every frame, eased like the original (known-bugs.md #4).
 
 ### Lens dirt
 
