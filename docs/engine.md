@@ -60,7 +60,12 @@ The game draws one screen quad per light; the engine loops over the lights in on
 
 ## Not done yet
 
-- The sun, box lights, spheric and infinite environment lights, light shafts; bloom, stars, lens flares and their dirt, the vignette, DOF, blue shift, eye adaptation, fog and smog.
+Rendering, roughly in order of how much it changes the look:
+- The regular fog and smog (settings group `0x4`, `rabbids/smog.fx`).
+- Particles and other effect emitters (the `_VFX` worlds' objects, component class 10 with 18 and 22), and objects with component class 4 (16 in Brick Lane; not identified).
+- The sun, box lights, spheric and infinite environment lights, light shafts (volumetric).
+- Material classes other than BasicRabbids and CrackDirt (sky, sprites, BasicOpaque, SfxMat...), animated textures, refraction (glass, heat haze) and its post pass, RNM lightmaps.
 - The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
-- Instance colours, RLI vertex colours, other material classes (BasicOpaque, sky, sprites...), animated textures.
-- Culling, streaming, anything beyond static geometry.
+- Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
+
+Needing the engine proper: skinned and animated models, scripts (they switch lights, modifiers and fades), LOD switching (the engine draws LOD 0), culling, sectors and streaming.
