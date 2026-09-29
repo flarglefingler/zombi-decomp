@@ -8,6 +8,13 @@ namespace snd {
 
 namespace {
 
+// Name slots are indexed by group id, not by definition index.
+void setName(SceneMix& mix, u32 id, std::string name) {
+    for (SceneMix::Group& g : mix.groups) {
+        if (g.defined && g.id == id) g.name = name;
+    }
+}
+
 // The group names (tag 10: u_GroupNb, u_Size, then that many fixed-size names). Tags such as
 // 3 (aux effect presets) have class-specific payloads the walk doesn't size, so when the walk
 // stops early the name table is found by its header instead. Names are only for logs.
@@ -17,9 +24,9 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
         const u32 count = core::readU32(&data[p + 4]);
         const u32 size = core::readU32(&data[p + 8]);
         if (count == 0 || count > 256 || size == 0 || size > 0x400 || p + 12 + size_t(count) * size > data.size()) continue;
-        for (u32 i = 0; i < count && i < mix.groups.size(); i++) {
+        for (u32 i = 0; i < count; i++) {
             const char* s = reinterpret_cast<const char*>(&data[p + 12 + size_t(i) * size]);
-            mix.groups[i].name.assign(s, strnlen(s, size));
+            setName(mix, i, std::string(s, strnlen(s, size)));
         }
         return;
     }
@@ -82,7 +89,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 const u32 size = r.readU32();
                 for (u32 i = 0; i < n; i++) {
                     const char* s = reinterpret_cast<const char*>(r.take(size));
-                    if (i < mix.groups.size()) mix.groups[i].name.assign(s, strnlen(s, size));
+                    setName(mix, i, std::string(s, strnlen(s, size)));
                 }
                 break;
             }

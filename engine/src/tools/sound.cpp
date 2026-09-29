@@ -106,6 +106,14 @@ int main(int argc, char** argv) {
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
+    if (list) {
+        for (const snd::SceneMix::Group& g : system.sceneMix().groups) {
+            if (!g.defined) continue;
+            std::printf("  bus %2u %-24s -> %-10s %5d mB (chain %5d mB)\n", g.id, g.name.c_str(),
+                        g.output >= 0x80000000u ? "device" : std::to_string(g.output).c_str(), g.level,
+                        system.sceneMix().chainLevel(g.id));
+        }
+    }
 
     if (!waveKey.empty()) {
         const u32 key = u32(std::strtoul(waveKey.c_str(), nullptr, 16));
