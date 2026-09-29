@@ -40,7 +40,9 @@ public:
     FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
 
     // Renders one frame offscreen and writes it as a PNG.
-    bool renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path);
+    // Renders `frames` frames from the same camera (for effects that build up over frames)
+    // and saves the last.
+    bool renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames = 1);
 
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
     static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets

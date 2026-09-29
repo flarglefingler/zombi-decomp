@@ -108,7 +108,16 @@ struct FlareElement {
     float4 rotation;    // x cos, y sin; z: 1 = UVs flipped (flag 1, left half); w: screen width / height
     float4 color;       // PS_LensFlareParams.color
     float4 dirt;        // x: 1 = USE_DIRT_TEXTURE; y: 1 = restore the PC's crushed dirt (raw texture), z: its scale
+    uint flare;         // index into the visibility buffer
+};
+
+struct FlareVisibilityIn {
     float4 box[8];      // occlusion box corners, world space
+    float fade;         // distance fades (flare flags 2 and 4)
+    float smoothing;    // +0x3C
+    float intensity;    // +0x4C
+    uint first;         // flag 0x40: take the new value at once
+    uint flare;
 };
 
 struct FlareOut {
@@ -118,17 +127,25 @@ struct FlareOut {
     float visibility;
 };
 
-static float flareVisibility(constant FrameUniforms& frame, constant FlareElement& e, depth2d<float> depth) {
+// Stands in for the occlusion query: 1 if any depth sample over the box's screen rectangle
+// isn't in front of the box's nearest point.
+static float flareOcclusion(constant FrameUniforms& frame, constant float4* box, depth2d<float> depth) {
     float2 lo = float2(1e9), hi = float2(-1e9);
     float nearest = 1.0;
+    int behind = 0;
     for (int i = 0; i < 8; i++) {
-        float4 c = frame.viewProj * e.box[i];
-        if (c.w <= 1e-4) return 1.0;  // the camera is inside or behind part of the box
+        float4 c = frame.viewProj * box[i];
+        if (c.w <= 1e-4) {
+            behind++;
+            continue;
+        }
         float3 n = c.xyz / c.w;
         lo = min(lo, n.xy);
         hi = max(hi, n.xy);
         nearest = min(nearest, n.z);
     }
+    if (behind == 8) return 0.0;  // all behind the camera: the query draws nothing
+    if (behind > 0) return 1.0;   // the camera is inside or next to the box
     lo = max(lo, float2(-1.0));
     hi = min(hi, float2(1.0));
     if (any(lo >= hi)) return 0.0;  // off screen
@@ -138,16 +155,27 @@ static float flareVisibility(constant FrameUniforms& frame, constant FlareElemen
             float2 ndc = mix(lo, hi, (float2(x, y) + 0.5) / 5.0);
             float2 px = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * size;
             float d = depth.read(uint2(clamp(px, float2(0.0), size - 1.0)));
-            if (d >= nearest - 1e-5) return 1.0;  // a pixel where nothing is in front of the box
+            if (d >= nearest - 1e-5) return 1.0;
         }
     }
     return 0.0;
 }
 
+// 0xC13C60: v = ((query * fades - v) * smoothing + v) * intensity, or query * fades * intensity
+// on the first frame. The intensity is applied to the stored value every frame, as in the
+// original, so a flare below full intensity settles lower than its first frame.
+kernel void cs_flare_visibility(constant FrameUniforms& frame [[buffer(1)]],
+                                constant FlareVisibilityIn& in [[buffer(2)]],
+                                device float* state [[buffer(3)]],
+                                depth2d<float> depth [[texture(0)]]) {
+    float target = flareOcclusion(frame, in.box, depth) * in.fade;
+    float v = state[in.flare];
+    state[in.flare] = in.first != 0 ? target * in.intensity : ((target - v) * in.smoothing + v) * in.intensity;
+}
+
 vertex FlareOut vs_flare(uint vid [[vertex_id]],
-                         constant FrameUniforms& frame [[buffer(1)]],
                          constant FlareElement& e [[buffer(2)]],
-                         depth2d<float> depth [[texture(0)]]) {
+                         device const float* visibility [[buffer(3)]]) {
     float2 q = float2((vid & 1) ? 1.0 : -1.0, (vid & 2) ? 1.0 : -1.0);
     float2 p = q * e.centerHalf.zw;
     float2 r = float2(p.x * e.rotation.x + p.y * e.rotation.y, -p.x * e.rotation.y + p.y * e.rotation.x);
@@ -158,7 +186,7 @@ vertex FlareOut vs_flare(uint vid [[vertex_id]],
     float2 t = q * 0.5 + 0.5;
     out.uv = e.rotation.z > 0.0 ? float2(1.0 - t.x, t.y) : float2(t.x, 1.0 - t.y);
     out.dirtUV = uv;  // screen position with y up, as the original samples it (so the image is flipped)
-    out.visibility = flareVisibility(frame, e, depth);
+    out.visibility = visibility[e.flare];
     return out;
 }
 

@@ -112,7 +112,19 @@ struct FlareElementUniforms {
     f32 rotation[4];
     f32 color[4];
     f32 dirt[4];
-    f32 box[8][4];
+    u32 flare;  // index into the visibility buffer
+    u32 pad[3];
+};
+
+// post.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
+struct FlareVisibilityUniforms {
+    f32 box[8][4];   // occlusion box corners, world space
+    f32 fade;        // distance fades (flare flags 2 and 4)
+    f32 smoothing;   // +0x3C
+    f32 intensity;   // +0x4C
+    u32 first;       // flag 0x40: take the new value at once
+    u32 flare;
+    u32 pad[3];
 };
 
 // A lens flare placed in the scene, with its element textures.
@@ -250,6 +262,9 @@ struct Renderer::Impl {
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
     id<MTLRenderPipelineState> scenePass, bloomDownscale, bloomBrightpass, bloomBlur, postPass, flarePass;
+    id<MTLComputePipelineState> flareVisibilityPass;
+    id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
+    bool flareFirstFrame = true;    // the flares' flag 0x40, set on load
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
@@ -402,6 +417,10 @@ struct Renderer::Impl {
             NSError* error = nil;
             flarePass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             if (!flarePass) throw core::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
+            flareVisibilityPass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_flare_visibility"]
+                                                                        error:&error];
+            if (!flareVisibilityPass)
+                throw core::LoadError(std::string("flare visibility pipeline: ") + error.localizedDescription.UTF8String);
         }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
@@ -1116,6 +1135,9 @@ struct Renderer::Impl {
             }
             flares.push_back(std::move(g));
         }
+        flareVisibility = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(f32)
+                                              options:MTLResourceStorageModePrivate];
+        flareFirstFrame = true;
         LOG_INFO("renderer: %zu lens flares", flares.size());
     }
 
@@ -1124,6 +1146,36 @@ struct Renderer::Impl {
     bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
                           u32 w, u32 h) {
         if (flares.empty()) return false;
+        const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
+        const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
+        const core::Vec3 forward = cam.forward();
+
+        // Each flare's visibility: the occlusion test times the distance fades, eased over
+        // frames by the smoothing factor (0xC13C60). It stays on the GPU.
+        id<MTLComputeCommandEncoder> ce = [cb computeCommandEncoder];
+        [ce setComputePipelineState:flareVisibilityPass];
+        [ce setBytes:&fu length:sizeof(fu) atIndex:1];
+        [ce setBuffer:flareVisibility offset:0 atIndex:3];
+        [ce setTexture:depthRT atIndex:0];
+        for (size_t fi = 0; fi < flares.size(); fi++) {
+            const k3d::LensFlare& f = *flares[fi].flare;
+            const f32 camDist = core::length(cam.position - flares[fi].position);
+            f32 fade = 1;
+            if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
+            if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
+            FlareVisibilityUniforms v{};
+            std::copy(&flares[fi].box[0][0], &flares[fi].box[0][0] + 32, &v.box[0][0]);
+            v.fade = fade;
+            v.smoothing = f.smoothing;
+            v.intensity = f.intensity;
+            v.first = flareFirstFrame ? 1 : 0;
+            v.flare = u32(fi);
+            [ce setBytes:&v length:sizeof(v) atIndex:2];
+            [ce dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
+        }
+        [ce endEncoding];
+        flareFirstFrame = false;
+
         MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
         d.colorAttachments[0].texture = lensRT;
         d.colorAttachments[0].loadAction = MTLLoadActionClear;
@@ -1131,14 +1183,11 @@ struct Renderer::Impl {
         d.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
         id<MTLRenderCommandEncoder> e = [cb renderCommandEncoderWithDescriptor:d];
         [e setRenderPipelineState:flarePass];
-        [e setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-        [e setVertexTexture:depthRT atIndex:0];
+        [e setVertexBuffer:flareVisibility offset:0 atIndex:3];
         [e setFragmentSamplerState:clampSampler atIndex:0];
-        const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
-        const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
-        const core::Vec3 forward = cam.forward();
         int drawn = 0;
-        for (const GpuLensFlare& g : flares) {
+        for (size_t fi = 0; fi < flares.size(); fi++) {
+            const GpuLensFlare& g = flares[fi];
             const k3d::LensFlare& f = *g.flare;
             const core::Vec3 p = g.position;
             const f32 clip[4] = {vp.at(0, 0) * p.x + vp.at(0, 1) * p.y + vp.at(0, 2) * p.z + vp.at(0, 3),
@@ -1148,13 +1197,6 @@ struct Renderer::Impl {
             const f32 lx = clip[0] / clip[3] * 0.5f + 0.5f, ly = clip[1] / clip[3] * 0.5f + 0.5f;
             const f32 cx = 0.5f - lx, cy = 0.5f - ly;
             const f32 dist = std::sqrt(cx * cx + cy * cy);  // from the screen centre
-            // Distance fades (flare flags 2 and 4), then the intensity. The original also eases
-            // the visibility over frames (+0x3C); the engine applies it at once.
-            const f32 camDist = core::length(cam.position - p);
-            f32 fade = 1;
-            if (f.flags & 2) fade = std::clamp((camDist - f.fadeIn[0]) / (f.fadeIn[1] - f.fadeIn[0]), 0.0f, 1.0f);
-            if (f.flags & 4) fade *= 1 - std::clamp((camDist - f.fadeOut[0]) / (f.fadeOut[1] - f.fadeOut[0]), 0.0f, 1.0f);
-            const f32 visibility = fade * f.intensity;
             const bool inFront = core::dot(p - cam.position, forward) > 0;
             for (size_t i = 0; i < f.elements.size(); i++) {
                 const k3d::LensFlare::Element& el = f.elements[i];
@@ -1176,7 +1218,9 @@ struct Renderer::Impl {
                     angle += a;
                 }
                 const f32 edge = inFront ? std::clamp(el.edgeFade * (1 - dist * 1.4142135f), 0.0f, 1.0f) : 0.0f;
-                const f32 a = visibility * alpha * edge;
+                // The original skips elements whose alpha (with the visibility) is under 1/255;
+                // the visibility is applied on the GPU here.
+                const f32 a = alpha * edge;
                 if (a < 1.0f / 255.0f) continue;
                 FlareElementUniforms u{};
                 u.centerHalf[0] = ex, u.centerHalf[1] = ey;
@@ -1194,7 +1238,7 @@ struct Renderer::Impl {
                     u.dirt[1] = options.restoreLensDirt ? 1.0f : 0.0f;
                     u.dirt[2] = kLensDirtRestore * options.lensDirtStrength;
                 }
-                std::copy(&g.box[0][0], &g.box[0][0] + 32, &u.box[0][0]);
+                u.flare = u32(fi);
                 [e setVertexBytes:&u length:sizeof(u) atIndex:2];
                 [e setFragmentBytes:&u length:sizeof(u) atIndex:2];
                 [e setFragmentTexture:g.sprites[i] atIndex:1];
@@ -1412,7 +1456,7 @@ struct Renderer::Impl {
         return stats;
     }
 
-    bool renderToPng(const Camera& cam, u32 w, u32 h, const std::string& path) {
+    bool renderToPng(const Camera& cam, u32 w, u32 h, const std::string& path, u32 frames) {
         MTLTextureDescriptor* cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
                                                                                       width:w height:h mipmapped:NO];
         cd.usage = MTLTextureUsageRenderTarget;
@@ -1424,6 +1468,11 @@ struct Renderer::Impl {
         pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
 
+        for (u32 i = 1; i < frames; i++) {
+            id<MTLCommandBuffer> warm = [queue commandBuffer];
+            encode(warm, pass, cam, w, h);
+            [warm commit];
+        }
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         encode(cb, pass, cam, w, h);
         id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
@@ -1467,8 +1516,8 @@ FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camer
                          width, height);
 }
 
-bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path) {
-    return impl_->renderToPng(camera, width, height, path);
+bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {
+    return impl_->renderToPng(camera, width, height, path, frames);
 }
 
 }  // namespace render

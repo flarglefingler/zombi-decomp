@@ -1,7 +1,7 @@
 // zd_viewer: flies around ZOMBI levels.
 //
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [world key hex...]
-//             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg]
+//             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed.
 
@@ -100,6 +100,7 @@ int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
     std::string mapPart, screenshot, cameraArg;
+    u32 frames = 1;
     u32 width = 1600, height = 900;
     std::vector<u32> worlds;
 
@@ -117,6 +118,7 @@ int main(int argc, char** argv) {
         else if (a == "--map") mapPart = value();
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
+        else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--size") std::sscanf(value().c_str(), "%ux%u", &width, &height);
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
@@ -165,7 +167,7 @@ int main(int argc, char** argv) {
     }
 
     if (!screenshot.empty()) {
-        bool ok = renderer.renderToPng(camera, width, height, screenshot);
+        bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());
         return ok ? 0 : 1;
     }

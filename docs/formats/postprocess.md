@@ -1,6 +1,6 @@
 # Render settings and post-processing
 
-Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings sources resolve by priority per parameter group like the original. The effect mask, bloom, lens flares (with the lens dirt restored, deviations.md #3), the colour remap (with `.crv` curves), desaturation, noise, the vignette and chromatic aberration are implemented, and the Safe House matches retail PC screenshots closely. Still to do: stars, bloom feedback, DOF, fullscreen colour and the other effects, timed cross-fades between sources, and the flares' visibility easing.
+Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings sources resolve by priority per parameter group like the original. The effect mask, bloom, lens flares (with the lens dirt restored, deviations.md #3), the colour remap (with `.crv` curves), desaturation, noise, the vignette and chromatic aberration are implemented, and the Safe House matches retail PC screenshots closely. Still to do: stars, bloom feedback, DOF, fullscreen colour and the other effects, and timed cross-fades between sources.
 
 ## Where the settings come from
 
@@ -172,7 +172,7 @@ Each element (0x44 bytes in memory): texture reference (`+0x00`), [version > 3] 
 
 `PS_Main` merges the flare buffer after bloom with a screen blend, `c + l − c·l`, on the unpacked scene.
 
-The engine draws into a half-size buffer. It replaces the occlusion query by sampling the depth buffer on a 5×5 grid over the box's screen rectangle: the flare counts as visible if any sample isn't in front of the box's nearest point. The visibility doesn't ease yet: it takes the new value at once.
+The engine draws into a half-size buffer. It replaces the occlusion query by sampling the depth buffer on a 5×5 grid over the box's screen rectangle: the flare counts as visible if any sample isn't in front of the box's nearest point. A small compute pass updates each flare's visibility on the GPU every frame, eased like the original (known-bugs.md #4).
 
 ### Lens dirt
 

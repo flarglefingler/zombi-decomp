@@ -14,7 +14,7 @@ Run it from the repo root: by default it reads the game from `references/app_339
 
 Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to change speed, Esc to quit. The window title shows the camera the way `--camera` takes it, so a view can be reproduced.
 
-`--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg]` renders one frame offscreen and exits.
+`--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]` renders offscreen and exits; `--frames` renders N frames from the same camera first, for effects that build up over frames (flare easing, feedback).
 
 Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the camera's blended settings each frame; `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements.
 
