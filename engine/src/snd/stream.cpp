@@ -32,7 +32,10 @@ public:
     u32 channels() const override { return pcm_->channels; }
     u32 sampleRate() const override { return pcm_->rate; }
     bool ready() const override { return pcm_->loaded.load(std::memory_order_acquire) || pcm_->failed.load(); }
-    bool ended() const override { return pcm_->failed.load() || (!loop_ && frame_ >= frames()); }
+    bool ended() const override {
+        if (pcm_->failed.load()) return true;
+        return pcm_->loaded.load(std::memory_order_acquire) && (frames() == 0 || (!loop_ && frame_ >= frames()));
+    }
     u32 read(i16* dst, u32 want) override {
         if (!pcm_->loaded.load(std::memory_order_acquire)) return 0;
         const size_t total = frames();
