@@ -17,3 +17,6 @@ __pycache__/
 
 # Local outputs generated from game data
 /out/
+
+# Engine build output
+/engine/build/

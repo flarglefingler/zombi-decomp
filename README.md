@@ -21,6 +21,15 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
+## Engine
+
+A native macOS engine (C++20 + Metal) lives in `engine/`. For now it's a level viewer. See [docs/engine.md](docs/engine.md).
+
+```bash
+cmake -S engine -B engine/build -G Ninja && ninja -C engine/build
+engine/build/zd_viewer --map "/SafeHouse_Room/MAP_Topo/"
+```
+
 ## Tools
 
 | Tool | What it does |

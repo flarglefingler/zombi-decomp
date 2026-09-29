@@ -1,0 +1,76 @@
+#pragma once
+
+#include <filesystem>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <vector>
+
+#include "core/types.h"
+
+// .bfz archives (magic "ABE"). Format notes: tools/zombi/bfz.py.
+// Files are identified by 32-bit keys, never by name (names aren't unique).
+namespace big {
+
+struct Entry {
+    u32 key = 0;
+    std::string name;
+    u64 offset = 0;  // in the archive's unpacked address space
+    u64 size = 0;
+};
+
+class Archive {
+public:
+    explicit Archive(std::filesystem::path path);  // throws core::LoadError
+
+    const std::filesystem::path& path() const { return path_; }
+    const std::vector<Entry>& entries() const { return entries_; }
+
+    // Throws core::LoadError, including for data the chunk table doesn't map
+    // (18 archives with header field 0x20 == 2; see bfz.py).
+    std::vector<u8> read(const Entry& entry) const;
+
+private:
+    struct Chunk {
+        u64 unpackedOffset = 0;
+        u64 fileOffset = 0;
+        u32 size = 0;
+        u32 packedSize = 0;
+    };
+
+    std::shared_ptr<const std::vector<u8>> chunkData(const Chunk& chunk) const;
+
+    std::filesystem::path path_;
+    std::vector<Entry> entries_;
+    std::vector<Chunk> chunks_;  // sorted by unpackedOffset
+
+    // Small cache of decompressed chunks; neighbouring files usually share one.
+    mutable std::mutex cacheMutex_;
+    mutable std::vector<std::pair<u64, std::shared_ptr<const std::vector<u8>>>> cache_;
+};
+
+// Every archive in a Data directory, indexed by key.
+class Library {
+public:
+    explicit Library(const std::filesystem::path& dataDir);
+
+    struct Location {
+        const Archive* archive;
+        const Entry* entry;
+    };
+
+    std::optional<Location> find(u32 key) const;
+    std::optional<std::vector<u8>> read(u32 key) const;  // nullopt if the key isn't in any archive
+    std::string nameOf(u32 key) const;                    // "" if unknown
+
+    size_t archiveCount() const { return archives_.size(); }
+    size_t keyCount() const { return index_.size(); }
+
+private:
+    std::vector<std::unique_ptr<Archive>> archives_;
+    std::unordered_map<u32, Location> index_;
+};
+
+}  // namespace big

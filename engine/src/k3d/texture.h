@@ -1,0 +1,50 @@
+#pragma once
+
+#include <vector>
+
+#include "res/resource.h"
+
+// Textures: .tex (tag TEX_, v19) describes a texture and names its pixel data;
+// .tdt (tag TDT_) holds the pixels. Format notes: docs/formats/material.md.
+namespace k3d {
+
+// Internal format codes, as converted to D3D9 by zd_K3D_FormatToD3D (0x5BAA60).
+enum class PixelFormat : u8 {
+    A8R8G8B8 = 0,
+    DXT1 = 9,
+    DXT3 = 10,
+    DXT5 = 11,
+    L8 = 18,
+    A8L8 = 19,
+    BC4 = 31,  // DXT1 on GPUs without ATI1; every Mac GPU here supports BC4
+    BC5 = 32,  // DXT5 on GPUs without ATI2; normal maps
+};
+
+bool isBlockCompressed(PixelFormat f);
+u32 blockBytes(PixelFormat f);     // for block-compressed formats
+u32 bytesPerPixel(PixelFormat f);  // for the others
+size_t levelSize(PixelFormat f, u32 width, u32 height);
+
+struct TextureLevel {
+    u32 width = 0;
+    u32 height = 0;
+    std::vector<u8> pixels;
+};
+
+struct TextureData {
+    PixelFormat format = PixelFormat::DXT1;
+    std::vector<TextureLevel> levels;  // largest first
+};
+
+struct TextureDesc {
+    u32 flags = 0;
+    u16 width = 0;
+    u16 height = 0;
+    u8 format = 0;
+    u32 tdtKey = 0;  // pixel data, streamed in by the engine
+};
+
+TextureDesc parseTex(const res::Resource& resource);   // throws core::LoadError
+TextureData parseTdt(const res::Resource& resource);   // throws core::LoadError
+
+}  // namespace k3d

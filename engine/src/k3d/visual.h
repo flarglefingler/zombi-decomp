@@ -1,0 +1,81 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "core/math.h"
+#include "res/resource.h"
+
+// Visuals (.geo / .lod, tag VISU). Loader zd_VISU_LoadCallback (0x54ABC0): visual type,
+// mu16_VISFlags, bounding volume, then the type's Load. Type 1 is a mesh
+// (K3D_geometric, zd_K3D_geometric_Load 0x528190); type 2 is a LOD set.
+// Format notes: docs/formats/visual.md, tools/zombi/geo.py.
+namespace k3d {
+
+// Each attribute has its own index per corner (like Wavefront OBJ).
+struct Triangle {
+    u16 point[3];
+    u16 uv[3];
+    u16 normal[3];
+    u16 tangent[3];
+    u16 binormal[3];
+};
+
+struct Element {
+    u16 materialId = 0;  // index into the mesh's .mat list (element+4)
+    u16 field16 = 0;     // element+0x16
+    u16 flags = 0;       // element+6
+    std::string name;    // "elementName"
+    std::vector<Triangle> triangles;
+};
+
+struct VertexStream {  // per-point u32 data, probably baked lighting (RLI)
+    u32 type = 0;
+    std::vector<u32> values;
+};
+
+struct GeometricMesh {
+    u16 visFlags = 0;
+    u32 version = 0;
+    u32 flags = 0;
+    std::vector<core::Vec3> points, normals, tangents, binormals;
+    std::vector<u32> colors;
+    std::vector<core::Vec2> uv1, uv2;
+    std::vector<Element> elements;
+    std::vector<VertexStream> streams;
+};
+
+enum class VisualType : u32 { Mesh = 1, Lod = 2 };
+
+struct Visual {
+    VisualType type = VisualType::Mesh;
+    GeometricMesh mesh;         // type Mesh
+    std::vector<u32> lodKeys;   // type Lod: levels, most detailed first
+};
+
+Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
+
+// GPU-ready mesh: one vertex per unique (point, uv, normal) corner.
+struct Vertex {
+    f32 position[3];
+    f32 normal[3];
+    f32 uv0[2];
+    f32 uv1[2];  // lightmap UVs, not decoded yet (zero)
+};
+
+struct MeshPart {
+    u32 firstIndex = 0;
+    u32 indexCount = 0;
+    u16 materialId = 0;
+};
+
+struct RenderMesh {
+    std::vector<Vertex> vertices;
+    std::vector<u32> indices;
+    std::vector<MeshPart> parts;
+    core::Vec3 boundsMin, boundsMax;
+};
+
+RenderMesh buildRenderMesh(const GeometricMesh& mesh);
+
+}  // namespace k3d

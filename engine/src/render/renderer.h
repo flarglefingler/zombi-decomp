@@ -1,0 +1,52 @@
+#pragma once
+
+#include <memory>
+#include <string>
+
+#include "core/math.h"
+#include "k3d/scene.h"
+
+// Renderer interface. The only backend is Metal (render/metal/renderer.mm); Objective-C
+// types cross this header as void* so engine code stays plain C++.
+namespace render {
+
+// Z-up free camera, matching the game's coordinate system.
+struct Camera {
+    core::Vec3 position;
+    f32 yaw = 0;    // radians, around +Z; 0 looks along +X
+    f32 pitch = 0;  // radians, positive looks up
+    f32 fovY = 1.05f;
+
+    core::Vec3 forward() const;
+    core::Vec3 right() const;
+    core::Mat4 view() const;
+};
+
+struct FrameStats {
+    u32 drawCalls = 0;
+};
+
+class Renderer {
+public:
+    // device: id<MTLDevice>. shaderPath: the .metal source compiled at startup.
+    Renderer(void* device, const std::string& shaderPath);
+    ~Renderer();
+
+    // Uploads the meshes, materials and textures the scene uses.
+    void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+
+    // Encodes one frame. commandBuffer: id<MTLCommandBuffer>; pass: MTLRenderPassDescriptor*.
+    FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
+
+    // Renders one frame offscreen and writes it as a PNG.
+    bool renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path);
+
+    static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
+    static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> impl_;
+};
+
+}  // namespace render

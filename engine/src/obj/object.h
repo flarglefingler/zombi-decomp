@@ -1,0 +1,55 @@
+#pragma once
+
+#include <vector>
+
+#include "core/math.h"
+#include "res/resource.h"
+
+// Game objects (.obj, tag OBJ_, version 12). Field order follows the engine's loader
+// zd_OBJ_Load (0x6E9850); original serializer labels are in the comments.
+// Format notes: docs/formats/world.md, tools/zombi/obj.py.
+namespace obj {
+
+constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
+
+// The engine's 0x90-byte transform block (zd_Transform_Serialize, 0x51A400).
+struct Transform {
+    f32 transform[16];  // _data.getTransform(): rows are local axes including scale
+    f32 rotation[16];   // _data.getRotation(): same without scale
+    core::Vec3 translation;  // _data.getTranslation()
+    u32 flags = 0;      // +0x8C: 1 when scaled
+
+    core::Mat4 matrix() const { return core::Mat4::fromRowAxes(transform, translation); }
+};
+
+struct Object {
+    u32 controlFlags = 0;       // mu32_ControlFlags (obj+0x14)
+    u32 customBitsInit = 0;     // mu32_CustomBitsInit (obj+0x1C)
+    u32 specialFlags = 0;       // mu32_SpecialFlags
+    u8 specialObject = 0;       // mu8_SpecialObject
+    u8 dynamicState = 0;        // mu8_DynamicState (obj+0x4D)
+    u8 sectoMask = 0;           // mu8_SectoMask (obj+0x4E)
+    std::vector<u16> sectoExceptions;  // mpi16_SectoExceptionTab
+    u16 listFlagInit = 0;       // m_ListFlagInit (obj+0x50)
+    u32 prefabGroup = 0;        // mh_Prefab_Grp
+    u32 prefabOriginal = 0;     // mh_Prefab_OriginalObj
+    u32 layerId = 0;            // mu32_LayerID
+    u8 applyPrio = 0;           // mu8_ApplyPrio (obj+0x24)
+    u8 applyAlwaysPrio = 0;     // mu8_ApplyAlwaysPrio (obj+0x25)
+    u32 colorTrace = 0;         // mu32_ColorTrace
+    u32 numTrace = 0;           // mu32_NumTrace
+    f32 sizeTrace = 0;          // mf32_SizeTrace
+    u8 navmeshLayerMask = 0;    // mu8_generateNavmeshLayerMask
+    u16 secto[8] = {};          // mau16_Secto (obj+0x3C)
+    Transform transform;
+    u32 fatherKey = 0;          // m_ref.m_key, when the object has a parent
+    u32 hierarchyFlags = 0;     // mpt_Hierarchy->u32_Flags
+    u32 componentCount = 0;     // u32_Nb
+    std::vector<res::Ref> refs; // components: role = component class ID
+
+    const res::Ref* component(u32 role) const;
+};
+
+Object parse(const res::Resource& resource);  // throws core::LoadError
+
+}  // namespace obj
