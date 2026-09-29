@@ -12,6 +12,7 @@ Early research. See [docs/recon.md](docs/recon.md) for what's known so far.
 
 - **No game files in this repo.** You need your own copy of the game. Put it under `references/`, which git ignores.
 - **No leaked Ubisoft source code or scripts.** Everything here comes from analyzing the retail game.
+- **It has to look and feel like ZOMBI.** Changes are limited to provable bugs, and each one is documented. See [docs/fidelity.md](docs/fidelity.md).
 
 ## Setup
 
