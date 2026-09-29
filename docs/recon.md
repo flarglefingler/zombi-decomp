@@ -70,3 +70,7 @@ Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> da
 3. Find out what `.ai` and `.reflx` files are. They probably bind world objects to gamecode classes, which is the link between the data and the DLL.
 4. Read the exe's bfz loader: type-2 chunk mapping, and the chunk checksum algorithm (needed for repacking).
 5. Work out what Ai2Cpp output looks like in the DLL: how one generated "AI model" is laid out, and how regular it is.
+
+## Just Dance 4 Wii ELF
+
+`LynWiiRetail.elf` shipped in Just Dance 4 (Wii) unstripped. It has 29,726 named functions, full relocations and a little DWARF. It's an older LyN branch: same C-style modules (`OBJ_`, `WOR_`, `VIS_`, `COB_`, `SCR_`…) and the same K3D renderer classes (`K3D_visual`, `K3D_geometric`, `K3D_material`, `K3D_VisualInstance`…). Its serializer differs from ZOMBI's (no `big::RefSerializer`), so it's a source of **names and structure**, not byte layouts. It may also contain Just Dance-specific code. It lives in `references/JD4/` (git-ignored). Names we borrow from it still get the `zd_` prefix, since they're matched by hand.

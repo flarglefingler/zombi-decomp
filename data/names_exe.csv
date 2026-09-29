@@ -16,3 +16,10 @@ address,kind,name,comment
 0x0062ed80,function,zd_OBJ_CreateHierarchy,Allocates obj->hierarchy (0x18 bytes at obj+0xC) and a 0x90-byte local transform
 0x00633b70,function,zd_OBJ_GetInitTransform,"Returns obj+0x74 transform block, or the init copy at +0x90 when obj flags (+0x14) bit 0x80 is set"
 0x0062fbe0,function,zd_OBJ_SetPosition,Writes position into the transform block at +0x80 and updates dependents
+0x007dce60,function,zd_VIS_RequestLoad,Requests a .vii load with zd_VIS_LoadCallback
+0x007dceb0,function,zd_VIS_LoadCallback,"Parses a .vii (VIS v40, visual instance). JD4 name: VIS::p_Callback_LoadVIS. Reads fileDrawMask, then two refs (mesh -> 0x54ABC0, material -> 0x54B4B0), u8_ZList, mu8_LightMask, instanceFlags, instanceColor, lightmap fields..."
+0x0054abc0,function,zd_VISU_LoadCallback,"Parses a .geo/.lod (VISU). u32 visual type (1 = mesh, 0xF0-byte object via 0x4CB4F0; 2 = LOD set, 0x5C bytes via 0x4DB920), visual->mu16_VISFlags, 0x28-byte bounding volume, then the type's virtual Load (+0x48). JD4: K3D_visual::p_Callback_LoadVisual"
+0x00528190,function,zd_K3D_geometric_Load,Mesh Load (vtable 0xC6C2E0 +0x48). Class name from JD4 symbols. Layout documented in tools/zombi/geo.py
+0x005250f0,function,zd_K3D_geometric_LoadStream,"One per-point u32 stream: {u32 has_type, [u32 type], 0x20 bytes, u32 per point, u32, u32}"
+0x004cb4f0,function,zd_K3D_geometric_Construct,"Constructor, vtable 0xC6C2E0"
+0x004ebf00,function,zd_Stream_SerializeString,"u32 length + bytes, truncated to the buffer size"

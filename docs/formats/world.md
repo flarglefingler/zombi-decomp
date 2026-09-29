@@ -86,4 +86,4 @@ The object is allocated as 0x98 bytes.
 
 ## Next
 
-Object transforms are done (`tools/map_view.py` draws a top-down map of a map's objects). Next: the visual component (`.vii`, role 3) → `.geo` (mesh), then materials and textures.
+Object transforms and meshes are done; see [visual.md](visual.md). Next: materials and textures (`.mat` → `.mta` → `.tex` → `.tdt`).
