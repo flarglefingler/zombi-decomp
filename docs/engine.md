@@ -61,7 +61,7 @@ The game draws one screen quad per light; the engine loops over the lights in on
 ## Not done yet
 
 Rendering, roughly in order of how much it changes the look:
-- The regular fog and smog (settings group `0x4`, `rabbids/smog.fx`).
+- Smog volumes (3 worlds; the fog is done).
 - Particles and other effect emitters (the `_VFX` worlds' objects, component class 10 with 18 and 22), and objects with component class 4 (16 in Brick Lane; not identified).
 - The sun, box lights, spheric and infinite environment lights, light shafts (volumetric).
 - Material classes other than BasicRabbids and CrackDirt (sky, sprites, BasicOpaque, SfxMat...), animated textures, refraction (glass, heat haze) and its post pass, RNM lightmaps.

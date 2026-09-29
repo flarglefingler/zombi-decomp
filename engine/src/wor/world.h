@@ -92,6 +92,18 @@ struct RenderSettings {
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+    // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.
+    struct Fog {
+        u32 flags = 0x20;             // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug
+        u32 color = 0xFF808080;       // +0x100: bytes R, G, B, A (no gamma)
+        f32 density = 0;              // +0x108: k; the fog lets through (1 - k/10000)^metres
+        f32 maxFog = 0;               // +0x10C: m; at most this much fog
+        u32 color2 = 0xFF808080;      // +0x104 (no PC reader found)
+        f32 smogDensity = 10;         // +0x110
+        f32 smogPower = 1;            // +0x114
+        f32 smogTexScale[2] = {0.1f, 0.1f};  // +0x118, +0x11C
+        u32 smogTexture = 0;          // +0x120
+    } fog;
     HdrSettings hdr;
     // Edge anti-aliasing (0x489BF0, settings +0x1DC; group 0x40): an edge detect and an
     // FXAA-like smooth, run as the post chain's first pass when enabled.

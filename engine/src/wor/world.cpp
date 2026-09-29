@@ -154,7 +154,7 @@ RenderSettings readSettings(res::Reader& r) {
     r.readU32();
     r.skip(12);
 
-    // 0x489DE0 (fog)
+    // 0x489DE0: camera clip planes (+0xD4 far, +0xD8 near; group 0x10)
     u32 v = r.readU32();
     r.readU32();
     if (v > 2) r.readU32();
@@ -162,22 +162,32 @@ RenderSettings readSettings(res::Reader& r) {
     r.skip(4 + 4 + 1 + 1 + 2 + 4 + 4);
     if (v >= 2) r.skip(8);
 
-    // 0x47A650 (smog)
+    // 0x47A650: fog and smog (+0xFC)
     v = r.readU32();
-    r.skip(8);
+    s.fog.flags = r.readU32();
+    s.fog.color = r.readU32();
     if (v < 4) r.skip(8);
-    r.readU32();
+    s.fog.density = r.readF32();
     if (v < 4) r.skip(4);
-    r.readU32();
+    s.fog.maxFog = r.readF32();
     if (v < 4) r.skip(0x20);
     if (v > 1) {
         if (v < 4) r.skip(8);
-        r.readU32();  // reference
+        r.readU32();  // an old texture reference, dropped
     }
-    if (v >= 3) r.skip(8);
-    if (v > 4) r.readU32();  // smog texture reference
-    if (v > 5) r.skip(8);    // m_smogTexScale
-    if (v > 6) r.readU32();
+    if (v < 3) {
+        s.fog.color2 = s.fog.color;
+        s.fog.smogDensity = s.fog.density;
+    } else {
+        s.fog.color2 = r.readU32();
+        s.fog.smogDensity = r.readF32();
+    }
+    if (v > 4) s.fog.smogTexture = r.readU32();
+    if (v > 5) {
+        s.fog.smogTexScale[0] = r.readF32();
+        s.fog.smogTexScale[1] = r.readF32();
+    }
+    if (v > 6) s.fog.smogPower = r.readF32();
 
     s.hdr = readHdr(r);  // 0x47A920
 

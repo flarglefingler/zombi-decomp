@@ -181,7 +181,13 @@ fragment float4 fs_forward_blend(GBufferVertexOut in [[stage_in]],
     float3 n = normalize(in.normal);
     float4 rgbao = getRgbao(draw, in, rgbaoTex, samp);
     float3 light = precompLighting(draw, frame, in.uv1, n, rgbao.a, rgbao.rgb, lightmap, samp);
-    return float4(c.rgb * light, c.a);
+    float3 color = c.rgb * light;
+    // USE_FOG (ComputeForwardFogAndSmog), before the colour is packed
+    if (frame.worldFogRange.y > 0.0) {
+        float z = dot(in.worldPos - frame.cameraPos.xyz, frame.cameraForward.xyz);
+        color = mix(frame.worldFog.rgb, color, fogTransmission(frame, z));
+    }
+    return float4(color, c.a);
 }
 
 // crackDirt.fx ps_CrackDirt_GBufferMonoPass: a decal blended into the G-buffer after the

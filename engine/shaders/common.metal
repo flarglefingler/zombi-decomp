@@ -37,6 +37,8 @@ struct FrameUniforms {
     float4 fullscreen; // f4_FullscreenColorParams: rgba (a = 0: off)
     float4 aaWeights;  // xyz: normalised edge luminance weights, w: threshold
     float4 aaParams;   // x: direction step, y: z weight, z: 1 = show edges
+    float4 worldFog;   // f4_FogColor: rgb (bytes / 255), w = log2(1 - density / 10000)
+    float4 worldFogRange;  // x: 1 - max fog, y: 1 = fog on
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals),
                        // z: the viewer torch's light index + 1 (0 = off)
@@ -109,4 +111,10 @@ vertex QuadOut vs_quad(uint vid [[vertex_id]]) {
     out.position = float4(p * 2.0 - 1.0, 0.0, 1.0);
     out.uv = float2(p.x, 1.0 - p.y);
     return out;
+}
+
+// The fog's transmission at a view depth in metres (smog.fxh ComputeInvFogAmount):
+// saturate(max(exp2(z * log2(1 - k/10000)), 1 - max fog)).
+static inline float fogTransmission(constant FrameUniforms& frame, float viewZ) {
+    return saturate(max(exp2(viewZ * frame.worldFog.w), frame.worldFogRange.x));
 }

@@ -104,6 +104,29 @@ The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a sof
 
 The viewer's temporary torch (docs/engine.md) uses these files but ignores the world light factor and has no shadow.
 
+## Fog and smog
+
+The settings block's `0x47A650` sub-block (settings `+0xFC..+0x124`, group `0x4`, version 7 everywhere):
+
+| Offset | Field | Default |
+|---|---|---|
+| `+0xFC` | flags: 1 fog, `0x20` smog, `0x40000000` smog debug | `0x20` |
+| `+0x100` | fog colour, bytes R, G, B, A (no gamma) | 128, 128, 128 |
+| `+0x108` | fog density k | 0 |
+| `+0x10C` | max fog m | 0 |
+| `+0x104` | second colour (no PC reader found) | 128, 128, 128 |
+| `+0x110`, `+0x114` | smog density, power | 10, 1 |
+| `+0x118`, `+0x11C` | smog texture scale | 0.1, 0.1 |
+| `+0x120` | smog texture | none |
+
+**Fog** (on with flag 1): one fullscreen pass, `0x4C3550` drawing `core/fog.fx tech_Fog_Smog`, after the deferred lights and before the transparent draws and the post chain, over the pixels with G-buffer geometry (a stencil bit; which passes set it isn't verified, so whether the sky gets fog isn't either). With `Z` the view depth in metres (the G-buffer normal target's `.w`) and `d = log2(1 − k·1e-4)` (`0x4BE4B0`, PS c211/c212): the transmission `T = saturate(max(exp2(Z·d), 1 − m))`, and the scene becomes `scene·T + fogColour·(1 − T)` (the shader writes the colour × 0.25 into the packed buffer with blend InvSrcAlpha / SrcAlpha). k = 100 is 1% per metre: half fog at about 69 m. Transparent materials get `USE_FOG` and apply the same maths themselves, before packing (`ComputeForwardFogAndSmog`; Z is clip z or w by material). The group blends like the others, with the fog's values fading from 0 on a side where it's off.
+
+Fog is rare: 17 `.rdp` switch it on and only 8 claim the group, several of them script-driven (`BuckinghamInterior`, `RDP_FrontGates`, `rdp_shelter`, a few `_LA` modifiers); no worlds do. The Safe House has it off everywhere: its haze is the bloom depth fog (postprocess.md).
+
+**Smog**: closed meshes with the `K3D_material_SmogRabbids` material are drawn with `smog.fx tech_3D` into a full-size A16B16G16R16F `smogBuffer` (the depth span inside the volume), then a fullscreen `tech_2D` pass applies `1 / (1 + (thickness · density · 0.1)^power)` with the fog colour. Only 2 materials use it, in 3 worlds (`MBrkLnSMin_Topo_VFX_Interior`, `MBukPaOut_A_Topo_VFX`, `BrkLnGS_Topo_A_VFX_DayRain`). The engine doesn't do smog yet.
+
+The engine does the fog pass and the transparent materials' fog. `ZD_FOG=density,max` forces fog on for testing.
+
 ## SH probe cloud (type 12)
 
 The point cloud's influence block (version ≥ 9, the only one shipped) holds:
@@ -132,7 +155,7 @@ The world's section 1 starts with four editor views (`0x6151B0`, 84 bytes each a
 | `u32` colour | `+0xA4` | white | |
 | `u8`, `f32`, `u32`, `u32` | `+0xA8 +0xAC +0xC0 +0xC4` | 0, 1.0, 1.0, white | `+0xAC` light factor (flag 8), `+0xC4` rim colour |
 | 4 × `f32` | `+0xB0` | 1, 1, 1, 1 | |
-| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (fog?, v4), `0x47A650` (smog, v7) |
+| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (camera clip planes, v4: `+0xD4` far, `+0xD8` near; group `0x10`), `0x47A650` (fog and smog, v7; see Fog below) |
 | HDR block | `+0x124` | | `0x47A920`, below |
 
 HDR block, in file order: `u32` version (6), floats at `+0x04 +0x08 +0x0C +0x14 +0x1C +0x24 [+0x18 +0x20 +0x28] +0x2C`, `vec4 t_BlueShiftVector` (0.47, 0.45, 0.43), `vec4 t_LuminanceVector` (0.2125, 0.7154, 0.0721), `vec4 t_GaussianVector` (3, 3, 3, 1.5), floats at `+0x9C +0x78 +0xA8 +0xA4 +0x74 +0x10 +0x30`, `vec4 t_LuminanceControl` (1, 1, 0, 0). `hdr_Rendering.fx` clamps the adapted luminance to `LUMINANCE_CONTROL.xy`, so in the Safe House exposure is fixed.

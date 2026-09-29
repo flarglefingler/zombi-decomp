@@ -37,24 +37,26 @@ def read_settings(r):
     if v > 0x14:
         r.skip(16)
     r.u32(); r.skip(12)                                   # 0x489B10
-    fv = r.u32(); r.u32()                                 # 0x489DE0 (fog)
-    if fv > 2: r.u32()
-    if fv > 3: r.u32()
+    cv = r.u32()                                          # 0x489DE0: camera clip planes (group 0x10)
+    s["camera_far"] = r.f32()                             # +0xD4
+    if cv > 2: s["camera_near"] = r.f32()                 # +0xD8
+    if cv > 3: r.f32()                                    # +0xDC
     r.skip(4 + 4 + 1 + 1 + 2 + 4 + 4)
-    if fv >= 2: r.skip(8)
-    sv = r.u32(); r.skip(8)                               # 0x47A650 (smog)
-    if sv < 4: r.skip(8)
-    r.u32()
-    if sv < 4: r.skip(4)
-    r.u32()
-    if sv < 4: r.skip(0x20)
-    if sv > 1:
-        if sv < 4: r.skip(8)
-        r.ref()
-    if sv >= 3: r.skip(8)
-    if sv > 4: r.ref()
-    if sv > 5: r.skip(8)
-    if sv > 6: r.u32()
+    if cv >= 2: r.skip(8)
+    fv = r.u32()                                          # 0x47A650: fog and smog (+0xFC, group 0x4)
+    s["fog_flags"], s["fog_color"] = r.u32(), r.u32()     # 1 fog, 0x20 smog; bytes R, G, B, A
+    if fv < 4: r.skip(8)
+    s["fog_density"] = r.f32()                            # +0x108: (1 - k/10000)^metres
+    if fv < 4: r.skip(4)
+    s["fog_max"] = r.f32()                                # +0x10C
+    if fv < 4: r.skip(0x20)
+    if fv > 1:
+        if fv < 4: r.skip(8)
+        r.u32()                                           # an old texture reference, dropped
+    if fv >= 3: s["fog_color2"], s["smog_density"] = r.u32(), r.f32()  # +0x104, +0x110
+    if fv > 4: s["smog_texture"] = r.ref()                # +0x120
+    if fv > 5: s["smog_tex_scale"] = r.floats(2)          # +0x118, +0x11C
+    if fv > 6: s["smog_power"] = r.f32()                  # +0x114
     hv = r.u32()                                          # 0x47A920 (HDR)
     r.skip(24 + (12 if hv > 5 else 0) + 4 + 48 + 28)
     s["luminance_control"] = r.floats(4)
