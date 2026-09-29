@@ -51,7 +51,7 @@ Deferred, like the original (formulas and sources: [formats/lighting.md](formats
 1. Shadow maps for live shadow-casting spots (1024², rendered once: the scene is static).
 2. G-buffer (`gbuffer.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
 3. Lighting (`lighting.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light, diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and box environment lights (cubemap reflections).
-4. Forward pass for alpha-blended materials (lit by their precomputed lighting only).
+4. Fog (when the settings switch it on), then the skies (`sky.metal`, after `material/skyMat.fx`: unlit, depth-tested without writing depth), then the forward pass for alpha-blended materials (lit by their precomputed lighting only, fogged).
 5. Post (`post.metal`), in the original's passes ([formats/postprocess.md](formats/postprocess.md)): the scene (no tone map, clamped to the PC's packed range); edge anti-aliasing (pass 0); the half- and quarter-size downscale; DOF at half size; bloom at quarter size (brightpass, 8 log-blur passes) and the lens flares into a half-size buffer (`lighting/lensFlare.fx`, with the lens dirt); `postprocess_main.fx`'s effects (pass 1); chromatic aberration as the last pass. Each effect runs only when the combined settings switch it on. The render settings come from the world modifiers applied at start and the render-parameter volumes, weighted by the camera's position in their boxes.
 
 Settings that follow the camera (ambient, light factor, exposure, grading) come from the world, blended with the strongest render-parameter volume (`.rdp`) at the camera position.
@@ -64,7 +64,6 @@ Rendering, roughly in order of how much it changes the look:
 - Smog volumes (3 worlds; the fog is done).
 - Particles and other effect emitters (the `_VFX` worlds' objects, component class 10 with 18 and 22), and objects with component class 4 (16 in Brick Lane; not identified).
 - The sun, box lights, spheric and infinite environment lights, light shafts (volumetric).
-- Skies: sky domes (`CloudSkyFoggy`, skyscraper backdrops) use the sky material class (`material/skyMat.fx`).
 - Water: rivers (`VFX_River_Surface`, foam) with `material/ocean.fx`, puddles and splashes (VFX materials), rain drops on the lens (`VFX_Camera_Water_OnLens`).
 - Other material classes (sprites, BasicOpaque, SfxMat...), animated textures, refraction (glass, heat haze) and its post pass, RNM lightmaps.
 - The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.

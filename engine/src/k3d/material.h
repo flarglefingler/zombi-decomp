@@ -27,6 +27,9 @@ struct MaterialLayer {
     std::vector<u32> textureSlots;
     AlphaMode alpha = AlphaMode::Opaque;
     bool classDecoded = false;
+    // Bit 0 of the first word after the class name: the layer isn't drawn (0x4D3DE0; the draw
+    // loop 0x5A6580 skips it). Scripts can switch layers on (MAT_ActivateMaterialMask).
+    bool inactive = false;
 
     // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
     // enable flag; a slot is used when its key and flag are both non-zero.
@@ -57,6 +60,30 @@ struct MaterialLayer {
         f32 uvScale[2] = {1, 1};      // K3D_UVModifier_Scale, if the UV mapper has one
     } crackDirt;
 
+    // SkyMat fields (K3D_material_SkyMat, Load 0x4D7A00, params reader 0x4D6EB0, defaults
+    // 0x4D5F90): an unlit dome, drawn after the lights and the fog (skyMat.fx).
+    struct Sky {
+        f32 colorUp[4] = {0.51f, 0.56f, 1.0f, 0};     // +0x50
+        f32 colorDown[4] = {0.9f, 0.9f, 0.9f, 0};     // +0x60
+        f32 sunColor[4] = {1.0f, 0.95f, 0.44f, 0};    // +0x80
+        f32 haloColor[4] = {1.0f, 0.93f, 0.65f, 0};   // +0x90
+        f32 sunPower = 200, haloPower = 3;            // +0xA0, +0xA4
+        f32 sunIntensity = 1, haloIntensity = 0.28f;  // +0xA8, +0xAC
+        f32 slope[2] = {-0.3f, 0.45f};                // +0xB0, +0xB4: the gradient's low and high d.z
+        f32 sunHardness = 0;                          // +0xB8
+        f32 colorBack[4] = {1, 1, 1, 1};              // +0x70
+        f32 backPower = 1;                            // +0xBC
+        struct Layer {                                // +0xC0 + 0x20i
+            f32 speed[2] = {0, 0};                    // scroll per second (only the Dynamic Sky advances it)
+            f32 scale[2] = {1, 1};                    // not used by the shader
+            f32 color[4] = {1, 1, 1, 1};
+        } layers[4];
+        u32 sunHaloEnable = 0;                        // +0x164
+        u32 backEnable = 0;                           // +0x160
+        u32 textures[4] = {};                         // +0x190
+        u32 textureEnable[4] = {1, 1, 1, 1};          // +0x180
+    } sky;
+
     // PS_MatConst as the key builder sets it.
     void diffuseMultiplier(f32 out[4]) const;  // slot 0 colour * intensity
     f32 rimPower() const { return rim[1]; }     // f4_RimParams.x
@@ -86,6 +113,9 @@ struct Material {
     u32 normalMapKey() const;  // samp_NormalMap (slot 1, USE_BUMP_TEXTURE), 0 when unused
     const MaterialLayer* basicRabbids() const;  // the base layer when it's a decoded BasicRabbids
     const MaterialLayer* crackDirt() const;     // the base layer when it's a decoded CrackDirt decal
+    // The sky layer to draw: the first active layer when it's SkyMat, or a SkyMat layer when the
+    // first active one is a class the engine can't draw yet (SplashRabbids on a few domes).
+    const MaterialLayer* sky() const;
     AlphaMode alpha() const { return layers.empty() ? AlphaMode::Opaque : layers[0].alpha; }
 };
 

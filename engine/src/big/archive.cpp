@@ -140,7 +140,8 @@ Library::Library(const std::filesystem::path& dataDir) {
     }
     for (const auto& a : archives_) {
         for (const Entry& e : a->entries()) {
-            index_.emplace(e.key, Location{a.get(), &e});  // first archive wins; copies are identical
+            // The first archive wins; copies are identical, and the rest are kept as fallbacks.
+            if (!index_.emplace(e.key, Location{a.get(), &e}).second) otherCopies_.emplace(e.key, Location{a.get(), &e});
         }
     }
 }
@@ -154,7 +155,18 @@ std::optional<Library::Location> Library::find(u32 key) const {
 std::optional<std::vector<u8>> Library::read(u32 key) const {
     auto loc = find(key);
     if (!loc) return std::nullopt;
-    return loc->archive->read(*loc->entry);
+    try {
+        return loc->archive->read(*loc->entry);
+    } catch (const core::LoadError&) {
+        auto [begin, end] = otherCopies_.equal_range(key);
+        for (auto it = begin; it != end; ++it) {
+            try {
+                return it->second.archive->read(*it->second.entry);
+            } catch (const core::LoadError&) {
+            }
+        }
+        throw;
+    }
 }
 
 std::string Library::nameOf(u32 key) const {

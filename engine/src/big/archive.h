@@ -62,7 +62,9 @@ public:
     };
 
     std::optional<Location> find(u32 key) const;
-    std::optional<std::vector<u8>> read(u32 key) const;  // nullopt if the key isn't in any archive
+    // nullopt if the key isn't in any archive. A few archives' chunk tables don't cover some of
+    // their files (2 textures in the game); those are read from another archive's copy.
+    std::optional<std::vector<u8>> read(u32 key) const;
     std::string nameOf(u32 key) const;                    // "" if unknown
 
     size_t archiveCount() const { return archives_.size(); }
@@ -72,6 +74,7 @@ public:
 private:
     std::vector<std::unique_ptr<Archive>> archives_;
     std::unordered_map<u32, Location> index_;
+    std::unordered_multimap<u32, Location> otherCopies_;  // the same key in later archives
 };
 
 }  // namespace big

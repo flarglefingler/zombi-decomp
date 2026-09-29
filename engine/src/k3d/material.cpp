@@ -45,6 +45,53 @@ void readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     l.alpha = AlphaMode::Blend;
 }
 
+// K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
+// 0x4D6EB0. Top-level colours are stored reversed (w, z, y, x); layer colours in order.
+void readSkyMat(res::Reader& r, MaterialLayer& l) {
+    MaterialLayer::Sky& s = l.sky;
+    const u32 v = l.classVersion = r.readU32();
+    auto colour = [&](f32 c[4]) {
+        for (int i = 3; i >= 0; i--) c[i] = r.readF32();
+    };
+    if (v > 2) {
+        const u32 pv = v > 5 ? r.readU32() : 0;
+        colour(s.colorUp);
+        colour(s.colorDown);
+        colour(s.sunColor);
+        colour(s.haloColor);
+        s.sunPower = r.readF32();
+        s.haloPower = r.readF32();
+        s.sunIntensity = r.readF32();
+        s.haloIntensity = r.readF32();
+        s.slope[0] = r.readF32();
+        s.slope[1] = r.readF32();
+        s.sunHardness = r.readF32();
+        colour(s.colorBack);
+        s.backPower = r.readF32();
+        const int layerCount = pv >= 7 ? 4 : pv == 6 ? 2 : 0;
+        for (int i = 0; i < layerCount; i++) {
+            MaterialLayer::Sky::Layer& layer = s.layers[i];
+            layer.speed[0] = r.readF32();
+            layer.speed[1] = r.readF32();
+            layer.scale[0] = r.readF32();
+            layer.scale[1] = r.readF32();
+            for (f32& c : layer.color) c = r.readF32();
+        }
+        if (pv > 7) {
+            s.sunHaloEnable = r.readU32();
+            s.backEnable = r.readU32();
+        }
+    }
+    if (v > 5) {
+        for (int i = 0; i < 4; i++) {
+            s.textures[i] = r.readU32();
+            s.textureEnable[i] = r.readU32();
+        }
+    }
+    if (v < 9) s.layers[0].color[3] = 0;
+    for (int i = 0; i < 4; i++) l.textureSlots.push_back(s.textureEnable[i] ? s.textures[i] : 0);
+}
+
 // The UV mapper's modifier list (0x4ED1E0). Only K3D_UVModifier_Scale is decoded (its
 // Load, 0x549D00); returns false for any other modifier, whose data length is unknown.
 bool readUvModifiers(res::Reader& r, MaterialLayer& l) {
@@ -141,6 +188,23 @@ const MaterialLayer* Material::basicRabbids() const {
     return &layers[0];
 }
 
+const MaterialLayer* Material::sky() const {
+    const MaterialLayer* firstActive = nullptr;
+    for (const MaterialLayer& l : layers) {
+        if (!l.inactive) {
+            firstActive = &l;
+            break;
+        }
+    }
+    if (firstActive && firstActive->className == "SkyMat" && firstActive->classDecoded) return firstActive;
+    const bool drawable = firstActive && (firstActive->className == "BasicRabbids" || firstActive->className == "CrackDirt");
+    if (!drawable) {
+        for (const MaterialLayer& l : layers)
+            if (l.className == "SkyMat" && l.classDecoded) return &l;
+    }
+    return nullptr;
+}
+
 const MaterialLayer* Material::crackDirt() const {
     if (layers.empty() || layers[0].className != "CrackDirt" || layers[0].classVersion < 7) return nullptr;
     return &layers[0];
@@ -182,7 +246,8 @@ Material parseMaterial(const res::Resource& resource) {
     for (u16 i = 0; i < layerCount; i++) {
         MaterialLayer l;
         l.className = r.readFixedString(0x40);
-        r.skip(8);
+        l.inactive = (r.readU32() & 1) != 0;
+        r.skip(4);
         l.name = r.readString();
         l.subMaterialKey = r.readU32();
         r.skip(4);
@@ -194,6 +259,9 @@ Material parseMaterial(const res::Resource& resource) {
             readSplashRabbids(r, l);
         } else if (l.className == "CrackDirt") {
             complete = readCrackDirt(r, l);
+        } else if (l.className == "SkyMat") {
+            readSkyMat(r, l);
+            complete = true;
         } else {
             m.layers.push_back(std::move(l));
             break;  // unknown class data length: can't reach the next layer

@@ -25,7 +25,7 @@ Loader: `zd_MTA_Load` (`0x54CAF0`). All 3,945 in the game are version 6.
 `u32 version, u16, f32 (1.0), u32, u32, u32, u16 layer count`, then per layer:
 
 - `char[0x40]` class name, instantiated as `K3D_material_<name>` from a class registry. `K3D_material_BasicTransparent` is hard-renamed to `PixelLitTransparency`.
-- `u32, u32, string (u32 length + bytes), u32 sub-material key (.mat), u32`
+- `u32 flags, u32, string (u32 length + bytes), u32 sub-material key (.mat), u32`. Flags bit 0 marks the layer **inactive**: `0x4D3DE0` sets the draw's `+0xF` bit 0 to its inverse and the draw loop `0x5A6580` skips it; scripts switch layers with `MAT_ActivateMaterialMask`. 62 materials have layer 0 inactive (a few skies, `Gl_Gl_LoU_Glass`, some ceilings, VFX overlays). The engine only uses the flag to pick a sky layer so far.
 - class data, read by the class's virtual `Load` (vtable +100)
 
 Classes in use (count of `.mta` files by base layer):
@@ -102,6 +102,26 @@ Every shipped CrackDirt material reads exactly to its end (3 have a Scale modifi
 Vertex alpha is the artists' paint mask: large dirt and debris planes are painted in with it. For example, `LT_Floor01Etage01_dirt02` (a 19 × 23 m `debris_base_DA` plane) has vertex alpha 0–0.36 and belongs on the floor of the room outside the Safe House, in `MSafeHouse_Topo_LA`.
 
 Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/SrcColor (mode 0xB). Only the targets the decal has textures for are written, RGB only. The engine's exact write-mask bits (`0x700` is always on, `0x7000` with a diffuse) don't map cleanly onto the three outputs. The engine writes the albedo when there's a diffuse, the light params when there's a specular map and the normal when there's a bump map.
+
+### SkyMat class data (version 9 shipped, all 10)
+
+`K3D_material_SkyMat` ("Sky material for Deferred Shading"): Load `0x4D7A00`, params reader `0x4D6EB0` (shared with the render settings' unused "Dynamic Sky" block), defaults `0x4D5F90`, constants `0x4D6740`, shader key `0x4D6C20`, shader `material/skyMat.fx`. Top-level colours are stored reversed (w, z, y, x).
+
+| Read when | Field | Offset | Default |
+|---|---|---|---|
+| | `u32` class version | | |
+| v > 2, [v > 5] `u32` params version `pv` | colour up, colour down, sun colour, halo colour (4 floats each) | `+0x50`, `+0x60`, `+0x80`, `+0x90` | (0.51, 0.56, 1.0), (0.9, 0.9, 0.9), (1, 0.95, 0.44), (1, 0.93, 0.65) |
+| | sun power, halo power, sun intensity, halo intensity | `+0xA0..+0xAC` | 200, 3, 1, 0.28 |
+| | gradient slope low, high; sun hardness | `+0xB0`, `+0xB4`, `+0xB8` | −0.3, 0.45, 0 |
+| | back colour, back power | `+0x70`, `+0xBC` | (1, 1, 1, 1), 1 |
+| pv ≥ 7: 4 layers, pv = 6: 2 | per layer: scroll speed u, v; two scales (unused); colour rgba | `+0xC0 + 0x20i` | 0, 0; 1, 1; (1, 1, 1, 1) |
+| pv > 7 | `u32` sun and halo enable, `u32` back colour enable | `+0x164`, `+0x160` | 0, 0 |
+| v > 5 | 4 × {`u32` texture, `u32` enable} | `+0x190`, `+0x180` | |
+| v < 9 | layer 0 colour alpha forced to 0 | | |
+
+The dome is unlit: a gradient `lerp(down, up, 1 − (1 − s²)³)` with `s = saturate(d.z · 1/(hi − lo) − lo/(hi − lo))` on the direction `d` of the object-space position, optionally tinted away from the sun (back colour), with a halo and a sun disc; texture layer 0, when on, replaces it with `tex.rgb × colour.rgb × vertex colour × (1 + tex.a × colour.a)`, and layers 1–3 blend over by their alpha. Vertex colour 0 isn't doubled here. The shipped skies use only the gradient (`Mat_CloudSky`, Gas Station) or layer 0; none enable the sun, halo, back colour or other layers, the scroll never advances (only the unused Dynamic Sky moves it), and the sun direction would come from the view's type-9 light. The sky renderer (`view+0x2F18`, pass bit `0x20000`) draws them after the deferred lights and the fog, before the transparent draws: opaque, depth test less-equal, no depth writes, packed like the scene. Depth stays cleared under the sky, so the bloom depth fog reads 0 there.
+
+Shipped: `Wa_Overcast` (Brick Lane; on RavensFlat and FrontMissions the SkyMat layer is inactive and a SplashRabbids layer with the same texture is drawn), `Mat_CloudSkyFoggy` (Thames, Nursery, Buckingham, where a BasicRabbids layer 0 is inactive), `Mat_SkyNightBrightCloud` (Church), `Mat_CloudSky` (Gas Station), and two level-design test ones. The engine draws the SplashRabbids-only domes with their SkyMat layer until SplashRabbids is implemented.
 
 ### Alpha, from the shader-key builders
 

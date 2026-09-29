@@ -13,6 +13,7 @@
 #include "big/archive.h"
 #include "core/log.h"
 #include "k3d/light.h"
+#include "k3d/material.h"
 
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
@@ -61,6 +62,22 @@ int main(int argc, char** argv) {
             std::printf("%08X  %-48s %9zu  fnv=%016llx\n", key, lib.nameOf(key).c_str(), data->size(),
                         (unsigned long long)h);
             const std::string name = lib.nameOf(key);
+            if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mta") == 0) {
+                k3d::Material m = k3d::parseMaterial(res::Resource(std::move(*data)));
+                for (const k3d::MaterialLayer& l : m.layers) {
+                    std::printf("  layer %-14s v%-2u %s%s", l.className.c_str(), l.classVersion,
+                                l.classDecoded ? "decoded" : "not decoded", l.inactive ? ", inactive" : "");
+                    if (l.className == "SkyMat") {
+                        const auto& k = l.sky;
+                        std::printf(": up %.2f %.2f %.2f, down %.2f %.2f %.2f, slope %.2f..%.2f, layer 0 %08X colour %.2f %.2f %.2f %.2f",
+                                    k.colorUp[0], k.colorUp[1], k.colorUp[2], k.colorDown[0], k.colorDown[1], k.colorDown[2],
+                                    k.slope[0], k.slope[1], k.textures[0], k.layers[0].color[0], k.layers[0].color[1],
+                                    k.layers[0].color[2], k.layers[0].color[3]);
+                    }
+                    std::printf("\n");
+                }
+                continue;
+            }
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {
                 k3d::Light l = k3d::parseLight(res::Resource(std::move(*data)));
                 auto c = l.rgb();

@@ -267,6 +267,17 @@ struct GpuMaterial {
     f32 decalSpecular[4] = {};
     f32 decalAlpha[4] = {};
     f32 fadeNear = 0, fadeFar = 0;
+    // SkyMat (skyMat.fx): drawn unlit after the fog, with PS_ElemConst c0..c15 (0x4D6740)
+    bool sky = false;
+    f32 skyConst[16][4] = {};
+    u32 skyFlags = 0;                    // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
+    id<MTLTexture> skyLayers[4];
+};
+
+// post.metal SkyUniforms
+struct SkyUniforms {
+    f32 c[16][4];
+    u32 flags[4];
 };
 
 struct DrawItem {
@@ -323,7 +334,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
-    id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass;
+    id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;
     id<MTLComputePipelineState> flareVisibilityPass;
     id<MTLRenderPipelineState> flareQueryPass;
     id<MTLBuffer> flareHits;        // per flare: 1 when a pixel of its box passed the depth test this frame
@@ -342,7 +353,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, id<MTLTexture>> textures;
     std::unordered_map<u32, GpuMaterial> materials;
     GpuMaterial fallbackMaterial;
-    std::vector<DrawItem> opaque, mask, decals, blend;
+    std::vector<DrawItem> opaque, mask, decals, blend, skies;
 
     std::vector<GpuLight> lights;
     id<MTLBuffer> lightBuffer;
@@ -443,7 +454,7 @@ struct Renderer::Impl {
         if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
         std::string source;
-        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
+        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "post.metal"}) {
             source += readFile(shaderDir + "/" + file) + "\n";
         }
         NSError* error = nil;
@@ -467,6 +478,7 @@ struct Renderer::Impl {
         gbufferOpaque = makePipeline(lib, "vs_gbuffer", "fs_gbuffer", gbuf, kDepthFormatMtl(), vd);
         gbufferMask = makePipeline(lib, "vs_gbuffer", "fs_gbuffer_mask", gbuf, kDepthFormatMtl(), vd);
         forwardBlend = makePipeline(lib, "vs_gbuffer", "fs_forward_blend", {kHdrFormat}, kDepthFormatMtl(), vd, true);
+        skyPass = makePipeline(lib, "vs_sky", "fs_sky", {kHdrFormat}, kDepthFormatMtl(), vd);
         lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         scenePass = makePipeline(lib, "vs_quad", "fs_scene", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         downscale = makePipeline(lib, "vs_quad", "fs_downscale2x2", {kPackedFormat}, MTLPixelFormatInvalid, nil);
@@ -697,12 +709,51 @@ struct Renderer::Impl {
                 setupDecal(gm, *cd, assets);
                 return &materials.emplace(mtaKey, gm).first->second;
             }
+            if (const k3d::MaterialLayer* sk = m->sky()) {
+                setupSky(gm, *sk, assets);
+                return &materials.emplace(mtaKey, gm).first->second;
+            }
             if (u32 texKey = m->diffuseKey()) {
                 if (id<MTLTexture> tex = texture(texKey, assets)) gm.diffuse = tex;
             }
             if (u32 texKey = m->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
         return &materials.emplace(mtaKey, gm).first->second;
+    }
+
+    // SkyMat: the shader key (0x4D6C20) and PS_ElemConst (0x4D6740). There's no sun light in
+    // what the engine draws, so the sun direction is the default (0, 0, 1).
+    void setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+        const k3d::MaterialLayer::Sky& s = l.sky;
+        gm.sky = true;
+        auto set = [&](int reg, f32 x, f32 y, f32 z, f32 w) {
+            gm.skyConst[reg][0] = x, gm.skyConst[reg][1] = y, gm.skyConst[reg][2] = z, gm.skyConst[reg][3] = w;
+        };
+        auto setColor = [&](int reg, const f32 c[4]) { set(reg, c[0], c[1], c[2], c[3]); };
+        setColor(0, s.colorUp);
+        setColor(1, s.colorDown);
+        const f32 range = s.slope[1] - s.slope[0];
+        set(2, 1.0f / range, -s.slope[0] / range, 0, 0);
+        set(3, 0, 0, 1, 0);
+        set(4, s.sunColor[0], s.sunColor[1], s.sunColor[2], s.sunIntensity);
+        set(5, s.haloColor[0], s.haloColor[1], s.haloColor[2], s.haloIntensity);
+        set(6, s.sunPower, s.haloPower, 1.0f + 2.0f * s.sunHardness, -s.sunHardness);
+        set(7, s.colorBack[0], s.colorBack[1], s.colorBack[2], s.backPower);
+        for (int i = 0; i < 4; i++) {
+            set(8 + 2 * i, 0, 0, s.layers[i].scale[0], s.layers[i].scale[1]);  // the scroll never advances
+            setColor(9 + 2 * i, s.layers[i].color);
+            if (s.textureEnable[i] && s.textures[i]) {
+                gm.skyLayers[i] = texture(s.textures[i], assets);
+                if (gm.skyLayers[i]) gm.skyFlags |= 1u << i;
+            }
+        }
+        if (s.sunHaloEnable && s.sunIntensity > 0.001f) gm.skyFlags |= 0x10;
+        if (s.sunHaloEnable && s.haloIntensity > 0.001f) gm.skyFlags |= 0x20;
+        const bool back = std::fabs(s.colorBack[0] - 1) > 0.01f || std::fabs(s.colorBack[1] - 1) > 0.01f ||
+                          std::fabs(s.colorBack[2] - 1) > 0.01f;
+        if (back && s.backEnable) gm.skyFlags |= 0x40;
+        if (std::getenv("ZD_LOG_SKY"))
+            LOG_INFO("sky material: flags %X, layer 0 texture %08X (%s)", gm.skyFlags, s.textures[0], gm.skyLayers[0] ? "loaded" : "none");
     }
 
     // CrackDirt: the textures, key flags and constants its draw setup (0x4EFF50) picks.
@@ -1474,6 +1525,10 @@ struct Renderer::Impl {
                     decals.push_back(item);
                     continue;
                 }
+                if (mat->sky) {
+                    skies.push_back(item);
+                    continue;
+                }
                 switch (mat->alpha) {
                     case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
                     case k3d::AlphaMode::Mask: mask.push_back(item); break;
@@ -1485,8 +1540,9 @@ struct Renderer::Impl {
         loadTorch(assets);
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
-        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend",
-                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size());
+        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend, %zu sky",
+                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
+                 skies.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -2032,6 +2088,41 @@ struct Renderer::Impl {
             [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentTexture:depthRT atIndex:0];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [enc endEncoding];
+        }
+
+        // Skies (the sky renderer, view+0x2F18): after the lights and the fog, unlit, depth-tested
+        // against the scene without writing depth.
+        if (!skies.empty()) {
+            MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
+            sp.colorAttachments[0].texture = hdrRT;
+            sp.colorAttachments[0].loadAction = MTLLoadActionLoad;
+            sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+            sp.depthAttachment.texture = depthRT;
+            sp.depthAttachment.loadAction = MTLLoadActionLoad;
+            sp.depthAttachment.storeAction = MTLStoreActionStore;
+            enc = [cb renderCommandEncoderWithDescriptor:sp];
+            [enc setRenderPipelineState:skyPass];
+            [enc setDepthStencilState:depthDecal];  // less-equal, no depth writes
+            [enc setCullMode:MTLCullModeNone];
+            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentSamplerState:sampler atIndex:0];
+            for (const DrawItem& d : skies) {
+                const GpuMaterial& m = *d.material;
+                SkyUniforms su{};
+                std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
+                su.flags[0] = m.skyFlags;
+                [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
+                [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+                [enc setFragmentBytes:&su length:sizeof(su) atIndex:3];
+                for (int i = 0; i < 4; i++) [enc setFragmentTexture:m.skyLayers[i] ? m.skyLayers[i] : white atIndex:i];
+                [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                                indexCount:d.part->indexCount
+                                 indexType:MTLIndexTypeUInt32
+                               indexBuffer:d.mesh->indices
+                         indexBufferOffset:d.part->firstIndex * sizeof(u32)];
+                stats.drawCalls++;
+            }
             [enc endEncoding];
         }
 
