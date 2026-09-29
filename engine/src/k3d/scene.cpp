@@ -149,21 +149,27 @@ bool hasTag(const std::vector<u8>& bytes, const char* tag) {
            (std::strlen(tag) == 4 || bytes[0x14 + std::strlen(tag)] == 0);
 }
 
-// world -> its .mdf (modifier list) -> .lml (lightmap list)
-void collectLightmaps(const big::Library& lib, const wor::World& world, LightmapList& out, size_t& lists) {
+// world -> its .mdf (modifier list) -> .lml (lightmap list) and .rdp (world-wide render
+// parameters, reference role 0x10028: component class 40 with flag 0x10000)
+void collectWorldModifiers(const big::Library& lib, const wor::World& world, LightmapList& out, size_t& lists,
+                           std::optional<wor::RenderParams>& renderParams) {
     for (const res::Ref& ref : world.refs) {
         auto mdf = lib.read(ref.key);
         if (!mdf || !hasTag(*mdf, "MDF_")) continue;
         const res::Resource mdfResource(std::move(*mdf));  // keep alive: the loop borrows its refs
         for (const res::Ref& mref : mdfResource.refs()) {
-            auto lml = lib.read(mref.key);
-            if (!lml || !hasTag(*lml, "LML")) continue;
+            auto bytes = lib.read(mref.key);
+            if (!bytes) continue;
             try {
-                LightmapList list = parseLightmapList(res::Resource(std::move(*lml)));
-                out.insert(list.begin(), list.end());
-                lists++;
+                if (hasTag(*bytes, "LML")) {
+                    LightmapList list = parseLightmapList(res::Resource(std::move(*bytes)));
+                    out.insert(list.begin(), list.end());
+                    lists++;
+                } else if (hasTag(*bytes, "RDP") && !renderParams) {
+                    renderParams = wor::parseRenderParams(res::Resource(std::move(*bytes)));
+                }
             } catch (const std::exception& e) {
-                LOG_WARN("lightmap list %08X: %s", mref.key, e.what());
+                LOG_WARN("modifier %08X (%s): %s", mref.key, lib.nameOf(mref.key).c_str(), e.what());
             }
         }
     }
@@ -185,7 +191,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             if (!bytes) throw core::LoadError("not in any archive");
             worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
             if (!scene.settings && worlds.back().settings) scene.settings = worlds.back().settings;
-            collectLightmaps(lib, worlds.back(), lightmaps, scene.lightmapLists);
+            collectWorldModifiers(lib, worlds.back(), lightmaps, scene.lightmapLists, scene.worldRenderParams);
         } catch (const std::exception& e) {
             LOG_ERROR("world %08X: %s", worldKey, e.what());
         }

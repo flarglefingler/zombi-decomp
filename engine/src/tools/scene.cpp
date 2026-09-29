@@ -70,6 +70,14 @@ int main(int argc, char** argv) {
                     st.version, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version, st.hdr.luminanceControl[0],
                     st.hdr.luminanceControl[1]);
     }
+    if (scene.worldRenderParams) {
+        const auto& st = scene.worldRenderParams->settings;
+        std::printf("world render parameters: ambient %06X, saturation %.2f, noise %.2f, vignette %s (strength %.2f, "
+                    "centre %.2f, width %.2f)\n",
+                    st.ambient & 0xFFFFFF, st.post.saturation, st.post.noise,
+                    assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
+                    st.post.vignetteCenter, st.post.vignetteWidth);
+    }
     for (const auto& rp : scene.renderParams) {
         const auto& post = rp.params.settings.post;
         std::printf("render parameters %s: ambient %06X, light factor %.2f, remap %s (%s), saturation %.2f, noise %.2f, "

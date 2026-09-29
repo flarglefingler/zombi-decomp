@@ -24,6 +24,7 @@ struct FrameUniforms {
     float4 lighting;   // x: world light factor (lights with flag 8), y: environment light intensity
     float4 post;       // x: saturation (f4_SaturationParams.a), yz: f4_NoiseParams.xy, w: 1 = colour remap
     float4 noiseTransform;  // noise UV scale xy, offset zw
+    float4 vignette;   // f4_VignettingParams: y, z alpha scale/offset, w strength (0 = off)
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals)
 };

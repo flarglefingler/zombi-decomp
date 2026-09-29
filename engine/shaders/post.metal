@@ -1,7 +1,7 @@
 // Tone mapping, after postprocess/hdr_Rendering.fx (ps_FinalRendering with b_UseToneMap):
 // Reinhard with a white point on the luminance of the Yxy colour. Then the parts of
 // postprocess/postprocess_main.fx (PS_Main) that are decoded, in its order: noise,
-// desaturation, colour remap. Bloom, stars, lens effects, the blue shift and the vignette
+// desaturation, colour remap, vignette. Bloom, stars, lens effects and the blue shift
 // aren't done yet. Output stays in gamma space, like the original.
 
 static float3 rgbToXyz(float3 c) {
@@ -42,8 +42,11 @@ fragment float4 fs_tonemap(QuadOut in [[stage_in]],
                            constant FrameUniforms& frame [[buffer(1)]],
                            texture2d<float> hdr [[texture(0)]],
                            texture2d<float> noise [[texture(1)]],
-                           sampler samp [[sampler(0)]]) {
-    float3 color = toneMap(hdr.read(uint2(in.position.xy)).rgb, frame);
+                           texture2d<float> vignette [[texture(2)]],
+                           sampler samp [[sampler(0)]],
+                           sampler clampSamp [[sampler(1)]]) {
+    float3 hdrColor = hdr.read(uint2(in.position.xy)).rgb;
+    float3 color = frame.exposure.z > 0.0 ? hdrColor : toneMap(hdrColor, frame);
 
     // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
     if (frame.post.y > 0.0) {
@@ -55,6 +58,12 @@ fragment float4 fs_tonemap(QuadOut in [[stage_in]],
     // ENABLE_COLOREMAP
     if (frame.post.w > 0.0) {
         color = float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
+    }
+    // ENABLE_VIGNETTING
+    if (frame.vignette.w > 0.0) {
+        float4 image = vignette.sample(clampSamp, in.uv);
+        float alpha = image.a * frame.vignette.y + frame.vignette.z;
+        color = mix(color, image.rgb, saturate(alpha * frame.vignette.w));
     }
     return float4(saturate(color), 1.0);
 }

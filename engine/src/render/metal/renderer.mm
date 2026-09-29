@@ -45,6 +45,7 @@ struct FrameUniforms {
     f32 lighting[4];        // x: world light factor, y: environment intensity
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
+    f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
 };
@@ -78,6 +79,12 @@ constexpr MTLPixelFormat kHdrFormat = MTLPixelFormatRGBA16Float;
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
 constexpr u32 kMaxEnvMaps = 8;  // shaders/common.metal
+constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontGates), the game's one non-blank vignette
+
+// Deliberate differences from the PC build, each logged in docs/deviations.md.
+struct RenderOptions {
+    bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
+};
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 
@@ -93,6 +100,8 @@ struct ViewSettings {
     f32 noise = 0;
     bool remap = false;
     f32 remapLut[16][3] = {};
+    id<MTLTexture> vignette = nil;  // f4_VignettingParams: y = 1/2w, z = -(c - w)/2w, w = strength
+    f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
 
     void lerpTo(const ViewSettings& o, f32 w) {
         auto mix = [w](f32 a, f32 b) { return a + (b - a) * w; };
@@ -113,6 +122,14 @@ struct ViewSettings {
         if (o.remap) {
             for (int i = 0; i < 16; i++)
                 for (int c = 0; c < 3; c++) remapLut[i][c] = mix(remapLut[i][c], o.remapLut[i][c]);
+        }
+        // The engine keeps the previous vignette texture when the new settings have none
+        // (+0x2D0 / +0x2CC); only a volume with its own texture replaces it.
+        if (o.vignette) {
+            vignette = o.vignette;
+            vignetteStrength = o.vignetteStrength;
+            vignetteCenter = o.vignetteCenter;
+            vignetteWidth = o.vignetteWidth;
         }
     }
 };
@@ -180,7 +197,7 @@ struct Renderer::Impl {
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, tonemap, shadow;
     id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff;
-    id<MTLSamplerState> sampler, shadowSampler;
+    id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
     id<MTLTexture> white;
     id<MTLTexture> blackCube;
     std::vector<id<MTLTexture>> envMaps;  // environment light cubemaps, by slot
@@ -196,12 +213,14 @@ struct Renderer::Impl {
     std::vector<core::Mat4> shadowJobs;  // light view-projection per shadow map slice
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
+    RenderOptions options;
     ViewSettings worldSettings;
     std::vector<RenderVolume> volumes;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
+    bool noToneMap = false;  // ZD_NO_TONEMAP: skip the "Trailer HDR" pass (experiment)
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     u32 targetWidth = 0, targetHeight = 0;
@@ -234,6 +253,8 @@ struct Renderer::Impl {
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
         if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
+        noToneMap = std::getenv("ZD_NO_TONEMAP") != nullptr;
+        if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
 
         std::string source;
         for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "post.metal"}) {
@@ -287,6 +308,21 @@ struct Renderer::Impl {
         ss.tAddressMode = MTLSamplerAddressModeClampToEdge;
         ss.compareFunction = MTLCompareFunctionLessEqual;
         shadowSampler = [device newSamplerStateWithDescriptor:ss];
+
+        // The post noise sampler (view+0x1428, 0x4823C0): point filtering, wrap.
+        MTLSamplerDescriptor* ps = [MTLSamplerDescriptor new];
+        ps.minFilter = MTLSamplerMinMagFilterNearest;
+        ps.magFilter = MTLSamplerMinMagFilterNearest;
+        ps.sAddressMode = MTLSamplerAddressModeRepeat;
+        ps.tAddressMode = MTLSamplerAddressModeRepeat;
+        pointWrapSampler = [device newSamplerStateWithDescriptor:ps];
+
+        MTLSamplerDescriptor* cs = [MTLSamplerDescriptor new];
+        cs.minFilter = MTLSamplerMinMagFilterLinear;
+        cs.magFilter = MTLSamplerMinMagFilterLinear;
+        cs.sAddressMode = MTLSamplerAddressModeClampToEdge;
+        cs.tAddressMode = MTLSamplerAddressModeClampToEdge;
+        clampSampler = [device newSamplerStateWithDescriptor:cs];
 
         MTLTextureDescriptor* wd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
                                                                                       width:1 height:1 mipmapped:NO];
@@ -500,7 +536,16 @@ struct Renderer::Impl {
                  lights.size(), shadowJobs.size(), envMaps.size(), skipped);
     }
 
-    static ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets) {
+    // A DXT5 texture whose every block is zero: the PC build's LGT_vignette.PC.tdt.
+    static bool isBlank(const k3d::TextureData& t) {
+        if (t.levels.empty()) return true;
+        for (u8 b : t.levels[0].pixels) {
+            if (b != 0 && b != 0xAA) return false;  // 0xAA: the index bytes of an all-zero block
+        }
+        return true;
+    }
+
+    ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets) {
         ViewSettings v;
         for (int i = 0; i < 3; i++) {
             v.ambient[i] = f32((rs.ambient >> (8 * i)) & 0xFF) / 255.0f;
@@ -522,6 +567,19 @@ struct Renderer::Impl {
             if (pp.remapCurves[i]) curves[i] = assets.curve(pp.remapCurves[i]);
             v.remap |= curves[i] != nullptr;
         }
+        if (pp.vignetteTexture) {
+            u32 key = pp.vignetteTexture;
+            auto t = assets.texture(key);
+            if (t && isBlank(t->data) && options.restoreVignette) {
+                key = kWiiUVignetteStandIn;
+                LOG_INFO("renderer: vignette %s is blank; using %s instead (deviation, see docs/deviations.md)",
+                         assets.library().nameOf(pp.vignetteTexture).c_str(), assets.library().nameOf(key).c_str());
+            }
+            v.vignette = texture(key, assets);
+            v.vignetteStrength = pp.vignetteStrength;
+            v.vignetteCenter = pp.vignetteCenter;
+            v.vignetteWidth = pp.vignetteWidth;
+        }
         if (v.remap) {
             // 0x51F2C0: 16 samples per channel of master(channel(x)), stored as 8-bit texels.
             for (int c = 0; c < 3; c++) {
@@ -539,7 +597,9 @@ struct Renderer::Impl {
     }
 
     void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
-        worldSettings = scene.settings ? resolveSettings(*scene.settings, assets) : ViewSettings{};
+        // A world-wide .rdp (from the world's .mdf) replaces the world's own settings.
+        if (scene.worldRenderParams) worldSettings = resolveSettings(scene.worldRenderParams->settings, assets);
+        else worldSettings = scene.settings ? resolveSettings(*scene.settings, assets) : ViewSettings{};
         volumes.clear();
         for (const k3d::SceneRenderParams& rp : scene.renderParams) {
             if (!rp.params.hasBox) continue;
@@ -737,6 +797,7 @@ struct Renderer::Impl {
         fu.viewport[3] = 1.0f / f32(h);
         fu.exposure[0] = vs.exposure;
         fu.exposure[1] = kLumWhite;
+        fu.exposure[2] = noToneMap ? 1.0f : 0.0f;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
         fu.debug[0] = sectionCut;
@@ -747,6 +808,14 @@ struct Renderer::Impl {
         fu.post[1] = vs.noise * 0.25f;
         fu.post[2] = vs.noise * -0.125f;
         fu.post[3] = vs.remap ? 1.0f : 0.0f;
+        if (vs.vignette) {
+            // 0x521DF0
+            f32 lo = vs.vignetteCenter - vs.vignetteWidth;
+            f32 range = (vs.vignetteWidth + vs.vignetteCenter) - lo;
+            fu.vignette[1] = range == 0 ? 0 : 1.0f / range;
+            fu.vignette[2] = range == 0 ? 0 : -(fu.vignette[1] * lo);
+            fu.vignette[3] = vs.vignetteStrength;
+        }
         for (int i = 0; i < 16; i++)
             for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
         {
@@ -843,7 +912,9 @@ struct Renderer::Impl {
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentTexture:hdrRT atIndex:0];
         [enc setFragmentTexture:noiseTexture atIndex:1];
-        [enc setFragmentSamplerState:sampler atIndex:0];
+        [enc setFragmentTexture:vs.vignette ? vs.vignette : white atIndex:2];
+        [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
+        [enc setFragmentSamplerState:clampSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
         return stats;

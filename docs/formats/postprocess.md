@@ -22,7 +22,7 @@ Version 35 in all shipped data. The same object is the global post-process manag
 | `+0x148..+0x154` | a second set, blended by `+0x12C` when `+0x130 & 4` | colour remap |
 | `+0x124` | saturation | `f4_SaturationParams.a` (`0x51F900`) |
 | `+0x174` | noise strength | `f4_NoiseParams = (n/4, −n/8)` (`0x51FFE0`) |
-| `+0x178`, `+0x17C` | noise UV scale multipliers (not in the file) | noise |
+| `+0x178`, `+0x17C` | noise UV scale multipliers (not in the file; 1.0 from the constructor `0x4D6B90`) | noise |
 | `+0x2CC`, `+0x2D0` | vignette texture, previous texture (blend) | vignette (`0x521DF0`) |
 | `+0x2D4` | vignette blend (runtime) | `f4_VignettingParams.x` |
 | `+0x2D8` | vignette strength | `.w` |
@@ -36,11 +36,15 @@ When each effect is on (the effects' own tests):
 - colour remap: any of the eight curves set (`0x51FA10`);
 - desaturation: `|1 − saturation| > 1/255`;
 - noise: `+0x174 > 1/255` (`0x5201C0`); the worlds default to 0.5, so grain is on everywhere;
-- vignette: a texture set (`0x521F10`). No world or volume sets one, so the vignette in retail footage comes from gamecode.
+- vignette: a texture set (`0x521F10`). A volume without a texture keeps the previous one (`+0x2D0`), so the world-wide vignette survives inside grading volumes.
+
+A world can also carry a **world-wide `.rdp`** in its `.mdf` (reference role `0x10028`: class 40 plus flag `0x10000`; the loader then allocates its own settings object). It replaces the world's settings. The Safe House `_LGT` world's is `MSafeHouseRo_Topo_LGT.rdp`: ambient (38, 38, 38), noise 0.5, vignette `LGT_vignette.tex` with strength 1.3, centre 0.48, width 0.52.
+
+**The PC build's `LGT_vignette.PC.tdt` is blank** (all DXT5 blocks zero, every copy in every archive), so on PC the vignette is a flat ~5% darkening. See deviations.md #1 for what the engine does about it. `vignette_DA.tex` (used by `RDP_FrontGates`) is a real one: black, alpha 0 in the centre up to ~145/255 in the corners.
 
 ## Post pass order (`postprocess/postprocess_main.fx`, after tone mapping)
 
-refraction → TAA → DOF → remanence → box blur → zoom blur → **bloom** (screen blend, plus `bloom.a / 2`) → lens flare (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → fullscreen colour → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = decoded; the engine does noise, desaturation and colour remap.
+refraction → TAA → DOF → remanence → box blur → zoom blur → **bloom** (screen blend, plus `bloom.a / 2`) → lens flare (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → fullscreen colour → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = decoded; the engine does noise, desaturation, colour remap and vignette. The pass is the frame's last (`0x4B9120`, which also letterboxes to 16:9); it reads the scene with `UnpackColor`.
 
 ## Colour remap
 
@@ -52,7 +56,7 @@ Loader `0xB61080`: `u32 version, f32 minx, miny, maxx, maxy, u32 sample count (�
 
 ## Noise
 
-`0x51FD50` fills a 32×32 A8R8G8B8 texture from the engine's LCG (`u = (u·0xF25 + 0x7385) & 0x1FFFF`, byte `((u >> 8) ^ u) % 255`, seed 42): per texel A = a, R = d & a, G = a & c, B = a & b. Every frame `0x51FFE0` picks a new UV scale (1.1–1.2 texels per 32 pixels, × `+0x178`/`+0x17C`) and offset from a random table.
+`0x51FD50` fills a 32×32 A8R8G8B8 texture from the engine's LCG (`u = (u·0xF25 + 0x7385) & 0x1FFFF`, byte `((u >> 8) ^ u) % 255`, seed 42): per texel A = a, R = d & a, G = a & c, B = a & b. It's sampled with the point/wrap sampler state (`view+0x1428`, filter 1, made by `0x4823C0`). Every frame `0x51FFE0` picks a new UV scale (1.1–1.2 texels per 32 pixels, × `+0x178`/`+0x17C`) and offset from a random table.
 
 ## Lens flares (not done)
 
