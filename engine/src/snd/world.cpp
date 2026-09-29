@@ -369,8 +369,10 @@ void SoundWorld::updateField(Field& f) {
         }
         int want[2] = {-1, -1};
         Millibel volume[2] = {0, 0};
-        if (bind >= 0 && f.sides[l][bind].first >= 0 && f.sides[l][bind].second >= 0 &&
-            f.sides[l][bind].first != f.sides[l][bind].second) {
+        // A side the probe finds no area for stays silent (its slot is empty), so a door to
+        // the outside of the mesh fades the bed out.
+        const std::pair<int, int> sides = bind >= 0 ? f.sides[l][bind] : std::pair<int, int>{-1, -1};
+        if (bind >= 0 && (sides.first >= 0 || sides.second >= 0) && sides.first != sides.second) {
             // Progression through the door (the shape's virtual +8, 0x84CBC0, reconstructed):
             // 0.5 inside the quad, towards 0 / 1 across the transition zone on each side.
             const SoundField::Bind& s = *f.field.shapeOf(u32(l), layer.binds[bind]);
@@ -389,8 +391,8 @@ void SoundWorld::updateField(Field& f) {
             st.state = 2;
             st.bind = bind;
             st.weight = w;
-            want[0] = f.sides[l][bind].first;
-            want[1] = f.sides[l][bind].second;
+            want[0] = sides.first;
+            want[1] = sides.second;
             // FUN_006DD4F0: lin -> mB, or the bind's curve (x100) when it has one.
             auto sideVolume = [&](int side, f32 x) {
                 const u32 key = size_t(side) < s.curves.size() ? s.curves[side] : 0;
@@ -402,7 +404,7 @@ void SoundWorld::updateField(Field& f) {
         } else if (bind >= 0 || hit) {
             // One area: the bind's only side, or the area under the listener.
             int area = -1;
-            if (bind >= 0) area = f.sides[l][bind].first >= 0 ? f.sides[l][bind].first : f.sides[l][bind].second;
+            if (bind >= 0) area = sides.first;
             if (area < 0 && hit) area = int(hit->area[l]);
             st.state = 1;
             st.area = area;
@@ -506,7 +508,8 @@ void SoundWorld::list() const {
         }
     }
     for (const auto& f : fields_) {
-        std::printf("field %s: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f\n", f->name.c_str(),
+        std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f\n",
+                    f->name.c_str(), f->transform.m[12], f->transform.m[13], f->transform.m[14],
                     lib.nameOf(f->field.meshKey).c_str(), f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(),
                     lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth);
         for (int l = 0; l < 2; l++) {

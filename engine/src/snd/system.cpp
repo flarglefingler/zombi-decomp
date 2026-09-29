@@ -68,6 +68,7 @@ struct System::Track {
     Mixer::VoiceId voice = 0;
     u32 slot = 0;
     Millibel fileVolume = 0;
+    u32 channels = 1;
 };
 
 struct System::SetPlay {
@@ -266,6 +267,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     if (withDelay) delay = std::max(0.0f, (2 * fd.deltaDelay) * random() - fd.deltaDelay + fd.delay);
     Track t;
     t.slot = slot;
+    t.channels = format->channels;
     t.voice = mixer_.play(std::move(source), 0, 0, delay);
     // The file volume is added for every mode except the chains (0x5C6EB0).
     if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
@@ -506,13 +508,10 @@ void System::applyGains(Instance& inst) {
             const Millibel total = clampMb(mb + t.fileVolume);
             const f32 g = total < config_.emulationThreshold ? 0.0f : mbToLinear(total);
             f32 l = g * pan[0], r = g * pan[1];
-            if (is3d && sp.set) {
+            if (is3d && t.channels > 1) {
                 // A stereo emitter keeps its image: its far side is attenuated, not boosted.
-                const WaveFormat* f = headers_.find(t.slot < sp.set->files.size() ? sp.set->files[t.slot] : 0);
-                if (f && f->channels > 1) {
-                    l = g * std::min(1.0f, pan[0]);
-                    r = g * std::min(1.0f, pan[1]);
-                }
+                l = g * std::min(1.0f, pan[0]);
+                r = g * std::min(1.0f, pan[1]);
             }
             mixer_.setGain(t.voice, l, r);
         }
