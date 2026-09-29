@@ -11,6 +11,6 @@ __pycache__/
 .DS_Store
 
 # Ghidra project (local only; large and binary)
-ghidra/
+/ghidra/
 *.gpr
 *.rep/
