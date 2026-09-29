@@ -50,12 +50,22 @@ Checked: for every BasicRabbids and SplashRabbids material in the game, each non
 
 `u32 version, u32 flags (+0x58)`, then 5 slots of 24 bytes `{u32 texture key, 5 × u32}` (2 slots before v7, 3 before v13), then 4 × `{u32 key, u32}` (callback `0xB619F0`), `u32 (+0x60)`, ...
 
+### CrackDirt class data (version 10 shipped, all 219)
+
+Loader `0x4F0530`. `u32 version, u32 flags (+0x74)`, then texture keys interleaved with parameters at class-data offsets **8** (member `+0xF0`), **36** (`+0x10C`), **44** (`+0x128`) and **88** (`+0x144`), plus a fifth one (`+0x114`) after a variable-size block (`0x4ED1E0`).
+
+- Offset 8 is the diffuse (with alpha). The evidence is names only: `_DA`/`_D`/`_DAT` on 206 of 210 non-empty keys. The sampler binding code (`0x49AB40`, shared with BasicOpaque) isn't traced yet.
+- Offset 44 is always an `_ENC` texture, offset 88 is always a normal map (`_NM`), and offset 36 is always empty.
+- Every key sits at an offset its reference table lists.
+- `crackDirt.fx` is a blended decal written after the G-buffer: blend = texture alpha × vertex alpha × `f4_Alpha.w` × distance fade (plus optional noise).
+
 ### Alpha, from the shader-key builders
 
 | Class | Alpha test (`USE_ALPHATEST`) | Alpha blend (`USE_ALPHABLEND`) |
 |---|---|---|
 | BasicRabbids (`0x4FFDC0`) | flags & `0x40`; adds `DXT1_ALPHATEST` when the diffuse is DXT1 | transparency field (+0x58) ≠ 0: forward pass instead of the G-buffer |
 | SplashRabbids (`0x503250`, `0x501F4E`) | flags & `0x40` | always |
+| CrackDirt (`crackDirt.fx`) | no | always (decal) |
 
 The alpha test threshold is `f4_AlphaThreshold` in the shader. Which material field feeds it isn't decoded yet, so the exporter uses 0.5.
 

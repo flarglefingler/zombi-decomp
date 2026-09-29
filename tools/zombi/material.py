@@ -12,14 +12,16 @@
 Texture slots follow the class's shader samplers (e.g. Shaders/rabbids/basic.fx):
   slot 0 samp_DiffuseMap, 1 samp_NormalMap, 2 samp_UV1ParamsMap, ...
 
-Only BasicRabbids (0x500400) and SplashRabbids (0x5028F0) class data is parsed so far.
-Together they're 91% of all materials. Other classes return no texture slots.
+Class data parsed so far: BasicRabbids (0x500400), SplashRabbids (0x5028F0) and
+CrackDirt (0x4F0530), 97% of all materials. Other classes return no texture slots.
+For every class, texture_slots[0] is the diffuse.
 
 Alpha handling comes from each class's shader-key builder:
   BasicRabbids  (0x4FFDC0): flags & 0x40 -> USE_ALPHATEST (+ DXT1_ALPHATEST for DXT1 diffuse);
                 transparency field (+0x58, the u32 after the slots) != 0 -> forward pass with
                 USE_ALPHABLEND, otherwise the opaque G-buffer pass.
   SplashRabbids (0x501F4E): USE_ALPHABLEND always; flags & 0x40 -> USE_ALPHATEST (0x503250).
+  CrackDirt: blended decal (crackDirt.fx).
 """
 
 from dataclasses import dataclass, field
@@ -87,9 +89,30 @@ def _slots_splash_rabbids(r):
     return version, flags, slots, "BLEND"
 
 
+def _slots_crack_dirt(r):
+    """CrackDirt (0x4F0530), version >= 7. Texture keys at class-data offsets 8/36/44/88
+    (members +0xF0/+0x10C/+0x128/+0x144). Returned as [diffuse, B, ENC, normal map].
+    Which key is the diffuse comes from the texture names (_DA/_D/_DAT on 206 of 210);
+    the sampler binding code (0x49AB40) isn't traced yet. crackDirt.fx blends the decal
+    by texture alpha x vertex alpha x f4_Alpha.w, so it's always BLEND."""
+    version = r.u32()
+    if version < 7:
+        return version, 0, [], "BLEND"
+    flags = r.u32()
+    key_a = r.u32()
+    r.skip(24)
+    key_b = r.u32()
+    r.skip(4)
+    key_c = r.u32()
+    r.skip(24 + 16)
+    key_d = r.u32()
+    return version, flags, [key_a, key_b, key_c, key_d], "BLEND"
+
+
 CLASS_SLOT_READERS = {
     "BasicRabbids": _slots_basic_rabbids,
     "SplashRabbids": _slots_splash_rabbids,
+    "CrackDirt": _slots_crack_dirt,
 }
 
 
