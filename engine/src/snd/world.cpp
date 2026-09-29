@@ -108,7 +108,8 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->zones = zones;
                     e->signals = 1 | 4;  // FUN_00813BE0: the player's reset sets the activation bits
                     emitters_.push_back(std::move(e));
-                } else if (ref.role == kComponentSoundField) {
+                } else if (ref.role == kComponentSoundField && (so.controlFlags & kControlApplyAtLoad)) {
+                    // (All 53 sound-field objects in the game are applied at load.)
                     auto bytes = lib.read(ref.key);
                     if (!bytes) throw core::LoadError("not in any archive");
                     auto f = std::make_unique<Field>();

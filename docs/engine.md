@@ -18,7 +18,11 @@ Controls: drag to look, WASD to move, Q/E down/up, Shift to go faster, scroll to
 
 `--screenshot out.png [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]` renders offscreen and exits; `--frames` renders N frames from the same camera first, for effects that build up over frames (flare easing, feedback).
 
-Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the combined settings each frame (which priority won each group, and the volumes' coverage); `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements.
+Sound: while flying, the camera is the listener. You hear the room ambience of the sound field under the camera, cross-faded through doors, and the emitters that start on their own, with the original's 3D attenuation (see [formats/sound.md](formats/sound.md)). The window title adds the current areas ("Hall · mix Hall", or "Living 60% Toilets" inside a door). `--screenshot` never starts sound; `ZD_NO_SOUND=1` turns it off. The wave archives are read from the same `--data` directory (`SndStream_Common_*.lin.bfz`, `SoundHeaders.bin`).
+
+Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` live lights only, `3` albedo, `4` normals, `7` the lens flare buffer (× 4); `ZD_SECTION_Z=61` drops geometry above that height (look down into rooms); `ZD_NO_SHADOWS=1`. `ZD_LIST_LIGHTS=1 zd_scene ...` prints every live light, `ZD_LIST_DECALS=1` every decal (or `ZD_LIST_DECALS=<text>` also the draws whose material name contains it), and `ZD_PROBE=x,y,z` the instances around a point with their materials. `ZD_NO_BLOOM=1` skips bloom; `ZD_TONEMAP=1` adds the old Reinhard tone map; `ZD_LINEAR_TEXTURES=1` samples gamma-flagged textures raw; `ZD_FIND=text` (zd_scene) lists instances by name; `ZD_LOG_VIEW=1` logs the combined settings each frame (which priority won each group, and the volumes' coverage); `ZD_LIST_FLARES=1` (zd_scene) lists the lens flares and their elements. `ZD_SND_LIST=1` (zd_viewer) prints the level's emitters and sound fields; `ZD_SND_LOG=1` logs every sound that starts.
+
+`zd_sound <Data dir> [--wog <state>] [world keys] [--list] [--render out.wav --seconds N --camera x,y,z[,yaw] | --path x,y,z;x,y,z]` checks the sound module without an audio device: the bus tree, emitters and fields, and an offline render of what a listener hears (write it outside the repo); `--wave <key> out.wav` decodes one wave.
 
 ## Layout
 
@@ -27,13 +31,14 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 | `src/core` | types, byte readers, math, logging | |
 | `src/big` | `.bfz` archives, key library, LZO1X decompressor (our own) | BIG |
 | `src/res` | resource container (header, data, reference table) and reader | file header / serializer |
-| `src/obj` | game objects: transform, components | OBJ |
+| `src/obj` | game objects: transform, components, prefab groups, event zones | OBJ |
+| `src/snd` | sound: waves, sets, multi-players, banks, scene mixes, sound kits and fields; instances, mixer, streaming | SLib, SND, SNK, SNF |
 | `src/wor` | worlds: object lists, render settings (ambient, HDR) | WOR |
 | `src/k3d` | visuals/meshes, materials, textures, lights and SH probes, lightmaps, asset cache, scene assembly | K3D, LIG |
 | `src/render` | renderer interface; `metal/` backend | K3D renderer |
-| `src/platform` | window, input, main loop; `macos/` backend | |
+| `src/platform` | window, input, main loop, audio output; `macos/` backend (AppKit, MetalKit, CoreAudio) | |
 | `src/app` | the viewer | |
-| `src/tools` | `zd_dump`, `zd_scene`: checks against the Python tools | |
+| `src/tools` | `zd_dump`, `zd_scene`: checks against the Python tools; `zd_sound`: sound without a device | |
 | `shaders` | hand-written Metal shaders | `Shaders/*.fx` |
 
 Rules:
@@ -71,4 +76,9 @@ Rendering, roughly in order of how much it changes the look:
 - The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
 - Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
 
-Needing the engine proper: skinned and animated models, scripts (they switch lights, modifiers and fades), LOD switching (the engine draws LOD 0), culling, sectors and streaming.
+Sound (details in [formats/sound.md](formats/sound.md)):
+- Reverb and echo: the per-room scene mixes the sound fields' second layer selects, and the sets' aux sends.
+- Pitch, filter (with occlusion), cone and pan inserts (panning is a simple equal-power stand-in), propagation through doors, categories and polyphony limits.
+- The chain and sequence play modes are approximated; the door progression is a reconstruction of the exe's.
+
+Needing the engine proper: skinned and animated models, scripts (they switch lights, modifiers and fades, and start most sounds: condition-driven and activated emitters, music, voice, actor and weapon sounds), LOD switching (the engine draws LOD 0), culling, sectors and streaming.
