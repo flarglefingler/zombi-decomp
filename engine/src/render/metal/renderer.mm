@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "vfx/particles.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
@@ -424,6 +425,24 @@ struct Renderer::Impl {
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
+    // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
+    id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
+    const vfx::ParticleWorld* particleWorld = nullptr;
+    struct EmitterGpu {                // per emitter: its instance constants and forward lights
+        DrawUniforms uniforms{};
+        ForwardLights lights;
+        std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
+    };
+    std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
+    std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
+    id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
+    u32 quadIndexCapacity = 0;       // quads
+    // One particle draw this frame: a batch of quads with one material layer.
+    struct ParticleDraw {
+        const vfx::ParticleBatch* batch;
+        const GpuMaterial* material;
+        const EmitterGpu* gpu;
+    };
     // SplashRabbids pipelines (sfxmat.metal): forward by blend mode (0 = the refraction
     // composite, blend state 0), tech_OnlyRefract, tech_BackBufferCopy, tech_GBuffer
     id<MTLRenderPipelineState> sfxForward[5], sfxOnlyRefract, sfxCopy, sfxGBuffer;
@@ -466,6 +485,7 @@ struct Renderer::Impl {
     bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
     bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     bool noSfx = false;              // ZD_NO_SFX=1 skips the forward SplashRabbids draws (debug)
+    bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -561,13 +581,15 @@ struct Renderer::Impl {
         srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
         firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
         noSfx = std::getenv("ZD_NO_SFX") != nullptr;
+        noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
         if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
         std::string source;
-        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "sfxmat.metal", "post.metal"}) {
+        for (const char* file : {"common.metal", "gbuffer.metal", "lighting.metal", "sky.metal", "sfxmat.metal", "particles.metal",
+                                 "post.metal"}) {
             source += readFile(shaderDir + "/" + file) + "\n";
         }
         NSError* error = nil;
@@ -653,6 +675,25 @@ struct Renderer::Impl {
         sfxOnlyRefract = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_only_refract", kHdrFormat, 0, vd);
         sfxCopy = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_copy", kHdrFormat, 0, vd);
         sfxGBuffer = makePipeline(lib, "vs_sfx", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), vd);
+        {
+            // vfx::ParticleVertex
+            MTLVertexDescriptor* pvd = [MTLVertexDescriptor vertexDescriptor];
+            const NSUInteger poff[5] = {offsetof(vfx::ParticleVertex, position), offsetof(vfx::ParticleVertex, uv),
+                                        offsetof(vfx::ParticleVertex, normal), offsetof(vfx::ParticleVertex, life),
+                                        offsetof(vfx::ParticleVertex, color)};
+            const MTLVertexFormat pfmt[5] = {MTLVertexFormatFloat3, MTLVertexFormatFloat2, MTLVertexFormatFloat3,
+                                             MTLVertexFormatFloat, MTLVertexFormatUChar4Normalized};
+            for (int i = 0; i < 5; i++) {
+                pvd.attributes[i].format = pfmt[i];
+                pvd.attributes[i].offset = poff[i];
+                pvd.attributes[i].bufferIndex = 0;
+            }
+            pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
+            for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(lib, "vs_particle", "fs_sfx_forward", kHdrFormat, b, pvd);
+            psfxOnlyRefract = makeSfxPipeline(lib, "vs_particle", "fs_sfx_only_refract", kHdrFormat, 0, pvd);
+            psfxCopy = makeSfxPipeline(lib, "vs_particle", "fs_sfx_copy", kHdrFormat, 0, pvd);
+            psfxGBuffer = makePipeline(lib, "vs_particle", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), pvd);
+        }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
@@ -1905,6 +1946,7 @@ struct Renderer::Impl {
                 }
             }
         }
+        probeCloud = scene.probeCloud;
         setLights(scene, assets);
         size_t sfxForwardDraws = 0;
         for (DrawItem& d : blend) {
@@ -2334,20 +2376,32 @@ struct Renderer::Impl {
     // centre, so the stable sort keeps them in layer order). A refracting SplashRabbids draw
     // (render flag 0x4000000) first copies the scene under itself into the copy target with
     // tech_BackBufferCopy (depth tested and written), then draws reading that copy with blend
-    // state 0. The copy target is cleared once per frame and kept between objects.
+    // state 0. The copy target is cleared once per frame and kept between objects. Particle
+    // systems sort with the rest by their emitter's position.
     void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, id<MTLBuffer> frameLights,
-                       FrameStats& stats) {
-        std::stable_sort(blend.begin(), blend.end(), [&](const DrawItem& a, const DrawItem& b) {
-            return core::length(a.center - cam.position) > core::length(b.center - cam.position);
-        });
-        bool anySfx = false, copyCleared = false;
-        for (const DrawItem& d : blend) anySfx |= d.material->sfx != nullptr;
+                       const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
+        struct Entry {
+            const DrawItem* item;
+            const ParticleDraw* particles;
+            f32 distance;
+        };
+        std::vector<Entry> entries;
+        entries.reserve(blend.size() + particleDraws.size());
+        bool anySfx = !particleDraws.empty();
+        for (const DrawItem& d : blend) {
+            entries.push_back({&d, nullptr, core::length(d.center - cam.position)});
+            anySfx |= d.material->sfx != nullptr;
+        }
+        for (const ParticleDraw& p : particleDraws) entries.push_back({nullptr, &p, core::length(p.batch->center - cam.position)});
+        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.distance > b.distance; });
+        if (entries.empty()) return;
         if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
             id<MTLBlitCommandEncoder> be = [cb blitCommandEncoder];
             [be copyFromTexture:depthRT toTexture:sceneDepthRT];
             [be endEncoding];
         }
         const bool viewFog = fu.worldFogRange[1] > 0;
+        bool copyCleared = false;
         id<MTLRenderCommandEncoder> enc = nil;
         auto begin = [&](id<MTLTexture> target, MTLLoadAction load) {
             MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -2368,39 +2422,125 @@ struct Renderer::Impl {
             [enc setFragmentTexture:sceneDepthRT atIndex:7];
         };
         begin(hdrRT, MTLLoadActionLoad);
-        for (const DrawItem& d : blend) {
-            if (!d.material->sfx) {  // BasicRabbids forward
+        for (const Entry& en : entries) {
+            if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
                 [enc setDepthStencilState:depthTestOnly];
                 [enc setRenderPipelineState:forwardBlend];
-                drawItem(enc, d, stats, true);
+                drawItem(enc, *en.item, stats, true);
                 continue;
             }
-            if (noSfx) continue;
-            const SfxMaterial& m = *d.material->sfx;
-            const SfxUniforms u = sfxUniforms(m, d.uniforms, d.forwardLights, viewFog);
+            if (en.item ? noSfx : noParticles) continue;
+            const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
+            const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, en.item->forwardLights, viewFog)
+                                          : sfxUniforms(m, en.particles->gpu->uniforms, en.particles->gpu->lights, viewFog);
+            id<MTLTexture> lightmap = en.item ? en.item->lightmap : nil;
+            auto draw = [&]() {
+                if (en.item) {
+                    drawIndexed(enc, *en.item, stats);
+                } else {
+                    drawParticles(enc, *en.particles, particleVertices, stats);
+                }
+            };
             if (m.refraction) {
                 // tech_BackBufferCopy into the copy target, then the object over the scene.
                 [enc endEncoding];
                 begin(copyRT, copyCleared ? MTLLoadActionLoad : MTLLoadActionClear);
                 copyCleared = true;
-                [enc setRenderPipelineState:sfxCopy];
+                [enc setRenderPipelineState:en.item ? sfxCopy : psfxCopy];
                 [enc setDepthStencilState:depthLessEqualWrite];
-                bindSfx(enc, m, u, d.lightmap, hdrRT);
-                drawIndexed(enc, d, stats);
+                bindSfx(enc, m, u, lightmap, hdrRT);
+                draw();
                 [enc endEncoding];
                 begin(hdrRT, MTLLoadActionLoad);
-                [enc setRenderPipelineState:m.onlyRefract ? sfxOnlyRefract : sfxForward[0]];
+                if (m.onlyRefract) {
+                    [enc setRenderPipelineState:en.item ? sfxOnlyRefract : psfxOnlyRefract];
+                } else {
+                    [enc setRenderPipelineState:en.item ? sfxForward[0] : psfxForward[0]];
+                }
                 [enc setDepthStencilState:depthDecal];
-                bindSfx(enc, m, u, d.lightmap, copyRT);
-                drawIndexed(enc, d, stats);
+                bindSfx(enc, m, u, lightmap, copyRT);
+                draw();
                 continue;
             }
-            [enc setRenderPipelineState:sfxForward[std::min(m.p.blendMode, 4u)]];
+            const u32 b = std::min(m.p.blendMode, 4u);
+            [enc setRenderPipelineState:en.item ? sfxForward[b] : psfxForward[b]];
             [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
-            bindSfx(enc, m, u, d.lightmap, nil);
-            drawIndexed(enc, d, stats);
+            bindSfx(enc, m, u, lightmap, nil);
+            draw();
         }
         [enc endEncoding];
+    }
+
+    void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
+        [enc setVertexBuffer:vertices offset:0 atIndex:0];
+        [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
+                        indexCount:p.batch->vertexCount / 4 * 6
+                         indexType:MTLIndexTypeUInt32
+                       indexBuffer:quadIndices
+                 indexBufferOffset:0
+                     instanceCount:1
+                        baseVertex:p.batch->firstVertex
+                      baseInstance:0];
+        stats.drawCalls++;
+    }
+
+    // The particle systems' quads for this frame, and a draw per batch and material layer.
+    id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+                                 std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws) {
+        if (!particleWorld) return nil;
+        const core::Vec3 forward = cam.forward(), right = cam.right();
+        const core::Vec3 up = core::cross(right, forward);
+        particleWorld->build(cam.position, right, up, forward, vertices, batches);
+        if (vertices.empty()) return nil;
+        u32 maxQuads = 0;
+        for (const vfx::ParticleBatch& b : batches) {
+            maxQuads = std::max(maxQuads, b.vertexCount / 4);
+            auto it = emitterGpu.find(b.emitter);
+            if (it == emitterGpu.end()) continue;
+            for (const GpuMaterial* m : it->second.layers) draws.push_back({&b, m, &it->second});
+        }
+        if (maxQuads > quadIndexCapacity) {
+            quadIndexCapacity = std::max(maxQuads, 1024u);
+            std::vector<u32> idx(size_t(quadIndexCapacity) * 6);
+            for (u32 q = 0; q < quadIndexCapacity; q++) {
+                const u32 base[6] = {0, 1, 2, 0, 2, 3};
+                for (int k = 0; k < 6; k++) idx[q * 6 + k] = q * 4 + base[k];
+            }
+            quadIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+        }
+        return [device newBufferWithBytes:vertices.data()
+                                   length:vertices.size() * sizeof(vfx::ParticleVertex)
+                                  options:MTLResourceStorageModeShared];
+    }
+
+    void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
+        particleWorld = world;
+        emitterGpu.clear();
+        if (!world) return;
+        size_t layers = 0;
+        for (const vfx::ParticleSystem& sys : world->systems()) {
+            for (const vfx::Emitter& e : sys.emitters) {
+                EmitterGpu g;
+                DrawUniforms& du = g.uniforms;
+                copyMatrix(core::Mat4::identity(), du.model);
+                std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
+                du.features2[0] = 1;  // vertex colours
+                const core::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+                const vfx::EmitterDef& d = *e.def;
+                const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
+                                      0.5f * (d.boundsMax[2] - d.boundsMin[2])};
+                // SH at the emitter (the probe cloud), like any object without a lightmap
+                if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
+                g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f));
+                for (int layer : drawnLayers(e.materialKey, assets)) {
+                    const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
+                    if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
+                }
+                layers += g.layers.size();
+                emitterGpu.emplace(&e, std::move(g));
+            }
+        }
+        LOG_INFO("renderer: %zu emitters, %zu particle material layers", emitterGpu.size(), layers);
     }
 
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
@@ -2546,6 +2686,13 @@ struct Renderer::Impl {
             frameIndex++;
         }
 
+        // Particles: this frame's quads (the G-buffer takes blend mode 0, the forward pass the rest)
+        std::vector<vfx::ParticleVertex> particleQuads;
+        std::vector<vfx::ParticleBatch> particleBatches;
+        std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward;
+        id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws);
+        for (const ParticleDraw& p : particleDraws) (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
+
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
         id<MTLTexture> gtargets[4] = {albedoRT, normalRT, precompRT, lightParamsRT};
@@ -2577,6 +2724,16 @@ struct Renderer::Impl {
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, d.forwardLights, false), d.lightmap, nil);
                 drawIndexed(enc, d, stats);
+            }
+        }
+        // Particles with blend mode 0 (tech_GBuffer)
+        if (!particleOpaque.empty() && !noParticles) {
+            [enc setRenderPipelineState:psfxGBuffer];
+            [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+            for (const ParticleDraw& p : particleOpaque) {
+                const SfxMaterial& m = *p.material->sfx;
+                bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, p.gpu->lights, false), nil, nil);
+                drawParticles(enc, p, particleVertices, stats);
             }
         }
         // CrackDirt decals, in scene order
@@ -2663,7 +2820,7 @@ struct Renderer::Impl {
         }
 
         // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
-        if (!blend.empty()) encodeForward(cb, fu, cam, frameLights, stats);
+        encodeForward(cb, fu, cam, frameLights, particleForward, particleVertices, stats);
 
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
@@ -2804,6 +2961,8 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
+
+void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) { impl_->setParticles(world, assets); }
 
 FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height) {
     return impl_->encode((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, camera,

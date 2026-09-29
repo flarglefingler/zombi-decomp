@@ -14,6 +14,8 @@
 #include "core/log.h"
 #include "k3d/light.h"
 #include "k3d/material.h"
+#include "vfx/pam.h"
+#include "vfx/par.h"
 
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
@@ -96,6 +98,42 @@ static int checkMaterials(const big::Library& lib) {
     return failed ? 1 : 0;
 }
 
+// Parses every .par and .pam: how many read exactly to their end.
+static int checkVfx(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t par = 0, parExact = 0, pam = 0, pamExact = 0, failed = 0, elements = 0;
+    std::map<unsigned, size_t> flags;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || !seen.insert(e.key).second) continue;
+            const char* ext = e.name.c_str() + e.name.size() - 4;
+            try {
+                if (strcasecmp(ext, ".par") == 0) {
+                    par++;
+                    vfx::ParticleSystemDef d = vfx::parseParticleSystem(res::Resource(archive->read(e)));
+                    parExact += d.trailingBytes == 0;
+                    elements += d.elements.size();
+                    for (const auto& el : d.elements) flags[el.flags]++;
+                    if (d.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
+                } else if (strcasecmp(ext, ".pam") == 0) {
+                    pam++;
+                    vfx::EmitterDef d = vfx::parseEmitter(res::Resource(archive->read(e)));
+                    pamExact += d.trailingBytes == 0;
+                    if (d.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), d.trailingBytes);
+                }
+            } catch (const core::LoadError& err) {
+                failed++;
+                std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
+            }
+        }
+    }
+    std::printf("particle systems: %zu (%zu exact, %zu elements); emitters: %zu (%zu exact); %zu failed; element flags:",
+                par, parExact, elements, pam, pamExact, failed);
+    for (auto [f, n] : flags) std::printf(" %X:%zu", f, n);
+    std::printf("\n");
+    return failed ? 1 : 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
@@ -105,6 +143,7 @@ int main(int argc, char** argv) {
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
+    if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     for (int i = 2; i < argc; i++) {
         u32 key = u32(std::strtoul(argv[i], nullptr, 16));
         try {

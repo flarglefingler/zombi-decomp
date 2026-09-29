@@ -6,6 +6,10 @@
 #include "core/math.h"
 #include "k3d/scene.h"
 
+namespace vfx {
+class ParticleWorld;
+}
+
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm); Objective-C
 // types cross this header as void* so engine code stays plain C++.
 namespace render {
@@ -34,6 +38,9 @@ public:
 
     // Uploads the meshes, materials and textures the scene uses.
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+    // The particle systems to draw (after setScene; the world must outlive the renderer's use).
+    // Their quads are built from the world's current state every frame.
+    void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
     // Viewer-only, temporary: the player's torch held at the camera. 0 off, 1 on, 2 high beam.
     void setTorch(u32 mode);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids

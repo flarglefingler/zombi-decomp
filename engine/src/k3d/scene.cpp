@@ -305,6 +305,15 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 }
             }
 
+            for (const res::Ref* par : o.components(obj::kComponentParticles)) {
+                SceneParticles sp;
+                sp.objectKey = objectKey;
+                sp.parKey = par->key;
+                sp.transform = world;
+                sp.scripted = o.component(obj::kComponentAi) != nullptr;
+                scene.particles.push_back(sp);
+            }
+
             if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;

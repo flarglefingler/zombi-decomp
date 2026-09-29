@@ -29,6 +29,9 @@ add_library(zd_engine STATIC
   src/k3d/light.cpp
   src/k3d/lightmap.cpp
   src/k3d/scene.cpp
+  src/vfx/par.cpp
+  src/vfx/pam.cpp
+  src/vfx/particles.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 

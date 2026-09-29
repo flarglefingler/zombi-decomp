@@ -28,6 +28,7 @@
 #include "wor/group.h"
 #include "platform/app.h"
 #include "render/renderer.h"
+#include "vfx/particles.h"
 
 namespace {
 
@@ -82,7 +83,8 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 
 class Viewer : public platform::AppHandler {
 public:
-    Viewer(render::Renderer& renderer, render::Camera camera) : renderer_(renderer), camera_(camera) {}
+    Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera)
+        : renderer_(renderer), particles_(particles), camera_(camera) {}
 
     void update(f32 dt, const platform::Input& in) override {
         if (in.mouseDown) {
@@ -102,6 +104,7 @@ public:
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
         updateTorch(dt, in.key('f'));
         renderer_.advance(dt);
+        particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
     }
 
@@ -141,6 +144,7 @@ private:
     f32 torchHeld_ = 0;
 
     render::Renderer& renderer_;
+    vfx::ParticleWorld& particles_;
     render::Camera camera_;
     render::FrameStats stats_;
     f32 speed_ = 6.0f;
@@ -227,6 +231,8 @@ int main(int argc, char** argv) {
     void* device = platform::createMetalDevice();
     render::Renderer renderer(device, (executableDir() / "shaders").string());
     renderer.setScene(scene, assets);
+    vfx::ParticleWorld particles(scene, assets);
+    renderer.setParticles(&particles, assets);
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};
@@ -245,12 +251,29 @@ int main(int argc, char** argv) {
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
         // second, so animated materials and effects are deterministic and running.
         const f32 runFor = startTime >= 0 ? startTime : 10.0f;
-        for (f32 t = 0; t + 1e-4f < runFor; t += 1.0f / 30.0f) renderer.advance(std::min(1.0f / 30.0f, runFor - t));
+        for (f32 t = 0; t + 1e-4f < runFor; t += 1.0f / 30.0f) {
+            renderer.advance(std::min(1.0f / 30.0f, runFor - t));
+            particles.update(std::min(1.0f / 30.0f, runFor - t));
+        }
+        LOG_INFO("ran %.1f s of game time: %zu particles", runFor, particles.particleCount());
+        if (std::getenv("ZD_LIST_PARTICLES")) {  // every running system and its emitters
+            for (const vfx::ParticleSystem& s : particles.systems()) {
+                LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(), library.nameOf(s.parKey).c_str(),
+                         s.position.x, s.position.y, s.position.z);
+                for (const vfx::Emitter& e : s.emitters) {
+                    LOG_INFO("  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
+                             "orientation %u, material %s",
+                             library.nameOf(e.element.pamKey).c_str(), e.particles.size(), e.capacity, e.state,
+                             e.def->nbPerSec * e.element.freqFactor, e.def->phases[0].timeMin, e.def->phases[0].timeMax, e.def->shape,
+                             e.def->shapeMode, e.def->speedType, e.def->orientation, library.nameOf(e.materialKey).c_str());
+                }
+            }
+        }
         bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());
         return ok ? 0 : 1;
     }
 
-    Viewer viewer(renderer, camera);
+    Viewer viewer(renderer, particles, camera);
     return platform::run("ZOMBI viewer", width, height, device, viewer);
 }
