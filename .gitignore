@@ -14,3 +14,6 @@ __pycache__/
 /ghidra/
 *.gpr
 *.rep/
+
+# Local outputs generated from game data
+/out/

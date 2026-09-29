@@ -53,8 +53,37 @@ Header + section 1 + section 2 = file size.
 
 ## .obj (tag `OBJ_`, version 12)
 
-Section 1 is a fixed 277-byte record in 99% of objects (285 bytes in 11 of them). It starts with a u32 flags word (9 distinct values in Safe House LA, e.g. `0x12000C57`). It holds two rotation matrices at the unaligned offsets `0x9D` and `0xDD`, followed by a separate position vector. The loader hasn't been found yet; it doesn't go through the labeled serializer.
+**Fully decoded.** The parser in [tools/zombi/obj.py](../../tools/zombi/obj.py) follows the engine's loader `zd_OBJ_Load` (`0x6E9850`) field by field and uses its labels as field names. It parses all 41,326 unique objects in the game with no bytes left over.
+
+Section 1, in order: `mu32_ControlFlags`, `mu32_CustomBitsInit`, `mu32_SpecialFlags`, `mu8_SpecialObject`, `mu8_DynamicState`, `mu8_SectoMask`, `mu8_SectoExceptionNbr` + that many `i16`, `m_ListFlagInit` (u16), `mh_Prefab_Grp`, `mh_Prefab_OriginalObj`, `mu32_LayerID`, `mu8_ApplyPrio`, `mu8_ApplyAlwaysPrio`, `mu32_ColorTrace`, `mu32_NumTrace`, `mf32_SizeTrace`, `mu8_generateNavmeshLayerMask`, `mau16_Secto[8]`, 0x40 legacy bytes (read and discarded), then:
+
+- **Transform**, 0x90 bytes, identical to the in-memory block at `obj+0x74`: `_data.getTransform()` (4x4), `_data.getRotation()` (4x4), `_data.getTranslation()` (vec3), u32. When the world was loaded with a position offset, the loader adds it to the translation.
+- **Hierarchy**: u32 `c`. If it's nonzero, `m_ref.m_key` (parent object key) and `mpt_Hierarchy->u32_Flags` follow.
+- `u32_Nb`: number of components. It always equals the number of references without flag `0x10000000`.
+
+Each resolved reference becomes a component. `role` is looked up in the engine's class registry (`FUN_00B7E870`, falling back to class `0x11`), and that class creates the component from the referenced key.
+
+Coordinates are Z-up.
+
+## Runtime object (partial)
+
+| Offset | Field |
+|---|---|
+| `+0x0C` | hierarchy (0x18 bytes, allocated when the object has a parent) |
+| `+0x14` | `mu32_ControlFlags` (bit `0x80` = keeps an initial transform copy at transform + 0x90) |
+| `+0x18` | runtime flags |
+| `+0x1C`, `+0x20` | `mu32_CustomBitsInit` (and its working copy) |
+| `+0x24`, `+0x25` | `mu8_ApplyPrio`, `mu8_ApplyAlwaysPrio` |
+| `+0x28` | component array (`+0x28` data, `+0x2C` count, `+0x30` capacity) |
+| `+0x38` | key (set by `zd_OBJ_LoadCallback`) |
+| `+0x3C` | `mau16_Secto[8]` |
+| `+0x4D`..`+0x50` | dynamic state, secto mask, secto exception count, `m_ListFlagInit` |
+| `+0x54` | owning world |
+| `+0x70` | secto exception table |
+| `+0x74` | transform block (0x90 bytes, or 0x120 with the initial copy) |
+
+The object is allocated as 0x98 bytes.
 
 ## Next
 
-To draw static level geometry: `.obj` (transform) → `.vii` → `.geo` (mesh), plus `.mtn` → `.mat` → `.mta` → `.tex` → `.tdt` for textures.
+Object transforms are done (`tools/map_view.py` draws a top-down map of a map's objects). Next: the visual component (`.vii`, role 3) → `.geo` (mesh), then materials and textures.

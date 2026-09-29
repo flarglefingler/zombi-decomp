@@ -8,3 +8,11 @@ address,kind,name,comment
 0x004696a0,function,zd_RES_CheckHeader,"thiscall on a parsed resource header {+0 tag, +4 version, ...}; arg = expected type index. Returns 0 ok, 1 empty, 2 wrong type, 3 version newer than engine"
 0x00468440,function,zd_Stream_SerializeU32,"Reads/writes a u32 field. Second arg is a label string: the stringified source expression, e.g. ""pt_Sec->flags"""
 0x004683d0,function,zd_Stream_SerializeU16,"Reads/writes a u16 field with a label string, e.g. ""mu16_MDF_Version"""
+0x006a35f0,function,zd_WOR_Load,"World loader (load callback): header, 0xC0DEC0DE versioned ref, worversion, allocates the 0x648-byte world, views, sectors (FUN_006ea230), snap guides, u16_LayerCount"
+0x006e9740,function,zd_OBJ_LoadCallback,"Load callback for .obj: opens the stream, allocates the 0x98-byte object, calls zd_OBJ_Load"
+0x006e9850,function,zd_OBJ_Load,Parses an .obj (type index 0x54). Field order/labels documented in tools/zombi/obj.py
+0x0051a400,function,zd_Transform_Serialize,"0x90-byte transform: _data.getTransform() 4x4, _data.getRotation() 4x4, _data.getTranslation() vec3, u32 at +0x8C (byte-swapped on big-endian archives)"
+0x0062f040,function,zd_OBJ_SerializeHierarchy,"u32 ""c""; if set: m_ref.m_key (father key) and mpt_Hierarchy->u32_Flags"
+0x0062ed80,function,zd_OBJ_CreateHierarchy,Allocates obj->hierarchy (0x18 bytes at obj+0xC) and a 0x90-byte local transform
+0x00633b70,function,zd_OBJ_GetInitTransform,"Returns obj+0x74 transform block, or the init copy at +0x90 when obj flags (+0x14) bit 0x80 is set"
+0x0062fbe0,function,zd_OBJ_SetPosition,Writes position into the transform block at +0x80 and updates dependents
