@@ -8,6 +8,7 @@
 
 #include "big/archive.h"
 #include "core/math.h"
+#include "k3d/lightmap.h"
 #include "k3d/material.h"
 #include "k3d/texture.h"
 #include "k3d/visual.h"
@@ -30,7 +31,11 @@ public:
     std::shared_ptr<const Mesh> mesh(u32 visualKey);  // follows .lod to its first level
     std::shared_ptr<const std::vector<u32>> materialList(u32 key);
     std::shared_ptr<const Material> material(u32 key);
-    std::shared_ptr<const TextureData> texture(u32 texKey);  // .tex -> .tdt pixels
+    struct Texture {
+        TextureDesc desc;
+        TextureData data;
+    };
+    std::shared_ptr<const Texture> texture(u32 texKey);  // .tex + its .tdt pixels
 
     // Visual instance (.vii) -> the visual (.geo/.lod) it draws.
     u32 visualOfInstance(u32 viiKey);
@@ -45,12 +50,14 @@ private:
     std::unordered_map<u32, std::shared_ptr<const Mesh>> meshes_;
     std::unordered_map<u32, std::shared_ptr<const std::vector<u32>>> materialLists_;
     std::unordered_map<u32, std::shared_ptr<const Material>> materials_;
-    std::unordered_map<u32, std::shared_ptr<const TextureData>> textures_;
+    std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
     std::unordered_set<u32> failed_;
 };
 
 struct DrawInstance {
     u32 objectKey = 0;
+    u32 viiKey = 0;        // visual instance
+    u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none
     u32 meshKey = 0;
     core::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
@@ -62,6 +69,8 @@ struct Scene {
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
     size_t objectsFailed = 0;
+    size_t lightmapLists = 0;
+    size_t instancesWithLightmap = 0;
 };
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);

@@ -34,6 +34,24 @@ struct VertexStream {  // per-point u32 data, probably baked lighting (RLI)
     std::vector<u32> values;
 };
 
+// The GPU part of a mesh (the data after the CPU mesh). Stored big-endian, as on
+// Wii U; the PC loader byte-swaps it for mesh version > 46. See docs/formats/lighting.md.
+struct GpuMesh {
+    u32 vertexFormat = 0;        // declaration ID: component bitmask (vertex format builder 0x4C51F0)
+    u32 vertexCount = 0;
+    std::vector<u8> vertices;    // raw, big-endian
+    struct Group {
+        u32 indexCount = 0;
+        u32 firstIndex = 0;
+        u32 materialId = 0;      // 0xFFFFFFFF in the file = the element's material
+    };
+    std::vector<Group> groups;
+    std::vector<u32> indices;    // buffer 0: GPU vertex indices
+    bool hasBounds = false;
+    core::Vec3 boundsCenter;     // type-1 bounding volume; also the compressed-position center
+    core::Vec3 boundsHalf;
+};
+
 struct GeometricMesh {
     u16 visFlags = 0;
     u32 version = 0;
@@ -43,6 +61,8 @@ struct GeometricMesh {
     std::vector<core::Vec2> uv1, uv2;
     std::vector<Element> elements;
     std::vector<VertexStream> streams;
+    bool hasGpu = false;
+    GpuMesh gpu;
 };
 
 enum class VisualType : u32 { Mesh = 1, Lod = 2 };
@@ -60,7 +80,7 @@ struct Vertex {
     f32 position[3];
     f32 normal[3];
     f32 uv0[2];
-    f32 uv1[2];  // lightmap UVs, not decoded yet (zero)
+    f32 uv1[2];  // lightmap UVs (zero when the mesh has no GPU data)
 };
 
 struct MeshPart {
@@ -76,6 +96,7 @@ struct RenderMesh {
     core::Vec3 boundsMin, boundsMax;
 };
 
+// Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh.
 RenderMesh buildRenderMesh(const GeometricMesh& mesh);
 
 }  // namespace k3d

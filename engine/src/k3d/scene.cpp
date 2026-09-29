@@ -98,13 +98,14 @@ std::shared_ptr<const Material> Assets::material(u32 key) {
     }
 }
 
-std::shared_ptr<const TextureData> Assets::texture(u32 texKey) {
+std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (auto it = textures_.find(texKey); it != textures_.end()) return it->second;
     if (failedBefore(texKey)) return nullptr;
     try {
-        TextureDesc desc = parseTex(*load(texKey));
-        auto t = std::make_shared<TextureData>(parseTdt(*load(desc.tdtKey)));
+        auto t = std::make_shared<Texture>();
+        t->desc = parseTex(*load(texKey));
+        t->data = parseTdt(*load(t->desc.tdtKey));
         textures_[texKey] = t;
         return t;
     } catch (const std::exception& e) {
@@ -113,22 +114,56 @@ std::shared_ptr<const TextureData> Assets::texture(u32 texKey) {
     }
 }
 
+namespace {
+
+bool hasTag(const std::vector<u8>& bytes, const char* tag) {
+    return bytes.size() >= 0x18 && std::memcmp(bytes.data() + 0x14, tag, std::strlen(tag)) == 0 &&
+           (std::strlen(tag) == 4 || bytes[0x14 + std::strlen(tag)] == 0);
+}
+
+// world -> its .mdf (modifier list) -> .lml (lightmap list)
+void collectLightmaps(const big::Library& lib, const wor::World& world, LightmapList& out, size_t& lists) {
+    for (const res::Ref& ref : world.refs) {
+        auto mdf = lib.read(ref.key);
+        if (!mdf || !hasTag(*mdf, "MDF_")) continue;
+        const res::Resource mdfResource(std::move(*mdf));  // keep alive: the loop borrows its refs
+        for (const res::Ref& mref : mdfResource.refs()) {
+            auto lml = lib.read(mref.key);
+            if (!lml || !hasTag(*lml, "LML")) continue;
+            try {
+                LightmapList list = parseLightmapList(res::Resource(std::move(*lml)));
+                out.insert(list.begin(), list.end());
+                lists++;
+            } catch (const std::exception& e) {
+                LOG_WARN("lightmap list %08X: %s", mref.key, e.what());
+            }
+        }
+    }
+}
+
+}  // namespace
+
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     Scene scene;
     std::vector<core::Vec3> positions;
     const big::Library& lib = assets.library();
 
+    // Lightmap lists first: the lighting layer can come after the geometry layer.
+    LightmapList lightmaps;
+    std::vector<wor::World> worlds;
     for (u32 worldKey : worldKeys) {
-        wor::World world;
         try {
             auto bytes = lib.read(worldKey);
             if (!bytes) throw core::LoadError("not in any archive");
-            world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+            worlds.push_back(wor::parse(worldKey, res::Resource(std::move(*bytes))));
+            collectLightmaps(lib, worlds.back(), lightmaps, scene.lightmapLists);
         } catch (const std::exception& e) {
             LOG_ERROR("world %08X: %s", worldKey, e.what());
-            continue;
         }
-        LOG_INFO("world %08X %s: %zu objects", worldKey, lib.nameOf(worldKey).c_str(), world.objectKeys.size());
+    }
+
+    for (const wor::World& world : worlds) {
+        LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
 
         for (u32 objectKey : world.objectKeys) {
             scene.objectCount++;
@@ -147,6 +182,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 }
                 DrawInstance inst;
                 inst.objectKey = objectKey;
+                inst.viiKey = visual->key;
+                if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end()) {
+                    inst.lightmapKey = lm->second.textureKey;
+                    scene.instancesWithLightmap++;
+                }
                 inst.meshKey = visualKey;
                 inst.transform = o.transform.matrix();
                 auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;

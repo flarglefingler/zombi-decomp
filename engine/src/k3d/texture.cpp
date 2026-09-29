@@ -63,7 +63,8 @@ TextureDesc parseTex(const res::Resource& resource) {
     if (d.flags & 0x1) r.skip(5);
     if (d.flags & 0x8) throw core::LoadError("animated textures not supported yet");
     if (d.flags & 0x1000000) r.skip(8);
-    r.skip(32);  // m_colorScaleAndOffset[0..1]
+    for (f32& v : d.colorScale) v = r.readF32();
+    for (f32& v : d.colorOffset) v = r.readF32();
     d.tdtKey = r.readU32();
     return d;
 }

@@ -41,6 +41,8 @@ int main(int argc, char** argv) {
     std::printf("unique meshes %zu (%zu triangles), materials %zu: textured %zu, untextured %zu; "
                 "opaque %zu, mask %zu, blend %zu\n",
                 meshes.size(), triangles, materials.size(), textured, untextured, alpha[0], alpha[1], alpha[2]);
+    std::printf("lightmap lists %zu, instances with a lightmap %zu of %zu\n", scene.lightmapLists,
+                scene.instancesWithLightmap, scene.instances.size());
     std::printf("focus %.1f %.1f %.1f; library %ld ms, scene + assets %ld ms\n", scene.focus.x, scene.focus.y,
                 scene.focus.z, ms(t0, t1), ms(t1, t2));
     return 0;

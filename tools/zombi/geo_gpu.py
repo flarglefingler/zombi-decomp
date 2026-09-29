@@ -77,3 +77,50 @@ def parse_gpu(data, mesh):
     remap = [r.u16() for _ in range(n_remap)]
     return {"modifiers": modifiers, "vertex_buffer": vb, "index_block": ib, "declaration": decl,
             "point_of_vertex": remap, "end": r.pos}
+
+
+# ---- vertex layout, following the engine's vertex format builder (0x4C51F0) ----
+# Format ID bits -> elements, in this order. Types are D3D9 after the engine's
+# type table (0x5BA940); usages are D3D usage + 1 in the engine's enum.
+#   0x1     position  SHORT4 "compressed" (8 bytes) when (id & 0x4800) == 0x4800, else FLOAT3
+#   0x2     texcoord0 FLOAT16_2 (4) when id & 0x800, else FLOAT2 (8)
+#   0x4     texcoord1 (lightmap) same rule
+#   0x8     color0    UBYTE4N (4)
+#   0x8000  color1    UBYTE4N (4)
+#   0x10    normal    UBYTE4N (4)
+#   0x20    tangent   UBYTE4N (4)
+#   0x40    blend weights/indices (not handled yet)
+# Compressed positions (Shaders/system/system.fxh, uncompressPos):
+#   pos = xyz * (w * VS_CompressedPosParam.w) + VS_CompressedPosParam.xyz
+# with VS_CompressedPosParam = (bounding box center, max(half extents) / 32767^2).
+
+def vertex_layout(fmt):
+    offsets, off = {}, 0
+    if fmt & 0x1:
+        compressed = (fmt & 0x4800) == 0x4800
+        offsets["position"] = (off, "short4c" if compressed else "float3")
+        off += 8 if compressed else 12
+    half = bool(fmt & 0x800)
+    for bit, name in ((0x2, "uv0"), (0x4, "uv1")):
+        if fmt & bit:
+            offsets[name] = (off, "half2" if half else "float2")
+            off += 4 if half else 8
+    for bit, name in ((0x8, "color0"), (0x8000, "color1"), (0x10, "normal"), (0x20, "tangent")):
+        if fmt & bit:
+            offsets[name] = (off, "ubyte4n")
+            off += 4
+    if fmt & 0x40:
+        raise ResourceError(f"vertex format {fmt:#x}: blend weights not supported yet")
+    return offsets, off
+
+
+def bounds_after(data, gpu):
+    """The type-1 bounding-volume object after the vertex table: (center, half) or None."""
+    sec = Resource(data).data
+    p = gpu["end"]
+    kind = struct.unpack_from("<I", sec, p + 4)[0]
+    if kind != 1:
+        return None
+    center = struct.unpack_from("<3f", sec, p + 8 + 12)
+    half = struct.unpack_from("<3f", sec, p + 8 + 24)
+    return center, half

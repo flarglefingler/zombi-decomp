@@ -1,6 +1,8 @@
 #include "k3d/visual.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstring>
 #include <limits>
 #include <unordered_map>
 
@@ -9,6 +11,125 @@ namespace {
 
 constexpr u32 kMeshMagic = 0xC0DEC0DE;
 constexpr u32 kMinMeshVersion = 0x2D;
+
+u16 be16(const u8* p) { return u16((p[0] << 8) | p[1]); }
+i16 beS16(const u8* p) { return i16(be16(p)); }
+f32 beF32(const u8* p) {
+    u32 v = (u32(p[0]) << 24) | (u32(p[1]) << 16) | (u32(p[2]) << 8) | p[3];
+    f32 f;
+    std::memcpy(&f, &v, 4);
+    return f;
+}
+
+f32 halfToFloat(u16 h) {
+    u32 sign = (h >> 15) & 1, exp = (h >> 10) & 0x1F, frac = h & 0x3FF;
+    f32 v;
+    if (exp == 0) {
+        v = std::ldexp(f32(frac), -24);
+    } else if (exp == 31) {
+        v = frac ? std::numeric_limits<f32>::quiet_NaN() : std::numeric_limits<f32>::infinity();
+    } else {
+        v = std::ldexp(f32(frac | 0x400), int(exp) - 25);
+    }
+    return sign ? -v : v;
+}
+
+// Vertex layout from the format ID bits, following the engine's vertex format builder
+// (0x4C51F0) and its type table (0x5BA940). See tools/zombi/geo_gpu.py.
+struct VertexLayout {
+    bool ok = false;
+    u32 stride = 0;
+    int position = -1;
+    bool compressedPosition = false;  // SHORT4: xyz * (w * scale) + center (uncompressPos)
+    int uv0 = -1, uv1 = -1;
+    bool halfUv = false;
+    int normal = -1;
+};
+
+VertexLayout layoutFor(u32 fmt) {
+    VertexLayout l;
+    u32 off = 0;
+    if (fmt & 0x1) {
+        l.position = int(off);
+        l.compressedPosition = (fmt & 0x4800) == 0x4800;
+        off += l.compressedPosition ? 8 : 12;
+    }
+    l.halfUv = (fmt & 0x800) != 0;
+    if (fmt & 0x2) { l.uv0 = int(off); off += l.halfUv ? 4 : 8; }
+    if (fmt & 0x4) { l.uv1 = int(off); off += l.halfUv ? 4 : 8; }
+    if (fmt & 0x8) off += 4;     // color0
+    if (fmt & 0x8000) off += 4;  // color1
+    if (fmt & 0x10) { l.normal = int(off); off += 4; }
+    if (fmt & 0x20) off += 4;    // tangent
+    if (fmt & 0x40) return l;    // blend weights/indices: not handled yet
+    l.stride = off;
+    l.ok = l.position >= 0;
+    return l;
+}
+
+// The data after the CPU mesh (zd_K3D_geometric_Load, 0x528190). Returns false when the
+// mesh uses something not handled yet; the caller then renders the CPU mesh instead.
+bool readGpu(res::Reader& r, GeometricMesh& m) {
+    if (r.readU32() != 0xFFFFFFFF) return false;  // mesh modifiers (skinning, morphs...)
+    if (r.readU32() != 0) r.skip(400);            // normal blend params
+    r.readU32();                                  // +0xC0
+    r.skip(4);
+    if (r.readU32() != 0) {                       // per-element tables
+        for (size_t i = 0; i < m.elements.size(); i++) r.skip(size_t(r.readU32()) * 4);
+    }
+    GpuMesh g;
+    if (r.readU32() == 0) return false;           // no vertex buffer (0x4A1950)
+    u32 marker = r.readU32();
+    u32 size = r.readU32();
+    if (marker > 0xC0DE0000) r.skip(12);
+    if (marker > 0xC0DE0001) r.skip(4);
+    const u8* vb = r.take(size);
+    g.vertices.assign(vb, vb + size);
+
+    if (r.readU32() == 0) return false;           // no index block (0x4A1280)
+    u32 indexMarker = r.readU32();
+    if (indexMarker & 0xF000) return false;       // newer layout, not handled yet
+    u32 nGroups = r.readU32();
+    u32 nBuffers = r.readU32();
+    r.readU32();
+    for (u32 i = 0; i < nGroups; i++) {
+        GpuMesh::Group gr;
+        gr.indexCount = r.readU32();
+        gr.firstIndex = r.readU32();
+        r.readU32();  // triangle count
+        gr.materialId = r.readU32();
+        r.readU32();
+        g.groups.push_back(gr);
+    }
+    for (u32 b = 0; b < nBuffers; b++) {           // 0x4A1070
+        u32 bm = r.readU32();
+        u32 count = r.readU32();
+        u32 elemSize = r.readU32();
+        if (bm > 0xC0DE0000) r.readU32();         // restart value
+        u32 vertexCount = r.readU32();
+        const u8* data = r.take(size_t(count) * elemSize);
+        if (b != 0) continue;                      // buffer 1: purpose unknown
+        if (elemSize != 2 && elemSize != 4) return false;
+        g.vertexCount = vertexCount;
+        g.indices.resize(count);
+        for (u32 i = 0; i < count; i++) {
+            const u8* p = data + size_t(i) * elemSize;
+            g.indices[i] = elemSize == 2 ? be16(p) : (u32(be16(p)) << 16) | be16(p + 2);
+        }
+    }
+    g.vertexFormat = r.readU32();
+    r.skip(size_t(r.readU32()) * 2);              // u16 per vertex (+0xD0), meaning unknown
+    r.readU32();                                  // +0xC
+    if (r.readU32() == 1) {                       // bounding volume (0xB72400)
+        r.skip(12);                               // u32_Version, mu32_Flags, version
+        g.boundsCenter = {r.readF32(), r.readF32(), r.readF32()};
+        g.boundsHalf = {r.readF32(), r.readF32(), r.readF32()};
+        g.hasBounds = true;
+    }
+    m.gpu = std::move(g);
+    m.hasGpu = true;
+    return true;
+}
 
 std::vector<core::Vec3> readVec3s(res::Reader& r, u32 n) {
     std::vector<core::Vec3> v(n);
@@ -78,7 +199,63 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
         r.skip(8);
         m.streams.push_back(std::move(s));
     }
-    // GPU buffers and more follow; not parsed yet.
+    readGpu(r, m);
+}
+
+bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
+    const GpuMesh& g = m.gpu;
+    VertexLayout l = layoutFor(g.vertexFormat);
+    if (!l.ok || size_t(l.stride) * g.vertexCount != g.vertices.size()) return false;
+    if (l.compressedPosition && !g.hasBounds) return false;
+    f32 scale = std::max({g.boundsHalf.x, g.boundsHalf.y, g.boundsHalf.z}) / (32767.0f * 32767.0f);
+
+    out.vertices.resize(g.vertexCount);
+    for (u32 i = 0; i < g.vertexCount; i++) {
+        const u8* v = g.vertices.data() + size_t(i) * l.stride;
+        Vertex& o = out.vertices[i];
+        const u8* p = v + l.position;
+        if (l.compressedPosition) {
+            f32 w = f32(beS16(p + 6)) * scale;
+            o.position[0] = g.boundsCenter.x + f32(beS16(p)) * w;
+            o.position[1] = g.boundsCenter.y + f32(beS16(p + 2)) * w;
+            o.position[2] = g.boundsCenter.z + f32(beS16(p + 4)) * w;
+        } else {
+            for (int c = 0; c < 3; c++) o.position[c] = beF32(p + 4 * c);
+        }
+        if (l.normal >= 0) {
+            for (int c = 0; c < 3; c++) o.normal[c] = (f32(v[l.normal + c]) - 127.5f) / 127.5f;
+        } else {
+            o.normal[2] = 1;
+        }
+        int uvs[2] = {l.uv0, l.uv1};
+        f32* dst[2] = {o.uv0, o.uv1};
+        for (int u = 0; u < 2; u++) {
+            if (uvs[u] < 0) continue;
+            const u8* q = v + uvs[u];
+            dst[u][0] = l.halfUv ? halfToFloat(be16(q)) : beF32(q);
+            dst[u][1] = l.halfUv ? halfToFloat(be16(q + 2)) : beF32(q + 4);
+        }
+    }
+    for (u32 idx : g.indices) {
+        if (idx >= g.vertexCount) return false;
+    }
+    out.indices = g.indices;
+    for (size_t i = 0; i < g.groups.size(); i++) {
+        const auto& gr = g.groups[i];
+        if (size_t(gr.firstIndex) + gr.indexCount > out.indices.size()) return false;
+        MeshPart part;
+        part.firstIndex = gr.firstIndex;
+        part.indexCount = gr.indexCount;
+        // The loader replaces 0xFFFFFFFF with the element's material ID (last element if
+        // there are more groups than elements).
+        if (gr.materialId != 0xFFFFFFFF) {
+            part.materialId = u16(gr.materialId);
+        } else if (!m.elements.empty()) {
+            part.materialId = m.elements[std::min(i, m.elements.size() - 1)].materialId;
+        }
+        if (part.indexCount) out.parts.push_back(part);
+    }
+    return true;
 }
 
 }  // namespace
@@ -103,6 +280,19 @@ Visual parseVisual(const res::Resource& resource) {
 RenderMesh buildRenderMesh(const GeometricMesh& m) {
     RenderMesh out;
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
+    out.boundsMin = {inf, inf, inf};
+    out.boundsMax = {-inf, -inf, -inf};
+
+    if (m.hasGpu && buildFromGpu(m, out)) {
+        for (const Vertex& v : out.vertices) {
+            out.boundsMin = {std::min(out.boundsMin.x, v.position[0]), std::min(out.boundsMin.y, v.position[1]),
+                             std::min(out.boundsMin.z, v.position[2])};
+            out.boundsMax = {std::max(out.boundsMax.x, v.position[0]), std::max(out.boundsMax.y, v.position[1]),
+                             std::max(out.boundsMax.z, v.position[2])};
+        }
+        return out;
+    }
+    out = RenderMesh{};
     out.boundsMin = {inf, inf, inf};
     out.boundsMax = {-inf, -inf, -inf};
 

@@ -12,6 +12,7 @@ namespace wor {
 struct World {
     u32 key = 0;
     std::vector<u32> objectKeys;  // references the generic loader resolves (the object list)
+    std::vector<res::Ref> refs;   // everything the world references, including its .mdf
     // Section 1 (views, fog, lighting settings, ...) isn't decoded yet.
 };
 

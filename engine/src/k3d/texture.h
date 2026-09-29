@@ -41,6 +41,8 @@ struct TextureDesc {
     u16 width = 0;
     u16 height = 0;
     u8 format = 0;
+    f32 colorScale[4] = {1, 1, 1, 1};   // m_colorScaleAndOffset[0]; for lightmaps: PS_LMScale
+    f32 colorOffset[4] = {0, 0, 0, 0};  // m_colorScaleAndOffset[1]; for lightmaps: PS_LMOffset
     u32 tdtKey = 0;  // pixel data, streamed in by the engine
 };
 

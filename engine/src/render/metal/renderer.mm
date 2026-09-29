@@ -188,7 +188,7 @@ struct Renderer::Impl {
                 auto it = textures.find(texKey);
                 if (it == textures.end()) {
                     id<MTLTexture> tex = nil;
-                    if (auto data = assets.texture(texKey)) tex = uploadTexture(*data);
+                    if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data);
                     it = textures.emplace(texKey, tex).first;
                 }
                 if (it->second) gm.diffuse = it->second;

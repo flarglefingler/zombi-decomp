@@ -22,6 +22,7 @@ add_library(zd_engine STATIC
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
+  src/k3d/lightmap.cpp
   src/k3d/scene.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
