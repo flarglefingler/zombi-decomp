@@ -128,6 +128,20 @@ std::shared_ptr<const Light> Assets::light(u32 ligKey) {
     }
 }
 
+std::shared_ptr<const Curve> Assets::curve(u32 crvKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = curves_.find(crvKey); it != curves_.end()) return it->second;
+    if (failedBefore(crvKey)) return nullptr;
+    try {
+        auto c = std::make_shared<Curve>(parseCurve(*load(crvKey)));
+        curves_[crvKey] = c;
+        return c;
+    } catch (const std::exception& e) {
+        markFailed(crvKey, "curve", e);
+        return nullptr;
+    }
+}
+
 namespace {
 
 bool hasTag(const std::vector<u8>& bytes, const char* tag) {
@@ -187,6 +201,20 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 if (!bytes) throw core::LoadError("not in any archive");
                 obj::Object o = obj::parse(res::Resource(std::move(*bytes)));
                 positions.push_back(o.transform.translation);
+
+                if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
+                    try {
+                        auto rbytes = lib.read(rdp->key);
+                        if (!rbytes) throw core::LoadError("not in any archive");
+                        SceneRenderParams sp;
+                        sp.objectKey = objectKey;
+                        sp.params = wor::parseRenderParams(res::Resource(std::move(*rbytes)));
+                        sp.transform = o.transform.matrix();
+                        scene.renderParams.push_back(std::move(sp));
+                    } catch (const std::exception& e) {
+                        LOG_WARN("render parameters %08X (%s): %s", rdp->key, lib.nameOf(rdp->key).c_str(), e.what());
+                    }
+                }
 
                 if (const res::Ref* lig = o.component(obj::kComponentLight)) {
                     auto light = assets.light(lig->key);

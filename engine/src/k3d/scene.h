@@ -8,6 +8,7 @@
 
 #include "big/archive.h"
 #include "core/math.h"
+#include "k3d/curve.h"
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
@@ -39,6 +40,7 @@ public:
     };
     std::shared_ptr<const Texture> texture(u32 texKey);  // .tex + its .tdt pixels
     std::shared_ptr<const Light> light(u32 ligKey);
+    std::shared_ptr<const Curve> curve(u32 crvKey);
 
     // Visual instance (.vii) -> the visual (.geo/.lod) it draws.
     u32 visualOfInstance(u32 viiKey);
@@ -55,6 +57,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const Material>> materials_;
     std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
     std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
+    std::unordered_map<u32, std::shared_ptr<const Curve>> curves_;
     std::unordered_set<u32> failed_;
 };
 
@@ -79,9 +82,17 @@ struct SceneLight {
     core::Vec3 direction;   // the object's Y axis: where spots and box lights point
 };
 
+// A render-parameter volume placed by its object.
+struct SceneRenderParams {
+    u32 objectKey = 0;
+    wor::RenderParams params;
+    core::Mat4 transform;  // object transform; scales the boxes
+};
+
 struct Scene {
     std::vector<DrawInstance> instances;
     std::vector<SceneLight> lights;
+    std::vector<SceneRenderParams> renderParams;
     std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
     std::optional<wor::RenderSettings> settings;     // from the first world that has them
     core::Vec3 focus;  // median object position, a good place to start the camera

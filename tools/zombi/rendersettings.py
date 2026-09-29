@@ -1,0 +1,136 @@
+"""World render settings (0x48A200): the block after the four editor views in a .wor, and
+the whole of an .rdp (render-parameter volume) after its modifier header.
+
+Parsed as far as the post-process object (0x4D4180). Field names are the engine object
+offsets; the ones the renderer uses have names. Mirrors engine/src/wor/world.cpp.
+"""
+
+import struct
+
+from .resource import Reader
+
+
+class Walker(Reader):
+    def __init__(self, data, pos=0):
+        super().__init__(data)
+        self.pos = pos
+        self.ref_slots = []   # byte offsets where the loader reads a reference
+
+    def ref(self):
+        self.ref_slots.append(self.pos)
+        return self.u32()
+
+
+def read_settings(r):
+    s = {}
+    v = s["version"] = r.u32()
+    if v < 0x13:
+        raise ValueError(f"render settings version {v} not supported")
+    r.skip(2 + (1 if v > 0x11 else 0) + 2)
+    s["color9c"], s["ambient"], s["colora4"] = r.u32(), r.u32(), r.u32()
+    if v > 0x10:
+        r.skip(1)
+    s["light_factor"], s["env_intensity"], s["rim_color"] = r.f32(), r.f32(), r.u32()
+    if v > 0x14:
+        r.skip(16)
+    r.u32(); r.skip(12)                                   # 0x489B10
+    fv = r.u32(); r.u32()                                 # 0x489DE0 (fog)
+    if fv > 2: r.u32()
+    if fv > 3: r.u32()
+    r.skip(4 + 4 + 1 + 1 + 2 + 4 + 4)
+    if fv >= 2: r.skip(8)
+    sv = r.u32(); r.skip(8)                               # 0x47A650 (smog)
+    if sv < 4: r.skip(8)
+    r.u32()
+    if sv < 4: r.skip(4)
+    r.u32()
+    if sv < 4: r.skip(0x20)
+    if sv > 1:
+        if sv < 4: r.skip(8)
+        r.ref()
+    if sv >= 3: r.skip(8)
+    if sv > 4: r.ref()
+    if sv > 5: r.skip(8)
+    if sv > 6: r.u32()
+    hv = r.u32()                                          # 0x47A920 (HDR)
+    r.skip(24 + (12 if hv > 5 else 0) + 4 + 48 + 28)
+    s["luminance_control"] = r.floats(4)
+    av = r.u32(); r.skip(8 + (24 if av > 1 else 0))       # 0x489BF0
+    bv = r.u32(); r.u32()                                 # 0x48A040
+    if bv < 2: r.skip(8)
+    else: r.u32()
+    if bv > 2: r.skip(8)
+    if v >= 4:
+        s["post"] = read_post(r)
+    return s
+
+
+def read_post(r):
+    """The post-process object (0x4D4180). Reads versions up to 35."""
+    p = {}
+    v = p["version"] = r.u32()
+    r.u32()
+    p["flags2f8"] = r.u32() if v >= 5 else 0
+    r.skip(8)
+    p["luminance_weights"] = r.floats(4)                  # +0x30
+    r.skip(16)                                            # +0x40
+    r.u32()                                               # 0x488A80
+    if v >= 9: r.ref()
+    if v != 0: r.skip(8)
+    if v > 3: r.skip(32)
+    if v > 9: r.skip(20)
+    if v > 10: r.skip(4)
+    if v > 11:
+        r.skip(8)
+        if v > 0x1f: r.skip(4)
+    if v > 0x1a: r.skip(24)
+    if v > 1:
+        r.u32(); r.skip(32)
+        if v > 0x22: r.skip(4)
+    if v > 2:
+        p["remap_enabled"] = r.u32() & 1
+        p["remap_curves"] = [r.ref() for _ in range(4)]    # +0x138: R, G, B, master
+    p["saturation"] = r.f32() if v > 5 else 1.0           # +0x124: f4_SaturationParams.a
+    if v > 0xE: r.f32()                                   # +0x128
+    if v > 0x19: r.u32()                                  # +0x16C
+    if v > 6: r.skip(12)                                  # +0x190, +0x194, +0x1A0
+    p["noise"] = r.f32() if v > 7 else 0.0                # +0x174: f4_NoiseParams = (n/4, -n/8)
+    if v > 0xC: r.skip(16)
+    if v > 0xD: r.skip(16)
+    if v > 0xF: r.skip(28)
+    if v > 0x11:
+        r.skip(32)
+        if v > 0x12:
+            r.ref(); r.skip(16)
+        if v > 0x13:
+            for _ in range(4): r.ref()
+            r.u32()
+    if v > 0x14: r.skip(32)
+    if v == 0x16: r.u32()
+    if v > 0x18: r.skip(16)
+    if v > 0x1B:
+        r.u32()
+        p["vignette_strength"] = r.f32()                  # +0x2D8
+        p["vignette_texture"] = r.ref()                   # +0x2CC
+    if v > 0x1C:
+        p["vignette_center"], p["vignette_width"] = r.f32(), r.f32()  # +0x2DC, +0x2E0
+    if v > 0x1D: r.skip(12)
+    if v >= 0x1F:
+        r.skip(36)
+        if v > 0x20: r.skip(4)
+    if v > 0x21: r.skip(8)                                # 0x488A00
+    return p
+
+
+def read_rdp(data):
+    """An .rdp section 1: modifier header, render settings, then (MDF version > 1) the
+    inner and outer boxes, in the object's local space."""
+    mdf_version = struct.unpack_from("<H", data, 4)[0]
+    r = Walker(data, 18)
+    s = read_settings(r)
+    if mdf_version > 1:
+        s["box_near"] = struct.unpack_from("<3f", data, len(data) - 24)
+        s["box_far"] = struct.unpack_from("<3f", data, len(data) - 12)
+    s["parsed_to"] = r.pos
+    s["ref_slots"] = r.ref_slots
+    return s

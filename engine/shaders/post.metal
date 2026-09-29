@@ -1,6 +1,8 @@
 // Tone mapping, after postprocess/hdr_Rendering.fx (ps_FinalRendering with b_UseToneMap):
-// Reinhard with a white point on the luminance of the Yxy colour. Bloom, stars and the
-// blue shift aren't done yet. Output stays in gamma space, like the original.
+// Reinhard with a white point on the luminance of the Yxy colour. Then the parts of
+// postprocess/postprocess_main.fx (PS_Main) that are decoded, in its order: noise,
+// desaturation, colour remap. Bloom, stars, lens effects, the blue shift and the vignette
+// aren't done yet. Output stays in gamma space, like the original.
 
 static float3 rgbToXyz(float3 c) {
     return float3(dot(float3(0.5141364, 0.3238786, 0.16036376), c),
@@ -14,17 +16,45 @@ static float3 xyzToRgb(float3 c) {
                   dot(float3(0.0753, -0.2543, 1.1892), c));
 }
 
-fragment float4 fs_tonemap(QuadOut in [[stage_in]],
-                           constant FrameUniforms& frame [[buffer(1)]],
-                           texture2d<float> hdr [[texture(0)]]) {
-    float3 color = hdr.read(uint2(in.position.xy)).rgb;
+static float3 toneMap(float3 color, constant FrameUniforms& frame) {
     float3 xyz = rgbToXyz(color);
     float sum = xyz.x + xyz.y + xyz.z;
-    if (sum <= 1e-6) return float4(0.0, 0.0, 0.0, 1.0);
+    if (sum <= 1e-6) return 0.0;
     float3 yxy = float3(xyz.y, xyz.x / sum, xyz.y / sum);
     float lp = frame.exposure.x * yxy.x;
     float white = frame.exposure.y;
     yxy.x = (lp * (1.0 + lp / (white * white))) / (1.0 + lp);
     xyz = float3(yxy.x * yxy.y / yxy.z, yxy.x, yxy.x * (1.0 - yxy.y - yxy.z) / yxy.z);
-    return float4(saturate(xyzToRgb(xyz)), 1.0);
+    return saturate(xyzToRgb(xyz));
+}
+
+// A 16-texel remap texture read with linear filtering at the original's coordinate,
+// (c + 0.5/16) * 15/16 (slightly off the texel centres; see known-bugs.md).
+static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
+    float u = (c + 0.5 / 16.0) * (15.0 / 16.0);
+    float t = clamp(u * 16.0 - 0.5, 0.0, 15.0);
+    int i0 = int(floor(t));
+    int i1 = min(i0 + 1, 15);
+    return mix(frame.remap[i0][channel], frame.remap[i1][channel], t - float(i0));
+}
+
+fragment float4 fs_tonemap(QuadOut in [[stage_in]],
+                           constant FrameUniforms& frame [[buffer(1)]],
+                           texture2d<float> hdr [[texture(0)]],
+                           texture2d<float> noise [[texture(1)]],
+                           sampler samp [[sampler(0)]]) {
+    float3 color = toneMap(hdr.read(uint2(in.position.xy)).rgb, frame);
+
+    // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
+    if (frame.post.y > 0.0) {
+        float2 uv = in.uv * frame.noiseTransform.xy + frame.noiseTransform.zw;
+        color += frame.post.y * noise.sample(samp, uv).rgb + frame.post.z;
+    }
+    // ENABLE_DESAT
+    if (frame.post.x != 1.0) color = mix(float3(dot(color, kLumVector)), color, frame.post.x);
+    // ENABLE_COLOREMAP
+    if (frame.post.w > 0.0) {
+        color = float3(remapChannel(frame, color.r, 0), remapChannel(frame, color.g, 1), remapChannel(frame, color.b, 2));
+    }
+    return float4(saturate(color), 1.0);
 }

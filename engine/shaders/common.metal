@@ -9,6 +9,7 @@
 using namespace metal;
 
 constant float kMaxRgb10a2Range = 4.0;  // postprocess/hdr.fxh MAX_RGB10A2_RANGE
+constant float3 kLumVector = float3(0.299, 0.587, 0.114);  // system/system.fxh LUM_VECTOR
 constant float kSpecPowerScale = 100.0;  // UV1ParamsMap.g * 100 (basic.fx forward path)
 
 struct FrameUniforms {
@@ -20,6 +21,10 @@ struct FrameUniforms {
     float4 exposure;   // x: MIDDLE_GRAY / adapted luminance, y: white point
     float4 debug;      // x: section cut, drop geometry above this world Z (debug)
     float4 rimColor;   // ps_GlobalLighting.f4_rimColor
+    float4 lighting;   // x: world light factor (lights with flag 8), y: environment light intensity
+    float4 post;       // x: saturation (f4_SaturationParams.a), yz: f4_NoiseParams.xy, w: 1 = colour remap
+    float4 noiseTransform;  // noise UV scale xy, offset zw
+    float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals)
 };
 
@@ -52,6 +57,7 @@ struct GpuLight {
 
 constant uint kMaxEnvMaps = 8;
 
+constant uint kLightScaleByWorldFactor = 0x8;
 constant uint kLightShadowDistAtt = 0x10;
 constant uint kLightNoSpecular = 0x80000;
 constant uint kLightNoDiffuse = 0x1000000;

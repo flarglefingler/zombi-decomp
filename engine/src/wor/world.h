@@ -21,7 +21,24 @@ struct HdrSettings {
     f32 luminanceControl[4] = {}; // t_LuminanceControl: x, y clamp the adapted luminance (ReadExposure)
 };
 
-// The world's render settings (0x48A200); applied to the view by 0x480C60.
+// The post-process object (0x4D4180): colour remap, desaturation, noise, vignette, ...
+// Offsets are the object's; only the fields the renderer uses are kept.
+struct PostProcessSettings {
+    u32 version = 0;
+    u32 flags = 0;                  // +0x2F8 (bit 0x10: colour remap)
+    f32 luminanceWeights[4] = {};   // +0x30
+    bool remapEnabled = false;
+    u32 remapCurves[4] = {};        // +0x138: .crv for red, green, blue, then a master curve
+    f32 saturation = 1;             // +0x124: f4_SaturationParams.a (ENABLE_DESAT)
+    f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)
+    u32 vignetteTexture = 0;        // +0x2CC
+    f32 vignetteStrength = 0;       // +0x2D8
+    f32 vignetteCenter = 0.5f;      // +0x2DC
+    f32 vignetteWidth = 0.5f;       // +0x2E0
+};
+
+// Render settings (0x48A200): a world's, after its editor views, or a render-parameter
+// volume's (.rdp). Applied to the view by 0x480C60.
 struct RenderSettings {
     u32 version = 0;
     u32 color9C = 0;      // +0x9C, handed to 0x476F20 (not identified yet)
@@ -31,7 +48,20 @@ struct RenderSettings {
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
     HdrSettings hdr;
+    PostProcessSettings post;
 };
+
+// Render-parameter volume (.rdp, tag RDP): an object component (class 40, loader 0x7ABCA0)
+// whose settings replace the world's inside its box. The boxes are in the object's local
+// space (the object's transform scales them), inner (full effect) and outer.
+struct RenderParams {
+    RenderSettings settings;
+    f32 boxNear[3] = {};  // po_New->m_boxNear
+    f32 boxFar[3] = {};   // po_New->m_boxFar
+    bool hasBox = false;
+};
+
+RenderParams parseRenderParams(const res::Resource& resource);  // throws core::LoadError
 
 struct World {
     u32 key = 0;

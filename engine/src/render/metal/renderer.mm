@@ -42,6 +42,10 @@ struct FrameUniforms {
     f32 exposure[4];
     f32 debug[4];
     f32 rimColor[4];
+    f32 lighting[4];        // x: world light factor, y: environment intensity
+    f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
+    f32 noiseTransform[4];  // noise UV scale xy, offset zw
+    f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
 };
 
@@ -76,6 +80,48 @@ constexpr u32 kShadowSize = 1024;
 constexpr u32 kMaxEnvMaps = 8;  // shaders/common.metal
 constexpr f32 kMiddleGray = 0.72f;  // postprocess/hdr.fxh MIDDLE_GRAY
 constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
+
+// Settings that follow the camera: a world's render settings, or a render-parameter
+// volume's blended in by the camera's position in its boxes.
+struct ViewSettings {
+    f32 ambient[3] = {};
+    f32 rimColor[3] = {1, 1, 1};
+    f32 lightFactor = 1;
+    f32 envIntensity = 1;
+    f32 exposure = kMiddleGray;
+    f32 saturation = 1;
+    f32 noise = 0;
+    bool remap = false;
+    f32 remapLut[16][3] = {};
+
+    void lerpTo(const ViewSettings& o, f32 w) {
+        auto mix = [w](f32 a, f32 b) { return a + (b - a) * w; };
+        for (int i = 0; i < 3; i++) {
+            ambient[i] = mix(ambient[i], o.ambient[i]);
+            rimColor[i] = mix(rimColor[i], o.rimColor[i]);
+        }
+        lightFactor = mix(lightFactor, o.lightFactor);
+        envIntensity = mix(envIntensity, o.envIntensity);
+        exposure = mix(exposure, o.exposure);
+        saturation = mix(saturation, o.saturation);
+        noise = mix(noise, o.noise);
+        if (o.remap && !remap) {
+            for (int i = 0; i < 16; i++)
+                for (int c = 0; c < 3; c++) remapLut[i][c] = f32(i) / 15.0f;  // identity to blend from
+            remap = true;
+        }
+        if (o.remap) {
+            for (int i = 0; i < 16; i++)
+                for (int c = 0; c < 3; c++) remapLut[i][c] = mix(remapLut[i][c], o.remapLut[i][c]);
+        }
+    }
+};
+
+struct RenderVolume {
+    ViewSettings settings;
+    core::Mat4 worldToLocal;
+    f32 inner[3], outer[3];
+};
 
 struct GpuMesh {
     id<MTLBuffer> vertices;
@@ -150,9 +196,10 @@ struct Renderer::Impl {
     std::vector<core::Mat4> shadowJobs;  // light view-projection per shadow map slice
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
-    f32 ambient[3] = {};
-    f32 rimColor[3] = {1, 1, 1};
-    f32 exposure = kMiddleGray;
+    ViewSettings worldSettings;
+    std::vector<RenderVolume> volumes;
+    id<MTLTexture> noiseTexture;
+    u32 frameIndex = 0;
     u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals
     f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
 
@@ -258,6 +305,7 @@ struct Renderer::Impl {
         }
 
         shadowMaps = makeShadowMaps(1);
+        makeNoiseTexture();
         GpuLight none{};
         lightBuffer = [device newBufferWithBytes:&none length:sizeof(none) options:MTLResourceStorageModeShared];
     }
@@ -351,7 +399,7 @@ struct Renderer::Impl {
     }
 
     // Box environment light (0x4B1490): a cubemap applied inside a box.
-    void addBoxEnvLight(const k3d::SceneLight& sl, f32 envIntensity, k3d::Assets& assets) {
+    void addBoxEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets) {
         const k3d::Light& l = *sl.light;
         GpuLight g{};
         g.position[0] = sl.position.x;
@@ -364,8 +412,7 @@ struct Renderer::Impl {
         g.direction[0] = farE.x;
         g.direction[1] = farE.y;
         g.direction[2] = farE.z;
-        g.normalAtt[0] = l.envParams[0];  // twist
-        g.normalAtt[1] = envIntensity;
+        g.normalAtt[0] = l.envParams[0];  // twist; the intensity is the view's (FrameUniforms.lighting.y)
         core::Mat4 toBox;  // rows: the object's unit axes
         for (int axis = 0; axis < 3; axis++) {
             core::Vec3 a = core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
@@ -390,12 +437,10 @@ struct Renderer::Impl {
         shadowJobs.clear();
         envMaps.clear();
         size_t skipped = 0;
-        f32 lightFactor = scene.settings ? scene.settings->lightFactor : 1.0f;
-        f32 envIntensity = scene.settings ? scene.settings->envIntensity : 1.0f;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
             if (l.type == k3d::LightType::BoxEnv) {
-                addBoxEnvLight(sl, envIntensity, assets);
+                addBoxEnvLight(sl, assets);
                 continue;
             }
             if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
@@ -403,8 +448,7 @@ struct Renderer::Impl {
                 continue;
             }
             GpuLight g{};
-            f32 intensity = std::fabs(l.multiplier);
-            if (l.flags & k3d::LightFlags::kScaleByWorldFactor) intensity *= lightFactor;
+            f32 intensity = std::fabs(l.multiplier);  // flag 8 lights also take the view's light factor (shader)
             core::Vec3 rgb = l.rgb();
             g.position[0] = sl.position.x;
             g.position[1] = sl.position.y;
@@ -452,20 +496,99 @@ struct Renderer::Impl {
         shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
         shadowsDirty = !shadowJobs.empty();
 
-        if (scene.settings) {
-            u32 a = scene.settings->ambient;
-            ambient[0] = f32(a & 0xFF) / 255.0f;
-            ambient[1] = f32((a >> 8) & 0xFF) / 255.0f;
-            ambient[2] = f32((a >> 16) & 0xFF) / 255.0f;
-            u32 rc = scene.settings->rimColor;
-            for (int i = 0; i < 3; i++) rimColor[i] = f32((rc >> (8 * i)) & 0xFF) / 255.0f;
-            // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy.
-            const f32* lc = scene.settings->hdr.luminanceControl;
-            f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
-            exposure = kMiddleGray / std::max(adapted, 1e-3f);
+        LOG_INFO("renderer: %zu lights (%zu with shadow maps, %zu environment maps), %zu not drawn yet",
+                 lights.size(), shadowJobs.size(), envMaps.size(), skipped);
+    }
+
+    static ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets) {
+        ViewSettings v;
+        for (int i = 0; i < 3; i++) {
+            v.ambient[i] = f32((rs.ambient >> (8 * i)) & 0xFF) / 255.0f;
+            v.rimColor[i] = f32((rs.rimColor >> (8 * i)) & 0xFF) / 255.0f;
         }
-        LOG_INFO("renderer: %zu lights (%zu with shadow maps, %zu environment maps), %zu not drawn yet; ambient %.3f %.3f %.3f",
-                 lights.size(), shadowJobs.size(), envMaps.size(), skipped, ambient[0], ambient[1], ambient[2]);
+        v.lightFactor = rs.lightFactor;
+        v.envIntensity = rs.envIntensity;
+        // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy. Eye adaptation
+        // isn't done, so the measured luminance is taken as 1 before the clamp.
+        const f32* lc = rs.hdr.luminanceControl;
+        f32 adapted = std::clamp(1.0f, lc[0], std::max(lc[0], lc[1]));
+        v.exposure = kMiddleGray / std::max(adapted, 1e-3f);
+        // Post effects are active by the engine's own tests (0x51FA10, 0x5201C0).
+        const wor::PostProcessSettings& pp = rs.post;
+        v.saturation = std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
+        v.noise = pp.noise > 1.0f / 255.0f ? pp.noise : 0.0f;
+        std::shared_ptr<const k3d::Curve> curves[4];
+        for (int i = 0; i < 4; i++) {
+            if (pp.remapCurves[i]) curves[i] = assets.curve(pp.remapCurves[i]);
+            v.remap |= curves[i] != nullptr;
+        }
+        if (v.remap) {
+            // 0x51F2C0: 16 samples per channel of master(channel(x)), stored as 8-bit texels.
+            for (int c = 0; c < 3; c++) {
+                f32 x = 0;
+                for (int i = 0; i < 16; i++) {
+                    f32 y = curves[c] ? curves[c]->evaluate(x) : x;
+                    if (curves[3]) y = curves[3]->evaluate(y);
+                    y = std::clamp(std::fabs(y), 0.0f, 1.0f);
+                    v.remapLut[i][c] = f32(int(y * 255.0f + 0.5f)) / 255.0f;
+                    x += 0.06666667f;
+                }
+            }
+        }
+        return v;
+    }
+
+    void setViewSettings(const k3d::Scene& scene, k3d::Assets& assets) {
+        worldSettings = scene.settings ? resolveSettings(*scene.settings, assets) : ViewSettings{};
+        volumes.clear();
+        for (const k3d::SceneRenderParams& rp : scene.renderParams) {
+            if (!rp.params.hasBox) continue;
+            RenderVolume v;
+            v.settings = resolveSettings(rp.params.settings, assets);
+            v.worldToLocal = rp.transform.inverse();
+            for (int i = 0; i < 3; i++) {
+                v.outer[i] = rp.params.boxFar[i];
+                v.inner[i] = std::min(rp.params.boxNear[i], rp.params.boxFar[i] - 0.001f);
+            }
+            volumes.push_back(v);
+        }
+        LOG_INFO("renderer: %zu render-parameter volumes", volumes.size());
+    }
+
+    // The settings at the camera: the world's, with the strongest volume blended in by how far
+    // inside its inner/outer boxes the camera is.
+    ViewSettings settingsAt(core::Vec3 p) const {
+        ViewSettings s = worldSettings;
+        const RenderVolume* best = nullptr;
+        f32 bestW = 0;
+        for (const RenderVolume& v : volumes) {
+            core::Vec3 l = v.worldToLocal.transformPoint(p);
+            f32 d[3] = {std::fabs(l.x), std::fabs(l.y), std::fabs(l.z)};
+            f32 w = 1;
+            for (int i = 0; i < 3; i++) w = std::min(w, std::clamp((v.outer[i] - d[i]) / (v.outer[i] - v.inner[i]), 0.0f, 1.0f));
+            if (w > bestW) bestW = w, best = &v;
+        }
+        if (best) s.lerpTo(best->settings, bestW);
+        return s;
+    }
+
+    // The noise texture (0x51FD50): 32x32, from the engine's LCG seeded with 42.
+    void makeNoiseTexture() {
+        std::vector<u32> px(32 * 32);
+        u32 seed = 42;
+        auto next = [&seed]() {
+            seed = (seed * 0xF25 + 0x7385) & 0x1FFFF;
+            return ((seed >> 8) ^ seed) % 0xFF;
+        };
+        for (u32& p : px) {
+            u32 a = next(), b = next(), c = next(), d = next();
+            // A8R8G8B8: a, d & a, a & c, a & b
+            p = (a << 24) | ((d & a) << 16) | ((a & c) << 8) | (a & b);
+        }
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:32 height:32 mipmapped:NO];
+        noiseTexture = [device newTextureWithDescriptor:d];
+        [noiseTexture replaceRegion:MTLRegionMake2D(0, 0, 32, 32) mipmapLevel:0 withBytes:px.data() bytesPerRow:32 * 4];
     }
 
     void setScene(const k3d::Scene& scene, k3d::Assets& assets) {
@@ -518,6 +641,7 @@ struct Renderer::Impl {
             }
         }
         setLights(scene, assets);
+        setViewSettings(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu blend",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), blend.size());
     }
@@ -605,17 +729,42 @@ struct Renderer::Impl {
         fu.cameraPos[0] = cam.position.x;
         fu.cameraPos[1] = cam.position.y;
         fu.cameraPos[2] = cam.position.z;
-        std::copy(ambient, ambient + 3, fu.ambient);
+        ViewSettings vs = settingsAt(cam.position);
+        std::copy(vs.ambient, vs.ambient + 3, fu.ambient);
         fu.viewport[0] = f32(w);
         fu.viewport[1] = f32(h);
         fu.viewport[2] = 1.0f / f32(w);
         fu.viewport[3] = 1.0f / f32(h);
-        fu.exposure[0] = exposure;
+        fu.exposure[0] = vs.exposure;
         fu.exposure[1] = kLumWhite;
         fu.counts[0] = u32(lights.size());
         fu.counts[1] = debugView;
         fu.debug[0] = sectionCut;
-        std::copy(rimColor, rimColor + 3, fu.rimColor);
+        std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
+        fu.lighting[0] = vs.lightFactor;
+        fu.lighting[1] = vs.envIntensity;
+        fu.post[0] = vs.saturation;
+        fu.post[1] = vs.noise * 0.25f;
+        fu.post[2] = vs.noise * -0.125f;
+        fu.post[3] = vs.remap ? 1.0f : 0.0f;
+        for (int i = 0; i < 16; i++)
+            for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
+        {
+            // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
+            // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width
+            // and height exactly as the original does.
+            auto rnd = [this](u32 k) {
+                u32 h = (frameIndex * 4 + k) * 2654435761u;
+                h ^= h >> 15;
+                return f32(h & 0xFFFF) / 65535.0f;
+            };
+            f32 fw = f32(w) / 32.0f, fh = f32(h) / 32.0f;
+            fu.noiseTransform[0] = (fw * 1.2f - fw * 1.1f) * rnd(0) + fw * 1.1f;
+            fu.noiseTransform[1] = (fw * 1.2f - fh * 1.1f) * rnd(1) + fh * 1.1f;
+            fu.noiseTransform[2] = (fw + fw) * rnd(2) - fw;
+            fu.noiseTransform[3] = (fh + fh) * rnd(3) - fh;
+            frameIndex++;
+        }
 
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -693,6 +842,8 @@ struct Renderer::Impl {
         [enc setRenderPipelineState:tonemap];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentTexture:hdrRT atIndex:0];
+        [enc setFragmentTexture:noiseTexture atIndex:1];
+        [enc setFragmentSamplerState:sampler atIndex:0];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
         return stats;

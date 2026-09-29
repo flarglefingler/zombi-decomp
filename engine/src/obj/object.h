@@ -12,6 +12,7 @@ namespace obj {
 
 constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
 constexpr u32 kComponentLight = 9;   // reference role: .lig light
+constexpr u32 kComponentRenderParams = 40;  // reference role: .rdp render-parameter volume
 
 // The engine's 0x90-byte transform block (zd_Transform_Serialize, 0x51A400).
 struct Transform {

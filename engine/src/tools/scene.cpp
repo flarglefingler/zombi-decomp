@@ -70,6 +70,16 @@ int main(int argc, char** argv) {
                     st.version, st.ambient & 0xFFFFFF, st.lightFactor, st.hdr.version, st.hdr.luminanceControl[0],
                     st.hdr.luminanceControl[1]);
     }
+    for (const auto& rp : scene.renderParams) {
+        const auto& post = rp.params.settings.post;
+        std::printf("render parameters %s: ambient %06X, light factor %.2f, remap %s (%s), saturation %.2f, noise %.2f, "
+                    "box near %.1f %.1f %.1f far %.1f %.1f %.1f\n",
+                    assets.library().nameOf(rp.objectKey).c_str(), rp.params.settings.ambient & 0xFFFFFF,
+                    rp.params.settings.lightFactor, post.remapEnabled ? "on" : "off",
+                    assets.library().nameOf(post.remapCurves[3]).c_str(), post.saturation, post.noise,
+                    rp.params.boxNear[0], rp.params.boxNear[1], rp.params.boxNear[2], rp.params.boxFar[0],
+                    rp.params.boxFar[1], rp.params.boxFar[2]);
+    }
     std::printf("focus %.1f %.1f %.1f; library %ld ms, scene + assets %ld ms\n", scene.focus.x, scene.focus.y,
                 scene.focus.z, ms(t0, t1), ms(t1, t2));
     return 0;

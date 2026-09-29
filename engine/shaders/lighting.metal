@@ -37,13 +37,13 @@ static float spotShadow(constant GpuLight& light, float3 worldPos, depth2d_array
 // ps_Main_BoxEnv: a cubemap lit inside a box, fading from the inner to the outer box.
 // The cubemaps are stored in light-buffer units (see "no need to pack color" in the
 // original), hence the scale to real units.
-static float3 boxEnvLight(constant GpuLight& light, float3 worldPos, float3 n, float3 reflected, float3 albedo,
+static float3 boxEnvLight(constant GpuLight& light, float envIntensity, float3 worldPos, float3 n, float3 reflected, float3 albedo,
                           float specIntensity, float cubeSpecIntensity, float cubeSpecBlur,
                           array<texturecube<float>, kMaxEnvMaps> envMaps, sampler samp) {
     if (light.misc.z == 0) return 0.0;
     float3 d = (light.shadowViewProj * float4(worldPos - light.position.xyz, 0.0)).xyz;
     float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
-    float att = min(min(a.x, a.y), a.z) * light.normalAtt.y;
+    float att = min(min(a.x, a.y), a.z) * envIntensity;
     if (att <= 0.0) return 0.0;
     texturecube<float> env = envMaps[light.misc.z - 1];
     float3 result = 0.0;
@@ -108,7 +108,7 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
         constant GpuLight& light = lights[i];
         if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
         if (light.misc.x == 6) {
-            color += boxEnvLight(light, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
+            color += boxEnvLight(light, frame.lighting.y, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
                                  cubeSpecBlur, envMaps, linearSampler);
             continue;
         }
@@ -133,6 +133,7 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
         if (att <= 0.0) continue;
         // ComputeLightingOutput
         float3 lightColor = att * light.color.rgb;
+        if (light.misc.y & kLightScaleByWorldFactor) lightColor *= frame.lighting.x;
         float3 contribution = 0.0;
         if (useDiffuse) contribution += normalAttenuation(n, l, light.normalAtt.x) * lightColor * albedo.rgb;
         if (useSpecular) {

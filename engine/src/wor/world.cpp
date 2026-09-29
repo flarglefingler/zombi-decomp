@@ -35,6 +35,60 @@ HdrSettings readHdr(res::Reader& r) {
     return h;
 }
 
+// The post-process object (0x4D4180). Version-gated in the same order as the engine; every
+// world and .rdp in the game checks out against its reference table.
+PostProcessSettings readPost(res::Reader& r) {
+    PostProcessSettings p;
+    u32 v = p.version = r.readU32();
+    r.readU32();
+    if (v >= 5) p.flags = r.readU32();
+    r.skip(8);
+    readVec4(r, p.luminanceWeights);
+    r.skip(16);
+    r.readU32();                         // 0x488A80
+    if (v >= 9) r.readU32();             //   curve reference
+    if (v != 0) r.skip(8);
+    if (v > 3) r.skip(32);
+    if (v > 9) r.skip(20);
+    if (v > 10) r.skip(4);
+    if (v > 11) r.skip(v > 0x1F ? 12 : 8);
+    if (v > 0x1A) r.skip(24);
+    if (v > 1) r.skip(v > 0x22 ? 40 : 36);
+    if (v > 2) {
+        p.remapEnabled = (r.readU32() & 1) != 0;
+        for (u32& c : p.remapCurves) c = r.readU32();
+    }
+    if (v > 5) p.saturation = r.readF32();
+    if (v > 0xE) r.readF32();            // +0x128
+    if (v > 0x19) r.readU32();           // +0x16C
+    if (v > 6) r.skip(12);
+    if (v > 7) p.noise = r.readF32();
+    if (v > 0xC) r.skip(16);
+    if (v > 0xD) r.skip(16);
+    if (v > 0xF) r.skip(28);
+    if (v > 0x11) {
+        r.skip(32);
+        if (v > 0x12) r.skip(20);        // texture reference, 4 values
+        if (v > 0x13) r.skip(20);        // 4 curve references, 1 value
+    }
+    if (v > 0x14) r.skip(32);
+    if (v == 0x16) r.readU32();
+    if (v > 0x18) r.skip(16);
+    if (v > 0x1B) {
+        r.readU32();                     // +0x2C8
+        p.vignetteStrength = r.readF32();
+        p.vignetteTexture = r.readU32();
+    }
+    if (v > 0x1C) {
+        p.vignetteCenter = r.readF32();
+        p.vignetteWidth = r.readF32();
+    }
+    if (v > 0x1D) r.skip(12);
+    if (v >= 0x1F) r.skip(v > 0x20 ? 40 : 36);
+    if (v > 0x21) r.skip(8);             // 0x488A00
+    return p;
+}
+
 RenderSettings readSettings(res::Reader& r) {
     RenderSettings s;
     s.version = r.readU32();
@@ -55,7 +109,7 @@ RenderSettings readSettings(res::Reader& r) {
     r.readU32();
     r.skip(12);
 
-    // 0x489DE0
+    // 0x489DE0 (fog)
     u32 v = r.readU32();
     r.readU32();
     if (v > 2) r.readU32();
@@ -80,7 +134,21 @@ RenderSettings readSettings(res::Reader& r) {
     if (v > 5) r.skip(8);    // m_smogTexScale
     if (v > 6) r.readU32();
 
-    s.hdr = readHdr(r);  // 0x47A920; the settings continue, not read yet
+    s.hdr = readHdr(r);  // 0x47A920
+
+    // 0x489BF0
+    v = r.readU32();
+    r.skip(8);
+    if (v > 1) r.skip(24);
+
+    // 0x48A040
+    v = r.readU32();
+    r.readU32();
+    if (v < 2) r.skip(8);
+    else r.readU32();
+    if (v > 2) r.skip(8);
+
+    s.post = readPost(r);  // 0x4D4180; the settings continue, not read yet
     return s;
 }
 
@@ -104,6 +172,28 @@ World parse(u32 key, const res::Resource& resource) {
         }
     }
     return w;
+}
+
+RenderParams parseRenderParams(const res::Resource& resource) {
+    resource.expectTag("RDP");
+    auto data = resource.data();
+    res::Reader r(data);
+    if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("render parameters without 0xC0DEC0DE header");
+    u16 mdfVersion = r.readU16();
+    r.skip(12);
+    RenderParams p;
+    p.settings = readSettings(r);
+    if (mdfVersion > 1) {
+        // The settings' tail isn't parsed; the boxes are the last 24 bytes.
+        if (data.size() < r.pos() + 24) throw core::LoadError("render parameters too short for their boxes");
+        const u8* box = data.data() + data.size() - 24;
+        for (int i = 0; i < 3; i++) {
+            p.boxNear[i] = core::readF32(box + 4 * i);
+            p.boxFar[i] = core::readF32(box + 12 + 4 * i);
+        }
+        p.hasBox = true;
+    }
+    return p;
 }
 
 }  // namespace wor
