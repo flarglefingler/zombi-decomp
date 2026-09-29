@@ -58,7 +58,7 @@ window.viewer = { THREE, scene, camera, controls, renderer };
 
 new GLTFLoader().parse(bytes.buffer, "", gltf => {
   const root = gltf.scene;
-  root.traverse(o => { if (o.isMesh) o.material = new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.9, side: THREE.DoubleSide }); });
+  root.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; if (o.material.map) o.material.map.anisotropy = 8; } });
   scene.add(root);
   // Frame the densest part of the scene: the median object position, not the bounding box,
   // so a few far-away stray objects don't push the camera out.

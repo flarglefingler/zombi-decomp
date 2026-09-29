@@ -23,3 +23,18 @@ address,kind,name,comment
 0x005250f0,function,zd_K3D_geometric_LoadStream,"One per-point u32 stream: {u32 has_type, [u32 type], 0x20 bytes, u32 per point, u32, u32}"
 0x004cb4f0,function,zd_K3D_geometric_Construct,"Constructor, vtable 0xC6C2E0"
 0x004ebf00,function,zd_Stream_SerializeString,"u32 length + bytes, truncated to the buffer size"
+0x0054b4b0,function,zd_MAT_LoadCallback,Load callback for .mat (material list)
+0x0054b2b0,function,zd_MAT_Load,"Parses .mat: u16 flags, u16 0xFFFF, u16 version, u16 count, u32 .mta key[count] (each loaded with zd_MTA_LoadCallback)"
+0x0054d0a0,function,zd_MTA_LoadCallback,Load callback for .mta (material)
+0x0054caf0,function,zd_MTA_Load,"Parses .mta: header, then per layer a 0x40-byte class name looked up in the material class registry, common fields, then the class's virtual Load (+100)"
+0x0054f420,function,zd_TEX_LoadCallback,Load callback for .tex
+0x0054e8e0,function,zd_TEX_Load,"Parses .tex: flags, sampler bytes, image description, colour scale/offset, .tdt key (streamed later)"
+0x0054e730,function,zd_TEX_LoadImageDesc,"u16 width, u16 height, u8 format, u8, ..., optional key (callback 0x54EFF0)"
+0x0054f4f0,function,zd_TGA_LoadCallback,Loads a raw uncompressed 32-bit TGA
+0x005baa60,function,zd_K3D_FormatToD3D,"Internal texture format -> D3DFORMAT. 0 A8R8G8B8, 9 DXT1, 10 DXT3, 11 DXT5, 18 L8, 19 A8L8, 31/32 caps-dependent (DXT1/DXT5 or ATI1/ATI2)"
+0x00500400,function,zd_K3D_material_BasicRabbids_Load,"vtable 0xC6E3D8 +100. Texture slots (samplers of rabbids/basic.fx), transparency (+0x58), ..."
+0x005028f0,function,zd_K3D_material_SplashRabbids_Load,"vtable 0xC6E548 +100. Texture slots (samplers of rabbids/SfxMat.fx), ..."
+0x004ff730,function,zd_K3D_material_BasicRabbids_InitShaderInfo,Resolves rabbids/basic.fx technique ids and define masks into the class static at 0xD94BF0
+0x00500e10,function,zd_K3D_material_SplashRabbids_InitShaderInfo,Resolves rabbids/SfxMat.fx technique ids and define masks into the class static at 0xD94C80
+0x004ffdc0,function,zd_K3D_material_BasicRabbids_BuildShaderKey,flags & 0x40 -> USE_ALPHATEST (+DXT1_ALPHATEST for DXT1 diffuse); transparency (+0x58) != 0 -> forward + USE_ALPHABLEND
+0x00503250,function,zd_K3D_material_SplashRabbids_BuildShaderKey,"flags (+0x58) & 0x40 -> USE_ALPHATEST, ..."

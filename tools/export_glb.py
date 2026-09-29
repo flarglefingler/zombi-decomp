@@ -1,8 +1,13 @@
-"""Export the meshes of one or more worlds as a binary glTF (.glb).
+"""Export the meshes of one or more worlds as a binary glTF (.glb), with diffuse textures.
 
 Every object's visual component (role 3, .vii) is followed to its mesh (.geo, or the
-first level of a .lod) and placed with the object's decoded transform. Opens in
-Blender (File > Import > glTF), or in any glTF viewer.
+first level of a .lod) and placed with the object's decoded transform. Each mesh element
+gets the .mta its material ID picks from the mesh's .mat list, and that material's
+diffuse texture (slot 0, samp_DiffuseMap) is embedded, downscaled to MAX_TEXTURE px.
+Opens in Blender (File > Import > glTF), or in any glTF viewer.
+
+Materials whose class isn't decoded yet (everything except BasicRabbids/SplashRabbids)
+come out untextured gray.
 
 Usage:
   python tools/export_glb.py <depot_dir> <out.glb> <world key hex> [<world key hex> ...]
@@ -17,11 +22,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from zombi import geo, obj  # noqa: E402
+import io  # noqa: E402
+
+from zombi import geo, material, obj, texture  # noqa: E402
 from zombi.bfz import BfzLibrary  # noqa: E402
 from zombi.resource import Resource  # noqa: E402
 
 ROLE_VISUAL = 3
+MAX_TEXTURE = 512
 Z_UP_TO_Y_UP = [1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, 0, 0, 1]  # column-major, -90 deg about X
 
 
@@ -62,7 +70,8 @@ def mesh_key_for_object(lib, o):
 
 
 def unweld(mesh):
-    """Per-attribute indices -> one vertex per unique (point, uv, normal), per element."""
+    """Per-attribute indices -> one vertex per unique (point, uv, normal), per element.
+    Returns (material id, positions, normals, uvs, indices) per element."""
     primitives = []
     for element in mesh.elements:
         remap = {}
@@ -81,7 +90,7 @@ def unweld(mesh):
                     uvs.append(mesh.uv1[t] if mesh.uv1 else (0.0, 0.0))
                 indices.append(index)
         if indices:
-            primitives.append((element.name, positions, normals, uvs, indices))
+            primitives.append((element.index, positions, normals, uvs, indices))
     return primitives
 
 
@@ -91,13 +100,20 @@ class GlbWriter:
         self.gltf = {"asset": {"version": "2.0", "generator": "zombi-decomp export_glb.py"},
                      "scene": 0, "scenes": [{"nodes": [0]}],
                      "nodes": [{"name": "world (Z-up to Y-up)", "matrix": Z_UP_TO_Y_UP, "children": []}],
-                     "meshes": [], "accessors": [], "bufferViews": [], "buffers": []}
+                     "meshes": [], "accessors": [], "bufferViews": [], "buffers": [],
+                     "materials": [{"name": "untextured", "doubleSided": True,
+                                    "pbrMetallicRoughness": {"baseColorFactor": [0.72, 0.7, 0.66, 1],
+                                                             "metallicFactor": 0, "roughnessFactor": 1}}],
+                     "samplers": [{"wrapS": 10497, "wrapT": 10497}],
+                     "images": [], "textures": []}
 
-    def _view(self, payload, target):
+    def _view(self, payload, target=None):
         while len(self.bin) % 4:
             self.bin.append(0)
-        self.gltf["bufferViews"].append({"buffer": 0, "byteOffset": len(self.bin),
-                                         "byteLength": len(payload), "target": target})
+        view = {"buffer": 0, "byteOffset": len(self.bin), "byteLength": len(payload)}
+        if target:
+            view["target"] = target
+        self.gltf["bufferViews"].append(view)
         self.bin += payload
         return len(self.gltf["bufferViews"]) - 1
 
@@ -111,10 +127,23 @@ class GlbWriter:
         self.gltf["accessors"].append(acc)
         return len(self.gltf["accessors"]) - 1
 
-    def add_mesh(self, name, primitives):
+    def add_material(self, name, image_bytes, mime, alpha_mode):
+        view = self._view(image_bytes)
+        self.gltf["images"].append({"bufferView": view, "mimeType": mime, "name": name})
+        self.gltf["textures"].append({"source": len(self.gltf["images"]) - 1, "sampler": 0})
+        mat = {"name": name, "doubleSided": True, "alphaMode": alpha_mode,
+               "pbrMetallicRoughness": {"baseColorTexture": {"index": len(self.gltf["textures"]) - 1},
+                                        "metallicFactor": 0, "roughnessFactor": 1}}
+        if alpha_mode == "MASK":
+            mat["alphaCutoff"] = 0.5  # the real threshold (f4_AlphaThreshold) isn't decoded yet
+        self.gltf["materials"].append(mat)
+        return len(self.gltf["materials"]) - 1
+
+    def add_mesh(self, name, primitives, material_for):
         prims = []
-        for _element_name, positions, normals, uvs, indices in primitives:
+        for material_id, positions, normals, uvs, indices in primitives:
             prims.append({
+                "material": material_for(material_id),
                 "attributes": {
                     "POSITION": self._accessor(positions, "f", "VEC3", 5126, 34962, minmax=True),
                     "NORMAL": self._accessor(normals, "f", "VEC3", 5126, 34962),
@@ -141,6 +170,56 @@ class GlbWriter:
             f.write(struct.pack("<II", len(binary), 0x004E4942) + binary)
 
 
+class Materials:
+    """.mta key -> glTF material index, decoding each diffuse texture once."""
+
+    def __init__(self, lib, writer):
+        self.lib, self.writer = lib, writer
+        self.by_mta = {}
+        self.stats = {"textured": 0, "untextured": 0}
+
+    def for_mesh(self, mesh_data):
+        """Returns material_for(material id) for one mesh."""
+        mta_keys = []
+        for ref in Resource(mesh_data).refs:
+            data, name = self.lib.read(ref.key)
+            if name and name.lower().endswith(".mat"):
+                mta_keys = material.parse_mat(data)
+                break
+        return lambda mid: self.material(mta_keys[mid]) if mid < len(mta_keys) else 0
+
+    def material(self, mta_key):
+        if mta_key not in self.by_mta:
+            self.by_mta[mta_key] = self._build(mta_key)
+            self.stats["textured" if self.by_mta[mta_key] else "untextured"] += 1
+        return self.by_mta[mta_key]
+
+    def _build(self, mta_key):
+        mta_data, mta_name = self.lib.read(mta_key)
+        if mta_data is None:
+            return 0
+        tex_key, alpha_mode = material.diffuse_texture_key(mta_data)
+        tex_data, _ = self.lib.read(tex_key) if tex_key else (None, None)
+        tdt_key = texture.tex_tdt_key(tex_data, self.lib.lib) if tex_data else None
+        tdt_data, tdt_name = self.lib.read(tdt_key) if tdt_key else (None, None)
+        if tdt_data is None:
+            return 0
+        try:
+            tdt = texture.parse_tdt(tdt_data)
+            img = texture.to_image(tdt, MAX_TEXTURE)
+        except Exception:
+            return 0
+        buf = io.BytesIO()
+        if alpha_mode != "OPAQUE":
+            img.save(buf, "PNG", optimize=True)
+            mime = "image/png"
+        else:
+            img.convert("RGB").save(buf, "JPEG", quality=85)
+            mime = "image/jpeg"
+        self.stats[alpha_mode] = self.stats.get(alpha_mode, 0) + 1
+        return self.writer.add_material(mta_name, buf.getvalue(), mime, alpha_mode)
+
+
 def object_matrix(o):
     """Transform rows are the local axes (row-vector convention), so they become glTF columns."""
     t = o.transform.transform
@@ -152,6 +231,7 @@ def main():
     depot, out, world_keys = sys.argv[1], Path(sys.argv[2]), [int(k, 16) for k in sys.argv[3:]]
     lib = Library(depot)
     writer = GlbWriter()
+    materials = Materials(lib, writer)
     mesh_index = {}
     stats = {"objects": 0, "instances": 0, "no_visual": 0, "triangles": 0}
 
@@ -172,7 +252,7 @@ def main():
                 mesh = geo.parse(mesh_data)
                 prims = unweld(mesh)
                 stats["triangles"] += sum(len(p[4]) // 3 for p in prims)
-                mesh_index[key] = writer.add_mesh(mesh_name, prims)
+                mesh_index[key] = writer.add_mesh(mesh_name, prims, materials.for_mesh(mesh_data))
             writer.add_instance(obj_name, mesh_index[key], object_matrix(o))
             stats["instances"] += 1
         print(f"{name}: done")
@@ -180,7 +260,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     writer.save(out)
     print(f"{stats['objects']} objects, {stats['instances']} mesh instances, {len(mesh_index)} unique meshes, "
-          f"{stats['triangles']} unique triangles, {stats['no_visual']} without a mesh -> {out} "
+          f"{stats['triangles']} unique triangles, {stats['no_visual']} without a mesh, "
+          f"materials {materials.stats} -> {out} "
           f"({out.stat().st_size / 1e6:.1f} MB)")
 
 

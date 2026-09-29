@@ -86,4 +86,4 @@ The object is allocated as 0x98 bytes.
 
 ## Next
 
-Object transforms and meshes are done; see [visual.md](visual.md). Next: materials and textures (`.mat` → `.mta` → `.tex` → `.tdt`).
+Object transforms, meshes, materials and textures are done: see [visual.md](visual.md) and [material.md](material.md).

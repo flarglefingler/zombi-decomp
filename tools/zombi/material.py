@@ -1,0 +1,132 @@
+"""Materials: .mat (tag MAT_) lists .mta materials; a mesh element picks one by its index.
+
+.mat loader (0x54B4B0 -> 0x54B2B0), version 4:
+  u16 flags, u16 0xFFFF, u16 version, u16 count, u32 .mta key[count]
+
+.mta loader (0x54D0A0 -> 0x54CAF0), inner version 6:
+  u32 version, u16, u32 (1.0f), u32, u32, u32, u16 layer count, then per layer:
+    char[0x40] class name  (K3D_material_<name>, looked up in a class registry)
+    u32, u32, string (u32 length + bytes), u32 key (sub-material, loaded as .mat), u32
+    class data, read by the class's virtual Load (vtable +100)
+
+Texture slots follow the class's shader samplers (e.g. Shaders/rabbids/basic.fx):
+  slot 0 samp_DiffuseMap, 1 samp_NormalMap, 2 samp_UV1ParamsMap, ...
+
+Only BasicRabbids (0x500400) and SplashRabbids (0x5028F0) class data is parsed so far.
+Together they're 91% of all materials. Other classes return no texture slots.
+
+Alpha handling comes from each class's shader-key builder:
+  BasicRabbids  (0x4FFDC0): flags & 0x40 -> USE_ALPHATEST (+ DXT1_ALPHATEST for DXT1 diffuse);
+                transparency field (+0x58, the u32 after the slots) != 0 -> forward pass with
+                USE_ALPHABLEND, otherwise the opaque G-buffer pass.
+  SplashRabbids (0x501F4E): USE_ALPHABLEND always; flags & 0x40 -> USE_ALPHATEST (0x503250).
+"""
+
+from dataclasses import dataclass, field
+
+from .resource import Reader, Resource, ResourceError
+
+
+def parse_mat(data):
+    res = Resource(data)
+    if res.tag != "MAT_":
+        raise ResourceError(f"not a material list: tag {res.tag!r}")
+    r = Reader(res.data)
+    _flags, marker, version, count = r.u16(), r.u16(), r.u16(), r.u16()
+    if marker != 0xFFFF or version < 4:
+        raise ResourceError(f"material list version {version} not supported")
+    return [r.u32() for _ in range(count)]
+
+
+@dataclass
+class Layer:
+    class_name: str
+    name: str
+    sub_material_key: int
+    class_version: int = 0
+    class_flags: int = 0
+    texture_slots: list = field(default_factory=list)  # texture key per slot (0 = empty)
+    alpha_mode: str = "OPAQUE"  # OPAQUE, MASK (alpha test) or BLEND
+
+
+def _read_string(r):
+    n = r.u32()
+    raw = bytes(r.data[r.pos : r.pos + n])
+    r.skip(n)
+    return raw.split(b"\0")[0].decode("latin1")
+
+
+def _slots_basic_rabbids(r):
+    version, flags = r.u32(), r.u32()
+    slots = []
+    for _ in range(5 if version >= 3 else 4):
+        key = r.u32()
+        r.skip(16)
+        if version >= 6:
+            r.skip(4)
+        r.skip(4)
+        slots.append(key)
+    transparency = r.u32() if version != 0 else 0
+    if transparency:
+        alpha = "BLEND"
+    elif flags & 0x40:
+        alpha = "MASK"
+    else:
+        alpha = "OPAQUE"
+    return version, flags, slots, alpha
+
+
+def _slots_splash_rabbids(r):
+    version, flags = r.u32(), r.u32()
+    count = 2 if version < 7 else 3 if version < 13 else 5
+    slots = []
+    for _ in range(count):
+        key = r.u32()
+        r.skip(20)
+        slots.append(key)
+    return version, flags, slots, "BLEND"
+
+
+CLASS_SLOT_READERS = {
+    "BasicRabbids": _slots_basic_rabbids,
+    "SplashRabbids": _slots_splash_rabbids,
+}
+
+
+def parse_mta(data):
+    """Returns the layers. Only the first layer is complete unless every earlier layer's
+    class data is understood, since class data has no length prefix."""
+    res = Resource(data)
+    if res.tag != "MTA":
+        raise ResourceError(f"not a material: tag {res.tag!r}")
+    r = Reader(res.data)
+    version = r.u32()
+    if version != 6:
+        raise ResourceError(f"material version {version} not supported (only 6)")
+    r.u16()
+    r.skip(4 * 4)
+    n_layers = r.u16()
+    layers = []
+    for _ in range(n_layers):
+        class_name = bytes(r.data[r.pos : r.pos + 0x40]).split(b"\0")[0].decode("latin1")
+        r.skip(0x40)
+        r.skip(8)
+        name = _read_string(r)
+        sub_key = r.u32()
+        r.skip(4)
+        layer = Layer(class_name, name, sub_key)
+        layers.append(layer)
+        reader = CLASS_SLOT_READERS.get(class_name)
+        if reader is None:
+            break  # unknown class data length: can't find the next layer
+        layer.class_version, layer.class_flags, layer.texture_slots, layer.alpha_mode = reader(r)
+        break  # the slot readers don't consume the whole class data yet
+    return layers
+
+
+def diffuse_texture_key(mta_data):
+    """(diffuse texture key or None, alpha mode) of the base layer."""
+    layers = parse_mta(mta_data)
+    if layers and layers[0].texture_slots:
+        return layers[0].texture_slots[0] or None, layers[0].alpha_mode
+    return None, "OPAQUE"
