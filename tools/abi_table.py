@@ -9,9 +9,16 @@ exe's native (the AI's integers are 64-bit, floats 32-bit, vectors and matrices 
 add one, add its line here and run:
 
   python tools/abi_table.py
+
+What's still missing, measured against what the DLL calls (abi_map.csv's dll_call_sites):
+
+  python tools/abi_table.py --coverage            per module prefix (DYN, OBJ, SND, ...)
+  python tools/abi_table.py --coverage DYN        that module's functions, most called first
 """
 
 import csv
+import sys
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -111,5 +118,35 @@ def main():
     OUT.write_text('\n'.join(lines))
 
 
+def coverage(prefix=None):
+    """How much of what the DLL calls the engine implements: functions and call sites."""
+    rows = list(csv.DictReader(open(ROOT / 'data/abi_map.csv')))
+    done = {idx for idx, *_ in ENTRIES}
+    used = [r for r in rows if int(r['dll_call_sites'] or 0) > 0]
+    if prefix:
+        mine = [r for r in used if r['name'].split('_')[0] == prefix]
+        for r in sorted(mine, key=lambda r: -int(r['dll_call_sites'])):
+            mark = 'x' if int(r['index']) in done else ' '
+            print('[%s] %4s  %-40s %5s call sites' % (mark, r['index'], r['name'], r['dll_call_sites']))
+        return
+    by = defaultdict(lambda: [0, 0, 0, 0])  # functions used, implemented, call sites, covered
+    for r in used:
+        b = by[r['name'].split('_')[0]]
+        n = int(r['dll_call_sites'])
+        b[0] += 1
+        b[2] += n
+        if int(r['index']) in done:
+            b[1] += 1
+            b[3] += n
+    total = [sum(b[i] for b in by.values()) for i in range(4)]
+    print('%-10s %9s %12s' % ('module', 'functions', 'call sites'))
+    for name, b in sorted(by.items(), key=lambda kv: -kv[1][2]):
+        print('%-10s %4d / %-4d %5d / %-5d' % (name, b[1], b[0], b[3], b[2]))
+    print('%-10s %4d / %-4d %5d / %-5d' % ('total', total[1], total[0], total[3], total[2]))
+
+
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == '--coverage':
+        coverage(sys.argv[2] if len(sys.argv) > 2 else None)
+    else:
+        main()
