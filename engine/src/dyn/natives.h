@@ -16,6 +16,7 @@ void DYN_FrictionModel_TimeToStopSet(zd_MDF* dyn, f32 timeToStop);
 void DYN_FrictionSet(zd_MDF* dyn, const core::Vec3* friction);
 void DYN_GravitySet(zd_MDF* dyn, const core::Vec3* gravity);
 i64 DYN_HasGroundReport(zd_MDF* dyn);
+i64 DYN_HasWallReport(zd_MDF* dyn);
 void DYN_MaxRecSet(zd_MDF* dyn, i64 count);
 void DYN_MaxStepSet(zd_MDF* dyn, f32 maxStep);
 void DYN_ReportGetV(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);

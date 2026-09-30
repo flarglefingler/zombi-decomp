@@ -34,6 +34,7 @@ AIFunctionTable build() {
     t.DYN_FrictionSet = dyn::DYN_FrictionSet;
     t.DYN_GravitySet = dyn::DYN_GravitySet;
     t.DYN_HasGroundReport = dyn::DYN_HasGroundReport;
+    t.DYN_HasWallReport = dyn::DYN_HasWallReport;
     t.DYN_MaxRecSet = dyn::DYN_MaxRecSet;
     t.DYN_MaxStepSet = dyn::DYN_MaxStepSet;
     t.DYN_ReportGetV = dyn::DYN_ReportGetV;

@@ -51,7 +51,8 @@ struct AIFunctionTable {
     void (*DYN_GravitySet)(zd_MDF* dyn, const core::Vec3* gravity);  // 413, exe 0x7B3150
     void* zd_unused_414_414[1];
     i64 (*DYN_HasGroundReport)(zd_MDF* dyn);  // 415, exe 0x7B3480: a ground report in the last apply (0 or 1)
-    void* zd_unused_416_419[4];
+    i64 (*DYN_HasWallReport)(zd_MDF* dyn);  // 416, exe 0x7B3600: a wall report in the last apply (0 or 1: its report flags +0x40 & 1)
+    void* zd_unused_417_419[3];
     void (*DYN_MaxRecSet)(zd_MDF* dyn, i64 count);  // 420, exe 0x7B3DB0: the collision passes per apply
     void* zd_unused_421_421[1];
     void (*DYN_MaxStepSet)(zd_MDF* dyn, f32 maxStep);  // 422, exe 0x7B4040
@@ -171,6 +172,7 @@ static_assert(offsetof(AIFunctionTable, DYN_FrictionModel_TimeToStopSet) == 410 
 static_assert(offsetof(AIFunctionTable, DYN_FrictionSet) == 411 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_GravitySet) == 413 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_HasGroundReport) == 415 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_HasWallReport) == 416 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_MaxRecSet) == 420 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_MaxStepSet) == 422 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ReportGetV) == 426 * sizeof(void*));

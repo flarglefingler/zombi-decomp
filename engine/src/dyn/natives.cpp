@@ -44,6 +44,12 @@ i64 DYN_HasGroundReport(zd_MDF* m) {
     return d && d->hasGroundReport() ? 1 : 0;
 }
 
+i64 DYN_HasWallReport(zd_MDF* m) {
+    // 0x7B3600: the report flags (+0x40) & 1
+    const Dyn* d = of(m);
+    return d && d->hasWallReport() ? 1 : 0;
+}
+
 void DYN_MaxRecSet(zd_MDF* m, i64 count) {
     if (Dyn* d = of(m)) d->maxRecSet(u32(count));
 }

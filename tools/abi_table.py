@@ -49,6 +49,7 @@ ENTRIES = [
     (411, 'void', 'zd_MDF* dyn, const core::Vec3* friction', '', None),
     (413, 'void', 'zd_MDF* dyn, const core::Vec3* gravity', '', None),
     (415, 'i64', 'zd_MDF* dyn', 'a ground report in the last apply (0 or 1)', None),
+    (416, 'i64', 'zd_MDF* dyn', 'a wall report in the last apply (0 or 1: its report flags +0x40 & 1)', None),
     (420, 'void', 'zd_MDF* dyn, i64 count', 'the collision passes per apply', None),
     (422, 'void', 'zd_MDF* dyn, f32 maxStep', '', None),
     (426, 'void', 'zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out',
