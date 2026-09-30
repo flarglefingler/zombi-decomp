@@ -212,6 +212,12 @@ int main(int argc, char** argv) {
                 for (const auto& l : m->layers) {
                     std::printf("    %-13s %-30s%s group %u", l.className.c_str(), l.name.c_str(), l.inactive ? " INACTIVE" : "",
                                 l.groupId);
+                    if (l.isClass("BasicRabbids")) {
+                        std::printf(" v%u flags %06X blend %u colour %.2f %.2f %.2f %.2f x %.2f rim %.2f %.2f %.2f cube %.2f rgbao %u",
+                                    l.classVersion, l.classFlags, l.blendMode, l.slotParams[0].color[0], l.slotParams[0].color[1],
+                                    l.slotParams[0].color[2], l.slotParams[0].color[3], l.slotParams[0].intensity, l.rim[0],
+                                    l.rim[1], l.rim[2], l.rim[3], l.rgbaoMode);
+                    }
                     if (l.isClass("SplashRabbids")) {
                         const auto& s = l.splash;
                         std::printf(" blend %u flags %06X colour %.2f %.2f %.2f %.2f self-illum %.2f depth %.2f spec %.2f/%.0f "

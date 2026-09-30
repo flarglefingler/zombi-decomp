@@ -58,14 +58,22 @@ The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
 | Bit | Define |
 |---|---|
 | `0x1` | `USE_INSTANCECOLOR` |
+| `0x4`, `0x8` | allow `USE_SMOG` / `USE_FOG` (forward pass; the vertex shader never gets `USE_FOG`) |
 | `0x8000` | `USE_INSTANCECOLOR2` (instead of the above) |
 | `0x40` | `USE_ALPHATEST`, plus `DXT1_ALPHATEST` for DXT1 diffuse maps |
 | `0x80`, `0x100` | `DO_DIFFUSE_LIGHTING`, `DO_SPECULAR_LIGHTING` (forward pass) |
 | `0x800` | `USE_UV2DETAILS`: the RGBAO map uses the second UV set |
 | `0x1000` | `USE_RIM` |
 | `0x2000` | `USE_RIM_VERTEX_NORMAL` |
+| `0x400` | allow `BOX_ENV0/1` (forward pass); without it they are masked out. The loader sets it below version `0x12` (and clears `0x2` below `0xF`), so every version 17 material has it |
 
 The normal map in slot 1 sets `USE_BUMP_TEXTURE`, plus `USE_NORMALMAP_BC5` for BC5 maps. Slot 2 sets `USE_UV1_PARAMS`.
+
+**Forward pass** (transparency `+0x58` = 1..4, `tech_Forward`, `FW_vs_Main` / `FW_ps_Main`; engine `vs_forward` / `fs_forward` in `rabbids/basic.metal`). The transparency picks the blend state like a SplashRabbids blend mode: 1..4 → `0x25..0x28` (table below). With `DO_DIFFUSE_LIGHTING` or `DO_SPECULAR_LIGHTING` the draw is lit:
+- the vertex shader sums up to 3 omni and 6 spot lights (`ComputeAccumulateLighting`, half-Lambert, the same as SplashRabbids) into a colour and a weighted direction, and computes the box environment attenuation (× `MAX_RGB10A2_RANGE`) when `BOX_ENV0/1` are on;
+- the pixel shader uses the normal map (`GetWorldSpaceNormal` on the interpolated tangent frame; the PC's G-buffer bug doesn't apply here), and computes `colour = albedo × (precomputed lighting + N·L × vertex light) + cube(R, _ENC.b × 4) × env attenuation × _ENC.r × f4_RimParams.w + _ENC.r × pow(saturate(L·R), _ENC.g × 100) × vertex light`, plus the rim with `USE_RIM`, then fog and `PackColor`.
+
+Without either define the draw gets only `albedo × (self-illumination × 4 + AO × ambient)`: no lightmap, SH or lights. In the Safe House, Palace and Brick Lane every forward BasicRabbids is lit (puddles, glass, bottles, floor litter). The forward binormal is `normalize(cross(T, N) × w)`, the opposite of the G-buffer's `cross(N, T) × w` (known-bugs.md #13).
 
 Slot meaning = the shader's sampler registers (`rabbids/basic.fx`): **0 `samp_DiffuseMap`**, 1 `samp_NormalMap`, 2 `samp_UV1ParamsMap` (the `_ENC` textures: r specular intensity, g specular power / 100, b cubemap blur, a vertex colour blend). Slot 3 holds `_RGBAO` / `_AO` / `_SI` maps (sampler 8, `samp_RGBAO`); slot 4 is rarely used.
 

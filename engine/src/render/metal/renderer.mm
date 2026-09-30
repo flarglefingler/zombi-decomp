@@ -85,6 +85,9 @@ struct DrawUniforms {
     f32 decalSpecular[4];
     f32 decalAlpha[4];
     f32 decalFade[4];
+    u32 forward[4];
+    u32 forwardLights[12];
+    u32 forwardCounts[4];
 };
 
 struct GpuLight {
@@ -360,6 +363,8 @@ struct GpuMaterial {
     id<MTLTexture> rgbao;      // nil: no AO / self-illumination
     id<MTLTexture> normalMap;  // nil: vertex normal
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
+    u32 blendMode = 1;                   // forward BasicRabbids: +0x58, blend states 0x25..0x28
+    u32 forwardFlags = 0;                // forward BasicRabbids: the +0x50 flags fs_forward reads (DrawUniforms.forward.x)
     f32 alphaThreshold = 0.5f;
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
@@ -434,7 +439,8 @@ void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), s
 struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
-    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, forwardBlend, lighting, shadow;
+    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, lighting, shadow;
+    id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;
@@ -672,7 +678,7 @@ struct Renderer::Impl {
         auto gbuf = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
         gbufferOpaque = makePipeline(lib, "vs_gbuffer", "fs_gbuffer", gbuf, kDepthFormatMtl(), vd);
         gbufferMask = makePipeline(lib, "vs_gbuffer", "fs_gbuffer_mask", gbuf, kDepthFormatMtl(), vd);
-        forwardBlend = makePipeline(lib, "vs_gbuffer", "fs_forward_blend", {kHdrFormat}, kDepthFormatMtl(), vd, true);
+        for (u32 b = 1; b < 5; b++) forwardBasic[b] = makeSfxPipeline(lib, "vs_forward", "fs_forward", kHdrFormat, b, vd);
         skyPass = makePipeline(lib, "vs_sky", "fs_sky", {kHdrFormat}, kDepthFormatMtl(), vd);
         lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
         lightCullPass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_cull_lights"] error:&error];
@@ -938,6 +944,9 @@ struct Renderer::Impl {
             gm.alpha = layer.alpha;
             if (const k3d::MaterialLayer* b = layer.isClass("BasicRabbids") ? &layer : nullptr) {
                 gm.alphaThreshold = b->alphaThreshold;
+                if (b->blendMode >= 1 && b->blendMode <= 4) gm.blendMode = b->blendMode;
+                namespace F = k3d::BasicRabbidsFlags;
+                gm.forwardFlags = b->classFlags & (F::kSmog | F::kFog | F::kDiffuseLighting | F::kSpecularLighting | F::kBoxEnv);
                 b->diffuseMultiplier(gm.diffuseMultiplier);
                 gm.rimParams[0] = b->rimPower();
                 gm.rimParams[1] = b->rimMul();
@@ -950,7 +959,7 @@ struct Renderer::Impl {
                 } else if (b->classFlags & k3d::BasicRabbidsFlags::kInstanceColor) {
                     gm.features2[0] = 2;
                 }
-                if (u32 key = b->normalMapKey(); key && options.normalMaps) {
+                if (u32 key = b->normalMapKey()) {  // the G-buffer drops it with ZD_PC_NORMALS (drawItem)
                     if (auto t = assets.texture(key)) {
                         gm.normalMap = texture(key, assets);
                         // USE_NORMALMAP_BC5 when the map is BC5 (key builder 0x4FFDC0)
@@ -2081,8 +2090,23 @@ struct Renderer::Impl {
         probeCloud = scene.probeCloud;
         setLights(scene, assets);
         size_t sfxForwardDraws = 0;
+        size_t litBasic = 0;
         for (DrawItem& d : blend) {
-            if (!d.material->sfx) continue;
+            if (!d.material->sfx) {  // forward BasicRabbids: its vertex lights and cube maps
+                namespace F = k3d::BasicRabbidsFlags;
+                const u32 flags = d.material->forwardFlags;
+                if (!(flags & (F::kDiffuseLighting | F::kSpecularLighting))) continue;
+                litBasic++;
+                const ForwardLights fl = pickForwardLights(d.center, d.radius);
+                std::copy(fl.index, fl.index + 12, d.uniforms.forwardLights);
+                d.uniforms.forwardCounts[0] = fl.omni;
+                d.uniforms.forwardCounts[1] = fl.spot;
+                if (flags & F::kBoxEnv) {  // else the key builder masks BOX_ENV0/1 out
+                    d.uniforms.forwardCounts[2] = fl.env[0];
+                    d.uniforms.forwardCounts[3] = fl.env[1];
+                }
+                continue;
+            }
             sfxForwardDraws++;
             if (d.material->sfx->lit) d.forwardLights = pickForwardLights(d.center, d.radius);
         }
@@ -2090,9 +2114,9 @@ struct Renderer::Impl {
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-                 "(%zu SplashRabbids), %zu SplashRabbids G-buffer, %zu sky",
+                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 sfxForwardDraws, sfxOpaque.size(), skies.size());
+                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -2219,6 +2243,9 @@ struct Renderer::Impl {
                 std::copy(m.diffuseMultiplier, m.diffuseMultiplier + 4, u.diffuseMultiplier);
                 std::copy(m.rimParams, m.rimParams + 4, u.rimParams);
                 std::copy(m.features, m.features + 4, u.features);
+                // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
+                if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
+                u.forward[0] = m.forwardFlags;
                 u.features2[0] |= m.features2[0];
                 for (int i = 1; i < 4; i++) u.features2[i] = m.features2[i];
                 if (m.decal) {
@@ -2598,7 +2625,14 @@ struct Renderer::Impl {
         for (const Entry& en : entries) {
             if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
                 [enc setDepthStencilState:depthTestOnly];
-                [enc setRenderPipelineState:forwardBlend];
+                [enc setRenderPipelineState:forwardBasic[en.item->material->blendMode]];
+                for (int k = 0; k < 2; k++) {  // BOX_ENV0/1
+                    id<MTLTexture> env = blackCube;
+                    if (u32 li = en.item->uniforms.forwardCounts[2 + k]; li && lights[li - 1].misc[2] &&
+                                                                         lights[li - 1].misc[2] <= envMaps.size())
+                        env = envMaps[lights[li - 1].misc[2] - 1];
+                    [enc setFragmentTexture:env atIndex:8 + k];
+                }
                 drawItem(enc, *en.item, stats, true);
                 continue;
             }

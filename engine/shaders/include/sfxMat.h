@@ -19,6 +19,7 @@
 #pragma once
 
 #include "include/common.h"
+#include "include/forwardLighting.h"
 
 constant uint kSfxAnimatedTexture = 1u << 0;   // USE_ANIMATED_TEXTURE
 constant uint kSfxAnimatedBlend = 1u << 1;     // USE_ANIMATED_BLEND
@@ -185,21 +186,6 @@ static inline float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float li
     return t;
 }
 
-// A box environment light's attenuation at a point (ComputeEnvLighting, the same box maths as
-// the deferred ps_Main_BoxEnv), with the view's environment intensity.
-static inline float envAttenuation(constant GpuLight& light, float envIntensity, float3 p) {
-    float3 d = (light.shadowViewProj * float4(p - light.position.xyz, 0.0)).xyz;
-    float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
-    return min(min(a.x, a.y), a.z) * envIntensity;
-}
-
-// The forward light constants: the renderer's light colour (as the deferred pass uses it).
-static inline float3 forwardLightColor(constant FrameUniforms& frame, constant GpuLight& l) {
-    float3 c = l.color.rgb;
-    if (l.misc.y & kLightScaleByWorldFactor) c *= frame.lighting.x;
-    return l.misc.w ? -c : c;
-}
-
 // FW_vs_Main (and the common part of the other vertex shaders).
 static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& frame, constant SfxUniforms& u,
                               constant GpuLight* lights) {
@@ -228,25 +214,12 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
     out.binormal = normalize(cross(t, n) * in.tangent.w);
     float3 viewDir = world.xyz - frame.cameraPos.xyz;
 
-    // ComputeAccumulateLighting (forwardLighting.fxh): half-Lambert omni and spot lights.
+    // ComputeAccumulateLighting / ComputeAccumulateLightingWithoutNrm (sprites without normal)
     out.vtxLighting = 0.0;
     out.lightDir = (f & kSfxSpriteNoNormal) ? float3(0, 0, 0.0001) : n * 0.0001;
     if (f & (kSfxDiffuseLighting | kSfxSpecularLighting)) {
-        const uint total = u.lightCounts.x + u.lightCounts.y;
-        for (uint i = 0; i < total; i++) {
-            constant GpuLight& l = lights[u.lights[i / 4][i % 4]];
-            float3 dir = l.position.xyz - world.xyz;
-            float dist = length(dir);
-            dir /= max(dist, 1e-5);
-            float att = (f & kSfxSpriteNoNormal) ? 1.0 : dot(n, dir) * 0.5 + 0.5;
-            if (i >= u.lightCounts.x) {  // spot
-                float cone = saturate(dot(dir, -l.direction.xyz) * l.info.z + l.info.w);
-                att = (f & kSfxSpriteNoNormal) ? cone : att * cone;
-            }
-            att *= saturate(dist * l.info.x + l.info.y);
-            out.vtxLighting += forwardLightColor(frame, l) * att;
-            out.lightDir += dir * att;
-        }
+        accumulateLighting(frame, lights, u.lights, u.lightCounts.x, u.lightCounts.y, world.xyz, n,
+                           !(f & kSfxSpriteNoNormal), out.vtxLighting, out.lightDir);
         if (f & kSfxLightingToAlpha) out.color.a *= dot(out.vtxLighting, float3(1.0 / 3.0));
     }
 

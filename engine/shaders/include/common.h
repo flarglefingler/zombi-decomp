@@ -71,6 +71,11 @@ struct DrawUniforms {
     float4 decalSpecular;  // f4_Specular: yz mask hardness (smoothstep edges), w noise UV scale
     float4 decalAlpha;     // f4_Alpha: w alpha
     float4 decalFade;      // f4_FadeNearFar_Env: fade = saturate(w * w * x + y) on clip w
+    // Forward BasicRabbids (fs_forward)
+    uint4 forward;         // x: BasicRabbids flags (+0x50): 4 USE_SMOG, 8 USE_FOG, 0x80 DO_DIFFUSE_LIGHTING,
+                           //    0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed
+    uint4 forwardLights[3];  // indices into the light buffer: forwardCounts.x omni, then forwardCounts.y spot
+    uint4 forwardCounts;   // x omni, y spot, z box environment light 0 index + 1, w light 1 index + 1
 };
 
 // One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
@@ -97,6 +102,13 @@ constant uint kLightShadowDistAtt = 0x10;
 constant uint kLightNoSpecular = 0x80000;
 constant uint kLightNoDiffuse = 0x1000000;
 constant uint kLightDynamicOnly = 0x8000000;
+
+// BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
+constant uint kBasicSmog = 0x4;
+constant uint kBasicFog = 0x8;
+constant uint kBasicDiffuseLighting = 0x80;
+constant uint kBasicSpecularLighting = 0x100;
+constant uint kBasicBoxEnv = 0x400;
 
 struct VertexIn {
     float3 position [[attribute(0)]];

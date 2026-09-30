@@ -140,6 +140,8 @@ struct MaterialLayer {
 
     // BasicRabbids fields (defaults from its constructor, 0x4FFBB0); how its shader key
     // builder (0x4FFDC0) uses them is in the comments.
+    u32 blendMode = 0;              // +0x58: 0 G-buffer, 1..4 forward with blend states 0x25..0x28
+                                    // (the same four as SplashRabbids)
     u32 rgbaoMode = 0;              // +0x5C: slot 3 as 1 USE_AO, 2 USE_SELFILLUM, 3 both
     f32 rim[4] = {1, 4, 0.5f, 0};   // +0xF0: rim mul, rim power, normal tweening, spec cube intensity
     f32 params104[4] = {1, 1, 1, 1};  // +0x104, not used by the shader constants
@@ -207,7 +209,12 @@ struct MaterialLayer {
 // BasicRabbids flags (+0x50) the renderer uses.
 namespace BasicRabbidsFlags {
 constexpr u32 kInstanceColor = 0x1;    // USE_INSTANCECOLOR: vertex colour * the .vii's instanceColor
+constexpr u32 kSmog = 0x4;             // forward: USE_SMOG allowed
+constexpr u32 kFog = 0x8;              // forward: USE_FOG allowed
 constexpr u32 kAlphaTest = 0x40;
+constexpr u32 kDiffuseLighting = 0x80;   // forward: DO_DIFFUSE_LIGHTING (vertex lights, precomputed lighting)
+constexpr u32 kSpecularLighting = 0x100; // forward: DO_SPECULAR_LIGHTING (vertex light specular, cube maps)
+constexpr u32 kBoxEnv = 0x400;         // forward: BOX_ENV0/1 allowed (set by the loader below version 0x12)
 constexpr u32 kUv2Details = 0x800;     // USE_UV2DETAILS: RGBAO sampled with the second UV set
 constexpr u32 kRim = 0x1000;           // USE_RIM
 constexpr u32 kRimVertexNormal = 0x2000;  // USE_RIM_VERTEX_NORMAL

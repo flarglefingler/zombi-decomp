@@ -12,6 +12,8 @@ namespace {
 void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.classFlags = r.readU32();
+    if (l.classVersion < 0xF) l.classFlags &= ~0x2u;  // the loader's fix-ups
+    if (l.classVersion < 0x12) l.classFlags |= BasicRabbidsFlags::kBoxEnv;
     int slots = l.classVersion >= 3 ? 5 : 4;
     for (int i = 0; i < slots; i++) {
         l.textureSlots.push_back(r.readU32());
@@ -22,6 +24,7 @@ void readBasicRabbids(res::Reader& r, MaterialLayer& l) {
         l.slotParams.push_back(sp);
     }
     u32 transparency = l.classVersion != 0 ? r.readU32() : 0;  // +0x58
+    l.blendMode = transparency;
     if (transparency != 0) {
         l.alpha = AlphaMode::Blend;
     } else if (l.classFlags & 0x40) {

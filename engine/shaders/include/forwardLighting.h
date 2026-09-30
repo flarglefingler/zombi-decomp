@@ -1,0 +1,43 @@
+// Per-vertex lighting for forward draws, after include/forwardLighting.fxh: up to 3 omni and 6
+// spot lights (forwardLightingCount.fxh), and the box environment lights' attenuation. The
+// renderer picks the lights per draw (Renderer pickForwardLights) and passes their indices into
+// the deferred light buffer.
+#pragma once
+
+#include "include/common.h"
+
+// A box environment light's attenuation at a point (ComputeEnvLighting, the same box maths as
+// the deferred ps_Main_BoxEnv), with the view's environment intensity.
+static inline float envAttenuation(constant GpuLight& light, float envIntensity, float3 p) {
+    float3 d = (light.shadowViewProj * float4(p - light.position.xyz, 0.0)).xyz;
+    float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
+    return min(min(a.x, a.y), a.z) * envIntensity;
+}
+
+// The forward light constants: the renderer's light colour (as the deferred pass uses it).
+static inline float3 forwardLightColor(constant FrameUniforms& frame, constant GpuLight& l) {
+    float3 c = l.color.rgb;
+    if (l.misc.y & kLightScaleByWorldFactor) c *= frame.lighting.x;
+    return l.misc.w ? -c : c;
+}
+
+// ComputeAccumulateLighting: half-Lambert omni and spot lights (GetOmniDiffuseNrmBiased), the
+// summed colour and the attenuation-weighted direction towards them. Without a normal
+// (ComputeAccumulateLightingWithoutNrm, sprites) the half-Lambert term is left out.
+static inline void accumulateLighting(constant FrameUniforms& frame, constant GpuLight* lights, constant uint4* indices,
+                                      uint omniCount, uint spotCount, float3 pos, float3 n, bool withNormal,
+                                      thread float3& color, thread float3& dir) {
+    color = 0.0;
+    dir = withNormal ? n * 0.0001 : float3(0, 0, 0.0001);
+    for (uint i = 0; i < omniCount + spotCount; i++) {
+        constant GpuLight& l = lights[indices[i / 4][i % 4]];
+        float3 d = l.position.xyz - pos;
+        float dist = length(d);
+        d /= max(dist, 1e-5);
+        float att = withNormal ? dot(n, d) * 0.5 + 0.5 : 1.0;
+        if (i >= omniCount) att *= saturate(dot(d, -l.direction.xyz) * l.info.z + l.info.w);  // spot cone
+        att *= saturate(dist * l.info.x + l.info.y);
+        color += forwardLightColor(frame, l) * att;
+        dir += d * att;
+    }
+}
