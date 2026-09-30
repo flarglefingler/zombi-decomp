@@ -1,0 +1,91 @@
+// zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
+//
+// Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
+// when no world has one), plays the input script (rabbids/input_script.h) at a fixed frame rate
+// and prints the state every N frames: the behaviour, the gait, the speed the DYN moves at, the
+// feet, the eye, the view's yaw and pitch, the stamina and the field of view. For checking the
+// controller's numbers (docs/player.md) without rendering.
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+
+#include "core/log.h"
+#include "rabbids/input_script.h"
+#include "rabbids/player_manager.h"
+#include "wor/group.h"
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
+                             "[--fps 60] [--every N]\n");
+        return 2;
+    }
+    big::Library lib(argv[1]);
+    std::vector<u32> worlds;
+    std::string script = "120 W";
+    f32 fps = 60;
+    int every = 1;
+    for (int i = 2; i < argc; i++) {
+        const std::string a = argv[i];
+        auto value = [&]() -> std::string {
+            if (i + 1 >= argc) {
+                std::fprintf(stderr, "%s needs a value\n", a.c_str());
+                std::exit(2);
+            }
+            return argv[++i];
+        };
+        if (a == "--wog") {
+            const std::string name = value();
+            const u32 key = lib.keyByName(name + ".wog");
+            if (!key) {
+                std::fprintf(stderr, "no level state %s\n", name.c_str());
+                return 2;
+            }
+            const auto w = wor::worldsToLoad(lib, key);
+            worlds.insert(worlds.end(), w.begin(), w.end());
+        } else if (a == "--input") {
+            script = value();
+        } else if (a == "--fps") {
+            fps = f32(std::atof(value().c_str()));
+        } else if (a == "--every") {
+            every = std::max(1, std::atoi(value().c_str()));
+        } else {
+            worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
+        }
+    }
+
+    rabbids::PlayerManager player(lib);
+    const auto start = rabbids::PlayerManager::findStart(lib, worlds, "Player_Start_LD");
+    if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
+    player.spawn(start.value_or(core::Mat4::identity()));
+
+    const std::vector<rabbids::InputStep> steps = rabbids::loadInputScript(script);
+    const f32 dt = 1.0f / fps;
+    std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s\n", "frame", "t", "beh", "gait", "speed",
+                "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch", "stam", "fov", "roll");
+    auto print = [&](u32 frame) {
+        const auto& p = player.puppet();
+        const core::Vec3 v = p.dyn().speed();
+        const core::Vec3 feet = p.position();
+        const core::Mat4& cam = player.cameraMatrix();
+        const core::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+        const core::Vec3 s = p.sight();
+        std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f\n", frame,
+                    frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z,
+                    eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
+                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll());
+    };
+    u32 frame = 0;
+    print(frame);
+    for (const rabbids::InputStep& step : steps) {
+        for (u32 i = 0; i < step.frames; i++) {
+            player.update(dt, step.input, nullptr);
+            frame++;
+            if (frame % u32(every) == 0) print(frame);
+        }
+    }
+    return 0;
+}

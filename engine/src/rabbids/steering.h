@@ -1,0 +1,79 @@
+#pragma once
+
+#include "ai/reflection.h"
+#include "core/math.h"
+#include "dyn/dyn.h"
+#include "rabbids/curves.h"
+
+// rabbids::Steering (the puppet's m_Steering, registration in 0x1007BC20; runtime fields from
+// 0x102827D0): turns the puppet's move commands into a velocity with acceleration limits, and
+// pushes it into the DYN every frame. docs/player.md, Movement; docs/formats/physics.md, 2.6.
+namespace rabbids {
+
+// A move target (the command block the steering points at, +0x1C4): where to go and how fast.
+struct SteeringTarget {
+    core::Vec3 pos;       // +0x00
+    core::Vec3 dir;       // +0x0C
+    f32 speed = 0;        // +0x3C: the speed to arrive at
+    f32 cruiseSpeed = 0;  // +0x40: the speed on the way, further than the acceleration distance
+};
+
+class Steering {
+public:
+    // The puppet's movement states that change the maximum speed (FUN_102720B0 3, 4, 5).
+    enum class Mode { Normal, WallClimbing, Crawling, Aiming };
+
+    // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
+    void load(const ai::View& steering, Curves& curves);
+
+    // --- The update (FUN_1027F580, from the puppet's update 0x10074AE0) ---
+    // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included).
+    void measure(const dyn::Dyn& dyn);
+    // FUN_10280FE0: accelerate toward the target (the object at `pos`).
+    void goTo(const SteeringTarget& target, core::Vec3 pos, f32 dt);
+    // FUN_102808F0: no command, the speed decays by DECEL·dt.
+    void noCommand(f32 dt);
+    // FUN_10280A50: the speed clamped to maxSpeed().
+    void clampToMaxSpeed();
+    // FUN_1027FB50: the values pushed into the DYN every frame. `onGround`: the DYN's ground report.
+    void applyToDyn(dyn::Dyn& dyn, f32 dt);
+
+    // FUN_1027E370: the maximum speed of the current mode.
+    f32 maxSpeed() const;
+
+    core::Vec3 velocity() const { return dir_ * speed_; }  // +0x1C8 · +0x1F8
+    f32 speed() const { return speed_; }
+    // The DYN's velocity as measured at the start of the update (+0x1D4 · +0x1FC): what the
+    // puppet reports as its velocity (vt+0xB0).
+    core::Vec3 measuredVelocity() const { return measuredDir_ * measuredSpeed_; }
+
+    // Set by the puppet's gait (vt+0x1A0; 1 = run): the maximum speed is RUN's.
+    bool running = false;   // +0x20E
+    f32 accelScale = 1;     // +0x210: the move input slews it to 0.3 in the air (puppet vt+0xBC)
+    f32 scale = 1;          // +0x214
+    Mode mode = Mode::Normal;
+    f32 aimingFactor = 1;   // the weapon's factor while aiming (+0xDE0 +0x2EC), no weapon yet
+
+private:
+    struct SpeedBlock {  // STEERING_SPEED_MAX_* and its SpeedVariation_* (CruisingSpeedVariation)
+        f32 max = 0;
+        f32 coeff = 1;   // the variation's current coefficient (+0x24); CoeffMin..CoeffMax
+    };
+    SpeedBlock normal_, run_, climbing_, crawling_, aiming_;
+    f32 accel_ = 0, decel_ = 0;             // STEERING_ACCEL_MAX / DECEL_MAX
+    bool onZ_ = false;                      // STEERING_ON_Z
+    f32 speedZero_ = 0;                     // STEERING_SPEED_ZERO
+    core::Vec3 frictionGround_;             // Cv_DYNAMIC_FrictionGround
+    f32 minSpeed_ = 0, minTraction_ = 0;    // Cf_DYNAMIC_MinSpeed / MinTraction
+    f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
+    const k3d::Curve* slopeGravity_ = nullptr;
+    core::Vec3 gravity_;                    // DYN_GRAVITY
+    bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN
+
+    core::Vec3 dir_{0, 1, 0};  // +0x1C8, unit
+    f32 speed_ = 0;            // +0x1F8
+    core::Vec3 measuredDir_{0, 1, 0};  // +0x1D4
+    f32 measuredSpeed_ = 0;            // +0x1FC
+};
+
+}  // namespace rabbids

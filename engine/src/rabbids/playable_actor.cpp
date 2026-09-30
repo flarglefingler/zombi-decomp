@@ -1,0 +1,310 @@
+#include "rabbids/playable_actor.h"
+
+#include <cmath>
+
+#include "core/log.h"
+#include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/tuning.h"
+#include "rabbids/vector.h"
+
+namespace rabbids {
+
+namespace {
+constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
+}
+
+PlayableActor::PlayableActor(const ai::View& actor, Curves& curves) {
+    Tuning t(actor, "rabbids::PlayableActor");
+    // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
+    // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
+    // there is nothing to fall back to.
+    const ai::View mv = actor.element("m_MoveTweaks", 0);
+    if (!mv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_MoveTweaks[0]");
+    Tuning m(mv, "m_MoveTweaks[0]");
+    tweak_.frictionCoefInAir = m.f("frictionCoef_InAir");
+    tweak_.frictionCoefStoppingOnGround = m.f("frictionCoef_StoppingOnGround");
+    tweak_.speedFactorInAir = m.f("speedFactor_InAir");
+    tweak_.runMinPadInputToConsiderStrafing = m.f("runMinPadInputToConsiderStrafing");
+    tweak_.blendOnJoyForMove = m.f("BlendOnJoyForMove");
+    tweak_.runYmaxValue = m.f("runYmaxValue");
+    tweak_.speedCoefFromPad = curves.get(m.key("speedCoefFromPadCurve"));
+    tweak_.speedFactorFromStrafeAngle = curves.get(m.key("speedFactorFromStrafeAngle"));
+    tweak_.speedCoefFromTimerSinceMoved = curves.get(m.key("speedCoefFromTimerSinceMoved"));
+    tweak_.strafeAngleFromPadAngle = curves.get(m.key("strafeAngleFromPadAngle"));
+    tweak_.runStrafeAngleFromPadAngle = curves.get(m.key("runStrafeAngleFromPadAngle"));
+    tweak_.calibration = curves.get(m.key("CalibrationCurve"));
+    tweak_.axeConvertionFromPadAngle = curves.get(m.key("AxeConvertionFromPadAngle"));
+    tweak_.speedFactorInWater = curves.get(m.key("speedFactor_InWater"));
+    if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
+
+    crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
+    const char* suffix[2] = {"", "_Easy"};
+    for (int e = 0; e < 2; e++) {
+        auto f = [&](const char* name) { return t.f((std::string(name) + suffix[e]).c_str()); };
+        staminaLowThreshold_[e] = f("m_Stamina_LowTresholdPercentage");
+        staminaNormalThreshold_[e] = f("m_Stamina_NormalTresholdPercentage");
+        staminaDrainRunning_[e] = f("m_Stamina_DecreaseSpeedWhenRunning");
+        staminaRefill_[e] = f("m_Stamina_IncreaseSpeedWhenIdle");
+        staminaRefillLow_[e] = f("m_Stamina_IncreaseSpeedWhenIdleAndLow");
+        staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
+        staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
+    }
+    zoomIn_ = curves.get(t.key("m_ViewTweaks_RunningStartZoomCurve"));
+    zoomOut_ = curves.get(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+}
+
+void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppet, CAM_PlayableActorCamera& camera) {
+    // The explore state (0x100ED280)
+    moveInput(dt, in, true, puppet);
+    // (a U-turn request starts behaviour 0x2F: not implemented)
+    lookInput(in);
+    // Running needs stamina and CanDo(0x2D) (always, outside scripted restrictions)
+    const bool running = !staminaLow_ && run_;
+    const bool crouched = puppet.crouched();
+    // (+0xC90 set while crouched in a crouch area picks the interaction behaviour, 9)
+    const bool moving = std::fabs(moveVelocity_.x) > 1e-7f || std::fabs(moveVelocity_.y) > 1e-7f ||
+                        std::fabs(moveVelocity_.z) > 1e-7f || std::fabs(yaw_) > 1e-7f || std::fabs(pitch_) > 1e-7f;
+    const int next = moving ? (running && !crouched ? Run : Walk) : Idle;
+    if (next != behaviour_) {
+        // The run behaviour sets the running gait on entry, the others the walking one
+        setGait(next == Run ? 1 : 0, puppet);
+        behaviour_ = next;
+    }
+    speedModifiers_.clear();  // (the explore state clears the per-frame lists, ctrl +0x7C / +0x6C)
+
+    // The behaviour's update
+    switch (behaviour_) {
+        case Run:  // FUN_101027A0
+            if (puppet.gait() == 1 && !staminaLow_) {
+                // FUN_100F6020: the move and the turn
+                if (moveVelocity_.x == 0 && moveVelocity_.y == 0 && moveVelocity_.z == 0)
+                    puppet.commandStop();
+                else
+                    puppet.commandMove(moveVelocity_);
+                puppet.commandTurn(yaw_, pitch_);
+                updateStamina(0, dt);
+            }
+            break;
+        case Walk: {  // FUN_10100CC0 -> FUN_100F5A50 (no stamina)
+            core::Vec3 v = moveVelocity_;
+            if (crouched) v = v * crouchSpeedFactor_;
+            if (v.x == 0 && v.y == 0 && v.z == 0)
+                puppet.commandStop();
+            else
+                puppet.commandMove(v);
+            puppet.commandTurn(yaw_, pitch_);
+            break;
+        }
+        default:  // Idle: no move command; the stamina refills [I: FUN_101040D0's behaviour]
+            puppet.commandStop();
+            updateStamina(3, dt);
+            break;
+    }
+    updateRunningZoom(dt, camera);
+}
+
+void PlayableActor::moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet) {
+    // 0x100EEBC0. The stick is in the body's frame: x right, y forward.
+    const MoveTweakData& tw = tweak_;
+    const bool canMove = true;   // FUN_100F38C0
+    const bool blocked = false;  // FUN_100EC380: no running (and no U-turn) while set
+    const bool runAllowed = canRun && !blocked;
+    rawStick_ = {};
+    core::Vec3 v = in.stick;  // (the calibration curve's factor, FUN_100E3290: 1 without one)
+    if (!canMove) {
+        v = {};
+    } else {
+        rawStick_ = v;
+        if (std::fabs(v.x) < 0.2f) v.x = 0;
+        if (std::fabs(v.y) < 0.2f) v.y = 0;
+    }
+    // The stick's angle from the X axis, folded into 0..90°, through the axis conversion curve
+    // (it pulls the stick toward the nearest axis), unfolded
+    const f32 len0 = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    const core::Vec3 ref{len0, 0, 0};
+    const f32 angle = vecAngle(ref, v, kZ) * 57.295776f;
+    const f32 absAngle = std::fabs(angle);
+    f32 a = absAngle;
+    if (90.0f < absAngle) a = 180.0f - absAngle;
+    a = evalCurve(tw.axeConvertionFromPadAngle, a, 0.0f);
+    if (90.0f < absAngle) a = 180.0f - a;
+    v = rotateCW(ref, (0.0f <= angle ? 1.0f : -1.0f) * a * -0.017453292f, kZ);
+    // Each axis blends toward the input at BlendOnJoyForMove per second (a zero blend snaps)
+    const f32 blend = std::fmin(1.0f, tw.blendOnJoyForMove * dt);
+    blendX_ = blendX_ == 0.0f ? v.x : (v.x - blendX_) * blend + blendX_;
+    blendY_ = blendY_ == 0.0f ? v.y : (v.y - blendY_) * blend + blendY_;
+    v.x = blendX_;
+    v.y = blendY_;
+    f32 mag = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    const f32 maxSpeed = puppet.maxSpeed();
+    uturn_ = false;
+    const f32 fromForward = vecAngle(v, kY, kZ);  // positive when the stick is right of forward
+    // Running: a full stick, pushed forward, with the run action held
+    run_ = false;
+    if (0.8f <= mag && tw.runYmaxValue < blendY_) run_ = in.run;
+    // (U-turn: FUN_10273F60 and the U-turn action, unless blocked; not implemented)
+    f32 strafe = 0;
+    if (!runAllowed || !run_) {
+        run_ = false;
+        strafe = evalCurve(tw.strafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
+    } else {
+        f32 minPad = tw.runMinPadInputToConsiderStrafing;
+        if (minPad == 0.0f) minPad = 0.1f;
+        if (minPad < mag) {
+            strafe = evalCurve(tw.runStrafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
+            if (strafe < -0.3f) {
+                strafe = 0;
+                uturn_ = true;
+            }
+        }
+        mag = 1.0f;
+    }
+    f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
+    const core::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
+    f32 mods = 1.0f;
+    for (f32 m : speedModifiers_) mods *= m;
+    mods *= k;
+    // The body's velocity (vt+0x70) and whether it's on the ground (vt+0xCC)
+    core::Vec3 vel = puppet.velocity();
+    vel.z = 0;
+    const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
+    const bool inAir = !puppet.onGround();
+    core::Vec3 dir;
+    if (1e-7f < std::fabs(local.x) || 1e-7f < std::fabs(local.y) || 1e-7f < std::fabs(local.z)) {
+        const core::Vec3 x = puppet.right(), y = puppet.sight();
+        const core::Vec3 w = x * local.x + y * local.y;
+        dir = w * (1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z));
+    }
+    // The time since the body started moving this way, up to 1 s
+    if (inAir || std::fabs(hSpeed) <= 1e-7f || core::dot(vel, dir) < 0.0f) {
+        timerSinceMoved_ = 0;
+    } else {
+        timerSinceMoved_ += dt;
+        if (1.0f - timerSinceMoved_ < 0.0f) timerSinceMoved_ = 1.0f;
+    }
+    // The angle between the sight (horizontal) and the direction
+    core::Vec3 sight = puppet.sight();
+    sight.z = 0;
+    if (std::fabs(sight.x) <= 1e-7f && std::fabs(sight.y) <= 1e-7f) sight = dir;
+    const f32 lengths = core::dot(sight, sight) * core::dot(dir, dir);
+    f32 strafeAngle;
+    if (-lengths < 0.0f) {
+        const f32 c = core::dot(sight, dir) / std::sqrt(lengths);
+        strafeAngle = c < 1.0f ? (-1.0f < c ? std::acos(c) : 3.1415927f) : 0.0f;
+    } else {
+        strafeAngle = std::acos(0.0f);
+    }
+    f32 f = evalCurve(tw.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * mods;
+    const f32 depth = puppet.waterDepth();
+    if (depth <= 0.0f) {
+        if (inAir)
+            f *= tw.speedFactorInAir != 0.0f ? tw.speedFactorInAir : 1.0f;
+        else
+            f *= evalCurve(tw.speedCoefFromTimerSinceMoved, timerSinceMoved_, 1.0f);
+    } else {
+        f *= evalCurve(tw.speedFactorInWater, depth, 1.0f);
+    }
+    // The steering's acceleration scale slews at 4/s toward 0.3 in the air
+    f32 target = 1.0f;
+    if (inAir) {
+        target = tw.frictionCoefInAir != 0.0f ? tw.frictionCoefInAir : 1.0f;
+    } else if (f < 0.01f) {
+        target = tw.frictionCoefStoppingOnGround != 0.0f ? tw.frictionCoefStoppingOnGround : 1.0f;
+    }
+    const f32 current = puppet.accelScale();
+    const f32 diff = target - current;
+    if (1e-7f < std::fabs(diff)) {
+        f32 step = std::fabs(diff);
+        if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
+        puppet.setAccelScale(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
+    }
+    moveVelocity_ = dir * f;
+}
+
+void PlayableActor::lookInput(const ControlInput& in) {
+    // 0x100EFA70, the mouse part (the pad's part, with its tweak curves, blends and
+    // rotationRunningCoef, isn't implemented: no pad). Radians per frame, no smoothing, no dt.
+    const f32 padS = in.padSensitivity;
+    yaw_ = (in.padLook.x - in.mouse.x * 3.3333334e-05f) * padS;
+    pitch_ = (in.mouse.y * 3.3333334e-05f + in.padLook.y) * padS;
+}
+
+void PlayableActor::setGait(int gait, HumanPuppetFPS& puppet) {
+    // 0x100E0780: the running zoom's curve follows the gait
+    if (gait == 1) {
+        if (puppet.gait() != 1 && zoomIn_ != zoomCurve_) {
+            zoomCurve_ = zoomIn_;
+            zoomT_ = 0;
+            zoomRate_ = 1;
+        }
+    } else if (puppet.gait() == 1) {
+        // The zoom out starts where the zoom in got to
+        const f32 done = zoomCurve_ ? zoomT_ / zoomCurve_->maxX : 1.0f;  // FUN_100DCDC0
+        if (zoomOut_ != zoomCurve_) {
+            zoomCurve_ = zoomOut_;
+            zoomT_ = 0;
+            zoomRate_ = 1;
+        }
+        if (zoomCurve_) zoomT_ = zoomCurve_->maxX * std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
+    }
+    puppet.setGait(gait);
+}
+
+void PlayableActor::updateStamina(int kind, f32 dt) {
+    // 0x100E0870: 0 running, 1 hand-to-hand bash, 2 push-back, 3 refill
+    const int e = easy ? 1 : 0;
+    f32 delta = 0;
+    if (kind == 0) {
+        delta = -(staminaDrainRunning_[e] * dt);
+    } else if (kind == 3) {
+        if (refillDelay_ <= 0.0f)
+            delta = (staminaLow_ ? staminaRefillLow_[e] : staminaRefill_[e]) * dt;  // FUN_100E0CD0
+        else
+            refillDelay_ = refillDelay_ - dt;  // (at stamina 0, FUN_100E22F0 once: not implemented)
+    }
+    applyStamina(delta);
+}
+
+void PlayableActor::applyStamina(f32 delta) {
+    // 0x100E09F0
+    const int e = easy ? 1 : 0;
+    f32 st = delta + stamina_;
+    if (st < 0.0f) st = 0.0f;
+    if (1.0f - st < 0.0f) st = 1.0f;
+    stamina_ = st;
+    if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40
+    if (!staminaLow_) {
+        if (stamina_ <= staminaLowThreshold_[e]) staminaLow_ = true;
+    } else {
+        if (staminaNormalThreshold_[e] <= stamina_) staminaLow_ = false;
+    }
+    // (the Stamina switch variable, 10: 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3; for sound)
+}
+
+void PlayableActor::updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera) {
+    // 0x100DCE10: the camera's zoom (cam +0x34 = 1/z) follows the curve at most π per second
+    const f32 z = 1.0f / camera.zoom;
+    f32 target = 1.0f;
+    if (zoomCurve_) {
+        const f32 maxX = zoomCurve_->maxX;
+        f32 t = zoomRate_ * dt + zoomT_;
+        if (maxX - t < 0.0f) t = maxX;
+        zoomT_ = t;
+        target = zoomCurve_->evaluate(t);
+        const f32 end = zoomCurve_->evaluate(maxX);
+        bool keep;
+        if (end <= target) {
+            if (target <= z) goto use;
+            keep = z < end;
+        } else {
+            if (z <= target) goto use;
+            keep = end < z;
+        }
+        if (!keep && end != z) target = z;
+    }
+use:
+    camera.zoom = 1.0f / moveToward(z, target, dt * 3.1415927f);
+}
+
+}  // namespace rabbids
