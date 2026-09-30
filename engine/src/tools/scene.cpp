@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <set>
 
 #include "core/log.h"
@@ -263,9 +264,68 @@ int main(int argc, char** argv) {
             const f32 sx = std::sqrt(t.m[0] * t.m[0] + t.m[1] * t.m[1] + t.m[2] * t.m[2]);
             const f32 sy = std::sqrt(t.m[4] * t.m[4] + t.m[5] * t.m[5] + t.m[6] * t.m[6]);
             const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
-            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u\n", obj.c_str(),
-                        mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList);
+            std::string sectors;
+            for (u8 i = 0; i < inst.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
+            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u sectors %s\n",
+                        obj.c_str(), mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList,
+                        sectors.c_str());
         }
+    }
+    // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
+    // instances each holds. ZD_SECTOR_CAMERA=x,y,z,yawDeg,pitchDeg[,fovDeg[,aspect]]: the
+    // sectors a view from there reaches (k3d/visibility.h) and the instances it keeps.
+    if (std::getenv("ZD_SECTORS")) {
+        scene.sectors.print();
+        std::map<u16, size_t> perSector;
+        for (const auto& inst : scene.instances)
+            for (u8 i = 0; i < inst.sectors.count; i++) perSector[inst.sectors.sector[i]]++;
+        for (auto [s, n] : perSector) std::printf("  %4zu instances in %s (%u)\n", n, scene.sectors.name(s).c_str(), s);
+    }
+    if (const char* sc = std::getenv("ZD_SECTOR_CAMERA")) {
+        f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;
+        std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
+        const f32 k = 3.14159265f / 180.0f;
+        const core::Vec3 eye{x, y, z};
+        const core::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k), std::sin(pitch * k)};
+        const core::Mat4 vp = core::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * core::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
+        k3d::SectorView view;
+        scene.sectors.traverse(k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f), view);
+        std::printf("sector view: %s; %zu pairs, %zu volumes\n", scene.sectors.describe(view).c_str(), view.pairs.size(),
+                    view.volumes.size());
+        for (size_t s = 0; s < view.first.size(); s++) {
+            if (view.first[s] < 0) continue;
+            size_t pairs = 0;
+            for (i32 p = view.first[s]; p >= 0; p = view.pairs[size_t(p)].next) pairs++;
+            size_t in = 0, kept = 0;
+            for (const auto& inst : scene.instances) {
+                if (!inst.sectors.contains(u16(s))) continue;
+                in++;
+                auto m = assets.mesh(inst.meshKey);
+                const core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
+                f32 r2 = 0;
+                for (const auto& v : m->render.vertices) {
+                    const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - (m->render.boundsMin + m->render.boundsMax) * 0.5f;
+                    r2 = std::max(r2, core::dot(d, d));
+                }
+                k3d::SectorList only;
+                only.sector[0] = u16(s);
+                kept += view.accepts(only, c, std::sqrt(r2));
+            }
+            std::printf("  %-32s (%3zu) through %zu volume(s): %zu of its %zu instances in view\n",
+                        scene.sectors.name(u16(s)).c_str(), s, pairs, kept, in);
+        }
+        size_t drawn = 0;
+        for (const auto& inst : scene.instances) {
+            auto m = assets.mesh(inst.meshKey);
+            const core::Vec3 lc = (m->render.boundsMin + m->render.boundsMax) * 0.5f;
+            f32 r2 = 0;
+            for (const auto& v : m->render.vertices) {
+                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - lc;
+                r2 = std::max(r2, core::dot(d, d));
+            }
+            drawn += view.accepts(inst.sectors, inst.transform.transformPoint(lc), std::sqrt(r2));
+        }
+        std::printf("instances kept: %zu of %zu\n", drawn, scene.instances.size());
     }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
     if (std::getenv("ZD_LIST_DECALS")) {

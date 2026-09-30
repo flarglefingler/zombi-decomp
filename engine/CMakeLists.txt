@@ -22,6 +22,7 @@ add_library(zd_engine STATIC
   src/obj/group.cpp
   src/obj/zone.cpp
   src/wor/world.cpp
+  src/wor/sector.cpp
   src/wor/group.cpp
   src/k3d/texture.cpp
   src/k3d/material.cpp
@@ -31,6 +32,7 @@ add_library(zd_engine STATIC
   src/k3d/lensflare.cpp
   src/k3d/light.cpp
   src/k3d/lightmap.cpp
+  src/k3d/visibility.cpp
   src/k3d/scene.cpp
   src/snd/wave.cpp
   src/snd/set.cpp

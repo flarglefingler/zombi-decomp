@@ -1,6 +1,7 @@
 #include "k3d/scene.h"
 
 #include <algorithm>
+#include <cmath>
 #include <unordered_set>
 #include <unordered_map>
 #include <functional>
@@ -195,6 +196,116 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
     }
 }
 
+// An object's bounding volume for placing it in sectors (0x63DB30 with flag 4): its components'
+// volumes (vt+0x4C), the first as it is, two or more as one box around their boxes (vt+0x2C,
+// 0xB6ECF0). A visual gives its geometry's sphere (the visual instance's +0x60, 0xB66420: the box
+// centre and the farthest vertex), a light its volume (0x506800). Particle systems and lens
+// flares give none here: their volumes aren't traced.
+struct ObjectVolume {
+    enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
+    core::Vec3 center;  // object space
+    core::Vec3 half;    // box; a sphere's radius is half.x
+    f32 far = 0, angle = 0;  // cone: along the object's Y axis
+    bool merged = false;
+
+    // The object-space box around the volume (vt+0x2C).
+    void box(core::Vec3& lo, core::Vec3& hi) const {
+        if (kind == Kind::Sphere) {
+            lo = center - core::Vec3{half.x, half.x, half.x};
+            hi = center + core::Vec3{half.x, half.x, half.x};
+        } else if (kind == Kind::Cone) {  // the cone's box about +Y (see coneBox)
+            const f32 r = far * std::sin(angle);
+            lo = {-r, 0, -r};
+            hi = {r, far, r};
+        } else {
+            lo = center - half;
+            hi = center + half;
+        }
+    }
+
+    void add(const ObjectVolume& v) {
+        if (kind == Kind::None) {
+            *this = v;
+            return;
+        }
+        if (kind == Kind::Infinite) return;
+        if (v.kind == Kind::Infinite) {  // only replaces a merged box (0x63DB30)
+            if (merged) *this = v;
+            return;
+        }
+        core::Vec3 lo, hi, vlo, vhi;
+        box(lo, hi);
+        v.box(vlo, vhi);
+        lo = {std::min(lo.x, vlo.x), std::min(lo.y, vlo.y), std::min(lo.z, vlo.z)};
+        hi = {std::max(hi.x, vhi.x), std::max(hi.y, vhi.y), std::max(hi.z, vhi.z)};
+        kind = Kind::Box;
+        center = (lo + hi) * 0.5f;
+        half = hi - center;
+        merged = true;
+    }
+};
+
+// A cone's world box as the forward light pick computes it (0xB797B0; renderer.mm coneBounds):
+// the apex and the discs at far·cos(a) and far along the axis.
+WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
+    axis = core::normalize(axis);
+    const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
+    const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
+    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
+                          std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
+    core::Vec3 lo = apex, hi = apex;
+    const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
+    for (auto [d, r] : discs) {
+        const core::Vec3 c = apex + axis * d;
+        lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
+        hi = {std::max(hi.x, c.x + span.x * r), std::max(hi.y, c.y + span.y * r), std::max(hi.z, c.z + span.z * r)};
+    }
+    return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
+}
+
+// The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
+// |M| x half-size, 0xB705D0).
+WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
+    if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
+    const core::Vec3 c = m.transformPoint(v.center);
+    if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}};
+    const core::Vec3 h = v.half;
+    return {c,
+            {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
+             std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
+             std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
+}
+
+// A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
+// radius (0x50A650), spots a cone (0xB781C0), box environment lights a box (the far box, taken as
+// its half-size), types 2 and 8 an infinite volume (0x50A3D0). The other types aren't drawn.
+ObjectVolume lightVolume(const Light& l) {
+    ObjectVolume v;
+    switch (u8(l.type)) {
+        case u8(LightType::Omni):
+        case u8(LightType::Direct):
+            v.kind = ObjectVolume::Kind::Sphere;
+            v.half = {l.farRadius, l.farRadius, l.farRadius};
+            break;
+        case u8(LightType::Spot):
+            v.kind = ObjectVolume::Kind::Cone;
+            v.far = l.farRadius;
+            v.angle = l.bigAlpha;
+            break;
+        case u8(LightType::BoxEnv):
+            v.kind = ObjectVolume::Kind::Box;
+            v.half = l.boxFar;
+            break;
+        case 2:
+        case u8(LightType::InfiniteEnv):
+            v.kind = ObjectVolume::Kind::Infinite;
+            break;
+        default:
+            break;
+    }
+    return v;
+}
+
 }  // namespace
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
@@ -216,6 +327,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             LOG_ERROR("world %08X: %s", worldKey, e.what());
         }
     }
+    // The sectors and portals (0x6EB110, 0x6028F0), before the objects are placed in them
+    scene.sectors.build(worlds);
 
     // Every object: the ones the worlds list, and the members of the prefab groups they carry
     // (component class 4). Members are in world space and no world lists them; groups nest.
@@ -318,6 +431,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         return l.rendered != 0;
     };
 
+    std::unordered_map<u32, std::pair<core::Vec3, f32>> meshSpheres;  // per mesh: the geometry's sphere
     for (size_t li = 0; li < objects.size(); li++) {
         const Loaded& l = objects[li];
         const u32 objectKey = l.key;
@@ -350,12 +464,54 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 continue;
             }
 
+            // Its sectors (0x63E1E0, after 0x63C700 once the sectors are registered): with its
+            // secto mask, from its components' volume, or its position when they give none
+            SectorList sectors;
+            if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
+                ObjectVolume volume;
+                for (const res::Ref& ref : o.refs) {
+                    if (!ref.resolvedByLoader()) continue;
+                    if (ref.role == obj::kComponentVisual) {
+                        auto vi = assets.visualInstance(ref.key);
+                        auto mesh = vi && vi->visualKey ? assets.mesh(vi->visualKey) : nullptr;
+                        if (!mesh) continue;
+                        auto [it, fresh] = meshSpheres.try_emplace(vi->visualKey);
+                        if (fresh) {  // 0xB66420 over the mesh's points
+                            const RenderMesh& rm = mesh->render;
+                            const core::Vec3 c = (rm.boundsMin + rm.boundsMax) * 0.5f;
+                            f32 r2 = 0;
+                            for (const Vertex& v : rm.vertices) {
+                                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - c;
+                                r2 = std::max(r2, core::dot(d, d));
+                            }
+                            it->second = {c, std::sqrt(r2)};
+                        }
+                        ObjectVolume v;
+                        v.kind = ObjectVolume::Kind::Sphere;
+                        v.center = it->second.first;
+                        v.half = {it->second.second, it->second.second, it->second.second};
+                        volume.add(v);
+                    } else if (ref.role == obj::kComponentLight) {
+                        if (auto light = assets.light(ref.key)) {
+                            const ObjectVolume v = lightVolume(*light);
+                            if (v.kind != ObjectVolume::Kind::None) volume.add(v);
+                        }
+                    }
+                }
+                const bool infinite = volume.kind == ObjectVolume::Kind::Infinite;
+                const bool hasVolume = volume.kind != ObjectVolume::Kind::None && !infinite;
+                const WorldBox box = hasVolume ? worldBox(volume, world) : WorldBox{};
+                sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume ? &box : nullptr, infinite,
+                                                      (o.controlFlags & obj::kControlSectoByCenter) != 0, position);
+            }
+
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {
                 SceneParticles sp;
                 sp.objectKey = objectKey;
                 sp.parKey = par->key;
                 sp.transform = world;
                 sp.scripted = o.component(obj::kComponentAi) != nullptr;
+                sp.sectors = sectors;
                 scene.particles.push_back(sp);
             }
 
@@ -366,6 +522,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     sf.flare = flare;
                     sf.transform = world;
                     sf.position = position;
+                    sf.sectors = sectors;
                     scene.lensFlares.push_back(std::move(sf));
                 }
             }
@@ -381,6 +538,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     sl.transform = world;
                     sl.position = position;
                     sl.direction = core::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
+                    sl.sectors = sectors;
                     // The object's event tracks (.eve -> .tre): only a spin is understood
                     if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
                         try {
@@ -440,6 +598,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = world;
+                inst.sectors = sectors;
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
                 const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
                 auto list = listKey ? assets.materialList(listKey) : nullptr;

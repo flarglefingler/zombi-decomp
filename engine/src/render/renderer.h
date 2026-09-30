@@ -51,6 +51,10 @@ public:
     // with one kColorFormat attachment (no depth); the final tone-mapped image goes there.
     FrameStats encode(void* commandBuffer, void* pass, const Camera& camera, u32 width, u32 height);
 
+    // The last frame's sectors: where the camera is and how many it sees ("" without sectors;
+    // k3d/visibility.h).
+    const std::string& sectorStatus() const;
+
     // Renders one frame offscreen and writes it as a PNG.
     // Renders `frames` frames from the same camera (for effects that build up over frames)
     // and saves the last.
