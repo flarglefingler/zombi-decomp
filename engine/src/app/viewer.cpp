@@ -170,7 +170,15 @@ public:
         enterHeld_ = enter;
         if (playing_) {
             play_.player->update(gameDt(dt, firstPlayFrame_), rawInput(in), play_.collision);
+            if (firstPlayFrame_) spawnZ_ = play_.player->puppet().position().z;
             firstPlayFrame_ = false;
+            // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
+            // leave out the area's Common world, which holds its ground collision (docs/levels.md)
+            if (!fallWarned_ && play_.player->puppet().position().z < spawnZ_ - 50.0f) {
+                LOG_WARN("play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
+                         "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
+                fallWarned_ = true;
+            }
             camera_ = playerCamera(*play_.player);
             updateTorch(dt, play_.player->held(rabbids::action::Torch));
         } else {
@@ -335,6 +343,8 @@ private:
         renderer_.setTorch(torchOn_ ? (torchHigh_ ? 2 : 1) : 0);
     }
 
+    f32 spawnZ_ = 0;
+    bool fallWarned_ = false;
     bool torchOn_ = false, torchHigh_ = false, torchSwitched_ = false;
     f32 torchHeld_ = 0;
 

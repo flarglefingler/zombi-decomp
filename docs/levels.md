@@ -39,6 +39,25 @@ The mission groups (`M04M05_FrontSwamptoFrontGates` and so on) are what the game
 
 `SAS…` groups are the small transition rooms between areas (French *sas*, an airlock): `SAS1`–`SAS3` and `SASS`, and `SASshelter` for the shelters.
 
+## Playing (`--play`)
+
+The Topo groups are area views: they leave out the area's **Common world** (`SafeHouse_Common`, `BrickLane_CommonGasStation`, `BrickLane_CommonNursery`, `Buckingham_CommonFront`, `Thames_Common`, …), and that world holds the area's ground and wall collision (`COL_*_Ground`, `COL_WasteGround`, `DEC_MAP_SafeHouse_*`: [formats/physics.md](formats/physics.md)). Each Common world has its own group (`BrickLane_CommonGasStation.wog`), which only the mission level states (`M##_…`) include. So to walk an area, load one of those; in a Topo group the player falls through the ground (the viewer warns after 50 m).
+
+| Area | A level state with its Common world | Collision objects |
+|---|---|---|
+| Safe House | `M01M02_SafeHouseRoomSASS` (spawns at `Player_Start_LD`) | 83 |
+| Supermarket | `M02_SupermarketEXTtoSupermarketSAS1` | 219 |
+| Front Gates / Swamp | `M04M05_FrontGatestoFrontGatesSASshelter`, `M04M05_FrontSwamptoFrontGates` | 154 / 175 |
+| Bunker | `M05_BunkerHUBtoBunkerSAS1` | 112 |
+| Palace | `M06_PalacetoPalaceSAS1` | 247 |
+| Ravens Flat | `M08_RavensFlattoRavensFlatSAS1` | 299 |
+| Tower | `M10_TowerBeachtoTowerSAS1` | 82 |
+| Gas Station | `M11_GasStationtoGasStationSAS1` | 165 |
+| Nursery | `M12_NurserytoNurserySAS1` | 240 |
+| Church | `M13_ChurchSewertoChurchSewerSAS1` | 103 |
+
+Only the Safe House's states have a `Player_Start_LD`; elsewhere the player spawns at the camera. Start without `--play`, fly to a spot and press Enter (or pass `--camera`). `zd_viewer --list-wogs <text>` lists the other states.
+
 ## The other groups
 
 - **Mission transitions**, `M<nn>_<From>to<To>` and `M<nn>_<Area>SAS…`: per mission (M00 Nightmare, M01–M02 Safe House and the supermarket cameras, M03 resist the horde, M04–M05 Buckingham cameras and bunker, M06 first sample, M08 Ravens Flat, M09 find ammo, M10 call for evac, M11 bring fuel, M12 bring antibiotics, M13 save the girl, M14 save your arse, M15 chase the doc, M16 escape home, M17 run to evac).
