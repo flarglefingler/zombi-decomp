@@ -59,7 +59,7 @@ fragment float4 ps_3D(SmogOut in [[stage_in]],
     const float update = negative ? 0.0 : 1.0;
     const float accu = (negative ? -z : z) * frame.smog.w;
     // The far faces add, the near ones subtract (VFACE: D3D's front faces are the near ones). Metal's
-    // front face is D3D's back face for this data (as for culling, renderer.mm setCull).
+    // front face is D3D's back face for this data (as for culling, render/metal/gbuffer.mm setCull).
     const float s = front ? 1.0 : -1.0;
     return float4(update * z, update * -z, -s, s * accu);
 }

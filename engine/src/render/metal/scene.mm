@@ -1,0 +1,287 @@
+// The draw lists from the scene: instances, LOD sets, sectors, the visibility test and the draws'
+// transforms.
+#include "render/metal/renderer_impl.h"
+
+#include <bit>
+
+namespace render {
+
+u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
+    if (s.count == 1 && s.sector[0] == 0) return 0;
+    sectorLists.push_back(s);
+    return u32(sectorLists.size() - 1);
+}
+
+// 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
+// out. The main view's result also goes to the window title and the log.
+void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool capture) {
+    if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
+        k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
+        // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
+        // (depthCull's distance while a view is drawn)
+        if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
+        sectorSystem->traverse(sc, sectorView);
+    } else {
+        sectorView = k3d::SectorView{};
+    }
+    if (!capture) sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
+    if (logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
+        std::string list;
+        for (size_t s = 1; s < sectorView.first.size(); s++)
+            if (sectorView.first[s] >= 0) list += " " + sectorSystem->name(u16(s));
+        const std::string line = sectorStatus + (list.empty() ? "" : ":" + list);
+        if (line != loggedSectors) {
+            LOG_INFO("sectors: %s", line.c_str());
+            loggedSectors = line;
+        }
+    }
+    // A light is an item of its object's sectors too (0x63F550), tested with its volume
+    lightHidden.assign(lights.size(), 0);
+    if (sectorView.everything) return;
+    std::vector<f32> envReach(lights.size(), 0.0f);
+    std::vector<u8> isEnv(lights.size(), 0);
+    for (const EnvLight& e : envLights) {
+        if (e.light >= lights.size()) continue;
+        isEnv[e.light] = 1;
+        envReach[e.light] = e.reach;
+    }
+    for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
+        const GpuLight& g = lights[i];
+        const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+        bool seen;
+        if (isEnv[i]) {  // an environment light: its reach, or everywhere (the infinite type: sector 0)
+            seen = envReach[i] < 0 ? sectorView.sees(lightSectors[i]) : sectorView.accepts(lightSectors[i], pos, envReach[i]);
+        } else if (g.misc[0] == 6) {
+            seen = sectorView.accepts(lightSectors[i], pos, boxReach(g));
+        } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone's box (0xB79080 not traced)
+            seen = sectorView.acceptsBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
+        } else if (i < lightBounds.size() && lightBounds[i].radius > 0) {  // an omni light: its far sphere
+            seen = sectorView.accepts(lightSectors[i], lightBounds[i].min, lightBounds[i].radius);
+        } else {
+            seen = sectorView.accepts(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
+        }
+        lightHidden[i] = !seen;
+    }
+    if (logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
+        std::string names;
+        for (size_t i = 0; i < lightHidden.size() && i < lightObjects.size(); i++)
+            if (lightHidden[i]) names += " " + library->nameOf(lightObjects[i]);
+        if (names != loggedHiddenLights) {
+            LOG_INFO("lights of unreached sectors:%s", names.empty() ? " none" : names.c_str());
+            loggedHiddenLights = names;
+        }
+    }
+}
+
+// 0x537810 for every LOD set's instance, from a camera: the first level i whose next level is
+// missing or whose next distance isn't exceeded by max(0, |camera - box centre| - half the box's
+// diagonal) x the vertical field of view (0x4A0980). The script-set offset (K3D_LodOffsetSet,
+// DAT_00d9717c) and the low-detail view flag (view +0x278 & 8) are 0 here. True when a level
+// that casts spot shadows changed.
+bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
+    bool changed = false;
+    for (LodGroup& g : lodGroups) {
+        const f32 measure = std::max(core::length(g.center - camera) - g.halfDiagonal, 0.0f) * fovY;
+        u8 level = 0;
+        while (level < 5 && g.levels[level + 1] && measure > g.distances[level + 1]) level++;
+        changed |= level != g.current && g.castsShadow;
+        g.current = level;
+    }
+    return changed;
+}
+
+// One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
+void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
+                                 const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
+    {
+        auto mesh = assets.mesh(meshKey);
+        if (!mesh || mesh->render.vertices.empty()) return;
+        const GpuMesh& gm = uploadMesh(meshKey, *mesh);
+        const u32 sectors = sectorListIndex(inst.sectors);
+
+        DrawUniforms du{};
+        copyMatrix(inst.transform, du.model);
+        du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
+        std::copy(inst.instanceColor, inst.instanceColor + 4, du.instanceColor);
+        std::copy(inst.extraParam, inst.extraParam + 3, du.extraParam);
+        id<MTLTexture> lightmap = nil;
+        if (inst.lightmapKey) {
+            auto t = assets.texture(inst.lightmapKey);
+            lightmap = t ? texture(inst.lightmapKey, assets) : nil;
+            if (lightmap) {
+                std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
+                std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
+                du.lmScale[3] = 1;
+            }
+        }
+        if (inst.hasSh) {
+            std::copy(inst.sh, inst.sh + 16, du.sh);
+            du.params[0] = 1;
+        }
+
+        core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
+        core::Vec3 center = inst.transform.transformPoint(localCenter);
+        f32 radius = 0;  // the bounds' corners in the world, around the centre
+        for (int c = 0; c < 8; c++) {
+            const core::Vec3 corner{(c & 1) ? mesh->render.boundsMax.x : mesh->render.boundsMin.x,
+                                    (c & 2) ? mesh->render.boundsMax.y : mesh->render.boundsMin.y,
+                                    (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
+            radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
+        }
+        // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
+        // farthest point), per mesh
+        auto [bv, fresh] = bvRadii.try_emplace(meshKey, 0.0f);
+        if (fresh) {
+            f32 r2 = 0;
+            for (const k3d::Vertex& v : mesh->render.vertices) {
+                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
+                r2 = std::max(r2, core::dot(d, d));
+            }
+            bv->second = std::sqrt(r2);
+        }
+        // 0x5A8540: culled when the .vii's draw mask has 0x4 (the view collection's +0xA0,
+        // 0x47F5E0: the .vii's mask with bit 0x8 flipped per mirrored axis, instanceFlags bits
+        // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
+        const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
+        for (size_t p = 0; p < gm.parts.size(); p++) {
+            if (p < partNoMaterial.size() && partNoMaterial[p]) continue;  // an empty material slot: not drawn
+            const u32 mtaKey = p < partMaterials.size() ? partMaterials[p] : 0;
+            auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
+            bool batchQueued = false;
+            for (int layer : drawnLayers(mtaKey, assets)) {
+                const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
+                DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                item.zList = inst.zList;
+                item.lightMask = inst.lightMask;
+                item.castsShadow = (inst.drawMask & 0x400000) != 0;
+                item.bvRadius = bv->second;
+                item.lodGroup = lodGroup;
+                item.lodLevel = lodLevel;
+                item.sectors = sectors;
+                if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
+                // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
+                // once, material-less (no alpha test), culled by the draw mask alone (the double-
+                // sided flag is forced off); any other part only through a layer whose pass
+                // mask has 2, which the .mta's +0x18 bit 2 adds (0x499AA0). BasicRabbids,
+                // SplashRabbids and BasicOpaque have no pass 2 of their own; CrackDirt excludes it.
+                if (item.castsShadow) {
+                    if (gm.parts[p].depthBatch) {
+                        item.spotShadow = 1;
+                        if (!batchQueued) {
+                            DrawItem b = item;
+                            b.cull = maskCull;
+                            shadowSolid.push_back(b);
+                            batchQueued = true;
+                        }
+                    } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky) {
+                        // The flag gives every layer the pass, forward ones included (0x499AA0);
+                        // 0x5A8A00 picks the shader: a G-buffer SplashRabbids layer with alpha test
+                        // or noise (pass mask 0x10000000, 0x5034B0) its own tech_ZOnly with
+                        // SHADOW_MAP, any other layer shadowMap.fx tech_ShadowMapDB, with USE_MASK
+                        // when the layer has a shadow mask (alpha test and a diffuse)
+                        item.spotShadow = 2;
+                        const k3d::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
+                        const bool noise = sp && (sp->noiseIntensity[0] != 0 || sp->noiseIntensity[1] != 0 ||
+                                                  sp->noiseIntensity[2] != 0);
+                        if (sp && sp->blendMode == 0 && ((sp->flags & k3d::SplashFlags::kAlphaTest) || noise)) {
+                            shadowSfx.push_back({item, 0});
+                        } else if (sp && mat->shadowMask) {
+                            shadowSfx.push_back({item, 1});
+                        } else {
+                            (mat->shadowMask ? shadowMasked : shadowSolid).push_back(item);
+                        }
+                    }
+                }
+                if (mat->smog) {
+                    smogItems.push_back(item);
+                    continue;
+                }
+                if (mat->sfx) {  // SplashRabbids: tech_GBuffer for blend mode 0, else forward
+                    (mat->sfx->p.blendMode == 0 ? sfxOpaque : blend).push_back(item);
+                    continue;
+                }
+                if (mat->decal) {
+                    decals.push_back(item);
+                    continue;
+                }
+                if (mat->sky) {
+                    skies.push_back(item);
+                    continue;
+                }
+                switch (mat->alpha) {
+                    case k3d::AlphaMode::Opaque: opaque.push_back(item); break;
+                    case k3d::AlphaMode::Mask: mask.push_back(item); break;
+                    case k3d::AlphaMode::Blend: blend.push_back(item); break;
+                }
+            }
+            // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
+            for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
+                DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+                item.zList = inst.zList;
+                item.lodGroup = lodGroup;
+                item.lodLevel = lodLevel;
+                item.bvRadius = bv->second;
+                item.sectors = sectors;
+                if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                refractionItems.push_back(item);
+            }
+        }
+    }
+}
+
+void Renderer::Impl::setPassViewProj(const core::Mat4& proj, const core::Mat4& view) {
+    for (int c = 0; c < 4; c++)
+        for (int r = 0; r < 4; r++) {
+            f64 sum = 0;
+            for (int k = 0; k < 4; k++) sum += f64(proj.at(r, k)) * f64(view.at(k, c));
+            passViewProj[c * 4 + r] = sum;
+        }
+}
+
+// m_matWorldViewProj for a model matrix (column-major, like core::Mat4 and MSL's float4x4)
+void Renderer::Impl::worldViewProj(const f32 model[16], f32 out[16]) const {
+    for (int c = 0; c < 4; c++)
+        for (int r = 0; r < 4; r++) {
+            f64 sum = 0;
+            for (int k = 0; k < 4; k++) sum += passViewProj[k * 4 + r] * f64(model[c * 4 + k]);
+            out[c * 4 + r] = f32(sum);
+        }
+}
+
+// The inverse of the view's projection x view, from the same double matrix as the draws, so
+// positions rebuilt from the depth buffer (the deferred lights) agree with it.
+void Renderer::Impl::passInverseViewProj(f32 out[16]) const {
+    f64 a[4][8];
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 8; c++) a[r][c] = c < 4 ? passViewProj[c * 4 + r] : (c - 4 == r ? 1.0 : 0.0);
+    for (int c = 0; c < 4; c++) {  // Gauss-Jordan with partial pivoting
+        int pivot = c;
+        for (int r = c + 1; r < 4; r++)
+            if (std::fabs(a[r][c]) > std::fabs(a[pivot][c])) pivot = r;
+        std::swap(a[c], a[pivot]);
+        const f64 inv = a[c][c] != 0 ? 1.0 / a[c][c] : 0.0;
+        for (int k = 0; k < 8; k++) a[c][k] *= inv;
+        for (int r = 0; r < 4; r++) {
+            if (r == c) continue;
+            const f64 f = a[r][c];
+            for (int k = 0; k < 8; k++) a[r][k] -= f * a[c][k];
+        }
+    }
+    for (int r = 0; r < 4; r++)
+        for (int c = 0; c < 4; c++) out[c * 4 + r] = f32(a[r][c + 4]);
+}
+
+// Whether a draw can reach the view. Only BasicRabbids and CrackDirt draws are culled: a
+// SplashRabbids vertex shader can move vertices off the mesh (noise, sprites). In an
+// environment light's capture, draws beyond its distance aren't drawn either (depthCull).
+bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
+    if (!lodShown(d)) return false;
+    if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
+    if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
+        return false;
+    if (!frustumCulling || d.material->sfx) return true;
+    return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
+}
+
+}  // namespace render

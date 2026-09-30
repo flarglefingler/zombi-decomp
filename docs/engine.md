@@ -38,7 +38,7 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 | `src/wor` | worlds: object lists, render settings (ambient, HDR) | WOR |
 | `src/k3d` | visuals/meshes, materials, textures, lights and SH probes, lightmaps, asset cache, scene assembly | K3D, LIG |
 | `src/vfx` | particle systems (`.par`), emitters (`.pam`), the CPU simulation and quad building | PAR |
-| `src/render` | renderer interface; `metal/` backend | K3D renderer |
+| `src/render` | renderer interface; `metal/` backend, one `Renderer::Impl` split by subsystem (Renderer, Files) | K3D renderer |
 | `src/platform` | window, input, main loop, audio output; `macos/` backend (AppKit, MetalKit, CoreAudio) | |
 | `src/app` | the viewer | |
 | `src/tools` | `zd_dump`, `zd_scene`: checks against the Python tools; `zd_sound`: sound without a device | |
@@ -94,15 +94,31 @@ Transforms and depth:
 - The position outputs are `[[position, invariant]]` and the shaders are built with `-fpreserve-invariance`, the equivalent of the game's `ISOLATE`: an object's layers go through different shaders and pipelines (a refracting SplashRabbids copy that writes depth, then its other layers, some of them BasicRabbids) and test LESSEQUAL against it, so the same geometry must give the same depth bit for bit. Without it the Nursery's swamp puddles (`VFX_Swamp_Water`, three sheets 2 cm apart) switched on and off as the camera turned.
 - Decals draw without a depth bias, like the PC build (`crackDirt.fx`'s `USE_DEPTHBIAS` is never defined; the exe's only depth-bias writes are the shadow maps').
 
+Files (`src/render/metal/`): one `Renderer::Impl`, declared in `renderer_impl.h`, with its functions in a file per subsystem:
+- `renderer_impl.h`: the `Impl` class (members and declarations), the structs that must match the shaders (`FrameUniforms`, `DrawUniforms`, `SfxUniforms`, ...), the constants and the small helpers the files share.
+- `renderer.mm`: the public `Renderer` functions, `setScene` and `setParticles`, the engine clocks (`advance`), the frame (`encode`; `encodeScene`, which holds the G-buffer, deferred lighting, shaft, fog, smog and sky passes) and the offscreen renders (`renderToPng`, `renderSequenceToPngs`, `captureOutput`, `writePng`).
+- `device.mm`: the constructor (the `ZD_*` options, every pipeline, the depth states and samplers), the shader libraries (`fn`), the pipeline helpers and the render targets.
+- `resources.mm`: texture and mesh uploads, and the materials (`gpuMaterial`; the SplashRabbids, Refraction, SkyMat and CrackDirt layers; `updateSfx`).
+- `scene.mm`: the draw lists (`addInstance`), LOD sets, sectors (`updateSectors`), the visibility test (`visible`) and the transforms (`worldViewProj`).
+- `lights.mm`: the light list (`setLights`), the torch, tiled light culling, the forward light pick, the environment lights and their captures.
+- `shadows.mm`: the spot shadow maps' levels, the spinning lights, and the maps with their casters (`renderShadowMaps`).
+- `gbuffer.mm`: a scene item's draw (`drawItem`, with the BasicRabbids and CrackDirt constants), which the shadow maps and the forward pass use too.
+- `forward.mm`: the transparency list (`encodeForward`), the SplashRabbids constants and bindings, a forward draw's lights.
+- `particles.mm`: the particle quads and the mesh particles.
+- `effects.mm`: the shaft mesh, the lens flares and the refraction perturbation pass (`encodeRefraction`).
+- `postprocess.mm`: the downscale, DOF, bloom and the post chain (`encodePost`), and the noise texture.
+- `view_settings.mm`: the render settings, the world modifiers and volumes combined per view (`settingsAt`).
+- `debug.mm`: `ZD_PICK` and `ZD_ENV_DUMP`; `gpu_profiler.mm`: `ZD_PROFILE`.
+
 ## Shaders
 
 `engine/shaders/` is laid out like the game's `Shaders/` folder, so each file can be read next to the `.fx` it follows. The shaders are hand-written Metal; the game's HLSL is only a reference for structure, names and formulas. The rules:
 
 - `<dir>/<name>.fx` is `<dir>/<name>.metal` and `<dir>/<name>.fxh` is `<dir>/<name>.h`: same folder, same name, same case. Code lives in the file whose `.fx` or `.fxh` holds its counterpart; comments give the game's function, technique and constant names and the exe addresses.
 - Entry points keep the game's names (`GM_vs_Main`, `FW_ps_Main`, `ps_Main_ShaftBlur`, `PS_LogBlur`, ...). Where one game entry point becomes several Metal functions (a define the game compiles as a variant, or a split of ours), the name gets a suffix: `GM_ps_Main_AlphaTest` (`USE_ALPHATEST`), `FW_vs_Main_Particle`, `vs_Main_ShadowMapDB_Mask` (`USE_MASK`), `PS_Main_ChromaticAberration`.
-- One library per file, as the game compiles each `.fx` on its own: the build turns `<dir>/<name>.metal` into `shaders/<dir>/<name>.metallib` next to the executables (`CMakeLists.txt`), so files can reuse names (`GM_ps_Main` is in both `rabbids/basic.metal` and `rabbids/SfxMat.metal`). The renderer loads each library once, on its first function (`fn("rabbids/basic", "GM_vs_Main")` in `renderer.mm`), and a pipeline can take its stages from different files: every full-screen pass uses `core/utils.metal`'s `vs_Copy`, and the CrackDirt decals and `ZD_PICK` draw through `rabbids/basic.metal`'s `GM_vs_Main`.
+- One library per file, as the game compiles each `.fx` on its own: the build turns `<dir>/<name>.metal` into `shaders/<dir>/<name>.metallib` next to the executables (`CMakeLists.txt`), so files can reuse names (`GM_ps_Main` is in both `rabbids/basic.metal` and `rabbids/SfxMat.metal`). The renderer loads each library once, on its first function (`fn("rabbids/basic", "GM_vs_Main")` in `render/metal/device.mm`), and a pipeline can take its stages from different files: every full-screen pass uses `core/utils.metal`'s `vs_Copy`, and the CrackDirt decals and `ZD_PICK` draw through `rabbids/basic.metal`'s `GM_vs_Main`.
 - `zd/` holds what has no `.fx` counterpart, in the same folders, each file saying why it exists.
-- The uniform structs gather the game's constant blocks for one draw or frame (`FrameUniforms`: `Trans_VS_Global`, `ps_GlobalLighting`, `PS_GlobalSmog3D`, the post-process registers, ...; `SfxUniforms`: `VS_MatConst`, `PS_MatConst`, ...); their fields name the blocks. `renderer.mm` has the matching C++ structs.
+- The uniform structs gather the game's constant blocks for one draw or frame (`FrameUniforms`: `Trans_VS_Global`, `ps_GlobalLighting`, `PS_GlobalSmog3D`, the post-process registers, ...; `SfxUniforms`: `VS_MatConst`, `PS_MatConst`, ...); their fields name the blocks. `render/metal/renderer_impl.h` has the matching C++ structs.
 
 ```
 engine/shaders/

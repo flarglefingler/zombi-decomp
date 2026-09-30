@@ -11,8 +11,8 @@ namespace vfx {
 class ParticleWorld;
 }
 
-// Renderer interface. The only backend is Metal (render/metal/renderer.mm); Objective-C
-// types cross this header as void* so engine code stays plain C++.
+// Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
+// it); Objective-C types cross this header as void* so engine code stays plain C++.
 namespace render {
 
 // Z-up free camera, matching the game's coordinate system.

@@ -5,7 +5,7 @@
 // name them: Trans_VS_Global, ps_GlobalLighting, PS_GlobalSmog3D, the post-process registers,
 // VS_Object_param, PS_MatConst, PS_SHData, ...), in one buffer per frame and per draw, so they
 // don't split into a vsConst.h and a psConst.h. The texture and sampler slots (samplerConst.fxh)
-// are in each function's arguments. renderer.mm has the matching C++ structs.
+// are in each function's arguments. render/metal/renderer_impl.h has the matching C++ structs.
 #pragma once
 
 #include "system/system.h"
@@ -53,7 +53,7 @@ struct FrameUniforms {
 struct DrawUniforms {
     float4x4 model;
     float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj: the model and the view's projection x view,
-                             // combined on the CPU (renderer.mm worldViewProj), for the position
+                             // combined on the CPU (render/metal/scene.mm worldViewProj), for the position
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)
