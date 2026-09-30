@@ -56,6 +56,8 @@ The Topo groups are area views: they leave out the area's **Common world** (`Saf
 | Nursery | `M12_NurserytoNurserySAS1` | 240 |
 | Church | `M13_ChurchSewertoChurchSewerSAS1` | 103 |
 
+The Safe House's M01/M02 states (the first mission's) also load `MSafeHouseRo_M01a_ActivateLights_LD`. Its objective placeholders, `LD_Place_Holder_CCTV_Objective` (over the CCTV desk), `LD_Place_Holder_Upgrade_DRC_Objective` (over the Prepper Pad workbench) and `LD_Place_Holder_KeyCard_Objective`, each carry a green spot (0.21, 0.63, 0.16) and a red one (0.62, 0.11, 0.02), 3.1 m, straight down. By the engine's rules both are lit from load (the objects render from load; [formats/world.md](formats/world.md), Rendered from load). Nothing traced switches them: their gamecode class (`rabbids::InteractiveObjects`) doesn't switch render or lights in anything it calls, and no trigger or other file references them. Whether retail shows them during M01 isn't known; if it hides them, that's mission logic not traced yet [I]. Later states don't have them (M09's `LD_Place_Holder_CCTV_Objective` has no lights), so the desk is blue there: `M09_SafeHouseRoomSASS`.
+
 Only the Safe House's states have a `Player_Start_LD`; elsewhere the player spawns at the camera. Start without `--play`, fly to a spot and press Enter (or pass `--camera`). `zd_viewer --list-wogs <text>` lists the other states.
 
 ## The other groups

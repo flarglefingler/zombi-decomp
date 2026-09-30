@@ -66,11 +66,13 @@ int main(int argc, char** argv) {
             std::string sectors;
             for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf("  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
-                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s\n",
+                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s "
+                        "render mask %08X viewports %08X light mask %02X\n",
                         assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x,
                         l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
                         L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor,
-                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2], sectors.c_str());
+                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2], sectors.c_str(), L.editableRenderMask,
+                        L.viewportVisibility, unsigned(L.lightMask));
             if (L.type >= k3d::LightType::BoxEnv && L.type <= k3d::LightType::InfiniteEnv) {
                 const k3d::EnvData& e = L.env;
                 std::printf("      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "

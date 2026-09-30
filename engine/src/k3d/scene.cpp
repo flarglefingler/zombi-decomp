@@ -595,7 +595,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 }
             }
 
-            if (const res::Ref* lig = o.component(obj::kComponentLight)) {
+            // Every light component (0x63DB30 hands each component the object's state, and each
+            // light registers its own item): some objects carry two, such as the Safe House's
+            // objective placeholders (a green and a red spot)
+            for (const res::Ref* lig : o.components(obj::kComponentLight)) {
                 auto light = assets.light(lig->key);
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
