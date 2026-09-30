@@ -1,0 +1,46 @@
+#pragma once
+
+#include <utility>
+#include <vector>
+
+#include "abi/slib_ai.h"
+#include "snd/system.h"
+
+// The engine's slib::ai (abi/slib_ai.h; the exe's slib::ai_Implementation, 0xD20FB0) over the
+// sound system (snd/system.h): the gamecode's plays of bank items, switch variables, instance
+// parameters and the instances that follow an object. The SND_* natives go through it too
+// (snd/natives.h), as the exe's go through DAT_00DF81FC.
+namespace snd {
+
+class SlibAi final : public slib::ai {
+public:
+    // The sound system; null (no sound: zd_player without --sound, screenshots) plays nothing.
+    void setSystem(System* system) { system_ = system; }
+    System* system() const { return system_; }
+
+    // --- slib::ai ---
+    void zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) override;                  // 0xC32510
+    i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) override;          // 0xC33040
+    void zd_InstanceParamSet(i32 instance, u32 id, f32 value) override;                  // 0xC32B90
+    void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
+    const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
+
+    // The slots the natives use: vt+0x74 (0xC32E40, as SND_InstanceIsPlaying maps it: 1 while it
+    // plays, else 0) and vt+0x68 (0xC32D60: a stop request, the fade-out inserts run).
+    i64 state(i32 instance) const;
+    void stop(i32 instance);
+
+    // Once a frame, before the sound system's update: the instances that follow an object take
+    // its position (SLib moves them with it; the ended ones are dropped).
+    void update();
+
+    // Tools: the instances started since the last call (zd_player --sound).
+    std::vector<System::InstanceId> takeStarted() { return std::exchange(started_, {}); }
+
+private:
+    System* system_ = nullptr;
+    std::vector<std::pair<System::InstanceId, zd_OBJ*>> following_;
+    std::vector<System::InstanceId> started_;
+};
+
+}  // namespace snd

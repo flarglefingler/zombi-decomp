@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch]
+//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -9,7 +9,9 @@
 // (gnd: a DYN ground report this frame; gt: the ground timer +0x234; air: the air time +0x734;
 // land: the landing curves' time +0x728, −1 when none); --torch adds a line with the torch: on,
 // the high beam, the battery, the intensity factor, and the multipliers of the light items its
-// object has registered for the renderer, in component order. For checking the controller's numbers
+// object has registered for the renderer, in component order; --sound plays the gamecode's sounds
+// in a sound system without a device and prints each one it starts ("frame sound set level").
+// For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
 
@@ -17,12 +19,14 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
 #include <string>
 
 #include "cob/cob.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "dyn/dyn.h"
+#include "snd/system.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "wor/group.h"
@@ -30,7 +34,7 @@
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
-                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch]\n");
+                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -40,6 +44,7 @@ int main(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool withSound = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -68,6 +73,8 @@ int main(int argc, char** argv) {
             noCollision = true;
         } else if (a == "--torch") {
             torch = true;
+        } else if (a == "--sound") {
+            withSound = true;
         } else if (a == "--start") {
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
@@ -87,6 +94,12 @@ int main(int argc, char** argv) {
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
+    // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
+    std::unique_ptr<snd::System> sound;
+    if (withSound) {
+        sound = std::make_unique<snd::System>(lib, argv[1], false);
+        player.setSound(sound.get());
+    }
     player.createPlayer();
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
@@ -164,6 +177,15 @@ int main(int argc, char** argv) {
         for (u32 i = 0; i < step.frames; i++) {
             player.frame(dt, step.input);
             frame++;
+            if (sound) {
+                // The sounds the gamecode started this frame, then the sound system's update with
+                // the listener at the eye
+                for (snd::System::InstanceId id : player.takeStartedSounds())
+                    std::printf("%6u sound %s\n", frame, sound->describe(id).c_str());
+                const core::Mat4& cam = player.viewMatrix();
+                sound->setListener({{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}});
+                sound->update(dt);
+            }
             if (frame % u32(every) == 0) print(frame);
         }
     }

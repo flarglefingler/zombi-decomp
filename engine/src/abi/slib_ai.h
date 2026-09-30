@@ -1,0 +1,35 @@
+#pragma once
+
+#include "abi/handles.h"
+
+// slib::ai: SLib's interface for the gamecode (the name the DLL asks the registry for, string
+// 0x10319F14; the exe's slib::ai_Implementation, vtable 0xD20FB0, kept in DAT_00DF81FC; the DLL
+// keeps it in 0x1039A0DC). The DLL plays a kit's bank item through it (its sound helper,
+// 0x1003A4C0) and sets switch variables and instance parameters; the SND_* natives go through it
+// too. Slots are the original's; zd_ names because the methods' own aren't known. docs/formats/
+// sound.md, The gamecode's interface.
+namespace slib {
+
+class ai {
+public:
+    // vt+0x4C (0xC32510 -> 0x5CAD00): a switch variable's value for an owner (the kit whose
+    // instances read it; 0 for a global variable), when there's a switch manager and variable < 0xFF.
+    virtual void zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) = 0;
+    // vt+0x64 (0xC33040): plays a sound (SLib vt+4) with the play flags (mapped to SLib's: 2 ->
+    // 0x20, 8 -> 4, 4 -> 1, 0x20 -> 0x10, and 2 when bit 1 is clear; 0x20 always), `owner` the
+    // kit its switch values come from, and returns the instance's handle (0 when nothing plays).
+    virtual i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) = 0;
+    // vt+0x88 (0xC32B90): ids 0x6E..0x7D set the instance's parameter id - 0x6E, ids 0x96..0xB5
+    // the global parameter id - 0x96 (the instance ignored).
+    virtual void zd_InstanceParamSet(i32 instance, u32 id, f32 value) = 0;
+    // vt+0x90 (0xC32AF0): the instance follows the object: its position when `position`, its
+    // orientation when `orientation`, with `mode` (0xFF: all).
+    virtual void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) = 0;
+    // vt+0xEC (0xC33180): a bank's item, null past its end.
+    virtual const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) = 0;
+
+protected:
+    ~ai() = default;
+};
+
+}  // namespace slib

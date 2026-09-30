@@ -16,6 +16,8 @@
 #include "k3d/scene.h"
 #include "lyn/user_manager.h"
 #include "physics/queries.h"
+#include "snd/slib_ai.h"
+#include "snd/snk_interface.h"
 #include "wor/objects.h"
 
 namespace cob {
@@ -74,6 +76,11 @@ public:
     std::vector<k3d::LightItem> lightItems() const;
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
+    // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
+    // natives); null: none play. The caller updates it (with the listener) after each frame.
+    void setSound(snd::System* system);
+    // Tools: the sound instances the gamecode started since the last call.
+    std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
     zd_PlayerState state() const { return tools_->zd_PlayerStateGet(); }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
@@ -83,6 +90,8 @@ private:
     lyn::UserManager users_;
     wor::Objects objects_;
     physics::Queries physics_;
+    snd::SlibAi slibAi_;
+    snd::SnkInterface snk_;
     ai::Engine engine_;
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;

@@ -11,6 +11,7 @@
 #include "obj/modifier_header.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
+#include "snd/kit_modifier.h"
 
 namespace wor {
 
@@ -79,6 +80,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case snd::kComponentSoundKit:
+                try {
+                    o->modifierAdd(snd::KitModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));

@@ -63,7 +63,7 @@ TEXTS=(
   "player_strafe|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~D;60~A;60~W+D --every 10"
   "player_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;300~W --every 30"
   "player_turn|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
-  "player_torch|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch"
+  "player_torch|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
   "player_torch_battery|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"

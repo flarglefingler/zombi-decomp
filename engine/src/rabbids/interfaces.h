@@ -5,6 +5,8 @@
 #include "abi/lyn_user_manager.h"
 #include "abi/physics.h"
 #include "abi/reflx.h"
+#include "abi/slib_ai.h"
+#include "abi/snk_interface.h"
 
 // The engine's interfaces as the gamecode keeps them: rabbids_Library_start (rabbids/library.cpp)
 // asks the registry for each by name and fills these, the DLL's globals (named as
@@ -17,5 +19,7 @@ extern ai::EngineInterface* g_ai_EngineInterface;                            // 
 extern physics::Interface* g_physics_Interface;                              // 0x1039A0B8
 extern reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface;  // 0x1035C2F8
 extern LyNUserManagerInterface* g_LyNUserManagerInterface;                   // 0x1039A0CC
+extern slib::ai* g_slib_ai;                                                  // 0x1039A0DC
+extern snk::Interface* g_snk_Interface;                                      // 0x1039A11C
 
 }  // namespace rabbids

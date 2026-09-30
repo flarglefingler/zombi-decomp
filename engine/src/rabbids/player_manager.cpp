@@ -34,12 +34,13 @@ PlayerManager* g_instance = nullptr;
 
 // 0x102BC930: the survivor template copied (its vt+0x80), with the fixed part's modifiers copied
 // in by class and ID at their places in the list (vt+0xA0): the ZDEs 11, 4, 13, 14 at 2..5, the
-// MTNs 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; then vt+0xB0.
-// (The sound kits at 13 and 14, from +0xF4, and OBJ_ControlOldPosSet(1) aren't mirrored.)
-zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart) {
+// MTNs 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; with a sound bank
+// object (the characters manager's +0xF4), its object's sound kits 0 and 1 at 13 and 14; then
+// vt+0xB0. (OBJ_ControlOldPosSet(1) isn't mirrored.)
+zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart, zd_OBJ* soundBank) {
     zd_OBJ* p = survivor->zd_Duplicate(false);
     if (!p) return nullptr;
-    constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45;
+    constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45, kSoundKit = 0x16;
     p->zd_MdfCopy(fixedPart, kZde, 0xB, 2);
     p->zd_MdfCopy(fixedPart, kZde, 4, 3);
     p->zd_MdfCopy(fixedPart, kZde, 0xD, 4);
@@ -49,6 +50,10 @@ zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart) {
     p->zd_MdfCopy(fixedPart, kDyn, 0, 2);
     p->zd_MdfCopy(fixedPart, kActionKit, 0, 9);
     p->zd_MdfCopy(fixedPart, kAi, 0, 3);
+    if (soundBank) {
+        p->zd_MdfCopy(soundBank, kSoundKit, 0, 0xD);
+        p->zd_MdfCopy(soundBank, kSoundKit, 1, 0xE);
+    }
     p->zd_Reinit();
     return p;
 }
@@ -108,7 +113,9 @@ bool PlayerManager::createPlayer() {
         LOG_ERROR("rabbids::PlayerManager: no puppet fixed part or survivor template");
         return false;
     }
-    HumanPuppetFPS* puppet = instanceOf<HumanPuppetFPS>(createPuppet(survivor, fixedPart));
+    const ai::Model* soundBank = cycling->soundBankObject();
+    if (!soundBank) LOG_WARN("rabbids::PlayerManager: no sound bank object: the puppet has no sound kits");
+    HumanPuppetFPS* puppet = instanceOf<HumanPuppetFPS>(createPuppet(survivor, fixedPart, soundBank ? soundBank->object : nullptr));
     if (!puppet) {
         LOG_ERROR("rabbids::PlayerManager: the puppet has no rabbids::HumanPuppetFPS");
         return false;

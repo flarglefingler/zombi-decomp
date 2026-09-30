@@ -721,6 +721,8 @@ int main(int argc, char** argv) {
         snd::System* system = soundSystem.get();
         audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
         if (!audio) LOG_WARN("no audio output: sound is off");
+        // The player's sounds (the torch's On / Off) play in the same system, heard from the camera
+        if (playState.player) playState.player->setSound(system);
     }
 
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);

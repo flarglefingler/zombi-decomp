@@ -63,13 +63,24 @@ void PlayableActor::flashLightSetBeam(bool high) {
 }
 
 void PlayableActor::flashLightSetOn(bool on, bool drain) {
-    // 0x100E2470. Unless game flag bit 6 is set (DAT_10379E8C +0x10CC)->+0x84; [I] no game flags
+    // 0x100E2470. Unless game flag bit 6 is set ((DAT_10379E8C +0x10CC)->+0x84; [I] no game flags
     // yet, read as 0), with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item
-    // 40 (Gpe_Flashlight_On), through a fresh instance list (vt+0x98 -> the puppet's helper).
-    // [The sounds come with the puppet's sound helper.]
+    // 40 (Gpe_Flashlight_On), of the effects kit, through a list of its own (0x1000EEA0: one slot,
+    // 0), which goes when it returns: the sound plays on, nothing keeps it
+    constexpr i32 kOn = 0x28, kOff = 0x29;
+    zd_SoundInstanceList list{{0}, 0};
+    if (puppet_) {
+        if (displayFlashLight_ && !on) playSound(kOff, list, -1, -1, 0);
+        if (!displayFlashLight_ && on) playSound(kOn, list, -1, -1, 0);
+    }
     drainWhileOff_ = drain;  // +0xECD
     displayFlashLight_ = on;
     // (0x100E2AB0: the HUD's battery event; no HUD yet)
+}
+
+i32 PlayableActor::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    // 0x1025C000 -> the puppet's 0x10274DE0
+    return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
 }
 
 bool PlayableActor::thirdPerson() const {
@@ -216,11 +227,14 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                         flashLightSetOn(false, false);
                     }
                 }
-                // The Glitch sound (item 43) when f crosses 0.01, gated by +0xECC, which is only ever
-                // written 0: never
+                // The Glitch sound (item 43, Gpe_Flashlight_Glitch) when f crosses 0.01, gated by
+                // +0xECC, which is only ever written 0: never
                 if (glitchSound_ &&
-                    ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) || (std::fabs(f) <= 0.01f && glitchLast_ != f)))
+                    ((std::fabs(glitchLast_) <= 0.01f && glitchLast_ != f) || (std::fabs(f) <= 0.01f && glitchLast_ != f))) {
                     glitchLast_ = f;
+                    zd_SoundInstanceList list{{0}, 0};  // (FUN_1000D3F0's; [I] as SetOn's)
+                    playSound(0x2B, list, -1, -1, 0);
+                }
             }
             flashLightFactor_ = f;
             // The active beam's lights: the spot, and the fill of the view (third person: the

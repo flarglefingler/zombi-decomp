@@ -1,0 +1,37 @@
+#include "snd/natives.h"
+
+#include "snd/slib_ai.h"
+#include "snd/snk_interface.h"
+
+namespace snd {
+
+namespace {
+SlibAi* g_ai = nullptr;          // DAT_00DF81FC
+SnkInterface* g_snk = nullptr;   // DAT_00DAC938
+}  // namespace
+
+void nativesSet(SlibAi* ai, SnkInterface* snk) {
+    g_ai = ai;
+    g_snk = snk;
+}
+
+i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags) {
+    // 0x811E80: bit 1 of the flags picks SLib's play flag (0x812720's last argument, loop = !(flags
+    // & 2)); 0x812720: the kit's bank 0, its item, played with the kit as the switch owner, then
+    // following the owner object
+    if (!g_ai || !g_snk || !kit) return 0;
+    const zd_SNK_Bank* bank = g_snk->zd_KitBankGet(kit, 0);
+    const zd_SLIB_Sound* sound = g_ai->zd_BankItemGet(bank, u32(item));
+    if (!sound) return 0;
+    const i32 instance = g_ai->zd_Play(sound, (flags & 2) ? 0u : 1u, kit);
+    if (owner && instance) g_ai->zd_InstanceOwnerSet(instance, owner, 1, 1, 0xFF);
+    return instance;
+}
+
+i64 SND_InstanceIsPlaying(i64 instance) { return g_ai ? g_ai->state(i32(instance)) : 0; }
+
+void SND_InstanceStop(i64 instance) {
+    if (g_ai) g_ai->stop(i32(instance));
+}
+
+}  // namespace snd

@@ -51,6 +51,7 @@ ENTRIES = [
     (591, 'void', 'core::Vec3* move', "the mouse's move since the last frame, in counts (x right, y down)", None),
     (656, 'f32', 'zd_MDF* modifier, i64 param, i64 index',
      "a modifier's float parameter (vt+0x8C with param | index << 16; a light's 1: its multiplier)", None),
+    (665, 'zd_OBJ*', 'zd_MDF* modifier', "the modifier's object (+0x20)", None),
     (668, 'void', 'zd_MDF* modifier, i64 param, i64 index, f32 value',
      "sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)", None),
     (669, 'void', 'zd_MDF* modifier, i64 param, i64 index, i64 value',
@@ -63,7 +64,14 @@ ENTRIES = [
     (1080, 'zd_OBJ*', 'zd_OBJ* model', 'a new object in the world, copied from a model object with its modifiers', None),
     (1105, 'zd_MDF*', 'zd_OBJ* object, i64 type, i64 index',
      'the index-th modifier of that type (component class: 6 SKL, 15 action kit, 21 DYN, 69 AI), null if none', None),
+    (1106, 'zd_MDF*', 'zd_OBJ* object, i64 type, i64 id',
+     "the modifier of that type with that ID (its header's mu16_ID, 0x633930), null if none", '0x00754830'),
     (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
+    (1517, 'i64', 'i64 instance', "the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)", None),
+    (1528, 'void', 'i64 instance', 'stops the instance (slib::ai vt+0x68; its fade-out inserts run)', None),
+    (1538, 'i64', 'zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags',
+     "plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, "
+     "following `owner`; the instance", None),
     (1616, 'f32', '', 'the game clock, seconds (DAT_00D93A58: + dt each frame)', None),
     (1617, 'f32', '', "the frame's dt (DAT_00D93A64)", None),
     (1890, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out',
@@ -71,6 +79,7 @@ ENTRIES = [
     (1891, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out', "a bone's world matrix", '0x007158e0'),
     (1893, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* m',
      "a bone's matrix in the object's space; its children follow", None),
+    (2478, 'i64', 'zd_OBJ* object, i64 type', 'how many modifiers of that type the object has (0x633F00)', None),
 ]
 
 

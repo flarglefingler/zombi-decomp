@@ -355,13 +355,16 @@ The gamecode reaches SLib through the `slib::ai` interface (`DAT_00DF81FC`, vtab
 | `SND_SwitchGetValue` (1897) | +0x50 (`0xC32570` → `0x5CAEC0`) | | `System::switchValue` |
 | `SND_i_SwitchVariableIsValid` (2425) | +0x48 (`0xC32540` → `0x5CAD80`) | the variable exists | `switchVariables().find` |
 
-**The player's helper** (`HumanPuppetFPS` +0x148; its init `0x10039B30` gathers the object's sound kits, type `0x16`, by rank): `FUN_10039F00` / `FUN_1003A1C0` play a kit's item into an **instance list** (`{data, count, capacity, item}`):
-- if the list holds that item and anything in it still plays (`FUN_10039C30`), nothing starts;
-- otherwise the switch is set on the kit (if given), and when the helper's flag (+8, set by its init and after every play) is set, the list is reset: what still plays in it is stopped (`FUN_1003A440`, only when it held an item), then it holds just the new instance and the item;
-- a list whose first slot is −1 with item −1 (the helper's own list after init) plays without tracking (plain `SND_Play`);
-- `FUN_10039F00` also plays once per active viewport within an item's audible distance (`FUN_10246030`), which single player doesn't need.
+**The player's helper** (`HumanPuppetFPS` +0x148; its init `0x10039B30` takes the object's sound kits, type `0x16`, with the IDs 0 to count − 1 through `OBJ_MdfCountGetByType` and `OBJ_MDFGetByID`, in that order: a kit's rank is its place among them): `FUN_10039F00` / `FUN_1003A1C0` play a kit's item into an **instance list** (`{data, count, capacity, item}`):
+- if the list holds that item and anything in it still plays (`FUN_10039C30`, `SND_InstanceIsPlaying`), nothing starts;
+- otherwise the switch is set on the kit (`slib::ai` +0x4C, when the variable and the value are both ≥ 0);
+- a list whose first slot is −1 with item −1 (untracked, `0x10039B10`) plays with `SND_Play(kit, item, owner, flags)` and keeps nothing;
+- any other list is reset when the helper's flag (+8, set by its init and after every play) is set: what still plays in it is stopped (`FUN_1003A440`: `SND_InstanceStop`, only when it held an item), then it holds just the item; the play is `FUN_1003A4C0`: the kit's bank (`snk::Interface` +0x10, bank 0), its item (`slib::ai` +0xEC), `slib::ai` +0x64 with the kit as the switch owner and the flags `3 | (x & 0xFFFFFF82)`, x a stack slot never set (known-bugs.md #29), then `slib::ai` +0x90(instance, object, 1, 1, `0xFF`) so it follows the object; the list keeps the instance;
+- `FUN_10039F00` plays once for the active viewports (`FUN_102DB580`, at most 4) whose listener is within the item's audible distance (`FUN_10246030`) of the object, or once without a viewport, which single player doesn't need.
 
-The engine's `snd::ItemPlayer` and `snd::InstanceList` do the same, without the viewport loop. After each play the puppet sets instance parameter 10 (id `0x78`) from `puppet+0x270` (`FUN_10274DE0`).
+A fresh list with one slot 0 and item 0 (`0x1000EEA0`; `SetOn`'s local list, the puppet's `+0x1B4`) is tracked: its slot 0 isn't a playing instance, so it plays through `FUN_1003A4C0`. After each play the puppet sets instance parameter 10 (id `0x78`) on the list from `puppet+0x270` (`FUN_10274DE0` → `0x10039E00`, `slib::ai` +0x88 per instance).
+
+The engine: the helper is the gamecode's (`rabbids::zd_SoundKitPlayer`, `rabbids/sound_kit_player.h`), on the table's functions (`OBJ_MdfCountGetByType` 2478, `OBJ_MDFGetByID` 1106, `MDF_OwnerGet` 665, `SND_Play` 1538, `SND_InstanceIsPlaying` 1517, `SND_InstanceStop` 1528) and the interfaces `slib::ai` (`abi/slib_ai.h`: +0x4C, +0x64, +0x88, +0x90, +0xEC) and `snk::Interface` (`abi/snk_interface.h`: +0x10). The engine implements those with `snd::SlibAi` and `snd::SnkInterface` over `snd::System`, whose banks and items are the handles (`zd_SNK_Bank`, `zd_SLIB_Sound`); the `SND_*` natives (`snd/natives.cpp`) go through the same two, like the exe's through `DAT_00DF81FC` and `DAT_00DAC938`. A run-time object's sound kits are `snd::KitModifier`s (class 22). An instance that follows an object is moved to it each frame (`SlibAi::update`); the play flags aren't mirrored. The engine's own `snd::ItemPlayer` and `snd::InstanceList` do the helper's work for `zd_sound --kit`, without the viewport loop.
 
 ## The engine's implementation
 
@@ -419,5 +422,5 @@ Engine-side, no gamecode needed:
 Needing gamecode or scripts:
 - Kit condition graphs (mode 2, `KUHC` reflection classes in the gamecode DLL; hashes unresolved): most exterior animals, wind, pipes, climbing foley. 495 of the game's 1,985 kits use one (1,259 are mode 0, the rest start by zone or by themselves), including every pipe, steam, drip and stream emitter in the Buckingham sewers (`zd_sound --list` shows them as `condition ... (graph)`). The graphs share one serialized layout (`KUHC`, then the same run of class hashes: `0x334E832A`, `0xB0A2E30B`, `0xA409848E`, `0xA58D5A70`, `0x7C81BA8B`, …), so many may be one template with different parameters.
 - Object activations (`OBJ_ControlApplySet`, modes 5 / 6 on objects applied later: generators, neons), scene-mix group states (mode 7).
-- The callers of the bank items (actors, weapons, impacts, the player: the engine side is [above](#the-gamecodes-interface)).
+- The callers of the bank items (actors, weapons, impacts, the player: the engine side is [above](#the-gamecodes-interface)). The player's torch plays its On / Off through the gamecode's helper ([../player.md](../player.md), Flashlight); the footsteps, breath and the rest don't yet.
 - Music (`rabbids::MusicPlayer`, multichannel stems with per-layer volume parameters), voice (language slots), the gamecode's global parameters (zombie distance...), scripted snapshots (pause, fades, dialog ducking).

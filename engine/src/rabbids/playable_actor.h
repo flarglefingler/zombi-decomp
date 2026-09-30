@@ -6,6 +6,7 @@
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
+#include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0): the player.
@@ -93,6 +94,10 @@ public:
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
     f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
+    // vt+0x98 (0x1025C000, rabbids::Entity's): a sound of the actor, played by its first-person
+    // puppet (HumanPuppetFPS::playSound); none without one.
+    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+
     // Exec_SwitchPlayerFlashLightMode (0x10022F90), the scripts' way to drive the torch: 0 clears
     // the curve modes, 1 fades in, 2 fades out, 3..12 blink curve 0..9, 13..22 cinematic curve
     // 0..9, 23 switches it off.

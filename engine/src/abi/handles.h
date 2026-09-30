@@ -14,6 +14,12 @@ struct zd_MDF;
 // A curve (.crv; k3d::Curve in the engine), which MTH_FloatCurve evaluates.
 struct zd_MTH_tt_Curve;
 
+// A sound kit's bank (.snk), as snk::Interface gives it (abi/snk_interface.h), and one of its items
+// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (abi/slib_ai.h). SLib's
+// instances are handles (i32, 0 none: an index in the low 9 bits and a check, 0x5C4A50).
+struct zd_SNK_Bank;
+struct zd_SLIB_Sound;
+
 // A game object. The DLL calls a few of its methods through the object's vtable (exe 0xC94070)
 // rather than through the table; these are those, with the original's slots.
 class zd_OBJ {

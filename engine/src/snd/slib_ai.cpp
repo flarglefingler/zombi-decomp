@@ -1,0 +1,74 @@
+#include "snd/slib_ai.h"
+
+#include <algorithm>
+
+#include "obj/game_object.h"
+#include "obj/modifier.h"
+#include "snd/smp.h"
+
+namespace snd {
+
+namespace {
+// A kit is its instances' switch owner (SLib's instance +0x14C): any stable id per kit will do.
+Owner ownerOf(const zd_MDF* kit) { return Owner(reinterpret_cast<uintptr_t>(kit)); }
+}  // namespace
+
+void SlibAi::zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) {
+    // 0xC32510: with a switch manager (SLib +0x1814) and a variable under 0xFF
+    if (!system_ || u32(variable) >= 0xFF) return;
+    system_->setSwitch(ownerOf(owner), u32(variable), u32(value));
+}
+
+i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
+    // 0xC33040: the resource's play parameters with the kit as the switch owner (vt+0x10), played
+    // by SLib (vt+4), the instance's handle. [I] The play flags aren't mirrored (the torch's sounds
+    // are one-shots either way), and the position is the kit's object's until something makes the
+    // instance follow it (vt+0x90).
+    if (!system_ || !sound) return 0;
+    const auto* item = reinterpret_cast<const Bank::Item*>(sound);
+    PlayParams params;
+    params.owner = ownerOf(owner);
+    if (const obj::Modifier* kit = obj::Modifier::from(owner); kit && kit->owner()) {
+        params.positioned = true;
+        params.position = kit->owner()->zd_PosGet();
+    }
+    const System::InstanceId id = system_->play(item->key, item->type, params);
+    if (id) started_.push_back(id);
+    return i32(id);
+}
+
+void SlibAi::zd_InstanceParamSet(i32 instance, u32 id, f32 value) {
+    // 0xC32B90
+    if (system_) system_->setParam(System::InstanceId(instance), id, value);
+}
+
+void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) {
+    // 0xC32AF0: the instance's localizer takes the object for its position and orientation (the
+    // instance's vt+0x2C). [I] The engine moves a following instance to the object each frame
+    // (update); the orientation and the mode aren't mirrored.
+    if (!system_ || !object || !instance || !position) return;
+    following_.push_back({System::InstanceId(instance), object});
+}
+
+const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
+    // 0xC33180: item `item` of the bank, none past its end or for an empty slot
+    const auto* b = reinterpret_cast<const Bank*>(bank);
+    if (!b || item >= b->items.size() || !b->items[item].key) return nullptr;
+    return reinterpret_cast<const zd_SLIB_Sound*>(&b->items[item]);
+}
+
+i64 SlibAi::state(i32 instance) const { return system_ && system_->playing(System::InstanceId(instance)) ? 1 : 0; }
+
+void SlibAi::stop(i32 instance) {
+    if (system_) system_->stop(System::InstanceId(instance));
+}
+
+void SlibAi::update() {
+    if (!system_) return;
+    following_.erase(std::remove_if(following_.begin(), following_.end(),
+                                    [&](const auto& f) { return !system_->playing(f.first); }),
+                     following_.end());
+    for (const auto& [id, object] : following_) system_->setPosition(id, object->zd_PosGet());
+}
+
+}  // namespace snd

@@ -98,6 +98,10 @@ add_library(zd_engine STATIC
   src/snd/kit.cpp
   src/snd/field.cpp
   src/snd/world.cpp
+  src/snd/kit_modifier.cpp
+  src/snd/slib_ai.cpp
+  src/snd/snk_interface.cpp
+  src/snd/natives.cpp
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
@@ -123,6 +127,8 @@ add_library(rabbids SHARED
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/player_manager.cpp
   src/rabbids/characters_cycling_manager.cpp
+  src/rabbids/sound_bank_object.cpp
+  src/rabbids/sound_kit_player.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)

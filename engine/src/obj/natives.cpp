@@ -19,6 +19,21 @@ zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
     return m ? m->handle() : nullptr;
 }
 
+zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id) {
+    // 0x633930 compares the class (u16) and the header's ID (a short) of each modifier in list order
+    Modifier* m = object ? GameObject::from(object)->modifierById(u32(u16(type)), i32(u16(id))) : nullptr;
+    return m ? m->handle() : nullptr;
+}
+
+i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type) {
+    return object ? i64(GameObject::from(object)->modifierCount(u32(u16(type)))) : 0;
+}
+
+zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
+    const Modifier* m = Modifier::from(modifier);
+    return m ? m->owner() : nullptr;
+}
+
 void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     // 0x6D0730: the position set, the old transform set to the new one (0x62FA10), and the
     // object's DYN (0x633D90(0x15, -1)) given flag 8. Here the DYN's cut() stands for the old

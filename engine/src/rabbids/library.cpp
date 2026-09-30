@@ -9,6 +9,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
+#include "rabbids/sound_bank_object.h"
 
 namespace rabbids {
 
@@ -17,6 +18,8 @@ ai::EngineInterface* g_ai_EngineInterface = nullptr;
 physics::Interface* g_physics_Interface = nullptr;
 reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
 LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
+slib::ai* g_slib_ai = nullptr;
+snk::Interface* g_snk_Interface = nullptr;
 
 }  // namespace rabbids
 
@@ -32,6 +35,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
     g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
+    g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
+    g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
 
@@ -40,5 +45,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
     registerClass<PlayerManager>();             // 0x102DE340
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
+    registerClass<SoundBankObject>();           // 0x102BDDC0
     return 0;
 }

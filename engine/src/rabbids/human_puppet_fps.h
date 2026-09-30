@@ -4,6 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "core/math.h"
+#include "rabbids/sound_kit_player.h"
 #include "rabbids/steering.h"
 #include "reflx/reflection.h"
 
@@ -25,8 +26,15 @@ public:
     explicit HumanPuppetFPS(const reflx::View& puppet);
 
     // vt+0x14 (0x1007B560): the object's skeleton (component 6) and DYN (21), the after-apply
-    // callback hooked onto its action kit, the DYN's spheres (0x1007B780).
+    // callback hooked onto its action kit, the sound helper on its object's sound kits (the base's
+    // 0x10275DC0), the DYN's spheres (0x1007B780).
     void zd_Init() override;
+
+    // 0x10274DE0 (what the actor's vt+0x98 reaches): plays bank item `item` of the kit of rank
+    // `kitRank` (0 the effects, PC_Gen_Sfx; 1 the voice) into `list` with the sound helper
+    // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
+    // +0x270. docs/player.md, How the player plays a sound.
+    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
     // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, then the turn and the pitch.
     void zd_Update(f32 dt) override;
 
@@ -115,6 +123,15 @@ private:
     std::optional<SteeringTarget> move_;
     core::Vec3 look_;       // the commanded look direction (+0x8C), world space
     f32 yawCommand_ = 0, pitchCommand_ = 0;
+
+    // Sounds (the base's constructor 0x102708B0 and init 0x10275DC0)
+    zd_SoundKitPlayer sounds_;          // +0x148
+    zd_SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
+    bool soundsAlways_ = true;          // +0x1C8: plays into its own list too
+    i32 followMode_ = 0;                // +0x1CC: nonzero, each play follows the object with it
+    bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
+    i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
+    i32 recordedInstance_ = -1;         // +0x1EC
 
     // State
     int kind_ = 1;          // +0x288: first person
