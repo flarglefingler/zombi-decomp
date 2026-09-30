@@ -704,6 +704,10 @@ struct Renderer::Impl {
         bool redraw = false;     // the resolution changed since the map was drawn
         f32 fade = 1;            // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
+        f32 zNear = 0, zFar = 0; // the camera's clip planes (far / 100, far)
+        // The sectors the caster collection reaches from the light (0x4B4150), found when the map
+        // is drawn (renderShadowMaps)
+        k3d::SectorView sectors;
     };
     std::vector<ShadowJob> shadowJobs;
     // Lights an event track turns (k3d/events.h, the Ravens Flat disco lights): their axes at load
@@ -815,8 +819,9 @@ struct Renderer::Impl {
     bool logSectors = false;
     std::string sectorStatus, loggedSectors;
 
-    bool sectorVisible(const DrawItem& d) const {
-        return sectorView.accepts(sectorLists[d.sectors], d.center, d.bvRadius > 0 ? d.bvRadius : d.radius);
+    bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
+    bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
+        return view.accepts(sectorLists[d.sectors], d.center, d.bvRadius > 0 ? d.bvRadius : d.radius);
     }
     u32 sectorListIndex(const k3d::SectorList& s) {
         if (s.count == 1 && s.sector[0] == 0) return 0;
@@ -2177,6 +2182,8 @@ struct Renderer::Impl {
                 sj.lodDist = l.shadowLodDist;
                 sj.maxLevel = l.b92;
                 sj.biasTexels = f32(l.bAD) / 64.0f * std::tan(l.bigAlpha);
+                sj.zNear = far * 0.01f;
+                sj.zFar = far;
                 shadowJobs.push_back(sj);
                 g.misc[2] = u32(shadowJobs.size());
                 g.normalAtt[1] = 0.0f;  // the resolution, per frame
@@ -4200,6 +4207,32 @@ struct Renderer::Impl {
             ShadowJob& s = shadowJobs[i];
             if (!s.redraw) continue;
             s.redraw = false;
+            // The casters are collected like a view's items, with the shadow camera as the view
+            // (0x4B3A90 -> 0x4B4150 -> 0x47DDD0, sectors pushed on): the sectors around the light,
+            // then through portals and visible lists within the map's frustum, and a caster only
+            // when one of its sectors is reached with its sphere inside that volume (0x47D820).
+            // A light in no sector collects every caster (0x47E0A0). The camera only moves with a
+            // spinning light, which redraws the map, so it's done when the map is drawn.
+            if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
+                sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), s.sectors);
+            } else {
+                s.sectors = k3d::SectorView{};
+            }
+            const k3d::SectorView& casters = s.sectors;
+            if (logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
+                size_t kept = 0, all = 0;
+                auto count = [&](const DrawItem& d) {
+                    if (!lodShown(d)) return;
+                    all++;
+                    kept += sectorVisible(d, casters);
+                };
+                for (const DrawItem& d : shadowSolid) count(d);
+                for (const DrawItem& d : shadowMasked) count(d);
+                for (const SfxCaster& c : shadowSfx) count(c.item);
+                LOG_INFO("shadow map of %s: %s; %zu of %zu casters",
+                         s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
+                         sectorSystem->describe(s.sectors).c_str(), kept, all);
+            }
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
             pass.depthAttachment.texture = shadowMaps;
             pass.depthAttachment.slice = i;
@@ -4222,11 +4255,11 @@ struct Renderer::Impl {
             // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
             // shader or a mask
             for (const DrawItem& d : shadowSolid)
-                if (lodShown(d)) drawItem(enc, d, stats, false);
+                if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, false);
             [enc setRenderPipelineState:shadowMask];
             [enc setFragmentSamplerState:sampler atIndex:0];
             for (const DrawItem& d : shadowMasked)
-                if (lodShown(d)) drawItem(enc, d, stats, true);
+                if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, true);
             if (!shadowSfx.empty()) {
                 [enc setRenderPipelineState:shadowSfxPass];
                 struct {
@@ -4239,7 +4272,7 @@ struct Renderer::Impl {
                 su.time[0] = globalTime;
                 for (const SfxCaster& c : shadowSfx) {
                     const DrawItem& d = c.item;
-                    if (!lodShown(d)) continue;
+                    if (!lodShown(d) || !sectorVisible(d, casters)) continue;
                     const SfxMaterial& m = *d.material->sfx;
                     su.mode[0] = c.mode;
                     su.mode[1] = d.material->shadowMask ? 1 : 0;  // 0x5A7E40 with a mask: its pixel shader too
