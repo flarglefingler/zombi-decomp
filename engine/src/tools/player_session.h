@@ -24,12 +24,12 @@ class Dyn;
 }
 
 // The player as zd_player and zd_viewer run it. Tools, not the game: the game flow isn't
-// implemented, so this stands in for its part. It sets up the engine's side (the world's objects,
-// the interfaces), loads and starts the gamecode library (librabbids.dylib, next to the
-// executable), loads the kit's managers (Mng_Player.obj and MNG_CharactersCycling.obj, [I] by name,
-// for the kit world _kit_fixe), has the gamecode make the player (abi/tools.h), and runs frames
-// through the engine: TIME's dt, the IO input, the object pass, the old-transform pass. The view
-// is viewport 0's, as the gamecode's camera sets it.
+// implemented, so this stands in for its part. At start-up it sets up the engine's side (the
+// world's objects, the interfaces) and loads and starts the gamecode library (librabbids.dylib,
+// next to the executable). When asked, it loads the kit's managers (Mng_Player.obj and
+// MNG_CharactersCycling.obj, [I] by name, for the kit world _kit_fixe) and has the gamecode make
+// the player (abi/tools.h). It runs frames through the engine: TIME's dt, the IO input, the object
+// pass, the old-transform pass. The view is viewport 0's, as the gamecode's camera sets it.
 namespace tools {
 
 class PlayerSession {
@@ -38,6 +38,11 @@ public:
     // hits (null for none). Throws core::LoadError.
     PlayerSession(const big::Library& library, const cob::World* collision);
     ~PlayerSession();
+
+    // The kit's managers and the player's objects, once (logs what the player is made of). Throws
+    // core::LoadError.
+    void createPlayer();
+    bool playerCreated() const { return created_; }
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
@@ -74,6 +79,7 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    bool kitLoaded_ = false, created_ = false;
 };
 
 }  // namespace tools

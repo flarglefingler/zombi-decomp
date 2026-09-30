@@ -81,6 +81,7 @@ int main(int argc, char** argv) {
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
+    player.createPlayer();
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);

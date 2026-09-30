@@ -162,11 +162,11 @@ io::Input rawInput(const platform::Input& in) {
     return r;
 }
 
-// Play mode's state: the player, created on first use.
+// Play mode's state: the gamecode library, loaded at start-up (null if it can't be), and the
+// player, made on first use.
 struct Play {
     const big::Library* library = nullptr;
     std::vector<u32> worlds;
-    const cob::World* collision = nullptr;  // what the player's DYN collides with
     std::unique_ptr<tools::PlayerSession> player;
 };
 
@@ -278,12 +278,14 @@ private:
 
     void startPlay() {
         if (!play_.player) {
-            try {
-                play_.player = std::make_unique<tools::PlayerSession>(*play_.library, play_.collision);
-            } catch (const std::exception& e) {
-                LOG_ERROR("play: %s", e.what());
-                return;
-            }
+            LOG_ERROR("play: the gamecode library isn't loaded");
+            return;
+        }
+        try {
+            play_.player->createPlayer();
+        } catch (const std::exception& e) {
+            LOG_ERROR("play: %s", e.what());
+            return;
         }
         // The first time: the level's start (or the camera); after that, Enter drops the player where
         // the free camera is (to get past closed doors until they open; Esc then Enter without
@@ -544,11 +546,17 @@ int main(int argc, char** argv) {
     }
     if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
 
-    // Play mode: the player (tools/player_session.h), created when play starts
+    // Play mode: the gamecode library, loaded now like the exe loads the DLL at start-up, and
+    // the player, made when play starts (tools/player_session.h). Its DYN walks on the collision
+    // objects.
     Play playState;
     playState.library = &library;
     playState.worlds = worlds;
-    playState.collision = &collision;
+    try {
+        playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
+    } catch (const std::exception& e) {
+        LOG_ERROR("play mode unavailable: %s", e.what());
+    }
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
 
@@ -587,7 +595,8 @@ int main(int argc, char** argv) {
             // (out_000.png: the spawn). ZD_PLAY_LOG=1 logs the player every frame.
             std::vector<tools::InputStep> steps;
             try {
-                playState.player = std::make_unique<tools::PlayerSession>(library, playState.collision);
+                if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
+                playState.player->createPlayer();
                 if (!playInput.empty()) steps = tools::loadInputScript(playInput);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());

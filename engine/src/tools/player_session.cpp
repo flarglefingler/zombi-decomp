@@ -40,14 +40,22 @@ PlayerSession::PlayerSession(const big::Library& library, const cob::World* coll
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
-    tools_ = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet))();
+    const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
+    tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
+}
 
+void PlayerSession::createPlayer() {
+    if (created_) return;
+    const big::Library& library = objects_.library();
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
     // asks for the puppet's fixed part
-    const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
-    const u32 manager = requireKey(library, "Mng_Player.obj");
-    if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+    if (!kitLoaded_) {
+        const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
+        const u32 manager = requireKey(library, "Mng_Player.obj");
+        if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+        kitLoaded_ = true;
+    }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
@@ -61,6 +69,7 @@ PlayerSession::PlayerSession(const big::Library& library, const cob::World* coll
     LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
              library.nameOf(camera->key()).c_str(), library.nameOf(dyn ? dyn->objectKey() : 0).c_str(),
              library.nameOf(dyn ? dyn->fileKey() : 0).c_str(), library.nameOf(skeleton ? skeleton->sknKey() : 0).c_str());
+    created_ = true;
 }
 
 PlayerSession::~PlayerSession() = default;
