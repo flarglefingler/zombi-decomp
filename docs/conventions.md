@@ -1,0 +1,43 @@
+# Code conventions
+
+How the code is organised and how work gets done, so the project stays readable and doesn't turn into guesswork. [fidelity.md](fidelity.md) covers what the game must look, sound and play like; this covers the code and the process. Agreed on 2026-09-30.
+
+## 1. Split by responsibility, along the game's own seams
+
+- **One concept per file.** A file holds one class, one format or one algorithm. When a file starts holding a second, unrelated job, split it. Size isn't the rule, responsibility is: about 800 lines is a prompt to check, not a limit. A single transcribed algorithm (the DYN's apply pass) can stay whole; a class that a dozen systems hang off (the old 5,000-line `renderer.mm`) can't.
+- **The structure follows what the game actually has**, not categories we invent. Module folders mirror LyN's modules and prefixes (`big`, `res`, `obj`, `wor`, `k3d`, `snd`, `cob`, `dyn`, `motion`, `zde`, …), and the files inside follow the game's own classes and data types. For example, MOTION's shapes are sphere, box, capsule, triangle mesh and convex hull, so those are the shape files. There's no cylinder file, because ZOMBI has no cylinder shape. Don't create files, folders or abstractions for things the game doesn't have.
+- **No hubs.** A module's private state lives in the module. When one class grows members for several subsystems, move each subsystem's state and code to its own file (the renderer's split into `device.mm`, `lights.mm`, `shadows.mm`… is the model).
+- **Small public headers.** Each module exposes a minimal header. Internals stay in private headers (`renderer_impl.h`), and no module includes another module's internals.
+
+## 2. The engine and the gamecode are separate, like the original
+
+- **Two binaries, one boundary.** ZOMBI is `ZOMBI.exe` (the engine) plus `Rabbids.win32.f.dll` (the gamecode, `rabbids::` classes). They talk only through the engine's AI function table (`AIFunctionsMapping.txt`, [../data/abi_map.csv](../data/abi_map.csv): `DYN_SpeedSet`, `SND_Play`, `OBJ_MDFGet`, …) and a few C++ interfaces (`physics::Interface`, `slib::ai`). We keep that shape:
+  - the engine builds as its own library and executable and implements the table's functions under their real names and signatures;
+  - the gamecode (`engine/src/rabbids`, to become its own shared library) is loaded by the engine at start-up like the DLL and gets the function table through one entry point;
+  - the gamecode includes only the ABI header, never engine internals. It reaches the engine only through the table, as the original does.
+- **Gamecode-side systems live with the gamecode.** Reflection (`.reflx` / `.rflxi`, whose name hash is in the DLL) and the `rabbids::` classes belong to the gamecode library.
+- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status: the split is planned for right after the strafe work; until then `rabbids/` links into the engine.
+
+## 3. No silent guesses
+
+- Every behaviour is traced from the exe, the DLL or the data, with the address in a comment at the function that mirrors it (`// 0x1027FB50`).
+- When something can't be traced yet and a stand-in is needed, the code says so with `[I]` (inferred) in a comment, and it gets an entry in [deviations.md](deviations.md) (Temporary). The stamina refill bug came from a guess written as fact.
+- Research notes mark every claim `[V]` (verified) or `[I]` (inferred). Formats and algorithms go into `docs/` so they outlive a session.
+
+## 4. Names and references
+
+- Module prefixes, class names and field names mirror the original (LyN modules, `rabbids::` classes, reflection field names).
+- Names we invent for unnamed functions get the `zd_` prefix. Names taken from the Just Dance 4 ELF are for structure only, never byte layouts.
+- No leaked Ubisoft source, and no game files in the repo (see the top of [fidelity.md](fidelity.md)).
+
+## 5. Check before merging
+
+- `tools/regress.sh` renders the standard views and runs the headless checks (`zd_player`, `zd_physics`, `zd_sound`), then compares them with stored baselines: `tools/regress.sh --update` on a known-good build, then `tools/regress.sh` after a change. A change that should be pixel- or number-identical must come out identical. A change that's meant to differ says so in its commit, with the numbers.
+- A change to one system also re-checks the systems around it: the player with collision on, rendering with sectors on, and so on. The yaw bug slipped through because turning with collision on wasn't checked.
+- The known run-to-run difference (some CrackDirt decals, a few pixels) is tolerated by the script's threshold until it's fixed.
+
+## 6. Docs and commits
+
+- `docs/` is the spec. [engine.md](engine.md) covers the layout, tools and debug variables; `formats/` the file formats and algorithms; [player.md](player.md) the player; [known-bugs.md](known-bugs.md) the original bugs we reproduce; [deviations.md](deviations.md) every intended or temporary difference.
+- Keep the docs current in the same commit as the code.
+- Commit messages say what changed and why, with the verification numbers, and end with the co-author line in `CLAUDE.md`.
