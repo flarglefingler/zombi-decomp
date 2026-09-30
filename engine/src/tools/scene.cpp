@@ -290,6 +290,19 @@ int main(int argc, char** argv) {
         for (const auto& inst : scene.instances)
             for (u8 i = 0; i < inst.sectors.count; i++) perSector[inst.sectors.sector[i]]++;
         for (auto [s, n] : perSector) std::printf("  %4zu instances in %s (%u)\n", n, scene.sectors.name(s).c_str(), s);
+        // The objects placed outside every sector: in sector 0 (drawn from everywhere), or only
+        // in the sectors their exceptions add
+        size_t inZero = 0;
+        for (const auto& o : scene.sectorless) inZero += o.sectors.count == 1 && o.sectors.sector[0] == 0;
+        std::printf("objects in no sector: %zu, %zu of them in sector 0, %zu only in their exceptions' sectors\n",
+                    scene.sectorless.size(), inZero, scene.sectorless.size() - inZero);
+        for (const auto& o : scene.sectorless) {
+            if (o.sectors.count == 1 && o.sectors.sector[0] == 0) continue;
+            std::string names;
+            for (u8 i = 0; i < o.sectors.count; i++) names += (i ? ", " : "") + scene.sectors.name(o.sectors.sector[i]);
+            std::printf("  %-48s at %8.1f %8.1f %7.1f only in %s\n", assets.library().nameOf(o.objectKey).c_str(), o.point.x,
+                        o.point.y, o.point.z, names.c_str());
+        }
     }
     if (const char* sc = std::getenv("ZD_SECTOR_CAMERA")) {
         f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;

@@ -541,8 +541,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                                 ? position + core::Vec3{world.m[4], world.m[5], world.m[6]} * (volume.far * 0.5f)
                                 : world.transformPoint(volume.center);
                 }
+                bool outside = false;
                 sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume && !byCenter ? &box : nullptr,
-                                                      infinite, point);
+                                                      infinite, point, &outside);
+                if (outside) scene.sectorless.push_back({objectKey, hasVolume && !byCenter ? box.center : point, sectors});
             }
 
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {

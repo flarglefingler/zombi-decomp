@@ -159,6 +159,15 @@ struct Scene {
     // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
     // Empty when no sector world is loaded: then nothing is culled by sectors.
     SectorSystem sectors;
+    // The objects whose volume (or point) is in no sector (0x63E1E0's query found none), for
+    // ZD_SECTORS: in sector 0, drawn from everywhere, unless their exceptions add sectors; then
+    // only in those.
+    struct SectorlessObject {
+        u32 objectKey;
+        core::Vec3 point;  // the volume's centre, or the point queried
+        SectorList sectors;
+    };
+    std::vector<SectorlessObject> sectorless;
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;
