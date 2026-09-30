@@ -76,9 +76,10 @@ Performance work that changes no pixels:
 
 `ZD_PROFILE=1` times every pass on the GPU (stage-boundary counters, `render/metal/gpu_profiler.mm`) and prints a table every 120 frames and at exit: each pass is charged the time from the previous pass's end, in this frame or the one before, to its own end, so the rows add up to the frame. "(x13)" means the pass ran 13 times a frame. For steady numbers, render offscreen with `--screenshot out.png --frames 240` while nothing else uses the GPU. At 2560×1542 on an M4 (September 2026) the Safe House office takes 5.1 ms, the Palace fire room 10.0 ms (mostly its heat-haze refraction copies and fire particles) and the Brick Lane lamp 5.4 ms.
 
-Approximations in the forward pass, until the game's code for them is traced:
-- The game draws its transparent list unsorted, in collection order (the visibility traversal, not traced); the engine sorts by bounds centre, back to front, keeping a part's layers in order.
-- A lit SplashRabbids or forward BasicRabbids draw gets up to 3 omni and 6 spot lights per vertex (`forwardLightingCount.fxh`). The engine picks the nearest ones whose range reaches the draw's bounds, and the two box environment lights that weigh most at its centre, and uses the light colours of the deferred pass (× the world light factor for flag-8 lights). The game's CPU choice and constant upload (VS c55..) aren't traced.
+The forward pass (transparency, `0x4809E0`):
+- The transparent list is sorted (`0x4A9F40`, keys `0x4D10D0`): by the `.vii`'s ZList (the `.par`'s for particles), then back to front by the view depth of the bounding centre; a part's layers keep their order.
+- A lit SplashRabbids or forward BasicRabbids draw gets up to 3 omni, 6 spot and 2 box environment lights (`0x4CF280`): the view's forward list (lights with render mask `0x8000`) in order, keeping those that share a bit with the draw's `.vii` light mask and whose bounds overlap the draw's, the first of each kind (no distance sort). The list's order is the visibility collection, not traced: the engine uses scene order. Colours are the deferred pass's (× the world light factor for flag-8 lights).
+- The post chain (DOF, bloom depth fog) reads the G-buffer's depth, not the depth after the transparent draws (refraction copies write depth).
 - The G-buffer's linear depth for soft edges is the engine's reconstructed view depth; the original's near plane (which offsets `clip.z`) isn't known, the engine's is 5 cm.
 
 ## Not done yet

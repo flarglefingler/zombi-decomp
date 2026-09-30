@@ -414,6 +414,9 @@ struct DrawItem {
     ForwardLights forwardLights;  // SplashRabbids draws
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
+    u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
+    u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
+    bool castsShadow = true; // the .vii's draw mask 0x400000
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -450,7 +453,7 @@ void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), s
 struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
-    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, lighting, shadow;
+    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, lighting, shadow, shadowMask;
     id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
@@ -503,6 +506,8 @@ struct Renderer::Impl {
     id<MTLDepthStencilState> depthLessEqualWrite;  // tech_BackBufferCopy: LESSEQUAL with depth writes (0x163C)
     std::vector<std::shared_ptr<SfxMaterial>> sfxMaterials;
     std::vector<f32> lightRadius;  // per light: the far radius (omni, spot), for picking forward lights
+    std::vector<u32> lightRenderMask;  // per light: mu32_EditableRenderMask (0x4000 deferred list, 0x8000 forward list)
+    std::vector<u8> lightMaskOf;       // per light: its light mask (LIG+0xAC), against the draws' .vii masks
     // The engine clocks (0x469930): the accumulated time (Trans_VS_Global.f4_Ambient.w) and the
     // UV modifiers' clock (0x5A58B0), both from the frame's clamped dt.
     f32 globalTime = 0, uvClock = 0;
@@ -551,6 +556,9 @@ struct Renderer::Impl {
     std::vector<DrawItem> smogItems;  // SmogRabbids volumes
     f32 smogThicknessScale = 1;      // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
     id<MTLTexture> sceneDepthRT;     // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
+    // The depth the post chain reads: the G-buffer's (GBufferZRead), without the forward pass's
+    // writes (refraction copies write depth): sceneDepthRT when it was copied this frame
+    id<MTLTexture> postDepth;
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
     // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
     // size (bloomRT[0]). The bloom and DOF targets are A8R8G8B8, as on PC.
@@ -802,6 +810,7 @@ struct Renderer::Impl {
             psfxGBuffer = makePipeline(lib, "vs_particle", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), pvd);
         }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
+        shadowMask = makePipeline(lib, "vs_shadow_mask", "fs_shadow_mask", {}, kShadowFormat, vd);
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
 
@@ -1344,7 +1353,8 @@ struct Renderer::Impl {
         for (u32 i = 0; i < count; i++) {
             const GpuLight& g = frameLights[i];
             const core::Vec3 c = view.transformPoint({g.position[0], g.position[1], g.position[2]});
-            const f32 reach = lightReach(g);
+            f32 reach = lightReach(g);
+            if (i < lightRenderMask.size() && !(lightRenderMask[i] & 0x4000)) reach = -1;  // forward list only
             bounds[i] = {c.x, c.y, c.z, reach < 0 ? -1.0f : reach * 1.01f + 0.05f + std::fabs(c.z) * 0.002f};
         }
         LightCullUniforms cu{};
@@ -1467,33 +1477,38 @@ struct Renderer::Impl {
     // How the game picks them isn't traced: the engine takes the nearest omni and spot lights
     // whose range reaches the draw's bounding sphere, and the two box environment lights that
     // weigh most at its centre.
-    ForwardLights pickForwardLights(core::Vec3 center, f32 radius) const {
-        std::vector<std::pair<f32, u32>> omni, spot, env;
-        for (u32 i = 0; i < lights.size(); i++) {
+    // The forward lights of a draw (0x4CF280): the view's forward list (render mask 0x8000) in
+    // order, keeping the lights that share a bit of the draw's light mask (the .vii's) and whose
+    // bounds overlap its bounding sphere: the first 3 omni, 6 spot and 2 box environment lights.
+    // The list's order is the visibility collection (not traced): the engine uses scene order.
+    ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const {
+        ForwardLights fl;
+        u32 omni[3], spot[6], envCount = 0;
+        u32 omniCount = 0, spotCount = 0;
+        for (u32 i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
+            if (!(lightRenderMask[i] & 0x8000) || !(lightMaskOf[i] & mask)) continue;
             const GpuLight& g = lights[i];
             const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
-            const f32 d = core::length(pos - center);
-            if (g.misc[0] == 6) {  // box environment light: its box weight at the centre
+            if (g.misc[0] == 6) {  // box environment light: the sphere against its outer box
+                if (envCount == 2) continue;
                 core::Mat4 toBox;
                 std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
                 const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
                 const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
-                f32 w = 1;
-                for (int k = 0; k < 3; k++)
-                    w = std::min(w, std::clamp((g.direction[k] - a[k]) / (g.direction[k] - g.info[k]), 0.0f, 1.0f));
-                if (w > 0 && g.misc[2]) env.push_back({-w, i});
+                f32 outside = 0;
+                for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
+                if (outside <= radius * radius) fl.env[envCount++] = i + 1;
                 continue;
             }
-            if (i >= lightRadius.size() || d > lightRadius[i] + radius) continue;
-            (g.misc[0] == 4 ? spot : omni).push_back({d, i});
+            if (core::length(pos - center) > lightRadius[i] + radius) continue;
+            if (g.misc[0] == 4) {
+                if (spotCount < 6) spot[spotCount++] = i;
+            } else if (omniCount < 3) {
+                omni[omniCount++] = i;
+            }
         }
-        std::sort(omni.begin(), omni.end());
-        std::sort(spot.begin(), spot.end());
-        std::sort(env.begin(), env.end());
-        ForwardLights fl;
-        for (size_t k = 0; k < omni.size() && fl.omni < 3; k++) fl.index[fl.omni++] = omni[k].second;
-        for (size_t k = 0; k < spot.size() && fl.spot < 6; k++) fl.index[fl.omni + fl.spot++] = spot[k].second;
-        for (size_t k = 0; k < env.size() && k < 2; k++) fl.env[k] = env[k].second + 1;
+        for (u32 k = 0; k < omniCount; k++) fl.index[fl.omni++] = omni[k];
+        for (u32 k = 0; k < spotCount; k++) fl.index[fl.omni + fl.spot++] = spot[k];
         return fl;
     }
 
@@ -1502,11 +1517,28 @@ struct Renderer::Impl {
         shadowJobs.clear();
         envMaps.clear();
         lightRadius.clear();
-        size_t skipped = 0;
+        lightRenderMask.clear();
+        lightMaskOf.clear();
+        size_t skipped = 0, dark = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
+            // The collection (0x4A93C0) keeps a light for the deferred list with render mask 0x4000,
+            // for the forward list with 0x8000, and only when it's bright enough (0x506EB0)
+            const core::Vec3 rgb = l.rgb();
+            if ((0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(l.multiplier) < 1.0f / 255.0f ||
+                !(l.editableRenderMask & 0xC000)) {
+                dark++;
+                continue;
+            }
+            auto recordMasks = [&]() {
+                lightRenderMask.resize(lights.size(), 0);
+                lightMaskOf.resize(lights.size(), 0);
+                lightRenderMask.back() = l.editableRenderMask;
+                lightMaskOf.back() = l.lightMask;
+            };
             if (l.type == k3d::LightType::BoxEnv) {
                 addBoxEnvLight(sl, assets);
+                recordMasks();
                 continue;
             }
             if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
@@ -1528,6 +1560,7 @@ struct Renderer::Impl {
             lights.push_back(g);
             lightRadius.resize(lights.size(), 0.0f);
             lightRadius.back() = farR;
+            recordMasks();
         }
         lightRadius.resize(lights.size(), 0.0f);
         if (!lights.empty()) {
@@ -1538,8 +1571,11 @@ struct Renderer::Impl {
         shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
         shadowsDirty = !shadowJobs.empty();
 
-        LOG_INFO("renderer: %zu lights (%zu with shadow maps, %zu environment maps), %zu not drawn yet",
-                 lights.size(), shadowJobs.size(), envMaps.size(), skipped);
+        size_t deferred = 0, forward = 0;
+        for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
+        LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment maps), "
+                 "%zu too dark or in neither list, %zu not drawn yet",
+                 lights.size(), deferred, forward, shadowJobs.size(), envMaps.size(), dark, skipped);
     }
 
     // A DXT5 texture whose every block is zero: the PC build's LGT_vignette.PC.tdt.
@@ -2176,8 +2212,8 @@ struct Renderer::Impl {
                     if (ok && (inTri(c[0], c[1], c[2]) || inTri(c[0], c[2], c[3]))) covering++;
                 }
                 if (covering && library)
-                    LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u", library->nameOf(b.system->objectKey).c_str(),
-                             library->nameOf(b.emitter->element.pamKey).c_str(), covering, b.emitter->def->orientation);
+                    LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u, zList %u", library->nameOf(b.system->objectKey).c_str(),
+                             library->nameOf(b.emitter->element.pamKey).c_str(), covering, b.emitter->def->orientation, b.system->zList);
             }
         }
         for (u32 i = 0; i < all.size(); i++) {
@@ -2186,9 +2222,9 @@ struct Renderer::Impl {
             const GpuMaterial& m = *d.material;
             std::string what = m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
                                      : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
-            LOG_INFO("  %-22s %-40s %-36s layer %d, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
+            LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
                      library ? library->nameOf(d.objectKey).c_str() : "", library ? library->nameOf(d.mtaKey).c_str() : "",
-                     d.layer, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+                     d.layer, d.zList, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
                      (hit[i] & 1) ? "" : " (behind the depth, or moved by its vertex shader)");
         }
     }
@@ -2241,6 +2277,9 @@ struct Renderer::Impl {
                 for (int layer : drawnLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                     DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}, inst.objectKey, mtaKey, layer};
+                    item.zList = inst.zList;
+                    item.lightMask = inst.lightMask;
+                    item.castsShadow = (inst.drawMask & 0x400000) != 0;
                     if (mat->smog) {
                         smogItems.push_back(item);
                         continue;
@@ -2279,7 +2318,7 @@ struct Renderer::Impl {
                 const u32 flags = d.material->forwardFlags;
                 if (!(flags & (F::kDiffuseLighting | F::kSpecularLighting))) continue;
                 litBasic++;
-                const ForwardLights fl = pickForwardLights(d.center, d.radius);
+                const ForwardLights fl = pickForwardLights(d.center, d.radius, d.lightMask);
                 std::copy(fl.index, fl.index + 12, d.uniforms.forwardLights);
                 d.uniforms.forwardCounts[0] = fl.omni;
                 d.uniforms.forwardCounts[1] = fl.spot;
@@ -2290,7 +2329,7 @@ struct Renderer::Impl {
                 continue;
             }
             sfxForwardDraws++;
-            if (d.material->sfx->lit) d.forwardLights = pickForwardLights(d.center, d.radius);
+            if (d.material->sfx->lit) d.forwardLights = pickForwardLights(d.center, d.radius, d.lightMask);
         }
         loadTorch(assets);
         setViewSettings(scene, assets);
@@ -2488,7 +2527,7 @@ struct Renderer::Impl {
         p.params[1] = -d.nearRamp[1] / nearD;
         p.params[2] = 1.0f / farD;
         p.params[3] = -d.farRamp[1] / farD;
-        quadPass(dofRT, dofFirst, halfRT, &p, depthRT, "post: DOF");
+        quadPass(dofRT, dofFirst, halfRT, &p, postDepth, "post: DOF");
         // f4_DOFBorderParams = (F10C/W, F10C/W, -F10C/2W, -F10C/2W), taps at +/-xw and +/-zy
         p = {};
         p.params[0] = d.border / hw;
@@ -2754,21 +2793,26 @@ struct Renderer::Impl {
     }
     static constexpr f32 kMaxFrameTime = 0.16666667f;
 
-    // The transparency pass (0x4809E0). The game draws its transparent list unsorted, in
-    // collection order; the engine sorts back to front by bounds centre (a part's layers share a
-    // centre, so the stable sort keeps them in layer order). A refracting SplashRabbids draw
+    // The transparency pass (0x4809E0). The transparent list is sorted (0x4A9F40, keys from
+    // 0x4D10D0: (depth bits >> 3) | (ZList << 29), radix-sorted): by the .vii's (or the .par's)
+    // ZList, then back to front by the view depth of the bounding centre. A part's layers share a
+    // centre, so the stable sort keeps them in layer order. A refracting SplashRabbids draw
     // (render flag 0x4000000) first copies the scene under itself into the copy target with
     // tech_BackBufferCopy (depth tested and written), then draws reading that copy with blend
     // state 0. The copy target is cleared once per frame and kept between objects. Particle
-    // systems sort with the rest by their emitter's position.
+    // batches sort with the rest by their system's position.
     void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                        id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                        const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
         struct Entry {
             const DrawItem* item;
             const ParticleDraw* particles;
-            f32 distance;
+            u8 zList;
+            f32 depth;  // view depth of the bounding centre
         };
+        const core::Vec3 forward = cam.forward();
+        auto viewDepth = [&](core::Vec3 p) { return core::dot(p - cam.position, forward); };
+        postDepth = depthRT;  // until a forward draw may write depth
         std::vector<Entry> entries;
         entries.reserve(blend.size() + particleDraws.size());
         bool anySfx = !particleDraws.empty();
@@ -2776,16 +2820,20 @@ struct Renderer::Impl {
         for (const std::vector<DrawItem>* list : lists) {
             for (const DrawItem& d : *list) {
                 if (!visible(frustum, d)) continue;
-                entries.push_back({&d, nullptr, core::length(d.center - cam.position)});
+                entries.push_back({&d, nullptr, d.zList, viewDepth(d.center)});
                 anySfx |= d.material->sfx != nullptr;
             }
         }
-        for (const ParticleDraw& p : particleDraws) entries.push_back({nullptr, &p, core::length(p.batch->center - cam.position)});
-        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.distance > b.distance; });
+        for (const ParticleDraw& p : particleDraws)
+            entries.push_back({nullptr, &p, p.batch->system->zList, viewDepth(p.batch->center)});
+        std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+            return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
+        });
         if (entries.empty()) return;
         if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
             id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
             [be copyFromTexture:depthRT toTexture:sceneDepthRT];
+            postDepth = sceneDepthRT;
             [be endEncoding];
         }
         const bool viewFog = fu.worldFogRange[1] > 0;
@@ -3008,7 +3056,7 @@ struct Renderer::Impl {
                                       0.5f * (d.boundsMax[2] - d.boundsMin[2])};
                 // SH at the emitter (the probe cloud), like any object without a lightmap
                 if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
-                g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f));
+                g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f), 0xFF);  // the system's mask isn't traced
                 if (d.renderType == 2) setupMeshParticles(g, e, assets);
                 for (int layer : drawnLayers(e.materialKey, assets)) {
                     const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
@@ -3037,9 +3085,16 @@ struct Renderer::Impl {
             f32 vp[16];
             copyMatrix(shadowJobs[i], vp);
             [enc setVertexBytes:vp length:sizeof(vp) atIndex:1];
-            drawItems(enc, opaque, stats, false);
-            drawItems(enc, mask, stats, false);
-            drawItems(enc, sfxOpaque, stats, false);
+            // Only the draws whose .vii draw mask has 0x400000 cast shadows (0x4D0AB0, 0x4A9850)
+            auto casters = [&](const std::vector<DrawItem>& items, bool bindTextures) {
+                for (const DrawItem& d : items)
+                    if (d.castsShadow) drawItem(enc, d, stats, bindTextures);
+            };
+            casters(opaque, false);
+            casters(sfxOpaque, false);  // their SHADOW_MAP instance's alpha test and noise aren't modelled
+            [enc setRenderPipelineState:shadowMask];
+            [enc setFragmentSamplerState:sampler atIndex:0];
+            casters(mask, true);
             [enc endEncoding];
         }
         shadowsDirty = false;
@@ -3436,7 +3491,7 @@ struct Renderer::Impl {
         [enc setFragmentTexture:vs.vignette ? vs.vignette : white atIndex:2];
         [enc setFragmentTexture:bloomRT[bloomResult] atIndex:3];
         [enc setFragmentTexture:lensRT atIndex:4];
-        [enc setFragmentTexture:depthRT atIndex:5];
+        [enc setFragmentTexture:postDepth atIndex:5];
         [enc setFragmentTexture:dofRT atIndex:6];
         [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];

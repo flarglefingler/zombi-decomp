@@ -93,6 +93,7 @@ struct ParticleSystem {
     core::Vec3 position;
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
+    u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
     bool stepped = false;
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
 };

@@ -104,6 +104,10 @@ The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a sof
 
 The viewer's temporary torch (docs/engine.md) uses these files but ignores the world light factor and has no shadow.
 
+## Which lights draw where
+
+A light's render mask (`mu32_EditableRenderMask`, `+0xC0`; the loader ORs `0x4000` below version `0x1D`) puts it in the view's lists (`0x505630`, collection `0x4A93C0`): `0x4000` the deferred list (drawn by `0x4AEF60`), `0x8000` the forward list (the forward lights of transparent draws). Either needs the colour's luminance (0.299, 0.587, 0.114) × |multiplier| ≥ 1/255 (`0x506EB0`). Shipped: the `LGT_trsp_*` lights are forward only, `LGT_spc/spec/kick/dyn` deferred only, environment lights and most spots both. The forward pick is in engine.md. Shadow casters are the draws whose `.vii` draw mask has `0x400000`; alpha-tested ones clip at their threshold (`shadowMap.fx` `USE_MASK`).
+
 ## Fog and smog
 
 The settings block's `0x47A650` sub-block (settings `+0xFC..+0x124`, group `0x4`, version 7 everywhere):

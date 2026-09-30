@@ -75,6 +75,9 @@ struct DrawInstance {
     u32 meshKey = 0;
     core::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
+    u8 zList = 3;          // the .vii's u8_ZList: the transparent list sorts by it first (0x4D10D0)
+    u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
+    u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0)
 };
 
 // A light component placed by its object.
@@ -136,7 +139,7 @@ struct Scene {
     size_t groups = 0, groupMembers = 0;   // prefab groups followed, and their members
     size_t hierarchyChildren = 0, fatherlessChildren = 0;
     size_t helperMeshes = 0;               // sector boxes and material-less meshes, not drawn
-    size_t hiddenMinimaps = 0;             // deviations.md #4
+    size_t hiddenObjects = 0;              // not rendered at load (control flag 0x10 clear, here or up the father chain)
     size_t objectsFailed = 0;
     size_t lightmapLists = 0;
     size_t instancesWithLightmap = 0;

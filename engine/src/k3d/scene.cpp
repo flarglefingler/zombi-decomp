@@ -224,6 +224,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         obj::Object object;
         core::Mat4 world;  // the object's transform composed with its father's
         bool placed = false;
+        int rendered = -1;  // -1 not worked out yet
     };
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
@@ -284,7 +285,24 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     };
     for (size_t i = 0; i < objects.size(); i++) place(i);
 
-    for (const Loaded& l : objects) {
+    // Control flag 0x10: the object renders from load (0x6322AC sets 0x20 from it; scripts toggle
+    // it with OBJ_ControlRenderSet). A child renders only if its father does (0x632D10). Hidden
+    // objects are level-design helpers, templates, collision overlays, cinematic props and
+    // lights that scripts show. ZD_SHOW_HIDDEN=1 draws them anyway.
+    const bool showHidden = std::getenv("ZD_SHOW_HIDDEN") != nullptr;
+    std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
+        Loaded& l = objects[i];
+        if (l.rendered >= 0) return l.rendered != 0;
+        l.rendered = (l.object.controlFlags & obj::kControlRenderInit) ? 1 : 0;  // set first: a cycle ends here
+        if (l.rendered && l.object.fatherKey) {
+            auto it = byKey.find(l.object.fatherKey);
+            if (it != byKey.end() && it->second != i && !rendered(it->second)) l.rendered = 0;
+        }
+        return l.rendered != 0;
+    };
+
+    for (size_t li = 0; li < objects.size(); li++) {
+        const Loaded& l = objects[li];
         const u32 objectKey = l.key;
         const obj::Object& o = l.object;
         const core::Mat4& world = l.world;
@@ -308,6 +326,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // Sound components are only collected here; snd::SoundWorld reads them.
             if (o.component(19) || o.component(22) || o.component(23)) {
                 scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
+            }
+
+            if (!showHidden && !rendered(li)) {  // its visuals, particles, flares and lights don't show
+                if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;
+                continue;
             }
 
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {
@@ -368,12 +391,6 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     scene.helperMeshes++;
                     continue;
                 }
-                // deviations.md #4: the AI minimap meshes in the Common worlds cover the ground;
-                // the game presumably hides them from their AI.
-                if (lib.nameOf(objectKey).rfind("LD_AI_MiniMap", 0) == 0) {
-                    scene.hiddenMinimaps++;
-                    continue;
-                }
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
@@ -382,6 +399,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     scene.instancesWithLightmap++;
                 }
                 inst.meshKey = visualKey;
+                inst.zList = vi->zList;
+                inst.lightMask = vi->lightMask;
+                inst.drawMask = vi->drawMask;
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = world;

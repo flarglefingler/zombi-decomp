@@ -97,6 +97,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             sys.position = {sp.transform.m[12], sp.transform.m[13], sp.transform.m[14]};
             sys.globalColor = def.globalColor;
             sys.globalSize = def.globalSize;
+            sys.zList = def.zList;
             for (size_t ei = 0; ei < def.elements.size(); ei++) {
                 const ParticleElement& el = def.elements[ei];
                 if (!(el.flags & ElementFlags::kEmitting) || !el.pamKey) continue;

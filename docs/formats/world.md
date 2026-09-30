@@ -73,6 +73,10 @@ References with flag `0x10000000` aren't components: their role is the byte offs
 
 **Visual instance material.** A `.vii` can name its own material list (`.mat`, section offset `0x1A`; 536 in the game), which replaces the mesh's (`zd_VIS_LoadCallback` `0x7DCEB0`).
 
+**Rendered from load.** Control flag `0x10` (`mu32_ControlFlags`) makes an object render when it loads (`0x6322AC` sets the runtime render bit `0x20` from it; scripts toggle it with `OBJ_ControlRenderSet`, `0x6CD6A0`); a child renders only if its father does (`0x632D10`). 1,440 objects with visuals lack it: templates, `COL_*`, `SCT_*`, CCTV monitors, door variants, level-design overlays (`LD_FakeWater_*`, the `LD_AI_MiniMap*` minimaps), cinematic props and lights, scripted fires. The engine skips such objects' visuals, particles, lens flares and lights (`ZD_SHOW_HIDDEN=1` draws them).
+
+**Visual instance flags.** The `.vii`'s `fileDrawMask` bit `0x400000` makes it cast shadows (`0x4D0AB0`; the shadow collector `0x4A9850` takes only those; forced on below version `0x1E`); `u8_ZList` sorts the transparent list (see engine.md); `mu8_LightMask` selects its forward lights.
+
 **Helper geometry.** Sector volumes (`SCT_*`, exactly the objects with `mu8_SpecialObject` 30) and 130 meshes with no material at all (collision proxies `LD_Col*`/`COL_*`, rain spawner shapes) never show in retail. The engine skips both; how the game skips a material-less mesh isn't traced.
 
 ## Prefab groups (`.igr`, tag `GRP`, version 2)

@@ -39,10 +39,10 @@ int main(int argc, char** argv) {
     auto t2 = std::chrono::steady_clock::now();
     auto ms = [](auto a, auto b) { return (long)std::chrono::duration_cast<std::chrono::milliseconds>(b - a).count(); };
     std::printf("objects %zu, instances %zu, without mesh %zu, failed %zu; prefab groups %zu with %zu members, "
-                "hierarchy children %zu (%zu without their father), helper meshes %zu, minimaps hidden %zu\n",
+                "hierarchy children %zu (%zu without their father), helper meshes %zu, hidden %zu\n",
                 scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed, scene.groups,
                 scene.groupMembers, scene.hierarchyChildren, scene.fatherlessChildren, scene.helperMeshes,
-                scene.hiddenMinimaps);
+                scene.hiddenObjects);
     std::printf("unique meshes %zu (%zu triangles), materials %zu: textured %zu, untextured %zu; "
                 "opaque %zu, mask %zu, blend %zu\n",
                 meshes.size(), triangles, materials.size(), textured, untextured, alpha[0], alpha[1], alpha[2]);
