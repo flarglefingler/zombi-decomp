@@ -52,7 +52,7 @@ struct GpuMesh {
     std::vector<Group> groups;
     std::vector<u32> indices;    // buffer 0: GPU vertex indices
     bool hasBounds = false;
-    core::Vec3 boundsCenter;     // type-1 bounding volume; also the compressed-position center
+    core::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
     core::Vec3 boundsHalf;
 };
 

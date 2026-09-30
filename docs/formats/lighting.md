@@ -267,7 +267,7 @@ float scale = p.w * VS_CompressedPosParam.w;
 p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 ```
 
-`VS_CompressedPosParam` is (bounding volume centre, max(half extents) / 32767²). Checked across the game: decoded positions match the CPU points within 0.1% of the mesh size in 10,415 meshes (the ~150 exceptions are gore/VFX pieces), and the wet floor sign's surface area matches exactly.
+`VS_CompressedPosParam` is (centre, max(half extents) / 32767²) of the box around the mesh's CPU points. All 10,522 meshes with compressed positions decode to their CPU points that way. The stored bounding volume is that same box for 10,365 of them; the other 157 (VFX and gore pieces) store a larger box, hand-made for their glow or effect, and decoding against it scaled and shifted them: the Nursery's `VFX_Neon_Metal` (a neon housing drawn 3 m wide at eye height, its stored box 3 m around the glow) and floating blood meshes. The wet floor sign's surface area matches exactly.
 
 ## Open
 

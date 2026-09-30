@@ -216,8 +216,22 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
     const GpuMesh& g = m.gpu;
     VertexLayout l = layoutFor(g.vertexFormat);
     if (!l.ok || size_t(l.stride) * g.vertexCount != g.vertices.size()) return false;
-    if (l.compressedPosition && !g.hasBounds) return false;
-    f32 scale = std::max({g.boundsHalf.x, g.boundsHalf.y, g.boundsHalf.z}) / (32767.0f * 32767.0f);
+    if (l.compressedPosition && !g.hasBounds && m.points.empty()) return false;
+    // VS_CompressedPosParam: the centre and largest half extent of the box around the CPU points.
+    // The stored bounding volume is that box for 10,365 of the 10,522 compressed meshes; the other
+    // 157 (VFX and gore pieces: VFX_Neon_Metal's is a 3 m box around its glow) only decode to their
+    // points with the points' own box.
+    core::Vec3 center = g.boundsCenter, half = g.boundsHalf;
+    if (!m.points.empty()) {
+        core::Vec3 lo = m.points[0], hi = m.points[0];
+        for (const core::Vec3& p : m.points) {
+            lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+            hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+        }
+        center = (lo + hi) * 0.5f;
+        half = (hi - lo) * 0.5f;
+    }
+    f32 scale = std::max({half.x, half.y, half.z}) / (32767.0f * 32767.0f);
 
     out.vertices.resize(g.vertexCount);
     out.hasColor = l.color0 >= 0;
@@ -227,9 +241,9 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
         const u8* p = v + l.position;
         if (l.compressedPosition) {
             f32 w = f32(beS16(p + 6)) * scale;
-            o.position[0] = g.boundsCenter.x + f32(beS16(p)) * w;
-            o.position[1] = g.boundsCenter.y + f32(beS16(p + 2)) * w;
-            o.position[2] = g.boundsCenter.z + f32(beS16(p + 4)) * w;
+            o.position[0] = center.x + f32(beS16(p)) * w;
+            o.position[1] = center.y + f32(beS16(p + 2)) * w;
+            o.position[2] = center.z + f32(beS16(p + 4)) * w;
         } else {
             for (int c = 0; c < 3; c++) o.position[c] = beF32(p + 4 * c);
         }

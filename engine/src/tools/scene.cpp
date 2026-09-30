@@ -251,8 +251,12 @@ int main(int argc, char** argv) {
             if (obj.find(find) == std::string::npos && mesh.find(find) == std::string::npos) continue;
             auto m = assets.mesh(inst.meshKey);
             core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
-            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f draw mask %08X flags %X zList %u\n", obj.c_str(), mesh.c_str(), c.x,
-                        c.y, c.z, inst.drawMask, inst.instanceFlags, inst.zList);
+            const core::Mat4& t = inst.transform;
+            const f32 sx = std::sqrt(t.m[0] * t.m[0] + t.m[1] * t.m[1] + t.m[2] * t.m[2]);
+            const f32 sy = std::sqrt(t.m[4] * t.m[4] + t.m[5] * t.m[5] + t.m[6] * t.m[6]);
+            const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
+            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u\n", obj.c_str(),
+                        mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList);
         }
     }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
