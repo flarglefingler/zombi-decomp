@@ -35,4 +35,4 @@ cmake -S engine -B engine/build -G Ninja && ninja -C engine/build
 ```
 
 - Game data: `references/app_339230/depot_339231/Data`, the default for the tools and viewer; pass `--data` elsewhere (worktrees have no `references/`).
-- Ghidra with GhidraMCP, when running, serves `ZOMBI.exe` at `http://127.0.0.1:8089`. Read it only; names are applied through `tools/ghidra/`.
+- Ghidra with GhidraMCP, when running, serves `ZOMBI.exe` at `http://127.0.0.1:8089`, and the gamecode DLL with `&program=Rabbids.win32.f.dll` on a request (e.g. `/decompile_function?address=0x100E0D60&program=Rabbids.win32.f.dll`). Read it only; names are applied through `tools/ghidra/`.
