@@ -293,7 +293,7 @@ Engine-side, no gamecode needed:
 - Localizer modes other than "at the object" (followers, per-channel positions).
 
 Needing gamecode or scripts:
-- Kit condition graphs (mode 2, `KUHC` reflection classes in the gamecode DLL; hashes unresolved): most exterior animals, wind, pipes, climbing foley.
+- Kit condition graphs (mode 2, `KUHC` reflection classes in the gamecode DLL; hashes unresolved): most exterior animals, wind, pipes, climbing foley. 495 of the game's 1,985 kits use one (1,259 are mode 0, the rest start by zone or by themselves), including every pipe, steam, drip and stream emitter in the Buckingham sewers (`zd_sound --list` shows them as `condition ... (graph)`). The graphs share one serialized layout (`KUHC`, then the same run of class hashes: `0x334E832A`, `0xB0A2E30B`, `0xA409848E`, `0xA58D5A70`, `0x7C81BA8B`, …), so many may be one template with different parameters.
 - Object activations (`OBJ_ControlApplySet`, modes 5 / 6 on objects applied later: generators, neons), scene-mix group states (mode 7).
 - Bank-driven sounds: actors, weapons, impacts, footsteps (`SND_Play(bank, index)`, switch variables such as "Material").
 - Music (`rabbids::MusicPlayer`, multichannel stems with per-layer volume parameters), voice (language slots), global game parameters (zombie distance...), scripted snapshots (pause, fades, dialog ducking).
