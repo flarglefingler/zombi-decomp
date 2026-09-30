@@ -21,6 +21,7 @@ RTTI is almost absent: 6 class names, all from the Bink video player. The engine
 - UbiServices client SDK and curl (online services, Uplay)
 - Gear: Ubisoft's core library for memory, threads, input, files, serialization. About 40 source paths.
 - Bink video (`binkw32.dll`), LZO Pro (`lzopro.dll`), Steam, Uplay
+- Sony's Edge Animation runtime, linked in: its SPU job run on the CPU (`0xC2E340`), the decoder (`0xAA3E90` and neighbours) and the blend code (`0xC34750`…). Every animation is an Edge animation (`'EA05'` inside the `.trl`) on an Edge skeleton (`'ES03'` inside the `.skn`); the format and the evaluation have to be reimplemented from the exe ([formats/animation.md](formats/animation.md)).
 
 ## Engine ↔ gamecode contract
 
@@ -62,6 +63,7 @@ Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> da
 - **`ai::EngineInterface`**: vt+0xC the table; vt+0x2C an AI modifier's instance (`ai::Model`); vt+0x20(class, hash) a class's callback by name hash; vt+0x48(modifier, id, aiModifier, class, callback) hooks a callback onto a modifier (0x1000B2E0 hooks the puppet's `Callback_Action_AfterApply` onto its action kit with id 0x2FFFF). `ai::Model`'s vt+0x1C is the update with dt (0x10251910 calls vt+0x48, +0x4C, +0x50 with it); vt+0x14 the init.
 - **Objects** are the engine's C++ objects (vtable 0xC94070); besides the table the DLL calls vt+0x18 (the position), vt+0x24 / +0x2C (the rotation rows), vt+0x3C / +0x40 (the matrix get and set, as `OBJ_MatrixGetM44` / `SetM44`), vt+0x80 (duplicate), vt+0xA0 (0x631CF0: copy another object's modifier of a class and ID, found by 0x633930, into the list at a position), vt+0xB0. `OBJ_MDFGet(obj, type, index)` (0x754850 → 0x633A10) counts the modifiers of a class; a modifier's class and ID come from its file's header (0x6ECC80: `mu16_MDF_Version`, `mu32_Flags`, `u16Type`, `mu16_ID`).
 - **Files**: the DLL makes one call through `big::Interface` (vt+0x34, from 0x10301A30, called by 0x102A2B10) and reads no file through it; its reflection data is applied by the engine (above). `io::Interface` vt+0xA0 gives the pad's buttons to the key test 0x10001A80, which reads the keyboard and mouse through `IO_KeyboardKeyPressed` / `IO_MouseButtonPressed` (a slot's key from 0x10001710; Tab is ignored while a Shift is held, and only while the game's window is active, `lynutils::DisplayInterface` vt+0x44).
+- **Animation** [V]: the `ACT_*` natives take the action kit component and 64-bit node handles (a node's address: the puppet keeps its root action node's at `+0x110`/`+0x114`; 0 means the component's own tree); `ACT_TreeGet` returns an item's tree, whose variables `ACT_TreeVarFloatSet` sets by key. The puppet asks for actions by number, or by generic id through its own map (`0x100D14C0`), and sets its blend weights every frame ([formats/animation.md](formats/animation.md) 5).
 
 ## Data
 
