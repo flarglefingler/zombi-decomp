@@ -443,9 +443,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
                 const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
                 auto list = listKey ? assets.materialList(listKey) : nullptr;
+                // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are
+                // no layers to draw the part through (19 of the game's 17,963 groups: gore zones,
+                // test tags, a collision mesh).
                 for (const MeshPart& part : mesh->render.parts) {
                     u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
                     inst.partMaterials.push_back(mta);
+                    inst.partNoMaterial.push_back(list && !mta ? 1 : 0);
                 }
                 scene.instances.push_back(std::move(inst));
             }

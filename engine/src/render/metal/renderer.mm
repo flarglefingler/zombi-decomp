@@ -2615,6 +2615,7 @@ struct Renderer::Impl {
             // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
             const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
             for (size_t p = 0; p < gm.parts.size(); p++) {
+                if (p < inst.partNoMaterial.size() && inst.partNoMaterial[p]) continue;  // an empty material slot: not drawn
                 const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
                 auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
                 bool batchQueued = false;

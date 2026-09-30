@@ -78,6 +78,8 @@ struct DrawInstance {
     u32 meshKey = 0;
     core::Mat4 transform;
     std::vector<u32> partMaterials;  // .mta key per mesh part (0 = none)
+    std::vector<u8> partNoMaterial;  // 1: the material list's slot for this part is empty; the game has
+                                     // no material to draw it with, so it isn't drawn
     u8 zList = 3;          // the .vii's u8_ZList: the transparent list sorts by it first (0x4D10D0)
     u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
     u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled

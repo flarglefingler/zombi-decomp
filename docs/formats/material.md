@@ -16,7 +16,7 @@ Loader: `zd_MAT_Load` (`0x54B2B0`).
 
 `u16 flags, u16 0xFFFF, u16 version (4), u16 count, u32 .mta key[count]`
 
-A mesh element uses entry `element.index` (the element's `u16` at +4). This is 3ds Max-style multi/sub-object: the index isn't the element's position, and lists often have more entries than the mesh uses.
+A mesh element uses entry `element.index` (the element's `u16` at +4). This is 3ds Max-style multi/sub-object: the index isn't the element's position, and lists often have more entries than the mesh uses. A key of 0 leaves its slot null (the loader only loads the others, in place); a part whose slot is null has no material, so no layer draws it. 19 of the game's 17,963 GPU groups point at a null or missing slot: gore zones (`GORE.mat` slots 2 and 3; the Nursery's `GoreZone02b`, which the engine used to draw as a white sheet under the corpses), test tags, a collision mesh and a video placeholder.
 
 ## .mta (tag `MTA`, v3, inner version 6)
 
