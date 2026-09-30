@@ -50,6 +50,10 @@ public:
         s.gait = p.gait();
         s.pitch = p.pitch();
         s.stamina = a.stamina();
+        s.staminaLow = a.staminaLow();
+        s.breathItem = a.breathSounds().item;
+        s.breathInstance = a.breathSounds().instances.empty() ? 0 : a.breathSounds().instances[0];
+        s.wallBumped = a.wallBumped();
         s.roll = p.roll();
         s.groundTimer = p.groundTimer();
         s.airTime = p.airTime();

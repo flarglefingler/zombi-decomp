@@ -68,6 +68,7 @@ TEXTS=(
   "player_torch_battery|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
   "player_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
   "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
+  "player_breath|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;420~W;10~.~92,0;120~W+LShift;300~W --every 30 --breath"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

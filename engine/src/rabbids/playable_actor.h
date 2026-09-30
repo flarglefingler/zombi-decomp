@@ -95,6 +95,10 @@ public:
     bool runRequested() const { return run_; }
     f32 stamina() const { return stamina_; }                     // +0xC34
     bool staminaLow() const { return staminaLow_; }              // +0xC30
+    // The breath's instance list (+0xC38: the run or recovery breath) and the wall bump's latch
+    // (+0xC50), for the tools
+    const zd_SoundInstanceList& breathSounds() const { return breath_; }
+    bool wallBumped() const { return wallBumped_; }
     f32 fallReference() const { return fallReference_; }         // +0x304
     bool inAir() const { return inAir_; }                        // +0xC68
     f32 landingAirTime() const { return airTime_; }              // +0xC6C
@@ -139,6 +143,11 @@ private:
     void locomotionActionStandIn(HumanPuppetFPS& puppet); // [I] 38 walking, 39 otherwise (deviations.md T15)
     void updateStamina(int kind, f32 dt);                                               // 0x100E0870
     void applyStamina(f32 delta);                                                       // 0x100E09F0
+    // playable_actor_breath.cpp: 0x100E0D60, from vt+0x48 after the Entity's update: the run and
+    // recovery breaths with the stamina as their instance parameter 5, and the voice of running
+    // into a wall
+    void breathe();
+    void runCollision();
     void updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera);                   // 0x100DCE10
     // The walk behaviour: its start (0x100F7DF0) arms the first-move foley,
     // its update (0x10100CC0, after the move) plays it, its stop (0x100F9930) stops the crouched
@@ -176,6 +185,10 @@ private:
     f32 stamina_ = 1;               // +0xC34
     bool staminaLow_ = false;       // +0xC30
     f32 refillDelay_ = 0;           // +0xC54: time left before the refill
+    // The breath (0x100E0D60): its list (+0xC38, empty with item −1 from the constructor 0x100D92A0)
+    // and the wall bump's latch (+0xC50: bumped, until the DYN has no wall report)
+    zd_SoundInstanceList breath_;
+    bool wallBumped_ = false;
     // The first-move foley (the walk behaviour's +8 and +0xC; m_FoleyWalkFirstMoveSpeed +0x8A4,
     // m_FoleyWalkFirstMoveTime +0x8A8)
     f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;

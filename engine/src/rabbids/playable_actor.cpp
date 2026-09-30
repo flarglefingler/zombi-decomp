@@ -114,9 +114,11 @@ void PlayableActor::zd_Start() {
 void PlayableActor::zd_Update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
     // vt+0x48 (0x100DB340): the landing, then the base's update (0x10253210) with the fall's
-    // reference height. (Its heartbeat, breathing, sectors and the rest aren't mirrored yet.)
+    // reference height, then the breath (0x100E0D60). (Its heartbeat and fall damage, which need
+    // the health, its sectors and the rest aren't mirrored yet.)
     landing(dt);
     fallReferenceUpdate();
+    breathe();
     const ControlInput in = manager_->controlInput();
     easy = manager_->options.easy;
     update(dt, in, *puppet_, *camera_);
@@ -396,12 +398,20 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
     const int e = easy ? 1 : 0;
     f32 delta = 0;
     if (kind == 0) {
+        // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
+        // 0x102DB5C0's object has +0x4CC > 0. [I] The game flags are taken as 0, as the torch's:
+        // docs/deviations.md T12.)
         delta = -(staminaDrainRunning_[e] * dt);
     } else if (kind == 3) {
-        if (refillDelay_ <= 0.0f)
+        if (refillDelay_ <= 0.0f) {
+            // (vt+0x12C first: 0x100DF6B0, which returns the actor and does nothing)
             delta = (staminaLow_ ? staminaRefillLow_[e] : staminaRefill_[e]) * dt;  // FUN_100E0CD0
-        else
-            refillDelay_ = refillDelay_ - dt;  // (at stamina 0, FUN_100E22F0 once: not implemented)
+        } else {
+            // (At stamina 0, once until the actor's reset 0x100E7C70 (+0xC51): 0x100E22F0, the pad's
+            // rumble m_Rumble_Stamina through the managers' +0x90 (0x102BE6B0). Not mirrored: no
+            // pad.)
+            refillDelay_ = refillDelay_ - dt;
+        }
     }
     applyStamina(delta);
 }
@@ -413,13 +423,21 @@ void PlayableActor::applyStamina(f32 delta) {
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;
     stamina_ = st;
+    // (A game flag, [DAT_10379E8C]+0x1074, keeps the stamina at 1. [I] Taken as 0, the game flags
+    // not being mirrored: docs/deviations.md T18.)
+    // A drain restarts the refill's delay, the low one when the stamina was already low; +0xC58
+    // keeps the stamina it left (read elsewhere, not mirrored)
     if (delta < 0.0f) refillDelay_ = staminaLow_ ? staminaDelayLow_[e] : staminaDelay_[e];  // FUN_100E0C40
     if (!staminaLow_) {
         if (stamina_ <= staminaLowThreshold_[e]) staminaLow_ = true;
     } else {
         if (staminaNormalThreshold_[e] <= stamina_) staminaLow_ = false;
     }
-    // (the Stamina switch variable, 10: 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3; for sound)
+    // The Stamina switch variable (10, global): 0 at >= 0.5, 1 at >= 0.2, 2 at >= 0.1, else 3
+    // (slib::ai vt+0x4C with no owner). No sound the player plays reads it.
+    constexpr i32 kStaminaSwitch = 10;
+    const i32 band = 0.5f <= stamina_ ? 0 : 0.2f <= stamina_ ? 1 : stamina_ < 0.1f ? 3 : 2;
+    g_slib_ai->zd_SwitchSet(nullptr, kStaminaSwitch, band);
 }
 
 void PlayableActor::updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera) {

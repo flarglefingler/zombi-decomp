@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--anim]
+//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -10,7 +10,12 @@
 // land: the landing curves' time +0x728, −1 when none); --torch adds a line with the torch: on,
 // the high beam, the battery, the intensity factor, and the multipliers of the light items its
 // object has registered for the renderer, in component order; --sound plays the gamecode's sounds
-// in a sound system without a device and prints each one it starts ("frame sound set level");
+// in a sound system without a device (its audio pulled and dropped every frame, so the sounds play
+// out and end) and prints each one it starts ("frame sound set level");
+// --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
+// list (its item, whether it plays, its instance parameter 5), the Stamina and MC_State switches,
+// the wall bump's latch and the breath's voices (level and wave), and a line whenever the breath
+// list's item, instance or playing state changes (docs/player.md, Stamina and breathing);
 // --anim adds a line with the puppet's animation (docs/formats/animation.md): the action it asked
 // for and the speed its weights use, its action tree (A<action>[ratio, item tree ratio, variables]
 // and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
@@ -28,6 +33,7 @@
 #include <cstdlib>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "act/modifier.h"
 #include "act/node_action.h"
@@ -47,7 +53,8 @@
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
-                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--anim]\n");
+                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
+                             "[--anim]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -58,6 +65,7 @@ int main(int argc, char** argv) {
     bool noCollision = false;
     bool torch = false;
     bool withSound = false;
+    bool breath = false;
     bool anim = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -91,6 +99,8 @@ int main(int argc, char** argv) {
             torch = true;
         } else if (a == "--sound") {
             withSound = true;
+        } else if (a == "--breath") {
+            breath = withSound = true;
         } else if (a == "--start") {
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
@@ -213,6 +223,18 @@ int main(int argc, char** argv) {
                             branches.empty() ? "-" : branches.c_str());
             }
         }
+        if (breath && sound) {
+            // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
+            // breath instance's voices: level (mB, with the user inserts' part) and wave
+            const auto id = snd::System::InstanceId(p.breathInstance);
+            std::string voices;
+            for (const snd::System::VoiceInfo& v : sound->voices(id))
+                if (!v.snapshot)
+                    voices += core::format(" %d mB (user %d) %s", v.level, v.userVolume, lib.nameOf(v.waveKey).c_str());
+            std::printf("%6s breath low %d item %d playing %d p5 %.4f Stamina %u MC_State %u bump %d%s\n", "", p.staminaLow ? 1 : 0,
+                        p.breathItem, id && sound->playing(id) ? 1 : 0, sound->instanceParam(id, 5), sound->switchValue(0, 10),
+                        sound->switchValue(0, 7), p.wallBumped ? 1 : 0, voices.c_str());
+        }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
             std::string lights;
@@ -226,6 +248,13 @@ int main(int argc, char** argv) {
                         p.torchHighBeam ? 1 : 0, p.torchBattery, p.torchFactor, lights.empty() ? "-" : lights.c_str());
         }
     };
+    // --sound: the audio of a frame, at the mixer's rate (stereo)
+    const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
+    std::vector<f32> mixBuffer;
+    // --breath: the breath list's last item, instance, playing state and what the instance plays
+    i32 breathItem = -1, breathInstance = 0;
+    bool breathPlaying = false;
+    std::string breathSet;
     u32 frame = 0;
     print(frame);
     for (const tools::InputStep& step : steps) {
@@ -243,6 +272,25 @@ int main(int argc, char** argv) {
                 const core::Mat4& cam = player.viewMatrix();
                 sound->setListener({{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}});
                 sound->update(dt);
+                // The frame's audio pulled from the mixer (discarded), which streams and plays the
+                // voices, so the instances run their course and end as they would on a device
+                mixBuffer.resize(size_t(mixFrames) * 2);
+                sound->render(mixBuffer.data(), mixFrames);
+                if (breath) {
+                    // The breath list after the frame and the sound system's update: a line when its
+                    // item or instance changes, or the instance ends (an ended one's set is the one
+                    // seen while it played)
+                    const zd_PlayerState p = player.state();
+                    const auto id = snd::System::InstanceId(p.breathInstance);
+                    const bool on = id && sound->playing(id);
+                    if (id != snd::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
+                    if (p.breathItem != breathItem || p.breathInstance != breathInstance || on != breathPlaying)
+                        std::printf("%6u %7.3f breath item %d playing %d p5 %.4f %s\n", frame, frame * dt, p.breathItem, on ? 1 : 0,
+                                    sound->instanceParam(id, 5), breathSet.c_str());
+                    breathItem = p.breathItem;
+                    breathInstance = p.breathInstance;
+                    breathPlaying = on;
+                }
             }
             if (frame % u32(every) == 0) print(frame);
         }

@@ -577,6 +577,11 @@ void System::setInstanceParam(InstanceId id, u32 index, f32 value) {
     if (inst && index < 16) inst->instanceParams[index] = value;
 }
 
+f32 System::instanceParam(InstanceId id, u32 index) const {
+    const Instance* inst = find(id);
+    return inst && index < 16 ? inst->instanceParams[index] : 0.0f;
+}
+
 void System::activateInsert(InstanceId id, u32 index, bool on) {
     Instance* inst = find(id);
     if (!inst || index + 8 >= 24) return;

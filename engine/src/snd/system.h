@@ -119,6 +119,7 @@ public:
     static constexpr u32 kInstanceParamId = 0x6E, kGlobalParamId = 0x96;
     bool setParam(InstanceId id, u32 paramId, f32 value);
     void setInstanceParam(InstanceId id, u32 index, f32 value);  // index 0..15
+    f32 instanceParam(InstanceId id, u32 index) const;           // tools: 0 for none
     // SND_InstanceInsertActivate (1515; slib::ai +0x84 -> set instance +0x44 0x5C6E50 ->
     // 0x5CB690): the user insert of type 8 + index goes live (from off, moving or held), or
     // off with its stop bits (0x40000 holds curve(minX), 0x80000 parks it). User inserts

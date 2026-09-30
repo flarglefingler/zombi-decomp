@@ -13,6 +13,7 @@ struct zd_PlayerState {
     i32 gait = 0;            // the puppet's gait (+0x2B0, 1 running)
     f32 pitch = 0;           // the puppet's view pitch (+0x6A0, rad)
     f32 stamina = 0;         // the actor's stamina (+0xC34, 0..1)
+    bool staminaLow = false; // its low flag (+0xC30)
     f32 roll = 0;            // the puppet's run roll (+0x738, rad)
     f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
     f32 airTime = 0;         // the puppet's air time (+0x734)
@@ -22,6 +23,12 @@ struct zd_PlayerState {
     bool torchHighBeam = false;  // +0xEA0
     f32 torchBattery = 0;        // +0xEC0, 0..99
     f32 torchFactor = 0;         // the intensity factor of the last update (the active beam's lights: base x it)
+    // The breath (docs/player.md, Stamina and breathing): the actor's list (+0xC38), the voice item
+    // it holds (0 run, 2 recovery; -1 none) and its first instance (0 none), and the wall bump's
+    // latch (+0xC50)
+    i32 breathItem = -1;
+    i32 breathInstance = 0;
+    bool wallBumped = false;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
     f32 animSpeed = 0;           // the speed its weights use (+0x264)

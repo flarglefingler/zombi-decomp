@@ -122,6 +122,7 @@ public:
     const HumanPuppetFPS* puppetOfType(int type) const { return type == 0 || type == kind_ ? this : nullptr; }
 
     f32 groundTimer() const { return groundTimer_; }  // +0x234
+    zd_MDF* dyn() const { return dyn_; }  // +0x1F8: the object's DYN (the breath reads its wall reports)
     f32 airTime() const { return airTime_; }  // +0x734
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const { return pitch_; }   // +0x6A0

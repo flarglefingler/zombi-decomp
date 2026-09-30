@@ -401,7 +401,7 @@ What plays in the viewer:
 
 - Door progression: the type-2 shape's function (`0x84CBC0`) is only partly read. The engine's version: 0.5 inside the door quad, falling linearly to 0 / rising to 1 across the transition depth on each side (the side branches match the exe's `d / depth × 0.5 + 0.5`); the corner cones (tag 5 angles) aren't modelled, and all bind types use the first four points.
 - The bind-versus-area rule compares the floor hit with the bind box's top; which heights the exe compares isn't confirmed.
-- Chains and sequences (modes 2, 3, 5, 6, 9) are approximated (a voice starts on the frame after the previous ends).
+- Chains and sequences (modes 2, 3, 5, 6, 9) are approximated (a voice starts on the frame after the previous ends). A random sequence with a loop count plays file count × (count + 1) files: the player's recovery breath (`ONO_RUN_BREATREC_NORM_SRVM1.set`, mode 6, 4 files, loop region 0..0 once) plays 8, 20.7 s, which SLib's sequence (`0x5E3FE0`) may not ([../player.md](../player.md), open question 15).
 - Pan: equal-power stand-in (above); the pan insert's per-channel tables and spread aren't decoded.
 - Rounding: `linearToMb` and the log10 table are computed directly instead of from the exe's tables (differences of 1 mB).
 - Zone inside test and activator: the camera stands in for the player; the zone test (virtual + 0x94) isn't traced.
@@ -414,7 +414,7 @@ What plays in the viewer:
 Engine-side, no gamecode needed:
 - Reverb and echo: the sound fields' per-room mixes (layer 1; the snapshot mechanism is there, the field doesn't play them yet) with their aux presets (XAPOFX reverb; JD4's `SLib_aux_reverb_xaudio2`) and the sets' aux sends (tag 20); overriding snapshot groups, group inserts, per-file mix levels, `mf_Near` / `mf_Far`.
 - Filters (low / high pass with occlusion), cone and the user-insert targets other than volume and pitch; propagation / occlusion through the fields' binds (`Default_Propagation.spo`).
-- Categories (`Categories.sca`, polyphony limits), priorities, `mu_PlayingMaxCount` (e.g. `DIAL_ONO_Mod.set`, one voice at a time); several micros.
+- Categories (`Categories.sca`, polyphony limits), priorities, `mu_PlayingMaxCount` (e.g. `DIAL_ONO_Mod.set`, the player's voices' parent: one at a time, playing limitation 5, so the wall bump's voice plays over the run breath here); several micros.
 - Localizer modes other than "at the object" (followers, per-channel positions); `SND_Play`'s owner following is the caller moving the instance.
 - Random multi-players' no-repeat history (`0x5EB790`); switch multi-players following their variable (none shipped).
 - Insert type 1 (registered with `DAT_00D9C8F0`), purpose unknown.
@@ -422,5 +422,5 @@ Engine-side, no gamecode needed:
 Needing gamecode or scripts:
 - Kit condition graphs (mode 2, `KUHC` reflection classes in the gamecode DLL; hashes unresolved): most exterior animals, wind, pipes, climbing foley. 495 of the game's 1,985 kits use one (1,259 are mode 0, the rest start by zone or by themselves), including every pipe, steam, drip and stream emitter in the Buckingham sewers (`zd_sound --list` shows them as `condition ... (graph)`). The graphs share one serialized layout (`KUHC`, then the same run of class hashes: `0x334E832A`, `0xB0A2E30B`, `0xA409848E`, `0xA58D5A70`, `0x7C81BA8B`, …), so many may be one template with different parameters.
 - Object activations (`OBJ_ControlApplySet`, modes 5 / 6 on objects applied later: generators, neons), scene-mix group states (mode 7).
-- The callers of the bank items (actors, weapons, impacts, the player: the engine side is [above](#the-gamecodes-interface)). The player's torch plays its On / Off through the gamecode's helper ([../player.md](../player.md), Flashlight), and so do its footsteps (speed-timed, with their surface's Material and global 11), the animations' foley signals, the first-move foley and the landing (global 10) ([../player.md](../player.md), Footsteps, Other movement sounds); the breath, stamina, heartbeat, jump and crouch sounds don't yet.
+- The callers of the bank items (actors, weapons, impacts, the player: the engine side is [above](#the-gamecodes-interface)). The player's torch plays its On / Off through the gamecode's helper ([../player.md](../player.md), Flashlight), and so do its footsteps (speed-timed, with their surface's Material and global 11), the animations' foley signals, the first-move foley and the landing (global 10) ([../player.md](../player.md), Footsteps, Other movement sounds), the breath (the stamina as instance parameter 5), the wall bump's voice and the Stamina switch ([../player.md](../player.md), Stamina and breathing); the heartbeat (it needs health), jump and crouch sounds don't yet.
 - Music (`rabbids::MusicPlayer`, multichannel stems with per-layer volume parameters), voice (language slots), the gamecode's global parameters (zombie distance...), scripted snapshots (pause, fades, dialog ducking).
