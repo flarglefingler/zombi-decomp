@@ -250,6 +250,12 @@ The PC image is therefore `albedo (gamma-space) × light (linear)` shown on the 
 
 The earlier "the Safe House matches retail" calibration was made against a Wii U capture (it shows the ZombiU logo), which probably runs the gamma-correct path. PC captures (the 2015 HUD with the minimap) of the Front Swamp crypt and the Brick Lane supermarket match with colour maps sampled raw.
 
+What the change could have left behind, checked after it (September 2026):
+- Every texture the renderer binds goes through the same rule (`Renderer::texture`): skies, SplashRabbids and particle sprites, CrackDirt decals, lens flare sprites, the vignette, the spots' projected, shape and modulation textures, and the box environment cube maps. Their constants are the shaders' own: the decals' vertex colour × 255/128 (`crackDirt.fx`), the flares' colour bytes / 255 × intensity × 0.25 (packed units), the skies' class colours, and the cube maps written unpacked (`deferredLight.fx`: "no need to pack color"; PC cache blob 51682 ends `mul oC0.xyz, r0.x, r0.yzww` with no × 0.25), which the engine turns into × 4 in real units. None was tuned against the old decode.
+- Tuned values that remain: the smog thickness scale (`ZD_SMOG_SCALE`, 1, known-bugs.md #14), matched to a retail capture after the change, and the lens dirt restore (deviations.md #3: 255/20 from the texture's peak, grey below about 6/255, a 16-tap blur), which always read the texture raw (`Renderer::rawTexture`). The vignette stand-in (deviations.md #1) blends by the texture's alpha, which no decode touches.
+- `Renderer::rawTexture` (the torch cookie, the lens dirt) now equals `texture` except under `ZD_SRGB_COLOR_MAPS=1`, where those two stay raw while every other colour map is decoded.
+- Nothing has been compared with a PC capture yet: fire and other particles, the skies and the lens flares.
+
 ## Lightmap UVs: the GPU vertex data
 
 Each `.geo` ends with GPU data (parser: [tools/zombi/geo_gpu.py](../../tools/zombi/geo_gpu.py); engine: `k3d/visual.cpp`). It's stored **big-endian** (Wii U layout); the PC loader byte-swaps it for mesh version > 46:
