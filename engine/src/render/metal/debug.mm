@@ -1,5 +1,7 @@
-// Debug output: ZD_PICK and ZD_ENV_DUMP.
+// Debug output: ZD_PICK, ZD_SHOW_COLLISION and ZD_ENV_DUMP.
 #include "render/metal/renderer_impl.h"
+
+#include "cob/cob.h"
 
 namespace render {
 
@@ -135,6 +137,122 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                  d.layer, d.zList, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
                  (hit[i] & 1) ? "" : " (behind the depth, or moved by its vertex shader)");
     }
+}
+
+// ZD_SHOW_COLLISION: the collision objects (cob::World) as the DYN sees them, over the finished
+// frame: each face tinted green where it's ground for the player (|up · n| ≥ cos 47°, a ceiling
+// too), orange where it's a wall, blue on a COB the player crosses (crossable 0x2), grey on an
+// inactive object; a translucent fill and a wireframe. 1 tests the scene's depth, 2 draws through
+// everything.
+void Renderer::Impl::setCollision(const cob::World* world) {
+    const char* v = std::getenv("ZD_SHOW_COLLISION");
+    collisionMode = v ? u32(std::max(0, std::atoi(v))) : 0;
+    collisionMeshes.clear();
+    if (!collisionMode || !world) {
+        collisionMode = 0;
+        return;
+    }
+    struct Vertex {
+        f32 position[3];
+        u8 color[4];
+    };
+    static_assert(sizeof(Vertex) == 16, "matches CollisionVertex in zd/debug/collision.metal");
+    const f32 wallCos = std::cos(47.0f * 3.14159265f / 180.0f);  // the player's (Puppet_HM_First($38D)_1.reflx)
+    size_t triangles = 0;
+    for (const cob::Instance& inst : world->instances) {
+        const cob::Geometry& g = *inst.geometry;
+        std::vector<Vertex> vertices;
+        vertices.reserve(size_t(g.triangleCount) * 3);
+        for (u32 e = 0; e < g.elements.size(); e++) {
+            const cob::Geometry::Element& el = g.elements[e];
+            for (u32 t = 0; t < el.triangles.size(); t++) {
+                const auto& tri = el.triangles[t];
+                const core::Vec3 a = g.points[tri[0]], b = g.points[tri[1]], c = g.points[tri[2]];
+                const core::Vec3 local = t < el.normals.size() ? el.normals[t] : core::cross(b - a, c - a);
+                const core::Vec3 n = core::normalize(mth::mulVector(inst.matrix, local));
+                u8 rgb[3] = {255, 150, 40};  // wall
+                if (!inst.active) {
+                    rgb[0] = rgb[1] = rgb[2] = 128;
+                } else if (inst.cob.crossable) {
+                    rgb[0] = 80, rgb[1] = 140, rgb[2] = 255;
+                } else if (std::fabs(n.z) >= wallCos) {
+                    rgb[0] = 60, rgb[1] = 220, rgb[2] = 90;  // ground
+                }
+                for (const core::Vec3& p : {a, b, c}) vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
+            }
+        }
+        if (vertices.empty()) continue;
+        CollisionMesh m;
+        m.vertices = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(Vertex)
+                                        options:MTLResourceStorageModeShared];
+        m.count = u32(vertices.size());
+        copyMatrix(inst.matrix.toMat4(), m.model);
+        collisionMeshes.push_back(m);
+        triangles += vertices.size() / 3;
+    }
+    if (!collisionPipeline) {
+        NSError* error = nil;
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = fn("zd/debug/collision", "vs_Collision");
+        pd.fragmentFunction = fn("zd/debug/collision", "ps_Collision");
+        pd.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+        pd.colorAttachments[0].blendingEnabled = YES;
+        pd.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+        pd.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+        pd.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
+        pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
+        pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+        collisionPipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!collisionPipeline) {
+            LOG_ERROR("collision pipeline: %s", error.localizedDescription.UTF8String);
+            collisionMode = 0;
+            return;
+        }
+        MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
+        dd.depthCompareFunction = MTLCompareFunctionLessEqual;
+        dd.depthWriteEnabled = NO;
+        collisionDepthTest = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthCompareFunction = MTLCompareFunctionAlways;
+        collisionDepthAlways = [device newDepthStencilStateWithDescriptor:dd];
+    }
+    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles", collisionMode, collisionMeshes.size(),
+             triangles);
+}
+
+void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
+                                     u32 h) {
+    MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+    p.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    p.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    p.colorAttachments[0].storeAction = MTLStoreActionStore;
+    p.depthAttachment.texture = depthRT;  // the G-buffer's depth
+    p.depthAttachment.loadAction = MTLLoadActionLoad;
+    p.depthAttachment.storeAction = MTLStoreActionDontCare;
+    id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: collision");
+    const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    setPassViewProj(proj, cam.view());
+    [enc setRenderPipelineState:collisionPipeline];
+    [enc setDepthStencilState:collisionMode == 1 ? collisionDepthTest : collisionDepthAlways];
+    [enc setCullMode:MTLCullModeNone];
+    [enc setDepthBias:-4.0f slopeScale:-2.0f clamp:0];  // over the surfaces the proxies lie on
+    struct Uniforms {
+        f32 modelViewProj[16];
+        f32 tint[4];
+    };
+    for (int wire = 0; wire < 2; wire++) {
+        [enc setTriangleFillMode:wire ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
+        for (const CollisionMesh& m : collisionMeshes) {
+            Uniforms u{};
+            worldViewProj(m.model, u.modelViewProj);
+            u.tint[0] = wire ? 0.0f : 0.22f;
+            u.tint[1] = 0.85f;
+            [enc setVertexBuffer:m.vertices offset:0 atIndex:0];
+            [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+            [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
+        }
+    }
+    [enc endEncoding];
 }
 
 // ZD_ENV_DUMP=prefix (debug): each environment light's captured cube as rows of the faces

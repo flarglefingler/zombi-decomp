@@ -31,6 +31,25 @@ struct Element {
     // u16 low, u16 high. Sound-field meshes (SNF, docs/formats/sound.md) keep the triangle's
     // area UID for layer 0 in the low half and layer 1 in the high half.
     std::vector<u32> faceTags;
+    // Per-triangle face normals (element+0xC), stored when the mesh flags have 0x4000: collision
+    // meshes (COB, docs/formats/physics.md 1.3). Empty otherwise.
+    std::vector<core::Vec3> faceNormals;
+};
+
+// K3D_geometric_Octree (geo+0x84, loaded by 0x52AF40 after the GPU data): a box and nodes whose
+// boxes are quantised in it. Collision meshes carry one; the DYN and the ray walk it.
+struct Octree {
+    core::Vec3 min, max;  // m_Min, m_Max
+    struct List {         // a leaf's triangles of one element
+        u16 element = 0;
+        std::vector<u16> triangles;
+    };
+    struct Node {
+        u8 qmin[3] = {}, qmax[3] = {};  // × (max − min) / 255 + min (0x5121C0, 0x512120)
+        u16 info = 0;                   // & 3: 0 leaf, 1 / 2 / 3: 2 / 4 / 8 children from node info >> 2
+        std::vector<List> lists;        // a leaf's (info >> 2 of them)
+    };
+    std::vector<Node> nodes;
 };
 
 struct VertexStream {  // per-point u32 data, probably baked lighting (RLI)
@@ -74,6 +93,11 @@ struct GeometricMesh {
     std::vector<VertexStream> streams;
     bool hasGpu = false;
     GpuMesh gpu;
+    // Per-triangle game-material ids (geo+0x8C; read by 0x511E00): per element, per triangle,
+    // {layer 0, layer 1}. Empty when the file has none.
+    std::vector<std::vector<std::pair<u16, u16>>> triangleMaterials;
+    Octree octree;          // no nodes: none
+    bool tailRead = false;  // the data after the CPU mesh was read through the octree
 };
 
 enum class VisualType : u32 { Mesh = 1, Lod = 2 };

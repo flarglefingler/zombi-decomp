@@ -492,6 +492,25 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             if (o.component(19) || o.component(22) || o.component(23)) {
                 scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
             }
+            // Collision objects (role 20) likewise, for cob::World: before the render filter, since
+            // collision-only objects don't render
+            for (const res::Ref* coi : o.components(obj::kComponentCollision)) {
+                SceneCollisionObject sc;
+                sc.objectKey = objectKey;
+                sc.coiKey = coi->key;
+                sc.controlFlags = o.controlFlags;
+                sc.hasFather = l.object.fatherKey && byKey.count(l.object.fatherKey);
+                if (sc.hasFather) {
+                    sc.transform = mth::TrMatrix::fromMat4(world);
+                } else {
+                    const obj::Transform& t = o.transform;
+                    std::copy(t.transform, t.transform + 16, sc.transform.m);
+                    std::copy(t.rotation, t.rotation + 16, sc.transform.r);
+                    sc.transform.t = t.translation;
+                    sc.transform.flags = t.flags;
+                }
+                scene.collisionObjects.push_back(sc);
+            }
 
             if ((!showHidden || !hideNames.empty()) && !rendered(li)) {  // its visuals, particles, flares and lights don't show
                 if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;

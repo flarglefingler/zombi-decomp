@@ -71,56 +71,99 @@ VertexLayout layoutFor(u32 fmt) {
     return l;
 }
 
+// The rest of the data after the GPU buffers: the vertex declaration, the bounding volume, the
+// octree and the depth batch bytes (0x528190).
+void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g);
+
 // The data after the CPU mesh (zd_K3D_geometric_Load, 0x528190). Returns false when the
-// mesh uses something not handled yet; the caller then renders the CPU mesh instead.
+// mesh uses something not handled yet, or has no GPU buffers (collision meshes); the caller then
+// renders the CPU mesh instead. The per-triangle game materials and the octree are read either way
+// when the layout allows (tailRead).
 bool readGpu(res::Reader& r, GeometricMesh& m) {
     if (r.readU32() != 0xFFFFFFFF) return false;  // mesh modifiers (skinning, morphs...)
     if (r.readU32() != 0) r.skip(400);            // normal blend params
     r.readU32();                                  // +0xC0
     r.skip(4);
-    if (r.readU32() != 0) {                       // per-element tables
-        for (size_t i = 0; i < m.elements.size(); i++) r.skip(size_t(r.readU32()) * 4);
-    }
-    GpuMesh g;
-    if (r.readU32() == 0) return false;           // no vertex buffer (0x4A1950)
-    u32 marker = r.readU32();
-    u32 size = r.readU32();
-    if (marker > 0xC0DE0000) r.skip(12);
-    if (marker > 0xC0DE0001) r.skip(4);
-    const u8* vb = r.take(size);
-    g.vertices.assign(vb, vb + size);
-
-    if (r.readU32() == 0) return false;           // no index block (0x4A1280)
-    u32 indexMarker = r.readU32();
-    if (indexMarker & 0xF000) return false;       // newer layout, not handled yet
-    u32 nGroups = r.readU32();
-    u32 nBuffers = r.readU32();
-    r.readU32();
-    for (u32 i = 0; i < nGroups; i++) {
-        GpuMesh::Group gr;
-        gr.indexCount = r.readU32();
-        gr.firstIndex = r.readU32();
-        r.readU32();  // triangle count
-        gr.materialId = r.readU32();
-        r.readU32();
-        g.groups.push_back(gr);
-    }
-    for (u32 b = 0; b < nBuffers; b++) {           // 0x4A1070
-        u32 bm = r.readU32();
-        u32 count = r.readU32();
-        u32 elemSize = r.readU32();
-        if (bm > 0xC0DE0000) r.readU32();         // restart value
-        u32 vertexCount = r.readU32();
-        const u8* data = r.take(size_t(count) * elemSize);
-        if (b != 0) continue;                      // buffer 1: purpose unknown
-        if (elemSize != 2 && elemSize != 4) return false;
-        g.vertexCount = vertexCount;
-        g.indices.resize(count);
-        for (u32 i = 0; i < count; i++) {
-            const u8* p = data + size_t(i) * elemSize;
-            g.indices[i] = elemSize == 2 ? be16(p) : (u32(be16(p)) << 16) | be16(p + 2);
+    if (r.readU32() != 0) {                       // per-triangle game-material ids (+0x8C, read by 0x511E00)
+        m.triangleMaterials.resize(m.elements.size());
+        for (auto& list : m.triangleMaterials) {
+            list.resize(r.readU32());
+            for (auto& ids : list) {
+                ids.first = r.readU16();
+                ids.second = r.readU16();
+            }
         }
     }
+    GpuMesh g;
+    bool usable = true;                           // both GPU blocks present, in a layout read here
+    if (r.readU32() != 0) {                       // vertex buffer (0x4A1950)
+        u32 marker = r.readU32();
+        u32 size = r.readU32();
+        if (marker > 0xC0DE0000) r.skip(12);
+        if (marker > 0xC0DE0001) r.skip(4);
+        const u8* vb = r.take(size);
+        g.vertices.assign(vb, vb + size);
+    } else {
+        usable = false;
+    }
+
+    if (r.readU32() != 0) {                       // index block (0x4A1280)
+        u32 indexMarker = r.readU32();
+        if (indexMarker & 0xF000) return false;   // newer layout, not handled yet
+        u32 nGroups = r.readU32();
+        u32 nBuffers = r.readU32();
+        r.readU32();
+        for (u32 i = 0; i < nGroups; i++) {
+            GpuMesh::Group gr;
+            gr.indexCount = r.readU32();
+            gr.firstIndex = r.readU32();
+            r.readU32();  // triangle count
+            gr.materialId = r.readU32();
+            r.readU32();
+            g.groups.push_back(gr);
+        }
+        for (u32 b = 0; b < nBuffers; b++) {       // 0x4A1070
+            u32 bm = r.readU32();
+            u32 count = r.readU32();
+            u32 elemSize = r.readU32();
+            if (bm > 0xC0DE0000) r.readU32();     // restart value
+            u32 vertexCount = r.readU32();
+            const u8* data = r.take(size_t(count) * elemSize);
+            if (b != 0) continue;                  // buffer 1: purpose unknown
+            if (elemSize != 2 && elemSize != 4) {
+                usable = false;
+                continue;
+            }
+            g.vertexCount = vertexCount;
+            g.indices.resize(count);
+            for (u32 i = 0; i < count; i++) {
+                const u8* p = data + size_t(i) * elemSize;
+                g.indices[i] = elemSize == 2 ? be16(p) : (u32(be16(p)) << 16) | be16(p + 2);
+            }
+        }
+    } else {
+        usable = false;
+    }
+    if (!usable) {
+        // Nothing to draw from; the tail still has the collision octree. A tail that doesn't read
+        // costs only the octree (the DYN then tests every triangle).
+        try {
+            readTail(r, m, g);
+            m.tailRead = true;
+        } catch (const core::LoadError&) {
+            m.octree = {};
+        }
+        m.gpu = std::move(g);
+        return false;
+    }
+    readTail(r, m, g);
+    m.tailRead = true;
+    m.gpu = std::move(g);
+    m.hasGpu = true;
+    return true;
+}
+
+void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g) {
     g.vertexFormat = r.readU32();
     r.skip(size_t(r.readU32()) * 2);              // u16 per vertex (+0xD0), meaning unknown
     r.readU32();                                  // +0xC
@@ -140,21 +183,26 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
         g.hasBounds = true;
     }
     {
-        // Then (version > 0x1F) a u16 count and, when it isn't 0, a block (0x52AF40: m_Min,
-        // m_Max, then per entry 3 + 3 bytes and a u16 whose low bits 0 give flags >> 2 lists of
-        // {u16, u16 n, n x u16}); then (version > 0x24) the depth batch bytes +0x90..+0x93: a flag,
-        // two counts summed, and the batch's group index.
+        // Then (version > 0x1F) a u16 node count and, when it isn't 0, the octree (0x52AF40: m_Min,
+        // m_Max, then per node 3 + 3 quantised bytes and a u16 whose low bits 0 give info >> 2 lists
+        // of {u16 element, u16 n, n x u16 triangle}); then (version > 0x24) the depth batch bytes
+        // +0x90..+0x93: a flag, two counts summed, and the batch's group index.
         if (m.version > 0x24 && r.remaining() >= 6) {
-            const u16 blocks = r.readU16();
-            if (blocks != 0) {
-                r.skip(24);
-                for (u16 b = 0; b < blocks; b++) {
-                    r.skip(6);
-                    const u16 f = r.readU16();
-                    const u32 lists = (f & 3) == 0 ? f >> 2 : 0;
-                    for (u32 l = 0; l < lists; l++) {
-                        r.skip(2);
-                        r.skip(size_t(r.readU16()) * 2);
+            const u16 nodes = r.readU16();
+            if (nodes != 0) {
+                Octree& o = m.octree;
+                o.min = {r.readF32(), r.readF32(), r.readF32()};
+                o.max = {r.readF32(), r.readF32(), r.readF32()};
+                o.nodes.resize(nodes);
+                for (Octree::Node& node : o.nodes) {
+                    for (u8& q : node.qmin) q = r.readU8();
+                    for (u8& q : node.qmax) q = r.readU8();
+                    node.info = r.readU16();
+                    node.lists.resize((node.info & 3) == 0 ? node.info >> 2 : 0);
+                    for (Octree::List& list : node.lists) {
+                        list.element = r.readU16();
+                        list.triangles.resize(r.readU16());
+                        for (u16& t : list.triangles) t = r.readU16();
                     }
                 }
             }
@@ -166,9 +214,6 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
             if (batch[0] && batch[2] && batch[3] + 1u == g.groups.size()) g.depthBatchGroups = u32(batch[1]) + batch[2];
         }
     }
-    m.gpu = std::move(g);
-    m.hasGpu = true;
-    return true;
 }
 
 std::vector<core::Vec3> readVec3s(res::Reader& r, u32 n) {
@@ -230,7 +275,7 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
             const u8* rec = r.take(0x12);
             tag = u32(core::readU16(rec + 14)) | (u32(core::readU16(rec + 16)) << 16);
         }
-        if (m.flags & 0x4000) r.skip(size_t(nTris) * 12);
+        if (m.flags & 0x4000) e.faceNormals = readVec3s(r, nTris);  // collision meshes (COB)
         if (e.flags & 0x80) r.skip(nTris);
         if (e.flags & 0x20) r.skip(size_t(nTris) * 6);
     }
