@@ -233,10 +233,13 @@ int main(int argc, char** argv) {
             player.frame(dt, step.input);
             frame++;
             if (sound) {
-                // The sounds the gamecode started this frame, then the sound system's update with
-                // the listener at the eye
+                // The sounds the gamecode started this frame (with the Material switch of their kit
+                // and the globals 10, the fall's height, and 11, the speed, as the frame left
+                // them), then the sound system's update with the listener at the eye
                 for (snd::System::InstanceId id : player.takeStartedSounds())
-                    std::printf("%6u sound %s\n", frame, sound->describe(id).c_str());
+                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
+                                sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
+                                sound->gameParam(11));
                 const core::Mat4& cam = player.viewMatrix();
                 sound->setListener({{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}});
                 sound->update(dt);

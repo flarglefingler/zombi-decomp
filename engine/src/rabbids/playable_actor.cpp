@@ -42,6 +42,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) {
     if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
 
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
+    firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");
+    firstMoveTime_ = t.f("m_FoleyWalkFirstMoveTime");
     const char* suffix[2] = {"", "_Easy"};
     for (int e = 0; e < 2; e++) {
         auto f = [&](const char* name) { return t.f((std::string(name) + suffix[e]).c_str()); };
@@ -99,16 +101,61 @@ void PlayableActor::zd_Init() {
 }
 
 void PlayableActor::zd_Start() {
-    // 0x100E7280 (after the base's, 0x10256290): the +0x378 listener for the object pass's end
+    // The base's (rabbids::Entity 0x10256290 -> 0x1025CA20): AfterPhysics_CB on the world's event 1
+    // (0x1000B220: ai::EngineInterface vt+0x4C with list 0). [I] Its placement of the puppet at the
+    // actor (vt+0xB0, 0x10255A20) is the tools' spawn's (PlayerManager::spawn; docs/deviations.md
+    // T10).
+    g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
+    // 0x100E7280: the +0x378 listener for the object pass's end
     if (g_LyNUserManagerInterface)
         g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void PlayableActor::zd_Update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
+    // vt+0x48 (0x100DB340): the landing, then the base's update (0x10253210) with the fall's
+    // reference height. (Its heartbeat, breathing, sectors and the rest aren't mirrored yet.)
+    landing(dt);
+    fallReferenceUpdate();
     const ControlInput in = manager_->controlInput();
     easy = manager_->options.easy;
     update(dt, in, *puppet_, *camera_);
+}
+
+void PlayableActor::callbackAfterPhysics(ai::Model* actor) {
+    // 0x1025AD50 -> 0x1025B8B0: vt+0xC0 with TIME's dt
+    static_cast<PlayableActor*>(actor)->afterPhysics(g_AIFunctionTable->TIME_GetDT());
+}
+
+void PlayableActor::afterPhysics(f32 dt) {
+    // 0x1025B140, the follow mode (+0x1A4) 0. The actor moves by what the puppet moved since the
+    // last follow, less the steering's correction (+0xC0: [I] zero here, the steering's
+    // correction toward the target's error, 0x1027F6C0, isn't applied), and takes the puppet's
+    // sight (vt+0xE8 -> its object's vt+0x2C) and banking (vt+0xEC -> vt+0x34).
+    if (puppet_) {
+        const core::Vec3 p = puppet_->position();
+        const core::Vec3 d{p.x - lastPuppetPos_.x, p.y - lastPuppetPos_.y, p.z - lastPuppetPos_.z};
+        const core::Vec3 a = object->zd_PosGet();
+        const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
+        object->zd_PosSet(&to);  // vt+0x1C
+        core::Mat4 m;
+        puppet_->object->zd_MatrixGetM44(&m);
+        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    }
+    // (+0x18's check and the position kept at +0x68 with +0x64, for the AI's perception, aren't
+    // mirrored)
+    if (puppet_) {
+        lastPuppetPos_ = puppet_->position();  // +0x188
+        puppet_->afterPhysics(dt);             // vt+0x80
+    }
+}
+
+void PlayableActor::placed() {
+    // 0x10255A20 after the puppet's placement (0x1025C910): the puppet's position (+0x188), and
+    // the fall's reference at the actor's height (+0x304)
+    if (puppet_) lastPuppetPos_ = puppet_->position();
+    fallReference_ = object->zd_PosGet().z;
 }
 
 void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppet, CAM_PlayableActorCamera& camera) {
@@ -124,10 +171,13 @@ void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppe
                         std::fabs(moveVelocity_.z) > 1e-7f || std::fabs(yaw_) > 1e-7f || std::fabs(pitch_) > 1e-7f;
     const int next = moving ? (running && !crouched ? Run : Walk) : Idle;
     if (next != behaviour_) {
-        // The run behaviour sets the running gait on entry, the others the walking one
+        // The old behaviour stops and the new one starts. The run behaviour sets the running gait
+        // on entry, the others the walking one
+        if (behaviour_ == Walk) walkStop();
         setGait(next == Run ? 1 : 0, puppet);
         behaviour_ = next;
         if (next == Run) rushActionPlay(puppet);
+        if (next == Walk) walkStart();
     }
     locomotionActionStandIn(puppet);
     speedModifiers_.clear();  // (the explore state clears the per-frame lists, ctrl +0x7C / +0x6C)
@@ -153,6 +203,7 @@ void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppe
             else
                 puppet.commandMove(v);
             puppet.commandTurn(yaw_, pitch_);
+            walkFirstMove(dt, puppet);
             break;
         }
         default:  // Idle: no move command

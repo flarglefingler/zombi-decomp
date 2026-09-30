@@ -39,6 +39,11 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     // The animation's stamina weights (0x1007A8A0)
     restCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
     runCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
+    // The footsteps (0x10075D60)
+    stepDelayCurve_ = curveGet(t.key("m_Footsteps_DelayToPlayFSFromSpeed"));
+    foleyDelay_ = t.f("m_Footsteps_FolleyDelay");
+    scuffFrequency_ = u8(t.u("m_SpinningTopFootsteps_ScuffFrequency"));
+    spinDelayCurve_ = curveGet(t.key("m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed"));
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
     headJoint_ = i64(i32(t.u("m_HeadFrame_JointIndex")));
@@ -63,13 +68,21 @@ void HumanPuppetFPS::zd_Init() {
     ai.DYN_ZDMLocalPosSet(dyn_, 1, &head);
     ai.DYN_ZDMLocalPosSet(dyn_, 2, &torso);
     ai.DYN_MaxRecSet(dyn_, 10);
+    // 0x1007B560's end: the footsteps from the left, the first one's foley skipped, the scuff
+    // counter at its frequency
+    stepTime_ = 0;
+    foleyDone_ = true;
+    stepRight_ = false;
+    spinTime_ = 0;
+    scuffCount_ = scuffFrequency_;
 }
 
 i32 HumanPuppetFPS::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
     // 0x10274DE0
     i32 instance = -1;
     if (soundsAlways_ || &list != &ownSounds_) {
-        instance = sounds_.play(list, item, object, kitRank, false, 0, switchVariable, switchValue, 0);
+        // (the flags pushed as 0xFFFFFFFF, 0: SND_Play's for an untracked list)
+        instance = sounds_.play(list, item, object, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);
         soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E00
         if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
         if (followMode_ != 0) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
@@ -165,6 +178,12 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     if (p - lookDown_ < 0.0f) p = lookDown_;
     if (lookUp_ - p < 0.0f) p = lookUp_;
     pitch_ = p;
+    // 0x1007AEC0's end: sound global 11 (id 0xA1) is the speed (vt+0xAC, +0x264, last frame's
+    // measure), or −|the yaw rate| (vt+0xD0, +0x268) while it's at most 1e-7: the footstep MODEL
+    // sets' volume and pitch (docs/player.md, Footsteps)
+    f32 v = speed_;
+    if (std::fabs(v) <= 1e-07f) v = -std::fabs(yawSpeed_);
+    g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA1, v);
 }
 
 void HumanPuppetFPS::zd_Update(f32 dt) {
@@ -228,7 +247,7 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // (0x10280C20 clears the steering's per-frame pushes.) +0x264, the speed the next frame's
     // animation weights use: the steering's measured speed (+0x500, 0x10074BF2)
     speed_ = steering_.measuredSpeed();
-    // (0x10075D60, the footsteps: not implemented)
+    footsteps(dt);  // 0x10075D60
     ik(dt);
     // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
     // the torch reads at the end of the object pass

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "abi/ai_model.h"
 #include "core/math.h"
@@ -39,6 +40,29 @@ public:
     // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, the turn and the pitch, then the
     // animation's action and weights (vt+0x78).
     void zd_Update(f32 dt) override;
+    // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (0x10074860 ->
+    // 0x10071D10 -> Puppet 0x10271420: the animation's sound signals played; puppet_signals.cpp),
+    // then 0x10275000 (the signal sounds that ended forgotten), then vt+0x7C (nothing for this
+    // class).
+    void afterPhysics(f32 dt);
+
+    // --- Footsteps (human_puppet_fps_footsteps.cpp; docs/player.md, Footsteps) ---
+    // 0x10075D60 (the after-apply callback, after the steering): the speed-timed steps and their
+    // foley, the scuffs of turning in place.
+    void footsteps(f32 dt);
+    // Puppet 0x102745D0: a footstep of that type (0, 1 walk left / right, 4 / 5 scuff, 6 / 7 walk
+    // foley, 8 / 9 run, 10 / 11 run foley) as a PC_Gen_Sfx item on the surface under the object.
+    void footstepPlay(i32 type);
+    // Puppet 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or
+    // the water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's
+    // wet add. `position` becomes the hit's.
+    void surfaceSoundPlay(i32 item, core::Vec3& position, i32 kitRank);
+    // The walk behaviour's first move (0x10100CC0 writes +0x7B8 = 10000 and +0x7BC = 1): a step
+    // on the next frame, without its foley.
+    void footstepForce() {
+        stepTime_ = 10000.0f;
+        foleyDone_ = true;
+    }
 
     // 0x10274B00: the actor it's the puppet of (+0xBC); the object runs right after the actor's
     // (its apply rank is the actor's + 1).
@@ -105,6 +129,7 @@ public:
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
     f32 animationSpeed() const { return speed_; }  // +0x264
     const Steering& steering() const { return steering_; }
+    i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
 
 private:
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
@@ -115,6 +140,12 @@ private:
     void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
     void ik(f32 dt);
+    // Puppet 0x10271420's sound lists (puppet_signals.cpp): 2000, the sounds, and 1002, the
+    // footsteps
+    void signalsPlay();
+    // 0x10275000: the recorded item's replay (0x10274D00) and the signal sounds' lists that ended
+    // (+0x1D4) stopped and forgotten
+    void signalSoundsForget();
 
     Steering steering_;
     zd_MDF* dyn_ = nullptr;        // +0x1F8
@@ -131,6 +162,10 @@ private:
     zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
     zd_MTH_tt_Curve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
     zd_MTH_tt_Curve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
+    zd_MTH_tt_Curve* stepDelayCurve_ = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)
+    f32 foleyDelay_ = 0;                       // m_Footsteps_FolleyDelay (+0x578)
+    u8 scuffFrequency_ = 0;                    // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
+    zd_MTH_tt_Curve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
 
     // Commands
     std::optional<SteeringTarget> move_;
@@ -145,6 +180,17 @@ private:
     bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
     i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
     i32 recordedInstance_ = -1;         // +0x1EC
+    zd_SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
+    zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
+    std::vector<zd_SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
+    i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
+
+    // Footsteps (the init 0x1007B560)
+    f32 stepTime_ = 0;       // +0x7B8
+    bool foleyDone_ = true;  // +0x7BC
+    bool stepRight_ = false; // +0x7BD: the next step's side
+    f32 spinTime_ = 0;       // +0x7C0
+    u8 scuffCount_ = 0;      // +0x7C4: steps left before the next scuff (the frequency at the init)
 
     // State
     int kind_ = 1;          // +0x288: first person

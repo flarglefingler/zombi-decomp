@@ -1,0 +1,69 @@
+// rabbids::PlayableActor's landing (the part of vt+0x48, 0x100DB340, that times the air and plays
+// the landing) and the fall's reference height its base keeps (rabbids::Entity 0x10253210):
+// docs/player.md, Other movement sounds.
+
+#include "rabbids/gmat_manager.h"
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/playable_actor.h"
+
+namespace rabbids {
+
+namespace {
+constexpr core::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
+constexpr i32 kMaterialSwitch = 4;                // the Material switch variable
+}  // namespace
+
+void PlayableActor::landing(f32 dt) {
+    // 0x100DB340. On the ground is the first-person puppet's (vt+0x94(0) -> vt+0x164: its ground
+    // timer is positive). A change: leaving the ground starts the air time; touching it casts the
+    // GMatManager's ray down from the actor's object (0.5 m up to 1 m down, the puppet ignored) and,
+    // after more than 0.25 s in the air, with the landing reactions on (+0xC70): a rumble
+    // (0x100E31B0(0xC, 2, −2, 0) [I]: not mirrored), sound global 10 (0xA0) the fall's height
+    // (the reference +0x304 less the object's height, at least 0), and item 5 (Land_SWITCH) on the
+    // surface. Otherwise the air time counts, up to 3600 s.
+    const HumanPuppetFPS* first = puppet_ ? puppet_->puppetOfType(0) : nullptr;
+    const bool onGround = first && first->onGround();
+    i32 m = -1;
+    // (ViD_SectoUpdateApply: the actor's sectors, not mirrored)
+    if (onGround == inAir_) {
+        if (!onGround) {
+            inAir_ = true;
+            airTime_ = 0;
+        } else {
+            zd_OBJ* hitObject = nullptr;
+            const core::Vec3 pos = object->zd_PosGet();
+            const GMatManager* gmat = GMatManager::instance();
+            m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
+            if (inAir_ && 0.25f < airTime_) {
+                if (landingReactions_) {
+                    f32 h = fallReference_ - object->zd_PosGet().z;
+                    if (h < 0.0f) h = 0.0f;
+                    g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA0, h);
+                    zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
+                    playSound(5, list, kMaterialSwitch, m, 0);  // vt+0x98
+                }
+                landingReactions_ = true;
+            }
+            inAir_ = false;
+            airTime_ = 0;
+        }
+    } else {
+        f32 t = airTime_ + dt;
+        if (3600.0f - t < 0.0f) t = 3600.0f;
+        airTime_ = t;
+    }
+    landingMaterial_ = m;  // +0xC5C
+}
+
+void PlayableActor::fallReferenceUpdate() {
+    // 0x10253210's end (the Entity's update, while +0x2F8, set for the player): the object's height
+    // becomes the fall's reference while the puppet is on the ground (0x10272740: its ground
+    // timer) or its velocity (vt+0x70 -> puppet vt+0xB0) isn't going down
+    if (!puppet_) return;
+    const bool onGround = puppet_->onGround();
+    const core::Vec3 v = puppet_->velocity();
+    if (onGround || !(v.z < 0.0f)) fallReference_ = object->zd_PosGet().z;
+}
+
+}  // namespace rabbids

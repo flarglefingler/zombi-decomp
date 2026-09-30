@@ -5,6 +5,7 @@
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/gmat_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -48,5 +49,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<PlayerManager>();             // 0x102DE340
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
+    registerClass<GMatManager>();               // 0x102A92A0
     return 0;
 }

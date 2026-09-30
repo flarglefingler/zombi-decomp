@@ -156,13 +156,21 @@ add_library(rabbids SHARED
   src/rabbids/characters_cycling_manager.cpp
   src/rabbids/sound_bank_object.cpp
   src/rabbids/sound_kit_player.cpp
+  src/rabbids/gmat_manager.cpp
+  src/rabbids/human_puppet_fps_footsteps.cpp
+  src/rabbids/puppet_signals.cpp
+  src/rabbids/playable_actor_landing.cpp
+  src/rabbids/playable_actor_foley.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
 # Only the two exports are visible: the base code linked in stays the library's own.
 set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
-# The torch's placement follows the DLL's SSE arithmetic (rabbids/matrix.h): no fused multiply-adds
+# The torch's placement, the ground ray and the footsteps, landing and first move follow the DLL's SSE
+# arithmetic (rabbids/matrix.h): no fused multiply-adds
 set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbids/puppet_actions.cpp
+                            src/rabbids/gmat_manager.cpp src/rabbids/human_puppet_fps_footsteps.cpp
+                            src/rabbids/playable_actor_landing.cpp src/rabbids/playable_actor_foley.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

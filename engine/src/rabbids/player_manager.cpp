@@ -145,6 +145,10 @@ void PlayerManager::spawn(const core::Mat4& start) {
         m.at(c, 3) = start.at(c, 3);
     }
     puppet_->setMatrix(m);
+    // The actor's object there too, the puppet's position and the fall's reference kept
+    // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
+    actor_->object->zd_MatrixSetM44(&m);
+    actor_->placed();
     camera_->update();
     spawned_ = true;
 }

@@ -50,6 +50,15 @@ public:
     // 2... of its item 0's tree, each at least 0.01 (docs/formats/animation.md 5.3).
     void variablesSet(const PuppetAnimationInputs& in);
 
+    // vt+0x118 (0x10271EC0): the custom flags (u16_CustomFlags) of the kit action's item the node
+    // plays (item 0 when the node plays another action), 0 when there's no such action, it has no
+    // item, or the node finished it (unless +0xF6).
+    u32 customFlags() const;
+    // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
+    // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
+    // new request; true otherwise (another action, none, no kit, an invalid kit action).
+    bool zd_NotPlaying(i32 action) const;
+
     i32 action() const { return action_; }        // +0xE8
     i32 kitAction() const { return kitAction_; }  // +0xEC
     zd_MDF* kit() const { return kit_; }          // +0xE4

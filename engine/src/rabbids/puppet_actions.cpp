@@ -157,6 +157,32 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
     }
 }
 
+u32 PuppetActions::customFlags() const {
+    // 0x10271EC0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (kitAction_ == -1 || !kit_ || ai.ACT_ActionExists(kit_, kitAction_) == 0 || ai.ACT_ActionItemsNbGet(kit_, kitAction_) <= 0)
+        return 0;
+    if (!b2_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return 0;
+    i64 item = 0;
+    if (ai.ACT_NodeActionGet(kit_, 0, node_) == kitAction_) item = ai.ACT_ItemCurGet(kit_);
+    return u32(ai.ACT_ActionCustomBitGet(kit_, kitAction_, item));
+}
+
+bool PuppetActions::zd_NotPlaying(i32 action) const {
+    // 0x10273350
+    if (action_ != action || action == -1 || !kit_) return true;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
+    const i64 next = ai.ACT_NodeActionNextGet(kit_, 0, node_);
+    const i64 transition = ai.ACT_NodeActionIsTransition(kit_, 0, node_);
+    const bool valid = kitAction_ != -1 && ai.ACT_ActionExists(kit_, kitAction_) != 0 &&
+                       ai.ACT_ActionItemsNbGet(kit_, kitAction_) > 0;
+    if (!valid) return true;
+    if (transition != 0 && i32(next) == kitAction_) return false;
+    if (i32(current) == kitAction_ && ai.ACT_NodeActionIsFinished(kit_, 0, node_) != 0) return !requested_;
+    return false;
+}
+
 void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
     // 0x1007A8A0, after the variations' timer (0x100765B0, not mirrored: no variation is armed)
     // and the request

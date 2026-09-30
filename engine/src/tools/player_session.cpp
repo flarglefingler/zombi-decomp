@@ -64,6 +64,9 @@ void PlayerSession::createPlayer() {
         const u32 manager = requireKey(library, "Mng_Player.obj");
         if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
         if (!objects_.load(requireKey(library, "PC_SoundBank_Male_01.obj"))) LOG_WARN("player: no sound bank object");
+        // The game materials' manager (Mng_GMat.obj, in the kit world _kit_interne, [I] by name),
+        // whose ground ray the footsteps and landings read the surface with
+        if (!objects_.load(requireKey(library, "Mng_GMat.obj"))) LOG_WARN("player: no game materials' manager");
         kitLoaded_ = true;
     }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");

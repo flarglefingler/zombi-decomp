@@ -57,12 +57,23 @@ public:
 
     // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the rest of the init isn't mirrored.
     void zd_Init() override;
-    // vt+0x18 (0x100E7280): its listener (+0x378) registered with the user manager for the end of
-    // the object pass (event 0x2000), where the torch updates.
+    // vt+0x18 (0x100E7280): the base's (rabbids::Entity 0x10256290 -> 0x1025CA20: AfterPhysics_CB
+    // hooked on the world's event 1), then its listener (+0x378) registered with the user manager
+    // for the end of the object pass (event 0x2000), where the torch updates.
     void zd_Start() override;
-    // vt+0x1C (rank 10, before its puppet): the controller reads the input through the
-    // PlayerManager's key table, then the explore state runs.
+    // vt+0x1C (rank 10, before its puppet): vt+0x48 (0x100DB340: the landing, then the base's
+    // update 0x10253210 with the fall's reference height), then the controller reads the input
+    // through the PlayerManager's key table and the explore state runs.
     void zd_Update(f32 dt) override;
+
+    // rabbids::Entity's AfterPhysics_CB (0x1025AD50 -> 0x1025B8B0 -> vt+0xC0 = 0x1025B140, the
+    // world's event 1 with TIME's dt): the actor's object follows its puppet (its move, its sight
+    // and banking), then the puppet's vt+0x80 (its animation's sound signals).
+    void afterPhysics(f32 dt);
+    // 0x10255A20's part (vt+0xB0, the placement the Entity's start and a spawn make): the puppet's
+    // position kept (+0x188, what the next AfterPhysics_CB moves the actor by) and the fall's
+    // reference height (+0x304) at the actor's.
+    void placed();
 
     // The first-person puppet (+0xBC), the camera (+0xBC4) and the manager whose bindings the
     // controller reads, set when the player is made (PlayerManager).
@@ -84,6 +95,9 @@ public:
     bool runRequested() const { return run_; }
     f32 stamina() const { return stamina_; }                     // +0xC34
     bool staminaLow() const { return staminaLow_; }              // +0xC30
+    f32 fallReference() const { return fallReference_; }         // +0x304
+    bool inAir() const { return inAir_; }                        // +0xC68
+    f32 landingAirTime() const { return airTime_; }              // +0xC6C
     int behaviour() const { return behaviour_; }
     f32 timerSinceMoved() const { return timerSinceMoved_; }     // controller +0x44
     // Hooks for the interactions (E: crouch areas, obstacles), not implemented
@@ -126,6 +140,17 @@ private:
     void updateStamina(int kind, f32 dt);                                               // 0x100E0870
     void applyStamina(f32 delta);                                                       // 0x100E09F0
     void updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera);                   // 0x100DCE10
+    // The walk behaviour: its start (0x100F7DF0) arms the first-move foley,
+    // its update (0x10100CC0, after the move) plays it, its stop (0x100F9930) stops the crouched
+    // breath
+    void walkStart();
+    void walkFirstMove(f32 dt, HumanPuppetFPS& puppet);
+    void walkStop();
+    // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
+    // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
+    void landing(f32 dt);
+    void fallReferenceUpdate();
+    static void callbackAfterPhysics(ai::Model* actor);
 
     MoveTweakData tweak_;
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
@@ -151,6 +176,18 @@ private:
     f32 stamina_ = 1;               // +0xC34
     bool staminaLow_ = false;       // +0xC30
     f32 refillDelay_ = 0;           // +0xC54: time left before the refill
+    // The first-move foley (the walk behaviour's +8 and +0xC; m_FoleyWalkFirstMoveSpeed +0x8A4,
+    // m_FoleyWalkFirstMoveTime +0x8A8)
+    f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;
+    f32 walkFirstMoveTimer_ = -1;   // −1: armed
+    zd_SoundInstanceList crouchBreath_{{-1}, -1};
+    // The landing (0x100DB340) and the Entity's fall reference (0x10253210) and follow (0x1025B140)
+    f32 fallReference_ = 0;          // +0x304: the object's height when last on the ground or rising
+    bool inAir_ = false;             // +0xC68
+    f32 airTime_ = 0;                // +0xC6C
+    bool landingReactions_ = true;   // +0xC70: some states clear it, which silences the next landing
+    i32 landingMaterial_ = -1;       // +0xC5C: the landing ray's surface, −1 on other frames
+    core::Vec3 lastPuppetPos_;       // +0x188: the puppet's position at the last follow
     // The running zoom's curve and clock (+0xBB4, +0xBB8, +0xBBC)
     zd_MTH_tt_Curve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;
