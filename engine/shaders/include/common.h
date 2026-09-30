@@ -94,12 +94,13 @@ struct GpuLight {
     float4 color;      // rgb: colour * |intensity|; a: shadow distance fade
     float4 info;
     float4 direction;  // xyz: spot direction; w: shadow distance attenuation power
-    float4 normalAtt;  // x: m_normalAttFactor
+    float4 normalAtt;  // x: m_normalAttFactor, y: shadow map resolution (0: none), z: projected texture slot + 1
     uint4 misc;        // x: type (0 omni, 4 spot, 6 box environment), y: flags, z: shadow slice / env map + 1, w: 1 = subtractive
     float4x4 shadowViewProj;
 };
 
 constant uint kMaxEnvMaps = 8;
+constant uint kMaxSpotMasks = 8;  // projected textures of shadowed spots (USE_SHADOW_MASK)
 constant uint kLightTileSize = 16;  // lighting/lightCulling.metal: pixels per light tile side
 
 constant uint kLightScaleByWorldFactor = 0x8;

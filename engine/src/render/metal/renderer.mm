@@ -217,6 +217,7 @@ constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postpro
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
 constexpr u32 kMaxEnvMaps = 8;  // shaders/include/common.h
+constexpr u32 kMaxSpotMasks = 8;  // shaders/include/common.h
 constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontGates), the game's one non-blank vignette
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
@@ -603,6 +604,7 @@ struct Renderer::Impl {
     // resolution and the fade (+0x98) follow the camera every frame (updateShadowLevels).
     struct ShadowJob {
         core::Mat4 viewProj;
+        core::Mat4 proj;         // the camera's projection (viewProj = proj x view)
         core::Vec3 position;
         u32 light = 0;           // its GpuLight in lights
         i32 shaft = -1;          // its ShaftJob, if it draws one
@@ -615,6 +617,18 @@ struct Renderer::Impl {
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
     };
     std::vector<ShadowJob> shadowJobs;
+    // Lights an event track turns (k3d/events.h, the Ravens Flat disco lights): their axes at load
+    // and how many loops of the track have been applied.
+    struct SpinningLight {
+        u32 light = 0;          // in lights
+        i32 shadow = -1;        // its ShadowJob
+        core::Vec3 axes[3];     // the object's X, Y and Z axes at load
+        k3d::EventSpin spin;
+        f32 bigAlpha = 0, farRadius = 0;
+        i64 loops = -1;
+    };
+    std::vector<SpinningLight> spinningLights;
+    std::vector<id<MTLTexture>> spotMasks;  // projected textures of shadowed spots (GpuLight.normalAtt.z - 1)
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
     RenderOptions options;
@@ -1740,6 +1754,8 @@ struct Renderer::Impl {
         lightBounds.clear();
         shaftJobs.clear();
         shaftShapes.clear();
+        spotMasks.clear();
+        spinningLights.clear();
         size_t skipped = 0, dark = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
@@ -1788,6 +1804,7 @@ struct Renderer::Impl {
                 copyMatrix(vp, g.shadowViewProj);
                 ShadowJob sj;
                 sj.viewProj = vp;
+                sj.proj = proj;
                 sj.position = sl.position;
                 sj.light = u32(lights.size());
                 sj.lodDist = l.shadowLodDist;
@@ -1796,6 +1813,14 @@ struct Renderer::Impl {
                 shadowJobs.push_back(sj);
                 g.misc[2] = u32(shadowJobs.size());
                 g.normalAtt[1] = 0.0f;  // the resolution, per frame
+                // USE_SHADOW_MASK (0x4B5060): flag 0x400 and a first texture (+0xD4) project it
+                // through the shadow term
+                if ((l.flags & 0x400) && l.textures[0] && spotMasks.size() < kMaxSpotMasks) {
+                    if (id<MTLTexture> mask = texture(l.textures[0], assets)) {
+                        spotMasks.push_back(mask);
+                        g.normalAtt[2] = f32(spotMasks.size());
+                    }
+                }
                 // A deferred spot with shadows and a shaft (0x4AEF60 gate: flags 0x240)
                 if ((l.flags & (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft)) ==
                         (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft) &&
@@ -1828,6 +1853,19 @@ struct Renderer::Impl {
                     shaftShapes.push_back(shape);
                     shaftJobs.push_back(j);
                 }
+            }
+            if (sl.spin && l.type == k3d::LightType::Spot) {
+                SpinningLight sp;
+                sp.light = u32(lights.size());
+                sp.shadow = g.misc[2] ? i32(g.misc[2]) - 1 : -1;
+                for (int r = 0; r < 3; r++)
+                    sp.axes[r] = core::normalize({sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+                sp.spin = *sl.spin;
+                sp.bigAlpha = l.bigAlpha;
+                sp.farRadius = l.farRadius;
+                spinningLights.push_back(sp);
+                LOG_INFO("renderer: light %08X spins by %.4f %.4f %.4f rad every %.4f s (event track)", sl.ligKey,
+                         sp.spin.step.x, sp.spin.step.y, sp.spin.step.z, sp.spin.period);
             }
             lights.push_back(g);
             lightRadius.resize(lights.size(), 0.0f);
@@ -2504,6 +2542,7 @@ struct Renderer::Impl {
                                                             d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
                   : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
                                              : std::string(", ambient only");
+            if (d.cull) what += d.cull == 1 ? ", back faces culled" : ", back faces culled (mirrored)";
             LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
                      library ? library->nameOf(d.objectKey).c_str() : "", library ? library->nameOf(d.mtaKey).c_str() : "",
                      d.layer, d.zList, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
@@ -3394,8 +3433,62 @@ struct Renderer::Impl {
     // 0); below 0 the light has no shadow map (+0x93 = -1) and the fade is 0, which leaves the light
     // unshadowed (0x4AFD20) and its shaft black. The map is 256 << level texels (0x49D6C0; twice
     // that with view+0x3D0, which only the constructor writes, to 0).
-    void updateShadowLevels(core::Vec3 camera) {
+    // The spinning lights at this time (0x770770 -> 0x791060): the track runs its OBJ_RotateLocal
+    // event once per loop, which turns the object's rows about its local X, then Y, then Z axis
+    // (0x6D7D30, 0x6D7E60, 0x6D7F90). At 60 fps or less each run turns by the full step; above
+    // that the event runs with the fraction of it the frame covers (DAT_00DAD3BC) and the spin
+    // slows down, which isn't modelled. Returns whether a light changed.
+    bool updateSpinningLights(f32 time) {
         bool changed = false;
+        using M3 = std::array<f32, 9>;  // row-major, acting on the rows (X, Y, Z axes)
+        auto mul = [](const M3& a, const M3& b) {
+            M3 r{};
+            for (int i = 0; i < 3; i++)
+                for (int j = 0; j < 3; j++)
+                    for (int k = 0; k < 3; k++) r[i * 3 + j] += a[i * 3 + k] * b[k * 3 + j];
+            return r;
+        };
+        for (SpinningLight& sp : spinningLights) {
+            const i64 loops = i64(std::floor(time / sp.spin.period));
+            if (loops == sp.loops) continue;
+            sp.loops = loops;
+            const f32 cx = std::cos(sp.spin.step.x), sx = std::sin(sp.spin.step.x);
+            const f32 cy = std::cos(sp.spin.step.y), sy = std::sin(sp.spin.step.y);
+            const f32 cz = std::cos(sp.spin.step.z), sz = std::sin(sp.spin.step.z);
+            const M3 rx = {1, 0, 0, 0, cx, sx, 0, -sx, cx};  // Y' = Y c + Z s, Z' = Z c - Y s
+            const M3 ry = {cy, 0, -sy, 0, 1, 0, sy, 0, cy};  // X' = X c - Z s, Z' = Z c + X s
+            const M3 rz = {cz, sz, 0, -sz, cz, 0, 0, 0, 1};  // X' = X c + Y s, Y' = Y c - X s
+            M3 step = mul(rz, mul(ry, rx)), total = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+            for (i64 n = std::max<i64>(loops, 0); n; n >>= 1, step = mul(step, step))
+                if (n & 1) total = mul(step, total);
+            core::Vec3 axes[3];
+            for (int r = 0; r < 3; r++)
+                axes[r] = sp.axes[0] * total[r * 3] + sp.axes[1] * total[r * 3 + 1] + sp.axes[2] * total[r * 3 + 2];
+            axes[1] = core::normalize(axes[1]);
+            axes[2] = core::normalize(axes[2]);
+            axes[0] = core::normalize(axes[0]);
+            GpuLight& g = lights[sp.light];
+            g.direction[0] = axes[1].x, g.direction[1] = axes[1].y, g.direction[2] = axes[1].z;
+            if (sp.shadow >= 0) {
+                ShadowJob& job = shadowJobs[size_t(sp.shadow)];
+                job.viewProj = job.proj * core::Mat4::lookAt(job.position, job.position + axes[1], axes[2]);
+                copyMatrix(job.viewProj, g.shadowViewProj);
+                if (job.resolution) job.redraw = true, shadowsDirty = true;
+                if (job.shaft >= 0) {  // 0x5063D0 with the turned axes
+                    ShaftJob& shaft = shaftJobs[size_t(job.shaft)];
+                    const f32 length = sp.farRadius * 1.05f, width = std::tan(sp.bigAlpha * 1.05f) * length;
+                    const core::Vec3 scaled[3] = {axes[0] * width, axes[1] * length, axes[2] * width};
+                    for (int r = 0; r < 3; r++)
+                        shaft.world[r * 4] = scaled[r].x, shaft.world[r * 4 + 1] = scaled[r].y, shaft.world[r * 4 + 2] = scaled[r].z;
+                    copyMatrix(job.viewProj, shaft.lightProj);
+                }
+            }
+            changed = true;
+        }
+        return changed;
+    }
+
+    void updateShadowLevels(core::Vec3 camera, bool changed) {
         for (ShadowJob& s : shadowJobs) {
             const f32 d = core::length(camera - s.position);
             const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
@@ -3486,7 +3579,7 @@ struct Renderer::Impl {
         if (profiler) profiler->beginFrame();
         FrameStats stats;
         ensureTargets(w, h);
-        updateShadowLevels(cam.position);
+        updateShadowLevels(cam.position, updateSpinningLights(globalTime));
         if (shadowsDirty) renderShadowMaps(cb, stats);
 
         FrameUniforms fu{};
@@ -3720,6 +3813,10 @@ struct Renderer::Impl {
         for (u32 i = 0; i < kMaxEnvMaps; i++) {
             [enc setFragmentTexture:i < envMaps.size() ? envMaps[i] : blackCube atIndex:8 + i];
         }
+        for (u32 i = 0; i < kMaxSpotMasks; i++) {
+            [enc setFragmentTexture:i < spotMasks.size() ? spotMasks[i] : white atIndex:16 + i];
+        }
+        [enc setFragmentSamplerState:clampSampler atIndex:2];
         [enc setFragmentSamplerState:sampler atIndex:0];
         [enc setFragmentSamplerState:shadowSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];

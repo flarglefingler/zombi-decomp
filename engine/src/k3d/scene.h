@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <unordered_map>
 #include <unordered_set>
@@ -9,6 +10,7 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "k3d/curve.h"
+#include "k3d/events.h"
 #include "k3d/lensflare.h"
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
@@ -90,6 +92,7 @@ struct SceneLight {
     core::Mat4 transform;   // object transform (rows = axes)
     core::Vec3 position;
     core::Vec3 direction;   // the object's Y axis: where spots and box lights point
+    std::optional<EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
 };
 
 // A lens flare placed by its object.

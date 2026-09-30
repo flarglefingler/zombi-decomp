@@ -381,6 +381,22 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     sl.transform = world;
                     sl.position = position;
                     sl.direction = core::normalize({world.m[4], world.m[5], world.m[6]});  // the Y axis
+                    // The object's event tracks (.eve -> .tre): only a spin is understood
+                    if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
+                        try {
+                            if (auto ebytes = lib.read(eve->key)) {
+                                res::Resource eres(std::move(*ebytes));
+                                for (const res::Ref& ref : eres.refs()) {
+                                    auto tbytes = lib.read(ref.key);
+                                    if (!tbytes) continue;
+                                    res::Resource tres(std::move(*tbytes));
+                                    if (tres.tag() == "TRE_") sl.spin = parseEventSpin(tres);
+                                }
+                            }
+                        } catch (const std::exception& e) {
+                            LOG_WARN("event tracks %08X (%s): %s", eve->key, lib.nameOf(eve->key).c_str(), e.what());
+                        }
+                    }
                     if (light->type == LightType::PointCloud) {
                         if (!scene.probeCloud && light->probeCloud) scene.probeCloud = light;
                     } else {

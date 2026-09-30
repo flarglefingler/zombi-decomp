@@ -79,6 +79,12 @@ References with flag `0x10000000` aren't components: their role is the byte offs
 
 **Helper geometry.** Sector volumes (`SCT_*`, exactly the objects with `mu8_SpecialObject` 30) and 130 meshes with no material at all (collision proxies `LD_Col*`/`COL_*`, rain spawner shapes) never show in retail. The engine skips both; how the game skips a material-less mesh isn't traced.
 
+## Event tracks (`.eve` and `.tre`)
+
+An object's event component (reference role 13) is an `.eve` whose references include a track list, a `.tre` (tag `TRE_`, loaded by `0x70C200`, which marks lists from version `0x25` on invalid). Layout: `u32 u32_NumTracks`, `u32 m_Flags`, `f32 m_FrameDelay` (seconds per event frame), then per track `u32 u32_ObjIdx` (0: the owner), `u16 u16_NumEvents`, `u8 u8_Type`, `u8 u8_SpecFlags`, `u16 u16_Flags` (`0x200` loops), `m_channel` (u8 at version `0x1E`, else u32), a u8, `u32 u32_Modifier`, `u32 u32_Param1`, `u32 u32_Param2`, and the events. A type-1 track's event (`0x790E40`, `0x839340`, `0x839230`) is `u16` flags, `u16` delay in frames, `u32` word count and all but the first of those words: a compiled AI script that runs when the track reaches it (playback `0x791060`, from the per-object update `0x770770`). The last event only ends the track. The editor fields after a track's events aren't decoded.
+
+The engine (`engine/src/k3d/events.cpp`) reads only the one shape the lights use: a single looping type-1 track whose events each call `OBJ_RotateLocal` on the owner with a constant vector (push the owner `0x00190000`, build a vector `0x080C0000` from three float constants `0x00150000` + value, call token `0x1BBCFFFF`). See [lighting.md](lighting.md#spinning-lights).
+
 ## Prefab groups (`.igr`, tag `GRP`, version 2)
 
 An object carries one as component class 4. Loader `0x7E0D40` (not a function in Ghidra; from the disassembly): the 18-byte modifier header, `big::RefSerializer` for the group itself (0 in the files), `u32 objCount`, then per member a reference and a `u32 flag`, a `char[0x40]` name and, from version 2, `po_New->mu32_Prefab_Revision`. Members are loaded with `zd_OBJ_LoadCallback` (`0x6E9740`) into the group's `+0x30` array, with the owner's world (and its position offset). "[GRP]ERR5029: GRP modifier $k%08X contains a hole." flags a null member.
