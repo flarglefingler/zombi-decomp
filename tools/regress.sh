@@ -8,12 +8,13 @@
 #
 # Outputs go to out/regress/{base,new} (git-ignored). Images pass when at most ZD_REGRESS_PIXELS
 # pixels (default 300) differ by more than 2; text outputs must match exactly (timing lines
-# dropped). The data directory is ZD_DATA or references/app_339230/depot_339231/Data.
+# dropped). The data directory is ZD_DATA or references/app_339230/depot_339231/Data; the build
+# is ZD_BIN or engine/build.
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 DATA=${ZD_DATA:-references/app_339230/depot_339231/Data}
-BIN=engine/build
+BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the viewer runs)
 MODE=new
 ONLY=""
 while [[ $# -gt 0 ]]; do
