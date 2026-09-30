@@ -102,7 +102,7 @@ The torch lights sit with the player's data (`Wor_F6000AA9`). Each mode is a spo
 
 The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a soft ring pattern peaking at 116/255) through the shadow mask (`USE_SHADOW_MASK`). The shadow pass stores `shadow × 0.5` so the mask can brighten, multiplies by `mask × 2` (neutral 0.5), and the light doubles it back (`shadowFiltering.fx`, `deferredLight.fx`): the beam gets `shadow × mask × 2`. All torch lights have flag 8, so they follow the world light factor, which some areas set as low as 0.25. The many `RDP_FlashLight_*` render-parameter volumes may raise it while the torch is on; that isn't traced. The flicker and fade curves (`c_flashlight_*.crv`, `FlashLight_VolFIntensity.crv`) are also here.
 
-The torch lights have render mask `0xC000` (both lists) and light mask 1, so transparent draws (water, glass) get them as forward lights. The viewer's temporary torch (docs/engine.md) uses these files but ignores the world light factor and has no shadow.
+The torch lights have render mask `0xC000` (both lists) and light mask 1, so transparent draws (water, glass) get them as forward lights. The viewer's temporary torch (docs/engine.md) uses these files with the world light factor, but has no shadow and is aimed at the screen centre.
 
 ## The background (FillHole)
 
@@ -202,9 +202,19 @@ The precomputed light is stored in RGB10A2 buffers divided by `MAX_RGB10A2_RANGE
 
 ## Gamma
 
-`.tex` flag `0x100000` marks gamma-encoded textures: colour maps and every lightmap have it, normal maps and `_ENC` maps never do. The engine gives such a texture the flag `0x10000000`, and on every bind `0x5A9630` sets `D3DSAMP_SRGBTEXTURE` from `texture flags & ((device+0x256C & 0x80 | 0x40) << 22)`, so albedo and lightmaps are converted to linear light when sampled. Lighting, bloom and the post chain then run on linear values. The back buffer only gets sRGB writes through the second bit (`0x20000000`, set by `0x5A10C0`), which needs device flag `0x80`; on PC the output isn't re-encoded. (That is also why `precompLighting.fxh` raises ORBIS lightmaps to the power 2.2 by hand.)
+Which textures are sRGB-decoded when sampled depends on two `.tex` flags and one device flag:
 
-The engine uses Metal's sRGB texture formats for flagged textures (`ZD_LINEAR_TEXTURES=1` turns this off). With it, and without the tone map, the Safe House matches retail PC screenshots in brightness and falloff.
+- `0x54E170` (the GPU texture creation) gives a texture with `.tex` flag `0x2` the GPU flag `0x10000000`. It gives one with flag `0x100000`, or without `0x1000000`, the GPU flag `0x20000000`.
+- On every bind `0x5A9630` sets `D3DSAMP_SRGBTEXTURE` from `GPU flags & ((device+0x256C & 0x80 | 0x40) << 22)`: `0x10000000` normally, `0x30000000` with device flag `0x80`.
+- Device flag `0x80` (a gamma-correct pipeline) is never set on PC: only `0x5B08BA` touches it, and it clears it. It is also what makes `0x5B0720` raise light colours to a power, and what makes the back buffer, GPU flag `0x20000000` (`0x5A10C0`), take sRGB writes.
+
+So on PC **only lightmaps are decoded**: `.tex` flag `0x2` is set on all 17,474 `_LM` textures and the 129 RNM maps, and on nothing else. **Colour maps**, although they carry `0x100000`, **are sampled as stored**, like normal and `_ENC` maps, and nothing re-encodes the output.
+
+The PC image is therefore `albedo (gamma-space) × light (linear)` shown on the display as it is. With colour maps decoded, as in a gamma-correct pipeline, albedo is 2.5–3.5x darker for typical textures. The engine used to decode both; `ZD_SRGB_COLOR_MAPS=1` brings that back.
+
+`precompLighting.fxh` raises ORBIS lightmaps to the power 2.2 by hand, which fits: lightmaps are the textures that are always linearised.
+
+The earlier "the Safe House matches retail" calibration was made against a Wii U capture (it shows the ZombiU logo), which probably runs the gamma-correct path. PC captures (the 2015 HUD with the minimap) of the Front Swamp crypt and the Brick Lane supermarket match with colour maps sampled raw.
 
 ## Lightmap UVs: the GPU vertex data
 

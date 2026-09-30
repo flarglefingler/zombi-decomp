@@ -240,7 +240,7 @@ Each element (0x44 bytes in memory): texture reference (`+0x00`), [version > 3] 
    - The quad is `size` screen heights tall and `size × aspect` wide.
 5. Edge fade: `saturate(edge × (1 − √2 × dist))`, 0 when the light is behind the camera. Alpha = visibility × alpha × edge fade; elements under 1/255 are skipped.
 6. Colour: the colour's bytes (the first byte is red) / 255 × intensity. When the view packs its buffers as RGB10A2 (view `+0x268`, with `+0x3E0` clear), which the PC build does, it is also × 0.25.
-7. `PS_LensFlare_Render`: sprite × dirt × colour. With `USE_DIRT_TEXTURE`, the dirt texture is sampled at the pixel's screen position (y up, so the image is flipped). Both textures go through the usual sRGB decode for gamma-flagged textures (`0x5A9630`).
+7. `PS_LensFlare_Render`: sprite × dirt × colour. With `USE_DIRT_TEXTURE`, the dirt texture is sampled at the pixel's screen position (y up, so the image is flipped). Neither texture is sRGB-decoded on PC: only lightmaps are (lighting.md, Gamma).
 
 `PS_Main` merges the flare buffer after bloom with a screen blend, `c + l − c·l`, on the unpacked scene.
 
@@ -248,6 +248,6 @@ The occlusion query is drawn in the same frame (the "Z Color buffer" pass, `0x4C
 
 ### Lens dirt
 
-Flares use one dirt texture, `lens_dirt2_D.tex`: 1280×720 DXT1 with the gamma flag. Half its texels are a faint haze at 1–2/255, and 93% of those are pure green (mean 0.1, 1.1, 0.1): DXT1's 6-bit green is the only channel fine enough for such low values. The brighter texels (the blobs and smudges) are close to neutral. `lens_dirttest_D.tex` exists but nothing references it. `lens_dirt2_D` peaks at 20/255 (99% of texels are at most 4/255), so after the sRGB decode it contributes at most 0.7%, and the PC build shows almost no dirt.
+Flares use one dirt texture, `lens_dirt2_D.tex`: 1280×720 DXT1 with the gamma flag. Half its texels are a faint haze at 1–2/255, and 93% of those are pure green (mean 0.1, 1.1, 0.1): DXT1's 6-bit green is the only channel fine enough for such low values. The brighter texels (the blobs and smudges) are close to neutral. `lens_dirttest_D.tex` exists but nothing references it. `lens_dirt2_D` peaks at 20/255 (99% of texels are at most 4/255), and colour maps aren't decoded on PC, so it contributes at most 8% (earlier notes assumed an sRGB decode and 0.7%). deviations.md #3 stretches it to the full range for the Wii U look.
 
 The flares are built for a visible dirt image. Their plain glow and streak elements use intensities of 0.2 to 0.75, while the dirt elements use 1.25 to 16 and are sized up to 10 m. The engine brings it back (deviations.md #3).

@@ -596,7 +596,7 @@ struct Renderer::Impl {
     id<MTLSamplerState> linearWrapSampler;
     bool noBloom = false;            // ZD_NO_BLOOM (debug)
     bool frustumCulling = true;      // ZD_NO_FRUSTUM_CULL=1 draws everything (debug)
-    bool srgbTextures = true;        // ZD_LINEAR_TEXTURES=1 samples gamma-flagged textures raw (the old behaviour)
+    bool srgbAllGammaTextures = false;  // ZD_SRGB_COLOR_MAPS=1 also decodes the colour maps (the Wii U / gamma-pipeline look)
     bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     bool noSfx = false;              // ZD_NO_SFX=1 skips the forward SplashRabbids draws (debug)
     bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
@@ -696,7 +696,7 @@ struct Renderer::Impl {
         lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
         frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
         if (const char* v = std::getenv("ZD_SMOG_SCALE")) smogThicknessScale = f32(std::atof(v));
-        srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
+        srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
         firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
         noSfx = std::getenv("ZD_NO_SFX") != nullptr;
         noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
@@ -996,9 +996,15 @@ struct Renderer::Impl {
         auto it = textures.find(texKey);
         if (it == textures.end()) {
             id<MTLTexture> tex = nil;
-            // .tex flag 0x100000 marks gamma-encoded textures (colour maps and lightmaps, never
-            // normal or _ENC maps); the engine samples them with D3DSAMP_SRGBTEXTURE.
-            if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data, srgbTextures && (t->desc.flags & 0x100000));
+            // D3DSAMP_SRGBTEXTURE comes from the GPU texture's flags & ((device+0x256C & 0x80 | 0x40) << 22)
+            // (0x5A9630). 0x54E170 gives .tex flag 0x2 (lightmaps and RNM maps only) GPU flag 0x10000000
+            // and .tex flag 0x100000 (colour maps) 0x20000000. Device flag 0x80 (the gamma-correct
+            // pipeline) is never set on PC, so only lightmaps are decoded; colour maps are sampled as
+            // stored (see lighting.md, Gamma).
+            if (auto t = assets.texture(texKey)) {
+                const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
+                tex = uploadTexture(t->data, srgb);
+            }
             it = textures.emplace(texKey, tex).first;
         }
         return it->second;
@@ -1504,9 +1510,7 @@ struct Renderer::Impl {
     // The torch's fill light around the player, or nothing when it's off.
     std::optional<GpuLight> torchFill(const Camera& cam) const {
         if (torchMode == 0 || !torchFills[torchMode - 1]) return std::nullopt;
-        GpuLight g = makeLight(*torchFills[torchMode - 1], cam.position, cam.forward());
-        g.misc[1] &= ~k3d::LightFlags::kScaleByWorldFactor;
-        return g;
+        return makeLight(*torchFills[torchMode - 1], cam.position, cam.forward());
     }
 
     // The torch as an extra spot light, or nothing when it's off.
@@ -1518,10 +1522,10 @@ struct Renderer::Impl {
         // A little to the right of and below the eye, like a torch held at the shoulder.
         const core::Vec3 pos = cam.position + right * 0.2f - up * 0.15f;
         GpuLight g = makeLight(l, pos, forward);
-        // No torch shadow map, and full strength everywhere: the game's torch lights take the
-        // world light factor (flag 8), which some areas set as low as 0.25, and RDP_FlashLight
-        // volumes probably adjust that while the torch is on (not traced yet).
-        g.misc[1] &= ~(k3d::LightFlags::kCastShadows | k3d::LightFlags::kScaleByWorldFactor);
+        // No torch shadow map. Like every torch light it has flag 8, so it's scaled by the world
+        // light factor, which the RDP_FlashLight volumes set per area (with colour maps sampled
+        // raw, that matches retail captures of the Front Swamp crypt).
+        g.misc[1] &= ~k3d::LightFlags::kCastShadows;
         // The cookie is projected like a spot's shadow mask, over the cone.
         core::Mat4 view = core::Mat4::lookAt(pos, pos + forward, up);
         core::Mat4 proj = core::Mat4::perspective(2.0f * l.bigAlpha, 1.0f, 0.05f, std::max(l.farRadius, 0.1f));
