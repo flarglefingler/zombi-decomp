@@ -545,6 +545,19 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume && !byCenter ? &box : nullptr,
                                                       infinite, point, &outside);
                 if (outside) scene.sectorless.push_back({objectKey, hasVolume && !byCenter ? box.center : point, sectors});
+                static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
+                if (findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
+                    std::string ex, list;
+                    for (u16 e : o.sectoExceptions) ex += core::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
+                    for (u8 i = 0; i < sectors.count; i++) list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
+                    const core::Vec3 at = hasVolume && !byCenter ? box.center : point;
+                    LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
+                             "(half %.2f %.2f %.2f) -> sectors [%s]%s",
+                             lib.nameOf(objectKey).c_str(), o.controlFlags, o.sectoMask, ex.c_str(),
+                             infinite ? "nothing (infinite)" : hasVolume && !byCenter ? "its volume's box" : byCenter ? "its volume's centre" : "its position",
+                             at.x, at.y, at.z, hasVolume && !byCenter ? box.half.x : 0.0f, hasVolume && !byCenter ? box.half.y : 0.0f,
+                             hasVolume && !byCenter ? box.half.z : 0.0f, list.empty() ? "0" : list.c_str(), outside ? " (outside every sector)" : "");
+                }
             }
 
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {
