@@ -22,7 +22,7 @@ public:
 
     void apply(f32 dt) override;
     void frameEnd() override;
-    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(dyn, fileKey(), objectKey()); }
+    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     Dyn dyn;
 };

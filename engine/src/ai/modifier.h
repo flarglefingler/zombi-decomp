@@ -20,6 +20,8 @@ constexpr u32 kComponent = 69;
 class Modifier final : public obj::Modifier {
 public:
     Modifier(Component component, u32 fileKey, u32 objectKey);
+    // A copy has the component, not the instance.
+    Modifier(const Modifier& o) : obj::Modifier(o), component_(o.component_) {}
     ~Modifier() override;
     // Reads the .ai. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 aiKey, u32 objectKey);

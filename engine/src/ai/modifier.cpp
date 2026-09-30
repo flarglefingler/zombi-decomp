@@ -17,9 +17,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey,
     return std::make_unique<Modifier>(readComponent(library, aiKey), aiKey, objectKey);
 }
 
-std::unique_ptr<obj::Modifier> Modifier::copy() const {
-    return std::make_unique<Modifier>(component_, fileKey(), objectKey());
-}
+std::unique_ptr<obj::Modifier> Modifier::copy() const { return std::make_unique<Modifier>(*this); }
 
 void Modifier::enterWorld() {
     if (model_ || component_.className.empty()) return;
