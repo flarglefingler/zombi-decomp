@@ -450,6 +450,7 @@ struct GpuMaterial {
     u32 blendMode = 1;                   // forward BasicRabbids: +0x58, blend states 0x25..0x28
     u32 forwardFlags = 0;                // forward BasicRabbids: the +0x50 flags fs_forward reads (DrawUniforms.forward.x)
     f32 alphaThreshold = 0.5f;
+    bool shadowMask = false;  // the spot shadow maps alpha-test it (flag 0x40 and a diffuse; 0x4FF6A0, 0x500D50)
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
     u32 features[4] = {};                // DrawUniforms.features
@@ -593,6 +594,15 @@ struct Renderer::Impl {
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
+    // SplashRabbids casters with alpha test or noise (rabbids/sfxMat.metal vs_sfx_shadow): mode 0
+    // the layer's own tech_ZOnly with SHADOW_MAP, 1 tech_ShadowMapDB with USE_MASK. Their clocks
+    // run, so the maps are redrawn every frame when there are any (as the original always does).
+    struct SfxCaster {
+        DrawItem item;
+        u32 mode = 0;
+    };
+    std::vector<SfxCaster> shadowSfx;
+    id<MTLRenderPipelineState> shadowSfxPass;
     // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
     const vfx::ParticleWorld* particleWorld = nullptr;
@@ -979,6 +989,7 @@ struct Renderer::Impl {
         }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         shadowMask = makePipeline(lib, "vs_shadow_mask", "fs_shadow_mask", {}, kShadowFormat, vd);
+        shadowSfxPass = makePipeline(lib, "vs_sfx_shadow", "fs_sfx_shadow", {}, kShadowFormat, vd);
         {
             // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
             MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
@@ -1240,6 +1251,12 @@ struct Renderer::Impl {
                 setupSfx(gm, layer, assets);
             } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
                 if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
+            }
+            // The layer's spot shadow mask (the class's +0x34, read by 0x4D3DE0): an alpha-tested
+            // layer's diffuse (0x4FF6A0, 0x500D50), which the shadow pass tests with USE_MASK
+            if (layer.isClass("BasicRabbids") || layer.isClass("SplashRabbids")) {
+                const u32 flags = layer.isClass("SplashRabbids") ? layer.splash.flags : layer.classFlags;
+                gm.shadowMask = (flags & 0x40) && layer.slotKey(0) != 0;
             }
         }
         return &materials.emplace(cacheKey, gm).first->second;
@@ -2644,6 +2661,7 @@ struct Renderer::Impl {
         sfxOpaque.clear();
         shadowSolid.clear();
         shadowMasked.clear();
+        shadowSfx.clear();
         skies.clear();
         smogItems.clear();
         lodGroups.clear();
@@ -2694,13 +2712,34 @@ struct Renderer::Impl {
         loadTorch(assets);
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
+        if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
+            auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
+                const core::Vec3 p = vp.transformPoint(c);
+                const f32 w = vp.at(3, 0) * c.x + vp.at(3, 1) * c.y + vp.at(3, 2) * c.z + vp.at(3, 3);
+                return w > 0 && std::fabs(p.x / w) < 1 && std::fabs(p.y / w) < 1 && p.z / w > 0 && p.z / w < 1;
+            };
+            for (const ShadowJob& sj : shadowJobs) {
+                auto report = [&](const DrawItem& d, const char* how) {
+                    if (inFrustum(sj.viewProj, d.center))
+                        LOG_INFO("shadow caster (%s) %s %s in the map of the light at %.2f %.2f %.2f", how,
+                                 assets.library().nameOf(d.objectKey).c_str(), assets.library().nameOf(d.mtaKey).c_str(),
+                                 sj.position.x, sj.position.y, sj.position.z);
+                };
+                for (const SfxCaster& c : shadowSfx) report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
+                for (const DrawItem& d : shadowSolid)
+                    if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == k3d::AlphaMode::Blend)) report(d, "forward, solid");
+                for (const DrawItem& d : shadowMasked)
+                    if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
+            }
+        }
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
                  "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky; spot shadow casters: "
-                 "%zu solid (%zu depth batch), %zu alpha-tested; %zu instances of LOD sets with several levels",
+                 "%zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a mask; "
+                 "%zu instances of LOD sets with several levels",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
                  sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), shadowSolid.size(),
                  size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
-                 shadowMasked.size(), lodGroups.size());
+                 shadowMasked.size(), shadowSfx.size(), lodGroups.size());
     }
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
@@ -2816,12 +2855,23 @@ struct Renderer::Impl {
                                 shadowSolid.push_back(b);
                                 batchQueued = true;
                             }
-                        } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky &&
-                                   (mat->sfx ? mat->sfx->p.blendMode == 0 : mat->alpha != k3d::AlphaMode::Blend)) {
-                            // Forward layers with the flag would cast too (not done; their shadow-pass
-                            // shaders aren't traced)
+                        } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky) {
+                            // The flag gives every layer the pass, forward ones included (0x499AA0);
+                            // 0x5A8A00 picks the shader: a G-buffer SplashRabbids layer with alpha test
+                            // or noise (pass mask 0x10000000, 0x5034B0) its own tech_ZOnly with
+                            // SHADOW_MAP, any other layer shadowMap.fx tech_ShadowMapDB, with USE_MASK
+                            // when the layer has a shadow mask (alpha test and a diffuse)
                             item.spotShadow = 2;
-                            (!mat->sfx && mat->alpha == k3d::AlphaMode::Mask ? shadowMasked : shadowSolid).push_back(item);
+                            const k3d::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
+                            const bool noise = sp && (sp->noiseIntensity[0] != 0 || sp->noiseIntensity[1] != 0 ||
+                                                      sp->noiseIntensity[2] != 0);
+                            if (sp && sp->blendMode == 0 && ((sp->flags & k3d::SplashFlags::kAlphaTest) || noise)) {
+                                shadowSfx.push_back({item, 0});
+                            } else if (sp && mat->shadowMask) {
+                                shadowSfx.push_back({item, 1});
+                            } else {
+                                (mat->shadowMask ? shadowMasked : shadowSolid).push_back(item);
+                            }
                         }
                     }
                     if (mat->smog) {
@@ -3746,14 +3796,38 @@ struct Renderer::Impl {
             u.light[3] = 15.0f * bias;
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             // The casters (see the draw list build): depth batches and the flagged materials'
-            // solid layers, then the alpha-tested ones. SplashRabbids' alpha test and noise
-            // aren't modelled here.
+            // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
+            // shader or a mask
             for (const DrawItem& d : shadowSolid)
                 if (lodShown(d)) drawItem(enc, d, stats, false);
             [enc setRenderPipelineState:shadowMask];
             [enc setFragmentSamplerState:sampler atIndex:0];
             for (const DrawItem& d : shadowMasked)
                 if (lodShown(d)) drawItem(enc, d, stats, true);
+            if (!shadowSfx.empty()) {
+                [enc setRenderPipelineState:shadowSfxPass];
+                struct {
+                    f32 viewProj[16], light[4];
+                    u32 mode[4];
+                    f32 time[4];
+                } su{};
+                std::copy(u.viewProj, u.viewProj + 16, su.viewProj);
+                std::copy(u.light, u.light + 4, su.light);
+                su.time[0] = globalTime;
+                for (const SfxCaster& c : shadowSfx) {
+                    const DrawItem& d = c.item;
+                    if (!lodShown(d)) continue;
+                    const SfxMaterial& m = *d.material->sfx;
+                    su.mode[0] = c.mode;
+                    su.mode[1] = d.material->shadowMask ? 1 : 0;  // 0x5A7E40 with a mask: its pixel shader too
+                    const SfxUniforms fu = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+                    [enc setVertexBytes:&su length:sizeof(su) atIndex:1];
+                    [enc setFragmentBytes:&su length:sizeof(su) atIndex:1];
+                    [enc setVertexBytes:&fu length:sizeof(fu) atIndex:2];
+                    [enc setFragmentTexture:m.diffuse ? m.diffuse : white atIndex:0];
+                    drawIndexed(enc, d, stats);
+                }
+            }
             [enc endEncoding];
         }
         shadowsDirty = false;
@@ -3991,7 +4065,7 @@ struct Renderer::Impl {
         // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
         // levels as the view picks them, so a change redraws them
         viewFovY = cam.fovY;
-        if (updateLods(cam.position, viewFovY)) {
+        if (updateLods(cam.position, viewFovY) || !shadowSfx.empty()) {
             for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
             shadowsDirty = true;
         }
@@ -4000,8 +4074,7 @@ struct Renderer::Impl {
         // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
         // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
         if (vs.camera.far > 0) clipFar = vs.camera.far;
-        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
-        // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
+        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);        // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
         // the scene's render 0x47FD00)
         prepareEnvLights(cb, cam, w, h, vs, stats);
 

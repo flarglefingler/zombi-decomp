@@ -233,3 +233,54 @@ fragment GBufferOut fs_sfx_gbuffer(SfxVertexOut in [[stage_in]],
     out.lightParams = float4(spec.x, spec.y, spec.w, spec.z);
     return out;
 }
+
+// Spot shadow maps (0x5A6580 -> 0x5A8A00). A G-buffer layer with alpha test or vertex noise (pass
+// mask 0x10000000, 0x5034B0) draws with its own shader, tech_ZOnly with SHADOW_MAP (PC cache: VS
+// ...030008 / ...070008, PS 0x108 / 0x8): the noise moves the vertices as in the scene, the UVs take
+// only the curves' scroll, and the alpha test clips diffuse alpha x vertex alpha x 2 x opacity
+// against the threshold. Any other alpha-tested SplashRabbids caster (a forward layer) draws with
+// shadowMap.fx tech_ShadowMapDB and USE_MASK (+ USE_UV_TRANSFORM with the layer's UV transform):
+// the diffuse alpha alone against the threshold (0x500D50, 0x5AFAF0: PS c0.x). Both move the
+// casters away from the light like shadowMap.metal.
+struct SfxShadowUniforms {
+    float4x4 lightViewProj;
+    float4 light;   // xyz: the light's position, w: how far casters move away from it, relative
+    uint4 mode;     // x: 0 the layer's own shader, 1 tech_ShadowMapDB; y: 1 = alpha test
+    float4 time;    // x: the global clock (Trans_VS_Global.f4_Ambient.w), for the noise
+};
+
+struct SfxShadowOut {
+    float4 position [[position]];
+    float2 uv;
+    float alpha;
+    float threshold;
+};
+
+vertex SfxShadowOut vs_sfx_shadow(VertexIn in [[stage_in]],
+                                  constant SfxShadowUniforms& s [[buffer(1)]],
+                                  constant SfxUniforms& u [[buffer(2)]]) {
+    const bool own = s.mode.x == 0;
+    float3 pos = in.position;
+    float4 color = u.features.z ? in.color : float4(0.5);
+    if (own) geomNoise(u, s.time.x, pos, color);
+    float3 world = (u.model * float4(pos, 1.0)).xyz;
+    world += (world - s.light.xyz) * s.light.w;
+    SfxShadowOut out;
+    out.position = s.lightViewProj * float4(world, 1.0);
+    if (own) {
+        out.uv = in.uv0 + u.curves.zw;
+        out.alpha = color.w * 2.0 * u.curves.y;
+    } else {
+        out.uv = (u.features.x & kSfxUvTransform) ? applyUvMatrix(u, 0, in.uv0, false, pos) : in.uv0;
+        out.alpha = 1.0;
+    }
+    out.threshold = u.curves.x;
+    return out;
+}
+
+fragment void fs_sfx_shadow(SfxShadowOut in [[stage_in]],
+                            constant SfxShadowUniforms& s [[buffer(1)]],
+                            texture2d<float> diffuse [[texture(0)]],
+                            sampler samp [[sampler(0)]]) {
+    if (s.mode.y != 0 && diffuse.sample(samp, in.uv).a * in.alpha < in.threshold) discard_fragment();
+}
