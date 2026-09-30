@@ -35,7 +35,11 @@ vertex ShaftOut vs_shaft(ShaftIn in [[stage_in]],
     ShaftOut out;
     out.position = frame.viewProj * world;
     out.lightClip = u.lightProj * world;
-    const float3 n = normalize((u.world * float4(in.normal, 0.0)).xyz);
+    // The normals go through the inverse transpose (mat_WIT: 0x4C8510 inverts the world matrix
+    // with 0xB69630). The mesh is scaled unevenly (wider along the axis than across), and with
+    // orthogonal axes M^-T n = M (n / |column|^2).
+    const float3 s2 = float3(length_squared(u.world[0].xyz), length_squared(u.world[1].xyz), length_squared(u.world[2].xyz));
+    const float3 n = normalize((u.world * float4(in.normal / s2, 0.0)).xyz);
     out.att = abs(dot(n, normalize(frame.cameraPos.xyz - world.xyz)));
     out.att *= saturate(distance(world.xyz, u.lightPos.xyz) * u.distFade.x + u.distFade.y);
     return out;

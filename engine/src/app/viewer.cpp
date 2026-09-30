@@ -2,9 +2,9 @@
 //
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
 //             [world key hex...]
+//             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
+//             [--frames N] [--time seconds]
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text; docs/levels.md)
-//             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
-//             [--time seconds]
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // F torch (hold for the high beam).
@@ -170,6 +170,7 @@ int main(int argc, char** argv) {
     std::string listFilter;
     u32 frames = 1;
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
+    f32 fovDeg = 0;      // --fov: the vertical field of view (default Camera::fovY)
     u32 width = 1600, height = 900;
     std::vector<u32> worlds;
 
@@ -192,6 +193,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
+        else if (a == "--fov") fovDeg = f32(std::atof(value().c_str()));  // vertical, to match a capture
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--time") startTime = f32(std::atof(value().c_str()));
         else if (a == "--size") std::sscanf(value().c_str(), "%ux%u", &width, &height);
@@ -278,6 +280,7 @@ int main(int argc, char** argv) {
         camera.yaw = yawDeg * kDegToRad;
         camera.pitch = pitchDeg * kDegToRad;
     }
+    if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
 
     if (!screenshot.empty()) {
         if (const char* t = std::getenv("ZD_TORCH")) renderer.setTorch(u32(std::atoi(t)));  // temporary viewer torch

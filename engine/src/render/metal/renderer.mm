@@ -413,7 +413,6 @@ struct DrawItem {
     DrawUniforms uniforms;
     core::Vec3 center;        // for back-to-front sorting of blended draws
     f32 radius = 0;           // bounding sphere, for picking forward lights
-    ForwardLights forwardLights;  // SplashRabbids draws
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
     u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
@@ -486,9 +485,9 @@ struct Renderer::Impl {
     // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
     const vfx::ParticleWorld* particleWorld = nullptr;
-    struct EmitterGpu {                // per emitter: its instance constants and forward lights
+    struct EmitterGpu {                // per emitter: its instance constants
         DrawUniforms uniforms{};
-        ForwardLights lights;
+        f32 radius = 1;                // half the bounds' diagonal, for picking forward lights
         std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
@@ -511,6 +510,16 @@ struct Renderer::Impl {
     std::vector<f32> lightRadius;  // per light: the far radius (omni, spot), for picking forward lights
     std::vector<u32> lightRenderMask;  // per light: mu32_EditableRenderMask (0x4000 deferred list, 0x8000 forward list)
     std::vector<u8> lightMaskOf;       // per light: its light mask (LIG+0xAC), against the draws' .vii masks
+    // This frame's forward light list (the per-view collection 0x4A93C0 fills view80+0x12AC): the
+    // lights with render mask 0x8000 that reach the view, in collection order, as indices into
+    // the frame's light buffer.
+    struct ForwardCandidate {
+        u32 index;
+        f32 radius;  // omni, spot: the far radius
+        u8 mask;     // the light's light mask
+    };
+    std::vector<ForwardCandidate> viewForward;
+    const std::vector<GpuLight>* viewForwardLights = &lights;
     // The engine clocks (0x469930): the accumulated time (Trans_VS_Global.f4_Ambient.w) and the
     // UV modifiers' clock (0x5A58B0), both from the frame's clamped dt.
     f32 globalTime = 0, uvClock = 0;
@@ -1363,8 +1372,13 @@ struct Renderer::Impl {
 
     // How far from its position a deferred light can add anything, for culling (< 0: nowhere).
     static f32 lightReach(const GpuLight& g) {
-        if (g.misc[0] == 6) {  // box environment: the farthest corner of its outer box
-            if (g.misc[2] == 0) return -1.0f;  // no environment map
+        if (g.misc[0] == 6) return g.misc[2] == 0 ? -1.0f : boxReach(g);  // box environment: nothing without a map
+        return -g.info[1] / g.info[0];  // omni, spot: the far radius (distance attenuation is 0 beyond)
+    }
+
+    // A box environment light's reach: the farthest corner of its outer box.
+    static f32 boxReach(const GpuLight& g) {
+        {
             core::Mat4 toBox;
             std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
             const core::Mat4 fromBox = toBox.inverse();
@@ -1377,7 +1391,6 @@ struct Renderer::Impl {
             }
             return reach;
         }
-        return -g.info[1] / g.info[0];  // omni, spot: the far radius (distance attenuation is 0 beyond)
     }
 
     // Per 16x16 tile, the lights that reach it (lighting/lightCulling.metal), for fs_lighting.
@@ -1517,10 +1530,6 @@ struct Renderer::Impl {
     }
     // -----------------------------------------------------------------------------------------
 
-    // The forward lights of a lit SplashRabbids draw (forwardLightingCount.fxh: 3 omni, 6 spot).
-    // How the game picks them isn't traced: the engine takes the nearest omni and spot lights
-    // whose range reaches the draw's bounding sphere, and the two box environment lights that
-    // weigh most at its centre.
     // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
     // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
     // y = 0.025..1; 360 vertices, 200 triangles, each with its plane's normal.
@@ -1559,17 +1568,37 @@ struct Renderer::Impl {
         shaftIndexCount = u32(idx.size());
     }
 
-    // The forward lights of a draw (0x4CF280): the view's forward list (render mask 0x8000) in
-    // order, keeping the lights that share a bit of the draw's light mask (the .vii's) and whose
-    // bounds overlap its bounding sphere: the first 3 omni, 6 spot and 2 box environment lights.
-    // The list's order is the visibility collection (not traced): the engine uses scene order.
+    // The view's forward list for this frame (collectForwardLights): the torch, when it's on, then
+    // the scene's lights with render mask 0x8000 whose bounds reach the view frustum, in scene
+    // order. The collection's own visibility test and order aren't traced.
+    void collectForwardLights(const std::vector<GpuLight>& frameList, const std::vector<const k3d::Light*>& torch,
+                              const Frustum& frustum) {
+        viewForward.clear();
+        viewForwardLights = &frameList;
+        for (u32 k = 0; k < torch.size(); k++)  // appended after the scene's lights; render mask 0xC000
+            if (torch[k]->editableRenderMask & 0x8000)
+                viewForward.push_back({u32(lights.size()) + k, std::max(torch[k]->nearRadius + 0.0001f, torch[k]->farRadius),
+                                       torch[k]->lightMask});
+        for (u32 i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
+            if (!(lightRenderMask[i] & 0x8000)) continue;
+            const GpuLight& g = lights[i];
+            const f32 reach = g.misc[0] == 6 ? boxReach(g) : lightRadius[i];
+            if (!frustum.overlaps({g.position[0], g.position[1], g.position[2]}, reach)) continue;
+            viewForward.push_back({i, lightRadius[i], lightMaskOf[i]});
+        }
+    }
+
+    // The forward lights of a draw (0x4CF280): the view's forward list in order, keeping the
+    // lights that share a bit of the draw's light mask (the .vii's) and whose bounds overlap its
+    // bounding sphere: the first 3 omni, 6 spot and 2 box environment lights.
     ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const {
         ForwardLights fl;
         u32 omni[3], spot[6], envCount = 0;
         u32 omniCount = 0, spotCount = 0;
-        for (u32 i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
-            if (!(lightRenderMask[i] & 0x8000) || !(lightMaskOf[i] & mask)) continue;
-            const GpuLight& g = lights[i];
+        for (const ForwardCandidate& c : viewForward) {
+            if (!(c.mask & mask)) continue;
+            const u32 i = c.index;
+            const GpuLight& g = (*viewForwardLights)[i];
             const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
             if (g.misc[0] == 6) {  // box environment light: the sphere against its outer box
                 if (envCount == 2) continue;
@@ -1582,7 +1611,7 @@ struct Renderer::Impl {
                 if (outside <= radius * radius) fl.env[envCount++] = i + 1;
                 continue;
             }
-            if (core::length(pos - center) > lightRadius[i] + radius) continue;
+            if (core::length(pos - center) > c.radius + radius) continue;
             if (g.misc[0] == 4) {
                 if (spotCount < 6) spot[spotCount++] = i;
             } else if (omniCount < 3) {
@@ -2396,7 +2425,7 @@ struct Renderer::Impl {
                 const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
                 for (int layer : drawnLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
-                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}, inst.objectKey, mtaKey, layer};
+                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
                     item.zList = inst.zList;
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
@@ -2437,24 +2466,9 @@ struct Renderer::Impl {
         setLights(scene, assets);
         size_t sfxForwardDraws = 0;
         size_t litBasic = 0;
-        for (DrawItem& d : blend) {
-            if (!d.material->sfx) {  // forward BasicRabbids: its vertex lights and cube maps
-                namespace F = k3d::BasicRabbidsFlags;
-                const u32 flags = d.material->forwardFlags;
-                if (!(flags & (F::kDiffuseLighting | F::kSpecularLighting))) continue;
-                litBasic++;
-                const ForwardLights fl = pickForwardLights(d.center, d.radius, d.lightMask);
-                std::copy(fl.index, fl.index + 12, d.uniforms.forwardLights);
-                d.uniforms.forwardCounts[0] = fl.omni;
-                d.uniforms.forwardCounts[1] = fl.spot;
-                if (flags & F::kBoxEnv) {  // else the key builder masks BOX_ENV0/1 out
-                    d.uniforms.forwardCounts[2] = fl.env[0];
-                    d.uniforms.forwardCounts[3] = fl.env[1];
-                }
-                continue;
-            }
-            sfxForwardDraws++;
-            if (d.material->sfx->lit) d.forwardLights = pickForwardLights(d.center, d.radius, d.lightMask);
+        for (const DrawItem& d : blend) {
+            if (d.material->sfx) sfxForwardDraws++;
+            else if (litForward(d)) litBasic++;
         }
         loadTorch(assets);
         setViewSettings(scene, assets);
@@ -2504,6 +2518,22 @@ struct Renderer::Impl {
     }
 
     // A SplashRabbids draw's constants: the material's, this frame's clocks, the instance's.
+    // A forward BasicRabbids draw with vertex lights (DIFFUSE_LIGHTING or SPECULAR_LIGHTING).
+    static bool litForward(const DrawItem& d) {
+        namespace F = k3d::BasicRabbidsFlags;
+        return d.material->forwardFlags & (F::kDiffuseLighting | F::kSpecularLighting);
+    }
+
+    // A forward BasicRabbids draw's lights and cube maps; the key builder masks BOX_ENV0/1 out
+    // without the flag.
+    static void setForwardLights(DrawUniforms& u, const ForwardLights& fl, bool boxEnv) {
+        std::copy(fl.index, fl.index + 12, u.forwardLights);
+        u.forwardCounts[0] = fl.omni;
+        u.forwardCounts[1] = fl.spot;
+        u.forwardCounts[2] = boxEnv ? fl.env[0] : 0;
+        u.forwardCounts[3] = boxEnv ? fl.env[1] : 0;
+    }
+
     SfxUniforms sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog) const {
         SfxUniforms u{};
         std::copy(du.model, du.model + 16, u.model);
@@ -2997,20 +3027,27 @@ struct Renderer::Impl {
             if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
                 [enc setDepthStencilState:depthTestOnly];
                 [enc setRenderPipelineState:forwardBasic[en.item->material->blendMode]];
+                DrawItem d = *en.item;
+                if (litForward(d))
+                    setForwardLights(d.uniforms, pickForwardLights(d.center, d.radius, d.lightMask),
+                                     d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
                 for (int k = 0; k < 2; k++) {  // BOX_ENV0/1
                     id<MTLTexture> env = blackCube;
-                    if (u32 li = en.item->uniforms.forwardCounts[2 + k]; li && lights[li - 1].misc[2] &&
-                                                                         lights[li - 1].misc[2] <= envMaps.size())
+                    if (u32 li = d.uniforms.forwardCounts[2 + k]; li && lights[li - 1].misc[2] &&
+                                                                  lights[li - 1].misc[2] <= envMaps.size())
                         env = envMaps[lights[li - 1].misc[2] - 1];
                     [enc setFragmentTexture:env atIndex:8 + k];
                 }
-                drawItem(enc, *en.item, stats, true);
+                drawItem(enc, d, stats, true);
                 continue;
             }
             if (en.item ? noSfx : noParticles) continue;
             const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
-            const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, en.item->forwardLights, viewFog)
-                                          : sfxUniforms(m, en.particles->gpu->uniforms, en.particles->gpu->lights, viewFog);
+            ForwardLights fl;
+            if (m.lit && en.item) fl = pickForwardLights(en.item->center, en.item->radius, en.item->lightMask);
+            if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
+            const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog)
+                                          : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);
             id<MTLTexture> lightmap = en.item ? en.item->lightmap : nil;
             auto draw = [&]() {
                 if (en.item) {
@@ -3134,7 +3171,7 @@ struct Renderer::Impl {
                 for (int layer : drawnLayers(mta, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
                     if (mat->decal || mat->sky) continue;
-                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, g.lights, 0, mta, layer});
+                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, layer});
                 }
             }
         }
@@ -3165,18 +3202,7 @@ struct Renderer::Impl {
                 switch (d.material->alpha) {
                     case k3d::AlphaMode::Opaque: opaqueOut.push_back(d); break;
                     case k3d::AlphaMode::Mask: maskOut.push_back(d); break;
-                    case k3d::AlphaMode::Blend: {
-                        const ForwardLights& fl = d.forwardLights;
-                        std::copy(fl.index, fl.index + 12, d.uniforms.forwardLights);
-                        d.uniforms.forwardCounts[0] = fl.omni;
-                        d.uniforms.forwardCounts[1] = fl.spot;
-                        if (d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv) {
-                            d.uniforms.forwardCounts[2] = fl.env[0];
-                            d.uniforms.forwardCounts[3] = fl.env[1];
-                        }
-                        blendOut.push_back(d);
-                        break;
-                    }
+                    case k3d::AlphaMode::Blend: blendOut.push_back(d); break;  // forward lights: encodeForward
                 }
             }
         }
@@ -3200,7 +3226,7 @@ struct Renderer::Impl {
                                       0.5f * (d.boundsMax[2] - d.boundsMin[2])};
                 // SH at the emitter (the probe cloud), like any object without a lightmap
                 if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
-                g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f), 0xFF);  // the system's mask isn't traced
+                g.radius = std::max(core::length(half), 1.0f);
                 if (d.renderType == 2) setupMeshParticles(g, e, assets);
                 for (int layer : drawnLayers(e.materialKey, assets)) {
                     const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
@@ -3272,10 +3298,15 @@ struct Renderer::Impl {
         fu.counts[1] = debugView;
         id<MTLBuffer> frameLights = lightBuffer;
         std::vector<GpuLight> withTorch;
+        std::vector<const k3d::Light*> torchParts;  // what withTorch appends, for the forward list
         if (auto torch = torchLight(cam)) {  // viewer torch: appended as the last light
             withTorch = lights;
-            if (auto fill = torchFill(cam)) withTorch.push_back(*fill);
+            if (auto fill = torchFill(cam)) {
+                withTorch.push_back(*fill);
+                torchParts.push_back(torchFills[torchMode - 1].get());
+            }
             withTorch.push_back(*torch);
+            torchParts.push_back(torchLights[torchMode - 1].get());
             frameLights = [device newBufferWithBytes:withTorch.data() length:withTorch.size() * sizeof(GpuLight)
                                              options:MTLResourceStorageModeShared];
             fu.counts[2] = u32(withTorch.size());  // the torch's index + 1
@@ -3416,6 +3447,7 @@ struct Renderer::Impl {
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentSamplerState:sampler atIndex:0];
         const Frustum frustum(vp);
+        collectForwardLights(frameLightList, torchParts, frustum);
         [enc setRenderPipelineState:gbufferOpaque];
         drawItems(enc, opaque, stats, true, &frustum);
         drawItems(enc, meshOpaque, stats, true, &frustum);
@@ -3430,7 +3462,7 @@ struct Renderer::Impl {
             for (const std::vector<DrawItem>* list : lists) {
                 for (const DrawItem& d : *list) {
                     const SfxMaterial& m = *d.material->sfx;
-                    bindSfx(enc, m, sfxUniforms(m, d.uniforms, d.forwardLights, false), d.lightmap, nil);
+                    bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
                     drawIndexed(enc, d, stats);
                 }
             }
@@ -3441,7 +3473,7 @@ struct Renderer::Impl {
             [enc setVertexBuffer:frameLights offset:0 atIndex:3];
             for (const ParticleDraw& p : particleOpaque) {
                 const SfxMaterial& m = *p.material->sfx;
-                bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, p.gpu->lights, false), nil, nil);
+                bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
                 drawParticles(enc, p, particleVertices, stats);
             }
         }
