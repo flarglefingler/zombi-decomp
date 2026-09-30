@@ -25,6 +25,7 @@ HumanPuppetFPS::HumanPuppetFPS(const ai::View& puppet, Curves& curves, dyn::Dyn 
     : dyn_(std::move(dyn)), skeleton_(std::move(skeleton)) {
     Tuning t(puppet, "rabbids::HumanPuppetFPS");
     steering_.load(puppet.structField("m_Steering"), curves);
+    steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     lookUp_ = t.f("m_View_VerticalLookAtMax_Up");
     lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
     runRollCurve_ = curves.get(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
@@ -113,14 +114,23 @@ void HumanPuppetFPS::update(f32 dt, const cob::World* world) {
     // contact's matrix is the old transform moved, docs/formats/physics.md 2.4): the old transform
     // is last frame's end, which already has last frame's turn.
     dyn_.apply(dt, matrix_, world);
-    // 2. The AI (component 3): 0x10272690 (the ground timer, +0x234), 0x1007AEC0 (the turn and the
-    // pitch), 0x1007A8A0 (the animation's action, no animations yet)
+    // 2. The AI (component 3, vt+0x1C -> 0x10271390): vt+0x160 (0x10272690) the ground timer, then
+    // vt+0x6C (0x1007AEC0) the turn and the pitch, then vt+0x78 (0x1007A8A0) the animation's
+    // action (no animations yet). The timer is the DYN's ground report with a grace time: 0.1 s
+    // while it reports ground, counting down to 0 otherwise. (It also keeps the report's normal
+    // and speed, +0x238 / +0x244, which nothing here reads yet.)
+    if (dyn_.hasGroundReport())
+        groundTimer_ = 0.1f;
+    else
+        groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
     updateLook(dt);
-    // 3. The action kit (component 9) and its AfterApply callback
-    afterApply(dt);
+    // 3. The action kit (component 9); the puppet's init (0x1007B560) hooks
+    // Callback_Action_AfterApply onto it as an after-apply callback (0x2FFFF), which 0x63D530 runs
+    // right after the kit's apply (0x63E7F0)
+    afterApply(dt, world);
 }
 
-void HumanPuppetFPS::afterApply(f32 dt) {
+void HumanPuppetFPS::afterApply(f32 dt, const cob::World* world) {
     // 0x10074AE0. The steering (0x1027F580) measures what the DYN did this frame.
     steering_.measure(dyn_);
     if (move_)
@@ -132,7 +142,7 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     if (steering_.mode != Steering::Mode::WallClimbing) steering_.clampToMaxSpeed();
     // 0x1027FAF0: root motion only with puppet flags 0xE000 (scripted moves), then the DYN's
     // values and speed, which it applies next frame
-    steering_.applyToDyn(dyn_, dt);
+    steering_.applyToDyn(dyn_, dt, position(), groundTimer_, world);
     // (0x10075D60, the footsteps: not implemented)
     ik(dt);
 }

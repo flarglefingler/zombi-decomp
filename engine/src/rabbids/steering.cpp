@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "cob/cob.h"
 #include "core/log.h"
 #include "rabbids/tuning.h"
 
@@ -165,10 +166,18 @@ void Steering::clampToMaxSpeed() {
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
 
-void Steering::applyToDyn(dyn::Dyn& dyn, f32 dt) {
+void Steering::applyToDyn(dyn::Dyn& dyn, f32 dt, core::Vec3 pos, f32 groundTimer, const cob::World* world) {
     // FUN_1027FB50. "Special" states (wall climbing; puppet flags 0x8000, +0x282, +0x23D) turn
     // off gravity and the feet sphere.
     const bool special = mode == Mode::WallClimbing;
+    // FUN_10282250, the ground snap: once the puppet has been off the ground for its grace time
+    // (+0x234 <= 0), a ray 0.5 m down from the feet (physics::Interface, world 0, the puppet's
+    // bodies ignored, one hit) and the hit's normal taken off the direction, which isn't
+    // normalised again: the wanted velocity gets |v| into the surface below
+    if (snapToGround && !onZ_ && !special && groundTimer <= 0.0f && world) {
+        cob::World::RayHit hit;
+        if (world->rayCast(pos, {0, 0, -0.5f}, hit)) dir_ = dir_ - hit.normal;
+    }
     core::Vec3 wanted = dir_ * speed_;
     if (forceNoDyn_) return;  // (the kinematic path moves the object itself; not the player's)
     dyn.frictionSet(frictionGround_);

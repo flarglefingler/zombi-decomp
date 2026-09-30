@@ -51,8 +51,9 @@ public:
     f32 maxSpeed() const { return steering_.maxSpeed(); }
     // vt+0xB0: the velocity the DYN measured.
     core::Vec3 velocity() const { return steering_.measuredVelocity(); }
-    // vt+0xCC: on the ground (the DYN's ground report).
-    bool onGround() const { return dyn_.hasGroundReport(); }
+    // vt+0x164 (what the actor's vt+0xCC asks): on the ground, or off it for less than the grace
+    // time: the ground timer +0x234 is positive (0x10274000).
+    bool onGround() const { return groundTimer_ > 0.0f; }
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const { return steering_.accelScale; }
     void setAccelScale(f32 s) { steering_.accelScale = s; }
@@ -78,6 +79,9 @@ public:
     // after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
     core::Mat4 headFrame() const { return matrix_ * headOwner_; }
 
+    f32 groundTimer() const { return groundTimer_; }  // +0x234
+    f32 airTime() const { return airTime_; }  // +0x734
+    f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
@@ -86,7 +90,7 @@ public:
 
 private:
     void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
-    void afterApply(f32 dt);   // 0x10074AE0
+    void afterApply(f32 dt, const cob::World* world);  // 0x10074AE0
     void ik(f32 dt);
 
     Steering steering_;
@@ -113,6 +117,7 @@ private:
 
     // State
     int gait_ = 0;          // +0x2B0
+    f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
     f32 pitch_ = 0;         // +0x6A0
     f32 yawSpeed_ = 0;      // +0x268
     f32 roll_ = 0;          // +0x738

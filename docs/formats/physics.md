@@ -637,7 +637,7 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 - **Queries used**: ray vs world (vt+0x84) ×40, ray vs body ×4, sphere sweep ×4, capsule sweep ×1 (melee weapon), box sweep ×1, sphere overlap ×5, box overlap ×1.
 - **Form**: `(ctx, world 0, shape, maxHits, params)`. Queries are queued and run by vt+0xFC.
 - **Other methods**: vt+0x1C gets a world; vt+0x2C gets an `.mtn` physics object; vt+0x10C = RagdollMaxCount.
-- **No player ground, ledge or vault probe goes through it.** The player's ground comes from DYN reports.
+- **The player's one probe through it** is the steering's ground snap (`0x10282250`): a 0.5 m ray down from the feet once the puppet has had no DYN ground report for 0.1 s ([player.md](../player.md), Movement). Otherwise the player's ground comes from DYN reports.
 
 ## 6. Constants
 
@@ -1040,7 +1040,7 @@ Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, 
 - Capsule sweep: generic helper `FUN_100685C0` (`[0]` shape, `[1]` params, `[2]` result); the only capsule users are `rabbids::Weapon_Entity_HandToHand` fields `m_CapsuleCast_Radius/Length`, `m_SphereCast_Radius/Size` (registered in `FUN_10068670`) → **melee hit detection, not the player's ground probe**.
 - `rabbids::ObstacleAvoidance::m_StaticGeometryRaycastOffset` (`FUN_1013A940`) → AI.
 - Query masks seen in the DLL: 0x801, 0x800, 0x803, 0x2, 0x1, 0x40000, 0x10000, 0x10801, 0x50801, 0x110800 (default 0x52801). Bit meanings open.
-- No player ground/ledge probe via physics::Interface identified; the player's grounding comes from DYN reports (`DYN_HasGroundReport`, `DYN_ReportGet*`, section 2.7).
+- `FUN_10282250` (the player's steering, the ground snap): ray from the feet, delta (0, 0, −0.5), default params with the puppet ignored, world 0, maxHits 1; the hit's normal (`+0x28`) is taken off the steering's direction. Otherwise the player's grounding comes from DYN reports (`DYN_HasGroundReport`, `DYN_ReportGet*`, section 2.7).
 
 ### A.4. ZDE zones (`.zde`, tag ZDE v7, class 0x13 = 19)
 
