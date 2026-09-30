@@ -288,12 +288,29 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // Control flag 0x10: the object renders from load (0x6322AC sets 0x20 from it; scripts toggle
     // it with OBJ_ControlRenderSet). A child renders only if its father does (0x632D10). Hidden
     // objects are level-design helpers, templates, collision overlays, cinematic props and
-    // lights that scripts show. ZD_SHOW_HIDDEN=1 draws them anyway.
+    // lights that scripts show. ZD_SHOW_HIDDEN=1 draws them anyway; ZD_HIDE=text[,text...] hides
+    // the objects whose name contains one of the texts, and their children (a debugging aid, e.g.
+    // to look through a closed door).
     const bool showHidden = std::getenv("ZD_SHOW_HIDDEN") != nullptr;
+    std::vector<std::string> hideNames;
+    if (const char* h = std::getenv("ZD_HIDE")) {
+        std::string list = h;
+        for (size_t pos = 0; pos <= list.size();) {
+            size_t end = list.find(',', pos);
+            if (end == std::string::npos) end = list.size();
+            if (end > pos) hideNames.push_back(list.substr(pos, end - pos));
+            pos = end + 1;
+        }
+    }
     std::function<bool(size_t)> rendered = [&](size_t i) -> bool {
         Loaded& l = objects[i];
         if (l.rendered >= 0) return l.rendered != 0;
         l.rendered = (l.object.controlFlags & obj::kControlRenderInit) ? 1 : 0;  // set first: a cycle ends here
+        if (!hideNames.empty()) {
+            const std::string name = lib.nameOf(l.key);
+            for (const std::string& h : hideNames)
+                if (name.find(h) != std::string::npos) l.rendered = 0;
+        }
         if (l.rendered && l.object.fatherKey) {
             auto it = byKey.find(l.object.fatherKey);
             if (it != byKey.end() && it->second != i && !rendered(it->second)) l.rendered = 0;
@@ -328,7 +345,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
             }
 
-            if (!showHidden && !rendered(li)) {  // its visuals, particles, flares and lights don't show
+            if ((!showHidden || !hideNames.empty()) && !rendered(li)) {  // its visuals, particles, flares and lights don't show
                 if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;
                 continue;
             }
