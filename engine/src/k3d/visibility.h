@@ -103,8 +103,9 @@ public:
     // position; with control flag 0x800000 the caller passes the volume's centre and no volume);
     // an infinite volume, none. The highest level first, at most 8; then the exceptions remove
     // (negative) or add (positive, when the sector exists) sectors. Nothing left: sector 0.
+    // `outside`, when given, tells whether the query ran and found no sector.
     SectorList objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
-                             core::Vec3 point) const;
+                             core::Vec3 point, bool* outside = nullptr) const;
 
     // 0x47D990: the sectors around the camera, then through portals and visible lists.
     void traverse(const SectorCamera& camera, SectorView& out) const;
