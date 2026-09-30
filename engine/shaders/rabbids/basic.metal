@@ -184,7 +184,8 @@ fragment float4 fs_forward(ForwardVertexOut in [[stage_in]],
     // ComputeForwardFogAndSmog: USE_FOG when the material allows it (smog volumes aren't drawn)
     if ((flags & kBasicFog) && frame.worldFogRange.y > 0.0) {
         float z = dot(in.worldPos - frame.cameraPos.xyz, frame.cameraForward.xyz);
-        color = mix(frame.worldFog.rgb, color, fogTransmission(frame, z));
+        // the additive blend states 0x27 / 0x28 carry fog mode 1: fog towards black (0x5AFA10)
+        color = mix(draw.forward.y ? float3(0.0) : frame.worldFog.rgb, color, fogTransmission(frame, z));
     }
     // PackColor into the RGB10A2 target
     return float4(clamp(color, 0.0, kMaxRgb10a2Range), saturate(c.a));

@@ -48,6 +48,19 @@ struct Particle {
     u32 color = 0;              // +0x2C, bytes R, G, B, A
     f32 uv[4] = {0, 0, 1, 1};   // +0x30: u0, v0, u1, v1
     u32 palette[8] = {};        // +0xE4
+    f32 transferTime = 0;       // +0x108: advanced by dt on every record the particle sends
+    f32 transferAccum = 0;      // +0x10C: continuous transfers' fraction
+    // Mesh particles (render type 2)
+    f32 tumble[2] = {};         // +0xD0, +0xD4: the angles about y and z (angle is about x)
+    f32 tumbleSpeed[2] = {};    // +0xDC, +0xE0
+    u8 mesh = 0;                // +0x05: which of the emitter's meshes
+};
+
+// A transfer (FUN_004DF320): the sending particle as it was, and the contact normal ((0, 0, 1) for
+// death and continuous transfers). The receiver spawns one particle per record (InTransfert 2).
+struct TransferRecord {
+    Particle parent;
+    core::Vec3 normal{0, 0, 1};
 };
 
 struct Emitter {
@@ -67,13 +80,30 @@ struct Emitter {
     f32 invEmitterLife = 1;         // +0x558
     u32 seed = 1;
     std::vector<Particle> particles;
+    core::Vec3 objectPos;           // the object's position: force fields and relative planes are around it
+    int targets[4] = {-1, -1, -1, -1};  // transfer targets: indices into the system's emitters
+    std::shared_ptr<const k3d::Curve> transferCurves[4];
+    std::vector<TransferRecord> inbox;  // gen+0x56C: records waiting for this emitter's next step
+    f32 scale = 1;                  // gen+0x94: the .par's global size, from the second step on
 };
 
 struct ParticleSystem {
     u32 objectKey = 0;
     u32 parKey = 0;
     core::Vec3 position;
-    std::vector<Emitter> emitters;
+    u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
+    f32 globalSize = 1;             // the .par's global size (gen+0x94)
+    bool stepped = false;
+    std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
+};
+
+// One mesh particle this frame (FUN_004E6330): a copy of one of the emitter's meshes, drawn with
+// the mesh's own materials, and the particle colour as the instance colour.
+struct MeshParticle {
+    const Emitter* emitter = nullptr;
+    u32 mesh = 0;                   // index into the emitter's meshes
+    core::Mat4 transform;           // position, tumbling rotation, per-axis size
+    u32 color = 0xFFFFFFFF;         // bytes R, G, B, A
 };
 
 // A run of quads with one material, for the renderer.
@@ -99,14 +129,19 @@ public:
     void build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
                std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const;
 
+    // The mesh particles (render type 2) for the current state.
+    void buildMeshes(std::vector<MeshParticle>& out) const;
+
     const std::vector<ParticleSystem>& systems() const { return systems_; }
     size_t particleCount() const;
     size_t skippedScripted = 0, skippedNotEmitting = 0, failed = 0;
 
 private:
-    void step(Emitter& e, f32 dt);
-    void spawn(Emitter& e, u32 count, f32 dt);
-    bool updateParticle(Emitter& e, Particle& p, f32 dt);
+    void step(ParticleSystem& sys, Emitter& e, f32 dt);
+    void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record = nullptr);
+    bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt);
+    void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt);
+    void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt);
     f32 rnd(Emitter& e);  // 0..1
     f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
 

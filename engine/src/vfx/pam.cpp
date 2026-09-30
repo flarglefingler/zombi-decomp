@@ -124,14 +124,19 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         for (u8 i = 0; i < n; i++) e.meshes.push_back(r.readU32());
     }
     for (u32& k : e.curveKeys) k = r.readU32();
-    r.skip(4 * 4 + 4 + 4 * 4);      // mau32_TransfertMode, mu32_InTransfert, mau32_TransfertMdfID
-    if (v != 0) r.readU32();        // +0x90
+    for (u32& m : e.transferMode) m = r.readU32();
+    e.inTransfer = r.readU32();
+    for (u32& m : e.transferModifierId) m = r.readU32();
+    auto bytes4 = [](u32 v, u8 out[4]) {
+        for (int k = 0; k < 4; k++) out[k] = u8(v >> (8 * k));
+    };
+    if (v != 0) bytes4(r.readU32(), e.transferTarget);
     if (v > 13) {
-        r.readU32();                // +0x6C
-        r.skip(16);                 // 4 curves (+0x94..+0xA0)
-        r.skip(16);                 // +0xA4
-        r.readU32();                // +0xB4
-        if (v > 14) r.readU32();    // +0xB8
+        e.transferCapacity = r.readU32();
+        for (u32& k : e.transferRateCurve) k = r.readU32();
+        for (f32& f : e.transferRate) f = r.readF32();
+        bytes4(r.readU32(), e.transferRandom);
+        if (v > 14) bytes4(r.readU32(), e.transferCount);
     }
     switch (e.shape) {
         case 0:
@@ -163,7 +168,15 @@ EmitterDef parseEmitter(const res::Resource& resource) {
         c.type = r.readU32();
         for (f32& p : c.params) p = r.readF32();
     }
-    if (v > 9) r.skip(4 * 4 + 1 + 12 + 4 + 12 + 4 + 4);  // collision response
+    if (v > 9) {  // collision response
+        r.skip(4 * 4);              // +0x280, +0x10C, +0x118, +0x110: no reader
+        e.contactMode = r.readU8();
+        readVec3(r, e.contactLimitSpeed);
+        e.contactLimitAngular = r.readF32();
+        readVec3(r, e.contactFriction);
+        e.contactFrictionAngular = r.readF32();
+        e.contactDeflection = r.readF32();
+    }
     if (v > 6) r.skip(16);          // texture key, +0x08, +0x10, +0x0C
     if (v > 7) r.skip(4 + 4 + 1 + 1 + 2 + 2);
     const u32 phaseCount = r.readU32();
@@ -210,7 +223,17 @@ EmitterDef parseEmitter(const res::Resource& resource) {
     }
     if (v > 15) {
         e.posOffsetCount = r.readU8();
-        if (e.posOffsetCount >= 2) r.skip(size_t(e.posOffsetCount) * 28);
+        if (e.posOffsetCount >= 2) {
+            for (u8 i = 0; i < e.posOffsetCount; i++) {
+                QuadPoint q;
+                readVec3(r, q.offset);
+                q.angle = r.readF32();
+                q.sizeMul[0] = r.readF32();
+                q.sizeMul[1] = r.readF32();
+                q.flags = r.readU32();
+                e.quadPoints.push_back(q);
+            }
+        }
     }
     e.trailingBytes = r.remaining();
     return e;

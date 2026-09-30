@@ -50,6 +50,7 @@ constant uint kSfxNoiseZ = 1u << 25;           // USE_GEOM_NOISE_Z
 constant uint kSfxSpriteHalfNormal = 1u << 26; // SPRITE_LIGHTING_HALF_NORMAL
 constant uint kSfxSpriteNoNormal = 1u << 27;   // SPRITE_LIGHTING_NO_NORMAL
 constant uint kSfxBoxEnv = 1u << 28;           // BOX_ENV0/1 (lights in lightCounts.zw)
+constant uint kSfxFogToBlack = 1u << 29;       // additive blend states 0x27 / 0x28: fog mode 1, the fog colour is black
 
 struct SfxUniforms {
     float4x4 model;

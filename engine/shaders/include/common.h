@@ -73,7 +73,7 @@ struct DrawUniforms {
     float4 decalFade;      // f4_FadeNearFar_Env: fade = saturate(w * w * x + y) on clip w
     // Forward BasicRabbids (fs_forward)
     uint4 forward;         // x: BasicRabbids flags (+0x50): 4 USE_SMOG, 8 USE_FOG, 0x80 DO_DIFFUSE_LIGHTING,
-                           //    0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed
+                           //    0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed; y: 1 = fog to black (additive)
     uint4 forwardLights[3];  // indices into the light buffer: forwardCounts.x omni, then forwardCounts.y spot
     uint4 forwardCounts;   // x omni, y spot, z box environment light 0 index + 1, w light 1 index + 1
 };

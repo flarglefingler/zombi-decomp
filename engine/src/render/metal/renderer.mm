@@ -303,6 +303,7 @@ constexpr u32 kNoVertexRgb = 1u << 16, kFog = 1u << 17, kRefraction1 = 1u << 18,
 constexpr u32 kRefractionAddAlpha = 1u << 20, kRefractionMask = 1u << 21, kUv2Details = 1u << 22;
 constexpr u32 kNoiseX = 1u << 23, kNoiseY = 1u << 24, kNoiseZ = 1u << 25;
 constexpr u32 kSpriteHalfNormal = 1u << 26, kSpriteNoNormal = 1u << 27, kBoxEnv = 1u << 28;
+constexpr u32 kFogToBlack = 1u << 29;  // blend states 0x27 / 0x28 carry fog mode 1 (0x5AFA10): fog colour (0, 0, 0)
 }  // namespace Sfx
 
 // shaders/include/sfxMat.h SfxUniforms
@@ -473,6 +474,8 @@ struct Renderer::Impl {
         DrawUniforms uniforms{};
         ForwardLights lights;
         std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
+        // Mesh particles: per mesh, a draw per part and material layer, placed per particle
+        std::vector<std::vector<DrawItem>> meshItems;
     };
     std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
     std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
@@ -2020,18 +2023,7 @@ struct Renderer::Impl {
         for (const k3d::DrawInstance& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
             if (!mesh || mesh->render.vertices.empty()) continue;
-            auto [it, inserted] = meshes.try_emplace(inst.meshKey);
-            GpuMesh& gm = it->second;
-            if (inserted) {
-                const auto& rm = mesh->render;
-                gm.vertices = [device newBufferWithBytes:rm.vertices.data()
-                                                  length:rm.vertices.size() * sizeof(k3d::Vertex)
-                                                 options:MTLResourceStorageModeShared];
-                gm.indices = [device newBufferWithBytes:rm.indices.data()
-                                                 length:rm.indices.size() * sizeof(u32)
-                                                options:MTLResourceStorageModeShared];
-                gm.parts = rm.parts;
-            }
+            const GpuMesh& gm = uploadMesh(inst.meshKey, *mesh);
 
             DrawUniforms du{};
             copyMatrix(inst.transform, du.model);
@@ -2175,6 +2167,7 @@ struct Renderer::Impl {
         u.features[0] = m.features;
         // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
         if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
+        if (m.p.blendMode == 3 || m.p.blendMode == 4) u.features[0] |= Sfx::kFogToBlack;
         // Precomputed lighting only for the G-buffer and lit forward draws (USE_SH is masked out
         // of unlit ones).
         if (gbuffer || m.lit) {
@@ -2246,6 +2239,7 @@ struct Renderer::Impl {
                 // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
                 if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
                 u.forward[0] = m.forwardFlags;
+                u.forward[1] = m.alpha == k3d::AlphaMode::Blend && (m.blendMode == 3 || m.blendMode == 4);  // fog to black
                 u.features2[0] |= m.features2[0];
                 for (int i = 1; i < 4; i++) u.features2[i] = m.features2[i];
                 if (m.decal) {
@@ -2577,7 +2571,7 @@ struct Renderer::Impl {
     // state 0. The copy target is cleared once per frame and kept between objects. Particle
     // systems sort with the rest by their emitter's position.
     void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
-                       id<MTLBuffer> frameLights,
+                       id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                        const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
         struct Entry {
             const DrawItem* item;
@@ -2587,10 +2581,13 @@ struct Renderer::Impl {
         std::vector<Entry> entries;
         entries.reserve(blend.size() + particleDraws.size());
         bool anySfx = !particleDraws.empty();
-        for (const DrawItem& d : blend) {
-            if (!visible(frustum, d)) continue;
-            entries.push_back({&d, nullptr, core::length(d.center - cam.position)});
-            anySfx |= d.material->sfx != nullptr;
+        const std::vector<DrawItem>* lists[2] = {&blend, &meshBlend};
+        for (const std::vector<DrawItem>* list : lists) {
+            for (const DrawItem& d : *list) {
+                if (!visible(frustum, d)) continue;
+                entries.push_back({&d, nullptr, core::length(d.center - cam.position)});
+                anySfx |= d.material->sfx != nullptr;
+            }
         }
         for (const ParticleDraw& p : particleDraws) entries.push_back({nullptr, &p, core::length(p.batch->center - cam.position)});
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) { return a.distance > b.distance; });
@@ -2720,6 +2717,88 @@ struct Renderer::Impl {
                                   options:MTLResourceStorageModeShared];
     }
 
+    const GpuMesh& uploadMesh(u32 key, const k3d::Assets::Mesh& mesh) {
+        auto [it, inserted] = meshes.try_emplace(key);
+        GpuMesh& gm = it->second;
+        if (inserted) {
+            const auto& rm = mesh.render;
+            gm.vertices = [device newBufferWithBytes:rm.vertices.data()
+                                              length:rm.vertices.size() * sizeof(k3d::Vertex)
+                                             options:MTLResourceStorageModeShared];
+            gm.indices = [device newBufferWithBytes:rm.indices.data()
+                                             length:rm.indices.size() * sizeof(u32)
+                                            options:MTLResourceStorageModeShared];
+            gm.parts = rm.parts;
+        }
+        return gm;
+    }
+
+    // A mesh particle emitter's draws, per mesh: its parts with the materials of the mesh's own
+    // .mat, at the origin (placed per particle each frame).
+    void setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3d::Assets& assets) {
+        for (u32 key : e.def->meshes) {
+            std::vector<DrawItem>& items = g.meshItems.emplace_back();
+            auto mesh = key ? assets.mesh(key) : nullptr;
+            if (!mesh || mesh->render.vertices.empty()) continue;
+            const GpuMesh& gm = uploadMesh(key, *mesh);
+            DrawUniforms du = g.uniforms;
+            du.features2[0] = mesh->render.hasColor ? 1 : 0;  // USE_RLI1
+            auto list = mesh->materialListKey ? assets.materialList(mesh->materialListKey) : nullptr;
+            const core::Vec3 center = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
+            const f32 radius = core::length(mesh->render.boundsMax - mesh->render.boundsMin) * 0.5f;
+            for (size_t p = 0; p < gm.parts.size(); p++) {
+                const u32 mta = (list && gm.parts[p].materialId < list->size()) ? (*list)[gm.parts[p].materialId] : 0;
+                for (int layer : drawnLayers(mta, assets)) {
+                    const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
+                    if (mat->decal || mat->sky) continue;
+                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, g.lights});
+                }
+            }
+        }
+    }
+
+    // This frame's mesh particles as draws, sorted into the passes like scene draws.
+    void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
+                            std::vector<DrawItem>& sfxOpaqueOut) {
+        if (!particleWorld || noParticles) return;
+        std::vector<vfx::MeshParticle> list;
+        particleWorld->buildMeshes(list);
+        for (const vfx::MeshParticle& m : list) {
+            auto it = emitterGpu.find(m.emitter);
+            if (it == emitterGpu.end() || m.mesh >= it->second.meshItems.size()) continue;
+            f32 scale = 0;
+            for (int c = 0; c < 3; c++)
+                scale = std::max(scale, core::length({m.transform.at(0, c), m.transform.at(1, c), m.transform.at(2, c)}));
+            for (const DrawItem& t : it->second.meshItems[m.mesh]) {
+                DrawItem d = t;
+                copyMatrix(m.transform, d.uniforms.model);
+                for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
+                d.center = m.transform.transformPoint(t.center);
+                d.radius = t.radius * scale;
+                if (d.material->sfx) {
+                    (d.material->sfx->p.blendMode == 0 ? sfxOpaqueOut : blendOut).push_back(d);
+                    continue;
+                }
+                switch (d.material->alpha) {
+                    case k3d::AlphaMode::Opaque: opaqueOut.push_back(d); break;
+                    case k3d::AlphaMode::Mask: maskOut.push_back(d); break;
+                    case k3d::AlphaMode::Blend: {
+                        const ForwardLights& fl = d.forwardLights;
+                        std::copy(fl.index, fl.index + 12, d.uniforms.forwardLights);
+                        d.uniforms.forwardCounts[0] = fl.omni;
+                        d.uniforms.forwardCounts[1] = fl.spot;
+                        if (d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv) {
+                            d.uniforms.forwardCounts[2] = fl.env[0];
+                            d.uniforms.forwardCounts[3] = fl.env[1];
+                        }
+                        blendOut.push_back(d);
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
         particleWorld = world;
         emitterGpu.clear();
@@ -2739,6 +2818,7 @@ struct Renderer::Impl {
                 // SH at the emitter (the probe cloud), like any object without a lightmap
                 if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
                 g.lights = pickForwardLights(center, std::max(core::length(half), 1.0f));
+                if (d.renderType == 2) setupMeshParticles(g, e, assets);
                 for (int layer : drawnLayers(e.materialKey, assets)) {
                     const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
                     if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
@@ -2905,6 +2985,9 @@ struct Renderer::Impl {
         std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward;
         id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws);
         for (const ParticleDraw& p : particleDraws) (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
+        // Mesh particles, drawn like scene objects
+        std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque;
+        buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque);
 
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -2928,16 +3011,21 @@ struct Renderer::Impl {
         const Frustum frustum(vp);
         [enc setRenderPipelineState:gbufferOpaque];
         drawItems(enc, opaque, stats, true, &frustum);
+        drawItems(enc, meshOpaque, stats, true, &frustum);
         [enc setRenderPipelineState:gbufferMask];
         drawItems(enc, mask, stats, true, &frustum);
+        drawItems(enc, meshMask, stats, true, &frustum);
         // SplashRabbids blend mode 0 (tech_GBuffer)
-        if (!sfxOpaque.empty()) {
+        if (!sfxOpaque.empty() || !meshSfxOpaque.empty()) {
             [enc setRenderPipelineState:sfxGBuffer];
             [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-            for (const DrawItem& d : sfxOpaque) {
-                const SfxMaterial& m = *d.material->sfx;
-                bindSfx(enc, m, sfxUniforms(m, d.uniforms, d.forwardLights, false), d.lightmap, nil);
-                drawIndexed(enc, d, stats);
+            const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
+            for (const std::vector<DrawItem>* list : lists) {
+                for (const DrawItem& d : *list) {
+                    const SfxMaterial& m = *d.material->sfx;
+                    bindSfx(enc, m, sfxUniforms(m, d.uniforms, d.forwardLights, false), d.lightmap, nil);
+                    drawIndexed(enc, d, stats);
+                }
             }
         }
         // Particles with blend mode 0 (tech_GBuffer)
@@ -3037,7 +3125,7 @@ struct Renderer::Impl {
         }
 
         // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
-        encodeForward(cb, fu, cam, frustum, frameLights, particleForward, particleVertices, stats);
+        encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, stats);
 
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,

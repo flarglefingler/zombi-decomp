@@ -268,11 +268,16 @@ int main(int argc, char** argv) {
                 LOG_INFO("%s (%s) at %.1f %.1f %.1f", library.nameOf(s.objectKey).c_str(), library.nameOf(s.parKey).c_str(),
                          s.position.x, s.position.y, s.position.z);
                 for (const vfx::Emitter& e : s.emitters) {
+                    // how far the particles are from the object: median and farthest
+                    std::vector<f32> dist;
+                    for (const vfx::Particle& p : e.particles) dist.push_back(core::length(p.pos - e.objectPos));
+                    std::sort(dist.begin(), dist.end());
                     LOG_INFO("  %-40s %4zu/%-4u particles, state %d, %.1f/s, life %.1f-%.1f s, shape %d.%d, speed type %u, "
-                             "orientation %u, material %s",
+                             "orientation %u, material %s, %.2f / %.2f m out",
                              library.nameOf(e.element.pamKey).c_str(), e.particles.size(), e.capacity, e.state,
                              e.def->nbPerSec * e.element.freqFactor, e.def->phases[0].timeMin, e.def->phases[0].timeMax, e.def->shape,
-                             e.def->shapeMode, e.def->speedType, e.def->orientation, library.nameOf(e.materialKey).c_str());
+                             e.def->shapeMode, e.def->speedType, e.def->orientation, library.nameOf(e.materialKey).c_str(),
+                             dist.empty() ? 0.0f : dist[dist.size() / 2], dist.empty() ? 0.0f : dist.back());
                 }
             }
         }

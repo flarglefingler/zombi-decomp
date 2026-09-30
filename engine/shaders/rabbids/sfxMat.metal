@@ -158,7 +158,11 @@ fragment float4 fs_sfx_forward(SfxVertexOut in [[stage_in]],
     }
 
     // ComputeForwardFogAndSmog (fog only; smog volumes aren't drawn)
-    if ((f & kSfxFog) && frame.worldFogRange.y > 0.0) color.rgb = mix(frame.worldFog.rgb, color.rgb, fogTransmission(frame, z));
+    // The blend state's fog mode picks the fog colour (0x5AFA10): black for the additive states
+    if ((f & kSfxFog) && frame.worldFogRange.y > 0.0) {
+        const float3 fogColor = (f & kSfxFogToBlack) ? float3(0.0) : frame.worldFog.rgb;
+        color.rgb = mix(fogColor, color.rgb, fogTransmission(frame, z));
+    }
 
     if (f & kSfxDepthTransparency) {
         // GBufferZRead: the opaque scene's view depth (0 where there's no geometry), against the

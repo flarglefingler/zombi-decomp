@@ -1,6 +1,7 @@
 #include "vfx/particles.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 
 #include "core/log.h"
@@ -19,6 +20,10 @@ core::Vec3 normalizeOrZero(core::Vec3 v) {
 }
 
 bool nonZero(core::Vec3 v) { return v.x != 0 || v.y != 0 || v.z != 0; }
+
+// Flags stored in float slots are tested as raw bits (test byte ptr [slot], 1): 1.0f reads as off,
+// the integer 1 (a denormal) as on.
+u32 bitsOf(f32 v) { return std::bit_cast<u32>(v); }
 
 // FUN_00b60620: a colour lerp, per byte.
 u32 lerpColor(u32 a, u32 b, f32 t) {
@@ -61,6 +66,7 @@ u32 capacityOf(const EmitterDef& d, f32 rate) {
     } else {
         n = std::round(rate * timeMax + 0.5f) + 1.0f;
     }
+    if ((d.parFlags & ParFlags::kTransferOnly) && d.inTransfer != 0) n = f32(d.transferCapacity);  // receivers
     const u32 cap = d.renderType == 2 ? kMaxMeshParticles : kMaxParticles;
     return std::clamp(u32(std::max(n, 0.0f)), 1u, cap);
 }
@@ -89,6 +95,8 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             sys.objectKey = sp.objectKey;
             sys.parKey = sp.parKey;
             sys.position = {sp.transform.m[12], sp.transform.m[13], sp.transform.m[14]};
+            sys.globalColor = def.globalColor;
+            sys.globalSize = def.globalSize;
             for (size_t ei = 0; ei < def.elements.size(); ei++) {
                 const ParticleElement& el = def.elements[ei];
                 if (!(el.flags & ElementFlags::kEmitting) || !el.pamKey) continue;
@@ -113,16 +121,18 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                     pams[el.pamKey] = pam;
                 }
                 if (!pam || pam->phases.empty()) continue;
-                if (pam->parFlags & ParFlags::kTransferOnly) continue;  // waits for a parent's transfer
-                Emitter em;
+                Emitter em;  // with ParFlags::kTransferOnly it only spawns from its parents' transfers
                 em.def = pam;
                 em.element = el;
+                em.objectPos = sys.position;
                 em.matrix = sp.transform * el.local;
                 for (int a = 0; a < 3; a++)
                     em.axes[a] = normalizeOrZero({em.matrix.m[a * 4], em.matrix.m[a * 4 + 1], em.matrix.m[a * 4 + 2]});
                 for (int c = 0; c < kEmitterCurveCount; c++)
                     if (pam->curveKeys[c]) em.curves[c] = assets.curve(pam->curveKeys[c]);
                 if (pam->positionCurve) em.positionCurve = assets.curve(pam->positionCurve);
+                for (int k = 0; k < 4; k++)
+                    if (pam->transferRateCurve[k]) em.transferCurves[k] = assets.curve(pam->transferRateCurve[k]);
                 if (pam->materialKey) {
                     if (auto list = assets.materialList(pam->materialKey); list && !list->empty()) {
                         const u16 sub = pam->phases[0].subMaterial;
@@ -135,17 +145,32 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                 sys.emitters.push_back(std::move(em));
             }
             if (sys.emitters.empty()) continue;
+            // Transfer targets (FUN_007E9940): the element with the slot's mu8_ID in the same system
+            // (every transfer names modifier 0, the system itself). A target that doesn't start on its
+            // own (element flag 0x4) would never spawn in the game either.
+            for (Emitter& em : sys.emitters) {
+                const EmitterDef& d = *em.def;
+                if (!(d.parFlags & ParFlags::kTransfer)) continue;
+                for (int k = 0; k < 4; k++) {
+                    if (d.transferMode[k] == TransferMode::kNone || d.transferModifierId[k] != 0) continue;
+                    for (size_t j = 0; j < sys.emitters.size(); j++)
+                        if (sys.emitters[j].element.id == d.transferTarget[k]) em.targets[k] = int(j);
+                }
+            }
             systems_.push_back(std::move(sys));
         } catch (const std::exception& e) {
             failed++;
             LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
         }
     }
-    // Prewarm (mf32_SimTimeInit): the frame function catches up in steps of at most 1/30 s.
+    // Prewarm (mf32_SimTimeInit): the frame function catches up in steps of at most 1/30 s,
+    // each emitter for its own time, in element order.
     for (ParticleSystem& sys : systems_) {
-        for (Emitter& e : sys.emitters) {
-            for (f32 t = 0; t < e.def->simTimeInit; t += kStep) step(e, kStep);
-        }
+        f32 longest = 0;
+        for (const Emitter& e : sys.emitters) longest = std::max(longest, e.def->simTimeInit);
+        for (f32 t = 0; t < longest; t += kStep)
+            for (Emitter& e : sys.emitters)
+                if (t < e.def->simTimeInit) step(sys, e, kStep);
     }
     size_t emitters = 0;
     for (const ParticleSystem& s : systems_) emitters += s.emitters.size();
@@ -170,16 +195,38 @@ void ParticleWorld::update(f32 dt) {
     carry_ += dt;
     while (carry_ >= kStep) {
         carry_ -= kStep;
-        for (ParticleSystem& sys : systems_)
-            for (Emitter& e : sys.emitters) step(e, kStep);
+        for (ParticleSystem& sys : systems_) {
+            for (Emitter& e : sys.emitters) step(sys, e, kStep);
+            // 0x4E6D60, after the update: the .par's global size reaches the generators (quads only),
+            // so the first step runs at 1
+            if (!sys.stepped)
+                for (Emitter& e : sys.emitters)
+                    if (e.def->renderType == 0 || e.def->renderType == 1) e.scale = sys.globalSize;
+            sys.stepped = true;
+        }
     }
 }
 
 // One step of the frame function (0x538480): the spawn driver (0x4DF4A0 -> 0x4E12A0), then the
-// particle update (0x4E6FD0).
-void ParticleWorld::step(Emitter& e, f32 dt) {
+// particle update (0x4E6FD0). Emitters step in element order, so a record sent to a later element
+// is spawned in the same step, to an earlier one in the next.
+void ParticleWorld::step(ParticleSystem& sys, Emitter& e, f32 dt) {
     const EmitterDef& d = *e.def;
-    if (e.state < 4) {
+    // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
+    // emits on its own; InTransfert 2 (all shipped receivers) spawns one particle per record, the
+    // oldest first. Records sent to other emitters are dropped.
+    std::vector<TransferRecord> records;
+    records.swap(e.inbox);
+    if (d.parFlags & ParFlags::kTransferOnly) {
+        if (d.inTransfer == 2) {
+            for (const TransferRecord& r : records) {
+                if (e.particles.size() >= e.capacity) break;
+                e.age = r.parent.transferTime;  // gen+0x68 = the record's +0x108
+                e.state = 1;
+                spawn(e, 1, dt, &r);
+            }
+        }  // InTransfert 0 and 1 (adopting the parent) aren't in the shipped data
+    } else if (e.state < 4) {
         e.age += dt;
         const f32 delay = d.delay * e.element.delayFactor;
         if (e.age >= delay) {
@@ -229,7 +276,7 @@ void ParticleWorld::step(Emitter& e, f32 dt) {
         }
     }
     for (size_t i = 0; i < e.particles.size();) {
-        if (updateParticle(e, e.particles[i], dt)) {
+        if (updateParticle(sys, e, e.particles[i], dt)) {
             i++;
         } else {
             e.particles.erase(e.particles.begin() + ptrdiff_t(i));
@@ -238,13 +285,20 @@ void ParticleWorld::step(Emitter& e, f32 dt) {
     if (e.state == 4 && e.particles.empty()) e.state = 5;
 }
 
-// FUN_004E12A0: n new particles.
-void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt) {
+// FUN_004E12A0: n new particles; with a record, one particle from a parent's transfer.
+void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
     const f32 emitterTime = e.invEmitterLife * e.age;
     auto emitterCurve = [&](int c, f32 fallback) { return e.curves[c] ? e.curves[c]->evaluate(emitterTime) : fallback; };
-    const core::Vec3 emitterPos{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+    // ParFlags::kAtParent: the emitter's position (gen+0x294) is the parent's for this spawn
+    core::Mat4 matrix = e.matrix;
+    if (record && (d.parFlags & ParFlags::kAtParent)) {
+        matrix.m[12] = record->parent.pos.x;
+        matrix.m[13] = record->parent.pos.y;
+        matrix.m[14] = record->parent.pos.z;
+    }
+    const core::Vec3 emitterPos{matrix.m[12], matrix.m[13], matrix.m[14]};
     const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
     for (u32 k = 0; k < count; k++) {
         Particle p;
@@ -354,10 +408,10 @@ void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt) {
                 break;
         }
         if (e.positionCurve) local = local * e.positionCurve->evaluate(emitterTime);
-        p.pos = e.matrix.transformPoint(local);
+        p.pos = matrix.transformPoint(local);
 
         // FUN_004E4B10: the velocity by speed type
-        const core::Vec3 centre = d.shape <= 4 ? e.matrix.transformPoint({c[0], c[1], c[2]}) : emitterPos;
+        const core::Vec3 centre = d.shape <= 4 ? matrix.transformPoint({c[0], c[1], c[2]}) : emitterPos;
         const f32 speed = rnd(e, d.speedMin, d.speedMax);
         switch (d.speedType) {
             case 0: case 1: case 2: case 3: case 4: case 5: {
@@ -410,7 +464,13 @@ void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt) {
                 p.vel = p.vel + p.radial * rnd(e, d.physRadial[0] - d.physRadial[1], d.physRadial[0] + d.physRadial[1]);
                 break;
             }
-            default:  // mesh normals (8), inherited (9..0xC), camera-relative (0xF): not modelled
+            case 9:  // from a record: along the contact normal at the parent's speed
+                if (record) p.vel = record->normal * core::length(record->parent.vel);
+                break;
+            case 10:  // from a record: the parent's velocity
+                if (record) p.vel = record->parent.vel;
+                break;
+            default:  // mesh normals (8), cones about the record (0xB, 0xC), towards the camera (0xF): not modelled
                 break;
         }
         p.velStart = p.vel;
@@ -420,8 +480,17 @@ void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt) {
         }
         p.dir = normalizeOrZero(p.vel);
 
-        // Rotation
+        // Rotation; mesh particles also tumble about y and z (the emitter matrix's Euler angles,
+        // 0xB62440, would be added to the start angles: static emitters aren't turned)
         p.angularSpeed = rnd(e, d.angleMin, d.angleMax);
+        if (d.renderType == 2) {
+            p.tumble[0] = rnd(e, d.angleInitMin, d.angleInitMax);
+            p.tumble[1] = rnd(e, d.angleInitMin, d.angleInitMax);
+            p.tumbleSpeed[0] = rnd(e, d.angleOther[0], d.angleOther[1]);
+            p.tumbleSpeed[1] = rnd(e, d.angleOther[2], d.angleOther[3]);
+            if (!d.meshes.empty()) p.mesh = u8(u32(rnd(e) * 131071.0f) % d.meshes.size());
+        }
+        if (record && (d.parFlags & ParFlags::kParentAngularSpeed)) p.angularSpeed = record->parent.angularSpeed;
         p.angle = rnd(e, d.angleInitMin, d.angleInitMax);
         if (e.curves[kCurveAngularSpeed]) p.angle += e.curves[kCurveAngularSpeed]->evaluate(dt) * p.angularSpeed * dt;
 
@@ -436,21 +505,91 @@ void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt) {
             p.acc = {rnd(e, d.accMin[0], d.accMax[0]), rnd(e, d.accMin[1], d.accMax[1]), rnd(e, d.accMin[2], d.accMax[2])};
         }
         p.acc = p.acc * emitterCurve(kCurveAccelSpawn, 1);
+        if (record && (d.parFlags & ParFlags::kParentAcceleration) && d.speedType != 0xE) p.acc = record->parent.acc;
         e.particles.push_back(p);
     }
 }
 
+// FUN_004DF320: queue a record of the particle into transfer slot k's target.
+void ParticleWorld::send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt) {
+    if (e.targets[k] < 0) return;
+    sys.emitters[size_t(e.targets[k])].inbox.push_back({p, normal});
+    p.transferTime += dt;
+}
+
+// FUN_004E6B40: a particle touched constraint slot `slot` with this normal.
+void ParticleWorld::contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt) {
+    const EmitterDef& d = *e.def;
+    if (d.phases[0].flags & 0x20) p.remaining = -1.0f;  // the phase dies on contact
+    if (d.parFlags & ParFlags::kContactFriction) {       // 0x4E11B0
+        p.vel.x *= std::exp(-d.contactFriction[0] * dt);
+        p.vel.y *= std::exp(-d.contactFriction[1] * dt);
+        p.vel.z *= std::exp(-d.contactFriction[2] * dt);
+        p.angularSpeed *= std::exp(-d.contactFrictionAngular * dt);
+    }
+    if (d.contactDeflection != 0) p.vel = rotateAbout(p.vel, {0, 0, 1}, rnd(e, -d.contactDeflection, d.contactDeflection));
+    const bool still = !nonZero(p.vel);
+    auto stick = [&]() {  // 0x4E4120
+        f32* v[3] = {&p.vel.x, &p.vel.y, &p.vel.z};
+        for (int c = 0; c < 3; c++)
+            if (*v[c] != 0 && std::fabs(*v[c]) < d.contactLimitSpeed[c]) *v[c] = 0;
+        if (std::fabs(p.angularSpeed) < d.contactLimitAngular) p.angularSpeed = 0;
+    };
+    switch (d.contactMode) {
+        case 2: p.remaining = -1.0f; break;
+        case 3: if (still) p.remaining = -1.0f; break;
+        case 4: stick(); break;
+        case 5: stick(); if (!nonZero(p.vel)) p.remaining = -1.0f; break;
+        default: break;
+    }
+    if (d.parFlags & ParFlags::kTransfer) {
+        for (int k = 0; k < 4; k++) {
+            if (e.targets[k] < 0) continue;
+            const u32 mode = d.transferMode[k];
+            if (mode != u32(slot + 1) && mode != TransferMode::kOnContact) continue;
+            for (u32 n = 0; n < d.transferCount[k]; n++) send(sys, e, k, p, normal, dt);
+            if (d.parFlags & ParFlags::kKillAfterTransfer) p.remaining = -1.0f;
+        }
+    }
+}
+
 // FUN_004E6FD0 for one particle; false when it dies (one phase: FUN_004E8060 kills it).
-bool ParticleWorld::updateParticle(Emitter& e, Particle& p, f32 dt) {
+bool ParticleWorld::updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
-    if (!(dt <= p.remaining)) return false;
+    const bool transfers = (d.parFlags & ParFlags::kTransfer) != 0;
+    if (!(dt <= p.remaining)) {
+        // FUN_004E8060, the last phase over: the death transfers, then the particle goes
+        if (transfers) {
+            for (int k = 0; k < 4; k++)
+                if (d.transferMode[k] == TransferMode::kOnDeath)
+                    for (u32 n = 0; n < d.transferCount[k]; n++) send(sys, e, k, p, {0, 0, 1}, dt);
+        }
+        return false;
+    }
+    // FUN_004E9030: continuous transfers, before the motion (one record per whole unit)
+    if (transfers) {
+        const f32 age01 = p.elapsed * p.invLife;
+        for (int k = 0; k < 4; k++) {
+            if (d.transferMode[k] != TransferMode::kContinuous || e.targets[k] < 0) continue;
+            const f32 rate = e.transferCurves[k] ? e.transferCurves[k]->evaluate(age01) : d.transferRate[k];
+            if (d.transferRandom[k] == 0) {
+                f32 acc = p.transferAccum + rate * dt;
+                for (; acc >= 1.0f; acc -= 1.0f) send(sys, e, k, p, {0, 0, 1}, dt);
+                p.transferAccum = acc;
+            } else {
+                f32 f = (rnd(e) + 0.5f) * rate * dt;
+                for (; f >= 1.0f; f -= 1.0f) send(sys, e, k, p, {0, 0, 1}, dt);
+                if (rnd(e) < f) send(sys, e, k, p, {0, 0, 1}, dt);
+            }
+        }
+    }
     p.remaining -= dt;
     p.elapsed += dt;
     p.age += dt;
     const f32 t = (ph.flags & 0x40) ? p.elapsed / ph.timeMax : p.elapsed * p.invLife;
     auto slot = [&](int s, f32 fallback) { return ph.curves[s].valid ? ph.curves[s].eval(t) : fallback; };
-    constexpr f32 scale = 1.0f;  // the generator's +0x94 (1 unless a script sets it)
+    const f32 scale = e.scale;  // the generator's +0x94: the .par's global size
     if (d.speedType == 0xE) {  // FUN_004E82A0
         p.vel = p.vel + p.acc * dt;
         if (e.curves[kCurveSpeedBoost]) {
@@ -481,6 +620,10 @@ bool ParticleWorld::updateParticle(Emitter& e, Particle& p, f32 dt) {
         w *= slot(kPhaseAngularSpeed, 1);
         if (ph.curves[kPhaseAngularAdd].valid) w += ph.curves[kPhaseAngularAdd].eval(t);
         p.angle += w * dt;
+    }
+    if (d.renderType == 2) {
+        p.tumble[0] += p.tumbleSpeed[0] * dt;
+        p.tumble[1] += p.tumbleSpeed[1] * dt;
     }
     // FUN_004E35E0: appearance over the normalised age
     const f32 age01 = p.elapsed * p.invLife;
@@ -523,37 +666,74 @@ bool ParticleWorld::updateParticle(Emitter& e, Particle& p, f32 dt) {
         if (mirrorU) std::swap(p.uv[0], p.uv[2]);
         if (mirrorV) std::swap(p.uv[1], p.uv[3]);
     }
-    // FUN_004E0500: constraints (slots on in PARFlags bits 24+, off in the phase's bits 8+)
+    // FUN_004E0500: constraints (slots on in PARFlags bits 24+, off in the phase's bits 8+). The
+    // fields are around the object's position, in world axes, and push once per update (no dt).
     if (d.parFlags & ParFlags::kConstraintSlots) {
         const f32 rxy = d.mulSizeX * p.size[0] * scale;
         const f32 rz = d.mulSizeY * ((d.renderType >= 1 && d.renderType <= 3) ? p.size[0] : p.size[1]) * scale;
-        const f32 emitterZ = e.matrix.m[14];
+        const core::Vec3 E = e.objectPos;
         for (int i = 0; i < 8; i++) {
             if (!(d.parFlags & (0x1000000u << i)) || (ph.flags & (0x100u << i))) continue;
             const Constraint& c = d.constraints[i];
             const f32* q = c.params;
+            auto plane = [&](f32& coord, f32& vel, f32 at, f32 r, bool below, core::Vec3 n) {
+                if (below ? coord - r < at : at < coord + r) {
+                    coord = below ? at + r : at - r;
+                    vel = -q[1] * vel;
+                    contact(sys, e, p, i, n, dt);
+                }
+            };
             switch (c.type) {
-                case 1: if (p.pos.x - rxy < q[0]) p.pos.x = q[0] + rxy, p.vel.x = -q[1] * p.vel.x; break;
-                case 2: if (q[0] < p.pos.x + rxy) p.pos.x = q[0] - rxy, p.vel.x = -q[1] * p.vel.x; break;
-                case 3: if (p.pos.y - rxy < q[0]) p.pos.y = q[0] + rxy, p.vel.y = -q[1] * p.vel.y; break;
-                case 4: if (q[0] < p.pos.y + rxy) p.pos.y = q[0] - rxy, p.vel.y = -q[1] * p.vel.y; break;
+                case 1: plane(p.pos.x, p.vel.x, q[0], rxy, true, {1, 0, 0}); break;
+                case 2: plane(p.pos.x, p.vel.x, q[0], rxy, false, {-1, 0, 0}); break;
+                case 3: plane(p.pos.y, p.vel.y, q[0], rxy, true, {0, 1, 0}); break;
+                case 4: plane(p.pos.y, p.vel.y, q[0], rxy, false, {0, -1, 0}); break;
                 case 5:
-                case 6: {
-                    const f32 plane = q[0] + ((u32(q[2]) & 1) ? emitterZ : 0.0f);
-                    if (c.type == 5 && p.pos.z - rz < plane) p.pos.z = plane + rz, p.vel.z = -q[1] * p.vel.z;
-                    if (c.type == 6 && plane < p.pos.z + rz) p.pos.z = plane - rz, p.vel.z = -q[1] * p.vel.z;
+                case 6: {  // floor, ceiling: relative to the object's height when p2's bit 0 is set
+                    const f32 at = q[0] + ((bitsOf(q[2]) & 1) ? E.z : 0.0f);
+                    plane(p.pos.z, p.vel.z, at, rz, c.type == 5, {0, 0, c.type == 5 ? 1.0f : -1.0f});
                     break;
                 }
                 case 7:  // drag
                     p.vel.x *= std::exp(-q[0] * dt);
                     p.vel.y *= std::exp(-q[1] * dt);
                     p.vel.z *= std::exp(-q[2] * dt);
-                    if (q[3] != 0) p.angularSpeed *= std::exp(-q[4] * dt);
+                    if (bitsOf(q[3]) != 0) p.angularSpeed *= std::exp(-q[4] * dt);
                     break;
-                default:  // world collision (8) and force fields (9..13): not modelled
+                case 9: {  // point attractor (0x4E0E60)
+                    core::Vec3 to = E + core::Vec3{q[0], q[1], q[2]} - p.pos;
+                    const f32 d2 = core::dot(to, to);
+                    if (d2 > q[3] * q[3]) break;
+                    const f32 f = q[3] < 0.01f ? 1.0f : d2 / (q[3] * q[3]);
+                    const bool keepSpeed = bitsOf(q[5]) & 1;
+                    const f32 speed = core::length(p.vel);
+                    p.vel = p.vel + normalizeOrZero(to) * ((1.0f - f) * q[4]);
+                    if (keepSpeed) p.vel = normalizeOrZero(p.vel) * speed;
                     break;
+                }
+                case 11: {  // vortex about an axis (0x4E0B42)
+                    const core::Vec3 A = E + core::Vec3{q[0], q[1], q[2]}, axis{q[3], q[4], q[5]};
+                    const core::Vec3 rel = p.pos - A;
+                    if (core::dot(rel, rel) > q[10] * q[10]) break;
+                    const core::Vec3 unit = normalizeOrZero(axis);
+                    const core::Vec3 toAxis = A + unit * core::dot(rel, unit) - p.pos;
+                    const f32 d2 = core::dot(toAxis, toAxis);
+                    if (d2 > q[6] * q[6]) break;
+                    const f32 w = 1.0f - (q[6] < 0.01f ? 1.0f : d2 / (q[6] * q[6]));
+                    const bool keepSpeed = bitsOf(q[11]) & 1;
+                    const f32 speed = core::length(p.vel);
+                    const core::Vec3 n = normalizeOrZero(toAxis);
+                    p.vel = p.vel + n * (q[7] * w);                                         // pull toward the axis
+                    p.vel = p.vel + normalizeOrZero(core::cross(n, axis)) * (q[8] * w);   // swirl around it
+                    p.vel = p.vel + unit * (q[9] * w);                                      // push along it
+                    if (keepSpeed && speed > 0.001f) p.vel = normalizeOrZero(p.vel) * speed;
+                    break;
+                }
+                default:  // 8 external fields and colliders, 10 flocking, 13 random contact: no shipped
+                    break;  // emitter uses them; 12 does nothing
             }
         }
+        if (p.remaining == -1.0f) return false;  // killed by a contact: gone at once, no death transfers
     }
     return true;
 }
@@ -564,14 +744,16 @@ void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 cam
     const core::Vec3 toCamera = camForward * -1.0f;
     for (const ParticleSystem& sys : systems_) {
         for (const Emitter& e : sys.emitters) {
-            if (e.particles.empty() || !e.materialKey) continue;
+            if (e.particles.empty() || !e.materialKey || e.def->renderType == 2) continue;
             const EmitterDef& d = *e.def;
             ParticleBatch b;
             b.emitter = &e;
             b.system = &sys;
             b.mtaKey = e.materialKey;
             b.firstVertex = u32(vertices.size());
-            b.center = {e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+            // Each emitter is its own render instance, walked in element order (0x5381E0): sorting the
+            // batches by the system's position keeps that order inside a system.
+            b.center = sys.position;
             std::vector<const Particle*> order;
             order.reserve(e.particles.size());
             for (const Particle& p : e.particles) order.push_back(&p);
@@ -581,77 +763,131 @@ void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 cam
                 });
             }
             const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
+            // Multi-point quads (0x492830): several quads per particle, offset in world axes
+            static const QuadPoint kSingle;
+            const bool multi = d.quadPoints.size() >= 2 && !(d.parFlags & ParFlags::kSinglePoint);
+            const QuadPoint* points = multi ? d.quadPoints.data() : &kSingle;
+            const size_t pointCount = multi ? d.quadPoints.size() : 1;
             for (const Particle* pp : order) {
                 const Particle& p = *pp;
-                const f32 sx = p.size[0], sy = p.size[1];
-                core::Vec3 right, up, n;
-                switch (d.orientation) {
-                    case 1: right = Y, up = Z, n = X; break;
-                    case 2: up = Z, n = Y, right = X * -1.0f; break;
-                    case 3: right = X, up = Y, n = Z; break;
-                    case 4:
-                        right = normalizeOrZero({camRight.x, camRight.y, 0});
-                        up = {0, 0, 1};
-                        n = {right.y, -right.x, 0};
-                        break;
-                    case 7: case 8: case 9:  // an emitter axis, turned to the camera
-                        n = toCamera;
-                        up = d.orientation == 7 ? X : d.orientation == 8 ? Z : Y;
-                        right = normalizeOrZero(core::cross(up, n));
-                        break;
-                    case 10:  // stretched along the velocity, facing the camera
-                        n = toCamera;
-                        up = p.dir;
-                        right = normalizeOrZero(core::cross(up, n));
-                        break;
-                    case 0xB: case 0xC: case 0xD:  // the velocity within an emitter plane
-                        n = d.orientation == 0xB ? X : d.orientation == 0xC ? Y : Z;
-                        up = p.dir;
-                        right = core::cross(up, n);
-                        break;
-                    case 0xE:  // facing along the motion
-                        n = p.dir;
-                        if (n.x * n.x >= 0.0002f || n.y * n.y >= 0.0002f) {
-                            right = normalizeOrZero(core::cross({0, 0, -1}, n));
-                            up = core::cross(right, n);
-                        } else {
-                            right = {1, 0, 0}, up = {0, 1, 0};
-                        }
-                        break;
-                    case 0xF: right = {1, 0, 0}, up = {0, 1, 0}, n = {0, 0, 1}; break;
-                    default: right = camRight, up = camUp, n = toCamera; break;  // 0: camera-facing
+                // The .par's global colour, per byte (0x492859)
+                u32 color = p.color;
+                if (sys.globalColor != 0xFFFFFFFF) {
+                    color = 0;
+                    for (int c = 0; c < 4; c++) {
+                        const u32 a = (p.color >> (8 * c)) & 0xFF, g = (sys.globalColor >> (8 * c)) & 0xFF;
+                        color |= u32(std::lround(f32(a * g) / 255.0f)) << (8 * c);
+                    }
                 }
-                right = right * sx;
-                up = up * sy;
-                core::Vec3 pos = p.pos;
-                if (std::fabs(p.angle) > 0.001f) {
-                    const core::Vec3 axis = normalizeOrZero(n);
-                    if (d.rotateOffset > 0.01f) pos = pos + normalizeOrZero(rotateAbout(up, axis, -p.angle)) * d.rotateOffset;
-                    right = rotateAbout(right, axis, p.angle);
-                    up = rotateAbout(up, axis, p.angle);
-                }
-                const f32 px = d.localPivot[0], py = d.localPivot[1];
-                pos = pos + n * d.localPivot[2];
-                const f32 l = -(1.0f + px), r = 1.0f - px, bo = -(1.0f + py), t = 1.0f - py;
-                // Corners and their UVs as the builder writes them: (-r, +u) u0 v1, (-r, -u) u0 v0,
-                // (+r, -u) u1 v0, (+r, +u) u1 v1.
-                const core::Vec3 corners[4] = {pos + right * l + up * t, pos + right * l + up * bo, pos + right * r + up * bo,
-                                               pos + right * r + up * t};
-                const f32 uvs[4][2] = {{p.uv[0], p.uv[3]}, {p.uv[0], p.uv[1]}, {p.uv[2], p.uv[1]}, {p.uv[2], p.uv[3]}};
-                const core::Vec3 nn = normalizeOrZero(n);
-                const f32 life = std::max(0.0f, (p.age - kStep) * p.invLife);
-                for (int k = 0; k < 4; k++) {
-                    ParticleVertex v;
-                    v.position[0] = corners[k].x, v.position[1] = corners[k].y, v.position[2] = corners[k].z;
-                    v.uv[0] = uvs[k][0], v.uv[1] = uvs[k][1];
-                    v.normal[0] = nn.x, v.normal[1] = nn.y, v.normal[2] = nn.z;
-                    v.life = life;
-                    for (int c = 0; c < 4; c++) v.color[c] = u8((p.color >> (8 * c)) & 0xFF);
-                    vertices.push_back(v);
+                for (size_t qi = 0; qi < pointCount; qi++) {
+                    const QuadPoint& qp = points[qi];
+                    const f32 sx = p.size[0] * e.scale * qp.sizeMul[0], sy = p.size[1] * e.scale * qp.sizeMul[1];
+                    const f32 angle = p.angle + qp.angle;
+                    core::Vec3 right, up, n;
+                    switch (d.orientation) {
+                        case 1: right = Y, up = Z, n = X; break;
+                        case 2: up = Z, n = Y, right = X * -1.0f; break;
+                        case 3: right = X, up = Y, n = Z; break;
+                        case 4:
+                            right = normalizeOrZero({camRight.x, camRight.y, 0});
+                            up = {0, 0, 1};
+                            n = {right.y, -right.x, 0};
+                            break;
+                        case 7: case 8: case 9:  // an emitter axis, turned to the camera
+                            n = toCamera;
+                            up = d.orientation == 7 ? X : d.orientation == 8 ? Z : Y;
+                            right = normalizeOrZero(core::cross(up, n));
+                            break;
+                        case 10:  // stretched along the velocity, facing the camera
+                            n = toCamera;
+                            up = p.dir;
+                            right = normalizeOrZero(core::cross(up, n));
+                            break;
+                        case 0xB: case 0xC: case 0xD:  // the velocity within an emitter plane
+                            n = d.orientation == 0xB ? X : d.orientation == 0xC ? Y : Z;
+                            up = p.dir;
+                            right = core::cross(up, n);
+                            break;
+                        case 0xE:  // facing along the motion
+                            n = p.dir;
+                            if (n.x * n.x >= 0.0002f || n.y * n.y >= 0.0002f) {
+                                right = normalizeOrZero(core::cross({0, 0, -1}, n));
+                                up = core::cross(right, n);
+                            } else {
+                                right = {1, 0, 0}, up = {0, 1, 0};
+                            }
+                            break;
+                        case 0xF: right = {1, 0, 0}, up = {0, 1, 0}, n = {0, 0, 1}; break;
+                        default: right = camRight, up = camUp, n = toCamera; break;  // 0: camera-facing
+                    }
+                    right = right * sx;
+                    up = up * sy;
+                    core::Vec3 pos = p.pos + core::Vec3{qp.offset[0], qp.offset[1], qp.offset[2]};
+                    if (std::fabs(angle) > 0.001f) {
+                        const core::Vec3 axis = normalizeOrZero(n);
+                        if (d.rotateOffset > 0.01f) pos = pos + normalizeOrZero(rotateAbout(up, axis, -angle)) * d.rotateOffset;
+                        right = rotateAbout(right, axis, angle);
+                        up = rotateAbout(up, axis, angle);
+                    }
+                    const f32 px = d.localPivot[0], py = d.localPivot[1];
+                    pos = pos + n * d.localPivot[2];
+                    const f32 l = -(1.0f + px), r = 1.0f - px, bo = -(1.0f + py), t = 1.0f - py;
+                    // Corners and their UVs as the builder writes them: (-r, +u) u0 v1, (-r, -u) u0 v0,
+                    // (+r, -u) u1 v0, (+r, +u) u1 v1.
+                    const core::Vec3 corners[4] = {pos + right * l + up * t, pos + right * l + up * bo, pos + right * r + up * bo,
+                                                   pos + right * r + up * t};
+                    f32 u0 = p.uv[0], v0 = p.uv[1], u1 = p.uv[2], v1 = p.uv[3];
+                    if (qp.flags & 1) std::swap(u0, u1);
+                    if (qp.flags & 2) std::swap(v0, v1);
+                    const f32 uvs[4][2] = {{u0, v1}, {u0, v0}, {u1, v0}, {u1, v1}};
+                    const core::Vec3 nn = normalizeOrZero(n);
+                    const f32 life = std::max(0.0f, (p.age - kStep) * p.invLife);
+                    for (int k = 0; k < 4; k++) {
+                        ParticleVertex v;
+                        v.position[0] = corners[k].x, v.position[1] = corners[k].y, v.position[2] = corners[k].z;
+                        v.uv[0] = uvs[k][0], v.uv[1] = uvs[k][1];
+                        v.normal[0] = nn.x, v.normal[1] = nn.y, v.normal[2] = nn.z;
+                        v.life = life;
+                        for (int c = 0; c < 4; c++) v.color[c] = u8((color >> (8 * c)) & 0xFF);
+                        vertices.push_back(v);
+                    }
                 }
             }
             b.vertexCount = u32(vertices.size()) - b.firstVertex;
             if (b.vertexCount) batches.push_back(b);
+        }
+    }
+}
+
+// FUN_004E6330: per live particle, a 3x4 matrix: the position, and the three sizes as the axes'
+// lengths, turned by the tumbling angles (0xB629A0) when PARFlags 0xE00 has their bits. The Euler
+// order isn't traced; any order looks the same on tumbling debris.
+void ParticleWorld::buildMeshes(std::vector<MeshParticle>& out) const {
+    for (const ParticleSystem& sys : systems_) {
+        for (const Emitter& e : sys.emitters) {
+            const EmitterDef& d = *e.def;
+            if (d.renderType != 2 || d.meshes.empty()) continue;
+            for (const Particle& p : e.particles) {
+                const f32 ax = (d.parFlags & 0x200) ? p.angle : 0.0f, ay = (d.parFlags & 0x400) ? p.tumble[0] : 0.0f,
+                          az = (d.parFlags & 0x800) ? p.tumble[1] : 0.0f;
+                const f32 cx = std::cos(ax), sx = std::sin(ax), cy = std::cos(ay), sy = std::sin(ay), cz = std::cos(az),
+                          sz = std::sin(az);
+                const f32 r[3][3] = {{cz * cy, cz * sy * sx - sz * cx, cz * sy * cx + sz * sx},
+                                     {sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx},
+                                     {-sy, cy * sx, cy * cx}};  // Rz * Ry * Rx
+                MeshParticle m;
+                m.emitter = &e;
+                m.mesh = p.mesh;
+                m.color = p.color;
+                m.transform = core::Mat4::identity();
+                for (int row = 0; row < 3; row++) {
+                    for (int col = 0; col < 3; col++) m.transform.at(row, col) = r[row][col] * p.size[col] * e.scale;
+                }
+                m.transform.at(0, 3) = p.pos.x;
+                m.transform.at(1, 3) = p.pos.y;
+                m.transform.at(2, 3) = p.pos.z;
+                out.push_back(m);
+            }
         }
     }
 }

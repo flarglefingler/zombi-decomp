@@ -13,14 +13,21 @@ namespace vfx {
 namespace ParFlags {
 constexpr u32 kSquare = 0x4;              // size Y = size X
 constexpr u32 kTransferOnly = 0x8;        // spawns only from a parent's transfer
-constexpr u32 kTransferOnDeath = 0x20;
+constexpr u32 kKillAfterTransfer = 0x10;  // a contact transfer kills the sender
+constexpr u32 kTransfer = 0x20;           // sends transfers (contact, death, continuous)
 constexpr u32 kLocalSpace = 0x40;         // particles move with the emitter
+constexpr u32 kParentAngularSpeed = 0x80; // a transferred particle keeps its parent's angular speed
+constexpr u32 kParentAcceleration = 0x100;
+constexpr u32 kTumble = 0xE00;            // mesh particles: 0x200 / 0x400 / 0x800 turn about x / y / z
+constexpr u32 kAtParent = 0x4000;         // a transferred particle spawns around its parent's position
 constexpr u32 kFollowTranslation = 0x1000;
 constexpr u32 kSort = 0x2000;             // depth-sort particles back to front
 constexpr u32 kSignByFacing = 0x8000;     // angular speed sign by facing
 constexpr u32 kSurface = 0x10000;         // emit on the shape's surface or edge
 constexpr u32 kSwapUvMirrored = 0x20000;
 constexpr u32 kInheritVelocity = 0x40000; // x OBJTFactor
+constexpr u32 kContactFriction = 0x100000;  // mt_SpeedFrictionOnContact on contact
+constexpr u32 kSinglePoint = 0x400000;    // ignore the multi-point quads
 constexpr u32 kRandomColor = 0x800000;    // random colours between ColorMin and ColorMax
 constexpr u32 kConstraintSlots = 0xFF000000;  // bit 24 + i: constraint slot i on
 }  // namespace ParFlags
@@ -82,8 +89,26 @@ struct PhaseDef {
 };
 
 struct Constraint {
-    u32 type = 0;         // 1..6 planes x>=, x<=, y>=, y<=, z>=, z<=; 7 drag; 8 world collision; 9..13 fields
-    f32 params[16] = {};
+    u32 type = 0;         // 1..6 planes x>=, x<=, y>=, y<=, z>=, z<=; 7 drag; 8 external fields and colliders;
+                          // 9 point attractor; 10 flocking; 11 vortex about an axis; 12 nothing; 13 random contact
+    f32 params[16] = {};  // some are flags stored in float slots and tested as raw bits
+};
+
+// Sub-emitter slots ("transfers", mau32_TransfertMode...): a particle sends records to another element
+// of the same system, which spawns one particle per record.
+namespace TransferMode {
+constexpr u32 kNone = 0;       // 1..8: contact with constraint slot mode - 1
+constexpr u32 kOnDeath = 9;
+constexpr u32 kOnContact = 10; // any constraint slot
+constexpr u32 kContinuous = 11;
+}  // namespace TransferMode
+
+// One extra quad per particle (+0x2C0, 28 bytes each), drawn when there are at least two.
+struct QuadPoint {
+    f32 offset[3] = {};   // world axes, from the particle
+    f32 angle = 0;        // added to the particle's angle
+    f32 sizeMul[2] = {1, 1};
+    u32 flags = 0;        // 1 mirror U, 2 mirror V
 };
 
 struct EmitterDef {
@@ -103,7 +128,7 @@ struct EmitterDef {
     f32 speedMin = 0, speedMax = 0;   // +0x11C, +0x120
     f32 speedAngle1 = 0, speedAngle2 = 0;  // +0x124, +0x128: cone half-angles (rad)
     f32 angleMin = 0, angleMax = 0;   // +0x12C, +0x130: angular speed (rad/s)
-    f32 angleOther[4] = {};           // +0x134..+0x140
+    f32 angleOther[4] = {};           // +0x134..+0x140: mesh particles' y and z angular speeds (min, max)
     f32 angleInitMin = 0, angleInitMax = 0;  // +0x144, +0x148
     f32 physAxial[2] = {}, physRadial[2] = {}, physTangential[2] = {};  // +0x230..+0x244: mean, spread
     f32 axialAcc[3] = {}, deltaAxialAcc[3] = {};  // +0x248, +0x254
@@ -124,13 +149,31 @@ struct EmitterDef {
     u32 materialKey = 0;              // .mat
     std::vector<u32> meshes;          // render type 2
     u32 curveKeys[kEmitterCurveCount] = {};
+    // Transfers
+    u32 transferMode[4] = {};         // +0x70: TransferMode
+    u32 inTransfer = 0;               // +0x68: 0 normal emission, 1 adopt the parent, 2 one particle per record
+    u32 transferCapacity = 0;         // +0x6C: a receiver's particle count (FUN_00490580)
+    u32 transferModifierId[4] = {};   // +0x80: the target .par modifier's ID (0 in all data)
+    u8 transferTarget[4] = {};        // +0x90: the target element's mu8_ID
+    u32 transferRateCurve[4] = {};    // +0x94: continuous rate over the normalised age
+    f32 transferRate[4] = {};         // +0xA4: continuous rate (when no curve)
+    u8 transferRandom[4] = {};        // +0xB4: continuous rate randomised
+    u8 transferCount[4] = {};         // +0xB8: records per contact or death
+    // Contact response (the contact handler 0x4E6B40)
+    u8 contactMode = 6;               // +0x64: 2 kill, 3 kill when still, 4 stick, 5 stick then kill when still
+    f32 contactLimitSpeed[3] = {};    // +0x198: stick zeroes velocity components below these
+    f32 contactLimitAngular = 0;      // +0x1A4
+    f32 contactFriction[3] = {};      // +0x1A8: mt_SpeedFrictionOnContact
+    f32 contactFrictionAngular = 0;   // +0x1B4
+    f32 contactDeflection = 0;        // +0x1B8: random turn about world Z (radians)
     // Shape data (+0xC4..): point; box centre, min, max; sphere/disc/cylinder centre, radius, height
     f32 shapeCenter[3] = {};
     f32 boxMin[3] = {}, boxMax[3] = {};
     f32 radius = 0, height = 0;
     Constraint constraints[8];
     std::vector<PhaseDef> phases;     // one in every shipped file
-    u8 posOffsetCount = 0;            // multi-point quads (read only when >= 2)
+    u8 posOffsetCount = 0;            // multi-point quads (+0x2BE; the entries are read only when >= 2)
+    std::vector<QuadPoint> quadPoints;
     size_t trailingBytes = 0;         // left after the last field (0 in every shipped file)
 };
 
