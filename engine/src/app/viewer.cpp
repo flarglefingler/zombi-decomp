@@ -151,6 +151,7 @@ rabbids::RawInput rawInput(const platform::Input& in) {
 struct Play {
     const big::Library* library = nullptr;
     std::vector<u32> worlds;
+    const cob::World* collision = nullptr;  // what the player's DYN collides with
     std::unique_ptr<rabbids::PlayerManager> player;
 };
 
@@ -168,7 +169,7 @@ public:
         if (enter && !enterHeld_ && !playing_) startPlay();
         enterHeld_ = enter;
         if (playing_) {
-            play_.player->update(gameDt(dt, firstPlayFrame_), rawInput(in), nullptr);
+            play_.player->update(gameDt(dt, firstPlayFrame_), rawInput(in), play_.collision);
             firstPlayFrame_ = false;
             camera_ = playerCamera(*play_.player);
             updateTorch(dt, play_.player->held(rabbids::action::Torch));
@@ -492,12 +493,10 @@ int main(int argc, char** argv) {
     renderer.setScene(scene, assets);
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
-    // ZD_SHOW_COLLISION: the collision objects over the frame (debug.mm); nothing is built without it
-    cob::World collision;
-    if (std::getenv("ZD_SHOW_COLLISION")) {
-        collision = cob::buildWorld(library, scene.collisionObjects);
-        renderer.setCollision(&collision);
-    }
+    // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
+    // over the frame (debug.mm)
+    const cob::World collision = cob::buildWorld(library, scene.collisionObjects);
+    if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};
@@ -516,6 +515,7 @@ int main(int argc, char** argv) {
     Play playState;
     playState.library = &library;
     playState.worlds = worlds;
+    playState.collision = &collision;
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
 
@@ -567,7 +567,7 @@ int main(int argc, char** argv) {
             std::vector<render::Camera> cams{playerCamera(player)};
             for (const rabbids::InputStep& step : steps) {
                 for (u32 i = 0; i < step.frames; i++) {
-                    player.update(dt, step.input, nullptr);
+                    player.update(dt, step.input, playState.collision);
                     cams.push_back(playerCamera(player));
                     if (log) {
                         const core::Vec3 v = player.puppet().dyn().speed(), feet = player.puppet().position();

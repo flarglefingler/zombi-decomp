@@ -45,6 +45,7 @@ HumanPuppetFPS::HumanPuppetFPS(const ai::View& puppet, Curves& curves, dyn::Dyn 
 
 void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
     matrix_ = m;
+    dyn_.cut();  // placed, not moved: the DYN sweeps from here next time (OBJ_PosSetCut)
     look_ = sight();
     // 0x1007B780: the feet, head and torso spheres' centres, and ten iterations
     dyn_.zdmLocalPosSet(0, {0, 0, 0.4f});

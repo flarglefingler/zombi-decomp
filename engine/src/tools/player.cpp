@@ -12,7 +12,9 @@
 #include <cstdlib>
 #include <string>
 
+#include "cob/cob.h"
 #include "core/log.h"
+#include "k3d/scene.h"
 #include "rabbids/input_script.h"
 #include "rabbids/player_manager.h"
 #include "wor/group.h"
@@ -28,6 +30,7 @@ int main(int argc, char** argv) {
     std::string script = "120 W";
     f32 fps = 60;
     int every = 1;
+    bool noCollision = false;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -50,6 +53,8 @@ int main(int argc, char** argv) {
             script = value();
         } else if (a == "--fps") {
             fps = f32(std::atof(value().c_str()));
+        } else if (a == "--no-collision") {
+            noCollision = true;
         } else if (a == "--every") {
             every = std::max(1, std::atoi(value().c_str()));
         } else {
@@ -57,6 +62,11 @@ int main(int argc, char** argv) {
         }
     }
 
+    // The level's collision objects, which the player's DYN walks on (--no-collision: none)
+    k3d::Assets assets(lib);
+    const k3d::Scene scene = k3d::buildScene(assets, worlds);
+    const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
+    const bool useCollision = !noCollision;
     rabbids::PlayerManager player(lib);
     const auto start = rabbids::PlayerManager::findStart(lib, worlds, "Player_Start_LD");
     if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
@@ -82,7 +92,7 @@ int main(int argc, char** argv) {
     print(frame);
     for (const rabbids::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
-            player.update(dt, step.input, nullptr);
+            player.update(dt, step.input, useCollision ? &collision : nullptr);
             frame++;
             if (frame % u32(every) == 0) print(frame);
         }
