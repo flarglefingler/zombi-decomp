@@ -51,6 +51,8 @@ constant uint kSfxSpriteHalfNormal = 1u << 26; // SPRITE_LIGHTING_HALF_NORMAL
 constant uint kSfxSpriteNoNormal = 1u << 27;   // SPRITE_LIGHTING_NO_NORMAL
 constant uint kSfxBoxEnv = 1u << 28;           // BOX_ENV0/1 (lights in lightCounts.zw)
 constant uint kSfxFogToBlack = 1u << 29;       // additive blend states 0x27 / 0x28: fog mode 1, the fog colour is black
+constant uint kSfxPlanar1 = 1u << 30;          // USE_PLANAR1: mapper 0's UVs come from the object-space position
+constant uint kSfxPlanar2 = 1u << 31;          // USE_PLANAR2: the refraction mappers' too
 
 struct SfxUniforms {
     float4x4 model;
@@ -157,16 +159,18 @@ static inline float4 sfxVertexColor(constant SfxUniforms& u, float4 c, float lif
     return color;
 }
 
-static inline float2 applyUvMatrix(constant SfxUniforms& u, uint mapper, float2 uv) {
-    float4 src = float4(uv, 0.0, 1.0);
+// ComputeSourceUV then mat_UVn: the source is (u, v, 0, 1), or (x, y, z, 1) the object-space
+// position for a planar mapper (USE_PLANAR1 / USE_PLANAR2), whose matrix holds the projection.
+static inline float2 applyUvMatrix(constant SfxUniforms& u, uint mapper, float2 uv, bool planar, float3 pos) {
+    float4 src = planar ? float4(pos, 1.0) : float4(uv, 0.0, 1.0);
     return float2(dot(src, u.uvMat[mapper * 2]), dot(src, u.uvMat[mapper * 2 + 1]));
 }
 
 // VS_ComputeTexCoords
-static inline float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float lifetime, float globalTime) {
+static inline float4 sfxTexCoords(constant SfxUniforms& u, float2 uvIn, float3 pos, float lifetime, float globalTime) {
     const uint f = u.features.x;
     float2 translate = (f & kSfxParticleTime) ? float2(sfxCurve(u, 6, lifetime), sfxCurve(u, 9, lifetime)) : u.curves.zw;
-    if (f & kSfxUvTransform) uvIn = applyUvMatrix(u, 0, uvIn);
+    if (f & kSfxUvTransform) uvIn = applyUvMatrix(u, 0, uvIn, f & kSfxPlanar1, pos);
     float4 t = float4(uvIn + translate, 0.0, 0.0);
     if (f & kSfxAnimatedTexture) {
         float time = (f & kSfxParticleTime) ? min(lifetime * u.anim.w, 1.0 - u.animLines.z)
@@ -204,15 +208,18 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
                            out.position.z, out.position.w);
     out.color = sfxVertexColor(u, color1, in.lifetime);
     float2 uvSrc = (f & kSfxUv2Details) ? in.uv1 : in.uv0;
-    out.texcoords = sfxTexCoords(u, uvSrc, in.lifetime, globalTime);
+    out.texcoords = sfxTexCoords(u, uvSrc, pos, in.lifetime, globalTime);
     out.threshold = (f & kSfxParticleTime) ? sfxCurve(u, 0, in.lifetime) : u.curves.x;
 
+    // ComputeSourceUV1AndTangent: with a normal map, a planar mapper replaces the tangent by
+    // VS_UVConst.f4_Tangent, w 1: the gizmo's first column (0x5A4BC0), (1, 0, 0) for the identity
+    float4 tangentIn = ((f & kSfxPlanar1) && (f & kSfxBump) && (f & kSfxUvTransform)) ? float4(1, 0, 0, 1) : in.tangent;
     float3 n = normalize((u.model * float4(in.normal, 0.0)).xyz);
     out.normal = n;
-    float3 t = (u.model * float4(in.tangent.xyz, 0.0)).xyz;
+    float3 t = (u.model * float4(tangentIn.xyz, 0.0)).xyz;
     t = length(t) > 0.0 ? normalize(t) : float3(1, 0, 0);
     out.tangent = t;
-    out.binormal = normalize(cross(t, n) * in.tangent.w);
+    out.binormal = normalize(cross(t, n) * tangentIn.w);
     float3 viewDir = world.xyz - frame.cameraPos.xyz;
 
     // ComputeAccumulateLighting / ComputeAccumulateLightingWithoutNrm (sprites without normal)
@@ -224,10 +231,11 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
         if (f & kSfxLightingToAlpha) out.color.a *= dot(out.vtxLighting, float3(1.0 / 3.0));
     }
 
-    // computeRefractionVS: the refraction UVs come from the untransformed UVs.
+    // computeRefractionVS: the refraction UVs come from the untransformed UVs (or, with
+    // USE_PLANAR2, the position, for both refraction mappers).
     if (f & kSfxUvTransform) {
-        out.refractUv.xy = applyUvMatrix(u, 1, uvSrc);
-        out.refractUv.zw = (f & kSfxRefraction2) ? applyUvMatrix(u, 2, uvSrc) : float2(0.0);
+        out.refractUv.xy = applyUvMatrix(u, 1, uvSrc, f & kSfxPlanar2, pos);
+        out.refractUv.zw = (f & kSfxRefraction2) ? applyUvMatrix(u, 2, uvSrc, f & kSfxPlanar2, pos) : float2(0.0);
     } else {
         out.refractUv = float4(uvSrc, uvSrc);
     }

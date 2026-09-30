@@ -42,18 +42,25 @@ struct UvModifier {
 // order at draw time.
 struct UvMapper {
     u32 version = 0;
-    u8 type = 0;   // 1 = planar gizmo (USE_PLANAR*): u, v from the position (not decoded further)
-    u8 axis = 0;   // planar: axis in the low nibble, mode in the high nibble
+    u8 type = 0;   // 1 = planar gizmo (USE_PLANAR1 / USE_PLANAR2): the UVs come from the position
+    u8 axis = 0;   // planar (0x4ED360): low nibble the gizmo (0 none, the object's axes; 1..3 a matrix,
+                   // see planarGizmo), high nibble the plane (0x10 x/z, 0x20 x/y, 0x30 diagonal, else y/z)
     u8 byte36 = 0;
     std::vector<UvModifier> modifiers;  // K3D_UVModifier_TileAnimationFixedDT entries are skipped, as the loader does
 
     // The UV block's flag 0x40000 (0x5A5190) that turns USE_UV_TRANSFORM on: any modifier, or planar.
     bool transforms() const { return !modifiers.empty() || type == 1; }
+    // A planar mapper the engine projects: gizmo 0, which 0x4ED360 turns into gizmo type 4, the
+    // identity (0x5A51E0, from the constant at 0xD0E180). The other gizmos (types 3, 2, 1) take a
+    // matrix from the draw (0x5A49D0's inputs) that isn't traced; those mappers are drawn from the
+    // mesh UVs (USE_PLANAR* off). Shipped: 16 planar mappers with gizmo 0, 7 with gizmo 1 (23 mappers in 20 .mta files).
+    bool planarObjectSpace() const { return type == 1 && (axis & 0xF) == 0; }
 };
 
-// The draw-time UV matrix of a mapper (0x5A4BC0), at UV clock `time`: two rows, u' = row0 . (u, v, 0, 1),
-// v' = row1 . (u, v, 0, 1). The shader gets it as mat_UV1..3 (VS c47 + 2 * mapper). Planar mappers
-// are treated as plain ones.
+// The draw-time UV matrix of a mapper (0x5A4BC0), at UV clock `time`: two rows, u' = row0 . src,
+// v' = row1 . src, with src = (u, v, 0, 1), or (x, y, z, 1) the object-space position for a planar
+// mapper (planarObjectSpace): the plane's projection (0x5A5340) times the modifiers. The shader
+// gets it as mat_UV1..3 (VS c47 + 2 * mapper).
 void uvMatrix(const UvMapper& mapper, f32 time, f32 out[8]);
 
 // K3D_material_SplashRabbids (rabbids/SfxMat.fx), the general VFX material: water, rain sheets, fog

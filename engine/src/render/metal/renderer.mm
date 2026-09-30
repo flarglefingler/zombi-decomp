@@ -375,6 +375,7 @@ constexpr u32 kRefractionAddAlpha = 1u << 20, kRefractionMask = 1u << 21, kUv2De
 constexpr u32 kNoiseX = 1u << 23, kNoiseY = 1u << 24, kNoiseZ = 1u << 25;
 constexpr u32 kSpriteHalfNormal = 1u << 26, kSpriteNoNormal = 1u << 27, kBoxEnv = 1u << 28;
 constexpr u32 kFogToBlack = 1u << 29;  // blend states 0x27 / 0x28 carry fog mode 1 (0x5AFA10): fog colour (0, 0, 0)
+constexpr u32 kPlanar1 = 1u << 30, kPlanar2 = 1u << 31;  // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0)
 }  // namespace Sfx
 
 // shaders/include/sfxMat.h SfxUniforms
@@ -1263,6 +1264,11 @@ struct Renderer::Impl {
         // USE_UV_TRANSFORM: the draw's UV block has a mapper with modifiers (or planar), 0x5A5190
         if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
             f |= Sfx::kUvTransform;
+        // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0 from 0x5A57C0's per-mapper flags): mapper 0, and
+        // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). Only the
+        // identity gizmo is projected (UvMapper::planarObjectSpace).
+        if (p.uv[0].planarObjectSpace()) f |= Sfx::kPlanar1;
+        if (m.refraction && p.uv[1].planarObjectSpace()) f |= Sfx::kPlanar2;
         if (flags & F::kAlphaTest) f |= Sfx::kAlphaTest;
         if (flags & F::kNoVertexRgb) f |= Sfx::kNoVertexRgb;
         if (p.spriteLighting == 1 || p.spriteLighting == 2) f |= Sfx::kSpriteHalfNormal;

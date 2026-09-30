@@ -364,7 +364,26 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 break;
         }
     }
-    const f32 m[8] = {a, c, 0, e, b, d, 0, f};
+    if (!mapper.planarObjectSpace()) {
+        const f32 m[8] = {a, c, 0, e, b, d, 0, f};
+        std::copy(m, m + 8, out);
+        return;
+    }
+    // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340 on the identity gizmo)
+    // gives (s, t) from the position, then the modifiers; the rows uploaded are the columns of
+    // P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV).
+    f32 ps[3] = {}, pt[3] = {};
+    switch (mapper.axis & 0xF0) {
+        case 0x10: ps[0] = 1, pt[2] = 1; break;  // x, z
+        case 0x20: ps[0] = 1, pt[1] = 1; break;  // x, y
+        case 0x30:                               // the diagonal plane
+            ps[0] = 0.70710677f, ps[1] = -0.70710677f;
+            pt[0] = 0.57735026f, pt[1] = -0.57735026f, pt[2] = 0.57735026f;
+            break;
+        default: ps[1] = 1, pt[2] = 1; break;    // y, z
+    }
+    const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
+                      b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
     std::copy(m, m + 8, out);
 }
 

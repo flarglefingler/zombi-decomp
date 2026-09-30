@@ -183,9 +183,19 @@ PS `PS_MatConst` (c5): `f4_Params[0]` = (specular intensity × 4 when blend ≠ 
 | SinusRotation | `0x549E50` | f32 amplitude, frequency, centre u, v | angle `sin(freq · T) · amplitude` about the centre |
 | SinusScale | `0x549F60` | 6 × f32 (not shipped) | not decoded |
 
-Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/k3d/material.cpp` builds the matrix; planar mappers are treated as plain ones (one shipped foam material).
+Modifiers apply in list order, each to the result of the ones before (row vectors, `M = M · N`); the 2×3 result goes to `mat_UVn` as two rows. `USE_UV_TRANSFORM` is on when any of the draw's mappers has a modifier or is planar (`0x5A5190`). Shipped: Scale 326, Translation 265, Rotation 65, TileAnimation 15, Sinus 10, SinusRotation 2. `uvMatrix` in `engine/src/k3d/material.cpp` builds the matrix.
 
-**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, planar mappers, smog.
+**Planar mappers** (type 1; 23 shipped mappers in 20 SplashRabbids .mta files: `VFX_DarkWater2_Water_Foam`, `VFX_SEW_Liquids_Foam`, `VFX_Rain_Environment_SplashMesh_Horiz`, the blood, brain and flesh shapes' refraction mappers, TV halos, the DRC screens) take their UVs from the vertex position instead of the mesh UVs:
+- `0x4ED360` turns the mapper's second byte into the draw's UV block `+0x1A`:
+  - its low nibble picks a gizmo: 0 → type 4, the identity (`0x5A51E0`, from the constant at `0xD0E180`); 1 → type 3, 2 → type 2 and 3 → type 1, which build a matrix from the draw (`0x5A49D0`'s inputs, not traced);
+  - its high nibble picks the plane (`0x5A5340`): `0x10` (x, z), `0x20` (x, y), `0x30` a diagonal (s = 0.707·(x − y), t = 0.577·(x − y + z)), anything else (y, z).
+- `0x5A4BC0` multiplies that projection by the modifiers (`0xB6B1C0`, which writes the product's columns) and uploads the rows. The shader dots them with `(x, y, z, 1)`, the object-space position after the vertex noise (`ComputeSourceUV`; cache variant `0x0000184820004082` @`0x11FA6A`: `dp4 r0.x, pos, c47`).
+- `USE_PLANAR1` covers mapper 0, `USE_PLANAR2` the refraction mappers 1 and 2 (`0x5A49D0`; mapper 2 has no define and follows mapper 1's).
+- With a normal map, a planar mapper 0 also replaces the vertex tangent by `f4_Tangent` (c46, w 1): the gizmo's first column, (1, 0, 0) for the identity.
+
+The engine projects the identity-gizmo mappers (16 of the 23, among them both water foams); the 7 with other gizmos (the rain splash meshes, `VFX_DRC_Screen`, two nurse shaders) still use the mesh UVs. Drawn from its mesh UVs, `VFX_DarkWater2_Water_Foam` (the foam along the wall bases of the Front Underground's water) was stretched into streaks.
+
+**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, the planar mappers with a gizmo matrix, smog.
 
 ### CrackDirt class data (version 10 shipped, all 219)
 
