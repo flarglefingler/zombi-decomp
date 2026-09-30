@@ -121,6 +121,8 @@ private:
     void moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet);  // 0x100EEBC0
     void lookInput(const ControlInput& in);                                           // 0x100EFA70
     void setGait(int gait, HumanPuppetFPS& puppet);                                    // 0x100E0780
+    void rushActionPlay(HumanPuppetFPS& puppet);          // the run behaviour's start's request (0x100F7FD0)
+    void locomotionActionStandIn(HumanPuppetFPS& puppet); // [I] 38 walking, 39 otherwise (deviations.md T15)
     void updateStamina(int kind, f32 dt);                                               // 0x100E0870
     void applyStamina(f32 delta);                                                       // 0x100E09F0
     void updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera);                   // 0x100DCE10

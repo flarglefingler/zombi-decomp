@@ -26,6 +26,17 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (96, 'void', 'zd_MDF* kit, i64 action, i64 item, core::Vec3* out',
+     "the magic box's final position of an item that plays a track list; out untouched for a tree item", None),
+    (123, 'i64', 'zd_MDF* kit, i64 tree, i64 node', "the action node's action, -1 for none (tree 0: the component's)", None),
+    (126, 'void', 'zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags',
+     "the action node plays the action, through a transition unless flags has 4 (0x77BE50)", None),
+    (127, 'void', 'zd_MDF* kit, i64 tree, i64 node, f32 speed', "the action node's play speed (0 ignored)", None),
+    (128, 'i64', 'zd_MDF* kit, i64 tree, i64 type, i64 parent',
+     "a new node of that type (2 action, 3 item, 4 anim, 5 mix...) under parent, the root for 0; the node", None),
+    (153, 'void', 'zd_MDF* kit, i64 tree, i64 node, f32 ratio', "the node's ratio (its vt+0x24)", None),
+    (157, 'void', 'zd_MDF* kit', "the component's tree emptied", None),
+    (158, 'i64', 'zd_MDF* kit, i64 node, i64 item', "the tree of the action node's item node `item`", None),
     (204, 'void', 'i64 viewport, f32 focal', "the viewport's vertical field of view (rad), clamped to 0.05..2.8", None),
     (208, 'void', 'i64 viewport, zd_OBJ* camera', "the viewport's view from the camera object's matrix", None),
     (406, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's flags |= set, &= ~clear", None),
@@ -79,7 +90,16 @@ ENTRIES = [
     (1891, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out', "a bone's world matrix", '0x007158e0'),
     (1893, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* m',
      "a bone's matrix in the object's space; its children follow", None),
+    (1954, 'i64', 'zd_MDF* kit, i64 action, i64 item', "the item's u16_CustomFlags", None),
+    (1957, 'i64', 'zd_MDF* kit, i64 action', 'the kit has that action (0 or 1)', None),
+    (1965, 'void', 'zd_MDF* kit, i64 node', "the component's current action node (+0x10B4)", None),
+    (2272, 'void', 'zd_MDF* kit, i64 tree, i64 key, f32 value', "a tree variable's value", None),
+    (2476, 'i64', 'zd_MDF* kit, i64 tree, i64 node', "the action node's action has ended (+0xAB)", None),
     (2478, 'i64', 'zd_OBJ* object, i64 type', 'how many modifiers of that type the object has (0x633F00)', None),
+    (2695, 'i64', 'zd_MDF* kit, i64 tree, i64 node', 'the action node plays a transition action (+0xAA)', None),
+    (2696, 'i64', 'zd_MDF* kit, i64 tree, i64 node',
+     "the action pending after the transition action (+0xA8), 0xFFFF for none", None),
+    (2711, 'i64', 'zd_MDF* kit, i64 tree, i64 key', 'the tree has that variable (0 or 1)', None),
 ]
 
 

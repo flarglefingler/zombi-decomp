@@ -33,9 +33,6 @@ public:
     const edge::Skeleton* edge() const { return edge_ ? &*edge_ : nullptr; }
     // Index of the bone with this hash, or -1 (0x635660).
     int find(u32 hash) const;
-    // The bone's bind transform in the skeleton's owner space (object space: the parents' locals
-    // composed down to the root), what SKL_OwnerGet returns before any animation.
-    core::Mat4 ownerBind(int bone) const;
 
 private:
     std::vector<Bone> bones_;

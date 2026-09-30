@@ -51,12 +51,23 @@ add_library(zd_engine STATIC
   src/edge/skeleton.cpp
   src/edge/animation.cpp
   src/edge/blend.cpp
+  src/act/action.cpp
+  src/act/kit.cpp
+  src/act/node.cpp
+  src/act/node_action.cpp
+  src/act/node_item.cpp
+  src/act/node_anim.cpp
+  src/act/node_mix.cpp
+  src/act/node_blend.cpp
+  src/act/tree.cpp
   src/act/modifier.cpp
+  src/act/natives.cpp
   src/cam/view.cpp
   src/io/input.cpp
   src/time/time.cpp
   src/lyn/user_manager.cpp
   src/mth/trmatrix.cpp
+  src/mth/matrix.cpp
   src/mth/wml.cpp
   src/mth/float_curve.cpp
   src/cob/gmat.cpp
@@ -116,8 +127,12 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
 set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
                             src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# So does the animation job (Edge's SSE code; docs/formats/animation.md).
-set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
+# (docs/formats/animation.md).
+set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/node_action.cpp src/act/node_item.cpp
+                            src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
+                            src/act/tree.cpp src/act/modifier.cpp src/mth/matrix.cpp src/skl/modifier.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
@@ -128,6 +143,7 @@ add_library(rabbids SHARED
   src/rabbids/tools.cpp
   src/rabbids/steering.cpp
   src/rabbids/human_puppet_fps.cpp
+  src/rabbids/puppet_actions.cpp
   src/rabbids/playable_actor.cpp
   src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
@@ -141,7 +157,8 @@ target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
 # Only the two exports are visible: the base code linked in stays the library's own.
 set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 # The torch's placement follows the DLL's SSE arithmetic (rabbids/matrix.h): no fused multiply-adds
-set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbids/puppet_actions.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.

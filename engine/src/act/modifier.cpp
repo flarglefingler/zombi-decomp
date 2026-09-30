@@ -1,13 +1,75 @@
 #include "act/modifier.h"
 
+#include "core/log.h"
+#include "edge/blend.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
+#include "time/time.h"
 
 namespace act {
 
+Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton)
+    : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton) {
+    tree_.table = &table_;
+}
+
+Modifier::Modifier(const Modifier& o)
+    : obj::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_) {
+    tree_.table = &table_;
+}
+
+std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey, u32 objectKey) {
+    auto bytes = library.read(aciKey);
+    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", aciKey));
+    const res::Resource aci(std::move(*bytes));
+    aci.expectTag("ACI");
+    // 0x806590: the 18-byte modifier header, u32 the kit (.ack, loaded by 0x806BA0 into +0x2C), u32
+    // a second key (version >= 1, +0x30, 0x8080F0: not read), u32 mu32_DefaultSkl (+0x34)
+    res::Reader r(aci.data());
+    r.skip(18);
+    const u32 kitKey = r.readU32();
+    if (aci.version() >= 1) r.skip(4);
+    const u32 defaultSkeleton = r.readU32();
+    std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
+    return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton);
+}
+
+void Modifier::enterWorld() {
+    // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits, the signals and magic-box parts and the
+    // automatic root action node of flag 0x20000 aren't mirrored: the player's component has none)
+    table_ = ActionTable{};
+    if (kit_)  // 0x75B9C0
+        for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
+    // 0x75BC00: the skeleton, when it has an Edge skeleton
+    skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
+    if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
+    tree_.clear();
+    currentNode = nullptr;
+}
+
 void Modifier::apply(f32) {
-    obj::GameObject& o = *owner();
-    if (auto* s = static_cast<skl::Modifier*>(o.modifier(skl::kComponent, 0))) s->poseReset();
+    // 0x805DE0, with TIME's dt (DAT_00D93A64). (0x638C30 first drops the skeleton's pending job: the
+    // job runs here, at once.)
+    if (!skeleton_ || !tree_.root) return;
+    const f32 dt = time_::TIME_GetDT();
+    tree_.preUpdate();
+    tree_.weights();
+    tree_.goForward(dt, 1);
+    tree_.generate();
+    // 0x6E8F70: the job, when there's a leaf and the skeleton has an Edge skeleton; without one
+    // the skeleton keeps what it had
+    if (tree_.leaves.empty()) return;
+    const skl::Skeleton& s = skeleton_->skeleton();
+    std::vector<edge::Matrix> locals, owners;
+    edge::evaluate(tree_.branches, tree_.leaves, *s.edge(), s.parents(), locals, owners);
+    if (locals.size() != s.bones().size()) return;
+    std::vector<core::Mat4> l(locals.size()), o(owners.size());
+    for (size_t j = 0; j < locals.size(); j++)
+        for (int i = 0; i < 16; i++) {
+            l[j].m[i] = locals[j][size_t(i)];
+            o[j].m[i] = owners[j][size_t(i)];
+        }
+    skeleton_->poseSet(l, o);
 }
 
 }  // namespace act

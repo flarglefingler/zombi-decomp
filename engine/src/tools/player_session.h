@@ -71,6 +71,8 @@ public:
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
     const core::Mat4& puppetMatrix() const;
     const dyn::Dyn& puppetDyn() const;
+    // The puppet's object, whose action kit and skeleton zd_player's --anim reads.
+    obj::GameObject* puppetObject() const;
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
     std::vector<k3d::LightItem> lightItems() const;

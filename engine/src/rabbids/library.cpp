@@ -9,6 +9,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
+#include "rabbids/random.h"
 #include "rabbids/sound_bank_object.h"
 
 namespace rabbids {
@@ -20,6 +21,7 @@ reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
 LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
+core::Rand17 g_zd_Random;
 
 }  // namespace rabbids
 

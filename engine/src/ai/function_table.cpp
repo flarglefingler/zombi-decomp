@@ -1,5 +1,6 @@
 #include "ai/function_table.h"
 
+#include "act/natives.h"
 #include "cam/view.h"
 #include "dyn/natives.h"
 #include "io/input.h"
@@ -15,6 +16,14 @@ namespace {
 
 AIFunctionTable build() {
     AIFunctionTable t{};  // every slot null
+    t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
+    t.ACT_NodeActionGet = act::ACT_NodeActionGet;
+    t.ACT_NodeActionSet = act::ACT_NodeActionSet;
+    t.ACT_NodeActionSpeedSet = act::ACT_NodeActionSpeedSet;
+    t.ACT_NodeAdd = act::ACT_NodeAdd;
+    t.ACT_NodeRatioSet = act::ACT_NodeRatioSet;
+    t.ACT_TreeClear = act::ACT_TreeClear;
+    t.ACT_TreeGet = act::ACT_TreeGet;
     t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
     t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
     t.DYN_FlagsSet = dyn::DYN_FlagsSet;
@@ -58,7 +67,15 @@ AIFunctionTable build() {
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
+    t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
+    t.ACT_ActionExists = act::ACT_ActionExists;
+    t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;
+    t.ACT_TreeVarFloatSet = act::ACT_TreeVarFloatSet;
+    t.ACT_NodeActionIsFinished = act::ACT_NodeActionIsFinished;
     t.OBJ_MdfCountGetByType = obj::OBJ_MdfCountGetByType;
+    t.ACT_NodeActionIsTransition = act::ACT_NodeActionIsTransition;
+    t.ACT_NodeActionNextGet = act::ACT_NodeActionNextGet;
+    t.ACT_TreeVarExists = act::ACT_TreeVarExists;
     return t;
 }
 

@@ -15,7 +15,7 @@ namespace {
 
 constexpr i64 kSpine2 = 0x1630ABF4;  // the bone the IK turns (0x10079530, 0x10078E90)
 // The component classes the puppet's init asks its object for (OBJ_MDFGet)
-constexpr i64 kSkeleton = 6, kActionKit = 15, kDyn = 0x15;
+constexpr i64 kSkeleton = 6, kDyn = 0x15;
 
 core::Vec3 column(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
 void setColumn(core::Mat4& m, int c, core::Vec3 v) {
@@ -36,20 +36,25 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     runRollDelay_ = t.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
     landingCoef_ = curveGet(t.key("m_IK_Landing_CoefCurve"));
     landingHips_ = curveGet(t.key("m_IK_Landing_HipsCurve"));
+    // The animation's stamina weights (0x1007A8A0)
+    restCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
+    runCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
     // The camera bone: m_HeadFrame_JointIndex, a bone name hash (CamProp1), which the DLL pushes
     // sign-extended
     headJoint_ = i64(i32(t.u("m_HeadFrame_JointIndex")));
 }
 
 void HumanPuppetFPS::zd_Init() {
+    // 0x1007B560 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the object's action
+    // kit (+0xE4) and the action tree
+    actions_.init(object);
     // 0x1007B560: the object's skeleton and DYN
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
-    // id 0x2FFFF). [I] The kit at +0xE4 is taken here as the object's first action kit.
-    actionKit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
-    g_ai_EngineInterface->zd_CallbackAdd(actionKit_, ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
+    // id 0x2FFFF)
+    g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
     // The base's init (0x10275DC0): the sound helper on the object's sound kits
     sounds_.init(object);
     // 0x1007B780: the feet, head and torso spheres' centres, and ten iterations
@@ -73,7 +78,8 @@ i32 HumanPuppetFPS::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVa
 }
 
 void HumanPuppetFPS::setActor(PlayableActor* actor) {
-    // 0x10274B00: the puppet's apply rank is the actor's + 1
+    // 0x10274B00: the actor (+0xBC); the puppet's apply rank is the actor's + 1
+    actor_ = actor;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (actor && actor->object != object) ai.OBJ_ApplyRankSet(object, ai.OBJ_ApplyRankGet(actor->object) + 1);
 }
@@ -174,8 +180,31 @@ void HumanPuppetFPS::zd_Update(f32 dt) {
     else
         groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
     // vt+0x6C (0x1007AEC0): the turn and the pitch; then vt+0x78 (0x1007A8A0) the animation's
-    // action (no animations yet). The action kit (component 9) applies next, then its callback.
+    // action and its weights, for the action kit (component 9), which applies next, then its
+    // callback.
     updateLook(dt);
+    animationUpdate(dt);
+}
+
+void HumanPuppetFPS::animationUpdate(f32 dt) {
+    // 0x1007A8A0: the variations' timer (0x100765B0: no variation is armed, not mirrored), the
+    // per-frame request (0x102751A0 -> vt+0x134), then the current action's weights: the speed
+    // (+0x264), the gait's maximum speed (vt+0xA4), the actor's stamina
+    actions_.request(dt, object);
+    PuppetAnimationInputs in;
+    in.speed = speed_;
+    in.maxSpeed = maxSpeed();
+    in.stamina = actor_ ? actor_->stamina() : 1.0f;
+    in.restCurve = restCurve_;
+    in.runCurve = runCurve_;
+    actions_.variablesSet(in);
+}
+
+void HumanPuppetFPS::playAction(i32 action, bool b1, bool b2, i32 flags) {
+    // vt+0x128 (0x100762D0): 0x10072320 -> Puppet::PlayAction (0x10273710; no other puppet,
+    // +0x2DC); then the action's idle variations are armed from m_GenericActionVariations
+    // (+0x828 = 0, +0x82C = +0x830 = −1 and the list's delays: not mirrored, docs/deviations.md T15)
+    actions_.play(action, b1, b2, flags);
 }
 
 void HumanPuppetFPS::callbackActionAfterApply(ai::Model* puppet) {
@@ -196,6 +225,9 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // 0x1027FAF0: root motion only with puppet flags 0xE000 (scripted moves), then the DYN's
     // values and speed, which it applies next frame
     steering_.applyToDyn(dyn_, dt, object, groundTimer_);
+    // (0x10280C20 clears the steering's per-frame pushes.) +0x264, the speed the next frame's
+    // animation weights use: the steering's measured speed (+0x500, 0x10074BF2)
+    speed_ = steering_.measuredSpeed();
     // (0x10075D60, the footsteps: not implemented)
     ik(dt);
     // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
@@ -204,8 +236,8 @@ void HumanPuppetFPS::afterApply(f32 dt) {
 }
 
 void HumanPuppetFPS::ik(f32 dt) {
-    // 0x10079530, the first-person IK, on the pose the animation gave (the action kit's apply:
-    // the bind pose until animations are decoded). Everything is in owner (object) space.
+    // 0x10079530, the first-person IK, on the pose the animation gave (the action kit's apply,
+    // just before). Everything is in owner (object) space.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Mat4 spine, cam;
     ai.SKL_OwnerGet(skeleton_, kSpine2, &spine);

@@ -48,6 +48,8 @@ public:
     // The DYN's velocity as measured at the start of the update (+0x1D4 · +0x1FC): what the
     // puppet reports as its velocity (vt+0xB0).
     core::Vec3 measuredVelocity() const { return measuredDir_ * measuredSpeed_; }
+    // +0x1FC, that velocity's length (the puppet's +0x264 copies it, puppet +0x500).
+    f32 measuredSpeed() const { return measuredSpeed_; }
 
     // Set by the puppet's gait (vt+0x1A0; 1 = run): the maximum speed is RUN's.
     bool running = false;   // +0x20E

@@ -1,6 +1,6 @@
 # Animation: action kits, actions, track lists and Edge animations
 
-How ZOMBI plays skeletal animation, from the files to the bone matrices the gamecode reads, and what the first-person puppet asks for. Nothing in the engine plays animations yet ([deviations.md](../deviations.md) T1); this is the spec for the decoder and the player. The reader is [tools/zombi/animation.py](../../tools/zombi/animation.py), with [action.py](../../tools/zombi/action.py) (kits, actions, trees) and [skeleton.py](../../tools/zombi/skeleton.py) (`.skn`).
+How ZOMBI plays skeletal animation, from the files to the bone matrices the gamecode reads, and what the first-person puppet asks for. The engine plays them (section 7's stage 1: the first-person puppet's idle, walk and rush; what's still missing is [deviations.md](../deviations.md) T15); this is the spec for the decoder and the player. The reader is [tools/zombi/animation.py](../../tools/zombi/animation.py), with [action.py](../../tools/zombi/action.py) (kits, actions, trees) and [skeleton.py](../../tools/zombi/skeleton.py) (`.skn`).
 
 **Conventions.** [V] = read in code or data (address or sample given), [I] = inferred. Addresses `0x10xxxxxx` are in the gamecode (`Rabbids.win32.f.dll`), the others in `ZOMBI.exe`. "rel" offsets are self-relative (value + the field's own offset; 0 = none). Names in parentheses marked JD4 come from the Just Dance 4 ELF and are for structure only; `ACT_*`, `SKL_*` names are the game's own (the AI function table), and so are "edgeAnim" (the exe's `"edgeAnim: unexpected animation tag"`) and `anim::Player` (its `"[anim::Player]ERR000x"` strings).
 
@@ -258,7 +258,7 @@ Common layout: `+0x14` the tree, `+0x18` ratio (0..1, or −1), `+0x1C` flags (b
 
 ### 3.3 Actions, items and looping [V]
 
-An action node holds the kit's action (`+0xA0`, its number `+0xA6`), the current item index (`+0xA4`, `0xFF` none), a pending next action (`+0xA8`), "is a transition" (`+0xAA`), "finished" (`+0xAB`) and a speed (`+0xAC`, `ACT_NodeActionSpeedSet` → `0x77BFD0`; ≤ 0.0001 becomes 0). Setting an action directly (`0x77BB10`) deletes its children, adds one item node per item (`0x77D330`: a copy of the item's tree, with its own variables, or an anim node for a plain `.trl`), selects item 0, ratio 0.
+An action node holds the kit's action (`+0xA0`, its number `+0xA6`), the current item index (`+0xA4`, `0xFF` none), a pending next action (`+0xA8`), "is a transition" (`+0xAA`), "finished" (`+0xAB`) and a speed (`+0xAC`, `ACT_NodeActionSpeedSet` → `0x77BFD0`; below 0.0001 becomes 0, 0.0001 itself stays). Setting an action directly (`0x77BB10`) deletes its children, adds one item node per item (`0x77D330`: a copy of the item's tree, with its own variables, or an anim node for a plain `.trl`), selects item 0, ratio 0.
 
 - goForward (`0x77B310`): `d = dt × speed`; the current item goes forward; any leftover means the item ended (`0x77AC20`): the next item (crossfaded over its `+0x12` frames when set), or after the last one, the pending next action, else the loop item — **when the loop item is the current one the item is reset** (vt+8: ratio 0, repeat count 0) — else finished. The leftover then goes on into whatever plays now, in the same frame.
 - The item's goForward (`0x77CE10`): `d = dt × f32_FreqMul × item speed (+0x15C)`; its child goes forward; a leftover counts a repeat (`+0xA4`), restarting the child (`0x77D2E0`) until `repeats` is reached, then the leftover returns (/ the factor, dropped below 0.0001).
@@ -267,7 +267,7 @@ For a looping mix item such as `Weapon_Move`: at the cycle's end the anims stop 
 
 ### 3.4 Changing action: transitions [V]
 
-`SetAction(action, flags)` (`0x77BE50`, from `ACT_CurSet` and `ACT_NodeActionSet`) does nothing for an empty kit slot. Otherwise, unless flags bit 2 (4), it looks for a transition (`0x77B000`) in the **current** action's current item: one whose destination is the new action (`0x836750`), else `0xFFFE`, else (when the new action has items) `0xFFFF`, else the kit's default transition (`kit+0xFE0`, `ACT_DefaultTransitionSet`). No transition: `0x77BB10` switches at once. With one (`0x77C0D0`):
+`SetAction(action, flags)` (`0x77BE50`, from `ACT_CurSet` and `ACT_NodeActionSet`) does nothing for an empty kit slot. Otherwise, unless flags bit 2 (4), it looks for a transition (`0x77B000`): in the **current** action's current item, one whose destination is the new action (`0x836750`), else `0xFFFE`; else in the **new** action's item 0, one from any action (`0xFFFF`: `Weapon_Move`'s 12 frames are what any action crossfades into it with); else the component's default transition (`component+0xFE0`, `ACT_DefaultTransitionSet`; by default 0 blend frames, none). It also sets the node's speed back to 1 and its pending action to none. No transition: `0x77BB10` switches at once. With one (`0x77C0D0`):
 
 - a transition action (`u16_TransAction` ≠ `0xFFFF`) plays first, with the requested action pending (`+0xA8`, "is a transition" set);
 - blend frames 0: switch at once (flag `0x20`: the new action starts at ratio 1 − the old one's);
@@ -332,7 +332,7 @@ The run behaviour's start (`0x100F7FD0`) sets the running gait and asks for gene
 
 ### 5.4 Not traced: who asks for 38 and 39 while walking and standing [I]
 
-The only direct requests for 38 / 39 found are in scripted interaction behaviours (their starts ask for 38 or 211 when crouched, `0x100F7460` / `0x100F8520`, their updates for 39 or 210, `0x100FE650` / `0x101049C0`), and the generic walk ids `0x20001–3` / `0x20031` appear nowhere but in the map. The walk behaviour itself (start `0x100F7DF0`, update `0x10100CC0`, stop `0x100F9930`) asks for no action, nor does the explore state (`0x100ED280`), and no player reflection data holds 38/39 or the generic ids. Since `0x1007A8A0` sets speed weights for 38 and stamina weights for 39, 38 is what plays while walking and 39 while standing; what asks for them (the weapon-holding code, `PA` vt+`0x1D4`, is the next lead) is open.
+The only direct requests for 38 / 39 found are in scripted interaction behaviours (their starts ask for 38 or 211 when crouched, `0x100F7460` / `0x100F8520`, their updates for 39 or 210, `0x100FE650` / `0x101049C0`), and the generic walk ids `0x20001–3` / `0x20031` appear nowhere but in the map. The walk behaviour itself (start `0x100F7DF0`, update `0x10100CC0`, stop `0x100F9930`) asks for no action, nor does the explore state (`0x100ED280`), and no player reflection data holds 38/39 or the generic ids. Since `0x1007A8A0` sets speed weights for 38 and stamina weights for 39, 38 is what plays while walking and 39 while standing; what asks for them is open. (`PA` vt+`0x1D4`, once the lead, is only the weapon-in-hand getter, `0x100E5A00`: `+0xE18` while `+0xE20`, else `+0xDD8`, else the inventory slot `+0xDC4` of `+0xDB8`.) The engine stands in (deviations.md T15).
 
 ### 5.5 What the eye does: `CamProp1` in the animations [V: tools/zombi/animation.py]
 
@@ -340,7 +340,7 @@ Object space (X right, Y forward, Z up, from the feet), the player's skeleton:
 
 | Animation | Duration | `CamProp1` |
 |---|---|---|
-| bind pose (the engine today) | | (0.002, 0.054, 1.660) |
+| bind pose (the engine before stage 1) | | (0.002, 0.054, 1.660) |
 | `FPS_WAIT_W00` / `_M01` (idle) | 4 s | (−0.0001, −0.2001, 1.6000), still (only the arms move) |
 | `FPS_MOV_W00_N_vr01` (slow walk) | 1.600 s | x ±0.0075, z 1.6000–1.6180 (1.8 cm), two bobs per cycle |
 | `FPS_MOV_W00_N_vr02` (fast walk) | 1.067 s | x ±0.015, z 1.5931–1.6403 (4.7 cm) |
@@ -362,9 +362,9 @@ Object space (X right, Y forward, Z up, from the feet), the player's skeleton:
 
 The lateral sway has the cycle's period, the bob half of it. Strafing plays the same walk (there are no strafe animations; the tree only knows the speed), so strafing sways the view exactly as walking does. The step foley in the animation (list 2000) is at 0.733/1.467 s of vr01 and 0.467/0.933 s of vr02.
 
-## 6. What T1 needs
+## 6. What T1 needed (done: section 7)
 
-T1 ([deviations.md](../deviations.md)): the eye is `CamProp1`'s bind pose. To put the game's motion on the camera:
+T1 ([deviations.md](../deviations.md), retired): the eye was `CamProp1`'s bind pose. To put the game's motion on the camera:
 
 1. **Decode**: `.trl` (the Edge blob and its duration), the Edge animation (header, channel lists, constant channels, one frame set's first/last frames, key bits and keys, the 48-bit quaternions), the `.skn`'s Edge skeleton (bind pose, hashes). Signals can be skipped.
 2. **Sample and blend**: 2.1–2.3 for every joint (the eye needs the chain Hips → Spine → Spine1 → Spine2 → Neck → Head → `CamProp1`, but the IK reads Spine2 and the hips too, so do them all); the Edge slerp; the owner-space composition.
@@ -378,7 +378,7 @@ Can wait: kit merges (the W00 and M01 eyes agree), idle variations, signals and 
 
 Modules follow the game's names: `act` (the `ACT_*` natives and component), `skl`, and the Edge runtime and animation player the exe names (`edgeAnim`, `anim::Player`).
 
-**Stage 1 — T1: the first-person eye moves** (one change, regress-checked):
+**Stage 1 — T1: the first-person eye moves** (done, 7.1; the plan as it was):
 - `anim/track_list.{h,cpp}`: the `.trl` (1.4), keeping the Edge blob.
 - `edge/animation.{h,cpp}`: the `EA05` header, channel lists, frame sets; `evaluate(time, skeleton, pose)` = 2.1 (remap by hash, bind defaults, constants, bracketing, interpolation). `edge/quaternion.h`: the 48-bit decode and Edge's slerp (with `1/sqrt`, `1/x`: a logged deviation).
 - `edge/skeleton.{h,cpp}`: the `ES03` block, read by `skl::Skeleton::load` (which already reads the bones).
@@ -388,14 +388,49 @@ Modules follow the game's names: `act` (the `ACT_*` natives and component), `skl
 - Gamecode (`rabbids/`): `puppet_actions` (the tree, `PlayAction`, the per-frame request, the variables of 5.3), the locomotion stand-in, the Rest curve through `MTH_FloatCurve`.
 - Check: `zd_player` prints `CamProp1` per frame; walking at 3 m/s from rest must give 5.5's table (height 1.5933–1.6400, ±0.015 lateral, 1.072 s cycle) and standing (−0.0001, −0.2001, 1.6000); compare with `tools/zombi/animation.py`. `tools/regress.sh` shows the eye's change (1.6596 → 1.6000 m, 0.25 m back), to be stated in the commit.
 
-**Stage 2 — the rest of the player**: kit merges (weapons), idle variations, rush and crouch actions, item chains and transition actions, transition flags, signals → sounds (with the footsteps), `ACT_NodeActionIsFinished` / end callbacks (`0x1025BC10`), trace and replace the 5.4 stand-in.
+**Stage 2 — the rest of the player**: trace and replace the 5.4 stand-in (T15: the callers of puppet vt+`0x128` / +`0x140` outside the behaviours); the generic actions and their map (`0x10074D10`, `0x100D14C0`, `PlayGenericAction` `0x10273790`, which also skips the variation pick's random step); idle variations (`0x100762D0`'s arming from `m_GenericActionVariations`, `0x100765B0`); kit merges (`ACT_KitMerge`, weapons; `0x10074960`); crouch (`Crouch_Wait` / `Crouch_Move` and 211's weights, the actor's `+0x8E4`), iron sight (40–43, the global setting); item chains and transition actions (both implemented, not yet exercised by the player's data), mix mode 1; signals → sounds with the footsteps (`0x10271420`, the anim player's signal gathering `0x6E3840` and the weight visitor `0xC9DC70`, which gives each leaf its weight).
 **Stage 3 — everything else**: root motion (vault, ladders), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes, zombies.
+
+### 7.1 Stage 1 in the engine
+
+The chain as the exe has it, one file per concept (docs/engine.md, Layout):
+
+| Part | Files | The exe / DLL |
+|---|---|---|
+| Edge runtime | `edge/animation` (EA05: header, channel lists, frame sets, the evaluate command), `edge/skeleton` (ES03), `edge/quaternion.h` (the 48-bit decode, Edge's slerp, the SSE estimates), `edge/blend` (command list, operation 0, joint matrices) | `0xC34750`, `0xC34E40`, `0xC376C0` / `0xC37620`, `0xC34460`, `0xAA3E90`, `0xAAB620`, `0xAA9B70`, `0xAA8700`, `0xC35410`, `0xC2E3A0` |
+| Track lists | `anim/track_list` | `0x837100` |
+| Kit, actions | `act/kit` (`.ack`, the component's action table and default transition), `act/action` (`.act`, items, transitions, tree data) | `0x806BA0`, `0x807260`, `0x836A80`, `0x857BC0`, `0x6E8490`, `0x75B9C0`, `0x75B270` |
+| Tree, nodes | `act/tree` (factory, delete, clear, copy, the per-frame passes, the removal of finished blends), `act/node` (base: flags and their propagation, fathers, setRatio, reset), `act/node_action`, `act/node_item`, `act/node_anim`, `act/node_mix`, `act/node_blend` | 3.1–3.5 |
+| Component | `act/modifier`: the `.aci`, the (re)init, the apply | `0x806590`, `0x75B7C0`, `0x805DE0` |
+| Natives | `act/natives`: `ACT_MBFinalPosGet` 96, `NodeActionGet` 123, `NodeActionSet` 126, `NodeActionSpeedSet` 127, `NodeAdd` 128, `NodeRatioSet` 153, `TreeClear` 157, `TreeGet` 158, `ActionCustomBitGet` 1954, `ActionExists` 1957, `CurActionNodeSet` 1965, `TreeVarFloatSet` 2272, `NodeActionIsFinished` 2476, `NodeActionIsTransition` 2695, `NodeActionNextGet` 2696, `TreeVarExists` 2711 | `0x7FBFA0`, `0x7FD6B0`, `0x7FDF60`, `0x82F290`, `0x7FE380`, `0x831420`, `0x8011F0`, `0x832050`, `0x7F5AB0`, `0x7F60D0`, `0x7F6D70`, `0x801B30`, `0x7FD8E0`, `0x7FDAE0`, `0x7FDD20`, `0x801750` |
+| Skeleton | `skl/skeleton` (the ES03 block, the fathers), `skl/modifier` (the instance's locals `+0x3C`, owners `+0x4C` and their up-to-date flag `+0x64`), `mth/matrix` | `0x635D20`, `0x637F50`, `0x638420`, `SKL_OwnerSet` `0x71A050` (`0x4B0A90`, `0x4B0EE0`) |
+| Gamecode | `rabbids/puppet_actions` (the tree, `PlayAction`, `StopAction`, the variation pick, the end callback, the per-frame request, the weights), `rabbids/random.h` (the DLL's generator), `HumanPuppetFPS::animationUpdate` / `playAction`, the actor's requests | `0x10275DC0`, `0x10271DE0`, `0x10273710`, `0x10273800`, `0x10272CB0`, `0x10272DA0`, `0x10273880`, `0x1007A8A0`, `0x100F7FD0`, `0x100FA880` |
+
+What the implementation adds to sections 1–5 [V unless marked]:
+
+- **Handles.** The natives take the tree as 0 (the component's, `0x75BAB0`) or an item's tree's address (`ACT_TreeGet`: the action node's item node `+0x3C[item]`, `+0xA8`), and nodes as their addresses (`ACT_NodeAdd` returns the node; a parent is found again by its handle, `0x6E8330`). `ACT_NodeActionNextGet` returns the word unsigned (0xFFFF for none, not −1); `ACT_NodeActionGet` −1 for none; `ACT_ActionExists` checks a slot below 1000 of the component's table. The puppet's node handle starts as `0x00000000FFFFFFFF` (`+0x110` −1, `+0x114` 0).
+- **The component.** Its table (`+0x38`, 1000 slots) is its kit's, copied at its (re)init (`0x75B7C0` → `0x75B9C0`), which also takes the object's skeleton modifier of index `mu32_DefaultSkl` (0) when it has an Edge skeleton (`0x75BC00`) and clears the tree. The puppet's init (`0x1007B560` → `0x10072C50` → `0x10263C20` → `0x10275DC0`) then takes the kit (`OBJ_MDFGet` class 15), clears the tree, adds the root action node and makes it the component's current node (`ACT_CurActionNodeSet`). [I] Which of the two inits runs first isn't traced; the engine runs the component's when it enters the world.
+- **Caching.** The action's, item's, mix's and blend's total play times are kept while node flag 4 is clear (`DAT_00D33C20` is 1), the mix's weight totals while `0x10000` is; a weight change sets `0x10006`, which goes up the fathers (not out of an item's tree); the factory, a new father and every blend goForward set `0x7FFFFFFE`.
+- **The request** (`0x10273880`): `PlayAction` sets a new-request byte (`+0xF4`), so a `PlayAction` of the action already playing sets it on the node again (through its transition: a crossfade with itself); callers must ask only when it changes. Every `PlayAction` steps the DLL's generator (`DAT_1035C010`, 0x2A at start, the base code's 17-bit LCG) in the variation pick (`+0x108` is set by the constructor and by each `PlayAction`), even when there's no variation to pick among. The end callback (`+0x208` / `+0x210`, set by `0x1025BC10`) is called once, with the action and a reason: 0 the action finished or isn't in the kit, 1 `StopAction`, 2 another `PlayAction`. 44 `Weapon_Rush_Begin` loops (loop item 0), so the run behaviour's callback that asks for 53 never runs in the base kit.
+- **The speed** the weights use (`+0x264`) is the steering's measured speed (`+0x1FC` of the steering at `+0x304`, the DYN's velocity's length, z included), copied in the after-apply before the footsteps and the IK (`0x10074BF2`): the next frame's weights use it.
+- **Edge's arithmetic.** The frame in its set is exact before its rounding (x87): idx = trunc(frame − first), frac = (frame − first) − idx. Between keys, u = (A + frac) / (B + A) with A = idx − f0 and B = f1 − idx as integers; translations and scales k1·u + k0·(1 − u). The slerp's dot is ((y0y1 + x0x1) + z0z1) + w0w1 and its result q1·w1 + q0·(w0·s), the same in the key interpolation and the pose blend; the blend's α is first rescaled by the poses' per-joint weights (both 255 × 1/255 = 1 without weights: α unchanged with an exact reciprocal), and its translations and scales are left·(1 − α) + right·α. The joint matrices normalise the quaternion with rsqrt and a Newton step, (0.5 − r²·len·0.5)·r·c + r·c, len = (w² + y²) + (z² + x²), and compose each row as (y·P.Y + x·P.X) + z·P.Z (+ P.T), which is also the order of the skeleton's own recompute (`0x638420`). The channel lists are mapped to joints by a search that resumes where the last channel of the list was found and restarts at 0 after a miss (`0xC37620`); a list's padding entries index one past the hash table and read the word after it (0 in the shipped files): they go to the spare slot. The SSE estimates are exact in the engine (deviations.md #8).
+- **The skeleton.** The job writes each bone's local and owner matrix ([I] the locals: `SKL_OwnerSet` then recomputes the owners from them, which only works if they're the animated ones). `SKL_OwnerSet` stores the bone's local as the matrix times its parent's owner inverted (`0x4B0A90`, an affine inverse by cofactors; `0x4B0EE0`) and marks the owners out of date; the next access recomputes them down the parents (`0x638420`). Without a leaf no job runs and the bones keep what they had, the IK's last set included.
+
+Checked with `zd_player --anim` against the Python reader (docs/engine.md), the first-person puppet at 60 fps in the Safe House: every frame's job, its leaves and branches evaluated by `tools/zombi/animation.py`, and every frame with a single action, the Python `TreePlayer` of that action at the engine's item ratio and variables, give `CamProp1` within 1e-6 m of the engine's (the print's precision) — 330 frames of idle and walking at 3 m/s, 370 of walking backwards at 2.325 m/s, 280 of running. The ranges and cycles are the Python reference's at the same weights:
+
+| Case (weights) | Engine | Python (`--var`, 60 Hz) |
+|---|---|---|
+| idle 39 (0.01, 1) | (−0.000102, −0.200080, 1.600008), still | (−0.0001, −0.2001, 1.6000) |
+| walk 38 at 3.0 m/s (0.01, 0.9999, 1, 0.01) | z 1.5933–1.6400, x −0.0155…0.0153, 1.0719 s | z 1.5933–1.6400, x −0.0155…0.0153, 1.0719 s |
+| walk 38 at 2.325 m/s, S (0.27, 0.73, 1, 0.01) | z 1.5959–1.6340, x −0.0134…0.0133, 1.2093 s | z 1.5959–1.6340, x −0.0134…0.0133, 1.2093 s |
+| rush 44 at 4.9 m/s (0.0165, 0.9835) | z 1.5662–1.6742, x −0.0696…0.0699 | z 1.5662–1.6742, x −0.0696…0.0699 |
 
 ## 8. Open questions
 
-1. What requests actions 38/39 for plain walking and standing (5.4).
-2. `0x6E8130` (after goForward) and the removal of finished blend nodes; the visitor `0xC9DC70`.
+1. What requests actions 38/39 for plain walking and standing (5.4; the engine's stand-in: deviations.md T15).
+2. ~~`0x6E8130` and the visitor `0xC9DC70`.~~ Answered: `0x6E8130` removes the blends queued as finished, last queued first (`0x781460`, 7.1); the visitor hands each node its share of the pose (`+0x90`: an action's to its current item, an item's to its tree's root, a mix's by weight, a blend's r and 1 − r), which the signals use; an anim node whose share becomes nonzero restarts its signals (`0x782820`).
 3. The signal collection (`0x6E3840`) and how the natives weigh signals of blended leaves.
 4. Node types 7, 9, 10 by name; mix modes 1 (lead) and 2; the speed-mix node's play.
 5. The object `vt+0x208(1)` whose kit merges when no weapon is held (5.1).
 6. ES03 fields `+0x14`, `+0x1C`, `+0x24`–`+0x2C`; EA05 `+0x14`, `+0x30`; the item bytes `+0x10`, `+0x13`; the action byte `+3`.
+7. The order of the action kit component's (re)init (`0x75B7C0`) and the puppet's init (`0x1007B560`), which builds the tree the former clears; an item's range (`0x8368F0`); what the job's descriptor (`0x6E3580`) points the locals it writes at (7.1, The skeleton).

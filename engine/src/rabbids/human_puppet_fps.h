@@ -4,6 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "core/math.h"
+#include "rabbids/puppet_actions.h"
 #include "rabbids/sound_kit_player.h"
 #include "rabbids/steering.h"
 #include "reflx/reflection.h"
@@ -35,12 +36,19 @@ public:
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
-    // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, then the turn and the pitch.
+    // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, the turn and the pitch, then the
+    // animation's action and weights (vt+0x78).
     void zd_Update(f32 dt) override;
 
-    // 0x10274B00: the actor it's the puppet of; the object runs right after the actor's (its
-    // apply rank is the actor's + 1).
+    // 0x10274B00: the actor it's the puppet of (+0xBC); the object runs right after the actor's
+    // (its apply rank is the actor's + 1).
     void setActor(PlayableActor* actor);
+
+    // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet_actions.h).
+    void playAction(i32 action, bool b1, bool b2, i32 flags);
+    // The actions (+0xE4..+0x21C): the requested action (+0xE8) and its end callback.
+    PuppetActions& actions() { return actions_; }
+    const PuppetActions& actions() const { return actions_; }
 
     // Places the object (feet; X right, Y the sight, Z up), placed rather than moved
     // (OBJ_PosSetCut): the spawn's transform.
@@ -95,6 +103,7 @@ public:
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
+    f32 animationSpeed() const { return speed_; }  // +0x264
     const Steering& steering() const { return steering_; }
 
 private:
@@ -104,12 +113,14 @@ private:
     static void callbackActionAfterApply(ai::Model* puppet);
     void afterApply(f32 dt);
     void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
+    void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
     void ik(f32 dt);
 
     Steering steering_;
     zd_MDF* dyn_ = nullptr;        // +0x1F8
     zd_MDF* skeleton_ = nullptr;   // +0x1FC
-    zd_MDF* actionKit_ = nullptr;  // +0xE4
+    PuppetActions actions_;        // +0xE4 (the action kit)..+0x21C
+    PlayableActor* actor_ = nullptr;  // +0xBC
 
     // Tuning
     i64 headJoint_ = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
@@ -118,6 +129,8 @@ private:
     f32 runRollDelay_ = 0;                    // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
     zd_MTH_tt_Curve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
     zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
+    zd_MTH_tt_Curve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
+    zd_MTH_tt_Curve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
 
     // Commands
     std::optional<SteeringTarget> move_;
@@ -138,6 +151,7 @@ private:
     core::Mat4 headCache_;  // +0x6D8
     int gait_ = 0;          // +0x2B0
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
+    f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
     f32 pitch_ = 0;         // +0x6A0
     f32 yawSpeed_ = 0;      // +0x268
     f32 roll_ = 0;          // +0x738

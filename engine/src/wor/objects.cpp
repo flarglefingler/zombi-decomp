@@ -93,7 +93,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
-            case act::kComponent: o->modifierAdd(std::make_unique<act::Modifier>(ref.key, key)); break;
+            case act::kComponent:
+                try {
+                    o->modifierAdd(act::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<act::Modifier>(ref.key, key, nullptr, 0));
+                }
+                break;
             default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
         }
         o->modifiers().back()->setId(modifierId(library_, ref.key));

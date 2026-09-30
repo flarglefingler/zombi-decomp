@@ -2,24 +2,55 @@
 
 #include <memory>
 
+#include "act/kit.h"
+#include "act/tree.h"
+#include "big/archive.h"
 #include "obj/modifier.h"
 
-// The action kit modifier (component class 15, .aci over the kit's .ack): it plays the object's
-// animations into its skeleton every frame, and its after-apply callbacks (0x2FFFF) are where the
-// gamecode works on the fresh pose (the first-person puppet's Callback_Action_AfterApply, which
-// runs its steering and IK). Animations aren't decoded: the pose it sets is the bind pose
-// (docs/deviations.md T1).
+namespace skl {
+class Modifier;
+}
+
+// The action kit modifier (component class 15, .aci over the kit's .ack; loader 0x806590, object
+// 0x1170 bytes, vtable 0xCA4758; docs/formats/animation.md 1.1 and 3.1): it plays the object's
+// actions (+0x38, from its kit) through its action tree (+0xFF0) into its skeleton (+0xFEC) every
+// frame, and its after-apply callbacks (0x2FFFF) are where the gamecode works on the fresh pose
+// (the first-person puppet's Callback_Action_AfterApply, which runs its steering and IK). The
+// gamecode drives the tree through the ACT_* natives (act/natives.h).
 namespace act {
 
 constexpr u32 kComponent = 15;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey) : obj::Modifier(kComponent, fileKey, objectKey) {}
+    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton);
+    // A copy has the kit, not the tree.
+    Modifier(const Modifier& o);
+    // Reads the .aci and loads its kit (the actions and their track lists). Throws core::LoadError.
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 aciKey, u32 objectKey);
 
-    // The animation's pose into the object's skeleton (its first skeleton modifier).
-    void apply(f32 dt) override;
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+
+    // The component's (re)init (vt+0x1C, 0x75B7C0): the kit's actions into its table (0x75B9C0),
+    // its skeleton (the object's skeleton modifier of index mu32_DefaultSkl, when it has an Edge
+    // skeleton, 0x75BC00), the tree cleared. [I] Run when it enters the world, before the object's
+    // AI instances are initialised (whose init builds the tree): the order of the two isn't traced.
+    void enterWorld() override;
+    // 0x805DE0, with TIME's dt: the tree's variables, goForward, blend lists, and the animation job
+    // into the skeleton.
+    void apply(f32 dt) override;
+
+    Tree& tree() { return tree_; }                    // +0xFF0
+    const Kit* kit() const { return kit_.get(); }      // +0x2C
+    const ActionTable& table() const { return table_; }  // +0x38, +0xFE0
+    Node* currentNode = nullptr;                      // +0x10B4: ACT_CurActionNodeSet's node
+
+private:
+    std::shared_ptr<const Kit> kit_;   // +0x2C
+    u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
+    ActionTable table_;
+    skl::Modifier* skeleton_ = nullptr;  // +0xFEC
+    Tree tree_;
 };
 
 }  // namespace act

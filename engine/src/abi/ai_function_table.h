@@ -19,7 +19,20 @@
 namespace ai {
 
 struct AIFunctionTable {
-    void* zd_unused_0_203[204];
+    void* zd_unused_0_95[96];
+    void (*ACT_MBFinalPosGet)(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
+    void* zd_unused_97_122[26];
+    i64 (*ACT_NodeActionGet)(zd_MDF* kit, i64 tree, i64 node);  // 123, exe 0x7FD6B0: the action node's action, -1 for none (tree 0: the component's)
+    void* zd_unused_124_125[2];
+    void (*ACT_NodeActionSet)(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);  // 126, exe 0x7FDF60: the action node plays the action, through a transition unless flags has 4 (0x77BE50)
+    void (*ACT_NodeActionSpeedSet)(zd_MDF* kit, i64 tree, i64 node, f32 speed);  // 127, exe 0x82F290: the action node's play speed (0 ignored)
+    i64 (*ACT_NodeAdd)(zd_MDF* kit, i64 tree, i64 type, i64 parent);  // 128, exe 0x7FE380: a new node of that type (2 action, 3 item, 4 anim, 5 mix...) under parent, the root for 0; the node
+    void* zd_unused_129_152[24];
+    void (*ACT_NodeRatioSet)(zd_MDF* kit, i64 tree, i64 node, f32 ratio);  // 153, exe 0x831420: the node's ratio (its vt+0x24)
+    void* zd_unused_154_156[3];
+    void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
+    i64 (*ACT_TreeGet)(zd_MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
+    void* zd_unused_159_203[45];
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
@@ -93,14 +106,37 @@ struct AIFunctionTable {
     void (*SKL_GlobalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
     void* zd_unused_1892_1892[1];
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
-    void* zd_unused_1894_2477[584];
+    void* zd_unused_1894_1953[60];
+    i64 (*ACT_ActionCustomBitGet)(zd_MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
+    void* zd_unused_1955_1956[2];
+    i64 (*ACT_ActionExists)(zd_MDF* kit, i64 action);  // 1957, exe 0x7F60D0: the kit has that action (0 or 1)
+    void* zd_unused_1958_1964[7];
+    void (*ACT_CurActionNodeSet)(zd_MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
+    void* zd_unused_1966_2271[306];
+    void (*ACT_TreeVarFloatSet)(zd_MDF* kit, i64 tree, i64 key, f32 value);  // 2272, exe 0x801B30: a tree variable's value
+    void* zd_unused_2273_2475[203];
+    i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
+    void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
-    void* zd_unused_2479_2726[248];
+    void* zd_unused_2479_2694[216];
+    i64 (*ACT_NodeActionIsTransition)(zd_MDF* kit, i64 tree, i64 node);  // 2695, exe 0x7FDAE0: the action node plays a transition action (+0xAA)
+    i64 (*ACT_NodeActionNextGet)(zd_MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
+    void* zd_unused_2697_2710[14];
+    i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
+    void* zd_unused_2712_2726[15];
 };
 
 // The table has a slot for every index of AIFunctionsMapping.txt.
 constexpr size_t kAIFunctionCount = 2727;
 static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_MBFinalPosGet) == 96 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionGet) == 123 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionSet) == 126 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionSpeedSet) == 127 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeAdd) == 128 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FlagsSet) == 406 * sizeof(void*));
@@ -144,6 +180,14 @@ static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsTransition) == 2695 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeActionNextGet) == 2696 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 
 }  // namespace ai

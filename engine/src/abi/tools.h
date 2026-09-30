@@ -22,6 +22,9 @@ struct zd_PlayerState {
     bool torchHighBeam = false;  // +0xEA0
     f32 torchBattery = 0;        // +0xEC0, 0..99
     f32 torchFactor = 0;         // the intensity factor of the last update (the active beam's lights: base x it)
+    // The animation (docs/formats/animation.md 5)
+    i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    f32 animSpeed = 0;           // the speed its weights use (+0x264)
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

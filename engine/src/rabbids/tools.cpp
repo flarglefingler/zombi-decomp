@@ -58,6 +58,8 @@ public:
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
+        s.action = p.actions().action();
+        s.animSpeed = p.animationSpeed();
         return s;
     }
 };

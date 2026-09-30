@@ -57,10 +57,4 @@ int Skeleton::find(u32 hash) const {
     return -1;
 }
 
-core::Mat4 Skeleton::ownerBind(int bone) const {
-    core::Mat4 m = core::Mat4::identity();
-    for (int i = bone; i >= 0 && i < int(bones_.size()); i = bones_[i].parent) m = bones_[i].local * m;
-    return m;
-}
-
 }  // namespace skl

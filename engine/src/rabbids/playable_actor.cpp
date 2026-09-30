@@ -127,7 +127,9 @@ void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppe
         // The run behaviour sets the running gait on entry, the others the walking one
         setGait(next == Run ? 1 : 0, puppet);
         behaviour_ = next;
+        if (next == Run) rushActionPlay(puppet);
     }
+    locomotionActionStandIn(puppet);
     speedModifiers_.clear();  // (the explore state clears the per-frame lists, ctrl +0x7C / +0x6C)
 
     // The behaviour's update
@@ -163,6 +165,31 @@ void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppe
     // passed. CanDo is always true outside scripted restrictions.
     updateStamina(3, dt);
     updateRunningZoom(dt, camera);
+}
+
+void PlayableActor::rushActionPlay(HumanPuppetFPS& puppet) {
+    // The run behaviour's start (0x100F7FD0) asks the puppet for generic action 0x2002E through the
+    // actor (0x1025BF90 -> puppet vt+0x140), which its map turns into 44 Weapon_Rush_Begin
+    // (0x10074D10), with an end callback (0x1025BC10) that asks for 0x2002F, 53 Weapon_Rush_Cycle,
+    // when 44 finishes (0x100FA880, reason 0). [I] The kit actions are asked for directly (the
+    // generic map, 0x100D14C0, isn't mirrored); the arguments of the first request aren't traced.
+    puppet.playAction(44, false, false, 0);
+    puppet.actions().endCallbackSet(&puppet, [](void* context, i32, i32 reason) {
+        if (reason == 0) static_cast<HumanPuppetFPS*>(context)->playAction(53, true, false, 0);
+    });
+}
+
+void PlayableActor::locomotionActionStandIn(HumanPuppetFPS& puppet) {
+    // [I] Stand-in (docs/deviations.md T15): what asks for 38 Weapon_Move while walking and 39
+    // Weapon_Wait_WithBreathless while standing isn't traced (docs/formats/animation.md 5.4). Here
+    // 38 while the walk behaviour commands a move (a move input, +0x864), 39 otherwise (standing,
+    // or only turning or looking, which the explore state also gives the walk behaviour), when it
+    // isn't the puppet's action already (a PlayAction of the playing action would set it again,
+    // 0x10273880). Running plays the run behaviour's (above).
+    if (behaviour_ == Run) return;
+    const bool moving = moveVelocity_.x != 0 || moveVelocity_.y != 0 || moveVelocity_.z != 0;
+    const i32 want = behaviour_ == Walk && moving ? 38 : 39;
+    if (puppet.actions().action() != want) puppet.playAction(want, false, false, 0);
 }
 
 void PlayableActor::moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet) {

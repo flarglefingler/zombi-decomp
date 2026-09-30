@@ -143,6 +143,11 @@ const core::Mat4& PlayerSession::puppetMatrix() const {
     return gameObject(tools_->zd_PlayerObjectsGet().puppet)->matrix;
 }
 
+obj::GameObject* PlayerSession::puppetObject() const {
+    zd_OBJ* p = tools_->zd_PlayerObjectsGet().puppet;
+    return p ? obj::GameObject::from(p) : nullptr;
+}
+
 const dyn::Dyn& PlayerSession::puppetDyn() const {
     const obj::GameObject* puppet = gameObject(tools_->zd_PlayerObjectsGet().puppet);
     return static_cast<const dyn::Modifier*>(puppet->modifier(dyn::kComponent, 0))->dyn;

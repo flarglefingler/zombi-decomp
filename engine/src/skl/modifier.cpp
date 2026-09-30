@@ -1,14 +1,16 @@
 #include "skl/modifier.h"
 
 #include "core/log.h"
+#include "mth/matrix.h"
 #include "res/resource.h"
 
 namespace skl {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), sknKey_(sknKey), skeleton_(std::move(skeleton)) {
-    for (size_t i = 0; i < skeleton_.bones().size(); i++) bind_.push_back(skeleton_.ownerBind(int(i)));
-    pose_ = bind_;
+    // The bind pose: the bones' locals, the owners computed at the first access
+    for (const Bone& b : skeleton_.bones()) locals_.push_back(b.local);
+    owners_.resize(locals_.size());
 }
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey, u32 objectKey) {
@@ -26,28 +28,57 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey
     return std::make_unique<Modifier>(sklKey, objectKey, sknKey, Skeleton::load(read(sknKey)));
 }
 
-core::Mat4 Modifier::bone(u32 boneHash) const {
-    const int b = skeleton_.find(boneHash);
-    return b < 0 ? core::Mat4::identity() : pose_[size_t(b)];
+void Modifier::poseSet(const std::vector<core::Mat4>& locals, const std::vector<core::Mat4>& owners) {
+    if (locals.size() != locals_.size() || owners.size() != owners_.size()) return;
+    locals_ = locals;
+    owners_ = owners;
+    ownersValid_ = true;
+}
+
+void Modifier::ownersUpdate() {
+    // 0x638420: the leading roots copied, then owner = local × the parent's owner, row by row
+    // ((x·P.X + y·P.Y) + z·P.Z, + P.T for the translation row). [I] A root after the first
+    // non-root would read before the buffer in the exe (none in the skeletons read so far): it's
+    // copied like the leading ones.
+    const std::vector<i32>& parents = skeleton_.parents();
+    for (size_t i = 0; i < locals_.size(); i++) {
+        const i32 p = parents[i];
+        if (p < 0) {
+            owners_[i] = locals_[i];
+            continue;
+        }
+        const f32* l = locals_[i].m;
+        const f32* P = owners_[size_t(p)].m;
+        f32* o = owners_[i].m;
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 4; c++) {
+                f32 v = (l[4 * r] * P[c] + l[4 * r + 1] * P[4 + c]) + l[4 * r + 2] * P[8 + c];
+                if (r == 3) v = v + P[12 + c];
+                o[4 * r + c] = v;
+            }
+    }
+    ownersValid_ = true;
+}
+
+core::Mat4 Modifier::bone(u32 boneHash) {
+    const int b = skeleton_.find(boneHash);  // 0x635660
+    if (b < 0) return core::Mat4::identity();
+    if (!ownersValid_) ownersUpdate();  // 0x637F50
+    return owners_[size_t(b)];
 }
 
 void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
-    // SKL_OwnerSet (0x71A050) stores the bone's local matrix against its parent's, so the bones
-    // under it keep theirs and follow: here they're turned and moved with it.
+    // 0x71A050
     const int b = skeleton_.find(boneHash);
     if (b < 0) return;
-    const std::vector<Bone>& bones = skeleton_.bones();
-    bool hasChildren = false;
-    for (const Bone& c : bones) hasChildren = hasChildren || c.parent == b;
-    if (hasChildren) {
-        const core::Mat4 delta = m * pose_[size_t(b)].inverse();
-        for (size_t i = size_t(b) + 1; i < bones.size(); i++) {  // (parents come before their children)
-            bool under = false;
-            for (int p = bones[i].parent; p >= 0 && !under; p = bones[size_t(p)].parent) under = p == b;
-            if (under) pose_[i] = delta * pose_[i];
-        }
+    const i32 parent = skeleton_.parents()[size_t(b)];
+    if (parent < 0) {
+        locals_[size_t(b)] = m;
+    } else {
+        if (!ownersValid_) ownersUpdate();
+        locals_[size_t(b)] = mth::mul(m, mth::invertAffine(owners_[size_t(parent)]));
     }
-    pose_[size_t(b)] = m;
+    ownersValid_ = false;
 }
 
 }  // namespace skl

@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound]
+//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--anim]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -10,21 +10,33 @@
 // land: the landing curves' time +0x728, −1 when none); --torch adds a line with the torch: on,
 // the high beam, the battery, the intensity factor, and the multipliers of the light items its
 // object has registered for the renderer, in component order; --sound plays the gamecode's sounds
-// in a sound system without a device and prints each one it starts ("frame sound set level").
+// in a sound system without a device and prints each one it starts ("frame sound set level");
+// --anim adds a line with the puppet's animation (docs/formats/animation.md): the action it asked
+// for and the speed its weights use, its action tree (A<action>[ratio, item tree ratio, variables]
+// and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
+// axis, after the IK's pitch) and the job's leaves (track list:time) and branches
+// (left:right:α), for comparing with the Python reader.
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
 
 #include <algorithm>
+#include <bit>
+#include <functional>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <string>
 
+#include "act/modifier.h"
+#include "act/node_action.h"
+#include "act/node_blend.h"
+#include "act/node_item.h"
 #include "cob/cob.h"
 #include "core/log.h"
 #include "k3d/scene.h"
+#include "skl/modifier.h"
 #include "dyn/dyn.h"
 #include "snd/system.h"
 #include "tools/input_script.h"
@@ -34,7 +46,7 @@
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
-                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound]\n");
+                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--anim]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -45,6 +57,7 @@ int main(int argc, char** argv) {
     bool noCollision = false;
     bool torch = false;
     bool withSound = false;
+    bool anim = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -71,6 +84,8 @@ int main(int argc, char** argv) {
             fps = f32(std::atof(value().c_str()));
         } else if (a == "--no-collision") {
             noCollision = true;
+        } else if (a == "--anim") {
+            anim = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--sound") {
@@ -158,6 +173,42 @@ int main(int argc, char** argv) {
                     eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
                     player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
                     d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
+        if (anim) {
+            obj::GameObject* o = player.puppetObject();
+            auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
+            auto* skeleton = o ? static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0)) : nullptr;
+            if (kit && skeleton) {
+                std::function<std::string(const act::Node*)> describe = [&](const act::Node* n) -> std::string {
+                    if (!n) return "-";
+                    if (n->type == act::Node::kBlend) {
+                        const auto* b = static_cast<const act::NodeBlend*>(n);
+                        return core::format("B%.7g(%s,%s)", b->r, describe(n->children.size() > 0 ? n->children[0] : nullptr).c_str(),
+                                            describe(n->children.size() > 1 ? n->children[1] : nullptr).c_str());
+                    }
+                    if (n->type != act::Node::kAction) return core::format("T%u", n->type);
+                    const auto* a = static_cast<const act::NodeAction*>(n);
+                    std::string s = core::format("A%d[%.7g", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
+                    if (const auto* item = static_cast<const act::NodeItem*>(a->currentItem())) {
+                        auto& itemTree = const_cast<act::NodeItem*>(item)->itemTree;
+                        s += core::format(",%.7g,", itemTree.root ? itemTree.root->ratio : -1.0f);
+                        for (u32 k = 0; k < 4; k++)
+                            if (const act::TreeData::Variable* v = itemTree.variable(k))
+                                s += core::format("%s%.7g", k ? "/" : "", std::bit_cast<f32>(v->value[0]));
+                    }
+                    return s + "]";
+                };
+                const core::Mat4 cp = skeleton->bone(0x9FD413BF);  // CamProp1
+                std::string leaves, branches;
+                for (const edge::Leaf& l : kit->tree().leaves)
+                    leaves += core::format("%s%08X:%.9g", leaves.empty() ? "" : ",", kit->kit() ? kit->kit()->trackListKey(l.animation) : 0, l.time);
+                for (const edge::Branch& b : kit->tree().branches)
+                    branches += core::format("%s%X:%X:%.9g", branches.empty() ? "" : ",", b.left, b.right, b.alpha);
+                std::printf("%6s anim act %d spd %.6f tree %s cam %.6f,%.6f,%.6f fwd %.6f,%.6f,%.6f leaves %s branches %s\n", "",
+                            p.action, p.animSpeed, describe(kit->tree().root).c_str(), cp.at(0, 3), cp.at(1, 3), cp.at(2, 3),
+                            cp.at(0, 1), cp.at(1, 1), cp.at(2, 1), leaves.empty() ? "-" : leaves.c_str(),
+                            branches.empty() ? "-" : branches.c_str());
+            }
+        }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
             std::string lights;
