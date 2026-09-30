@@ -26,7 +26,7 @@ How ZOMBI collides and moves things, researched for engine milestone 1 (walking 
    - `…_MC_Home_crossablepart`, which the player crosses;
    - the loot cabinets and racks, one door, and 6 steel racks in the LA world.
 
-   The other doors, and the subway, are COBs in **`SafeHouse_Common` (ADD09BF6)**, which `--map` doesn't load. No Safe House COB has a material list, so every contact uses the static default material: slide 1, bounce 0.
+   The other doors, and the subway, are COBs in **`SafeHouse_Common` (ADD09BF6)**, which `--map` doesn't load. No Safe House COB has a layer-0 list (`.gml`), so every contact uses the static default material: slide 1, bounce 0. Three `DEC_TOPO_Subway_*` COBs in `SafeHouse_Common` name `GMat_Sound.gms` for the sound layer [V: engine, 10].
 3. **The player's body is a `rabbids::HumanPuppetFPS`** (kit world F6000AA9). In the story mode it's the survivor model with `Player_Fixed_Part_First`'s modifiers copied in (`0x102BC930`), so its DYN is `Puppet_HM_First($38D)_0.dyn` (the head and torso spheres wall-only, flags 0 / 4 / 4) and its values come from `Puppet_HM_First($38D)_1.reflx` (walk 3.0, run 4.9 m/s), not `Puppet_HM_First`'s (3.1 / 5.5); see [../player.md](../player.md), Objects. The sphere sizes are the same. Its DYN is three spheres on the local Z axis, with the origin at the feet:
 
    | Sphere | Radius | Centre |
@@ -57,7 +57,10 @@ How ZOMBI collides and moves things, researched for engine milestone 1 (walking 
    - Each sphere is swept from the old to the new position against every candidate COB triangle, with a 1 mm skin. The earliest contact wins.
    - The velocity then keeps its tangential part × slide and its normal part × bounce, with a friction-model fade when slow on the ground. The move continues with the time left.
    - A contact is ground when |up·n| ≥ WallCosAngle, otherwise it is a wall.
-   - A wall whose top (found by walking the mesh surface) is less than MaxStep above the sphere's bottom is ignored. That is how steps are climbed.
+   - A wall whose top (found by walking the mesh surface) is less than MaxStep above the sphere's bottom is ignored. The sphere then meets the front edge of the step's top face, and an edge of an up-facing face pushes the sphere up along that face's normal until it clears the edge (code 667): that is how steps are climbed [V: code, and the engine climbs the Safe House's 0.19 m curb and stops at its 0.37 m box].
+   - The swept test is Wild Magic 2's moving sphere against triangle, which LyN extended [V].
+
+The engine implements all of this (`cob/`, `dyn/`, `mth/`; [../engine.md](../engine.md), Physics); what it checked is in section 10, Verified in the engine.
 
 ## 1. Resources and how an object links to its collision
 
@@ -131,11 +134,14 @@ Game data: all 2,029 files are v27 and type 0. Crossable is 0x2 in 2 files and 0
   - per node, u8 qmin[3], u8 qmax[3] and u16 info. `info & 3`: 0 = leaf holding lists of {elem, n, tris}; 1, 2 or 3 = 2, 4 or 8 children.
 
   The counts: `MC_Home` 733 nodes, `_Inside` 251; the small meshes have none and are brute-forced.
-- **Edge adjacency** (geo+0x88) is built at run time (0x52A5D0). The mesh "reaper" walks it.
+
+  A node's box corner is `(max − min) · (q · (1/255)) + min` per axis, with 1/255 the float `0x3B808081` (0x5121C0 multiplies the byte by it first) [V]. The loader reads the octree after the GPU part whether or not the mesh has GPU buffers; collision meshes have none (the vertex-buffer and index-block flags are 0), and the engine reads through to the octree either way [V: 83 Safe House COBs, 3,072 nodes].
+- **Face normals** are snapped in place by the DYN the first time it tests a triangle: components below 1e-5 become 0 (0x7BA650) [V].
+- **Edge adjacency** (geo+0x88) is built at run time (0x52A5D0) [V]: for each triangle and each edge k (its points k and (k+1) % 3), a record `{u32 triangle[3], u16 element[3], u32, u32}` (0x1C bytes) names the neighbour across it: every point keeps the list of the corners that use it, in element and triangle order, and the edge takes the **last** other triangle in its first point's list that has the second point too (a later match overwrites an earlier one). The mesh reaper walks it (2.4, Max step).
 
 ### 1.4 Game materials: `.gml` / `.gms` (GML_ v2) [V: 0x736F70]
 
-The file is `u32 count`, then count × 0x70-byte records on disk. In memory each record is 0x2C bytes, kept sorted by id and found by binary search (0x737480).
+The file is `u32 count`, then count × 0x70-byte records on disk. In memory each record is 0x2C bytes, in file order (the loader doesn't sort them), and found by a binary search on the id (0x737480), which expects the file sorted [V].
 
 | Disk | Type | Label | Mem |
 |---|---|---|---|
@@ -259,7 +265,7 @@ In the LA world, the render-mesh `.mtn` bodies (group 7) only matter to projecti
 | +0x2FC | speed (vec3) | `DYN_SpeedSet/Get` |
 | +0x308 | flags | `DYN_FlagsSet(set, clear)` |
 | +0x30C | RecCount | `DYN_MaxRecSet` |
-| +0x310 | "embedded contact" latch | |
+| +0x310 | ground latch: a ground report was taken in this apply (cleared at its start; while clear, each pass puts the start rotation back) [V] | |
 
 The script natives take 64-bit integers: each int argument is two dwords.
 
@@ -292,77 +298,110 @@ The apply pass can sub-step: the step length is `SCR_ApplyPassDT` (world+0x4224,
 
 The player object's control flags (0x2400DC3) include 0x100 ("keep old transform", read through 0x633B20). The gamecode's Steering update runs in the AI pass, before the apply pass [I].
 
-### 2.3 `DYN::BasicApply` (0x7BEC80)
+### 2.3 `DYN::BasicApply` (0x7BEC80) [V: decompile, checked against the disassembly]
+
+The engine's `dyn::Dyn::apply` follows it line by line. In the exe's names (`cur` = the object's transform, obj+0x74; `old` = its old transform, 0x633B20):
 
 ```
-Collide(prePass=1)                  // 0x7BE260: clear reports; push out of COBs that moved into us (moving-COB branch of 0x7BAD20)
-F  = mass*gravity + traction        // 0x7C0BB0 ComputeSumOfForces (flag 2: local frame)
-v1 = SpeedAfterDt(dt, v0)           // 0x7C0850, per axis: k==0: v0 + F/m·dt ; else F/k + (v0 − F/k)·exp(−k·dt/m)   (flag 0x100: z only)
-dtLeft = dt
-for i in 0..RecCount-1:
-    if first:  p = PosAfterDt(dt, p0, v0)            // 0x7C03A0: k==0: p0 + v0·dt + F·dt²/2m ; else p0 + F/k·dt + (m/k)(e−1)(F/k − v0)
-               lastDisp = p − p0                     // flag 1: p0 + v0·dt
-    else:      p = p + v·dtLeft
-    SetPosition(p)
-    (i==0) resting shortcut unless flag 0x40         // on-ground (0x20) + pure move along gravity (<1 mm lateral) → v=0, stay
-    tiny-move cancel unless flag 0x40                // every enabled ZDM moved < 0.03·dt → snap back to old, stop
-    rep = Collide(prePass=0, iter=i)                 // §2.4
-    if none: stop
-    if rep not "embedded" (0x80000000):
-        v = disp / dtLeft ; dtLeft −= dtLeft·(moved/length)
-        UpdateLinearSpeedAfterCollision(rep)         // §2.5
-        if ControlZ and rep is wall and v.z > max(0, v.z before): v.z = v.z before
-        if flag 0x200 and v·lastDisp ≤ 0: v = 0; stop
-    old := current                                   // 0x62FA10; the next iteration sweeps from here
-if RecCount exhausted: flags |= 0x10000000 (and restore the start transform if no report was ever taken)
+latch(+0x310) = 0 ; save the report state (count, flags, first, kept list)
+startCur = cur ; startOld = old ; v0 = speed
+rep0 = Collide(prePass=1)             // 0x7BE260: InitReportList, then the moving-COB carry (below)
+speed = SpeedAfterDt(frameDt, v0)     // 0x7C0850 (flag 1: unchanged; flag 0x100: z only)
+speedAfter = speed
+flags &= ~0x100 ; stopOnReverse = flags & 0x200 ; flags &= ~(0x200 | 0x10000000)   // one-shot flags
+dtLeft = frameDt ; lastDisp = 0 ; moveLen = 0 ; lastRep = −1 ; first = true
+for i in 0 .. RecCount−1:
+    if first:  cur.t = PosAfterDt(dtLeft, cur.t, v0) ; first = false
+               disp = lastDisp = cur.t − old.t
+    else:      disp = v0·dtLeft ; cur.t = disp + cur.t
+    if i == 0 and !(flags & 8):
+        if (flags & 0x20) and !(flags & 0x40) and |gravity| > 1 mm per axis and !stop and !rep0:
+            g = normalize(gravity) ; d = g·disp
+            if d > 0 and every |disp − g·d| < 0.001:          // resting
+                flags |= 0x10 ; cur.t = startCur.t ; speed = 0
+                put the report state back (last frame's reports stay) ; return
+        flags &= ~(0x10 | 0x20)
+    if !(flags & 8):                                        // a tiny move
+        for each enabled shape: moveLen = |cur·c − old·c| ; stop looking at the first with moveLen > 0.03·frameDt or flag 0x40
+        if every enabled shape moved less: cur = old ; (no ground latch) rotation = startCur's ; break
+    rep = Collide(prePass=0, i)                              // 2.4
+    if stop: break
+    if !rep:
+        if no father or i != 0: break
+        speed = speedAfter ; old.t = cur.t = startCur.t ; first = true ; continue      // parented: start over
+    vzBefore = speed.z
+    if !(rep.flags & 0x80000000):                            // not embedded
+        lastRep = rep
+        speed = disp·(1/dtLeft)
+        moved = |cur.t − old.t|                              // cur is now the report's matrix
+        if moved != 0 and moveLen != 0: dtLeft = dtLeft − (moved/moveLen)·dtLeft
+        v0 = speed ; UpdateLinearSpeedAfterCollision(rep)    // 2.5
+        if ControlZ and speed.z > 0 and vzBefore < speed.z and rep is a wall: speed.z = vzBefore
+        if stopOnReverse and speed·lastDisp ≤ 0: speed = 0 ; break
+    v0 = speed ; old = cur                                   // 0x62FA10: the next pass sweeps from here
+    if !latch: rotation = startCur's                         // 0x62FA40
+if i == RecCount:
+    if lastRep == −1: flags |= 0x10000000 ; cur = startOld  // only embedded contacts: back to last frame's end
+    else if rep != lastRep: cur = lastRep.matrix
+old = startOld                                               // 0x62FA10
 ```
+
+- The integration (0x7C0BB0, 0x7C0850, 0x7C03A0), per axis with F = mass·gravity + traction: speed `F/k − (F/k − v0)·e` with `e = exp((−k·dt)/m)`, or `(F/m)·dt + v0` where k is 0; position `(p0 + (dt/k)·F) + (((e − 1)·m)/k)·((1/k)·F − v0)`, or `(p0 + ((dt·dt)/(m·2))·F) + v0·dt`. Flag 1 (kinematic): speed unchanged, `p0 + v0·dt`. Flag 2 (local frame) turns F and v into the object's frame first; the engine doesn't do flag 2.
+- `lastDisp` is measured from the old transform, not from where the frame started.
+- The world sets old := current for every object after the apply pass (0x610BE0), so the next frame sweeps from where this one ended.
+- The player's flags have 0x40, so the resting and tiny-move shortcuts never apply to it.
 
 ### 2.4 Contacts: JD4 `DYN::Collide`, `ComputeShapeGlobalVars`, `TestAndCollideTriangleIfNeeded`
 
-**Candidates** (0x7B8F60) come from the pairs of the DYN's sweep-and-prune reference: ref+0x6C, count +0x70, manager `DAT_00DBC3CC` (JD4 `SnP_Manager`). The manager is updated each frame (0xB7F900 → 0xB85B00). A reference's box is inflated to cover old → new position [I: JD4 `InflateAABBox`].
+**Collide** (0x7BE260) [V]: the pre-pass calls `InitReportList` (counts to 0, the kept list emptied, +0x40 &= ~3); a pass sets the pass's first report (+0x38) to the count. Reports accumulate over a frame's passes. With no new report, the pre-pass puts the old position back; otherwise one report is selected (below) and taken.
+
+**Candidates** (0x7B8F60) come from the pairs of the DYN's sweep-and-prune reference: ref+0x6C, count +0x70, manager `DAT_00DBC3CC` (JD4 `SnP_Manager`). The manager is updated each frame (0xB7F900 → 0xB85B00). A reference's box is inflated to cover old → new position [I: JD4 `InflateAABBox`]. The engine takes every COB whose world box overlaps the shapes at the old and current transforms (deviations.md #5).
 
 A pair is kept only if [V]:
 - the pair flag 4 is clear;
-- the object is active (0x602FE0) and isn't the DYN itself;
+- the object is active (0x602FE0: runtime flags clear of 0x300000, one of its sectors active unless it's in none or the world updates everything, control flag 0x400 without 0x20000000) and isn't the DYN itself;
 - the modifier is applied (mdf+0xC & 2), **is of type 0x14 (COB) and has Cob_Type 0**;
 - the object isn't in the UnCol list (`DYN_UnColAdd`);
-- it isn't the father object, except in iterations > 0.
+- it isn't the father object, except in passes after the first (not in the pre-pass).
 
 **So DYN ignores MOTION bodies, other DYNs and ZDEs.**
 
-**For each COB and each enabled ZDM** (0x7BAD20 → 0x7B90F0 → 0x7BB470):
-1. Transform the old and new centres into COB-local space.
-2. Build the swept cube: centre = midpoint, half-size = ½·length + radius (0x7BA230).
-3. Scale ellipsoids to a unit sphere.
-4. Skip the whole COB if `cob.crossable & dyn.crossMask`.
-5. Walk the octree, or every triangle when there is none.
-6. If the DYN has a crossable mask, also skip a triangle whose layer-0 material has `crossable & mask`. The material is looked up in the COB's `.gml`, with a 4-entry cache.
+**For each COB** (0x7BAD20) the shapes are collided in order **while** they're enabled: the first disabled shape ends the loop (known-bugs.md #23) [V]. For each (0x7B90F0 → 0x7BB470):
+1. For shape 0, the COB's matrix is copied (+0x1C8; a non-uniform scale is dropped, 0xB649C0 / 0x62FD20) and inverted (+0x138, 0x4E3CC0).
+2. The shape's centre at the current and old transforms, into COB space: new (+0x58) and old (+0x64); disp (+0x7C), its length (+0x94) and direction (+0x88, 0 without a move). The radius (+0x98) is scaled by the object's largest scale unless the shape's flag 1 is set, and divided by the COB's (+0x9C).
+3. The swept cube: centre `(new − old)·0.5 + old` (+0x70), half-size `|centre − old| + radius` (+0xA0; 0x7BA230 gives min and max).
+4. Spheres test the old centre and radius (+0x258, +0x264); ellipsoids the old centre divided by the radii, with radius 1.
+5. Skip the whole COB if `cob.crossable & dyn.crossMask`.
+6. Walk the octree from node 0 (0x7BB370: the node's box against the swept cube by the sign bits of six differences, 0xBBA470; then its leaf lists, then its children in order), each triangle once per shape (a visited bitset); or every triangle of every element with face normals when there is no octree. The walk order decides between two triangles giving the same contact (a shared edge), so the engine walks it the same way.
+7. If the DYN has a crossable mask, also skip a triangle whose layer-0 material has `crossable & mask`. The material is looked up in the COB's `.gml` (a 4-entry cache in front of the lookup doesn't change the result).
 
 **For each triangle** (0x7BA650):
-- Snap normal components below 1e-5 to 0.
-- If n·dir > 1e-7, set the back-face bit (4).
+- Snap normal components below 1e-5 to 0 (in place); skip a zero normal.
+- If n·dir > 1e-7, set the back-face bit (4) in the pass's flags (the sphere test never marks its reports with it, so for spheres the back-face rules below never apply).
 - Reject it with an AABB test against the swept cube.
-- Test by shape: sphere 0x7BD850, box 0x7BB9F0, ellipsoid 0x7BD2D0.
+- Test by shape: sphere 0x7BD850, box 0x7BB9F0, ellipsoid 0x7BD2D0 (no shipped `.dyn` uses the last two; the engine doesn't do them).
 
-**Sphere vs triangle** (0x7BD850, core routine 0xBBA750):
-- The core is a standard swept test: first the plane. A plane hit inside the triangle is code 1. Otherwise it tests the vertices (0xBBC2B0) and edges (0xBCDFD0).
-- A start inside the triangle's slab gives t = −1 and **code 666**. A start overlapping an edge or vertex gives **code 667**.
-- The contact distance is t·len − **0.001**.
-- **666**: push out along the face normal to r + 0.001; the report gets flag 0x80000000.
-- **667**: push along n by √((n·p)² + r² − |p|²) + n·p + 0.001; flag 0x20000000.
-- Otherwise: new centre = old centre + dir·(t·len − 0.001).
+**The swept test is Wild Magic 2's** `FindIntersection(Triangle3, velocity, Sphere3, velocity, tFirst, tMax, quantity, points)` (0xBBA750; JD4 has the Wml symbols, `IntrTri3Sph3`), unoptimised template code, with LyN's changes [V: every function below, and the vector operations' order: `Dot` is `((0 + a0·b0) + a1·b1) + a2·b2`, `Normalize` zeroes a vector of length ≤ `Math<float>::EPSILON`, 1e-7]. The triangle moves by 0, the sphere by dir·length, tMax ≈ FLT_MAX. With V the vertices, E0 = V1 − V0, E1 = V2 − V1, E2 = V0 − V2, N = E1 × E0 (**the opposite of the face normal**) and the edge planes' normals Ei × N:
+- **The sphere clear of the plane now** (dist² > |N|²·r²): no contact if it moves away; else the time its leading point (centre ∓ r·N) reaches the plane, and where: inside all three edges → **the face**, quantity 1, that point and time; beyond one edge → **that edge** (the segment test); beyond two → **their vertex** (0xBBC2B0).
+- **The sphere across the plane now**: the centre inside all three edges → **LyN's code 666** (Wml reports nothing here): time −1, the point the centre projected on the plane. Beyond one edge → that edge; beyond two → Wml's coplanar case (0xBBC5F0): no contact if that vertex is inside the sphere (known-bugs.md #27) or the sphere moves away from it; else the edge before or after the vertex, by where the path crosses the edge's plane.
+- **The vertex test** (0xBBC2B0) solves for the time the centre is r from the vertex, without checking the direction (known-bugs.md #26).
+- **The segment test** (0xBCDFD0): a sphere already overlapping the segment (Wml's `FindDeepestIntersection`, 0xBCDB20) is **code 667 at time −1**, with the deepest point; else the path against a capsule round the segment (0xBE3EC0 → 0xBE3430, Wml's line–capsule `Find`, whose unclipped times the caller reuses: known-bugs.md #25), the first time, and the segment's point closest to the centre then. LyN's change at the end: **if the normalised N has z < −0.9, the quantity is 667** (with a time ≥ 0). N points against the face normal, so this is **an edge of an up-facing face**: floors and step tops.
 
-**Report** (0x7BBF60, 0xE8 B, JD4 `DYN_tt_Report_`):
+**Sphere vs triangle** (0x7BD850) takes a result with time ≤ 1 (so a negative one too); 0 < t < 0.001 becomes 0; dist = t·length − **0.001** (the skin). Then [V]:
+- **666**: new centre = point + normalize(face normal)·(r + 0.001): out of the face, on the face normal's side. Local flag 1, report flag 0x80000000.
+- **667**: d = point − the target centre (+0x58), n = the face normal, s = √((n·d)² + r² − |d|²) + n·d; no contact if s < 0 or isn't finite; new centre = target centre + n·(s + 0.001): **the sphere where it was going, pushed along the face normal until it clears the edge point**. On the top edge of a step this lifts it onto the step. Local flag 2, report flag 0x20000000. (The code meant to push from the start centre when the time is −1, but tests the distance instead of the time: known-bugs.md #24.)
+- Otherwise: new centre = old centre + dir·dist, a report per point.
+
+**Report** (0x7BBF60, 0xE8 B, JD4 `DYN_tt_Report_`) [V]:
 
 | Off | Content |
 |---|---|
 | +0x00 | COB |
-| +0x04 | contact point (world) |
-| +0x10 | speed |
-| +0x1C | object matrix at contact |
-| +0x9C | object position at contact |
-| +0xAC | response normal: triangle normal for boxes, normalize(centre − contact) for spheres and ellipsoids |
-| +0xB8 | triangle normal |
+| +0x04 | contact point (world: the COB matrix +0x1C8) |
+| +0x10 | speed when built |
+| +0x1C | object matrix at the contact: the **old** transform with its position moved by the centre's move, `old.t + COB·(new centre − old centre)` (+0x9C) |
+| +0xAC | response normal: triangle normal for boxes, normalize(COB·(new centre − contact)) for spheres and ellipsoids |
+| +0xB8 | triangle normal (world, normalised) |
 | +0xC4 | distance |
 | +0xC8 / +0xCC | triangle / element |
 | +0xD0 | flags |
@@ -372,30 +411,37 @@ A pair is kept only if [V]:
 | +0xE0 | "taken" |
 | +0xE4 | link to the previous kept report |
 
+- The local flags map to the report's: 1 → 0x80000000 (embedded), 2 → 0x20000000 (edge), 4 → 0x10000000 (back face).
+- When the centre moves less than 1 mm and the contact isn't embedded, the report keeps the old transform and the old centre (the caller's new centre too), with flag **0x40000000** and local flag 8.
+- The contact point of a face hit is the sphere's leading point at the contact time, while the new centre is 1 mm short of it; so a sphere's response normal leans 1 mm against the move. Walking, that gives a floor contact a small upward speed (0.0066 m/s at 3 m/s) [V: engine].
+- Before the first ground contact of the frame, a shape off the object's Z axis by more than 0.1 turns the object about the contact (another branch of 0x7BBF60, when the move isn't along the speed); no shipped `.dyn` has such a shape and the engine doesn't do it.
+
 **Ground or wall.** Let up = −normalize(gravity), or +Z if gravity is 0.
 - **Ground (flag 2) if |up·n_tri| ≥ WallCos, otherwise wall (flag 1).** Because of the absolute value, a ceiling counts as ground.
 - A ZDM with flag 4 drops floor-like contacts (up·n ≥ WallCos) and turns everything else into a wall.
 
-**Max step**, for walls when MaxStep ≠ 0:
-1. Set up the mesh reaper: `RAY_ReaperParamSetI(2,0,1,0,1,0)`, `RAY_ReaperParamSetF(3,0,radius,1,0)`, cosine parameter = √(1 − MaxStep²).
-2. Walk the COB surface up from the contact point: 0x6B87A0, JD4 `COB_b_LaFaucheuse_StartOnDynCol`.
-3. If (reaper point − (old centre − r·up))·up < MaxStep, **drop the contact**.
+**Max step**, for walls when MaxStep ≠ 0 [V]:
+1. The reaper's parameters (the `RAY_Reaper*` globals at 0xDAC4A8, reset by 0x63D1E0 after each use; `RAY_ReaperParamSetI/F(index, value, flag)` write a value and a flag): `SetI(2, 1, 1)` stops on a floor-like triangle, as a success; `SetF(3, r, 1)` stops once the walk is more than the sphere's world radius above the start (|Δz|), as a success; F0 = √(1 − MaxStep²) is the floor threshold (a triangle is floor-like when its world normal's z > F0, or < F4 = −1). The other rules keep their reset values: off (element change, non-floor, distance), crease cosine −1, 100 iterations.
+2. `COB_b_LaFaucheuse_StartOnDynCol` (0x6B87A0) walks the COB's surface from the contact point on the contact triangle. On each triangle (0x6B57E0) the direction is whichever of (−triangle normal, up) lies more in its plane, pushed into the plane along the other (so, on a wall, straight up the wall); in a frame on the triangle it finds the edge the walk leaves through (0x6B4E90, excluding the edge it came in by) and moves to it; then it crosses to the neighbour across that edge (0x6B7530, through the adjacency) unless a stop rule fires there. It ends when the neighbour is floor-like (the point is on the top edge of the wall), when the walk has risen more than r, at an open edge, or after 99 triangles. Its end point is at 0xDAC560.
+3. If (end point − (old centre − r·up))·up < MaxStep, **drop the contact**: the top of the wall is less than MaxStep above the bottom of the sphere.
 
-The step is then climbed through the ground contact with the step's top face [I].
+The sphere then meets the step's front edge on the top face, an edge of an up-facing face: a 667 ground contact that lifts it (above). This answers open questions 2 and 3.
 
-**Selection** (0x7BE260), over this pass's reports (t = distance, d = distance of the report position from the current position):
-1. If any contact is embedded, take the 0x80000000 report with the smallest d.
+**Selection** (0x7BE260), over this pass's reports (t = distance, d = distance of the report's position from the old position when the pass started):
+1. If any contact is embedded (local flag 1 in the pass), take the 0x80000000 report with the smallest d.
 2. Otherwise take the smallest t, ignoring back-face reports (0x10000000), with two tie rules:
    - a 0x20000000 report replaces a normal one only if its t is more than 1 mm smaller;
    - a 0x20000000 best is replaced by a report whose t is within 1 mm and whose d is smaller.
-3. Fall back to back-face reports only if nothing else was found.
+3. Fall back to back-face reports only if nothing else was found (and the pass saw a back face).
+4. Nothing selectable although there were reports: the object goes back to the old position and the apply stops.
 
 Then:
-- Apply the chosen report's matrix and position.
+- Apply the chosen report's matrix (0x62F880); a ground report sets the latch (+0x310); the report is marked taken and linked into the kept list.
 - **Ground**: +0x40 |= 2 and flags |= 0x20. If the COB's modifier has flag 0x20000, the character is parented to the COB object (lifts); otherwise any father is dropped.
-- **Wall**: +0x40 |= 1.
+- **Wall**: +0x40 |= 1; in the pre-pass the position keeps its old height.
+- In the pre-pass the old transform becomes the report's.
 
-**Moving COBs** (pre-pass): the character's position is carried from the COB's old transform to its new one. If that moves it more than 1 mm, it is then collided normally. This is how doors push the player.
+**Moving COBs** (the pre-pass, 0x7BAD20): the character's position relative to the COB's old transform is carried to its new one (the offset through the old transform's inverse rotation, 0xB65330, then the new transform). If that is more than 1 mm from where the character is (per axis), the character's old position becomes the carried one and the COB is collided normally: the character is swept from where the COB carried it to where it is. This is how doors push the player.
 
 ### 2.5 Velocity response (0x7C1B30, JD4 `UpdateLinearSpeedAfterCollision`) [V disassembly]
 
@@ -403,10 +449,12 @@ Then:
 slide = gmat.slideFactor (1 without a list) ; bounce = gmat.bounceFactor (0)
 n = (flags & 0x20000000) ? triNormal : responseNormal
 if ground:  if |v| > MinSpeed or |traction| > MinTraction: timer = 0
-            else: timer = min(timer + frameDt, TimeToStop); slide *= (TimeToStop − timer)/TimeToStop
-vn = −n·v ; b = (vn ≥ 0) ? bounce : 1
-v  = n·vn·b + (v + n·vn)·slide
+            else: timer = min(timer + frameDt, TimeToStop); slide = ((TimeToStop − timer)/TimeToStop)·slide
+vn = −((n.x·v.x + n.y·v.y) + n.z·v.z) ; b = (vn ≥ 0) ? bounce : 1
+v  = (n·vn)·b + (v + n·vn)·slide
 ```
+
+The timer advances by the frame's dt at every ground contact, so up to RecCount times a frame. A contact taken while the sphere moves away from it (vn < 0, possible for pushes) turns the normal part around (b = 1).
 
 ### 2.6 The player's parameters
 
@@ -605,6 +653,10 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 | 0.001 | contact skin, lateral rest tolerance, moving-COB threshold | 0x7BD850, 0x7BEC80, 0x7BAD20 |
 | 0.03·dt | tiny-move threshold | 0x7BEC80 |
 | 1e-5 / 1e-7 | normal snap / back-face threshold | 0x7BA650 |
+| 1e-7 (0x33D6BF95) | Wml `Math<float>::EPSILON` (Normalize, parallel tests) | 0xC5C100 |
+| −0.9 (0xBF666666) | an edge of a face whose Wml normal E1 × E0 has z below this is code 667 | 0xBCDFD0 |
+| 1/255 (0x3B808081) | octree node quantisation | 0x5121C0 |
+| √(1 − MaxStep²) / 100 | the reaper's floor threshold for the DYN / its iteration limit | 0x7BBF60, 0x63D1E0 |
 | 666 / 667 | embedded / penetrating contact codes | 0xBBA750, 0x7BD850 |
 | 10 | report array growth | 0x74FFA0 |
 | 5 / 0.5 / 1.0 | DYN defaults: RecCount / WallCos / mass and TimeToStop | 0x74D300 |
@@ -657,11 +709,24 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 
 | Address | Name |
 |---|---|
-| 0xBBA5B0 | `zd_MTH_TriangleFromPoints` |
-| 0xBBA750 | `zd_MTH_SweptSphereTriangle` |
-| 0xBBC2B0 | `zd_MTH_SweptSphereVertex` |
-| 0xBCDFD0 | `zd_MTH_SweptSphereEdge` |
-| 0xBBC5F0 | `zd_MTH_SphereTriangleOverlapEdges` |
+| 0xBBA5B0 | `zd_Wml_Triangle3_Set` (origin, edge0, edge1) |
+| 0xBBA750 | `zd_Wml_FindIntersection_Tri3Sph3` (moving; LyN's 666) |
+| 0xBBC2B0 | `zd_Wml_FindSphereVertexIntersection` |
+| 0xBCDFD0 | `zd_Wml_FindIntersection_Seg3Sph3` (moving; LyN's 667 and triangle normal) |
+| 0xBBC5F0 | `zd_Wml_FindTriSphrCoplanarIntersection` |
+| 0xBCDB20 | `zd_Wml_FindDeepestIntersection_Seg3Sph3` |
+| 0xBCE8D0 | `zd_Wml_Seg3ClosestPointToSphere` |
+| 0xBE3EC0 / 0xBE3430 | `zd_Wml_FindIntersection_Seg3Cap3` / `zd_Wml_Lin3Cap3_Find` |
+| 0xBCD770 | `zd_Wml_Vector3_GenerateOrthonormalBasis` |
+| 0xBBCB70 / 0xBBCCF0 / 0xBBCBD0 / 0xBBCC40 | `zd_Wml_Vector3_Dot` / `SquaredLength` / `Length` / `Normalize` |
+| 0xBBA000 / 0xBBA0E0 / 0xBBA150 / 0xBCD620 / 0xBCDAF0 | `zd_Wml_Vector3_Scale` / `Sub` / `Add` / `Div` / `zd_Wml_InvSqrt` |
+| 0xC5C100 | `zd_Wml_Math_InitEpsilon` (1e-7) |
+| 0xBBA470 | `zd_MTH_BoxInflatedContainsPoint` (sign bits) |
+| 0x5121C0 / 0x512120 / 0x512260 | `zd_OCTREE_NodeMin` / `zd_OCTREE_NodeMax` / `zd_OCTREE_LeafListCount` |
+| 0x4E3CC0 | `zd_MATH_InvertMatrix` |
+| 0x479230 / 0x498AD0 / 0x498B10 / 0x498B70 / 0x478EA0 / 0x479410 | `zd_MATH_TransformVector` / `zd_VEC_Add` / `zd_VEC_Cross` / `zd_VEC_Normalize` / `zd_VEC_LengthSq` / `zd_VEC_Distance` |
+| 0x6B7A40 | `zd_COB_b_LaFaucheuse` (mode dispatch) |
+| 0x6B57E0 / 0x6B4E90 / 0x6B7530 | `zd_COB_LaFaucheuse_Step` / `zd_COB_LaFaucheuse_EdgeRay2D` / `zd_COB_LaFaucheuse_CrossEdge` |
 | 0xBB6C40 | `zd_SnP_CreateRef` |
 | 0xB7FCC0 / 0xB7FC80 | `zd_SnPRef_SetPosOffset` / `zd_SnPRef_SetOldPosOffset` |
 | 0xB85B00 | `zd_SnP_SortDirtyRefs` |
@@ -697,16 +762,21 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 ## 8. Open questions
 
 1. ~~Which player object spawns?~~ Answered by the player research: the survivor model with `Player_Fixed_Part_First`'s modifiers (`0x102BC930`), so the fixed part's DYN (flags 0/4/4) and `Puppet_HM_First($38D)_1.reflx` (walk 3.0, run 4.9 m/s, accel 12, decel 18.5; the other Steering values as below) apply.
-2. **The swept-sphere core 0xBBA750.** The vertex and edge sub-tests (0xBBC2B0, 0xBCDFD0, 0xBBC5F0) and the exact 667 condition are traced only in outline. They are needed for bit-exact edge behaviour.
-3. **The mesh reaper** (0x6B87A0 / 0x6B7A40): how it walks the adjacency, and what `DAT_00DAC4D4` = √(1 − MaxStep²) controls. This decides exactly which steps are climbable.
-4. **Broadphase box.** How the SnP reference's box is sized for a DYN (JD4 `ABBoxCoords__3DYN`) and inflated along the sweep. With a fast move it could miss a COB.
+2. ~~The swept-sphere core 0xBBA750.~~ Answered (2.4): Wild Magic 2's moving triangle–sphere test with LyN's 666 and 667 codes; every sub-test transcribed and implemented.
+3. ~~The mesh reaper.~~ Answered (2.4, Max step): it walks up the wall across the adjacency until a floor-like triangle (normal z > √(1 − MaxStep²)) or a rise of r; implemented.
+4. **Broadphase box.** How the SnP reference's box is sized for a DYN (JD4 `ABBoxCoords__3DYN`) and inflated along the sweep. With a fast move it could miss a COB; the engine takes every overlapping COB (deviations.md #5). The pair order, which breaks ties between COBs, is unknown too.
 5. **The rest of the Steering layer**: wanted velocity, accel/decel, crouch state numbers 4 and 7. This belongs to the movement research.
 6. **Frame order.** That the Steering AI update runs before the apply pass is inferred from the pass order in 0x603290, not traced to the exact AI tick.
 7. **Mesh flags.** The meanings of the `.geo` element flags 0x80 / 0x20 (per-triangle bytes) and of the 18 bytes per triangle the PC loader skips.
 8. **Library query masks**: the bit names (default 0x52801) and how they match `m_queriesFlags`. Needed only for gamecode queries.
 9. **Body type 2 and move modes** in the MOTION library; the solver iteration count (8?) and the sleep thresholds (0.5 s, 0.5, 0.5).
+10. **Sector activity for collision.** 0x602FE0 counts an object in sectors as active only when one of its sectors is (sector +0x244, and the world's +0x8B58 overrides). What sets it (the camera's sectors, `ViD_SectoUpdateApply` scripts) isn't traced; the engine counts every object as active.
+11. **The report's turn** (0x7BBF60's other branch): a shape off the object's Z axis turns the object about the contact before the first ground contact. Not traced (no shipped `.dyn` needs it).
+12. ~~The reaper parameters' initial values.~~ The globals are reset (0x63D1E0) by 0x607920 at start-up, and after every `RAY_ReaperCast`, `RAY_MeshReaperCast` and DYN use [V: its callers], so the rules the DYN doesn't set have their reset values.
 
 ## 9. Suggested implementation order
+
+Done (2026-09-30): 1, 3, 4 (the superset of overlapping boxes), 5's harness in `zd_physics`, 6, and 7's pre-pass carry (COBs don't move yet). Not done: 2, the lift parenting, 8, 9.
 
 The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde`.
 
@@ -745,6 +815,21 @@ The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde
    - the player's repulsive-zone capsule to push props.
 
    Choose between our own solver and a small library that matches the island/sleep behaviour; the library is in-house and its solver is only outlined. Ragdolls last.
+
+## 10. Verified in the engine
+
+`zd_physics <Data> --wog M01M02_SafeHouseRoomSASS` ([../engine.md](../engine.md)) builds the level's COBs and runs the player's DYN (`Puppet_HM_First($38D)_0.dyn`) with what `rabbids::Steering` sets every frame (2.6), dt 1/60. Results (2026-09-30):
+
+- **The data.** 83 COBs, 11,269 triangles, 3,072 octree nodes: the LD and LA worlds' 30 and `SafeHouse_Common`'s 53. `DEC_MAP_SafeHouse_MC_Home` has 2,400 triangles and 733 nodes, `_Inside` 809 and 251, `_crossablepart` 26 triangles and crossable 0x2. Every one is type 0, active, unscaled; three (`DEC_TOPO_Subway_*`) name `GMat_Sound.gms`, none a `.gml`.
+- **Standing at `Player_Start_LD`** (feet −83.720, −5.064, 57.913): the floor there (`MC_Home_Inside`, triangle 7/81) is at 57.91342, so the start is 0.42 mm inside it. The first frame takes a 666 (embedded) contact, which puts the foot sphere 1 mm above the floor (57.91442); from then on every frame ends there, with a "no move" ground report and speed 0.
+- **A 1 m drop** from 58.91442: free fall with v = −9.81(1 − e^−t) (−0.1621 m/s after one frame, −3.7599 after 29), landing on frame 29 at 57.91442 with speed 0 (the ground response removes the normal part, then the reverse test stops it), a ground report, and resting after.
+- **Walls.** Walking −X at 3 m/s stops at x = −84.73623 against the wall at −85.13722 (the sphere's 0.4 m plus the 1 mm skin), with a wall report on `MC_Home_Inside` 6/76; walking −Y stops at y = −6.19086 (wall at −6.59186).
+- **Sliding.** Walking +X meets a wall at n = (−0.462, 0.887) and slides along it at (2.351, 1.235) m/s, the tangential part of (3, 0); walking (−2.5, 1.5) into the −X wall keeps the y part (1.496 m/s) and rounds the corner after it. The small upward speed while walking (0.0066–0.0075 m/s) is the 1 mm skin tilting the floor's response normal (2.4, Report).
+- **A 0.19 m step** (`COL_SAS_SubwaySewer`, floor 42.651, ledge 42.843): walking +Y from (−44.0, 12.9) the sphere meets the front edge of the ledge's top face on frame 6, an edge contact of an up-facing face (667) with the riser's wall contact dropped by MaxStep, and rises over 8 frames (0.13 s) to 42.8434, walks the ledge and falls off its far side.
+- **A 0.37 m box** (`MC_Home` 1/614–625): walking into its side stops the player at the wall (report on 1/623, the top edge 0.37 above the feet), not climbed.
+- **Crossing.** Jumping over the counter under `_crossablepart` (from (−59.2, −1.5), feet 59.10, at 3 m/s +X): with the player's mask 0x40000002 the sphere lands on the counter at 59.052, walks through the slab's volume and falls off the far side; with an NPC's 0x80000001 the slab's side stops it and it slides down to the floor on the near side.
+- **The octree walk** against every triangle one by one (`ZD_DYN_BRUTE=1`): the same positions and speeds in every run; only the triangle named in a report differs where two triangles give the same contact on a shared edge.
+- zd_viewer's image is unchanged without `ZD_SHOW_COLLISION` (the same screenshots as before the change; one Safe House view alternates between two images from run to run with or without the change, the pre-existing decal nondeterminism).
 
 ## Appendix: queries, COB details, game materials, zones
 

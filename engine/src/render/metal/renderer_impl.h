@@ -832,6 +832,20 @@ struct Renderer::Impl {
     MTLVertexDescriptor* gbufferVertexDescriptor;
     id<MTLRenderPipelineState> pickPipeline;
     void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra);
+
+    // ZD_SHOW_COLLISION (debug.mm): the COB meshes over the finished frame. 0 off, 1 depth-tested
+    // against the scene, 2 through everything.
+    u32 collisionMode = 0;
+    struct CollisionMesh {
+        id<MTLBuffer> vertices;  // three per triangle, mesh space, with the face's tint
+        u32 count = 0;
+        f32 model[16];           // the COB object's matrix
+    };
+    std::vector<CollisionMesh> collisionMeshes;
+    id<MTLRenderPipelineState> collisionPipeline;
+    id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
+    void setCollision(const cob::World* world);
+    void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).

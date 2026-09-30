@@ -32,6 +32,7 @@
 #include <string>
 #include <vector>
 
+#include "cob/cob.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "wor/group.h"
@@ -491,6 +492,12 @@ int main(int argc, char** argv) {
     renderer.setScene(scene, assets);
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
+    // ZD_SHOW_COLLISION: the collision objects over the frame (debug.mm); nothing is built without it
+    cob::World collision;
+    if (std::getenv("ZD_SHOW_COLLISION")) {
+        collision = cob::buildWorld(library, scene.collisionObjects);
+        renderer.setCollision(&collision);
+    }
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};

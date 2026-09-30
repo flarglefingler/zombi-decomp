@@ -1,0 +1,237 @@
+// zd_physics <Data dir> [--wog <level state>] [world key hex...] [options]
+// Checks the collision objects (COB) and the character controller (DYN) without a window.
+//
+//   --list                  every COB: object, mesh, triangles, octree nodes, crossable, materials
+//   --pos x,y,z             run the player's DYN from these feet (default Player_Start_LD's)
+//   --speed vx,vy[,vz]      the wanted velocity, set every frame like rabbids::Steering (default 0)
+//   --frames N              frames to run (default 60)
+//   --dt a[/b]              frame time (default 1/60)
+//   --cross <hex>           the crossable mask (default 40000002, the player's; NPCs have 80000001)
+//   --dyn <file or key>     the .dyn (default Puppet_HM_First($38D)_0.dyn, the live player's)
+//   --quiet                 only the first and last frames
+//   --dump text             the world triangles of the COBs whose object name contains the text
+//
+// Every frame it does what rabbids::Steering (0x1027FB50) pushes into the player's DYN
+// (docs/formats/physics.md 2.6, docs/player.md "Into the DYN"): friction (10, 10, 1), friction
+// model 0.1 / 0.1 / 1, flags 0x40 then 0x200, max step 0.3, wall cos cos 47°, traction =
+// friction × wanted, speed = (wanted.x, wanted.y, v.z + wanted.z), gravity (0, 0, −9.81); at start
+// MaxRecSet(10) and the crossable mask 0x40000002. Then the apply pass (dyn::Dyn::apply).
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#include "cob/cob.h"
+#include "core/log.h"
+#include "dyn/dyn.h"
+#include "k3d/scene.h"
+#include "wor/group.h"
+
+namespace {
+
+u32 findByName(const big::Library& lib, std::string name, const std::string& ext) {
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(u8(c)));
+        return s;
+    };
+    name = lower(name);
+    for (const auto& a : lib.archives()) {
+        for (const big::Entry& e : a->entries()) {
+            const std::string n = lower(e.name);
+            if (n == name || n == name + ext) return e.key;
+        }
+    }
+    return 0;
+}
+
+f32 parseFraction(const std::string& s) {
+    const size_t slash = s.find('/');
+    if (slash == std::string::npos) return std::strtof(s.c_str(), nullptr);
+    return std::strtof(s.substr(0, slash).c_str(), nullptr) / std::strtof(s.substr(slash + 1).c_str(), nullptr);
+}
+
+std::string flagNames(u32 f) {
+    std::string s;
+    auto add = [&](u32 bit, const char* n) {
+        if (f & bit) s += s.empty() ? n : std::string("|") + n;
+    };
+    add(dyn::flag::Resting, "resting");
+    add(dyn::flag::OnGround, "ground");
+    add(dyn::flag::AlwaysCollide, "0x40");
+    add(dyn::flag::StopOnReverse, "0x200");
+    add(dyn::flag::IterationsExhausted, "exhausted");
+    return s.empty() ? "-" : s;
+}
+
+std::string reportText(const dyn::Dyn::Report& r) {
+    const auto* inst = static_cast<const cob::Instance*>(r.cob);
+    std::string contact;
+    if (r.flags & dyn::contact::Embedded) contact += " embedded";
+    if (r.flags & dyn::contact::Edge) contact += " edge";
+    if (r.flags & dyn::contact::NoMove) contact += " no-move";
+    return core::format("%s zdm %u %s tri %u/%u n %.4f %.4f %.4f at %.5f %.5f %.5f dist %.5f%s",
+                        (r.flags & dyn::kGround) ? "ground" : "wall", r.zdm, inst ? inst->name.c_str() : "?", r.element,
+                        r.triangle, r.triangleNormal.x, r.triangleNormal.y, r.triangleNormal.z, r.point.x, r.point.y,
+                        r.point.z, r.distance, contact.c_str());
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2) {
+        std::fprintf(stderr, "usage: zd_physics <Data dir> [--wog <state>] [world keys] [--list] [--pos x,y,z] "
+                             "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");
+        return 2;
+    }
+    const std::string dataDir = argv[1];
+    std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName;
+    bool list = false, quiet = false, run = false;
+    core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
+    core::Vec3 wanted{0, 0, 0};
+    u32 crossMask = 0x40000002;  // the player's (0x10072500)
+    int frames = 60;
+    f32 dt = 1.0f / 60.0f;
+    std::vector<u32> worlds;
+    for (int i = 2; i < argc; i++) {
+        std::string a = argv[i];
+        auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        if (a == "--wog") {
+            wog = value();
+        } else if (a == "--list") {
+            list = true;
+        } else if (a == "--dump") {
+            dumpName = value();
+        } else if (a == "--quiet") {
+            quiet = true;
+        } else if (a == "--pos") {
+            std::sscanf(value().c_str(), "%f,%f,%f", &pos.x, &pos.y, &pos.z);
+            run = true;
+        } else if (a == "--speed") {
+            std::sscanf(value().c_str(), "%f,%f,%f", &wanted.x, &wanted.y, &wanted.z);
+            run = true;
+        } else if (a == "--frames") {
+            frames = std::atoi(value().c_str());
+            run = true;
+        } else if (a == "--cross") {
+            crossMask = u32(std::strtoul(value().c_str(), nullptr, 16));
+        } else if (a == "--dt") {
+            dt = parseFraction(value());
+        } else if (a == "--dyn") {
+            dynArg = value();
+        } else {
+            worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
+        }
+    }
+
+    big::Library lib(dataDir);
+    if (!wog.empty()) {
+        char* end = nullptr;
+        u32 key = u32(std::strtoul(wog.c_str(), &end, 16));
+        if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, wog, ".wog");
+        if (!key) {
+            std::fprintf(stderr, "no world group %s\n", wog.c_str());
+            return 1;
+        }
+        const std::vector<u32> w = wor::worldsToLoad(lib, key);
+        worlds.insert(worlds.end(), w.begin(), w.end());
+    }
+    k3d::Assets assets(lib);
+    const k3d::Scene scene = k3d::buildScene(assets, worlds);
+    const cob::World world = cob::buildWorld(lib, scene.collisionObjects);
+    size_t nodes = 0;
+    for (const cob::Instance& i : world.instances) nodes += i.geometry->octree.nodes.size();
+    std::printf("%zu worlds, %zu objects, %zu collision objects (%zu triangles, %zu octree nodes)\n", worlds.size(),
+                scene.objectCount, world.instances.size(), world.triangleCount(), nodes);
+    if (list) {
+        for (const cob::Instance& i : world.instances) {
+            const cob::Geometry& g = *i.geometry;
+            std::printf("  %-52s %08X geo %08X %5u tris %4zu nodes%s%s%s%s cross %#x type %u flags %08X ctl %08X%s box %.2f %.2f %.2f .. %.2f %.2f %.2f\n",
+                        i.name.c_str(), i.objectKey, i.cob.geoKey, g.triangleCount, g.octree.nodes.size(),
+                        g.materials.empty() ? "" : " gmat-ids", i.gml ? " gml" : "", i.gml2 ? " gms" : "",
+                        i.matrix.scaled() ? " scaled" : "", i.cob.crossable, i.cob.type, i.cob.mdfFlags, i.controlFlags,
+                        i.active ? "" : " INACTIVE", i.boxMin.x, i.boxMin.y, i.boxMin.z, i.boxMax.x, i.boxMax.y, i.boxMax.z);
+        }
+    }
+    if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
+        for (const cob::Instance& i : world.instances) {
+            if (i.name.find(dumpName) == std::string::npos) continue;
+            const cob::Geometry& g = *i.geometry;
+            std::printf("%s\n", i.name.c_str());
+            for (u32 e = 0; e < g.elements.size(); e++) {
+                for (u32 t = 0; t < g.elements[e].triangles.size(); t++) {
+                    const auto& tri = g.elements[e].triangles[t];
+                    core::Vec3 p[3];
+                    for (int k = 0; k < 3; k++) p[k] = mth::mulPoint(i.matrix, g.points[tri[k]]);
+                    const core::Vec3 n = g.elements[e].normals.empty() ? core::Vec3{} : mth::mulVector(i.matrix, g.elements[e].normals[t]);
+                    std::printf("  %u/%u n %6.3f %6.3f %6.3f  %.3f %.3f %.3f | %.3f %.3f %.3f | %.3f %.3f %.3f  gmat %u/%u\n", e, t, n.x,
+                                n.y, n.z, p[0].x, p[0].y, p[0].z, p[1].x, p[1].y, p[1].z, p[2].x, p[2].y, p[2].z,
+                                g.materialId(0, e, t), g.materialId(1, e, t));
+                }
+            }
+        }
+    }
+    if (!run) return 0;
+
+    // The player's DYN
+    dyn::Dyn d;
+    {
+        char* end = nullptr;
+        u32 key = u32(std::strtoul(dynArg.c_str(), &end, 16));
+        if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, dynArg, ".dyn");
+        auto bytes = key ? lib.read(key) : std::nullopt;
+        if (!bytes) {
+            std::fprintf(stderr, "no .dyn %s\n", dynArg.c_str());
+            return 1;
+        }
+        d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
+        std::printf("DYN %s: %zu shapes, RecCount %u, WallCos %.4f, MaxStep %.2f\n", lib.nameOf(key).c_str(), d.zdmCount(),
+                    d.maxRec(), d.wallCosAngle(), d.maxStep());
+    }
+    d.maxRecSet(10);                  // 0x1007B780
+    d.crossableSet(crossMask, 0);     // 0x10072500 sets 0x40000002 for the player (NPCs: 0x80000001)
+    const core::Vec3 friction{10, 10, 1};
+    const f32 minSpeed = 0.1f, minTraction = 0.1f;
+    const core::Vec3 gravity{0, 0, -9.81f};
+    core::Mat4 owner;  // facing +Y like Player_Start_LD (the heading doesn't change a sphere's collision)
+    owner.at(0, 3) = pos.x;
+    owner.at(1, 3) = pos.y;
+    owner.at(2, 3) = pos.z;
+    std::printf("start %.4f %.4f %.4f, wanted %.3f %.3f %.3f, dt %.6f\n", pos.x, pos.y, pos.z, wanted.x, wanted.y, wanted.z, dt);
+    for (int f = 0; f < frames; f++) {
+        // rabbids::Steering's DYN step (0x1027FB50)
+        d.frictionSet(friction);
+        d.frictionModelMinSpeedSet(minSpeed);
+        d.frictionModelMinTractionSet(minTraction);
+        d.frictionModelTimeToStopSet(1.0f);
+        d.flagsSet(dyn::flag::AlwaysCollide, 0);
+        d.maxStepSet(0.3f);
+        d.wallCosAngleSet(std::cos(47.0f * 3.14159265f / 180.0f));
+        d.tractionSet({friction.x * wanted.x, friction.y * wanted.y, friction.z * wanted.z});
+        core::Vec3 v = d.speed();
+        if (std::fabs(wanted.x) <= minSpeed && std::fabs(wanted.y) <= minSpeed && std::fabs(wanted.z) <= minSpeed) {
+            if (d.hasGroundReport() && v.z < 0) v.z = 0;
+            d.frictionModelMinSpeedSet(2.0f * dt * std::fabs(gravity.z));
+        }
+        d.flagsSet(dyn::flag::StopOnReverse, 0);
+        d.speedSet({wanted.x, wanted.y, v.z + wanted.z});
+        d.gravitySet(gravity);
+        d.zdmFlagsSet(0, 0, 2);
+
+        d.apply(dt, owner, &world);
+
+        const core::Vec3 p{owner.at(0, 3), owner.at(1, 3), owner.at(2, 3)};
+        const bool show = !quiet || f == 0 || f == frames - 1;
+        if (!show) continue;
+        const core::Vec3 s = d.speed();
+        std::printf("%4d pos %.5f %.5f %.5f  v %.4f %.4f %.4f  %s  passes %u%s%s\n", f, p.x, p.y, p.z, s.x, s.y, s.z,
+                    flagNames(d.flags()).c_str(), d.lastIterations(), d.hasGroundReport() ? "  G" : "",
+                    d.hasWallReport() ? "  W" : "");
+        for (const dyn::Dyn::Report* r : d.keptReports()) std::printf("       %s\n", reportText(*r).c_str());
+    }
+    return 0;
+}

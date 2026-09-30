@@ -20,6 +20,11 @@ add_library(zd_engine STATIC
   src/res/resource.cpp
   src/ai/reflection.cpp
   src/ai/instance.cpp
+  src/mth/trmatrix.cpp
+  src/mth/wml.cpp
+  src/cob/gmat.cpp
+  src/cob/cob.cpp
+  src/cob/reaper.cpp
   src/dyn/dyn.cpp
   src/skl/skeleton.cpp
   src/obj/object.cpp
@@ -61,6 +66,10 @@ add_library(zd_engine STATIC
   src/rabbids/input_script.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
+# Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
+# operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
+set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
+                            src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # Command-line tools for checking the engine against the Python tools.
 add_executable(zd_dump src/tools/dump.cpp)
@@ -71,6 +80,8 @@ add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_engine)
+add_executable(zd_physics src/tools/physics.cpp)
+target_link_libraries(zd_physics PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).

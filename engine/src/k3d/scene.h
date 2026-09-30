@@ -18,6 +18,7 @@
 #include "k3d/texture.h"
 #include "k3d/visibility.h"
 #include "k3d/visual.h"
+#include "mth/trmatrix.h"
 #include "wor/world.h"
 
 namespace k3d {
@@ -135,6 +136,16 @@ struct SceneSoundObject {
     std::vector<res::Ref> refs;  // the object's references; component class in the role
 };
 
+// An object with a collision object (component class 20, .coi), for cob::World. Collected whether
+// or not the object renders: collision-only objects (DEC_MAP_*, COL_*) are hidden and have no visual.
+struct SceneCollisionObject {
+    u32 objectKey = 0;
+    u32 coiKey = 0;
+    mth::TrMatrix transform;  // the object's world transform block (its own when it has no father)
+    u32 controlFlags = 0;     // mu32_ControlFlags
+    bool hasFather = false;   // composed with its father's (the block then comes from the matrix)
+};
+
 // A particle system (component class 10) placed by its object.
 struct SceneParticles {
     u32 objectKey = 0;
@@ -156,6 +167,7 @@ struct Scene {
     // compete by priority (only those applied at start count without scripts).
     std::vector<SceneRenderParams> worldModifiers;
     std::vector<SceneSoundObject> soundObjects;
+    std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
     // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
     // Empty when no sector world is loaded: then nothing is culled by sectors.
     SectorSystem sectors;

@@ -10,6 +10,9 @@
 namespace vfx {
 class ParticleWorld;
 }
+namespace cob {
+class World;
+}
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
@@ -46,6 +49,10 @@ public:
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
+    // Debugging (ZD_SHOW_COLLISION=1, or 2 without the depth test): the collision objects drawn over
+    // every frame, tinted by what the DYN makes of each face (debug.mm). Without the variable this
+    // does nothing. The world must outlive the renderer's use.
+    void setCollision(const cob::World* world);
     // Viewer-only, temporary: the player's torch held at the camera. 0 off, 1 on, 2 high beam.
     void setTorch(u32 mode);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids

@@ -223,6 +223,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp, &refraction);
     depthCull.distance = 0;
     encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
+    if (collisionMode) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
@@ -787,6 +788,8 @@ Renderer::~Renderer() = default;
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
 
 void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
+
+void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
 
