@@ -14,6 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 # Engine core: data formats and systems, no platform code. Mirrors LyN's modules.
 add_library(zd_engine STATIC
   src/core/log.cpp
+  src/core/random.cpp
   src/big/lzo.cpp
   src/big/archive.cpp
   src/res/resource.cpp

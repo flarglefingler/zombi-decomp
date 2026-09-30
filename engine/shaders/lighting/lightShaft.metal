@@ -1,6 +1,6 @@
 // Volumetric light shafts, after lighting/lightShaft.fx: the NO_SHAPE, NO_MODUL variant (PC cache
-// blobs 57570 / 58546) and the shape one (1323118). The modulation texture isn't implemented (its
-// UVs come from a runtime random table; lighting.md). A spot light with flags 0x240 (shadows and shaft) and a
+// blobs 57570 / 58546), the shape one (1323118), the modulation one (845070 / 847714) and both
+// (474970 / 474366). A spot light with flags 0x240 (shadows and shaft) and a
 // shadow map draws K3D_ShaftVisual (0x4C6190): 20 + 20 planes through its apex and 40 cross
 // sections, scaled over its cone (0x5063D0). Each slice adds its colour where the shadow map
 // lets the light through, screen-blended into a quarter-size target (0x4C8510); the target is
@@ -14,18 +14,22 @@ struct ShaftUniforms {
     float4 lightPos;     // f4_WorldLightPosDir: the spot's position; w: its shadow map's resolution
     float4 distFade;     // -1 / (far' - near), far' / (far' - near)
     float4 color;        // PS f4_Color: colour x luminance x |multiplier| x fade x intensity x 0.05
-    uint4 misc;          // x: shadow map slice, y: 1 with a shape texture
+    float4 modParam;     // f4_ModParam: x shaft clock x speed modulator, y scale modulator x 4
+    uint4 misc;          // x: shadow map slice, y: 1 with a shape texture, z: 1 with a modulation texture
 };
 
 struct ShaftIn {
     float3 position [[attribute(0)]];
     float3 normal [[attribute(1)]];
+    float2 uv0 [[attribute(2)]];   // the slice's pattern plus its random walk (0x4C6190)
+    float2 uv1 [[attribute(3)]];   // the slice's scroll direction
 };
 
 struct ShaftOut {
     float4 position [[position]];
     float4 lightClip;
     float att;
+    float2 modCoord;
 };
 
 // VS: the slice's facing (|N . V|) times the light's distance attenuation.
@@ -43,6 +47,8 @@ vertex ShaftOut vs_shaft(ShaftIn in [[stage_in]],
     const float3 n = normalize((u.world * float4(in.normal / s2, 0.0)).xyz);
     out.att = abs(dot(n, normalize(frame.cameraPos.xyz - world.xyz)));
     out.att *= saturate(distance(world.xyz, u.lightPos.xyz) * u.distFade.x + u.distFade.y);
+    // f2_ModCoord (blob 845070: mul r0.xy, c24.x, v3; mad o3.xy, v2, c24.y, r0)
+    out.modCoord = in.uv0 * u.modParam.y + in.uv1 * u.modParam.x;
     return out;
 }
 
@@ -57,8 +63,10 @@ fragment float4 fs_shaft(ShaftOut in [[stage_in]],
                          depth2d<float> sceneDepth [[texture(0)]],
                          depth2d_array<float> shadowMaps [[texture(1)]],
                          texture2d<float> shape [[texture(2)]],
+                         texture2d<float> modulation [[texture(3)]],
                          sampler shadowSampler [[sampler(0)]],
-                         sampler shapeSampler [[sampler(1)]]) {
+                         sampler shapeSampler [[sampler(1)]],
+                         sampler modSampler [[sampler(2)]]) {
     const uint2 size = uint2(sceneDepth.get_width(), sceneDepth.get_height());
     const uint2 px = min(uint2(in.position.xy) * 4 + 2, size - 1);
     if (in.position.z > sceneDepth.read(px)) discard_fragment();
@@ -75,6 +83,9 @@ fragment float4 fs_shaft(ShaftOut in [[stage_in]],
         // the 0.5 / -0.5 texture matrix, 0x4C8510). Its sampler state is the texture's own; clamp here.
         if (u.misc.y) shadow *= shape.sample(shapeSampler, uv).r;
     }
+    // Modulation variant (blob 847714): x tex2D(samp_ShaftMod, f2_ModCoord).x. Its sampler state is
+    // the texture's own (0x4ACCB0); wrap here, as the coordinates scroll without bound.
+    if (u.misc.z) shadow *= modulation.sample(modSampler, in.modCoord).r;
     return shadow * in.att * u.color;
 }
 

@@ -201,7 +201,7 @@ int main(int argc, char** argv) {
         }
     }
     // ZD_LIST_SFX=1 (or =text to filter by object or material name): every draw whose material
-    // has a SplashRabbids layer or more than one layer, with each layer's parameters.
+    // has a SplashRabbids or Refraction layer or more than one layer, with each layer's parameters.
     if (const char* filter = std::getenv("ZD_LIST_SFX")) {
         const auto& lib = assets.library();
         const bool all = std::strcmp(filter, "1") == 0;
@@ -211,7 +211,7 @@ int main(int argc, char** argv) {
                 auto m = inst.partMaterials[p] ? assets.material(inst.partMaterials[p]) : nullptr;
                 if (!m) continue;
                 bool splash = false;
-                for (const auto& l : m->layers) splash |= l.className == "SplashRabbids";
+                for (const auto& l : m->layers) splash |= l.className == "SplashRabbids" || l.className == "Refraction";
                 if (!splash && m->layers.size() < 2) continue;
                 const std::string obj = lib.nameOf(inst.objectKey), mat = lib.nameOf(inst.partMaterials[p]);
                 if (!all && obj.find(filter) == std::string::npos && mat.find(filter) == std::string::npos) continue;
@@ -241,6 +241,14 @@ int main(int argc, char** argv) {
                         for (int u = 0; u < 3; u++)
                             for (const auto& md : s.uv[u].modifiers)
                                 std::printf(" uv%d:mod%u(%.2f %.2f)", u, md.type, md.value[0], md.value[1]);
+                    }
+                    if (l.isClass("Refraction")) {
+                        const auto& f = l.refraction;
+                        std::printf(" v%u intensity %.3f alpha mask %u anim %u (%.1f columns @%.2f)", l.classVersion,
+                                    f.intensity, f.alphaMask, f.animFlags, f.animColumns, f.animSpeed);
+                        for (int u = 0; u < 2; u++)
+                            for (const auto& md : f.uv[u].modifiers)
+                                std::printf(" uv%d:mod%u(%.3f %.3f)", u, md.type, md.value[0], md.value[1]);
                     }
                     for (size_t s = 0; s < l.textureSlots.size(); s++) {
                         bool on = s >= l.slotParams.size() || l.slotParams[s].enabled;

@@ -112,7 +112,7 @@ Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, co
 
 Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
 
-Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,761 of 3,945 (`zd_dump --check-materials`), with 998 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,795 of 3,945 (`zd_dump --check-materials`), with 999 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
 
 **Flags (`+0x58`).**
 
@@ -189,15 +189,18 @@ Modifiers apply in list order, each to the result of the ones before (row vector
 
 **Planar mappers** (type 1; 23 shipped mappers in 20 SplashRabbids .mta files: `VFX_DarkWater2_Water_Foam`, `VFX_SEW_Liquids_Foam`, `VFX_Rain_Environment_SplashMesh_Horiz`, the blood, brain and flesh shapes' refraction mappers, TV halos, the DRC screens) take their UVs from the vertex position instead of the mesh UVs:
 - `0x4ED360` turns the mapper's second byte into the draw's UV block `+0x1A`:
-  - its low nibble picks a gizmo: 0 → type 4, the identity (`0x5A51E0`, from the constant at `0xD0E180`); 1 → type 3, 2 → type 2 and 3 → type 1, which build a matrix from the draw (`0x5A49D0`'s inputs, not traced);
+  - its low nibble picks a gizmo type, which `0x5A51E0` turns into a matrix G that the position goes through (row vectors) before the plane picks two of its coordinates: 0 → type 4, the identity (the constant at `0xD0E180`), so the UVs follow the object's axes; 1 → type 3, the draw's **world matrix**, so they follow the world's; 2 → type 2, the world matrix times a matrix of the draw's pass (`+0x60`), with the plane scaled by the pass's `+0x14` (`0x5A5340`); 3 → type 1, a matrix held in the UV block itself (at the offset in `+0x1C`). Only 0 and 1 are shipped in SplashRabbids; the one other planar mapper found, `refract.mta`'s (a Refraction layer, plane x, y), has gizmo 2;
   - its high nibble picks the plane (`0x5A5340`): `0x10` (x, z), `0x20` (x, y), `0x30` a diagonal (s = 0.707·(x − y), t = 0.577·(x − y + z)), anything else (y, z).
-- `0x5A4BC0` multiplies that projection by the modifiers (`0xB6B1C0`, which writes the product's columns) and uploads the rows. The shader dots them with `(x, y, z, 1)`, the object-space position after the vertex noise (`ComputeSourceUV`; cache variant `0x0000184820004082` @`0x11FA6A`: `dp4 r0.x, pos, c47`).
+- Where the matrix comes from: the draw loop (`0x5A6200` → `0x5A6EA0` → `0x5A7E40`; also `0x5A8A00`, the shadow-map pass, and `0x5A8DA0`, through `0x5AFAF0`) passes `0x5A49D0` the render instance and its pass. G for type 3 is the render instance's first 12 floats, the 3×4 world matrix `0x5A76F0` builds the draw's world-view-projection from (rows: world x, y, z of the position, translation in the fourth column), transposed with the translation as its fourth row, so `(x, y, z, 1)·G` is the world position. Type 2 combines it with the pass's `+0x60` matrix (`0xB6AD40`, not traced further).
+- `0x5A4BC0` multiplies G, the plane's projection and the modifiers (`0xB6B1C0`, which writes the product's columns) and uploads the rows. The shader dots them with `(x, y, z, 1)`, the object-space position after the vertex noise (`ComputeSourceUV`; cache variant `0x0000184820004082` @`0x11FA6A`: `dp4 r0.x, pos, c47`; the rain splash's `0x0000184820085E80` @`0xEFEF6`: `dp4 r3.x, r0, c47` on the decompressed position), so the gizmo lives entirely in the constants.
 - `USE_PLANAR1` covers mapper 0, `USE_PLANAR2` the refraction mappers 1 and 2 (`0x5A49D0`; mapper 2 has no define and follows mapper 1's).
-- With a normal map, a planar mapper 0 also replaces the vertex tangent by `f4_Tangent` (c46, w 1): the gizmo's first column, (1, 0, 0) for the identity.
+- `0x5A4BC0` also writes G's first column (w 1) into the UV block, and `0x5A49D0` uploads it as `f4_Tangent` (c46). `ComputeSourceUV1AndTangent` copies it into the tangent when there's a normal map, but `VS_ComputeTexCoords` gets `BO_vs_Input` by value, so the tangent the lighting uses is the vertex's own. No shipped planar mapper 0 has a normal map, and the PC cache has no `USE_PLANAR1` variant with `USE_BUMP_TEXTURE`, so this can't be checked in compiled code.
 
-The engine projects the identity-gizmo mappers (16 of the 23, among them both water foams); the 7 with other gizmos (the rain splash meshes, `VFX_DRC_Screen`, two nurse shaders) still use the mesh UVs. Drawn from its mesh UVs, `VFX_DarkWater2_Water_Foam` (the foam along the wall bases of the Front Underground's water) was stretched into streaks.
+Shipped: 16 mappers have gizmo 0 (both water foams, the TV halos, `VFX_DRC_Screen_Pickable`, the blood, brain and flesh refraction mappers, `GPE_C4`), 7 gizmo 1: the four layers of `VFX_Rain_Environment_SplashMesh_Horiz` (plane x, y), `VFX_DRC_Screen` (the GamePad's screen in the player's kit, `Wor_F6000AAC`), `VFX_Nurse_Generic_Shaders_Death` and `VFX_Nurse_Generic_Shaders_DistortWave_CINE` (plane y, z; character shaders). BasicRabbids has none: its loader (`0x500400`) reads no mapper and `rabbids/basic.fx` never calls `ComputeSourceUV`. Other classes' loaders read mappers (CrackDirt's `0x4F0530`, three in `0x49B100`, Refraction's two, and others); of those only Refraction's are surveyed: one planar, `refract.mta`'s with gizmo 2.
 
-**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, the planar mappers with a gizmo matrix, smog.
+The engine projects both shipped gizmos (`UvMapper::planarProjected`; the world gizmo per draw in `planarWorldGizmo`). Drawn from its mesh UVs, `VFX_DarkWater2_Water_Foam` (the foam along the wall bases of the Front Underground's water) was stretched into streaks. The rain splash layers (the ground part of the `VFX_Rain_InsideView_Door2` meshes of the Front Gates) were drawn with sprite-sheet cells about 1.5 × 0.4 m; in world space their scales of 6 and 7.5 make each 78 × 64-pixel cell of `VFX_Liquid_Splash_14_DA` 17 or 13 cm square, a fine field of splashes. The DRC screen and the nurse shaders sit on objects the engine doesn't draw yet (the player's hands, characters).
+
+**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, smog.
 
 ### CrackDirt class data (version 10 shipped, all 219)
 
@@ -227,6 +230,42 @@ Every shipped CrackDirt material reads exactly to its end (3 have a Scale modifi
 Vertex alpha is the artists' paint mask: large dirt and debris planes are painted in with it. For example, `LT_Floor01Etage01_dirt02` (a 19 × 23 m `debris_base_DA` plane) has vertex alpha 0–0.36 and belongs on the floor of the room outside the Safe House, in `MSafeHouse_Topo_LA`.
 
 Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/SrcColor (mode 0xB). Only the targets the decal has textures for are written, RGB only. The engine's exact write-mask bits (`0x700` is always on, `0x7000` with a diffuse) don't map cleanly onto the three outputs. The engine writes the albedo when there's a diffuse, the light params when there's a specular map and the normal when there's a bump map.
+
+### Refraction class data (version 4 shipped, all 34)
+
+`K3D_material_Refraction` ("Refractive Material"; vtable `0xC6D670`, 0x138 bytes, factory `0x4F4B50`): Load `0x4F4BC0`, defaults `0x4F47A0`, draw setup `0x4F48D0`, per-frame update `0x4F4FD0`, pass mask `0x4F4FB0`, shader handles `0x4F44B0` (`postprocess/refraction_3DPass.fx`, `tech_Refraction`). It never draws into the scene, only into the refraction post effect's perturbation texture ([postprocess.md](postprocess.md), Refraction). Read order:
+
+| Field | Read when | Default | Use |
+|---|---|---|---|
+| u32 version | | | |
+| u32 distortion map (`+0x100`) | v ≠ 0 | 0 | sampler 0 `samp_Bump` |
+| u32 enable (`+0x108`) | v ≠ 0 | 1 | the draw setup clears it when there's no map; the pass mask is `+0x108 << 4 \| 0x80` |
+| u32 alpha mask (`+0x110`) | v > 3 | 0 | `USE_DISTO_ALPHA_CHANNEL_MASK` (below) |
+| f32 intensity (`+0x114`) | v ≠ 0 | 0.2 | `f4_BumpParams.x` (PS c0); script parameter `0x100001` sets it (`0x4F4650`) |
+| 3 × f32 (`+0x118`, `+0x11C`, `+0x120`) | v ≠ 0 | 0.2, 0, 0 | unused |
+| UV mapper (`+0x50`, `0x4ED1E0`) | v ≠ 0 | | the distortion map's UVs, `mat_UV1` |
+| UV mapper (`+0xA8`), u32 mask (`+0x104`), u32 enable (`+0x10C`) | v > 1 | –, 0, 0 | the mask's UVs `mat_UV2`, sampler 1 `samp_Mask` |
+| u32 flags (`+0x124`), f32 columns (`+0x128`), f32 speed (`+0x12C`) | v > 2 | 0, 16, 1 | 1 `USE_ANIMATED_TEXTURE`, 2 (with 1) `USE_ANIMATED_BLEND` |
+
+Every shipped layer reads exactly to its end (33 of the 34 are reached; `Glass.mta`'s base layer is BasicOpaque, which the engine doesn't read). Parser: `readRefraction` in `engine/src/k3d/material.cpp`.
+
+**Draw setup** (`0x4F48D0`):
+- Sampler 0: the distortion map when it's set and enabled, else the renderer's default texture `Internal/White` (`view+0x5C`, made by `0x4818C0`: 2×2, every byte `0xFF`); `+0x108` becomes "map set and enabled".
+- `USE_DISTO_ALPHA_CHANNEL_MASK` when `+0x110` is set, or the mask is enabled, is the same texture and neither mapper has a modifier; and the map is A8R8G8B8 or DXT5 (texture format 0 or `0xB`). No shipped layer has it.
+- Sampler 1: the mask when it's set and enabled and the alpha mask is off, else `Internal/White` (mask 1).
+- `USE_UV_TRANSFORM` when either mapper has a modifier or is planar (`0x4F4850` → `0x5A5190`). The mappers go to `mat_UV1` and `mat_UV2` (`0x4D4020`, on the UV clock).
+- With `+0x124 & 1`: `USE_ANIMATED_TEXTURE` (and `USE_ANIMATED_BLEND` with `& 2`), and `f4_AtlasParams` (VS c16) = (columns, 1 / columns, –, speed × the accumulated time `DAT_00D93A58`), refreshed once a frame by `0x4F4FD0`.
+- No blend state: the refraction list's own (state 0, opaque).
+
+**Passes.** The pass mask (`0x4F4FB0`) is `0x10` (the refraction list, `view80+0x1244` in `0x4A93C0`) when the map is enabled, plus `0x80`, which no list in `0x4A93C0` takes. The class excludes pass 2 (vtable +0x2C `0x54A8B0` returns 2, applied by `0x499AA0`), so a Refraction layer never draws into the spot shadow maps, even when the `.mta`'s `+0x18` has bit 2 (`Nursery_Windows_DA/DABIS` and the `VFX_Rain_Environment_*` ones do). A material's other layers draw as usual: the fires' `VFX_Fire_Big/Small` are a SplashRabbids fire plus a Refraction heat haze, `Slim_Wall` a BasicRabbids wall plus a Refraction layer. The Nursery's windows split them over objects: `Nursery_Windows_vitre_*` (the SplashRabbids glass) and `Nursery_Windows_refract_*` (Refraction only), or two parts of one mesh.
+
+**Shader** (`refraction_3DPass.fx`, file 43 of the cache; checked against the PC blobs). The cache holds the vertex shaders with and without `USE_UV_TRANSFORM` (and `USE_RLI1`, `USE_COMPRESSED_POS`) and one pixel shader, with none of the file's defines:
+- vertex: position by `VS_Object_param` (c0–c3); UVs `(dot((u, v, 1), c47.xyw), dot(…, c48.xyw), dot(…, c49.xyw), dot(…, c50.xyw))` with `USE_UV_TRANSFORM`, else `uv.xyxy`; the vertex colour's alpha with `USE_RLI1` (raw: 0x80 is 0.5), else 1;
+- pixel: `m = mask(uv.zw).a`, dropped under 0.001 (`texkill`), then `(bump(uv.xy).xy, m × vertex alpha, f4_BumpParams.x)`.
+
+The animated variants aren't in the cache; after the shipped HLSL, `u = (u + floor(t × columns)) / columns` with `t = f4_AtlasParams.w`, and with blending `uv.zw` = (the next frame's u, `frac(t × columns)`), which also moves the mask lookup (known-bugs.md #18). Only two shipped layers animate: `SewerWaterTurnLeft` (32 columns at 0.5, with blending) and `refract.mta` (13.3 columns at 0.5, without). `refract.mta`'s distortion mapper is also planar with gizmo 2, which the engine doesn't project (it takes the mesh UVs); the cache has no `refraction_3DPass` variant with `USE_PLANAR1/2`, and `refract.mta` sits on an LD minimap helper (`LD_AI_MiniMap_Manager_Nursery2F.mat`) that the Nursery's Topo level states don't draw.
+
+**Shipped** (34 `.mta`): 17 as the base layer (`Nursery_Windows_DA/DABIS`, `LD_Crystal`, `VFX_*_Distortion`, `VFX_*_Refraction`, `VFX_Rain_Environment_Lavabo`, `VFX_VanExplosion_ShockWave`, `refract`), 17 after other layers (`Glass`, `SewerWater*`, `Slim_Wall`, `VFX_Fire_Big/Small`, `VFX_Explosion_*`, `VFX_WaterWall`, …). Intensities 0.01–0.25, one 1.0 (`SewerWater_v2`, whose Refraction layer is inactive). The distortion maps are `vitre_refract_NM` (DXT1, the Nursery windows), `VFX_Distortion_Noise_01_NM` (BC5) and a few DXT1 noise maps.
 
 ### SkyMat class data (version 9 shipped, all 10)
 

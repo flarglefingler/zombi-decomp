@@ -1,5 +1,5 @@
-// postprocess/postprocess_main.fx: the DOF passes, the edge anti-aliasing pass, PS_Main (DOF,
-// bloom depth fog, bloom, lens flares, noise, desaturation, colour remap, fullscreen colour,
+// postprocess/postprocess_main.fx: the DOF passes, the edge anti-aliasing pass, PS_Main (refraction,
+// DOF, bloom depth fog, bloom, lens flares, noise, desaturation, colour remap, fullscreen colour,
 // vignette) and chromatic aberration as the last pass (postprocess.md).
 
 #include "include/postprocess.h"
@@ -63,34 +63,50 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
                         texture2d<float> lens [[texture(4)]],
                         depth2d<float> depth [[texture(5)]],
                         texture2d<float> dofTex [[texture(6)]],
+                        texture2d<float> perturbation [[texture(7)]],
                         sampler samp [[sampler(0)]],
                         sampler clampSamp [[sampler(1)]],
                         sampler wrapSamp [[sampler(2)]]) {
     float3 color = scene.read(uint2(in.position.xy)).rgb;
     if (frame.counts.y == 7) return float4(saturate(lens.sample(clampSamp, in.uv).rgb * 4.0), 1.0);  // flare buffer
+    if (frame.counts.y == 10 && frame.refraction.x > 0.0)  // the perturbation texture
+        return float4(perturbation.read(uint2(in.position.xy)).rgb, 1.0);
     if (frame.counts.y != 0) return float4(saturate(color), 1.0);  // debug views: raw buffer
+
+    // ENABLE_REFRACTION, first: every later read uses the shifted UV. The perturbation texture
+    // (point, clamp: sampler state 0) moves the lookup by (xy * 2 - 1) * z * w * 255/128; with
+    // REFRACTION_MASK only when the texel it lands on was drawn too (z >= 0.01). The scene is
+    // then read bilinear (samp_SourceSceneBilinear, state 1) instead of point.
+    float2 uv = in.uv;
+    if (frame.refraction.x > 0.0) {
+        constexpr sampler pointClamp(filter::nearest, address::clamp_to_edge);
+        const float4 t = perturbation.sample(pointClamp, in.uv);
+        const float2 shifted = (t.xy * 2.0 - 1.0) * t.z * t.w * (255.0 / 128.0) + in.uv;
+        uv = frame.refraction.y > 0.0 && perturbation.sample(pointClamp, shifted).z - 0.01 < 0.0 ? in.uv : shifted;
+        color = scene.sample(clampSamp, uv).rgb;
+    }
 
     // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre. Only here when
     // nothing else runs; otherwise it's the last pass (fs_chromatic).
     if (frame.chromatic.w > 0.0 && frame.chromatic.z == 0.0) {
-        float2 uvG = (in.uv - 0.5) * frame.chromatic.x + 0.5;
-        float2 uvB = (in.uv - 0.5) * frame.chromatic.y + 0.5;
-        color = float3(scene.sample(clampSamp, in.uv).r, scene.sample(clampSamp, uvG).g, scene.sample(clampSamp, uvB).b);
+        float2 uvG = (uv - 0.5) * frame.chromatic.x + 0.5;
+        float2 uvB = (uv - 0.5) * frame.chromatic.y + 0.5;
+        color = float3(scene.sample(clampSamp, uv).r, scene.sample(clampSamp, uvG).g, scene.sample(clampSamp, uvB).b);
     }
 
     // ENABLE_DOF: towards the blurred scene by 2 * |amount - 0.5|
     if (frame.dof.x > 0.0) {
-        float4 d = dofTex.sample(wrapSamp, in.uv);
+        float4 d = dofTex.sample(wrapSamp, uv);
         color = mix(color, d.rgb, 2.0 * abs(d.a - 0.5));
     }
 
     // ENABLE_BLOOM: a screen blend, plus half the blurred luminance
     if (frame.bloom.x > 0.0) {
-        float4 b = bloom.sample(wrapSamp, in.uv);  // packed units (colour / 4)
+        float4 b = bloom.sample(wrapSamp, uv);  // packed units (colour / 4)
         // ENABLE_BLOOM_DEPTH_FOG: blend toward a colour ramped by the bloom, desaturated, by
         // view depth; the bloom itself is scaled.
         if (frame.bloom.z > 0.0) {
-            float4 t = saturate(float4(b.rgb, viewDepth(frame, depth, in.uv)) * frame.fogCoef + frame.fogOffset);
+            float4 t = saturate(float4(b.rgb, viewDepth(frame, depth, uv)) * frame.fogCoef + frame.fogOffset);
             float3 fogColor = mix(float3(dot(t.rgb, kLumVector)), t.rgb, frame.fogParams.x);
             float f = pow(max(t.a, 1e-4), frame.fogParams.z) * frame.fogParams.w;
             color = mix(color, fogColor, f);
@@ -100,13 +116,14 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     }
     // ENABLE_LENSFLARE: a screen blend
     if (frame.bloom.y > 0.0) {
-        float3 l = lens.sample(clampSamp, in.uv).rgb;
+        float3 l = lens.sample(clampSamp, uv).rgb;
         color = color + l - color * l;
     }
-    // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y
+    // ENABLE_NOISE: f4_NoiseParams.x * tex + f4_NoiseParams.y, at the vertex shader's own
+    // coordinates (f4_Noise), not shifted by the refraction
     if (frame.post.y > 0.0) {
-        float2 uv = in.uv * frame.noiseTransform.xy + frame.noiseTransform.zw;
-        color += frame.post.y * noise.sample(samp, uv).rgb + frame.post.z;
+        float2 noiseUv = in.uv * frame.noiseTransform.xy + frame.noiseTransform.zw;
+        color += frame.post.y * noise.sample(samp, noiseUv).rgb + frame.post.z;
     }
     // ENABLE_DESAT
     if (frame.post.x != 1.0) color = mix(float3(dot(color, kLumVector)), color, frame.post.x);
@@ -118,7 +135,7 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     if (frame.fullscreen.w > 0.0) color = mix(color, frame.fullscreen.rgb, frame.fullscreen.a);
     // ENABLE_VIGNETTING
     if (frame.vignette.w > 0.0) {
-        float4 image = vignette.sample(clampSamp, in.uv);
+        float4 image = vignette.sample(clampSamp, uv);
         float alpha = image.a * frame.vignette.y + frame.vignette.z;
         color = mix(color, image.rgb, saturate(alpha * frame.vignette.w));
     }

@@ -54,6 +54,7 @@ struct FrameUniforms {
                        // this frame; w: the smog volumes' thickness scale (PS_Smog3D.f4_Params.y, see smog.metal)
     float4 smogNearPlane;  // VS_Smog3D.f4_NearPlane: the camera's forward axis and -dot(it, a point just past the near plane)
     float4 fillColor;  // rgb: the background colour (settings +0x9C, FillHole 0x4BCA80), real units
+    float4 refraction; // x: 1 = ENABLE_REFRACTION (the perturbation texture was drawn), y: 1 = REFRACTION_MASK
 };
 
 struct DrawUniforms {

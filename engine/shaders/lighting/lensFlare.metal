@@ -81,8 +81,8 @@ vertex FlareOut vs_flare(uint vid [[vertex_id]],
     return out;
 }
 
-// deviations.md #3, once per dirt texture: read it as stored (the PC decodes it as sRGB, which
-// leaves at most 0.7%); fs_flare stretches its 0..20/255 to the full range. Its faint haze only
+// deviations.md #3, once per dirt texture: read it as stored (as the PC does, so it reaches at
+// most 20/255, 8%); fs_flare stretches its 0..20/255 to the full range. Its faint haze only
 // has a few levels, so a 16-tap blur over about 6 texels smooths the steps.
 kernel void cs_restore_lens_dirt(texture2d<float> dirt [[texture(0)]],
                                  texture2d<float, access::write> restored [[texture(1)]],

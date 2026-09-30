@@ -211,15 +211,16 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
     out.texcoords = sfxTexCoords(u, uvSrc, pos, in.lifetime, globalTime);
     out.threshold = (f & kSfxParticleTime) ? sfxCurve(u, 0, in.lifetime) : u.curves.x;
 
-    // ComputeSourceUV1AndTangent: with a normal map, a planar mapper replaces the tangent by
-    // VS_UVConst.f4_Tangent, w 1: the gizmo's first column (0x5A4BC0), (1, 0, 0) for the identity
-    float4 tangentIn = ((f & kSfxPlanar1) && (f & kSfxBump) && (f & kSfxUvTransform)) ? float4(1, 0, 0, 1) : in.tangent;
+    // The vertex tangent, even for a planar mapper 0 with a normal map: ComputeSourceUV1AndTangent
+    // writes VS_UVConst.f4_Tangent (the gizmo's first column, 0x5A4BC0) into the tangent, but
+    // VS_ComputeTexCoords gets BO_vs_Input by value, so the write never leaves it (no shipped
+    // planar mapper 0 has a normal map, and the PC cache has no such variant).
     float3 n = normalize((u.model * float4(in.normal, 0.0)).xyz);
     out.normal = n;
-    float3 t = (u.model * float4(tangentIn.xyz, 0.0)).xyz;
+    float3 t = (u.model * float4(in.tangent.xyz, 0.0)).xyz;
     t = length(t) > 0.0 ? normalize(t) : float3(1, 0, 0);
     out.tangent = t;
-    out.binormal = normalize(cross(t, n) * tangentIn.w);
+    out.binormal = normalize(cross(t, n) * in.tangent.w);
     float3 viewDir = world.xyz - frame.cameraPos.xyz;
 
     // ComputeAccumulateLighting / ComputeAccumulateLightingWithoutNrm (sprites without normal)

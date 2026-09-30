@@ -85,7 +85,7 @@ PostProcessSettings readPost(res::Reader& r) {
     }
     if (v > 5) p.saturation = r.readF32();
     if (v > 0xE) r.readF32();            // +0x128
-    if (v > 0x19) r.readU32();           // +0x16C
+    if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
     if (v > 6) r.skip(12);
     if (v > 7) p.noise = r.readF32();
     if (v > 0xC) r.skip(16);

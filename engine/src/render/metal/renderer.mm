@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "core/random.h"
 #include "vfx/particles.h"
 
 // Frame structure, after the game's deferred renderer:
@@ -74,6 +75,7 @@ struct FrameUniforms {
     f32 smog[4];
     f32 smogNearPlane[4];
     f32 fillColor[4];
+    f32 refraction[4];      // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
 };
 
 struct DrawUniforms {
@@ -340,6 +342,7 @@ struct ViewSettings {
     // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
     // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
     wor::RenderSettings::Camera camera;
+    u32 refractionFlags = 0;               // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
 };
 
 // One source of render settings: a world modifier (global) or a render-parameter volume
@@ -361,6 +364,7 @@ constexpr u32 kFog = 0x4;
 constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
+constexpr u32 kRefraction = 0x200;     // effect bit 0x8 and the flags +0x16C
 constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
 constexpr u32 kFullscreenColor = 0x8000000;
 constexpr u32 kGrade = 0x400;         // colour remap + saturation
@@ -433,6 +437,30 @@ struct SfxMaterial {
     f32 uvMat[3][8] = {};         // mat_UV1..3 at the UV clock
 };
 
+// shaders/postprocess/refraction_3DPass.metal feature bits (the refraction_3DPass.fx defines).
+namespace Refr {
+constexpr u32 kUvTransform = 1, kAnimatedTexture = 2, kAnimatedBlend = 4, kAlphaMask = 8;
+}
+
+// A K3D_material_Refraction layer: what its draw setup (0x4F48D0) derives from its class data.
+// It draws only into the refraction effect's perturbation texture.
+struct RefractionMaterial {
+    id<MTLTexture> bump, mask;  // samp_Bump, samp_Mask (Internal/White when off)
+    u32 features = 0;           // Refr:: bits
+    f32 intensity = 0.2f;       // f4_BumpParams.x (+0x114)
+    f32 columns = 16, speed = 1;  // f4_AtlasParams (+0x128, +0x12C)
+    k3d::UvMapper uv[2];        // mat_UV1 (the distortion map), mat_UV2 (the mask)
+};
+
+// shaders/postprocess/refraction_3DPass.metal RefractionUniforms
+struct RefractionUniforms {
+    f32 model[16];
+    f32 uvMat[4][4];
+    f32 atlas[4];
+    f32 bumpParams[4];
+    u32 features[4];
+};
+
 // The forward lights a SplashRabbids draw gets (VS c55..: up to 3 omni and 6 spot) and its two
 // box environment lights (BOX_ENV0/1).
 struct ForwardLights {
@@ -471,6 +499,9 @@ struct GpuMaterial {
     id<MTLTexture> skyLayers[4];
     // SplashRabbids (rabbids/sfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
+    // K3D_material_Refraction (postprocess/refraction_3DPass.metal): drawn into the refraction
+    // effect's perturbation texture only
+    std::shared_ptr<RefractionMaterial> refraction;
     // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
     bool smog = false;
     u32 smogMode = 0;
@@ -592,6 +623,10 @@ struct Renderer::Impl {
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
+    // The refraction list (view80+0x1244, pass bit 0x10): the K3D_material_Refraction layers
+    std::vector<DrawItem> refractionItems;
+    id<MTLRenderPipelineState> refractionPass, refractionParticlePass;  // refraction_3DPass.fx tech_Refraction
+    id<MTLTexture> perturbationRT;   // RefractionPerturbationTex (A8R8G8B8, full size)
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
     // SplashRabbids casters with alpha test or noise (rabbids/sfxMat.metal vs_sfx_shadow): mode 0
@@ -610,6 +645,7 @@ struct Renderer::Impl {
         DrawUniforms uniforms{};
         f32 radius = 1;                // half the bounds' diagonal, for picking forward lights
         std::vector<const GpuMaterial*> layers;  // the SplashRabbids layers it draws with
+        std::vector<const GpuMaterial*> refractionLayers;  // its K3D_material_Refraction layers
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
     };
@@ -717,10 +753,16 @@ struct Renderer::Impl {
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
+        f32 modParam[4];  // f4_ModParam: x the speed modulator (x the shaft clock at draw time), y the scale modulator x 4
         u32 misc[4];
     };
     std::vector<ShaftJob> shaftJobs;
     std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
+    std::vector<id<MTLTexture>> shaftMods;    // per job, its light's modulation texture (+0xD8) or nil
+    // The shafts' modulation clock (DAT_00D944C8): on each frame that draws a shaft, before the
+    // first one, it advances by a tenth of TIME's dt and wraps at 100 (0x4C8510). frameDt is the
+    // last advance()'s dt.
+    f32 shaftClock = 0, frameDt = 0;
     id<MTLBuffer> shaftVertices, shaftIndices;
     u32 shaftIndexCount = 0;
     id<MTLRenderPipelineState> shaftPass, shaftBlurH, shaftBlurV, shaftComposite;
@@ -751,6 +793,7 @@ struct Renderer::Impl {
     bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
     bool noSfx = false;              // ZD_NO_SFX=1 skips the forward SplashRabbids draws (debug)
     bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
+    bool noRefraction = false;       // ZD_NO_REFRACTION=1 skips the refraction post effect (debug, comparisons)
     u32 targetWidth = 0, targetHeight = 0;
 
     id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
@@ -852,6 +895,7 @@ struct Renderer::Impl {
         noSfx = std::getenv("ZD_NO_SFX") != nullptr;
         noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
         envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
+        noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
@@ -986,19 +1030,23 @@ struct Renderer::Impl {
             psfxOnlyRefract = makeSfxPipeline(lib, "vs_particle", "fs_sfx_only_refract", kHdrFormat, 0, pvd);
             psfxCopy = makeSfxPipeline(lib, "vs_particle", "fs_sfx_copy", kHdrFormat, 0, pvd);
             psfxGBuffer = makePipeline(lib, "vs_particle", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), pvd);
+            refractionParticlePass = makePipeline(lib, "vs_refraction_particle", "fs_refraction", {kLdrFormat},
+                                                  kDepthFormatMtl(), pvd);
         }
+        // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
+        refractionPass = makePipeline(lib, "vs_refraction", "fs_refraction", {kLdrFormat}, kDepthFormatMtl(), vd);
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         shadowMask = makePipeline(lib, "vs_shadow_mask", "fs_shadow_mask", {}, kShadowFormat, vd);
         shadowSfxPass = makePipeline(lib, "vs_sfx_shadow", "fs_sfx_shadow", {}, kShadowFormat, vd);
         {
             // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
             MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
-            for (int a = 0; a < 2; a++) {
-                sv.attributes[a].format = MTLVertexFormatFloat3;
-                sv.attributes[a].offset = 12 * a;
+            for (int a = 0; a < 4; a++) {  // position, normal, UV0, UV1 (buildShaftMesh)
+                sv.attributes[a].format = a < 2 ? MTLVertexFormatFloat3 : MTLVertexFormatFloat2;
+                sv.attributes[a].offset = a < 2 ? 12 * a : 24 + 8 * (a - 2);
                 sv.attributes[a].bufferIndex = 0;
             }
-            sv.layouts[0].stride = 24;
+            sv.layouts[0].stride = 40;
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
             pd.vertexFunction = [lib newFunctionWithName:@"vs_shaft"];
             pd.fragmentFunction = [lib newFunctionWithName:@"fs_shaft"];
@@ -1188,8 +1236,25 @@ struct Renderer::Impl {
             const k3d::MaterialLayer& l = m->layers[i];
             if (l.inactive) continue;
             if (!l.classDecoded && (i != 0 || neverInSceneColour(l.className))) continue;
+            if (l.isClass("Refraction")) continue;  // the perturbation texture only (refractionLayers)
             out.push_back(int(i));
             if (firstLayerOnly) break;
+        }
+        return out;
+    }
+
+    // The layers of a material in the refraction list: the active K3D_material_Refraction layers
+    // with a distortion map (their pass mask, 0x4F4FB0, has 0x10 only then: 0x4F48D0 clears
+    // +0x108 without a map).
+    std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets) {
+        std::vector<const GpuMaterial*> out;
+        auto m = mtaKey ? assets.material(mtaKey) : nullptr;
+        if (!m) return out;
+        for (size_t i = 0; i < m->layers.size(); i++) {
+            const k3d::MaterialLayer& l = m->layers[i];
+            if (l.inactive || !l.isClass("Refraction")) continue;
+            const GpuMaterial* g = gpuMaterial(mtaKey, int(i), assets);
+            if (g->refraction) out.push_back(g);
         }
         return out;
     }
@@ -1249,6 +1314,8 @@ struct Renderer::Impl {
                 setupSky(gm, layer, assets);
             } else if (layer.isClass("SplashRabbids")) {
                 setupSfx(gm, layer, assets);
+            } else if (layer.isClass("Refraction")) {
+                setupRefraction(gm, layer, assets);
             } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
                 if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
             }
@@ -1341,10 +1408,11 @@ struct Renderer::Impl {
         if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
             f |= Sfx::kUvTransform;
         // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0 from 0x5A57C0's per-mapper flags): mapper 0, and
-        // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). Only the
-        // identity gizmo is projected (UvMapper::planarObjectSpace).
-        if (p.uv[0].planarObjectSpace()) f |= Sfx::kPlanar1;
-        if (m.refraction && p.uv[1].planarObjectSpace()) f |= Sfx::kPlanar2;
+        // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). The
+        // identity and world gizmos are projected (UvMapper::planarProjected; the world one per
+        // draw in sfxUniforms), the unshipped others would stay on the mesh UVs.
+        if (p.uv[0].planarProjected()) f |= Sfx::kPlanar1;
+        if (m.refraction && p.uv[1].planarProjected()) f |= Sfx::kPlanar2;
         if (flags & F::kAlphaTest) f |= Sfx::kAlphaTest;
         if (flags & F::kNoVertexRgb) f |= Sfx::kNoVertexRgb;
         if (p.spriteLighting == 1 || p.spriteLighting == 2) f |= Sfx::kSpriteHalfNormal;
@@ -1426,6 +1494,48 @@ struct Renderer::Impl {
             }
         }
         for (int i = 0; i < 3; i++) k3d::uvMatrix(p.uv[i], uvClock, m.uvMat[i]);
+    }
+
+    // K3D_material_Refraction's draw setup (0x4F48D0): no draw without a distortion map (+0x100,
+    // enabled by +0x108). The mask goes on sampler 1 when it's set and enabled (+0x10C) and not
+    // read from the distortion map's alpha, else Internal/White (view+0x5C, 0x4818C0: 2x2, bytes
+    // 0xFF). USE_DISTO_ALPHA_CHANNEL_MASK when +0x110 is set or the mask is the distortion map
+    // itself with no UV modifier on either mapper, and the map is A8R8G8B8 or DXT5 (format 0 or
+    // 0xB); no shipped layer has it. USE_UV_TRANSFORM when either mapper transforms (0x4F4850,
+    // 0x5A5190); USE_ANIMATED_TEXTURE / _BLEND from +0x124.
+    void setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets) {
+        const k3d::MaterialLayer::Refraction& f = l.refraction;
+        auto bumpTex = l.slotKey(0) ? assets.texture(l.textureSlots[0]) : nullptr;
+        id<MTLTexture> bump = bumpTex ? texture(l.textureSlots[0], assets) : nil;
+        if (!bump) return;
+        auto r = std::make_shared<RefractionMaterial>();
+        r->bump = bump;
+        r->mask = white;
+        const bool sameMap = l.slotKey(1) && l.textureSlots[1] == l.textureSlots[0] && f.uv[0].modifiers.empty() &&
+                             f.uv[1].modifiers.empty();
+        const k3d::PixelFormat fmt = bumpTex->data.format;
+        const bool alphaMask = (f.alphaMask || sameMap) && (fmt == k3d::PixelFormat::A8R8G8B8 || fmt == k3d::PixelFormat::DXT5);
+        if (alphaMask) {
+            r->features |= Refr::kAlphaMask;
+        } else if (u32 key = l.slotKey(1)) {
+            if (id<MTLTexture> t = texture(key, assets)) r->mask = t;
+        }
+        if (f.uv[0].transforms() || f.uv[1].transforms()) r->features |= Refr::kUvTransform;
+        if (f.animFlags & 1) {
+            r->features |= Refr::kAnimatedTexture;
+            if (f.animFlags & 2) r->features |= Refr::kAnimatedBlend;
+        }
+        r->intensity = f.intensity;
+        r->columns = f.animColumns;
+        r->speed = f.animSpeed;
+        r->uv[0] = f.uv[0];
+        r->uv[1] = f.uv[1];
+        // refraction_3DPass.metal takes the mesh UVs: the PC cache has no variant with USE_PLANAR1/2,
+        // and no shipped Refraction mapper is planar with a gizmo the engine projects (refract.mta's
+        // has gizmo 2), so uvMatrix must not return a planar mapper's position rows here.
+        for (k3d::UvMapper& m : r->uv)
+            if (m.planarProjected()) m.type = 0;
+        gm.refraction = std::move(r);
     }
 
     // SkyMat: the shader key (0x4D6C20) and PS_ElemConst (0x4D6740). There's no sun light in
@@ -1724,34 +1834,61 @@ struct Renderer::Impl {
     // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
     // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
     // y = 0.025..1; 360 vertices, 200 triangles, each with its plane's normal.
+    // Each slice also gets the modulation texture's coordinates: UV0 a fixed pattern over the
+    // slice (planes: apex 0.5, 0; middle 0.125 and 0.375, 0.5; far end 0.25 and 0.75, 1; squares:
+    // 0.5 -+ half their size) shifted by a random walk, and UV1 its scroll direction, cycling
+    // through (2, 0), (-1, 2), (-1, -2). After each slice the walk moves by (r * 2 - 1) * 0.025 in
+    // u and v, r two entries of the random table (core::randomTable) at its shared cursor. The
+    // original builds the mesh once, at the renderer's start (0x484060); that nothing reads the
+    // table before it, so the cursor is 0, is inferred (the other readers run in game).
     void buildShaftMesh() {
+        constexpr int kFloats = 10;  // position, normal, UV0, UV1
         std::vector<f32> v;
         std::vector<u32> idx;
-        auto add = [&](f32 x, f32 y, f32 z) { v.insert(v.end(), {x, y, z, 0, 0, 0}); };
+        core::RandomTable& rnd = core::randomTable();
+        const f32 dirs[3][2] = {{2, 0}, {-1, 2}, {-1, -2}};
+        f32 walkU = 0, walkV = 0;
+        u32 dir = 0;
+        auto add = [&](f32 x, f32 y, f32 z, f32 u, f32 uvV) {
+            v.insert(v.end(), {x, y, z, 0, 0, 0, walkU + u, walkV + uvV, dirs[dir][0], dirs[dir][1]});
+        };
+        auto nextSlice = [&]() {
+            dir = (dir + 1) % 3;
+            walkU = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkU;
+            walkV = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkV;
+        };
         for (int plane = 0; plane < 2; plane++) {
             for (int i = 0; i < 20; i++) {
                 const f32 t = f32(i) / 19.0f * 2.0f - 1.0f;
-                const u32 b = u32(v.size() / 6);
+                const u32 b = u32(v.size() / kFloats);
+                add(0, 0, 0, 0.5f, 0.0f);
                 if (plane == 0) {
-                    add(0, 0, 0), add(t * 0.5f, 0.5f, -0.5f), add(t * 0.5f, 0.5f, 0.5f), add(t, 1, -1), add(t, 1, 1);
+                    add(t * 0.5f, 0.5f, -0.5f, 0.125f, 0.5f), add(t * 0.5f, 0.5f, 0.5f, 0.375f, 0.5f);
+                    add(t, 1, -1, 0.25f, 1.0f), add(t, 1, 1, 0.75f, 1.0f);
                 } else {
-                    add(0, 0, 0), add(-0.5f, 0.5f, t * 0.5f), add(0.5f, 0.5f, t * 0.5f), add(-1, 1, t), add(1, 1, t);
+                    add(-0.5f, 0.5f, t * 0.5f, 0.125f, 0.5f), add(0.5f, 0.5f, t * 0.5f, 0.375f, 0.5f);
+                    add(-1, 1, t, 0.25f, 1.0f), add(1, 1, t, 0.75f, 1.0f);
                 }
                 idx.insert(idx.end(), {b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4});
+                nextSlice();
             }
         }
         for (int i = 0; i < 40; i++) {
-            const f32 a = f32(i + 1) * 0.025f;
-            const u32 b = u32(v.size() / 6);
-            add(-a, a, -a), add(a, a, -a), add(-a, a, a), add(a, a, a);
+            const f32 a = f32(i + 1) * 0.025f, h = a * 0.5f;
+            const u32 b = u32(v.size() / kFloats);
+            add(-a, a, -a, 0.5f - h, 0.5f - h), add(a, a, -a, h + 0.5f, 0.5f - h);
+            add(-a, a, a, 0.5f - h, h + 0.5f), add(a, a, a, h + 0.5f, h + 0.5f);
             idx.insert(idx.end(), {b, b + 1, b + 2, b + 2, b + 1, b + 3});
+            nextSlice();
         }
         for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
             core::Vec3 p[3];
-            for (int k = 0; k < 3; k++) p[k] = {v[idx[t + k] * 6], v[idx[t + k] * 6 + 1], v[idx[t + k] * 6 + 2]};
+            for (int k = 0; k < 3; k++)
+                p[k] = {v[idx[t + k] * kFloats], v[idx[t + k] * kFloats + 1], v[idx[t + k] * kFloats + 2]};
             const core::Vec3 n = core::normalize(core::cross(p[1] - p[0], p[2] - p[0]));
             for (int k = 0; k < 3; k++) {
-                v[idx[t + k] * 6 + 3] = n.x, v[idx[t + k] * 6 + 4] = n.y, v[idx[t + k] * 6 + 5] = n.z;
+                f32* vn = &v[idx[t + k] * kFloats + 3];
+                vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
             }
         }
         shaftVertices = [device newBufferWithBytes:v.data() length:v.size() * sizeof(f32) options:MTLResourceStorageModeShared];
@@ -1845,6 +1982,7 @@ struct Renderer::Impl {
         lightBounds.clear();
         shaftJobs.clear();
         shaftShapes.clear();
+        shaftMods.clear();
         spotMasks.clear();
         spinningLights.clear();
         size_t skipped = 0, dark = 0;
@@ -1939,11 +2077,17 @@ struct Renderer::Impl {
                     s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
                     s.shaft = i32(shaftJobs.size());
                     j.misc[0] = u32(shadowJobs.size() - 1);
-                    // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE;
-                    // the modulation texture (+0xD8) isn't implemented (see lightShaft.metal)
+                    // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE,
+                    // the modulation texture (+0xD8, samp_ShaftMod) the one without NO_MODUL
                     id<MTLTexture> shape = l.textures[0] ? texture(l.textures[0], assets) : nil;
+                    id<MTLTexture> mod = l.textures[1] ? texture(l.textures[1], assets) : nil;
                     j.misc[1] = shape ? 1 : 0;
+                    j.misc[2] = mod ? 1 : 0;
+                    // f4_ModParam (0x4C8510): (clock x f_ShaftSpeedModulator (+0x2C), f_ShaftScaleModulator (+0x28) x 4)
+                    j.modParam[0] = l.shaft[1];
+                    j.modParam[1] = l.shaft[0] * 4.0f;
                     shaftShapes.push_back(shape);
+                    shaftMods.push_back(mod);
                     shaftJobs.push_back(j);
                 }
             }
@@ -2018,6 +2162,7 @@ struct Renderer::Impl {
         v.bloomAlphaWeight = pp.bloomAlphaWeight;
         v.bloomAspect = pp.bloomAspect;
         v.chromaticAberration = pp.chromaticAberration;
+        v.refractionFlags = pp.refractionFlags;
         ViewSettings::BloomExtra& b = v.bloomExtra;
         b.radius = pp.bloomRadius;
         b.feedback = pp.bloomFeedback != 0;
@@ -2292,6 +2437,10 @@ struct Renderer::Impl {
             effect(0x10000);
             break;
         }
+        case Group::kRefraction:  // 0x6A4B10: the flags switch to the incoming side's at once
+            out.refractionFlags = side(to, 0x8).refractionFlags;
+            effect(0x8);
+            break;
         default:
             break;
         }
@@ -2410,7 +2559,7 @@ struct Renderer::Impl {
         default: {  // claimed with the neutral values, effect off
             static const u32 effectOf[][2] = {{Group::kDof, 0x4},        {Group::kNoise, 0x20},
                                               {Group::kVignette, 0x4000}, {Group::kFullscreenColor, 0x8000},
-                                              {Group::kChromatic, 0x10000}};
+                                              {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
             const ViewSettings n = neutralSettings();
             blendGroup(group, n, n, 1.0f, c, n);
             for (const auto& e : effectOf)
@@ -2426,9 +2575,9 @@ struct Renderer::Impl {
     // its coverage when the composite's priority is at least as high. Timed cross-fades only
     // happen when scripts switch world modifiers, so there are none here.
     ViewSettings settingsAt(core::Vec3 p) const {
-        static const u32 kGroups[] = {Group::kColours, Group::kFog,          Group::kCamera,   Group::kBloom,
-                                      Group::kDof,     Group::kGrade,        Group::kNoise,    Group::kAntiAliasing,
-                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic};
+        static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kCamera,       Group::kBloom,
+                                      Group::kDof,      Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
+                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
         const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
         const ViewSettings neutral = neutralSettings();
 
@@ -2478,18 +2627,22 @@ struct Renderer::Impl {
             s.fog.on = true;
             std::sscanf(f, "%f,%f", &s.fog.density, &s.fog.maxFog);
         }
+        if (const char* f = std::getenv("ZD_FORCE_REFRACTION")) {  // debug: refraction on, with these flags
+            s.effects |= 0x8;
+            s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
+        }
         if (std::getenv("ZD_LOG_VIEW")) {
             auto info = [&](u32 group) {
                 const int g = std::countr_zero(group);
                 return core::format("%d%s", winnerPriority[g], coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");
             };
             LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
-                     "chromatic %s, AA %s; bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
+                     "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
                      "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
                      "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
                      s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
                      info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
-                     info(Group::kAntiAliasing).c_str(), s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
+                     info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), s.refractionFlags, s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
                      s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
                      s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.fog.on ? "on" : "off",
                      s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
@@ -2499,14 +2652,15 @@ struct Renderer::Impl {
         return s;
     }
 
-    // The noise texture (0x51FD50): 32x32, from the engine's LCG seeded with 42.
+    // The noise texture (0x51FD50): 32x32, from the engine's shared generator (DAT_00D91CC0) where it
+    // stands, not reseeded. Its initial 42 has already gone into the random table (0xB75A30, at
+    // start), so the texture starts at the 2,049th draw at the earliest. 0x51FF60 makes it the
+    // first time the noise effect needs it, so in the game any draws in between (particles,
+    // scripts) move it on too; the engine has no other user of the generator yet.
     void makeNoiseTexture() {
         std::vector<u32> px(32 * 32);
-        u32 seed = 42;
-        auto next = [&seed]() {
-            seed = (seed * 0xF25 + 0x7385) & 0x1FFFF;
-            return ((seed >> 8) ^ seed) % 0xFF;
-        };
+        core::Rand17& rnd = core::rand17();
+        auto next = [&rnd]() { return rnd.step() % 0xFF; };
         for (u32& p : px) {
             u32 a = next(), b = next(), c = next(), d = next();
             // A8R8G8B8: a, d & a, a & c, a & b
@@ -2550,6 +2704,7 @@ struct Renderer::Impl {
         add(skies, "sky");
         add(smogItems, "smog volume");
         add(blend, "forward");
+        add(refractionItems, "refraction (perturbation texture)");
         add(extra, "mesh particle");
         id<MTLBuffer> hits = [device newBufferWithLength:std::max<size_t>(all.size(), 1) * sizeof(u32)
                                                  options:MTLResourceStorageModeShared];
@@ -2659,6 +2814,7 @@ struct Renderer::Impl {
         decals.clear();
         blend.clear();
         sfxOpaque.clear();
+        refractionItems.clear();
         shadowSolid.clear();
         shadowMasked.clear();
         shadowSfx.clear();
@@ -2733,11 +2889,11 @@ struct Renderer::Impl {
             }
         }
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky; spot shadow casters: "
-                 "%zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a mask; "
-                 "%zu instances of LOD sets with several levels",
+                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot shadow "
+                 "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
+                 "mask; %zu instances of LOD sets with several levels",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), shadowSolid.size(),
+                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
                  size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
                  shadowMasked.size(), shadowSfx.size(), lodGroups.size());
     }
@@ -2896,6 +3052,15 @@ struct Renderer::Impl {
                         case k3d::AlphaMode::Blend: blend.push_back(item); break;
                     }
                 }
+                // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
+                for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
+                    DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+                    item.zList = inst.zList;
+                    item.lodGroup = lodGroup;
+                    item.lodLevel = lodLevel;
+                    if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                    refractionItems.push_back(item);
+                }
             }
         }
     }
@@ -2934,6 +3099,7 @@ struct Renderer::Impl {
         bloomRT[1] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
         bloomRT[2] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
         lensRT = makeTarget(kHdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
+        perturbationRT = makeTarget(kLdrFormat, w, h);
         targetWidth = w;
         targetHeight = h;
     }
@@ -2967,6 +3133,10 @@ struct Renderer::Impl {
         std::copy(m.fades, m.fades + 4, u.fades);
         std::copy(&m.curveTables[0][0], &m.curveTables[0][0] + 48, &u.curveTables[0][0]);
         std::copy(&m.uvMat[0][0], &m.uvMat[0][0] + 24, &u.uvMat[0][0]);
+        // A planar mapper with the world gizmo (0x5A51E0 case 3) takes the draw's world matrix
+        // (0x5A7E40 passes the render instance to 0x5A49D0), so its UVs follow world space.
+        for (int i = 0; i < 3; i++)
+            if (m.p.uv[i].planarWorld()) k3d::planarWorldGizmo(du.model, &u.uvMat[2 * i][0]);
         std::copy(&m.params[0][0], &m.params[0][0] + 8, &u.params[0][0]);
         std::copy(m.color, m.color + 4, u.color);
         std::copy(m.refractParam, m.refractParam + 4, u.refractParam);
@@ -3381,6 +3551,7 @@ struct Renderer::Impl {
     // runs its per-frame update (0x503580).
     void advance(f32 dt) {
         dt = std::clamp(dt, 0.0f, kMaxFrameTime);
+        frameDt = dt;
         globalTime += dt;
         uvClock += dt;
         for (const auto& m : sfxMaterials) updateSfx(*m, dt);
@@ -3518,6 +3689,87 @@ struct Renderer::Impl {
         [enc endEncoding];
     }
 
+    // Refraction (slot 3). Its test (0x51F110) passes when the view's refraction list (view80+0x1244,
+    // pass bit 0x10: the visible draws with a K3D_material_Refraction layer) isn't empty. Its draw
+    // (0x51EEB0) clears RefractionPerturbationTex (A8R8G8B8, the view's size) to (127, 127, 0, 0),
+    // the colour 0x00007F7F with bytes swapped to D3D's order (0xB605F0), and draws the list into it
+    // over the scene's depth (view+0xA5AC) with the list renderer view+0x2F08 (ctor 0x4C9A90, pass
+    // mask 0x10, begin 0x4C9B60): blend state 0, no alpha test, depth LESSEQUAL with writes (DS
+    // (4,0), view+0x163C, for draws with the .vii z-test bit), each part culled as usual
+    // (0x5A8540). The list isn't sorted (0x4A9C40 sorts other lists). Settings flag 8 (half size,
+    // without the depth buffer, read bilinear) isn't done: no shipped settings use it. Returns
+    // whether the list had anything.
+    bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
+                          const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
+                          id<MTLBuffer> particleVertices, FrameStats& stats) {
+        std::vector<const DrawItem*> items;
+        const std::vector<DrawItem>* lists[2] = {&refractionItems, &meshItems};
+        for (const std::vector<DrawItem>* list : lists)
+            for (const DrawItem& d : *list)
+                if (visible(frustum, d)) items.push_back(&d);
+        const bool particles = !particleDraws.empty() && !noParticles;
+        if (items.empty() && !particles) return false;
+        // The post chain reads the G-buffer's depth (GBufferZRead), which these writes don't reach
+        if (postDepth == depthRT) {
+            id<MTLBlitCommandEncoder> be = beginBlit(cb, "refraction: opaque depth copy");
+            [be copyFromTexture:depthRT toTexture:sceneDepthRT];
+            [be endEncoding];
+            postDepth = sceneDepthRT;
+        }
+        MTLRenderPassDescriptor* rp = [MTLRenderPassDescriptor renderPassDescriptor];
+        rp.colorAttachments[0].texture = perturbationRT;
+        rp.colorAttachments[0].loadAction = MTLLoadActionClear;
+        rp.colorAttachments[0].clearColor = MTLClearColorMake(127.0 / 255.0, 127.0 / 255.0, 0, 0);
+        rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+        rp.depthAttachment.texture = depthRT;
+        rp.depthAttachment.loadAction = MTLLoadActionLoad;
+        rp.depthAttachment.storeAction = MTLStoreActionStore;
+        id<MTLRenderCommandEncoder> enc = beginPass(cb, rp, "refraction perturbation");
+        [enc setDepthStencilState:depthLessEqualWrite];
+        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentSamplerState:sampler atIndex:0];
+        // VS_UVConst (0x4D4020, the UV clock), VS_RefElement (0x4F4FD0, once a frame), PS_RefElement
+        auto bind = [&](const RefractionMaterial& m, const f32 model[16], bool vertexColours) {
+            RefractionUniforms u{};
+            std::copy(model, model + 16, u.model);
+            for (int k = 0; k < 2; k++) {
+                f32 rows[8];
+                k3d::uvMatrix(m.uv[k], uvClock, rows);
+                std::copy(rows, rows + 4, u.uvMat[2 * k]);
+                std::copy(rows + 4, rows + 8, u.uvMat[2 * k + 1]);
+            }
+            if (m.features & Refr::kAnimatedTexture) {
+                u.atlas[0] = m.columns;
+                u.atlas[1] = 1.0f / m.columns;
+                u.atlas[3] = m.speed * globalTime;
+            }
+            u.bumpParams[0] = m.intensity;
+            u.features[0] = m.features;
+            u.features[1] = vertexColours ? 1 : 0;  // USE_RLI1
+            [enc setVertexBytes:&u length:sizeof(u) atIndex:2];
+            [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
+            [enc setFragmentTexture:m.bump atIndex:0];
+            [enc setFragmentTexture:m.mask atIndex:1];
+        };
+        if (!items.empty()) {
+            [enc setRenderPipelineState:refractionPass];
+            for (const DrawItem* d : items) {
+                bind(*d->material->refraction, d->uniforms.model, (d->uniforms.features2[0] & 1) != 0);
+                drawIndexed(enc, *d, stats);
+            }
+        }
+        if (particles) {  // world-space quads with vertex colours
+            [enc setRenderPipelineState:refractionParticlePass];
+            const core::Mat4 identity = core::Mat4::identity();
+            for (const ParticleDraw& p : particleDraws) {
+                bind(*p.material->refraction, identity.m, true);
+                drawParticles(enc, p, particleVertices, stats);
+            }
+        }
+        [enc endEncoding];
+        return true;
+    }
+
     void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
         [enc setCullMode:MTLCullModeNone];
         [enc setVertexBuffer:vertices offset:0 atIndex:0];
@@ -3534,7 +3786,8 @@ struct Renderer::Impl {
 
     // The particle systems' quads for this frame, and a draw per batch and material layer.
     id<MTLBuffer> buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
-                                 std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws) {
+                                 std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
+                                 std::vector<ParticleDraw>& refractionDraws) {
         if (!particleWorld) return nil;
         const core::Vec3 forward = cam.forward(), right = cam.right();
         const core::Vec3 up = core::cross(right, forward);
@@ -3546,6 +3799,7 @@ struct Renderer::Impl {
             auto it = emitterGpu.find(b.emitter);
             if (it == emitterGpu.end()) continue;
             for (const GpuMaterial* m : it->second.layers) draws.push_back({&b, m, &it->second});
+            for (const GpuMaterial* m : it->second.refractionLayers) refractionDraws.push_back({&b, m, &it->second});
         }
         if (maxQuads > quadIndexCapacity) {
             quadIndexCapacity = std::max(maxQuads, 1024u);
@@ -3597,13 +3851,15 @@ struct Renderer::Impl {
                     if (mat->decal || mat->sky) continue;
                     items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, layer});
                 }
+                for (const GpuMaterial* mat : refractionLayers(mta, assets))
+                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, 0, mta, 0});
             }
         }
     }
 
     // This frame's mesh particles as draws, sorted into the passes like scene draws.
     void buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
-                            std::vector<DrawItem>& sfxOpaqueOut) {
+                            std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut = nullptr) {
         if (!particleWorld || noParticles) return;
         std::vector<vfx::MeshParticle> list;
         particleWorld->buildMeshes(list);
@@ -3619,6 +3875,10 @@ struct Renderer::Impl {
                 for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
                 d.center = m.transform.transformPoint(t.center);
                 d.radius = t.radius * scale;
+                if (d.material->refraction) {
+                    if (refractionOut) refractionOut->push_back(d);
+                    continue;
+                }
                 if (d.material->sfx) {
                     (d.material->sfx->p.blendMode == 0 ? sfxOpaqueOut : blendOut).push_back(d);
                     continue;
@@ -3636,7 +3896,7 @@ struct Renderer::Impl {
         particleWorld = world;
         emitterGpu.clear();
         if (!world) return;
-        size_t layers = 0;
+        size_t layers = 0, refractionEmitters = 0;
         for (const vfx::ParticleSystem& sys : world->systems()) {
             for (const vfx::Emitter& e : sys.emitters) {
                 EmitterGpu g;
@@ -3656,11 +3916,14 @@ struct Renderer::Impl {
                     const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
                     if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
                 }
+                g.refractionLayers = refractionLayers(e.materialKey, assets);
                 layers += g.layers.size();
+                refractionEmitters += !g.refractionLayers.empty();
                 emitterGpu.emplace(&e, std::move(g));
             }
         }
-        LOG_INFO("renderer: %zu emitters, %zu particle material layers", emitterGpu.size(), layers);
+        LOG_INFO("renderer: %zu emitters, %zu particle material layers, %zu emitters with refraction layers", emitterGpu.size(),
+                 layers, refractionEmitters);
     }
 
     // The shadowed spots' levels for this frame (0x49CF40 -> 0x506AC0): with d the camera's
@@ -4074,7 +4337,8 @@ struct Renderer::Impl {
         // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
         // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
         if (vs.camera.far > 0) clipFar = vs.camera.far;
-        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);        // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
+        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
+        // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
         // the scene's render 0x47FD00)
         prepareEnvLights(cb, cam, w, h, vs, stats);
 
@@ -4097,9 +4361,10 @@ struct Renderer::Impl {
         // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
         // block the engine reaches: in practice the far plane x 1.05
         depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
-        FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp);
+        SceneRefraction refraction;
+        FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp, &refraction);
         depthCull.distance = 0;
-        encodePost(cb, output, cam, w, h, vs, fu, vp, stats);
+        encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
         if (profiler)
             profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
         return stats;
@@ -4109,13 +4374,23 @@ struct Renderer::Impl {
     // set every frame in encode. The camera's defaults (0x4A08B0) until the first frame.
     f32 clipNear = 0.05f, clipFar = 10000.0f;
 
+    // The particles' and mesh particles' K3D_material_Refraction draws of this frame, built with
+    // the scene's particles and drawn by the post chain's refraction effect.
+    struct SceneRefraction {
+        std::vector<DrawItem> meshes;
+        std::vector<ParticleDraw> particles;
+        id<MTLBuffer> particleVertices = nil;
+    };
+
     // Renders the scene for one view into hdrRT, the lit scene before the post chain: the
     // G-buffer, the deferred lights, fog and smog, the skies and the transparency list (0x47FD00).
     // `capture`: an environment light's capture face (no torch, no debug views, the frame's noise
-    // left alone). Returns the frame's constants, which the post chain reads too.
+    // left alone). Returns the frame's constants, which the post chain reads too, and the
+    // refraction draws for it in `refraction` when given.
     FrameUniforms encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
                               const std::vector<GpuLight>& frameLightList, const std::vector<const k3d::Light*>& torchParts,
-                              u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp) {
+                              u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp,
+                              SceneRefraction* refraction = nullptr) {
         FrameUniforms fu{};
         // Each view picks its own LOD levels (the collection calls the visuals' update), measured
         // with the camera's field of view (camera +0x84), which a capture doesn't change
@@ -4251,12 +4526,12 @@ struct Renderer::Impl {
         // Particles: this frame's quads (the G-buffer takes blend mode 0, the forward pass the rest)
         std::vector<vfx::ParticleVertex> particleQuads;
         std::vector<vfx::ParticleBatch> particleBatches;
-        std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward;
-        id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws);
+        std::vector<ParticleDraw> particleDraws, particleOpaque, particleForward, particleRefraction;
+        id<MTLBuffer> particleVertices = buildParticles(cam, particleQuads, particleBatches, particleDraws, particleRefraction);
         for (const ParticleDraw& p : particleDraws) (p.material->sfx->p.blendMode == 0 ? particleOpaque : particleForward).push_back(p);
         // Mesh particles, drawn like scene objects
-        std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque;
-        buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque);
+        std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque, meshRefraction;
+        buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque, &meshRefraction);
 
         // G-buffer
         MTLRenderPassDescriptor* gpass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -4367,12 +4642,21 @@ struct Renderer::Impl {
             [enc setFragmentTexture:shadowMaps atIndex:1];
             [enc setFragmentSamplerState:shadowSampler atIndex:0];
             [enc setFragmentSamplerState:clampSampler atIndex:1];
+            [enc setFragmentSamplerState:sampler atIndex:2];  // samp_ShaftMod: wrap (its coordinates scroll without bound)
+            bool clockRan = false;
             for (size_t k = 0; k < shaftJobs.size(); k++) {
-                const ShaftJob& j = shaftJobs[k];
-                if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: black (fade 0)
+                ShaftJob j = shaftJobs[k];
+                if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: no shaft (0x4B4950 fails)
+                if (!clockRan) {  // 0x4C8510, with the frame's first shaft
+                    shaftClock += frameDt * 0.1f;
+                    if (shaftClock > 100.0f) shaftClock -= 100.0f;
+                    clockRan = true;
+                }
+                j.modParam[0] *= shaftClock;
                 [enc setVertexBytes:&j length:sizeof(j) atIndex:2];
                 [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
                 [enc setFragmentTexture:shaftShapes[k] ? shaftShapes[k] : white atIndex:2];
+                [enc setFragmentTexture:shaftMods[k] ? shaftMods[k] : white atIndex:3];
                 [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:shaftIndexCount indexType:MTLIndexTypeUInt32
                                indexBuffer:shaftIndices indexBufferOffset:0];
                 stats.drawCalls++;
@@ -4493,12 +4777,14 @@ struct Renderer::Impl {
 
         // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
         encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, stats);
+        if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
         return fu;
     }
 
     // The post chain, from the lit scene (hdrRT) to the output.
     void encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
-                    const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, FrameStats& stats) {
+                    const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,
+                    FrameStats& stats) {
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
                             const BloomPassUniforms* pass, id<MTLTexture> source2, const char* label) {
@@ -4534,9 +4820,16 @@ struct Renderer::Impl {
         } else {
             bloomFeedbackPrev = false;
         }
+        // Refraction (slot 3, pass 1: 0x51F0A0): the perturbation texture, when the settings switch
+        // the effect on and a refraction draw is in view
+        if ((vs.effects & 0x8) && !noRefraction &&
+            encodeRefraction(cb, fu, Frustum(vp), refraction.meshes, refraction.particles, refraction.particleVertices, stats)) {
+            fu.refraction[0] = 1;
+            fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK
+        }
         // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
         const bool mainEffects = fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 || fu.post[0] != 1.0f ||
-                                 fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0;
+                                 fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 || fu.refraction[0] > 0;
         const bool chromaticPassOn = fu.chromatic[3] > 0 && mainEffects;
         if (chromaticPassOn) fu.chromatic[2] = 1.0f;
 
@@ -4558,6 +4851,7 @@ struct Renderer::Impl {
         [enc setFragmentTexture:lensRT atIndex:4];
         [enc setFragmentTexture:postDepth atIndex:5];
         [enc setFragmentTexture:dofRT atIndex:6];
+        [enc setFragmentTexture:perturbationRT atIndex:7];
         [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];
         [enc setFragmentSamplerState:linearWrapSampler atIndex:2];

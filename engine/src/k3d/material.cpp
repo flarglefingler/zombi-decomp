@@ -197,6 +197,34 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     return true;
 }
 
+// K3D_material_Refraction::Load (0x4F4BC0), version 4 shipped; every layer the parser reaches
+// (33 of the 34) ends exactly. Returns false when a UV modifier can't be read.
+bool readRefraction(res::Reader& r, MaterialLayer& l) {
+    MaterialLayer::Refraction& f = l.refraction;
+    const u32 v = l.classVersion = r.readU32();
+    l.textureSlots.assign(2, 0);
+    l.slotParams.assign(2, MaterialLayer::SlotParams{});
+    l.slotParams[1].enabled = 0;  // +0x10C default
+    if (v == 0) return true;
+    l.textureSlots[0] = r.readU32();                       // +0x100
+    l.slotParams[0].enabled = r.readU32();                 // +0x108 (default 1)
+    if (v > 3) f.alphaMask = r.readU32();                  // +0x110
+    f.intensity = r.readF32();                             // +0x114
+    for (f32& x : f.unused) x = r.readF32();               // +0x118, +0x11C, +0x120
+    if (!readUvMapper(r, f.uv[0])) return false;           // +0x50
+    if (v > 1) {
+        if (!readUvMapper(r, f.uv[1])) return false;       // +0xA8
+        l.textureSlots[1] = r.readU32();                   // +0x104
+        l.slotParams[1].enabled = r.readU32();             // +0x10C
+    }
+    if (v > 2) {
+        f.animFlags = r.readU32();                         // +0x124
+        f.animColumns = r.readF32();                       // +0x128
+        f.animSpeed = r.readF32();                         // +0x12C
+    }
+    return true;
+}
+
 // K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
 // 0x4D6EB0. Top-level colours are stored reversed (w, z, y, x); layer colours in order.
 void readSkyMat(res::Reader& r, MaterialLayer& l) {
@@ -364,14 +392,15 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 break;
         }
     }
-    if (!mapper.planarObjectSpace()) {
+    if (!mapper.planarProjected()) {
         const f32 m[8] = {a, c, 0, e, b, d, 0, f};
         std::copy(m, m + 8, out);
         return;
     }
-    // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340 on the identity gizmo)
-    // gives (s, t) from the position, then the modifiers; the rows uploaded are the columns of
-    // P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV).
+    // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340, here on the identity
+    // gizmo) gives (s, t) from the position, then the modifiers; the rows uploaded are the columns
+    // of G x P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV). The world
+    // gizmo's G is applied per draw (planarWorldGizmo).
     f32 ps[3] = {}, pt[3] = {};
     switch (mapper.axis & 0xF0) {
         case 0x10: ps[0] = 1, pt[2] = 1; break;  // x, z
@@ -385,6 +414,20 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
     const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
                       b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
     std::copy(m, m + 8, out);
+}
+
+// 0x5A51E0 case 3 builds G from the render instance's 3x4 world matrix W (rows: the world x, y, z
+// of the position, translation in the fourth column) as its transpose, with W's translation as G's
+// fourth row, so (x, y, z, 1) G is the world position. G x (P x M)'s columns are G applied to P x M's.
+void planarWorldGizmo(const f32 model[16], f32 rows[8]) {
+    for (int r = 0; r < 2; r++) {
+        f32* row = rows + 4 * r;
+        f32 out[4];
+        for (int j = 0; j < 3; j++)  // model[j * 4 + i]: world coordinate i of local axis j
+            out[j] = model[j * 4 + 0] * row[0] + model[j * 4 + 1] * row[1] + model[j * 4 + 2] * row[2];
+        out[3] = model[12] * row[0] + model[13] * row[1] + model[14] * row[2] + row[3];
+        std::copy(out, out + 4, row);
+    }
 }
 
 u32 Material::diffuseKey() const {
@@ -462,6 +505,8 @@ Material parseMaterial(const res::Resource& resource) {
         } else if (l.className == "SmogRabbids") {
             readSmogRabbids(r, l);
             complete = true;
+        } else if (l.className == "Refraction") {
+            complete = decoded = readRefraction(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
