@@ -5,7 +5,7 @@ Research for engine milestone 1: walk the Safe House in first person. Sections:
 - the flashlight (the "accurate flashlight");
 - the player's sounds;
 - movement, camera, crouch and vault (to come, from the player-controller research);
-- physics and collision, in [formats/physics.md](formats/physics.md) (to come).
+- physics and collision, in [formats/physics.md](formats/physics.md) (COB, DYN, zones, queries) and [formats/motion.md](formats/motion.md) (rigid bodies, ragdolls).
 
 **Conventions**
 - Addresses `0x10xxxxxx` are in the gamecode (`AInative/bin/dll/Rabbids.win32.f.dll`); the others are in `ZOMBI.exe`.
@@ -410,7 +410,7 @@ User-insert source 2 is fixed: the instance's velocity length, 0 while nothing m
 
 1. **The head joint's axes.** Is +Y the view direction, and does X put the torch left or right? Resolve bone `0x9FD413BF` in the arms skeleton, or compare with a retail torch screenshot.
 2. **The `.reflx`-over-`.rflxi` merge.** It's inferred from missing fields; the loader isn't traced.
-3. **Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element. For the physics research.
+3. **Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element. The walking player's surface comes from DYN reports instead: field 202, the layer-1 sound material of the COB triangle ([formats/physics.md](formats/physics.md), 2.7); how that relates to the footstep ray's `physics::Interface` hit is open.
 4. **A switch value without a child:** what a switch multi-player does then (Material 50 NONE is used by one Safe House floor).
 5. **Unknowns:** instance parameter 10 set on every puppet sound; `slib::ai` vt+0x90; flag `0x10000` on the spots; the wet-add counter.
 6. **Buzz and Glitch:** whether scripts start them, since they're dead in the player code.
