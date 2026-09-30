@@ -11,9 +11,11 @@
 namespace rabbids {
 
 // A move target (the command block the steering points at, +0x1C4): where to go and how fast.
+// 0x1025B300 fills it from the actor's command (0x100909D0 has the layout); the puppet keeps it at
+// +0x68 (vt+0x110, 0x10072770).
 struct SteeringTarget {
     core::Vec3 pos;       // +0x00
-    core::Vec3 dir;       // +0x0C
+    core::Vec3 dir;       // +0x0C: the commanded sight, which the sight steering (0x1027E6E0) faces
     f32 speed = 0;        // +0x3C: the speed to arrive at
     f32 cruiseSpeed = 0;  // +0x40: the speed on the way, further than the acceleration distance
 };

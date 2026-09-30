@@ -74,8 +74,14 @@ int main(int argc, char** argv) {
 
     const std::vector<rabbids::InputStep> steps = rabbids::loadInputScript(script);
     const f32 dt = 1.0f / fps;
-    std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s\n", "frame", "t", "beh", "gait", "speed",
-                "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch", "stam", "fov", "roll");
+    // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
+    // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
+    // axes, and its direction from the view (mvDeg, positive to the right).
+    std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s %7s %7s %7s %7s\n", "frame", "t", "beh",
+                "gait", "speed", "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch", "stam", "fov",
+                "roll", "mv", "mvLat", "mvFwd", "mvDeg");
+    core::Vec3 lastFeet = player.puppet().position();
+    u32 lastFrame = 0;
     auto print = [&](u32 frame) {
         const auto& p = player.puppet();
         const core::Vec3 v = p.dyn().speed();
@@ -83,10 +89,20 @@ int main(int argc, char** argv) {
         const core::Mat4& cam = player.cameraMatrix();
         const core::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
         const core::Vec3 s = p.sight();
-        std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f\n", frame,
-                    frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z,
-                    eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
-                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll());
+        const f32 span = dt * f32(frame > lastFrame ? frame - lastFrame : 1);
+        const f32 mx = (feet.x - lastFeet.x) / span, my = (feet.y - lastFeet.y) / span;
+        lastFeet = feet;
+        lastFrame = frame;
+        const f32 lat = mx * cam.at(0, 0) + my * cam.at(1, 0);
+        const f32 fx = cam.at(0, 1), fy = cam.at(1, 1), fl = std::sqrt(fx * fx + fy * fy);
+        const f32 fwd = fl > 0 ? (mx * fx + my * fy) / fl : 0.0f;
+        const f32 mv = std::sqrt(mx * mx + my * my);
+        std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f %7.4f %7.4f "
+                    "%7.4f %7.2f\n",
+                    frame, frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y,
+                    feet.z, eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
+                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll(), mv, lat, fwd,
+                    mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f);
     };
     u32 frame = 0;
     print(frame);

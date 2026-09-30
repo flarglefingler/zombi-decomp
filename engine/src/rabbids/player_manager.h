@@ -69,8 +69,8 @@ public:
     void spawn(const core::Mat4& start);
     bool spawned() const { return spawned_; }
 
-    // One frame, with TIME's dt (clamped to 1/6 s by the caller): the actor, the puppet, the DYN's
-    // apply pass (world: the collision objects, null for now), then the camera.
+    // One frame, with TIME's dt (clamped to 1/6 s by the caller): the actor, the puppet (its DYN,
+    // which collides with `world`, null for none; its AI; its action kit's callback), the camera.
     void update(f32 dt, const RawInput& in, const cob::World* world);
 
     // The actions' states from the last update (the keyboard table, m_PadMapping_KeyboardMouse).

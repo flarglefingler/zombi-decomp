@@ -119,10 +119,15 @@ public:
     // Every kept report of the last apply, oldest first (for tools).
     std::vector<const Report*> keptReports() const;
 
-    // --- The apply pass (DYN::BasicApply, 0x7BEC80): integrates and collides, once per frame
-    // with the frame dt. `owner` is the object's world matrix, moved in place. `world` may be
-    // null (no collision objects).
+    // --- The modifier's apply (0x74DA20 -> DYN::BasicApply, 0x7BEC80): integrates and collides,
+    // once per frame with the frame dt. `owner` is the object's world matrix, moved in place.
+    // `world` may be null (no collision objects). The sweep starts from the old transform, which
+    // apply leaves as it found it.
     void apply(f32 dt, core::Mat4& owner, const cob::World* world);
+    // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
+    // becomes the owner's current one. Call it once per frame after apply and after anything else
+    // that moved or turned the owner (the player's body turns after its DYN applies).
+    void frameEnd(const core::Mat4& owner);
     // The owner was placed rather than moved (OBJ_PosSetCut): the next apply sweeps from where it
     // is then, not from where the last apply left it.
     void cut() { hasOld_ = false; }
@@ -169,7 +174,7 @@ private:
     u32 keptCount_ = 0;     // +0x4C
     bool groundLatch_ = false;  // +0x310: a ground report was taken in this apply
 
-    // The owner's old transform (0x633B20; what the world's 0x610BE0 leaves after the frame).
+    // The owner's old transform (0x633B20): frameEnd's, the world's 0x610BE0 after the frame.
     mth::TrMatrix old_;
     bool hasOld_ = false;
     f32 frameDt_ = 0;  // the frame's dt (DAT_00D93A64), which the friction model's timer adds

@@ -288,15 +288,15 @@ The script natives take 64-bit integers: each int argument is two dwords.
 The frame is 0x603290. In order:
 
 1. TIME (0x469930): dt = wall-clock delta, clamped to ≤ 0.1666661 s; 1/60 on the first frame.
-2. AI and scripts (0x601010).
-3. **Apply pass (0x601280)**: vt+0x38 on each modifier collected by 0x63D530. For DYN this is 0x74DA20 → **0x7BEC80** (JD4 `DYN::Apply` → `BasicApply`).
+2. **The object pass** (0x601010): the active objects by apply rank (`mu8_ApplyPrio`, 64 ranks), and for each 0x63D530 applies its components in list order: vt+0x38, unless the component has flag 0x800, which queues it for the apply pass instead. The DYN's is 0x74DA20 → **0x7BEC80** (JD4 `DYN::Apply` → `BasicApply`); the AI's runs the gamecode's update; the action kit's (0x805DE0) the animation.
+3. **Apply pass (0x601280)**: vt+0x38 on the components 0x63D530 queued (flag 0x800). Component flags are the file's `mu32_Flags` | 0xA (0x6ECC80), and none of the 8,548 `.dyn`, `.ai` and `.aci` files has 0x800, so the DYN applies in step 2, at its place among the object's components.
 4. Passes 6 and 3.
 5. **Old position := current** (0x610BE0).
 6. **Physics worlds step** (0x647E00).
 
-The apply pass can sub-step: the step length is `SCR_ApplyPassDT` (world+0x4224, default 0) and the step count is capped by `SCR_ApplyPassMaxSteps` (world+0x422C, default 4). Both are read in 0x600630, and **`default.cfg` sets neither**, so DYN runs exactly once per frame with the frame dt.
+The apply pass can sub-step: the step length is `SCR_ApplyPassDT` (world+0x4224, default 0) and the step count is capped by `SCR_ApplyPassMaxSteps` (world+0x422C, default 4). Both are read in 0x600630, and **`default.cfg` sets neither**.
 
-The player object's control flags (0x2400DC3) include 0x100 ("keep old transform", read through 0x633B20). The gamecode's Steering update runs in the AI pass, before the apply pass [I].
+The player object's control flags (0x2400DC3) include 0x100 ("keep old transform", read through 0x633B20; `0x102BC930` turns it on with `OBJ_ControlOldPosSet`). The player's puppet applies its DYN first, then its AI (which turns it), then its action kit, whose callback runs the steering that sets the DYN's speed for the next frame ([player.md](../player.md), Objects and frame order). The turn survives because the old transform (step 5) is taken after it: a ground contact puts the old transform's rotation back (2.4).
 
 ### 2.3 `DYN::BasicApply` (0x7BEC80) [V: decompile, checked against the disassembly]
 

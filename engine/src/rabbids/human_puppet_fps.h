@@ -60,11 +60,18 @@ public:
     f32 waterDepth() const { return 0.0f; }
 
     // --- The frame ---
-    // The puppet's update in the AI pass (0x10074AE0): the look (0x1007AEC0), the steering and
-    // what it pushes into the DYN (0x1027F580, 0x1027FB50), then the IK (0x10079530).
-    void update(f32 dt);
-    // The engine's apply pass: the DYN moves the object (docs/formats/physics.md, 2.2).
-    void applyDyn(f32 dt, const cob::World* world);
+    // The puppet object's turn in the object pass (0x601010 -> 0x63D530: its components apply in
+    // list order, and 0x102BC930 puts the DYN at 2, the AI at 3 and the action kit at 9):
+    // 1. the DYN moves the body with the speed the steering set last frame (0x74DA20 -> 0x7BEC80);
+    // 2. the AI update (vt+0x1C -> vt+0x4C, 0x10271390): the body turns to the commanded sight at
+    //    once and the view's pitch follows the look (0x1007AEC0);
+    // 3. the action kit's Callback_Action_AfterApply (0x10074AE0): the steering, what it pushes
+    //    into the DYN for the next frame (0x1027F580, 0x1027FB50), then the IK (0x10079530).
+    // docs/player.md, Objects and frame order.
+    void update(f32 dt, const cob::World* world);
+    // The end of the frame, after the camera: the world's old := current (0x610BE0), which the
+    // next DYN apply sweeps from. It has the turn, which came after the DYN.
+    void frameEnd() { dyn_.frameEnd(matrix_); }
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (0x10074C50),
     // after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
@@ -77,7 +84,8 @@ public:
     const dyn::Dyn& dyn() const { return dyn_; }
 
 private:
-    void updateLook(f32 dt);
+    void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
+    void afterApply(f32 dt);   // 0x10074AE0
     void ik(f32 dt);
 
     Steering steering_;
