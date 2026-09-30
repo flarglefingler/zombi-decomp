@@ -499,6 +499,8 @@ struct DrawItem {
     u8 spotShadow = 0;       // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
     f32 bvRadius = 0;        // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
                              // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
+    i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
+    u8 lodLevel = 0;
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -2521,7 +2523,8 @@ struct Renderer::Impl {
         }
         std::vector<std::pair<const DrawItem*, const char*>> all;
         auto add = [&](const std::vector<DrawItem>& list, const char* pass) {
-            for (const DrawItem& d : list) all.push_back({&d, pass});
+            for (const DrawItem& d : list)
+                if (lodShown(d)) all.push_back({&d, pass});
         };
         add(opaque, "opaque");
         add(mask, "alpha test");
@@ -2643,10 +2646,101 @@ struct Renderer::Impl {
         shadowMasked.clear();
         skies.clear();
         smogItems.clear();
+        lodGroups.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
-            auto mesh = assets.mesh(inst.meshKey);
-            if (!mesh || mesh->render.vertices.empty()) continue;
-            const GpuMesh& gm = uploadMesh(inst.meshKey, *mesh);
+            if (inst.lodLevels.empty()) {
+                addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
+                continue;
+            }
+            // A LOD set: every level's draws, one level shown per frame (updateLods)
+            // The set's bounding volume is its first level's (0x4DBA70), the box around the mesh
+            LodGroup g;
+            auto first = assets.mesh(inst.lodLevels[0].meshKey);
+            if (!first) continue;
+            const core::Vec3 lo = first->render.boundsMin, hi = first->render.boundsMax;
+            g.center = inst.transform.transformPoint((lo + hi) * 0.5f);
+            g.halfDiagonal = core::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
+            std::copy(inst.lod->distances, inst.lod->distances + 6, g.distances);
+            for (int i = 0; i < 6; i++) g.levels[i] = inst.lodLevels[i].meshKey != 0;
+            g.castsShadow = (inst.drawMask & 0x400000) != 0;
+            const i32 id = i32(lodGroups.size());
+            lodGroups.push_back(g);
+            if (std::getenv("ZD_LIST_LODS")) {  // debug: every LOD set's instance
+                std::string levels;
+                for (int i = 0; i < 6; i++)
+                    if (g.levels[i]) levels += core::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
+                                                            assets.library().nameOf(inst.lodLevels[i].meshKey).c_str());
+                LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s", assets.library().nameOf(inst.objectKey).c_str(),
+                         assets.library().nameOf(inst.meshKey).c_str(), g.center.x, g.center.y, g.center.z, g.halfDiagonal,
+                         levels.c_str());
+            }
+            for (u8 i = 0; i < 6; i++) {
+                const k3d::DrawInstance::LodLevel& level = inst.lodLevels[i];
+                if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
+            }
+        }
+        probeCloud = scene.probeCloud;
+        for (const DrawItem& d : smogItems)
+            LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
+                     assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+                     d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
+        setLights(scene, assets);
+        size_t sfxForwardDraws = 0;
+        size_t litBasic = 0;
+        for (const DrawItem& d : blend) {
+            if (d.material->sfx) sfxForwardDraws++;
+            else if (litForward(d)) litBasic++;
+        }
+        loadTorch(assets);
+        setViewSettings(scene, assets);
+        setLensFlares(scene, assets);
+        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
+                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky; spot shadow casters: "
+                 "%zu solid (%zu depth batch), %zu alpha-tested; %zu instances of LOD sets with several levels",
+                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
+                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), shadowSolid.size(),
+                 size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
+                 shadowMasked.size(), lodGroups.size());
+    }
+
+    // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
+    struct LodGroup {
+        core::Vec3 center;       // the set's box centre, in the world
+        f32 halfDiagonal = 0;    // half the box's diagonal, in the world
+        f32 distances[6] = {};   // where level i takes over from level i - 1
+        bool levels[6] = {};
+        u8 current = 0;
+        bool castsShadow = false;
+    };
+    std::vector<LodGroup> lodGroups;
+
+    // 0x537810 for every LOD set's instance, from a camera: the first level i whose next level is
+    // missing or whose next distance isn't exceeded by max(0, |camera - box centre| - half the box's
+    // diagonal) x the vertical field of view (0x4A0980). The script-set offset (K3D_LodOffsetSet,
+    // DAT_00d9717c) and the low-detail view flag (view +0x278 & 8) are 0 here. True when a level
+    // that casts spot shadows changed.
+    bool updateLods(core::Vec3 camera, f32 fovY) {
+        bool changed = false;
+        for (LodGroup& g : lodGroups) {
+            const f32 measure = std::max(core::length(g.center - camera) - g.halfDiagonal, 0.0f) * fovY;
+            u8 level = 0;
+            while (level < 5 && g.levels[level + 1] && measure > g.distances[level + 1]) level++;
+            changed |= level != g.current && g.castsShadow;
+            g.current = level;
+        }
+        return changed;
+    }
+
+    bool lodShown(const DrawItem& d) const { return d.lodGroup < 0 || lodGroups[d.lodGroup].current == d.lodLevel; }
+    f32 viewFovY = 1.05f;  // the main camera's vertical field of view (camera +0x84), for the LOD measure
+
+    // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
+    void addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
+                     const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
+        {
+            auto mesh = assets.mesh(meshKey);
+            if (!mesh || mesh->render.vertices.empty()) return;
+            const GpuMesh& gm = uploadMesh(meshKey, *mesh);
 
             DrawUniforms du{};
             copyMatrix(inst.transform, du.model);
@@ -2679,7 +2773,7 @@ struct Renderer::Impl {
             }
             // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
             // farthest point), per mesh
-            auto [bv, fresh] = bvRadii.try_emplace(inst.meshKey, 0.0f);
+            auto [bv, fresh] = bvRadii.try_emplace(meshKey, 0.0f);
             if (fresh) {
                 f32 r2 = 0;
                 for (const k3d::Vertex& v : mesh->render.vertices) {
@@ -2693,8 +2787,8 @@ struct Renderer::Impl {
             // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
             const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
             for (size_t p = 0; p < gm.parts.size(); p++) {
-                if (p < inst.partNoMaterial.size() && inst.partNoMaterial[p]) continue;  // an empty material slot: not drawn
-                const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
+                if (p < partNoMaterial.size() && partNoMaterial[p]) continue;  // an empty material slot: not drawn
+                const u32 mtaKey = p < partMaterials.size() ? partMaterials[p] : 0;
                 auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
                 bool batchQueued = false;
                 for (int layer : drawnLayers(mtaKey, assets)) {
@@ -2704,6 +2798,8 @@ struct Renderer::Impl {
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
                     item.bvRadius = bv->second;
+                    item.lodGroup = lodGroup;
+                    item.lodLevel = lodLevel;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
                     // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
                     // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
@@ -2752,28 +2848,6 @@ struct Renderer::Impl {
                 }
             }
         }
-        probeCloud = scene.probeCloud;
-        for (const DrawItem& d : smogItems)
-            LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
-                     assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
-                     d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
-        setLights(scene, assets);
-        size_t sfxForwardDraws = 0;
-        size_t litBasic = 0;
-        for (const DrawItem& d : blend) {
-            if (d.material->sfx) sfxForwardDraws++;
-            else if (litForward(d)) litBasic++;
-        }
-        loadTorch(assets);
-        setViewSettings(scene, assets);
-        setLensFlares(scene, assets);
-        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky; spot shadow casters: "
-                 "%zu solid (%zu depth batch), %zu alpha-tested",
-                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), shadowSolid.size(),
-                 size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
-                 shadowMasked.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -2916,6 +2990,7 @@ struct Renderer::Impl {
     // SplashRabbids vertex shader can move vertices off the mesh (noise, sprites). In an
     // environment light's capture, draws beyond its distance aren't drawn either (depthCull).
     bool visible(const Frustum& frustum, const DrawItem& d) const {
+        if (!lodShown(d)) return false;
         if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
             return false;
         if (!frustumCulling || d.material->sfx) return true;
@@ -3673,10 +3748,12 @@ struct Renderer::Impl {
             // The casters (see the draw list build): depth batches and the flagged materials'
             // solid layers, then the alpha-tested ones. SplashRabbids' alpha test and noise
             // aren't modelled here.
-            for (const DrawItem& d : shadowSolid) drawItem(enc, d, stats, false);
+            for (const DrawItem& d : shadowSolid)
+                if (lodShown(d)) drawItem(enc, d, stats, false);
             [enc setRenderPipelineState:shadowMask];
             [enc setFragmentSamplerState:sampler atIndex:0];
-            for (const DrawItem& d : shadowMasked) drawItem(enc, d, stats, true);
+            for (const DrawItem& d : shadowMasked)
+                if (lodShown(d)) drawItem(enc, d, stats, true);
             [enc endEncoding];
         }
         shadowsDirty = false;
@@ -3911,6 +3988,13 @@ struct Renderer::Impl {
         FrameStats stats;
         ensureTargets(w, h);
         updateShadowLevels(cam.position, updateSpinningLights(globalTime));
+        // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
+        // levels as the view picks them, so a change redraws them
+        viewFovY = cam.fovY;
+        if (updateLods(cam.position, viewFovY)) {
+            for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
+            shadowsDirty = true;
+        }
         if (shadowsDirty) renderShadowMaps(cb, stats);
         const ViewSettings vs = settingsAt(cam.position);
         // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
@@ -3960,6 +4044,9 @@ struct Renderer::Impl {
                               const std::vector<GpuLight>& frameLightList, const std::vector<const k3d::Light*>& torchParts,
                               u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp) {
         FrameUniforms fu{};
+        // Each view picks its own LOD levels (the collection calls the visuals' update), measured
+        // with the camera's field of view (camera +0x84), which a capture doesn't change
+        updateLods(cam.position, viewFovY);
         core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
         vp = proj * cam.view();
         copyMatrix(vp, fu.viewProj);
@@ -4132,6 +4219,7 @@ struct Renderer::Impl {
             const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
             for (const std::vector<DrawItem>* list : lists) {
                 for (const DrawItem& d : *list) {
+                    if (!lodShown(d)) continue;
                     const SfxMaterial& m = *d.material->sfx;
                     bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
                     drawIndexed(enc, d, stats);
@@ -4311,6 +4399,7 @@ struct Renderer::Impl {
             [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentSamplerState:sampler atIndex:0];
             for (const DrawItem& d : skies) {
+                if (!lodShown(d)) continue;
                 const GpuMaterial& m = *d.material;
                 SkyUniforms su{};
                 std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
@@ -4456,6 +4545,14 @@ struct Renderer::Impl {
         }
 
         if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
+        if (std::getenv("ZD_LIST_LODS")) {  // the levels the last frame drew
+            updateLods(cam.position, cam.fovY);
+            for (size_t i = 0; i < lodGroups.size(); i++) {
+                const LodGroup& g = lodGroups[i];
+                LOG_INFO("LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)", i, g.center.x, g.center.y, g.center.z,
+                         unsigned(g.current), std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
+            }
+        }
         return writePng(path, readback.contents, w, h, false);
     }
 

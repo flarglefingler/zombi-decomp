@@ -51,8 +51,8 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
         if (visual.type == VisualType::Lod) {
-            if (visual.lodKeys.empty()) throw core::LoadError("LOD set without levels");
-            key = visual.lodKeys[0];
+            lodSets_[visualKey] = std::make_shared<LodSet>(visual.lod);
+            key = visual.lod.levels[0];
             resource = load(key);
             visual = parseVisual(*resource);
             if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
@@ -72,6 +72,13 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         markFailed(visualKey, "mesh", e);
         return nullptr;
     }
+}
+
+std::shared_ptr<const LodSet> Assets::lodSet(u32 visualKey) {
+    if (!mesh(visualKey)) return nullptr;  // which reads the set
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = lodSets_.find(visualKey);
+    return it != lodSets_.end() ? it->second : nullptr;
 }
 
 std::shared_ptr<const std::vector<u32>> Assets::materialList(u32 key) {
@@ -459,15 +466,33 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = world;
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
-                const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
-                auto list = listKey ? assets.materialList(listKey) : nullptr;
                 // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are
                 // no layers to draw the part through (19 of the game's 17,963 groups: gore zones,
                 // test tags, a collision mesh).
-                for (const MeshPart& part : mesh->render.parts) {
-                    u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
-                    inst.partMaterials.push_back(mta);
-                    inst.partNoMaterial.push_back(list && !mta ? 1 : 0);
+                auto partMaterials = [&](const Assets::Mesh& m, std::vector<u32>& mtas, std::vector<u8>& none) {
+                    const u32 key = vi->materialListKey ? vi->materialListKey : m.materialListKey;
+                    auto list = key ? assets.materialList(key) : nullptr;
+                    for (const MeshPart& part : m.render.parts) {
+                        u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
+                        mtas.push_back(mta);
+                        none.push_back(list && !mta ? 1 : 0);
+                    }
+                };
+                partMaterials(*mesh, inst.partMaterials, inst.partNoMaterial);
+                // A LOD set's other levels (0x5379E0), each its own mesh with its own material list
+                if (auto lod = assets.lodSet(visualKey)) {
+                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels), [](u32 k) { return k != 0; }) > 1) {
+                        inst.lod = lod;
+                        inst.lodLevels.resize(6);
+                        inst.lodLevels[0] = {visualKey, inst.partMaterials, inst.partNoMaterial};
+                        for (int i = 1; i < 6; i++) {
+                            auto levelMesh = lod->levels[i] ? assets.mesh(lod->levels[i]) : nullptr;
+                            if (!levelMesh) continue;  // no level: the pick stops before it
+                            DrawInstance::LodLevel& level = inst.lodLevels[i];
+                            level.meshKey = lod->levels[i];
+                            partMaterials(*levelMesh, level.partMaterials, level.partNoMaterial);
+                        }
+                    }
                 }
                 scene.instances.push_back(std::move(inst));
             }
