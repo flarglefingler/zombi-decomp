@@ -452,7 +452,8 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
 }
 
 // User inserts (types 8..23, "RTPC"; 0x5CC160, applied by 0x5CB710). Flags: byte 0 is the
-// source (1 time since start, 2 / 0x33 distance to the listener, 3..18 instance parameter
+// source (1 time since start, 2 the length of the instance's vector at +0x78, probably its
+// velocity, 0x33 distance to the listener, 3..18 instance parameter
 // 0..15, 0x13..0x32 global game parameter 0..31), byte 1 the target, byte 2 how x leaves the
 // curve's domain (0x10 wrap, 0x80 clamp). Only the volume target (byte 1 = 1: += round(y * 100)
 // mB) is applied; pitch (2), filters (3, 4, 9..) and sends (5, 6) aren't. Parameters nobody
@@ -469,7 +470,9 @@ Millibel System::userVolume(const Instance& inst, const SetPlay& sp) const {
         f32 x = 0;
         if (source == 1) {
             x = inst.age;
-        } else if (source == 2 || source == 0x33) {
+        } else if (source == 2) {
+            x = 0;  // |instance +0x78| (0x5CC160), not the distance: no sound moves yet
+        } else if (source == 0x33) {
             x = inst.params.positioned ? core::length(inst.params.position - listener_.position) : 0.0f;
         } else if (source >= 0x13 && source < 0x33) {
             x = gameParams_[source - 0x13];

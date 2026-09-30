@@ -95,7 +95,7 @@ A light object can be turned by its event track (`.eve` → `.tre`, [world.md](w
 
 ## The player's torch
 
-The torch lights sit with the player's data (`Wor_F6000AA9`). Each mode is a spot light plus a small warm omni fill around the player:
+The torch lights sit with the player's data (`Wor_F6000AA9`), as the seven light components of one object, `PC_SpotLight.obj` (`44D0529D`); how the gamecode places and drives them (the head joint, battery, curves, input, sounds) is in [player.md](../player.md), Flashlight. Each mode is a spot light plus a small warm omni fill around the player:
 
 | File | Type | Colour × intensity | Near → far (m) | Cone (rad) | Notes |
 |---|---|---|---|---|---|
@@ -104,9 +104,9 @@ The torch lights sit with the player's data (`Wor_F6000AA9`). Each mode is a spo
 | `PC_SpotLight_FPS_Low.lig` / `PC_SpotLight_FPS.lig` | omni | (1.00, 0.96, 0.80) × 0.32 / 0.42 | 0.45 → 2.0 / 2.2 | | fill, no specular |
 | `PC_SpotLight_Third.lig`, `PC_SpotLight_Spec.lig` | omni | | | | third-person fill, specular-only |
 
-The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a soft ring pattern peaking at 116/255) through the shadow mask (`USE_SHADOW_MASK`). The shadow pass stores `shadow × 0.5` so the mask can brighten, multiplies by `mask × 2` (neutral 0.5), and the light doubles it back (`shadowFiltering.fx`, `deferredLight.fx`): the beam gets `shadow × mask × 2`. All torch lights have flag 8, so they follow the world light factor, which some areas set as low as 0.25. The many `RDP_FlashLight_*` render-parameter volumes may raise it while the torch is on; that isn't traced. The flicker and fade curves (`c_flashlight_*.crv`, `FlashLight_VolFIntensity.crv`) are also here.
+The spots cast the ordinary spot shadow (flag `0x40`, level `+0x92` = 2: a 1024² map; not VSM, since flag `0x400000` isn't set) and project `FlashLight_DA.tex` (BC4, 1024², a soft ring pattern peaking at 116/255) through the shadow mask (`USE_SHADOW_MASK`). The shadow pass stores `shadow × 0.5` so the mask can brighten, multiplies by `mask × 2` (neutral 0.5), and the light doubles it back (`shadowFiltering.fx`, `deferredLight.fx`): the beam gets `shadow × mask × 2`. All torch lights but the two third-person fills (flags `0x800001`) have flag 8, so they follow the world light factor, which some areas set as low as 0.25. The many `RDP_FlashLight_*` render-parameter volumes may raise it while the torch is on; that isn't traced. The flicker and fade curves (`c_flashlight_*.crv`, `FlashLight_VolFIntensity.crv`) are also here.
 
-The torch lights have render mask `0xC000` (both lists) and light mask 1, so transparent draws (water, glass) get them as forward lights. The viewer's temporary torch (docs/engine.md) uses these files with the world light factor, but has no shadow and is aimed at the screen centre.
+The torch lights have render mask `0xC000` (both lists) and light mask 1, so transparent draws (water, glass) get them as forward lights. The viewer's temporary torch (docs/engine.md) uses these files with the world light factor, but has no shadow and is aimed at the screen centre; player.md lists every difference from the game's.
 
 ## The background (FillHole)
 
