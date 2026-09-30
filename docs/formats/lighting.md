@@ -15,7 +15,7 @@ precomp = lightmap × PS_LMScale + PS_LMOffset                            lightm
 Safe House room (`_LA` + `_LGT` worlds):
 
 - **Lightmaps**: 684 of 719 instances, walls and floors included. Lightmaps already include the ambient term, and they carry the light of the many baking-only lights (the office's 3×6 grid of ceiling spots, for example).
-- **SH probe cloud**: one `PointCloud` light with 403 probes, for the 35 instances without a lightmap (and, in the game, for dynamic objects).
+- **SH probe cloud**: one `PointCloud` light with 403 probes, for dynamic objects without a lightmap (see SH probe cloud below).
 - **Live lights**: 35 of 180. The other 145 are baking-only (`AreaLight`s, every light in the `_LA` world, and more). Of the 35, 29 are spots, 4 omnis and 2 box environment lights. Many are specular-only (flag `0x1000000`, the `Spec_spot` objects and others), so in this level the runtime lights mostly add highlights.
 - **Ambient**: world colour `(16, 16, 16)`, but the Safe House's render-parameter volume sets it to black and adds the colour grade ([postprocess.md](postprocess.md)).
 
@@ -156,7 +156,7 @@ u16 cells X, u16 cells Y, vec2 grid min, vec2 grid max, u16 tetrahedra per cell[
 
 All 52 clouds parse exactly, 20,175 probes in total. Safe House: 403 probes, 2,334 tetrahedra, a 64 × 64 grid.
 
-A probe's SH are evaluated by `precompLighting.fxh` as `saturate(c0 + n.x·c1 + n.y·c2 + n.z·c3)` with the world normal. The engine samples the cloud at each non-lightmapped instance's bounds centre: it finds the tetrahedron containing the point through the grid and interpolates barycentrically, falling back to the nearest probe. How the original picks the sample point isn't traced yet.
+A probe's SH are evaluated by `precompLighting.fxh` as `saturate(c0 + n.x·c1 + n.y·c2 + n.z·c3)` with the world normal. Only **dynamic** objects take them. The geometric visual's per-frame update (`0x529FF0`) samples the cloud (`0x4D04E0`, which also adds `USE_SH` to the render instance's global defines) only for a render instance without a lightmap whose visual instance has `+0x70` ≥ 3; `0x63F550` copies that byte from the object's `mu8_DynamicState` (`obj+0x4D`: 1–4 kept, anything else 0). 22,388 of the 26,431 objects with a visual are state 0, 4,017 state 3, 25 state 4 and 1 state 1. A static object without a lightmap therefore gets the ambient term alone (`precomp = ambient / 4 + self-illumination`, × 4 for forward draws). The PC shader cache agrees: none of the cached SplashRabbids variants of the swamp and river surfaces' define set has `USE_SH`, while variants with `USE_LIGHTMAP` do exist. The engine samples the cloud at each such instance's bounds centre: it finds the tetrahedron containing the point through the grid and interpolates barycentrically, falling back to the nearest probe. `0x4D04E0` samples at the position held by the visual instance's `+0xB0` object when it has one (not identified), else at its bounding sphere's centre, which is the box centre (`0xB66420`).
 
 ## World lighting and HDR settings
 

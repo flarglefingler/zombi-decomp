@@ -130,7 +130,72 @@ struct Frustum {
         }
         return true;
     }
+
+    bool overlapsBox(core::Vec3 lo, core::Vec3 hi) const {
+        for (const auto& p : planes) {  // the box corner furthest along the plane's normal
+            const f32 x = p[0] >= 0 ? hi.x : lo.x, y = p[1] >= 0 ? hi.y : lo.y, z = p[2] >= 0 ? hi.z : lo.z;
+            if (p[0] * x + p[1] * y + p[2] * z + p[3] < 0) return false;
+        }
+        return true;
+    }
 };
+
+// A light's bounding volume (0x506800), which the forward pick (0x4CF280) tests against a draw's
+// bounding sphere: an omni light's is a sphere of its far radius (0x50A650, the raw t_Far, not
+// the shader's max(near + 0.0001, far)); a spot's is a cone of its far radius and outer
+// half-angle along its direction (class 0xD0E3E0, set by 0xB781C0), tested as the cone's world
+// box (0xB797B0): the apex, a disc of radius far·sin(a) at far·cos(a) along the axis and a disc
+// of radius far·sin(a) − (far − far·cos(a)) / tan(a) at far, each disc spanning radius ×
+// |axis × e_i| along world axis i.
+struct LightBounds {
+    bool box = false;       // spot: the cone's world box; omni: a sphere
+    core::Vec3 min, max;    // sphere: min is the centre
+    f32 radius = 0;         // sphere
+};
+
+LightBounds sphereBounds(core::Vec3 center, f32 radius) {
+    LightBounds b;
+    b.min = b.max = center;
+    b.radius = radius;
+    return b;
+}
+
+LightBounds coneBounds(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
+    LightBounds b;
+    b.box = true;
+    axis = core::normalize(axis);
+    const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
+    const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
+    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
+                          std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
+    b.min = b.max = apex;
+    const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
+    for (auto [d, r] : discs) {
+        const core::Vec3 c = apex + axis * d;
+        b.min = {std::min(b.min.x, c.x - span.x * r), std::min(b.min.y, c.y - span.y * r), std::min(b.min.z, c.z - span.z * r)};
+        b.max = {std::max(b.max.x, c.x + span.x * r), std::max(b.max.y, c.y + span.y * r), std::max(b.max.z, c.z + span.z * r)};
+    }
+    return b;
+}
+
+// Whether a light's bounds reach a draw's bounding sphere. Sphere against sphere is 0xB66E20
+// (strictly closer than the sum of the radii). The cone's box against the sphere is 0xB79420,
+// which keeps the original's slip: a sphere beyond the box's +x face restarts the squared
+// distance instead of adding to it (known-bugs.md), so that test passes a little more often.
+bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
+    if (!b.box) {
+        const core::Vec3 d = c - b.min;
+        const f32 s = b.radius + r;
+        return core::dot(d, d) < s * s;
+    }
+    f32 t = b.min.x - c.x, d2 = t > 0 ? t * t : 0.0f;
+    if ((t = b.min.y - c.y) > 0) d2 += t * t;
+    if ((t = b.min.z - c.z) > 0) d2 += t * t;
+    if ((t = c.x - b.max.x) > 0) d2 = t * t;
+    if ((t = c.y - b.max.y) > 0) d2 += t * t;
+    if ((t = c.z - b.max.z) > 0) d2 += t * t;
+    return d2 < r * r;
+}
 
 // lighting/lightCulling.metal
 struct LightCullUniforms {
@@ -412,13 +477,15 @@ struct DrawItem {
     id<MTLTexture> lightmap;  // nil: SH or ambient only
     DrawUniforms uniforms;
     core::Vec3 center;        // for back-to-front sorting of blended draws
-    f32 radius = 0;           // bounding sphere, for picking forward lights
+    f32 radius = 0;           // bounding sphere around the world box, for frustum culling
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
     u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
     u8 cull = 0;             // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
     u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
     bool castsShadow = true; // the .vii's draw mask 0x400000
+    f32 bvRadius = 0;        // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
+                             // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -470,13 +537,14 @@ struct Renderer::Impl {
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
-    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal, depthAlways;
+    id<MTLDepthStencilState> depthWrite, depthOff, depthDecal, depthAlways;
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
     id<MTLTexture> white;
     id<MTLTexture> blackCube;
     std::vector<id<MTLTexture>> envMaps;  // environment light cubemaps, by slot
 
     std::unordered_map<u32, GpuMesh> meshes;
+    std::unordered_map<u32, f32> bvRadii;  // per mesh: DrawItem::bvRadius
     std::unordered_map<u32, id<MTLTexture>> textures;
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     GpuMaterial fallbackMaterial;
@@ -515,9 +583,10 @@ struct Renderer::Impl {
     // the frame's light buffer.
     struct ForwardCandidate {
         u32 index;
-        f32 radius;  // omni, spot: the far radius
-        u8 mask;     // the light's light mask
+        LightBounds bounds;  // omni, spot (0x506800)
+        u8 mask;             // the light's light mask
     };
+    std::vector<LightBounds> lightBounds;  // per light (omni, spot): its bounding volume
     std::vector<ForwardCandidate> viewForward;
     const std::vector<GpuLight>* viewForwardLights = &lights;
     // The engine clocks (0x469930): the accumulated time (Trans_VS_Global.f4_Ambient.w) and the
@@ -870,7 +939,6 @@ struct Renderer::Impl {
         dd.depthWriteEnabled = YES;
         depthWrite = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthWriteEnabled = NO;
-        depthTestOnly = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthCompareFunction = MTLCompareFunctionAlways;
         depthAlways = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthCompareFunction = MTLCompareFunctionLessEqual;
@@ -1573,28 +1641,41 @@ struct Renderer::Impl {
     }
 
     // The view's forward list for this frame (collectForwardLights): the torch, when it's on, then
-    // the scene's lights with render mask 0x8000 whose bounds reach the view frustum, in scene
-    // order. The collection's own visibility test and order aren't traced.
+    // the scene's lights with render mask 0x8000 whose bounding volume (0x506800: a spot's is the
+    // box around its cone, not a sphere of its far radius) reaches the view frustum, in scene
+    // order. That the collection culls lights by that volume and in that order is inferred; its
+    // visibility traversal isn't traced.
     void collectForwardLights(const std::vector<GpuLight>& frameList, const std::vector<const k3d::Light*>& torch,
                               const Frustum& frustum) {
         viewForward.clear();
         viewForwardLights = &frameList;
-        for (u32 k = 0; k < torch.size(); k++)  // appended after the scene's lights; render mask 0xC000
-            if (torch[k]->editableRenderMask & 0x8000)
-                viewForward.push_back({u32(lights.size()) + k, std::max(torch[k]->nearRadius + 0.0001f, torch[k]->farRadius),
-                                       torch[k]->lightMask});
+        for (u32 k = 0; k < torch.size(); k++) {  // appended after the scene's lights; render mask 0xC000
+            if (!(torch[k]->editableRenderMask & 0x8000)) continue;
+            const GpuLight& g = frameList[lights.size() + k];
+            const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+            const LightBounds b = torch[k]->type == k3d::LightType::Spot
+                                      ? coneBounds(pos, {g.direction[0], g.direction[1], g.direction[2]}, torch[k]->farRadius,
+                                                   torch[k]->bigAlpha)
+                                      : sphereBounds(pos, torch[k]->farRadius);
+            viewForward.push_back({u32(lights.size()) + k, b, torch[k]->lightMask});
+        }
         for (u32 i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
             if (!(lightRenderMask[i] & 0x8000)) continue;
             const GpuLight& g = lights[i];
-            const f32 reach = g.misc[0] == 6 ? boxReach(g) : lightRadius[i];
-            if (!frustum.overlaps({g.position[0], g.position[1], g.position[2]}, reach)) continue;
-            viewForward.push_back({i, lightRadius[i], lightMaskOf[i]});
+            const LightBounds& b = lightBounds[i];
+            if (g.misc[0] == 6) {
+                if (!frustum.overlaps({g.position[0], g.position[1], g.position[2]}, boxReach(g))) continue;
+            } else if (b.box ? !frustum.overlapsBox(b.min, b.max) : !frustum.overlaps(b.min, b.radius)) {
+                continue;
+            }
+            viewForward.push_back({i, b, lightMaskOf[i]});
         }
     }
 
     // The forward lights of a draw (0x4CF280): the view's forward list in order, keeping the
-    // lights that share a bit of the draw's light mask (the .vii's) and whose bounds overlap its
-    // bounding sphere: the first 3 omni, 6 spot and 2 box environment lights.
+    // lights that share a bit of the draw's light mask (the .vii's) and whose bounding volume
+    // reaches its bounding sphere (the geometry's sphere, 0xB669F0; see LightBounds): the first
+    // 3 omni, 6 spot and 2 box environment lights.
     ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const {
         ForwardLights fl;
         u32 omni[3], spot[6], envCount = 0;
@@ -1615,7 +1696,7 @@ struct Renderer::Impl {
                 if (outside <= radius * radius) fl.env[envCount++] = i + 1;
                 continue;
             }
-            if (core::length(pos - center) > c.radius + radius) continue;
+            if (!reaches(c.bounds, center, radius)) continue;
             if (g.misc[0] == 4) {
                 if (spotCount < 6) spot[spotCount++] = i;
             } else if (omniCount < 3) {
@@ -1634,6 +1715,7 @@ struct Renderer::Impl {
         lightRadius.clear();
         lightRenderMask.clear();
         lightMaskOf.clear();
+        lightBounds.clear();
         shaftJobs.clear();
         size_t skipped = 0, dark = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
@@ -1651,6 +1733,12 @@ struct Renderer::Impl {
                 lightMaskOf.resize(lights.size(), 0);
                 lightRenderMask.back() = l.editableRenderMask;
                 lightMaskOf.back() = l.lightMask;
+                lightBounds.resize(lights.size());
+                if (l.type == k3d::LightType::Spot) {
+                    lightBounds.back() = coneBounds(sl.position, sl.direction, l.farRadius, l.bigAlpha);
+                } else if (l.type == k3d::LightType::Omni) {
+                    lightBounds.back() = sphereBounds(sl.position, l.farRadius);
+                }
             };
             if (l.type == k3d::LightType::BoxEnv) {
                 addBoxEnvLight(sl, assets);
@@ -1707,6 +1795,7 @@ struct Renderer::Impl {
             recordMasks();
         }
         lightRadius.resize(lights.size(), 0.0f);
+        lightBounds.resize(lights.size());
         if (!lights.empty()) {
             lightBuffer = [device newBufferWithBytes:lights.data()
                                               length:lights.size() * sizeof(GpuLight)
@@ -2425,6 +2514,17 @@ struct Renderer::Impl {
                                         (c & 4) ? mesh->render.boundsMax.z : mesh->render.boundsMin.z};
                 radius = std::max(radius, core::length(inst.transform.transformPoint(corner) - center));
             }
+            // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
+            // farthest point), per mesh
+            auto [bv, fresh] = bvRadii.try_emplace(inst.meshKey, 0.0f);
+            if (fresh) {
+                f32 r2 = 0;
+                for (const k3d::Vertex& v : mesh->render.vertices) {
+                    const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - localCenter;
+                    r2 = std::max(r2, core::dot(d, d));
+                }
+                bv->second = std::sqrt(r2);
+            }
             for (size_t p = 0; p < gm.parts.size(); p++) {
                 const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
                 for (int layer : drawnLayers(mtaKey, assets)) {
@@ -2433,6 +2533,7 @@ struct Renderer::Impl {
                     item.zList = inst.zList;
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
+                    item.bvRadius = bv->second;
                     // 0x5A8540: culled when the .vii's draw mask has 0x4 and the material isn't
                     // double-sided (.mta flag 0x80); each mirrored axis flips it
                     auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
@@ -2558,7 +2659,10 @@ struct Renderer::Impl {
         u.features[0] = m.features;
         // USE_FOG: the material allows it and the view has fog on (0x4C96C0)
         if (!gbuffer && viewFog && (m.p.flags & k3d::SplashFlags::kFog)) u.features[0] |= Sfx::kFog;
-        if (m.p.blendMode == 3 || m.p.blendMode == 4) u.features[0] |= Sfx::kFogToBlack;
+        // The fog colour follows the draw's blend state (0x5AFA10: its bits 26-28, set by the 5th
+        // argument of 0x5AAFE0): 1 (black) for the additive states 0x27 / 0x28, 0 (the settings'
+        // colour) for blend state 0, which a refracting draw uses even in blend mode 3 (0x5017C0)
+        if ((m.p.blendMode == 3 || m.p.blendMode == 4) && !m.refraction) u.features[0] |= Sfx::kFogToBlack;
         // Precomputed lighting only for the G-buffer and lit forward draws (USE_SH is masked out
         // of unlit ones).
         if (gbuffer || m.lit) {
@@ -3029,11 +3133,11 @@ struct Renderer::Impl {
         begin(hdrRT, MTLLoadActionLoad);
         for (const Entry& en : entries) {
             if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
-                [enc setDepthStencilState:depthTestOnly];
+                [enc setDepthStencilState:depthDecal];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
                 [enc setRenderPipelineState:forwardBasic[en.item->material->blendMode]];
                 DrawItem d = *en.item;
                 if (litForward(d))
-                    setForwardLights(d.uniforms, pickForwardLights(d.center, d.radius, d.lightMask),
+                    setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask),
                                      d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
                 for (int k = 0; k < 2; k++) {  // BOX_ENV0/1
                     id<MTLTexture> env = blackCube;
@@ -3048,7 +3152,8 @@ struct Renderer::Impl {
             if (en.item ? noSfx : noParticles) continue;
             const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
             ForwardLights fl;
-            if (m.lit && en.item) fl = pickForwardLights(en.item->center, en.item->radius, en.item->lightMask);
+            if (m.lit && en.item)
+                fl = pickForwardLights(en.item->center, en.item->bvRadius > 0 ? en.item->bvRadius : en.item->radius, en.item->lightMask);
             if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
             const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog)
                                           : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);

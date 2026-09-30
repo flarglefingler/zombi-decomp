@@ -107,7 +107,7 @@ The Common worlds' AI minimap meshes (`LD_AI_MiniMap*`, up to 256 × 108 m) cove
 | `+0x28` | component array (`+0x28` data, `+0x2C` count, `+0x30` capacity) |
 | `+0x38` | key (set by `zd_OBJ_LoadCallback`) |
 | `+0x3C` | `mau16_Secto[8]` |
-| `+0x4D`..`+0x50` | dynamic state, secto mask, secto exception count, `m_ListFlagInit` |
+| `+0x4D`..`+0x50` | dynamic state, secto mask, secto exception count, `m_ListFlagInit`. `0x63F550` copies the dynamic state (1–4, else 0) into the visual instance's `+0x70`: 3 or more makes the object take SH from the probe cloud ([lighting.md](lighting.md)). The secto mask picks which sectors an object is looked up in (`0x63E1E0`); 0 leaves it in sector 0 (`VFX_Swamp_Water`), which the update side treats as always active (`0x602FE0`) |
 | `+0x54` | owning world |
 | `+0x70` | secto exception table |
 | `+0x74` | transform block (0x90 bytes, or 0x120 with the initial copy) |

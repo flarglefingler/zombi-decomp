@@ -68,7 +68,8 @@ struct DrawInstance {
     u32 objectKey = 0;
     u32 viiKey = 0;        // visual instance
     u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none
-    bool hasSh = false;    // no lightmap: lit by the probe cloud (USE_SH)
+    bool hasSh = false;    // no lightmap and a dynamic object: lit by the probe cloud (USE_SH)
+    u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
     f32 sh[16] = {};       // PS_SHData c0..c3, sampled at the bounds centre
     f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
     f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)

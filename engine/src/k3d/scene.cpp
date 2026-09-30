@@ -418,6 +418,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.meshKey = visualKey;
                 inst.zList = vi->zList;
                 inst.lightMask = vi->lightMask;
+                inst.dynamicState = o.dynamicState;
                 inst.drawMask = vi->drawMask;
                 inst.instanceFlags = vi->instanceFlags;
                 vi->instanceColorRgba(inst.instanceColor);
@@ -438,11 +439,15 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         }
     }
 
-    // Objects without a lightmap take spherical harmonics from the probe cloud, sampled
-    // at their bounds centre.
+    // Dynamic objects without a lightmap take spherical harmonics from the probe cloud, sampled
+    // at their bounds centre. The visual instance update (0x529FF0) only samples the cloud
+    // (0x4D04E0, which also adds USE_SH to the instance) when the visual instance's +0x70 is 3 or
+    // more; that byte is the object's mu8_DynamicState (obj+0x4D, copied by 0x63F550). Static
+    // objects (state 0, 22,388 of the 26,431 objects with a visual; every water surface) without
+    // a lightmap get the ambient term only.
     if (scene.probeCloud) {
         for (DrawInstance& inst : scene.instances) {
-            if (inst.lightmapKey) continue;
+            if (inst.lightmapKey || inst.dynamicState < 3) continue;
             auto mesh = assets.mesh(inst.meshKey);
             core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
             inst.hasSh = scene.probeCloud->probeCloud->sample(c, inst.sh);
