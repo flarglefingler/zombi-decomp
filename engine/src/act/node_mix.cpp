@@ -5,6 +5,7 @@
 
 #include "act/tree.h"
 #include "core/log.h"
+#include "mth/matrix_interp.h"
 
 namespace act {
 
@@ -102,8 +103,28 @@ f32 NodeMix::totalPlayTime() {
     return cachedTotal;
 }
 
+void NodeMix::magicBoxCombine() {
+    // 0x77DE00: the weighted children's moves averaged in turn, each by its weight slot over the
+    // total of all the slots. The translation is lerped twice (0xBB8290 lerps it, then again from
+    // that result): a child's effective share is 1 − (1 − t)² (known-bugs.md #31).
+    f32 total = 0.0f;
+    for (size_t i = 0; i < children.size() && i < weights.size(); i++) total = total + weights[i];
+    f32 acc = 0.0f;
+    for (size_t i = 0; i < children.size() && i < weights.size(); i++) {
+        if (!(0.0001f < weights[i])) continue;
+        const f32 f = weights[i] / total;
+        acc = acc + f;
+        const f32 t = f / acc;
+        const core::Mat4& c = children[i]->mb;
+        mb = mth::matrixInterp(mb, c, t);
+        for (int k = 0; k < 4; k++) mb.m[12 + k] = t * (c.m[12 + k] - mb.m[12 + k]) + mb.m[12 + k];
+    }
+}
+
 f32 NodeMix::goForward(f32 dt, u32 goFlags) {
-    // 0x77F220
+    // 0x77F220 (the magic box's move starts as the identity; every path that moves the children
+    // combines theirs)
+    mb = core::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     flagsSet(kWeightsDirty);
     if (mode == 0 || mode == 1) {
@@ -119,6 +140,7 @@ f32 NodeMix::goForward(f32 dt, u32 goFlags) {
             const f32 l = children[i]->goForward(dt, goFlags);
             left = 0.0f <= left - l ? left : l;
         }
+    magicBoxCombine();
     ratio = -1.0f;
     return left;
 }
@@ -135,12 +157,14 @@ f32 NodeMix::goForwardInStep(f32 dt, u32 goFlags) {
         const f32 l = c->goForwardRatio(dRatio, goFlags);
         left = 0.0f <= left - l ? left : l;
     }
+    magicBoxCombine();
     ratio = wrap(ratio + dRatio);
     return totalPlayTime() * left;
 }
 
 f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x77F430
+    mb = core::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     f32 left = 0.0f;
     for (size_t i = 0; i < children.size() && i < weights.size(); i++)
@@ -148,6 +172,7 @@ f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
             const f32 l = children[i]->goForwardRatio(dRatio, goFlags);
             left = 0.0f <= left - l ? left : l;
         }
+    magicBoxCombine();
     ratio = wrap(ratio + dRatio);
     return left;
 }

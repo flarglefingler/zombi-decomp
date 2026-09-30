@@ -17,6 +17,7 @@ namespace {
 
 AIFunctionTable build() {
     AIFunctionTable t{};  // every slot null
+    t.ACT_CurMBMoveGet = act::ACT_CurMBMoveGet;
     t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
     t.ACT_NodeActionGet = act::ACT_NodeActionGet;
     t.ACT_NodeActionSet = act::ACT_NodeActionSet;

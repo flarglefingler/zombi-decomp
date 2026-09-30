@@ -10,6 +10,7 @@
 // component's gives the default and changes nothing.
 namespace act {
 
+void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out);                                     // 48
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);                 // 96
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126

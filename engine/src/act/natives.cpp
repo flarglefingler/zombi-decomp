@@ -2,11 +2,13 @@
 
 #include <bit>
 
+#include "act/magic_box.h"
 #include "act/modifier.h"
 #include "act/node_action.h"
 #include "act/node_item.h"
 #include "core/log.h"
 #include "obj/game_object.h"
+#include "skl/modifier.h"
 
 namespace act {
 
@@ -38,16 +40,31 @@ const Action* actionOf(Modifier& k, i64 action) {
 
 }  // namespace
 
+void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out) {
+    // 0x7F7730: the current action node's (+0x10B4) magic-box move over its last goForward, the T
+    // row of its +0x50 (in the object's axes while the magic box doesn't turn). [I] The exe reads
+    // through a null node; nothing is written without one here.
+    Modifier* k = kitOf(kit);
+    if (!k || !k->currentNode) return;
+    const core::Mat4& m = k->currentNode->mb;
+    *out = {m.m[12], m.m[13], m.m[14]};
+}
+
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out) {
-    // 0x7FBFA0: for an item that plays a track list, the magic box's (joint 0x9D9EEAFF) position at
-    // its end (0x6E9490); nothing for an item with a tree
+    // 0x7FBFA0: for an item that plays a track list, the magic box's (the bone 0x9D9EEAFF) position
+    // at the end of its animation (the track list's duration, not the item's range; 0x6E9490 ->
+    // 0x6E3BB0 -> 0x6E2C40, the bone's own channels); nothing for an item with a tree. [I] A
+    // skeleton without the bone leaves `out` as it was (the exe copies an uninitialised matrix).
     Modifier* k = kitOf(kit);
     const Action* a = k ? actionOf(*k, action) : nullptr;
-    if (!a || u64(item) >= a->items.size() || !a->items[size_t(item)].trlKey) return;
-    static bool warned = false;
-    if (!warned) LOG_WARN("ACT_MBFinalPosGet: the magic box of a track list item (root motion) isn't implemented");
-    warned = true;
-    (void)out;
+    if (!a || u64(item) >= a->items.size()) return;
+    const Item& it = a->items[size_t(item)];
+    if (!it.trlKey || !it.trl || !it.trl->hasAnimation() || !k->skeletonModifier()) return;
+    const skl::Skeleton& s = k->skeletonModifier()->skeleton();
+    const int bone = s.find(0x9D9EEAFFu);
+    if (bone < 0 || !s.edge()) return;
+    const core::Mat4 m = magicBoxSample(it.trl->animation(), *s.edge(), it.trl->duration(), u32(bone));
+    *out = {m.m[12], m.m[13], m.m[14]};
 }
 
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node) {

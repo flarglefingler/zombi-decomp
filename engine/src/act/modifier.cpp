@@ -45,6 +45,8 @@ void Modifier::enterWorld() {
     // 0x75BC00: the skeleton, when it has an Edge skeleton
     skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
+    // The tree's skeleton (+0x8C), which its anims sample their magic box on
+    tree_.skeleton = skeleton_ ? skeleton_->skeleton().edge() : nullptr;
     tree_.clear();
     // The tree gathers its signals into the component's lists (+0x1074 = +0x10A4), emptied
     // (0x786E90)

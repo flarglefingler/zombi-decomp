@@ -37,7 +37,9 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x781FE0
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x7821E0
     u16 generateEdgeTree() override;                      // 0x781D20
-    void weightsVisit() override {}                       // 0x785F40: only the magic box (not mirrored)
+    // 0x785F40 -> 0x782820: only the magic box: marked visited the first time (or with a share of
+    // 0); after that, with a share, the previous sample taken again at the current time
+    void weightsVisit() override;
     void actionVisit(u16 action) override { invokingAction = action; }  // 0x836720
 
     const anim::TrackList* trl = nullptr;  // +0xA0
@@ -46,9 +48,20 @@ public:
     f32 speed = 1;                         // +0x118
     f32 averageSpeed = 0;                  // +0x11C: the track list's m_speed
     u16 invokingAction = 0xFFFF;           // +0x120: the action it plays for (0x77BB10's visitor)
-    bool resync = false;                   // +0xC4: the player's magic box restarts (not mirrored)
+    // The magic box (act/magic_box.h): +0xC4 the previous sample is to be taken again at the
+    // current time before the next advance (set by a reset, a setRatio, a new track list); +0xC5
+    // visited once; +0xD0 the previous sample (identity from the constructor)
+    bool resync = false;
+    bool visited = false;
+    core::Mat4 prevMb;
 
 private:
+    // 0x6E3AA0 on the tree's skeleton: the magic box at the player's current time (identity without
+    // an animation or a skeleton)
+    core::Mat4 magicBoxSampleNow() const;
+    // 0x7818B0: this goForward's move (+0x50) from the previous sample to the new one, which becomes
+    // the previous
+    void magicBoxMove();
     f32 length() const;   // 0x781EA0: the range's length
     // 0x6E3940: the player's time forward by d, clamped to the duration, and the signals crossed
     // on the way gathered (0x6E3840); returns what's past the end.

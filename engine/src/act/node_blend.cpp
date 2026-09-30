@@ -1,6 +1,7 @@
 #include "act/node_blend.h"
 
 #include "act/tree.h"
+#include "mth/matrix_interp.h"
 
 namespace act {
 
@@ -37,8 +38,19 @@ void NodeBlend::advance() {
     }
 }
 
+void NodeBlend::magicBoxCombine() {
+    // 0x780570: the new side's move (child 0) toward the old side's (child 1) by 1 − r, a single
+    // translation lerp. A side that didn't go forward this frame gives its last one.
+    const core::Mat4& a = children[0]->mb;
+    const core::Mat4& b = children[1]->mb;
+    const f32 u = 1.0f - r;
+    mb = mth::matrixInterp(a, b, u);
+    for (int k = 0; k < 4; k++) mb.m[12 + k] = u * (b.m[12 + k] - a.m[12 + k]) + a.m[12 + k];
+}
+
 f32 NodeBlend::goForward(f32 dt, u32 goFlags) {
     // 0x780D70: the share moves by the tree's dt (the weight visitor then runs: not mirrored)
+    mb = core::Mat4{};
     advance();
     if (dt != 0.0f) flagsSet(kAllDirty);
     if ((blendFlags & kInStep) && !(blendFlags & (kOldFrozen | kNewFrozen))) return goForwardInStep(dt, goFlags);
@@ -61,6 +73,7 @@ f32 NodeBlend::goForwardApart(f32 dt, u32 goFlags) {
             left = l;
         }
     }
+    magicBoxCombine();
     return left;
 }
 
@@ -81,17 +94,20 @@ f32 NodeBlend::goForwardInStep(f32 dt, u32 goFlags) {
         ratio = children[0]->ratio;
         children[1]->goForwardRatio(d, goFlags);
     }
+    magicBoxCombine();
     return totalPlayTime() * left;
 }
 
 f32 NodeBlend::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x780EB0
+    mb = core::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     if (dRatio != 0.0f) flagsSet(kAllDirty);
     advance();
     children[0]->goForwardRatio(dRatio, goFlags);
     ratio = children[0]->ratio;
     children[1]->goForwardRatio(dRatio, goFlags);
+    magicBoxCombine();
     return 0.0f;
 }
 

@@ -1,5 +1,6 @@
 #include "act/node_item.h"
 
+#include "act/magic_box.h"
 #include "act/node_anim.h"
 
 namespace act {
@@ -10,6 +11,7 @@ NodeItem::NodeItem(Tree* parentTree) : Node(parentTree, kItem) {
     if (parentTree) {
         itemTree.table = parentTree->table;
         itemTree.signals = parentTree->signals;
+        itemTree.skeleton = parentTree->skeleton;
     }
 }
 
@@ -86,7 +88,8 @@ void NodeItem::setRatio(f32 r) {
 f32 NodeItem::goForward(f32 dt, u32 goFlags) {
     // 0x77CE10: the tree forward by dt × the play-speed factor; what's left past its end counts a
     // repeat and starts it again, until the item's repeats are done; the rest goes back (over the
-    // factor, dropped below 0.0001)
+    // factor, dropped below 0.0001). The magic box: each advance of the tree composed in.
+    mb = core::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     treeDt = tree ? tree->dt : 0.0f;
     Node* root = itemTree.root;
@@ -95,6 +98,7 @@ f32 NodeItem::goForward(f32 dt, u32 goFlags) {
     f32 d = dt * k;
     while (d != 0.0f && item) {
         d = root->goForward(d, goFlags);
+        magicBoxCompose(mb, root->mb);
         if (d == 0.0f) break;
         repeatCount = u8(repeatCount + 1);
         if (item->repeats <= repeatCount) break;
@@ -111,6 +115,7 @@ f32 NodeItem::goForward(f32 dt, u32 goFlags) {
 
 f32 NodeItem::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x77D0B0
+    mb = core::Mat4{};
     if (frozenFor(goFlags)) return 0.0f;
     treeDt = tree ? tree->dt : 0.0f;
     Node* root = itemTree.root;
@@ -118,6 +123,7 @@ f32 NodeItem::goForwardRatio(f32 dRatio, u32 goFlags) {
     f32 d = dRatio;
     while (d != 0.0f && item) {
         d = root->goForwardRatio(d, goFlags);
+        magicBoxCompose(mb, root->mb);
         if (d == 0.0f) break;
         repeatCount = u8(repeatCount + 1);
         if (item->repeats <= repeatCount) break;

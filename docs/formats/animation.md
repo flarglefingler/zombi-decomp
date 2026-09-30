@@ -303,9 +303,35 @@ List 1002 (footsteps, e.g. in the vault `FPS_CLMB_W00_Over`) plays when the sign
 
 So while walking **both** walk animations' `PC_Fol_Walk_L` / `_R` signals play (all three animations of `Weapon_Move` go forward in step and weigh at least 0.01 / total, 5.3; vr02's are at ratios 0.4375 / 0.875 of the cycle, vr01's at 0.4583 / 0.9167, about 20 ms apart at 3 m/s), on top of the speed-timed foley (0x10075D60): [player.md](../player.md), Footsteps.
 
-### 3.7 Root motion [V data, I code]
+### 3.7 Root motion: the magic box [V]
 
-The "magic box" is the skeleton's root bone `MagicBox` (joint 0): locomotion animations keep it at the origin, the vault's move it (`FPS_CLMB_W00_Over`: 1.71 m forward over 1.333 s, 1.30 m up at the middle; `FPS_CLMB_W01_1m`: 1.62 m forward and 1.03 m up in 1.0 s). The nodes accumulate magic-box deltas (`+0x50` matrices, `0x7818B0`, `0x77DE00` for mixes); the gamecode reads them with `ACT_CurMBMoveGet` / `ACT_MBFinalPosGet` (the puppet's root-motion path `0x10280320`, [player.md](../player.md) Movement). Walking doesn't use it.
+The "magic box" is the skeleton's root bone `MagicBox` (joint 0, hash `0x9D9EEAFF`), a root of its own (the hips are another): locomotion animations have no channel for it (its bind pose, the identity), the vaults, ladders, slides, pulls and deaths move it (52 `FPS_*` animations). Every one of the 1,542 animations has it at entry 0 of its hash table.
+
+**Sampling** (`0x6E3AA0` → `0x6E2C40` → `0xAA45B0`): the joint alone, from the anim's own Edge animation at the player's time: its bind pose, then the channels whose list entry **equals the joint index** (the entries are indices into the animation's hash table; not a search by hash), each kind's constant list first, else its animated list with the whole pose's frame set and key bracketing (2.1). The matrix: the quaternion normalised by rsqrt and a Newton step (`u = r·c; c' = u + (0.5 − r²·(0.5·len))·u`, len = (x² + z²) + (y² + w²)), rows scaled, T the translation. (Each sample is also written into the skeleton's local 0, which this frame's job overwrites.)
+
+**Every node keeps its move over its last goForward at `+0x50`**, a row-vector matrix (identity from the base constructor `0x77A0D0`, and again at the start of every goForward and goForwardRatio, before the frozen test):
+- **anim** (`0x781FE0`, `0x7821E0`): before advancing, when `+0xC4` is set (a reset, a setRatio or a new track list set it), the previous sample (`+0xD0`) is taken at the current time; after the advance (even of 0) `0x7818B0`: the new sample times the previous one's rigid inverse (its 3×3 transposed, T' = −T through it; the product `0xB6AD40`), and the new sample becomes the previous one. So a move **from the previous sample to the new one, in the previous sample's frame** — the object's axes while the magic box doesn't turn. Its weight visit (`0x782820`) marks it visited the first time (or with a share of 0) and afterwards takes the previous sample again at the current time (redundant on every traced path).
+- **item** (`0x77CE10`, `0x77D0B0`) and **action** (`0x77B310`, `0x77B760`): after each advance of the child (repeats, the next item, the loop's reset), `acc.R = acc.R × child.R` (`0x4B0D20`) and `acc.T = acc.T + child.T` (not rotated). A finished action leaves the identity.
+- **mix** (`0x77DE00`, after every path that moves the children): the weighted children (> 0.0001) in turn, each with t = (w / total) / (the weights so far / total), the rotation by quaternion slerp (`0xBB8290`: `0xBB8780` matrix to quaternion, `0xBB8FF0` slerp, back without normalising) and the translation lerped **twice** (known-bugs.md #31).
+- **blend** (`0x780570`): the new side's move toward the old side's by 1 − r, the translation once; a frozen side gives its last one.
+- The tree's move is its root's (`0x6E8300`); only components with flags `0x80000` / `0x200000` move their object by it (`0x7F56F0`: the translation rotated by the object's axes, the rotation premultiplied), which the player's hasn't.
+
+So the move is computed in the action kit's apply, with TIME's dt, after the AI's request and before `Callback_Action_AfterApply`, which reads it. The first frame of a new action covers [0, dt]; the last is cut at the animation's end, and after it the move is the identity.
+
+**The natives**: `ACT_CurMBMoveGet` (48, `0x7F7730`): the component's current action node's (`+0x10B4`) `+0x80..+0x88`, its move's translation; during a transition that's the new action's own, unblended. `ACT_CurMBRotGet` (49, `0x7F7880`): its Y row. `ACT_MBFinalPosGet` (96, `0x7FBFA0`): for an item that plays a track list, the bone `0x9D9EEAFF`'s T at the **track list's duration** (not the item's range), absolute; nothing for an item with a tree. `ACT_MBSpeedGet` (101): the track list's `m_speed`, the end's straight-line distance over the duration. Node-level getters: `ACT_NodeMBMoveGet` (2386, `0x830570`), `ACT_NodeMBRotGet` (2387), `ACT_NodeActionMBMoveGet` (124). `ACT_ActionItemBonePosGet` (2698) samples a bone's local matrix at item start + time.
+
+**The vaults** (at 60 Hz, dt = f32(1/60); the magic box has no rotation, so every move is a pure translation):
+
+| | 232 `Interaction_JumpOver` (`FPS_CLMB_W00_Over`, 1.333 s) | 233 `Interaction_ClimbOver` (`FPS_CLMB_W01_1m`, 1.0 s) |
+|---|---|---|
+| Frames | 81 (the last a 5e-7 s tail of the f32 clock) | 61 |
+| First moves | (0, 0.0140103, 0) twice (30 Hz keys sampled at 60 Hz), then 0.0143742 twice | (−0.0000186, 0.0757532, 0) twice |
+| At the middle | (0, 0.836065, 1.300000); highest z 1.307969 | (0.061455, 1.219770, 1.310754); highest z 1.465434 |
+| Sum = `ACT_MBFinalPosGet` | **(0, 1.710296, 0)** | **(0.124205, 1.619595, 1.033873)** |
+
+The gamecode reads the move in the puppet's after-apply (`0x10271FE0`: `ACT_CurMBMoveGet` while the node's action isn't finished, `OBJ_VecLocalToGlobal`, then over dt: a velocity for the DYN; [player.md](../player.md), Vault and ladders). Walking doesn't use it.
+
+**In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above but the component-driven move (`0x7F56F0`), the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward and the start of a blend's (it only resamples, see the anim's visit), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet` and `ACT_MBFinalPosGet` are in the table.
 
 ## 4. Frame timing [V]
 
@@ -409,7 +435,7 @@ Modules follow the game's names: `act` (the `ACT_*` natives and component), `skl
 - Check: `zd_player` prints `CamProp1` per frame; walking at 3 m/s from rest must give 5.5's table (height 1.5933–1.6400, ±0.015 lateral, 1.072 s cycle) and standing (−0.0001, −0.2001, 1.6000); compare with `tools/zombi/animation.py`. `tools/regress.sh` shows the eye's change (1.6596 → 1.6000 m, 0.25 m back), to be stated in the commit.
 
 **Stage 2 — the rest of the player**: trace and replace the 5.4 stand-in (T15: the callers of puppet vt+`0x128` / +`0x140` outside the behaviours); the generic actions and their map (`0x10074D10`, `0x100D14C0`, `PlayGenericAction` `0x10273790`, which also skips the variation pick's random step); idle variations (`0x100762D0`'s arming from `m_GenericActionVariations`, `0x100765B0`); kit merges (`ACT_KitMerge`, weapons; `0x10074960`); crouch (`Crouch_Wait` / `Crouch_Move` and 211's weights, the actor's `+0x8E4`), iron sight (40–43, the global setting); item chains and transition actions (both implemented, not yet exercised by the player's data), mix mode 1; ~~signals → sounds with the footsteps (`0x10271420`, the anim player's signal gathering `0x6E3840` and the weight visitor `0xC9DC70`, which gives each leaf its weight)~~ (done: 3.6; the sounds of list 2000 and the footsteps of 1002 play, the other lists aren't read yet).
-**Stage 3 — everything else**: root motion (vault, ladders), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes, zombies.
+**Stage 3 — everything else**: root motion (the ACT's magic box is done: 3.7), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes, zombies.
 
 ### 7.1 Stage 1 in the engine
 

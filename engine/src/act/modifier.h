@@ -52,6 +52,7 @@ public:
     Tree& tree() { return tree_; }                    // +0xFF0
     const Kit* kit() const { return kit_.get(); }      // +0x2C
     const ActionTable& table() const { return table_; }  // +0x38, +0xFE0
+    const skl::Modifier* skeletonModifier() const { return skeleton_; }  // +0xFEC
     Node* currentNode = nullptr;                      // +0x10B4: ACT_CurActionNodeSet's node
 
 private:

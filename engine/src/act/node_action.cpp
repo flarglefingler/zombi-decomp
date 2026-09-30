@@ -1,6 +1,7 @@
 #include "act/node_action.h"
 
 #include "act/kit.h"
+#include "act/magic_box.h"
 #include "act/node_blend.h"
 #include "act/node_item.h"
 #include "act/tree.h"
@@ -225,7 +226,10 @@ void NodeAction::setRatio(f32 r) {
 f32 NodeAction::goForward(f32 dt, u32 goFlags) {
     // 0x77B310: the current item by dt × speed; when it ends (a leftover), the next item, the loop
     // or the pending action takes the rest in the same frame. When that put a blend above this node,
-    // the blend goes forward with the rest instead.
+    // the blend goes forward with the rest instead. The magic box: each advance of an item composed
+    // in (a finished action leaves the identity). (The weight visitor it then runs, 0xC9DC70, isn't
+    // mirrored: the next apply's weights pass hands the same shares before anything reads them.)
+    mb = core::Mat4{};
     if (frozenFor(goFlags) || curItem == 0xFF) return 0.0f;
     Node* oldFather = father;
     const f32 k = speed;
@@ -233,6 +237,7 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
     Node* item = currentItem();
     while (item && d != 0.0f && !finished) {
         d = item->goForward(d, goFlags);
+        magicBoxCompose(mb, item->mb);
         if (d == 0.0f) break;
         ratio = 1.0f;
         itemEnded();
@@ -242,7 +247,9 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
                 c = d / k;
                 if (c < 0.0001f) c = 0.0f;
             }
-            return father->goForward(c, goFlags);
+            c = father->goForward(c, goFlags);
+            magicBoxCompose(mb, item->mb);  // the same (old) item again
+            return c;
         }
         item = currentItem();
     }
@@ -257,6 +264,7 @@ f32 NodeAction::goForward(f32 dt, u32 goFlags) {
 
 f32 NodeAction::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x77B760
+    mb = core::Mat4{};
     if (frozenFor(goFlags) || curItem == 0xFF) return 0.0f;
     Node* oldFather = father;
     f32 c = dRatio;
@@ -264,10 +272,15 @@ f32 NodeAction::goForwardRatio(f32 dRatio, u32 goFlags) {
     while (item && c != 0.0f && !finished) {
         c = c < 0.0f ? 0.0f : c;
         c = item->goForwardRatio(c, goFlags);
+        magicBoxCompose(mb, item->mb);
         if (c == 0.0f) break;
         ratio = 1.0f;
         itemEnded();
-        if (father != oldFather) return father->goForwardRatio(c, goFlags);
+        if (father != oldFather) {
+            c = father->goForwardRatio(c, goFlags);
+            magicBoxCompose(mb, item->mb);
+            return c;
+        }
         item = currentItem();
     }
     ratio = item ? item->ratio : -1.0f;

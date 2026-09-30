@@ -132,6 +132,12 @@ TreeData::Variable* Tree::variable(u32 key) {
     return it == variables_.end() ? nullptr : &it->second;
 }
 
+const core::Mat4& Tree::mb() const {
+    // 0x6E8300 (DAT_00DB9218, the identity, without a root)
+    static const core::Mat4 identity;
+    return root ? root->mb : identity;
+}
+
 void Tree::preUpdate() {
     // 0x6E9080
     if (!root) return;

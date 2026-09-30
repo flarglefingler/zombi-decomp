@@ -37,6 +37,7 @@ private:
     f32 totalWeight();         // 0x77F1E0
     f32 timedWeight();         // 0x77F1A0
     f32 goForwardInStep(f32 dt, u32 flags);  // 0x77F850 (mode 0)
+    void magicBoxCombine();                  // 0x77DE00
     // 0x77E9D0: the live children [first, first + count) split in halves, `share` the part of the
     // whole the range weighs.
     u16 generate(u32 first, u32 count, const std::vector<u32>& live, f32 share);

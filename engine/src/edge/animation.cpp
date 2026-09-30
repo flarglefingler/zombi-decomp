@@ -86,6 +86,111 @@ void Animation::remap(const Skeleton& skeleton, std::vector<u16> joints[8]) cons
     }
 }
 
+bool Animation::frameLocate(f32 time, Frame& f) const {
+    // 0xC34750, stage 1: the frame (SSE, clamped at 0) and its frame set, by binary search over the
+    // sets' first frames (the last entry is never chosen)
+    const u8* b = blob_.data();
+    f32 frame = time * frequency_;
+    if (0.0f > frame) frame = 0.0f;
+    const u16 whole = u16(i32(frame));  // cvttss2si, then the low word
+    u32 lo = 0, hi = u32(numFrameSets_) - 1;
+    if (1 < hi) {
+        do {
+            const u32 mid = (lo + hi) >> 1;
+            if (core::readU16(b + setTable_ + 4 * mid) <= whole)
+                lo = mid;
+            else
+                hi = mid;
+        } while (lo + 1 < hi);
+    }
+    const u32 first = core::readU16(b + setTable_ + 4 * lo);
+    f.n = core::readU16(b + setTable_ + 4 * lo + 2);
+    // Stage 3 (x87): the frame in the set, truncated, and the fraction, exact before its rounding
+    // to f32; past the set's last intermediate frame, the last frame
+    const f64 inSet = f64(frame) - f64(first);
+    f.idx = u32(i64(inSet));
+    f.frac = f32(inSet - f64(f.idx));
+    if (f.idx > f.n) {
+        f.idx = f.n;
+        f.frac = 1.0f;
+    }
+
+    // 0xAA3E90: the frame set's blocks (offsets from the animation's start, which is 16-aligned)
+    const size_t set = core::readU32(b + setOffsets_ + 8 * lo + 4);
+    u16 sz[8];
+    for (int i = 0; i < 8; i++) sz[i] = core::readU16(b + set + 2 * i);
+    f.first[0] = set + 16;
+    f.first[1] = f.first[0] + sz[0];
+    f.first[2] = f.first[1] + sz[1];
+    const size_t firstU = f.first[2] + sz[2];
+    f.bits = firstU + sz[3];
+    const u32 numAnimated = u32(counts_[4]) + counts_[5] + counts_[6] + counts_[7];
+    f.keys[0] = f.bits + ((numAnimated * f.n + 7) >> 3);
+    f.keys[1] = f.keys[0] + sz[4];
+    f.keys[2] = f.keys[1] + sz[5];
+    const size_t keysU = (f.keys[2] + sz[6] + 3) & ~size_t(3);
+    const size_t next = (keysU + sz[7] + 15) & ~size_t(15);
+    u16 ns[3];
+    for (int i = 0; i < 3; i++) ns[i] = core::readU16(b + next + 2 * i);
+    f.last[0] = next + 16;
+    f.last[1] = f.last[0] + ns[0];
+    f.last[2] = f.last[1] + ns[1];
+    if (f.last[2] + ns[2] > blob_.size()) {
+        LOG_WARN("edgeAnim: frame set %u is out of the animation", lo);
+        return false;
+    }
+    return true;
+}
+
+u32 Animation::keyBit(const Frame& f, u32 channel, u32 p) const {
+    // A channel's n key bits, big-endian, most significant first; bit p set: frame p + 1 of the set
+    // has a key
+    const u32 at = channel * f.n + p;
+    return (blob_[f.bits + (at >> 3)] >> (7 - (at & 7))) & 1u;
+}
+
+u32 Animation::keyCount(const Frame& f, u32 channel) const {
+    u32 total = 0;
+    for (u32 p = 0; p < f.n; p++) total += keyBit(f, channel, p);
+    return total;
+}
+
+void Animation::keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32 run, JointPose& jp) const {
+    // One animated channel (0xAA9B70 rotations, 0xAA8700 translations and scales): its key bits
+    // bracket the frame; its keys follow the `run` keys of the channels of its kind before it
+    const u8* b = blob_.data();
+    const size_t stride = kind == 0 ? 6 : 12;
+    u32 total = 0, before = 0;
+    for (u32 p = 0; p < f.n; p++) {
+        const u32 k = keyBit(f, channel, p);
+        total += k;
+        if (p < f.idx) before += k;
+    }
+    u32 f0 = 0, f1 = f.n + 1;
+    for (u32 p = f.idx; p-- > 0;)
+        if (keyBit(f, channel, p)) {
+            f0 = p + 1;
+            break;
+        }
+    for (u32 p = f.idx; p < f.n; p++)
+        if (keyBit(f, channel, p)) {
+            f1 = p + 1;
+            break;
+        }
+    const size_t k0 = before == 0 ? f.first[kind] + stride * c : f.keys[kind] + stride * (run + before - 1);
+    const size_t k1 = before == total ? f.last[kind] + stride * c : f.keys[kind] + stride * (run + before);
+    const f32 fromKey = f32(i32(f.idx - f0)), toKey = f32(i32(f1 - f.idx));
+    const f32 u = (fromKey + f.frac) / (toKey + fromKey);
+    if (kind == 0) {
+        jp.rotation = slerp(decode48(b + k0), decode48(b + k1), u);
+    } else {
+        f32* out = kind == 1 ? jp.translation : jp.scale;
+        const f32 v = 1.0f - u;
+        for (int i = 0; i < 3; i++) out[i] = core::readF32(b + k1 + 4 * i) * u + core::readF32(b + k0 + 4 * i) * v;
+        out[3] = 1.0f;
+    }
+}
+
 void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPose>& pose) const {
     const u32 numJoints = skeleton.numJoints();
     // 0xC34460: the bind pose (user channels would be set to 0 here)
@@ -102,100 +207,59 @@ void Animation::evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPo
     for (u32 c = 0; c < counts_[2]; c++)
         for (int i = 0; i < 3; i++) pose[joints[2][c]].scale[i] = core::readF32(b + constS_ + 12 * c + 4 * i);
     if (numFrameSets_ < 2) return;  // (0xAA3E90: frame sets only with 1 < +0x12 entries)
-
-    // 0xC34750, stage 1: the frame (SSE, clamped at 0) and its frame set, by binary search over the
-    // sets' first frames (the last entry is never chosen)
-    f32 frame = time * frequency_;
-    if (0.0f > frame) frame = 0.0f;
-    const u16 whole = u16(i32(frame));  // cvttss2si, then the low word
-    u32 lo = 0, hi = u32(numFrameSets_) - 1;
-    if (1 < hi) {
-        do {
-            const u32 mid = (lo + hi) >> 1;
-            if (core::readU16(b + setTable_ + 4 * mid) <= whole)
-                lo = mid;
-            else
-                hi = mid;
-        } while (lo + 1 < hi);
-    }
-    const u32 first = core::readU16(b + setTable_ + 4 * lo);
-    const u32 n = core::readU16(b + setTable_ + 4 * lo + 2);
-    // Stage 3 (x87): the frame in the set, truncated, and the fraction, exact before its rounding
-    // to f32; past the set's last intermediate frame, the last frame
-    const f64 inSet = f64(frame) - f64(first);
-    u32 idx = u32(i64(inSet));
-    f32 frac = f32(inSet - f64(idx));
-    if (idx > n) {
-        idx = n;
-        frac = 1.0f;
-    }
-
-    // 0xAA3E90: the frame set's blocks (offsets from the animation's start, which is 16-aligned)
-    const size_t set = core::readU32(b + setOffsets_ + 8 * lo + 4);
-    u16 s[8];
-    for (int i = 0; i < 8; i++) s[i] = core::readU16(b + set + 2 * i);
-    const size_t firstR = set + 16, firstT = firstR + s[0], firstS = firstT + s[1], firstU = firstS + s[2];
-    const size_t bits = firstU + s[3];
-    const u32 numAnimated = u32(counts_[4]) + counts_[5] + counts_[6] + counts_[7];
-    const size_t keysR = bits + ((numAnimated * n + 7) >> 3), keysT = keysR + s[4], keysS = keysT + s[5];
-    const size_t keysU = (keysS + s[6] + 3) & ~size_t(3);
-    const size_t next = (keysU + s[7] + 15) & ~size_t(15);
-    u16 ns[3];
-    for (int i = 0; i < 3; i++) ns[i] = core::readU16(b + next + 2 * i);
-    const size_t lastR = next + 16, lastT = lastR + ns[0], lastS = lastT + ns[1];
-    if (lastS + ns[2] > blob_.size()) {
-        LOG_WARN("edgeAnim: frame set %u is out of the animation", lo);
-        return;
-    }
-
-    // Animated channels: each channel's n key bits (big-endian, most significant first; bit p set:
-    // frame p + 1 of the set has a key) bracket the frame; the keys of a channel follow those of
-    // the channels before it (0xAA9B70 rotations, 0xAA8700 translations and scales)
-    auto keyBit = [&](u32 channel, u32 p) {
-        const u32 at = channel * n + p;
-        return (b[bits + (at >> 3)] >> (7 - (at & 7))) & 1u;
-    };
-    const size_t firstBlock[3] = {firstR, firstT, firstS}, keysBlock[3] = {keysR, keysT, keysS}, lastBlock[3] = {lastR, lastT, lastS};
+    Frame f;
+    if (!frameLocate(time, f)) return;
+    // Animated channels, rotations then translations then scales, each channel's keys after those of
+    // the channels of its kind before it
     u32 channelBase = 0;
     for (int kind = 0; kind < 3; kind++) {
-        const size_t stride = kind == 0 ? 6 : 12;
         u32 run = 0;
         for (u32 c = 0; c < counts_[4 + kind]; c++) {
-            const u32 ch = channelBase + c;
-            u32 total = 0, before = 0;
-            for (u32 p = 0; p < n; p++) {
-                const u32 k = keyBit(ch, p);
-                total += k;
-                if (p < idx) before += k;
-            }
-            u32 f0 = 0, f1 = n + 1;
-            for (u32 p = idx; p-- > 0;)
-                if (keyBit(ch, p)) {
-                    f0 = p + 1;
-                    break;
-                }
-            for (u32 p = idx; p < n; p++)
-                if (keyBit(ch, p)) {
-                    f1 = p + 1;
-                    break;
-                }
-            const size_t k0 = before == 0 ? firstBlock[kind] + stride * c : keysBlock[kind] + stride * (run + before - 1);
-            const size_t k1 = before == total ? lastBlock[kind] + stride * c : keysBlock[kind] + stride * (run + before);
-            const f32 fromKey = f32(i32(idx - f0)), toKey = f32(i32(f1 - idx));
-            const f32 u = (fromKey + frac) / (toKey + fromKey);
-            JointPose& jp = pose[joints[4 + kind][c]];
-            if (kind == 0) {
-                jp.rotation = slerp(decode48(b + k0), decode48(b + k1), u);
-            } else {
-                f32* out = kind == 1 ? jp.translation : jp.scale;
-                const f32 v = 1.0f - u;
-                for (int i = 0; i < 3; i++) out[i] = core::readF32(b + k1 + 4 * i) * u + core::readF32(b + k0 + 4 * i) * v;
-                out[3] = 1.0f;
-            }
-            run += total;
+            keyInterpolate(f, kind, c, channelBase + c, run, pose[joints[4 + kind][c]]);
+            run += keyCount(f, channelBase + c);
         }
         channelBase += counts_[4 + kind];
     }
+}
+
+JointPose Animation::evaluateJoint(f32 time, const Skeleton& skeleton, u32 index) const {
+    // 0xAA45B0: the joint's bind pose, then its channels, found by comparing the lists' entries
+    // (indices into the animation's hash table) with the joint index itself, not by hash: each
+    // kind's constant list first (rotations padded to 8 entries, the others to 4), else its
+    // animated list (with the same frame set and key bracketing as the whole pose's)
+    JointPose jp = index < skeleton.numJoints() ? skeleton.bindPose()[index] : JointPose{};
+    const u8* b = blob_.data();
+    auto find = [&](int list) -> i32 {
+        const size_t n = padded(counts_[list], list == 0 ? 8 : 4);
+        for (size_t c = 0; c < n; c++)
+            if (core::readU16(b + lists_[list] + 2 * c) == index) return i32(c);
+        return -1;
+    };
+    Frame f;
+    const bool animated = numFrameSets_ >= 2 && frameLocate(time, f);
+    u32 channelBase = 0;
+    for (int kind = 0; kind < 3; kind++) {
+        const i32 cc = find(kind);
+        if (0 <= cc && u32(cc) < counts_[kind]) {
+            if (kind == 0) {
+                jp.rotation = decode48(b + constR_ + 6 * size_t(cc));
+            } else {
+                f32* out = kind == 1 ? jp.translation : jp.scale;
+                const size_t at = (kind == 1 ? constT_ : constS_) + 12 * size_t(cc);
+                for (int i = 0; i < 3; i++) out[i] = core::readF32(b + at + 4 * i);
+                out[3] = 1.0f;
+            }
+        } else if (animated) {
+            const i32 ca = find(4 + kind);
+            if (0 <= ca && u32(ca) < counts_[4 + kind]) {
+                u32 run = 0;
+                for (u32 c = 0; c < u32(ca); c++) run += keyCount(f, channelBase + c);
+                keyInterpolate(f, kind, u32(ca), channelBase + u32(ca), run, jp);
+            }
+        }
+        channelBase += counts_[4 + kind];
+    }
+    return jp;
 }
 
 }  // namespace edge

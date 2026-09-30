@@ -38,6 +38,7 @@ private:
     void advance();                                 // r by the tree's dt; queued for removal at 1
     f32 goForwardApart(f32 dt, u32 flags);          // 0x781040
     f32 goForwardInStep(f32 dt, u32 flags);         // 0x781180
+    void magicBoxCombine();                         // 0x780570
 };
 
 }  // namespace act

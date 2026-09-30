@@ -21,7 +21,9 @@ namespace ai {
 struct AIFunctionTable {
     void* zd_unused_0_37[38];
     i64 (*ACT_CurSignalSoundIdGet)(zd_MDF* kit, i64 list, i64 index);  // 38, exe 0x7F93F0: a crossed sound signal's m_soundId (the bank's item)
-    void* zd_unused_39_71[33];
+    void* zd_unused_39_47[9];
+    void (*ACT_CurMBMoveGet)(zd_MDF* kit, core::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
+    void* zd_unused_49_71[23];
     i64 (*ACT_ItemCurGet)(zd_MDF* kit);  // 72, exe 0x7FAF90: the current action node's current item, -1 for none
     void* zd_unused_73_95[23];
     void (*ACT_MBFinalPosGet)(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
@@ -159,6 +161,7 @@ struct AIFunctionTable {
 constexpr size_t kAIFunctionCount = 2727;
 static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIdGet) == 38 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurMBMoveGet) == 48 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemCurGet) == 72 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_MBFinalPosGet) == 96 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionGet) == 123 * sizeof(void*));

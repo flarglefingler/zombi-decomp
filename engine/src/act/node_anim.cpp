@@ -1,6 +1,7 @@
 #include "act/node_anim.h"
 
 #include "act/cur_signals.h"
+#include "act/magic_box.h"
 #include "act/tree.h"
 
 namespace act {
@@ -146,11 +147,37 @@ f32 NodeAnim::advance(f32 d) {
     return left;
 }
 
+core::Mat4 NodeAnim::magicBoxSampleNow() const {
+    if (!trl || !trl->hasAnimation() || !tree || !tree->skeleton) return core::Mat4{};
+    return magicBoxSample(trl->animation(), *tree->skeleton, playTime);
+}
+
+void NodeAnim::magicBoxMove() {
+    // 0x7818B0 (after every advance, even of 0)
+    const core::Mat4 now = magicBoxSampleNow();
+    mb = magicBoxDelta(prevMb, now);
+    prevMb = now;
+}
+
+void NodeAnim::weightsVisit() {
+    // 0x782820(weight == 0)
+    if (!visited || weight == 0.0f)
+        visited = true;
+    else
+        prevMb = magicBoxSampleNow();
+}
+
 f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
-    // 0x781FE0: the advance is cut at the range's end, the rest returned
+    // 0x781FE0: the advance is cut at the range's end, the rest returned. The magic box's move is
+    // the identity until the advance; before it, after a jump in time, the previous sample is taken
+    // at the current time (then the wait for the skeleton's job)
+    mb = core::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
     signalsCarry();
-    resync = false;  // (0x6E3AA0, the magic box's restart, and the wait for the skeleton's job)
+    if (resync) {
+        prevMb = magicBoxSampleNow();
+        resync = false;
+    }
     f32 d = dt, left = 0.0f;
     const f32 t = time(), total = totalPlayTime();
     if (total < t + d) {
@@ -158,15 +185,20 @@ f32 NodeAnim::goForward(f32 dt, u32 goFlags) {
         left = dt - d;
     }
     advance(d);
+    magicBoxMove();
     ratio = time() / length();
     return left;
 }
 
 f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
     // 0x7821E0: the same by ratio, the time advancing by the total play time × dRatio × speed
+    mb = core::Mat4{};
     if (frozenFor(goFlags) || !trl) return 0.0f;
     signalsCarry();
-    resync = false;
+    if (resync) {
+        prevMb = magicBoxSampleNow();
+        resync = false;
+    }
     f32 d = dRatio, left = 0.0f;
     const f32 r = ratio;
     if (1.0f < r + dRatio) {
@@ -174,6 +206,7 @@ f32 NodeAnim::goForwardRatio(f32 dRatio, u32 goFlags) {
         left = dRatio - d;
     }
     advance(totalPlayTime() * d * speed);
+    magicBoxMove();
     ratio = time() / length();
     return left;
 }

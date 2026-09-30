@@ -31,8 +31,27 @@ public:
     // with the animation's channels written over it (0xAA3E90). User channels aren't evaluated
     // (no skeleton the engine animates has any).
     void evaluate(f32 time, const Skeleton& skeleton, std::vector<JointPose>& pose) const;
+    // One joint at `time` (0xAA45B0, the runtime's single-joint evaluate, which the anim player's
+    // magic-box sample and ACT_MBFinalPosGet use): the joint's bind pose with the channels whose list
+    // entry equals `index` written over it. The entries are indices into the animation's hash table,
+    // compared with the skeleton's joint index directly: MagicBox is entry 0 of every animation and
+    // joint 0 of the skeletons (docs/formats/animation.md 3.7).
+    JointPose evaluateJoint(f32 time, const Skeleton& skeleton, u32 index) const;
 
 private:
+    // Where a time falls in the frame sets (0xC34750 stages 1 and 3) and the set's blocks (0xAA3E90)
+    struct Frame {
+        u32 n = 0;       // the set's intermediate frames
+        u32 idx = 0;     // the frame in the set, truncated
+        f32 frac = 0;
+        size_t bits = 0;                              // the key bits
+        size_t first[3] = {}, keys[3] = {}, last[3] = {};  // rotations, translations, scales
+    };
+    bool frameLocate(f32 time, Frame& f) const;
+    u32 keyBit(const Frame& f, u32 channel, u32 p) const;
+    u32 keyCount(const Frame& f, u32 channel) const;
+    // Animated channel `channel` (the c-th of its kind) interpolated at the frame into jp
+    void keyInterpolate(const Frame& f, int kind, u32 c, u32 channel, u32 run, JointPose& jp) const;
     // 0xC376C0 -> 0xC37620: each channel of a list (its padded count) to a skeleton joint by
     // hash, numJoints when there's none.
     void remap(const Skeleton& skeleton, std::vector<u16> joints[8]) const;

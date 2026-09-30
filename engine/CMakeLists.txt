@@ -63,12 +63,14 @@ add_library(zd_engine STATIC
   src/act/modifier.cpp
   src/act/natives.cpp
   src/act/cur_signals.cpp
+  src/act/magic_box.cpp
   src/cam/view.cpp
   src/io/input.cpp
   src/time/time.cpp
   src/lyn/user_manager.cpp
   src/mth/trmatrix.cpp
   src/mth/matrix.cpp
+  src/mth/matrix_interp.cpp
   src/mth/wml.cpp
   src/mth/float_curve.cpp
   src/cob/gmat.cpp
@@ -138,7 +140,8 @@ set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cp
 # (docs/formats/animation.md).
 set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/node_action.cpp src/act/node_item.cpp
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
-                            src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/mth/matrix.cpp src/skl/modifier.cpp
+                            src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/act/magic_box.cpp src/mth/matrix.cpp
+                            src/mth/matrix_interp.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next

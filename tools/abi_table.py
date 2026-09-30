@@ -27,6 +27,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
     (38, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundId (the bank's item)", None),
+    (48, 'void', 'zd_MDF* kit, core::Vec3* out',
+     "the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)", None),
     (72, 'i64', 'zd_MDF* kit', "the current action node's current item, -1 for none", None),
     (96, 'void', 'zd_MDF* kit, i64 action, i64 item, core::Vec3* out',
      "the magic box's final position of an item that plays a track list; out untouched for a tree item", None),

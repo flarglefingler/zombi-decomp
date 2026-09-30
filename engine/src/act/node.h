@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 
+#include "core/math.h"
 #include "core/types.h"
 
 // A node of an action tree (ACT_Node; base constructor 0x77A0D0; docs/formats/animation.md 3.2).
@@ -66,6 +67,10 @@ public:
     std::vector<Node*> children;   // +0x2C (and +0x3C, the same list but for one case, act/node_blend.cpp)
     f32 weight = 1;                // +0x90: the share of the whole pose (the weight visitor; signals)
     f32 cachedTotal = -1;          // +0x98: the total play time while kTotalDirty is clear
+    // +0x50: the magic box's move over the node's last goForward (act/magic_box.h), a row-vector
+    // matrix; identity from the constructor, and again at the start of every goForward and
+    // goForwardRatio, before the frozen test
+    core::Mat4 mb;
 };
 
 }  // namespace act

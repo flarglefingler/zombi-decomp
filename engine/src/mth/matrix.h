@@ -12,5 +12,11 @@ namespace mth {
 core::Mat4 invertAffine(const core::Mat4& m);
 // 0x4B0EE0: a × b (row vectors: a's rows through b), the 3x3 and T; the last column (0, 0, 0, 1).
 core::Mat4 mul(const core::Mat4& a, const core::Mat4& b);
+// 0xB6AD40: a × b with every lane of b's rows: row i (i < 3) = (a.i.x·b.X + a.i.y·b.Y) + a.i.z·b.Z,
+// T = ((a.T.x·b.X + a.T.y·b.Y) + a.T.z·b.Z) + b.T (the w lanes too).
+core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b);
+// 0x4B0D20: the 3x3 of a × b into out's 3x3 (out[i][j] = (a[i][0]·b[0][j] + a[i][1]·b[1][j]) +
+// a[i][2]·b[2][j]); the rest of out untouched.
+void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b);
 
 }  // namespace mth
