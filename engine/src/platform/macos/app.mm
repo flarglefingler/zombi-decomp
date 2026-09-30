@@ -242,6 +242,14 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         view.delegate = renderer;
 
         window.contentView = view;
+        // Losing focus releases the mouse at once: the capture is otherwise only re-checked when a
+        // frame draws, and frames can stop while the window is hidden, which would leave the
+        // cursor hidden and detached for the whole system (the next frame with focus takes it back)
+        NSNotificationCenter* nc = NSNotificationCenter.defaultCenter;
+        [nc addObserverForName:NSWindowDidResignKeyNotification object:window queue:nil
+                    usingBlock:^(NSNotification*) { [view setCapture:NO]; }];
+        [nc addObserverForName:NSApplicationDidResignActiveNotification object:nil queue:nil
+                    usingBlock:^(NSNotification*) { [view setCapture:NO]; }];
         [window makeFirstResponder:view];
         [window makeKeyAndOrderFront:nil];
         [app activateIgnoringOtherApps:YES];
