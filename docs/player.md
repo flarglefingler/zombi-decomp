@@ -46,8 +46,9 @@ The actor holds the puppet at `+0xBC` and the puppet the actor at its `+0xBC`; t
    - its **AI** update (vt+`0x1C` → `0x10271390`): the ground timer (`0x10272690`, `+0x234` = 0.1 s while the DYN has a ground report), then `0x1007AEC0`: the sight steering turns the body to the target's sight (`0x1027F1E0` → `0x1027E6E0`, at once for the player, Camera), `+0x268` = its yaw rate, the view's pitch from the target's look, `+0x26C` = the pitch rate; then the animation's action (`0x1007A8A0`);
    - its **action kit**, and right after it `Callback_Action_AfterApply` = `0x10074AE0` (registered for the class in `0x1007BC20` as `0x10073C00`; the puppet's init `0x1007B560` hooks it onto the action kit, `+0xE4`, with id `0x2FFFF`, and `0x63D530` runs a component's `0x2FFFF` callbacks right after its apply, `0x63E7F0`): the steering (`0x1027F580` → `0x10280FE0`) measures what the DYN just did and accelerates toward the target, `0x1027FAF0` → `0x1027FB50` pushes the values and speed into the DYN for its next apply; the footsteps (`0x10075D60`); the first-person IK (`0x10079530`); `SKL_GlobalGet` caches the `CamProp1` matrix (`+0x6D8`) [V: `0x10074AE0` calls them in this order].
 3. **The camera** (rank 50): `0x10195AC0` → `0x10190C40` reads the head frame through the actor's camera target (actor `+0x30`, vt+0 `0x10051070`) → puppet vt+`0x15C` (`0x10074C50`), which calls `SKL_GlobalGet` again: the object's matrix after this frame's DYN move and turn, with the bones the IK set. Then the viewport (`0x102E0A60` field of view, `0x102E0C10` view matrix).
-4. After the passes, the world's `0x610BE0` sets every object's old transform to its current one, which the next DYN apply sweeps from. It includes the turn, which came after the DYN. (A DYN ground contact puts the old transform's rotation back, [formats/physics.md](formats/physics.md) 2.4: had the turn come before the DYN, it would be undone every frame.)
-5. The actor follows the puppet in `rabbids::Entity`'s `AfterPhysics_CB` (`0x1025AD50` → vt+`0xC0` = `0x1025B140`): its position moves by the puppet's displacement (minus the steering's correction, `+0xC0`, zero without a target error), its axes become the puppet's sight and up. So the next frame's actor axes are the puppet's after this frame's turn [V callback; I: that it runs after the object pass, from its name].
+4. **The end of the object pass** (`0x601010` → `0x4632E0`, after every object applied): the user manager (`LyNUserManagerInterface`, the DLL's `0x1039A0CC`) calls its listeners of event `0x2000` (their vt+`0x40`), in the order they registered. The actor's (`+0x378`, registered by its vt+`0x18` `0x100E7280` on its first apply) runs the torch (`0x100E7C30` → `0x100E36F0` with TIME's dt; Flashlight), so the torch reads this frame's head joint. The puppet's (`+0x300`, `0x1007B520`) casts its water ray (`0x1007B6D0`, not implemented).
+5. After the passes, the world's `0x610BE0` sets every object's old transform to its current one, which the next DYN apply sweeps from. It includes the turn, which came after the DYN. (A DYN ground contact puts the old transform's rotation back, [formats/physics.md](formats/physics.md) 2.4: had the turn come before the DYN, it would be undone every frame.) Before the frame renders (`0x63BC00` → `0x610AE0`), the objects' changes are handed to their modifiers: the torch's lights take its new matrix ([formats/lighting.md](formats/lighting.md), Lights of run-time objects).
+6. The actor follows the puppet in `rabbids::Entity`'s `AfterPhysics_CB` (`0x1025AD50` → vt+`0xC0` = `0x1025B140`): its position moves by the puppet's displacement (minus the steering's correction, `+0xC0`, zero without a target error), its axes become the puppet's sight and up. So the next frame's actor axes are the puppet's after this frame's turn [V callback; I: that it runs after the object pass, from its name].
 
 So the input reaches the DYN one frame after the move input reads it, and the steering's target is one second ahead of the puppet's position **before** this frame's DYN move (`0x1025B300` resolves the relative move at the actor's position, `0x10280FE0` measures from the puppet's current one).
 
@@ -265,7 +266,9 @@ No crouch or jump binding. Esc is hard-coded; Tab is ignored while Shift is held
 
 ### Object and lights [V]
 
-The torch is one object, `PC_SpotLight.obj` (`44D0529D`, the template `m_flashLightTemplate`), duplicated at spawn (`0x100E72C0`, `OBJ_Duplicate`). Its seven light components (role 9) are fetched by index with `OBJ_MDFGet(obj, 9, 0, k, 0)`, and each one's base intensity is read with `MDF_Getf(light, 1)`, the multiplier (`+0xE0`).
+The torch is one object, `PC_SpotLight.obj` (`44D0529D`, the template `m_flashLightTemplate`), duplicated by the actor's init (vt+`0x14`, `0x100E72C0`, `OBJ_Duplicate`) and set not to render (vt+`0x74(0)`) until its first update. Its lights (components 0–2 and 4–6, role 9) are fetched by index with `OBJ_MDFGet(obj, 9, 0, k, 0)`, and each one's base intensity is read with `MDF_Getf(light, 1, 0)`, the multiplier (`+0xE0`). `MDF_Getf` / `MDF_Setf` / `MDF_Seti` call the modifier's vt+`0x8C` / +`0x80` / +`0x7C` with the key `param | index << 16`; a light's `MDF_Setf(light, 1, 0, v)` queues its new multiplier to the render side (`0x7E8750` → `0x505220`, field `0x8B`).
+
+The torch is **on at the start**, on the low beam: `m_displayFlashLight` is 1 in `PC_Actor.reflx`, and no spawn code switches it. (Whether the save or the game flow sets it when a survivor starts isn't traced; `0x101D8640` / `0x101D88C0` save it, switch it off and restore it around another mode.)
 
 | k | File | Kind | Flags | Colour × multiplier | Near → far | Cone (inner / outer rad) | Driven by |
 |---|---|---|---|---|---|---|---|
@@ -287,24 +290,28 @@ The torch is one object, `PC_SpotLight.obj` (`44D0529D`, the template `m_flashLi
 - `MDF_Seti(lowSpot, 2, …, 1)` switches the low spot on. For a light, int parameter 2 sets flag bit 0 (enabled), 3 clears it, and 1 is the colour (`0x7E9060`).
 - `SetBeam(PA+0xEA0)` (`0x100E2550`) drives the other beam's three lights to 0. `PA+0xEA0` is the high-beam flag, 0 at start, so the torch starts on the low beam.
 
-**Lights at zero cost nothing.** A light at multiplier 0 fails the luminance × |multiplier| ≥ 1/255 test ([formats/lighting.md](formats/lighting.md), `0x506EB0`), so the inactive beam costs nothing, not even a shadow map [I].
+**Lights at zero cost nothing.** A light at multiplier 0 fails the luminance × |multiplier| ≥ 1/255 test of the view's collection ([formats/lighting.md](formats/lighting.md), `0x506EB0`), so the inactive beam costs nothing, not even a shadow map [I: that the shadow map pool only serves the collected lights].
 
 **The specular light** (k 3) is never touched, and the object is set visible every frame. So a 1 m specular-only glint follows the player **even with the torch off** [V code; the visual effect is I].
 
-### Placement (`0x100E36F0`, every frame, dt from `TIME_GetDT`) [V]
+### Placement (`0x100E36F0`, every frame at the end of the object pass, dt from `TIME_GetDT`) [V]
+
+The actor's listener runs it after every object applied (Objects and frame order, 4), so it reads the head joint the puppet's after-apply callback cached this frame (`0x10074AE0` ends with `SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex)` into `+0x6D8`, after the IK): no lag.
 
 ```
 if game flags have bit 3, 4 or 8: return                  // pause / cinematic [I]
 torch.setVisible(true)
 if !PA+0xECE:                                             // no one-shot override
     off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values)
-    R = the first-person puppet's head joint, world matrix:
-        SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex) (0x1007A850, kept at puppet +0x6D8)
-        (fallbacks: the camera object, then the actor's own object)
-    pos = R.T + R.X·off.x + R.Y·off.y + R.Z·off.z
+    R = the first-person puppet's head joint, world matrix (puppet vt+0x94(0), then vt+0xF4:
+        its +0x6D8, SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex) as 0x10074AE0 / 0x1007A850 left it)
+        (fallbacks: the camera object, FUN_100DF330(4), then the actor's own object)
+    pos = R.T + R.X·off.x + R.Y·off.y + R.Z·off.z      // each axis ((Y·off.y + X·off.x) + Z·off.z)
     R rotated about its local Z, X, Y by rot            // 0x10024BE0, 0x10024A40, 0x10024B10
-    M = slerp(torch.matrix, R, clamp(k·dt, 0, 1)); M.T = pos    // shortest arc, 0x10301CE0
-else: PA+0xECE = 0; M = the saved matrix (PA+0xED0) [I]
+    M = slerp(torch.matrix, R, clamp(k·dt, 0, 1)); M.T = pos
+        // 0x102FEFB0: both rotations to quaternions (0x10301A50), the shortest arc (0x10301CE0: the
+        // old one kept when they're within 1e-7), back to a matrix (0x10301F40)
+else: PA+0xECE = 0; M = the saved matrix (PA+0xED0; set with the flag by 0x10263490, callers not traced)
 torch.setMatrix(M)                                        // all seven lights share it; spots shine along +Y
 ```
 
@@ -392,7 +399,9 @@ elif pending and TIME_Get() > t0 + HighBeamToggleHoldTime (0.25 s):
 - It then stores the state and updates the HUD: 1 off, 2 low, 3 high.
 - The beam isn't reset when the torch goes off.
 
-### Shadow [V data, I renderer]
+The input comes after the intensity in the same function, so a switch shows from the next frame's update: a tap released on frame N leaves the lights lit on frame N and dark from N + 1. "Just pressed" is the action's own edge test (its history at `+0x250`, vt+`0x20`).
+
+### Shadow [V]
 
 Both spots take the regular spot shadow path ([formats/lighting.md](formats/lighting.md), Spot shadow maps).
 - **Flags:** `0x40` (shadow), `0x10` (distance blur), `0x400` (projected mask) and `0x800000` (the forward 4-tap filter). Flag `0x10000` is untraced.
@@ -410,20 +419,16 @@ Both spots take the regular spot shadow path ([formats/lighting.md](formats/ligh
 
 Spawner templates also carry `m_Stimulus_FlashLight`.
 
-### Differences from the viewer's temporary torch
+### In the engine
 
-The viewer torch is `Renderer::setTorch` plus `viewer.cpp` `updateTorch`.
+All of the above but the HUD and the zombie stimulus (the Glitch sound is dead code, kept as such). The gamecode (`rabbids/playable_actor_flash_light.cpp`) does what `0x100E72C0`, `0x100E36F0`, `0x100E2470`, `0x100E2550` and `0x10022F90` do, through the table (`OBJ_Duplicate`, `OBJ_MDFGet`, `MDF_Getf`, `MDF_Setf`, `MDF_Seti`, `MTH_FloatCurve`, `MTH_FloatCurveMaxXGet`, `TIME_Get`, `TIME_GetDT`) and the torch object's vt+`0x3C` / +`0x40` / +`0x74`; its placement uses the DLL's matrix and quaternion helpers in their operation order (`rabbids/matrix.h`). The engine's side:
+- **The listener:** the user manager (`lyn::UserManager`) calls the actor's at the end of the object pass (`wor::Objects::pass`). The actor registers it in its vt+`0x18` (`ai::Model::zd_Start`), which the AI modifier calls on its first apply (`0x702FA0`).
+- **The lights:** the torch's seven components are light modifiers (`k3d::LightModifier`, class 9) with their own copies of the `.lig`; `MDF_*` set their multiplier and enabled bit. The object's render bit (vt+`0x74`) registers their items (`0x63DB30` → `0x759340` → `0x63F550`), and its matrix (vt+`0x40`) reaches them when the object's changes are flushed before the frame renders (`0x610AE0`). The renderer collects the registered items every frame like the level's lights, with the same luminance test, shadow maps (level 2, 1024², the cookie through the shadow mask), forward list and sectors ([formats/lighting.md](formats/lighting.md), Lights of run-time objects).
+- **Checks** (`zd_player --torch`, 60 fps, from the spawn): on and low beam at the start (the items appear after the first frame: low spot 0.9, first-person fill 0.32, specular 0.5, the rest 0); the battery drains 0.15/s. F held from frame 31 switches to the high beam on frame 47, the first whose clock is past the press + 0.25 s; that frame every beam is dark (SetBeam zeroes the old beam after the update lit it; the new one is lit by the next update), then spot 1.2, first-person fill 0.42 (the third-person fill's base, known-bugs.md #21), 0.275/s. A tap released on frame 131 switches it off: lit that frame, dark from 132 but the specular light (0.5). The battery refills from frame 192 at 1.333/s up to 99, and a press on frame 221 switches it on at once (lit from 222). On the high beam from 99 it reaches MinToBlink (10) after 324 s, flickers with `c_flashlight_blinking_batterie.crv` (f 0.52–1), switches itself off at 0 after 360 s, and refills from 1 s later. `tools/regress.sh` keeps both runs (`player_torch`, `player_torch_battery`) and a render of the high beam on a pillar (`safehouse_torch`).
 
-| Game | Viewer |
-|---|---|
-| At the arms' head joint, offset (−0.15, 0.2, −0.1) in its frame, rotation slerped by 100·dt | Camera + right·0.2 − up·0.15, aimed along the camera, no smoothing |
-| All seven lights at the torch; the fill at the torch | Fill at the camera |
-| The specular-only light (0.5×, 1 m) is always on | Missing |
-| Intensity = base × f (battery, flicker, curves); low beam at start | Constant |
-| Battery, low-battery flicker, auto-off | None |
-| Spot shadow, 1024², the cookie through the shadow mask | No shadow; cookie projected directly |
-| On at the press; hold > 0.25 s toggles the beam; release sooner turns it off | On at release; 0.4 s hold |
-| On/off sounds | None |
+- **The sounds:** `SetOn` plays item 41 (Off) or 40 (On) through the actor's vt+`0x98` (`PlayableActor::playSound`) into a list of its own, and the puppet plays it with its sound helper (`rabbids::zd_SoundKitPlayer`, How the player plays a sound) on the kits it got from the survivor's sound bank object. The engine's `slib::ai`, `snk::Interface` and `SND_*` natives play them in the sound system (`snd::SlibAi`, `snd::SnkInterface`, `snd/natives.cpp`). `zd_player --torch --sound` prints them: the Off on frame 131 (the tap's release) and the On on frame 221 (the press), both `Gpe_Flashlight_*.set` at −6 dB on bus 11; in the viewer they play live.
+
+Still missing: the HUD's battery gauge and events, the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, the third-person values (the player has no third-person puppet), and the arms and weapon as shadow casters (not drawn yet). The untraced parts are in [deviations.md](deviations.md) T12.
 
 ## Sounds
 
@@ -431,13 +436,13 @@ The viewer torch is `Renderer::setTorch` plus `viewer.cpp` `updateTorch`.
 
 `actor->vt+0x98(item, instanceList, switchVar, switchValue, kitRank)` goes to the first-person puppet (`PA+0xBC`, `HumanPuppetFPS`) via `0x1025C000`, `0x10274DE0`, `0x10039F00` and `0x1003A1C0`.
 
-- **The kit** is the puppet object's sound-kit component of that rank, type `0x16` (`FUN_10039B30`). The puppet object is `Puppet_HM_First.obj` (`A8D00496`).
-  - Rank 0 is `Puppet_HM_First.skm`, which uses `PC_Gen_Sfx.snk` (`8B00FDA5`): effects.
-  - Rank 1 is `Puppet_HM_First_Voice.skm`, which uses `PC_Male_Gen_02.snk` (`8B00F46D`): the voice.
-  - Both are play mode 0 (bank only), so **no condition graphs are needed** for the player.
-- **The switch.** If `switchVar ≥ 0`, it first sets the switch variable (`slib::ai` vt+0x4C → `0x5CAD00`) with the **kit** as the owner; `SND_Play` makes the kit the instance's owner, so the switch multi-player reads that value. Global variables (MC_State, Stamina) ignore the owner ([formats/sound.md](formats/sound.md), Switch variables).
-- **The play.** `SND_Play(kit, item, owner, flags)` (ABI 1538). It's not restarted while the same item is still playing in that instance list (`FUN_10039C30`); otherwise the list is reset (its still-playing instances stopped) and holds the new one. Details and the engine's `snd::ItemPlayer`: [formats/sound.md](formats/sound.md), The gamecode's interface.
-- **After each play**, instance parameter 10 (id `0x78`) is set to 1 or 0 from the byte `puppet+0x270`. Its meaning is unknown, and ragdolls clear it. When `puppet+0x1CC` is set, `slib::ai` vt+0x90 (`0xC32AF0`, `SND_InstanceOwnerSet`) makes the instance follow the puppet object.
+- **The kit** is the puppet object's sound kit (type `0x16`) of that rank: the puppet's init (`0x10275DC0`, from `0x1007B560`) runs the helper's init (`FUN_10039B30`), which takes the object's kits with the IDs 0 to count − 1 (`OBJ_MdfCountGetByType`, `OBJ_MDFGetByID`) in that order. The puppet gets them from the survivor's **sound bank object** when it's made (`0x102BC930` copies its object's kits 0 and 1 to places 13 and 14): a `rabbids::SoundBankObject` (hash `0xA4C2A841`) whose init (`0x102BDD50`) makes itself the characters manager's `+0xF4`. The sound bank objects are `PC_SoundBank_Male_01..03.obj` and `Pc_SoundBank_Female_01..03.obj`, each alone in its kit world (`_kit_PC_SoundBank_*`, listed per voice in the manager's `m_CharacterMaleSoundBankWogs` / `m_CharacterFemaleSoundBankWogs`).
+  - Rank 0 is `Pc_SoundBank_Commun.skm` (ID 0), with the banks `PC_Gen_Sfx.snk` (`8B00FDA5`: effects) and `PC_Weapon.snk`.
+  - Rank 1 is the voice's, e.g. `PC_SoundBank_Male_01.skm` (ID 1) with `PC_Male_Gen_01.snk` (`_02`: `PC_Male_Gen_02.snk`, `8B00F46D`).
+  - All are play mode 0 (bank only), so **no condition graphs are needed** for the player. (`Puppet_HM_First.obj`'s own kits, `Puppet_HM_First.skm` and `_Voice.skm` with the same banks, aren't the story's: the story's puppet is the survivor's copy, Objects.)
+- **The switch.** If `switchVar ≥ 0` and `switchValue ≥ 0`, it first sets the switch variable (`slib::ai` vt+0x4C → `0x5CAD00`) with the **kit** as the owner; the play makes the kit the instance's owner, so the switch multi-player reads that value. Global variables (MC_State, Stamina) ignore the owner ([formats/sound.md](formats/sound.md), Switch variables).
+- **The play** (`FUN_10039F00` → `FUN_1003A1C0`). It's not restarted while the same item is still playing in that instance list (`FUN_10039C30`, `SND_InstanceIsPlaying`). Otherwise, for a list whose first slot and item are −1 (untracked, `0x10039B10`), `SND_Play(kit, item, owner, flags)` (ABI 1538) plays it and nothing is kept; for any other list, the list is reset first when the helper's flag is set (its still-playing instances stopped with `SND_InstanceStop`, `FUN_1003A440`), then `FUN_1003A4C0` plays it through the interfaces: the kit's bank (`snk::Interface` vt+0x10), its item (`slib::ai` vt+0xEC), the play (`slib::ai` vt+0x64, the kit as the switch owner) and `slib::ai` vt+0x90(instance, object, 1, 1, `0xFF`) so it follows the puppet object; the list keeps the instance. `FUN_10039F00` plays once for the active viewports whose listener is within the item's audible distance, or once without a viewport, and sets the helper's flag after. Details: [formats/sound.md](formats/sound.md), The gamecode's interface.
+- **After each play**, instance parameter 10 (id `0x78`) is set on the list's instances to 1 or 0 from the byte `puppet+0x270` (0 from the constructor, `0x102708B0`). Its meaning is unknown, and ragdolls clear it. When `puppet+0x1CC` is set (0 from the constructor), `slib::ai` vt+0x90 (`0xC32AF0`, `SND_InstanceOwnerSet`) makes the instance follow the puppet object with that mode. A play into the puppet's own list (`+0x1B4`) happens only while `+0x1C8` is set (1 from the constructor).
 - **Parameter ids** (`slib::ai` vt+0x88, `SND_InstanceParamSet`, exe `0xC32B90`):
   - `0x6E..0x7D` are instance parameters 0–15 (user-insert sources 3–18: source = id − `0x6B`);
   - `0x96..0xB5` are global parameters 0–31 (sources `0x13..0x32`: source = id − `0x83`; the table at `0xD9C794 + source × 4`).
@@ -634,7 +639,7 @@ MODEL parents: `8B0101DB` (−13 dB, bus 20 PC_Foleys) and `B0D02A9F` (landing; 
 | `MTH_FloatCurve` / `MTH_FloatCurveMaxXGet` | 746 / 748 | every curve |
 | `SKL_GlobalGet` | 1891 | the head joint's matrix |
 | `OBJ_MdfCountGetByType` / `OBJ_MDFGetByID` / `MDF_OwnerGet` | 2478 / 1106 / 665 | the puppet's sound kits (type `0x16`) |
-| `SND_Play` | 1538 | every sound |
+| `SND_Play` | 1538 | the plays into untracked lists (the others go through `slib::ai` vt+0x64 / +0xEC and `snk::Interface` vt+0x10) |
 | `SND_InstanceIsPlaying` / `SND_InstanceStop` | 1517 / 1528 | instance lists |
 | `SND_InstanceParamSet` | 1522 | globals: `0xA0` fall height, `0xA1` speed |
 | `DYN_HasWallReport` / `DYN_ReportGetV` | 416 / 426 | the wall-bump breath |
@@ -646,7 +651,7 @@ MODEL parents: `8B0101DB` (−13 dB, bus 20 PC_Foleys) and `B0D02A9F` (landing; 
 | `slib::ai` vt+0x4C / +0x88 / +0x90 | interface | switch variable; instance or global parameter; the object an instance follows |
 | `physics::Interface` vt+0x1C / +0x84 / +0xBC / +0xF4 | interface | the ground ray |
 
-**In our `snd` module** ([formats/sound.md](formats/sound.md), The gamecode's interface): `snd::ItemPlayer::play(list, kit, item, params, switchVar, switchValue)` does the helper's play (`params.owner` is the kit's switch owner, `params.position` the puppet's); `System::playKitItem` is `SND_Play`; `System::playing` / `stop`; `System::setParam(id, 0x6E + n or 0x96 + n, value)`; `System::setSwitch(owner, variable, value)`. The footsteps' volume and pitch (global 11), the landing volume (global 10), the breath (instance parameter 5) and the heartbeat's snapshot all work; `zd_sound --kit` plays them.
+**In our `snd` module** ([formats/sound.md](formats/sound.md), The gamecode's interface): the gamecode's helper is the gamecode's (`rabbids/sound_kit_player.h`) and plays through `slib::ai` (`snd::SlibAi`), `snk::Interface` (`snd::SnkInterface`) and the `SND_*` natives; `snd::ItemPlayer::play(list, kit, item, params, switchVar, switchValue)` does the same engine-side for `zd_sound --kit` (`params.owner` is the kit's switch owner, `params.position` the puppet's); `System::playKitItem` is `SND_Play`; `System::playing` / `stop`; `System::setParam(id, 0x6E + n or 0x96 + n, value)`; `System::setSwitch(owner, variable, value)`. The footsteps' volume and pitch (global 11), the landing volume (global 10), the breath (instance parameter 5) and the heartbeat's snapshot all work; `zd_sound --kit` plays them.
 
 User-insert source 2 is the instance's own speed (its position's change per second, `0x5D5CE0`), so the caller must move the instances with the puppet (`System::setPosition` each frame, the engine's stand-in for `slib::ai` vt+0x90). **Which footsteps read what** (both through the same `PC_Fs_Male_Walk_Vol` / `_Pitch` curves): the walks whose parent is `PC_Fs_Male_Walk_{L,R}_MODEL` read global 11, the speed the puppet sets (in the Safe House: Concrete and Dirt, Metal_Hollow, Wood_Hard; also Metal_Sheet, Grass, Leaf, Wood_Creaky, Water_Deep, Mud, Flesh); the walks whose parent is `PC_Fs_Male_Walk_MODEL` (Carpet, Porcelain, Plastic; also Gravel, Sand, Metal_Hard, the fences and grids, Matress, Wood_Boomy, glass, junk, water, fabric, cardboard), every run (`PC_Fs_Male_Run_*_MODEL`), the walk / run foley and the crouch breath read the instance's own speed. Landings read global 10.
 
@@ -667,21 +672,23 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 10. ~~A switch value without a child.~~ Answered: the switch multi-player starts no child (`0x5DB050`: `0x5EB9F0` returns −1), so a walk or run step on Material 50 NONE (one Safe House floor, `LA_Grd_LoU_DirtBandsTile01_DA`) is silent; the land switch maps 50 to `HOLE_For_SmpSwitch.set`, which has no playable file, so landing is silent too ([formats/sound.md](formats/sound.md), Multi-players).
 11. **Unknowns:** instance parameter 10 set on every puppet sound; flag `0x10000` on the spots; the wet-add counter.
 12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
-13. **Torch update order** against the puppet's `SKL_GlobalGet` (one frame of lag or none), and whether the arms and weapon cast into the torch's shadow map.
+13. **The torch's shadow casters:** whether the arms and weapon cast into its map. (Its update order is answered: the end of the object pass, no lag; Objects and frame order, 4.)
 
 **Frame order**
 14. **`AfterPhysics_CB`'s trigger** (`rabbids::Entity`, `0x1025AD50`, class hash `4C7B0298`): which component or pass it's hooked on isn't traced. Its name, and the DYN putting back its old rotation, fix the order used here. (`Callback_Action_AfterApply` is traced: Objects and frame order.)
 
 ## What the engine implements
 
-Engine milestone 1, steps 1–6 below (September 2026). The gamecode is its own library, `librabbids.dylib` (`engine/src/rabbids/`, one file per gamecode class), which reaches the engine only through the AI function table and the interfaces in `engine/src/abi/` ([engine.md](engine.md), The gamecode library); the objects, their DYN, skeleton and AI modifiers and the frame are the engine's. Every number comes from the reflection data; the code constants are the gamecode's (the ZDM centres of `0x1007B780`, the key table, the IK's 0.2 factors).
+Engine milestone 1, steps 1–6 and 8–10 below (September 2026). The gamecode is its own library, `librabbids.dylib` (`engine/src/rabbids/`, one file per gamecode class), which reaches the engine only through the AI function table and the interfaces in `engine/src/abi/` ([engine.md](engine.md), The gamecode library); the objects, their DYN, skeleton and AI modifiers and the frame are the engine's. Every number comes from the reflection data; the code constants are the gamecode's (the ZDM centres of `0x1007B780`, the key table, the IK's 0.2 factors).
 
 - **Data and objects** (`PlayerManager`, `0x102D93A0`'s chain): the engine loads `Mng_Player.obj` and `MNG_CharactersCycling.obj` into the world (their AIs, `rabbids::PlayerManager` and `rabbids::CharactersCyclingManager`, take their values: the key table, the model objects, the fixed part). The player manager copies `PC_Actor.obj` and `CineCAM_mesh.obj` into the world (`OBJ_Duplicate`: `rabbids::PlayableActor` from `PC_Actor.reflx`, `rabbids::CAM_PlayableActorCamera` from `CineCAM_mesh.reflx`), the camera following the actor, and makes the puppet as `0x102BC930` does: a copy of the survivor template (the Casual one, `Casual_First_H_M_Reg_Test.obj`: its skeleton `H_M_reg_Skelet.skn`) with `Player_Fixed_Part_First.obj`'s modifiers copied in by class and ID (its DYN `Puppet_HM_First($38D)_0.dyn` at 2, its AI `rabbids::HumanPuppetFPS` with `Puppet_HM_First($38D)_1.reflx` at 3, its action kit at 9, the ZDEs and MTNs, which do nothing yet). The puppet's init takes its skeleton and DYN (`OBJ_MDFGet`), hooks `Callback_Action_AfterApply` onto the action kit and sets the DYN's spheres; its apply rank is the actor's + 1, the camera's 50.
 - **Input:** through `IO_KeyboardKeyPressed`, `IO_MouseButtonPressed` and `IO_MouseMove`, which read what the platform (or a scripted input) gave the engine's IO for the frame: the keyboard table (`m_PadMapping_KeyboardMouse`, 128 slots) through the DLL's slot → virtual-key table (`0x10355000`); the platform maps macOS key codes to Windows virtual keys. Keys to stick, W > S and D > A. The mouse: `IO_MouseMove` counts (macOS mouse deltas while captured), y negated unless inverted, × mouseMul (102.195 at 50), × 3.3333334e-05, × padS. Option defaults 50 / 50 / 60, invert off.
 - **Controller** (`PlayableActor`): the explore state's move input as above (tweak 0, every curve), the look input's mouse part, the behaviour choice (walk / run / idle), the gait switch with the running zoom's curves, the stamina.
 - **Puppet and steering** (`HumanPuppetFPS`, `Steering`): the turn (at once) and pitch, the ground timer (`+0x234`, which the move input's "in the air" reads), `GoTo` / no command / the max-speed clamp, `ApplyToDyn` every frame with the ground snap (its ray hits the COB meshes: deviations.md T8), the ZDM centres and 10 iterations at spawn; the IK's camera part (landing hips, run roll, pitch with the neck shift) on the bind pose. The arm-only parts (strafe tilt, rotation lag, the `_Camera` curves, hand IK) wait for the arms to be drawn.
 - **Camera** (`CAM_PlayableActorCamera`): the head frame, orthonormalised; the focal zoom · `m_Focale_Current` · 60 · 0.017453292, clamped to 0.05..2.8.
-- **Frame** (the engine's object pass, `wor::Objects::pass`), in the game's order (Objects and frame order): the actor (rank 10: the controller reads the input and commands the puppet); the puppet (11: its DYN applies with the level's collision objects and last frame's speed; its AI: the ground timer, the turn and pitch; its action kit, which sets the skeleton's pose, then the AfterApply callback: steering, DYN values, IK, with TIME's dt); the kit's managers (32, nothing yet); the camera (50: the head frame through `SKL_GlobalGet`, set as the camera object's matrix, then viewport 0's focal and view); then the old-transform pass, which gives each DYN its owner's transform for the next apply. The actor's own object doesn't follow the puppet (`AfterPhysics_CB` isn't implemented): the controller reads the puppet's axes, which is what the actor's would be. `zd_viewer --play` spawns at `Player_Start_LD` and renders viewport 0; dt is TIME's (1/60 on the first frame, at most 0.1666661 s).
+- **Torch** (`PlayableActor`, `playable_actor_flash_light.cpp`): all of Flashlight but the HUD and the stimulus, its On / Off sounds included (Flashlight, In the engine).
+- **Sounds:** the puppet's sound helper (`rabbids::zd_SoundKitPlayer`, `0x10039B30` / `0x10039F00` / `0x1003A1C0` / `0x1003A4C0`) on the kits the puppet copies from the survivor's sound bank object (`rabbids::SoundBankObject`; the tools load `PC_SoundBank_Male_01.obj`, deviations.md T10), and the actor's vt+`0x98`. Only the torch plays through them so far.
+- **Frame** (the engine's object pass, `wor::Objects::pass`), in the game's order (Objects and frame order): the actor (rank 10: the controller reads the input and commands the puppet); the puppet (11: its DYN applies with the level's collision objects and last frame's speed; its AI: the ground timer, the turn and pitch; its action kit, which sets the skeleton's pose, then the AfterApply callback: steering, DYN values, IK, with TIME's dt, then the head joint cached for the torch); the kit's managers (32, nothing yet); the camera (50: the head frame through `SKL_GlobalGet`, set as the camera object's matrix, then viewport 0's focal and view); the user manager's listeners at the pass's end (the torch); then the old-transform pass, which gives each DYN its owner's transform for the next apply, and the flush of the objects' changes (the torch's lights take its matrix). The actor's own object doesn't follow the puppet (`AfterPhysics_CB` isn't implemented): the controller reads the puppet's axes, which is what the actor's would be. `zd_viewer --play` spawns at `Player_Start_LD` and renders viewport 0; dt is TIME's (1/60 on the first frame, at most 0.1666661 s).
 
 Checked with `zd_player` (60 fps, from the spawn; docs/engine.md):
 
@@ -697,7 +704,7 @@ Checked with `zd_player` (60 fps, from the spawn; docs/engine.md):
 | Eye | feet (−83.720, −5.064, 57.913) + `CamProp1` bind (0.002, 0.054, 1.660) turned by the sight: eye (−83.720, −5.010, 59.573), 1.6596 m up; at −1.35 pitch it moves 0.27 m forward and 0.156 m down |
 | Field of view | 60.000° (π/3 in float); 54.545° after 0.6 s of sprint (zoom 1.1), 56.1° at 0.5 s |
 
-Not implemented yet: the interactions (E: crouch areas, obstacles, ladders), the U-turn (V), jump, water, the pad, the torch as data and its logic (the viewer's temporary torch answers the Torch action), sounds, animations (the eye is the bind pose: no head bob, and no strafe sway; the plan is [formats/animation.md](formats/animation.md) 7), the arms, the option menu and saved bindings. Temporary differences are in [deviations.md](deviations.md).
+Not implemented yet: the interactions (E: crouch areas, obstacles, ladders), the U-turn (V), jump, water, the pad, the sounds but the torch's, animations (the eye is the bind pose: no head bob, and no strafe sway; the plan is [formats/animation.md](formats/animation.md) 7), the arms, the option menu and saved bindings. Temporary differences are in [deviations.md](deviations.md).
 
 ## Implementation order (milestone 1)
 
@@ -710,9 +717,9 @@ Physics has its own order in [formats/physics.md](formats/physics.md) (COB data 
 5. **Camera:** eye = puppet × `CamProp1` bind, with the procedural pitch and neck shift; the crouch hips offset and landing curves; run roll; 60° vertical (π/3 exactly) × `m_Focale_Current` × the running zoom. Until animations exist the idle eye is the bind pose and there's no head bob: a temporary entry in deviations.md (T1; the plan is [formats/animation.md](formats/animation.md) 7, stage 1).
 6. **Spawn:** `--wog M01M02_SafeHouseRoomSASS`, feet at `Player_Start_LD`.
 7. **Interactions:** the `InteractiveManager` candidate test and E; crouch areas (CrouchIn / Crouched, the hips curves, the collider shrink, × 0.5 speed, automatic stand-up); obstacles' selection, frame and prompt. The vault's motion waits for the animation decoder (or a stand-in logged as a deviation). No ladders in the room.
-8. **Torch as data:** `PC_SpotLight.obj` and its seven lights at `CamProp1` with the offset and slerp rule; an intensity hook per beam, low beam at start, the specular light always on; the regular spot shadow (level 2). Then remove the viewer's `setTorch`.
-9. **Torch logic** mirroring `0x100E36F0`: battery, blink curve, input timing (0.25 s), SetOn / SetBeam, the curve modes behind a script-style API.
-10. **The `snd` additions** (bank items, switch variables, instance parameters, pitch, mix snapshots), then the torch's on/off sounds.
+8. ~~**Torch as data:** `PC_SpotLight.obj` and its seven lights at `CamProp1` with the offset and slerp rule; an intensity hook per beam, low beam at start, the specular light always on; the regular spot shadow (level 2). Then remove the viewer's `setTorch`.~~ Done (Flashlight, In the engine).
+9. ~~**Torch logic** mirroring `0x100E36F0`: battery, blink curve, input timing (0.25 s), SetOn / SetBeam, the curve modes behind a script-style API.~~ Done.
+10. ~~**The `snd` additions** (bank items, switch variables, instance parameters, pitch, mix snapshots), then the torch's on/off sounds.~~ Done: the gamecode's sound helper, the puppet's kits and the torch's On / Off (Flashlight, In the engine).
 11. **Footsteps** (speed-timed, alternation, foley; the surface from a down-ray, global 11 = speed), then landing, jump and crouch sounds (global 10 = fall height) and the first-move foley.
 12. **Stamina and breathing** (MC_State Normal until there are zombies); the heartbeat and its mix snapshot once there's health.
 13. **With zombies (later):** the enemy manager's globals, Stress, and the torch stimulus.

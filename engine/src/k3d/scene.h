@@ -112,6 +112,17 @@ struct SceneLight {
     SectorList sectors;     // its object's sectors
 };
 
+// A light item of a run-time object (its light modifier's, k3d/light_modifier.h): placed like a
+// scene light, with the multiplier and flags its light has now (the gamecode sets them with
+// MDF_Setf / MDF_Seti). It exists while it's registered with the visibility manager, which is
+// while its object shows its lights (0x63F550); the renderer collects the registered items every
+// frame like the scene's lights (Renderer::setLightItems).
+struct LightItem {
+    SceneLight placed;   // placed.light: the .lig as loaded
+    f32 multiplier = 0;  // LIG +0xB0 now
+    u32 flags = 0;       // LIG +0xA4 now
+};
+
 // A lens flare placed by its object.
 struct SceneLensFlare {
     u32 objectKey = 0;

@@ -15,6 +15,9 @@ public:
     virtual ~Model() = default;
     // vt+0x14 (HumanPuppetFPS: 0x1007B560): once the object has all its modifiers.
     virtual void zd_Init() {}
+    // vt+0x18 (PlayableActor: 0x100E7280, HumanPuppetFPS: 0x1007B520): once, on the modifier's
+    // first apply, before the update (0x702FA0 while the modifier's flag 0x10000000 is set).
+    virtual void zd_Start() {}
     // vt+0x1C (0x10251910, rabbids::AIRoot's): the frame's update with TIME's dt; it calls
     // vt+0x48, +0x4C and +0x50 with it.
     virtual void zd_Update(f32 dt) {}

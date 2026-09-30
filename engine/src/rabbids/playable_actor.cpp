@@ -55,6 +55,53 @@ PlayableActor::PlayableActor(const reflx::View& actor) {
     }
     zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+
+    // The torch
+    displayFlashLight_ = t.b("m_displayFlashLight");
+    flashLightTemplate_ = t.key("m_flashLightTemplate");
+    offsetPos_[0] = t.v("m_flashLight_OffsetPos");
+    offsetRotations_[0] = t.v("m_flashLight_OffsetRotations");
+    blendCoef_[0] = t.f("m_flashLight_BlendCoef");
+    offsetPos_[1] = t.v("m_flashLight_OffsetPos_Third");
+    offsetRotations_[1] = t.v("m_flashLight_OffsetRotations_Third");
+    blendCoef_[1] = t.f("m_flashLight_BlendCoef_Third");
+    auto curves = [&](const char* name, zd_MTH_tt_Curve** out, size_t count) {
+        const size_t n = actor.arraySize(name);
+        if (n != count) LOG_WARN("rabbids::PlayableActor: %s has %zu curves, expected %zu", name, n, count);
+        for (size_t i = 0; i < count && i < n; i++)
+            if (auto key = actor.keyElement(name, i)) out[i] = curveGet(*key);
+    };
+    curves("m_flashLight_BlinkCurve", blinkCurves_, 10);
+    curves("m_flashLight_CinematicCurve", cinematicCurves_, 10);
+    curves("m_flashLight_JammerCurve", jammerCurves_, 3);
+    fadeInCurve_ = curveGet(t.key("m_flashLight_FadeInCurve"));
+    fadeOutCurve_ = curveGet(t.key("m_flashLight_FadeOutCurve"));
+    consumeSpeed_ = t.f("m_flashLight_BatterieConsumeSpeed");
+    consumeSpeedLowBeam_ = t.f("m_flashLight_BatterieConsumeSpeedLowBeam");
+    highBeamToggleHoldTime_ = t.f("m_flashLight_HighBeamToggleHoldTime");
+    fillinSpeed_ = t.f("m_flashLight_BatterieFillinSpeed");
+    batteryTimeout_ = t.f("m_flashLight_BatterieTimeout");
+    minToBlink_ = t.f("m_flashLight_BatterieMinToBlink");
+    batteryBlinkCurve_ = curveGet(t.key("m_flashLight_BatterieBlink"));
+    // (m_flashLight_BatterieMinToOrange has no reader in the DLL: the HUD's)
+    flashLightUser_.actor = this;
+}
+
+PlayableActor::~PlayableActor() {
+    // vt+0xB4 (0x100E11A0): the listener out of the user manager
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
+}
+
+void PlayableActor::zd_Init() {
+    // 0x100E72C0 (after the base's, 0x102562C0): the torch; its other fields (the health, the
+    // actor's own sound helper) aren't mirrored
+    flashLightCreate();
+}
+
+void PlayableActor::zd_Start() {
+    // 0x100E7280 (after the base's, 0x10256290): the +0x378 listener for the object pass's end
+    if (g_LyNUserManagerInterface)
+        g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
 void PlayableActor::zd_Update(f32 dt) {

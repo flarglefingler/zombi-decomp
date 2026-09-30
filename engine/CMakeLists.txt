@@ -51,6 +51,7 @@ add_library(zd_engine STATIC
   src/cam/view.cpp
   src/io/input.cpp
   src/time/time.cpp
+  src/lyn/user_manager.cpp
   src/mth/trmatrix.cpp
   src/mth/wml.cpp
   src/mth/float_curve.cpp
@@ -82,6 +83,7 @@ add_library(zd_engine STATIC
   src/k3d/events.cpp
   src/k3d/lensflare.cpp
   src/k3d/light.cpp
+  src/k3d/light_modifier.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
   src/k3d/scene.cpp
@@ -96,6 +98,10 @@ add_library(zd_engine STATIC
   src/snd/kit.cpp
   src/snd/field.cpp
   src/snd/world.cpp
+  src/snd/kit_modifier.cpp
+  src/snd/slib_ai.cpp
+  src/snd/snk_interface.cpp
+  src/snd/natives.cpp
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
@@ -117,14 +123,19 @@ add_library(rabbids SHARED
   src/rabbids/steering.cpp
   src/rabbids/human_puppet_fps.cpp
   src/rabbids/playable_actor.cpp
+  src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/player_manager.cpp
   src/rabbids/characters_cycling_manager.cpp
+  src/rabbids/sound_bank_object.cpp
+  src/rabbids/sound_kit_player.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
 # Only the two exports are visible: the base code linked in stays the library's own.
 set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+# The torch's placement follows the DLL's SSE arithmetic (rabbids/matrix.h): no fused multiply-adds
+set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.

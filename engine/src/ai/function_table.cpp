@@ -6,6 +6,7 @@
 #include "mth/float_curve.h"
 #include "obj/natives.h"
 #include "skl/natives.h"
+#include "snd/natives.h"
 #include "time/time.h"
 
 namespace ai {
@@ -36,6 +37,10 @@ AIFunctionTable build() {
     t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
     t.IO_MouseMove = io::IO_MouseMove;
+    t.MDF_Getf = obj::MDF_Getf;
+    t.MDF_OwnerGet = obj::MDF_OwnerGet;
+    t.MDF_Setf = obj::MDF_Setf;
+    t.MDF_Seti = obj::MDF_Seti;
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
@@ -43,11 +48,17 @@ AIFunctionTable build() {
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
+    t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
+    t.SND_InstanceStop = snd::SND_InstanceStop;
+    t.SND_Play = snd::SND_Play;
+    t.TIME_Get = time_::TIME_Get;
     t.TIME_GetDT = time_::TIME_GetDT;
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
+    t.OBJ_MdfCountGetByType = obj::OBJ_MdfCountGetByType;
     return t;
 }
 

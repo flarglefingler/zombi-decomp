@@ -1,0 +1,20 @@
+#pragma once
+
+#include "abi/handles.h"
+
+// The SND_* natives of the AI function table (abi/ai_function_table.h). Like the exe's, they
+// reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
+// the engine's (snd/slib_ai.h, snd/snk_interface.h), set when they're made. Without them the
+// natives do nothing (no instance, not playing).
+namespace snd {
+
+class SlibAi;
+class SnkInterface;
+
+void nativesSet(SlibAi* ai, SnkInterface* snk);
+
+i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 0x811E80 -> 0x812720
+i64 SND_InstanceIsPlaying(i64 instance);                          // 0x810400 -> slib::ai vt+0x74
+void SND_InstanceStop(i64 instance);                              // 0x811360 -> slib::ai vt+0x68
+
+}  // namespace snd

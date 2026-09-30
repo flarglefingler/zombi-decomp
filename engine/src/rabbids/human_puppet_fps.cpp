@@ -50,12 +50,26 @@ void HumanPuppetFPS::zd_Init() {
     // id 0x2FFFF). [I] The kit at +0xE4 is taken here as the object's first action kit.
     actionKit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
     g_ai_EngineInterface->zd_CallbackAdd(actionKit_, ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
+    // The base's init (0x10275DC0): the sound helper on the object's sound kits
+    sounds_.init(object);
     // 0x1007B780: the feet, head and torso spheres' centres, and ten iterations
     const core::Vec3 feet{0, 0, 0.4f}, head{0, 0, 1.4f}, torso{0, 0, 0.9f};
     ai.DYN_ZDMLocalPosSet(dyn_, 0, &feet);
     ai.DYN_ZDMLocalPosSet(dyn_, 1, &head);
     ai.DYN_ZDMLocalPosSet(dyn_, 2, &torso);
     ai.DYN_MaxRecSet(dyn_, 10);
+}
+
+i32 HumanPuppetFPS::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    // 0x10274DE0
+    i32 instance = -1;
+    if (soundsAlways_ || &list != &ownSounds_) {
+        instance = sounds_.play(list, item, object, kitRank, false, 0, switchVariable, switchValue, 0);
+        soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E00
+        if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
+        if (followMode_ != 0) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+    }
+    return instance;
 }
 
 void HumanPuppetFPS::setActor(PlayableActor* actor) {
@@ -184,6 +198,9 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     steering_.applyToDyn(dyn_, dt, object, groundTimer_);
     // (0x10075D60, the footsteps: not implemented)
     ik(dt);
+    // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
+    // the torch reads at the end of the object pass
+    if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &headCache_);
 }
 
 void HumanPuppetFPS::ik(f32 dt) {

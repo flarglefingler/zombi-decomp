@@ -53,8 +53,11 @@ public:
     // every frame, tinted by what the DYN makes of each face (debug.mm). Without the variable this
     // does nothing. The world must outlive the renderer's use.
     void setCollision(const cob::World* world);
-    // Viewer-only, temporary: the player's torch held at the camera. 0 off, 1 on, 2 high beam.
-    void setTorch(u32 mode);
+    // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
+    // after the objects' changes were flushed): from the next frame on, the view collects them
+    // like the scene's lights, after them, with their multipliers and flags as they are (the
+    // player's torch; docs/formats/lighting.md, Lights of run-time objects).
+    void setLightItems(const std::vector<k3d::LightItem>& items);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

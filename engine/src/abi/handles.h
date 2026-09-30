@@ -14,6 +14,12 @@ struct zd_MDF;
 // A curve (.crv; k3d::Curve in the engine), which MTH_FloatCurve evaluates.
 struct zd_MTH_tt_Curve;
 
+// A sound kit's bank (.snk), as snk::Interface gives it (abi/snk_interface.h), and one of its items
+// (a sound set, multi-player... as SLib holds it), as slib::ai gives it (abi/slib_ai.h). SLib's
+// instances are handles (i32, 0 none: an index in the low 9 bits and a check, 0x5C4A50).
+struct zd_SNK_Bank;
+struct zd_SLIB_Sound;
+
 // A game object. The DLL calls a few of its methods through the object's vtable (exe 0xC94070)
 // rather than through the table; these are those, with the original's slots.
 class zd_OBJ {
@@ -26,6 +32,9 @@ public:
     // the translation is the position.
     virtual void zd_MatrixGetM44(core::Mat4* out) const = 0;
     virtual void zd_MatrixSetM44(const core::Mat4* m) = 0;
+    // vt+0x74 (0x710F60 -> 0x63E620): whether the object renders, its run-time control bit 0x20,
+    // as OBJ_ControlRenderSet (1069) sets it. Its lights show only while it renders.
+    virtual void zd_ControlRenderSet(bool render) = 0;
     // vt+0x80 (0x710A20): a copy of the object in the world, with its modifiers (the puppet's
     // creation, 0x102BC930, passes 0; what the flag changes isn't traced).
     virtual zd_OBJ* zd_Duplicate(bool flag) = 0;

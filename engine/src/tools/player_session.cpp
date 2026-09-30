@@ -9,6 +9,7 @@
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
+#include "snd/natives.h"
 #include "time/time.h"
 #include "wor/world.h"
 
@@ -35,10 +36,15 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
     : objects_(library, classes_), engine_(objects_) {
     objects_.setCollision(collision);
+    objects_.setUserManager(&users_);
     physics_.setCollision(collision);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
+    registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
+    registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
+    registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
+    snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
@@ -49,11 +55,15 @@ void PlayerSession::createPlayer() {
     if (created_) return;
     const big::Library& library = objects_.library();
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
-    // asks for the puppet's fixed part
+    // asks for the puppet's fixed part; then the survivor's sound bank object (the kit world
+    // _kit_PC_SoundBank_Male_01, [I] the first of m_CharacterMaleSoundBankWogs: the save picks the
+    // survivor), whose AI (rabbids::SoundBankObject) gives the characters manager the object whose
+    // sound kits the puppet gets (0x102BDD50, 0x102BC930)
     if (!kitLoaded_) {
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
         if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+        if (!objects_.load(requireKey(library, "PC_SoundBank_Male_01.obj"))) LOG_WARN("player: no sound bank object");
         kitLoaded_ = true;
     }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
@@ -72,7 +82,7 @@ void PlayerSession::createPlayer() {
     created_ = true;
 }
 
-PlayerSession::~PlayerSession() = default;
+PlayerSession::~PlayerSession() { snd::nativesSet(nullptr, nullptr); }
 
 std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
                                                    std::string_view name) {
@@ -105,15 +115,26 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
 
 void PlayerSession::frame(f32 dt, const io::Input& input) {
     if (!spawned()) return;
-    time_::setDT(dt);
+    time_::frame(dt);
     io::set(input);
     // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
-    // managers (32), the camera (50) and the viewport; then the old transforms (0x610BE0).
-    // docs/player.md, Objects and frame order.
+    // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
+    // torch, 0x4632E0); then the old transforms (0x610BE0), and before the frame renders the
+    // objects' changes (0x63BC00 -> 0x610AE0: the torch's lights follow it). docs/player.md,
+    // Objects and frame order.
     objects_.pass(dt);
     objects_.endFrame();
+    objects_.flush();
+    slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
 }
+
+void PlayerSession::setSound(snd::System* system) {
+    slibAi_.setSystem(system);
+    snk_.setSystem(system);
+}
+
+std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
 
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }

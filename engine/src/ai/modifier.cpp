@@ -44,7 +44,17 @@ void Modifier::init() {
 }
 
 void Modifier::apply(f32 dt) {
-    if (model_) model_->zd_Update(dt);
+    // 0x702FA0: the instance's vt+0x18 once, while the modifier's flag 0x10000000 is set (the
+    // modifier's vt+0x1C, 0x7032B0, sets it after the instance's vt+0x10), then its update with
+    // TIME's dt (unless the global pause bit, DAT_00D32724 +8 & 0x2000). [I] When the engine calls
+    // the modifier's vt+0x1C isn't traced: here the flag is set from the start, and the
+    // instance's vt+0x10 (a reset: 0x100E7C70 empties the actor, torch included) isn't called.
+    if (!model_) return;
+    if (!started_) {
+        started_ = true;
+        model_->zd_Start();
+    }
+    model_->zd_Update(dt);
 }
 
 }  // namespace ai

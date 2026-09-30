@@ -51,6 +51,19 @@ public:
     // The gamecode instance of an AI modifier; null for the others.
     virtual ai::Model* model() const { return nullptr; }
 
+    // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
+    // render state, 2 the matrix, ...). The light modifier registers its item here
+    // (k3d/light_modifier.h); the others don't react yet.
+    virtual void stateChange(u32 flags) {}
+
+    // MDF_Seti / MDF_Setf / MDF_Getf (669 / 668 / 656: 0x7542A0, 0x7540F0, 0x753020) call the
+    // modifier's vt+0x7C / +0x80 / +0x8C with a key: the parameter in the low 16 bits, the index
+    // above (param | index << 16). Each class answers its own parameters (the light's: 0x7E9060,
+    // 0x7E8750, 0x7E7730); the others ignore sets and read 0.
+    virtual void zd_Seti(u64 key, i64 value) {}
+    virtual void zd_Setf(u64 key, f32 value) {}
+    virtual f32 zd_Getf(u64 key) const { return 0.0f; }
+
     // Callbacks (ai::EngineInterface vt+0x48): `callback` runs on `aiModifier`'s instance when
     // this modifier runs the callbacks of `id`.
     void callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);

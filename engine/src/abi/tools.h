@@ -17,6 +17,11 @@ struct zd_PlayerState {
     f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
     f32 airTime = 0;         // the puppet's air time (+0x734)
     f32 landingTime = 0;     // the landing curves' time (+0x728, -1 when none)
+    // The torch (docs/player.md, Flashlight)
+    bool torchOn = false;        // the actor's m_displayFlashLight (+0x950)
+    bool torchHighBeam = false;  // +0xEA0
+    f32 torchBattery = 0;        // +0xEC0, 0..99
+    f32 torchFactor = 0;         // the intensity factor of the last update (the active beam's lights: base x it)
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

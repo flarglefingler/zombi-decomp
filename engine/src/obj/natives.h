@@ -3,14 +3,23 @@
 #include "abi/handles.h"
 #include "core/math.h"
 
-// The OBJ_* natives of the AI function table (abi/ai_function_table.h), on game objects
-// (obj/game_object.h). A null object does nothing (reads give 0 or null).
+// The OBJ_* and MDF_* natives of the AI function table (abi/ai_function_table.h), on game
+// objects (obj/game_object.h) and their modifiers (obj/modifier.h). A null object or modifier
+// does nothing (reads give 0 or null).
 namespace obj {
 
 i64 OBJ_ApplyRankGet(zd_OBJ* object);                             // 0x6CC910
 void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank);                  // 0x6CC9B0
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
+zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
+i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00
 void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position);   // 0x6D0730
+zd_OBJ* MDF_OwnerGet(zd_MDF* modifier);                           // 0x753D60: +0x20
+
+// A modifier's parameters: the key the modifier's class answers is param | index << 16.
+f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C
+void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value);     // 0x7540F0 -> vt+0x80
+void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value);     // 0x7542A0 -> vt+0x7C
 
 }  // namespace obj
