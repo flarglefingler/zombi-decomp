@@ -3,12 +3,13 @@
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
 //             [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
-//             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"]
+//             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
-// F torch (hold for the high beam).
+// F torch (hold for the high beam), P saves the next 30 frames as displayed with their cameras
+// (out/capture/<time>/; --replay renders the same frames offline, to compare).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -21,6 +22,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <regex>
@@ -109,6 +111,14 @@ public:
         if (in.key('q')) move += core::Vec3{0, 0, -1};
         if (core::length(move) > 0) camera_.position += core::normalize(move) * step;
         updateTorch(dt, in.key('f'));
+        if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
+        if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
+            captureAt_ = -1;
+            startCapture();
+        }
+        captureHeld_ = in.key('p');
+        dt_ = dt;
+        clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
         renderer_.advance(dt);
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
         if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
@@ -117,6 +127,7 @@ public:
 
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
         stats_ = renderer_.encode(commandBuffer, pass, camera_, width, height);
+        if (captureLeft_ > 0) captureFrame(commandBuffer, pass, width, height);
     }
 
     const char* status() override {
@@ -133,6 +144,53 @@ public:
     }
 
 private:
+    // The capture key: the next kCaptureFrames frames as displayed (live_NNN.png) and, per frame,
+    // the camera at full precision with the frame's dt and the clock after it (cameras.txt, which
+    // --replay reads).
+    static constexpr u32 kCaptureFrames = 30;
+
+    void startCapture() {
+        char stamp[32];
+        const std::time_t now = std::time(nullptr);
+        std::strftime(stamp, sizeof(stamp), "%Y%m%d-%H%M%S", std::localtime(&now));
+        captureDir_ = std::filesystem::absolute(std::filesystem::path("out/capture") / stamp).string();
+        std::error_code ec;
+        std::filesystem::create_directories(captureDir_, ec);
+        captureLog_.open(captureDir_ + "/cameras.txt");
+        if (ec || !captureLog_) {
+            LOG_ERROR("capture: can't write to %s", captureDir_.c_str());
+            return;
+        }
+        captureLeft_ = kCaptureFrames;
+        LOG_INFO("capture: %u frames to %s", kCaptureFrames, captureDir_.c_str());
+    }
+
+    void captureFrame(void* commandBuffer, void* pass, u32 width, u32 height) {
+        const u32 i = kCaptureFrames - captureLeft_;
+        char path[64];
+        std::snprintf(path, sizeof(path), "/live_%03u.png", i);
+        renderer_.captureOutput(commandBuffer, pass, captureDir_ + path);
+        char line[256];
+        if (i == 0) {
+            std::snprintf(line, sizeof(line), "# size %ux%u fov %.9g\n", width, height, camera_.fovY / kDegToRad);
+            captureLog_ << line;
+        }
+        std::snprintf(line, sizeof(line), "%.9g,%.9g,%.9g,%.9g,%.9g %.9g %.9g\n", camera_.position.x, camera_.position.y,
+                      camera_.position.z, camera_.yaw / kDegToRad, camera_.pitch / kDegToRad, dt_, clock_);
+        captureLog_ << line;
+        if (--captureLeft_ == 0) {
+            captureLog_.close();
+            LOG_INFO("capture: done (%s)", captureDir_.c_str());
+        }
+    }
+
+    f32 captureAt_ = std::getenv("ZD_CAPTURE") ? f32(std::atof(std::getenv("ZD_CAPTURE"))) : -1.0f, runTime_ = 0;
+    u32 captureLeft_ = 0;
+    bool captureHeld_ = false;
+    std::string captureDir_;
+    std::ofstream captureLog_;
+    f32 dt_ = 0, clock_ = 0;
+
     // Temporary viewer torch, like the game's controls: tap F for the torch, hold F to switch
     // the high beam. Remove with Renderer::setTorch once there's a real player.
     void updateTorch(f32 dt, bool down) {
@@ -168,7 +226,7 @@ private:
 int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
-    std::string mapPart, wogArg, screenshot, cameraArg, pathArg;
+    std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg;
     bool listWogs = false;
     std::string listFilter;
     u32 frames = 1;
@@ -197,6 +255,7 @@ int main(int argc, char** argv) {
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
         else if (a == "--path") pathArg = value();  // "x,y,z,yaw,pitch;x,y,z,yaw,pitch": a camera move over --frames
+        else if (a == "--replay") replayArg = value();  // a capture's cameras.txt (the P key)
         else if (a == "--fov") fovDeg = f32(std::atof(value().c_str()));  // vertical, to match a capture
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--time") startTime = f32(std::atof(value().c_str()));
@@ -213,6 +272,30 @@ int main(int argc, char** argv) {
             }
             worlds.push_back(key);
         }
+    }
+    // --replay: a live capture's frames (the P key's cameras.txt), rendered offscreen at its size
+    // and field of view with its frame times, into replay_NNN.png next to it (or --screenshot's stem)
+    struct ReplayFrame {
+        f32 pose[5];
+        f32 dt, clock;
+    };
+    std::vector<ReplayFrame> replay;
+    if (!replayArg.empty()) {
+        std::ifstream in(replayArg);
+        std::string line;
+        while (std::getline(in, line)) {
+            ReplayFrame f{};
+            if (std::sscanf(line.c_str(), "# size %ux%u fov %f", &width, &height, &fovDeg) == 3) continue;
+            if (std::sscanf(line.c_str(), "%f,%f,%f,%f,%f %f %f", &f.pose[0], &f.pose[1], &f.pose[2], &f.pose[3], &f.pose[4],
+                            &f.dt, &f.clock) == 7)
+                replay.push_back(f);
+        }
+        if (replay.empty()) {
+            LOG_ERROR("--replay: no frames in %s", replayArg.c_str());
+            return 2;
+        }
+        if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
+        if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
     if (!mapPart.empty()) {
         auto found = worldsMatching(worLog, mapPart);
@@ -319,6 +402,29 @@ int main(int argc, char** argv) {
                 }
             }
         }
+        if (!replay.empty()) {
+            const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
+            std::vector<render::Camera> cams;
+            std::vector<std::string> paths;
+            for (size_t i = 0; i < replay.size(); i++) {
+                const ReplayFrame& f = replay[i];
+                camera.position = {f.pose[0], f.pose[1], f.pose[2]};
+                camera.yaw = f.pose[3] * kDegToRad;
+                camera.pitch = f.pose[4] * kDegToRad;
+                cams.push_back(camera);
+                char path[1024];
+                std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), i);
+                paths.push_back(path);
+            }
+            auto tick = [&](size_t i) {
+                if (i == 0) return;
+                renderer.advance(replay[i].dt);
+                particles.update(std::min(replay[i].dt, 1.0f / 6.0f));
+            };
+            if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
+            LOG_INFO("wrote %zu frames to %s_NNN.png", replay.size(), stem.c_str());
+            return 0;
+        }
         if (!pathArg.empty()) {
             // --path: the camera moves from the first pose to the second over the frames, one
             // frame each, and every frame is written (out.png -> out_000.png, ...), for problems
@@ -349,8 +455,16 @@ int main(int argc, char** argv) {
             if (std::getenv("ZD_PATH_SYNC")) {
                 for (size_t i = 0; i < cams.size(); i++)
                     if (!renderer.renderToPng(cams[i], width, height, paths[i], 1)) return 1;
-            } else if (!renderer.renderSequenceToPngs(cams, width, height, paths)) {
-                return 1;
+            } else {
+                // the game clocks run at 60 frames per second between frames, like the live window
+                // (ZD_PATH_FROZEN=1 keeps them still)
+                const bool frozen = std::getenv("ZD_PATH_FROZEN") != nullptr;
+                auto tick = [&](size_t i) {
+                    if (frozen || i == 0) return;
+                    renderer.advance(1.0f / 60.0f);
+                    particles.update(1.0f / 60.0f);
+                };
+                if (!renderer.renderSequenceToPngs(cams, width, height, paths, tick)) return 1;
             }
             LOG_INFO("wrote %u frames to %s_NNN.png", frames, stem.c_str());
             return 0;

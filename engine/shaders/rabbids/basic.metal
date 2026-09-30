@@ -51,7 +51,7 @@ vertex GBufferVertexOut GM_vs_Main(VertexIn in [[stage_in]],
                                    constant DrawUniforms& draw [[buffer(2)]]) {
     GBufferVertexOut out;
     float4 world = draw.model * float4(in.position, 1.0);
-    out.position = frame.viewProj * world;
+    out.position = draw.modelViewProj * float4(in.position, 1.0);
     out.worldPos = world.xyz;
     out.normal = (draw.model * float4(in.normal, 0.0)).xyz;
     // ComputeBumpVectorVS: binormal = cross(normal, tangent) * tangent.w
@@ -135,7 +135,7 @@ fragment GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut in [[stage_in]],
 
 // FW_vs_Output
 struct ForwardVertexOut {
-    float4 position [[position]];
+    float4 position [[position, invariant]];  // ISOLATE (see CMakeLists.txt)
     float3 worldPos;
     float3 normal;       // f4_WNrmBinZ.xyz: world normal, normalised per vertex
     float3 tangent;      // f3_Tangent
@@ -154,7 +154,7 @@ vertex ForwardVertexOut FW_vs_Main(VertexIn in [[stage_in]],
                                    constant GpuLight* lights [[buffer(3)]]) {
     ForwardVertexOut out;
     float4 world = draw.model * float4(in.position, 1.0);
-    out.position = frame.viewProj * world;
+    out.position = draw.modelViewProj * float4(in.position, 1.0);
     out.worldPos = world.xyz;
     out.uv0 = in.uv0;
     out.uv1 = in.uv1;

@@ -15,7 +15,7 @@ struct SkyUniforms {
 
 // vs_Output
 struct SkyVertexOut {
-    float4 position [[position]];
+    float4 position [[position, invariant]];  // ISOLATE (see CMakeLists.txt)
     float3 localPos;  // "WorldPos" in the shader, but the object-space position
     float2 uv;
     float4 color;     // vertex colour 0 (USE_RLI1), without basic.fx's x2
@@ -26,7 +26,7 @@ vertex SkyVertexOut vs_SkyMatMain(VertexIn in [[stage_in]],
                                   constant FrameUniforms& frame [[buffer(1)]],
                                   constant DrawUniforms& draw [[buffer(2)]]) {
     SkyVertexOut out;
-    out.position = frame.viewProj * (draw.model * float4(in.position, 1.0));
+    out.position = draw.modelViewProj * float4(in.position, 1.0);
     out.localPos = in.position;
     out.uv = in.uv0;
     out.color = (draw.features2.x & 1) ? in.color : float4(1.0);

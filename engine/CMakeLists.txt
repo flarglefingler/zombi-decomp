@@ -75,8 +75,10 @@ target_link_libraries(zd_viewer PRIVATE zd_render zd_platform)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib next to the executables, so files can reuse entry-point names
-# (GM_ps_Main, FW_vs_Main, ...). -fpreserve-invariance: a refracting SplashRabbids draws the same
-# geometry through two pipelines, so positions must match.
+# (GM_ps_Main, FW_vs_Main, ...). -fpreserve-invariance with [[position, invariant]], like the
+# game's ISOLATE around its position transforms: an object's layers draw the same geometry through
+# different shaders and pipelines (a refracting SplashRabbids copy, then its other layers, which may
+# be BasicRabbids) with LESSEQUAL against the depth the first wrote, so positions must match exactly.
 file(GLOB_RECURSE ZD_SHADER_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.metal)
 file(GLOB_RECURSE ZD_SHADER_HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/shaders/*.h)
 set(ZD_SHADER_LIBS)

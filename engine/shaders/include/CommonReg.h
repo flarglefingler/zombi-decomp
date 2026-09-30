@@ -47,10 +47,13 @@ struct FrameUniforms {
     float4 smogNearPlane;  // VS_Smog3D.f4_NearPlane: the camera's forward axis and -dot(it, a point just past the near plane)
     float4 fillColor;  // rgb: the background colour (settings +0x9C, FillHole 0x4BCA80), real units
     float4 refraction; // x: 1 = ENABLE_REFRACTION (the perturbation texture was drawn), y: 1 = REFRACTION_MASK
+    float4 zBufferParam;  // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y) (ReadGBuffer.h linearZ)
 };
 
 struct DrawUniforms {
     float4x4 model;
+    float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj: the model and the view's projection x view,
+                             // combined on the CPU (renderer.mm worldViewProj), for the position
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)

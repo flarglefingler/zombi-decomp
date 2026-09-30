@@ -76,10 +76,12 @@ struct FrameUniforms {
     f32 smogNearPlane[4];
     f32 fillColor[4];
     f32 refraction[4];      // x: 1 = ENABLE_REFRACTION, y: 1 = REFRACTION_MASK
+    f32 zBufferParam[4];    // ps_ZBufferParam.f4_NearFarParam: view depth = x / (depth - y)
 };
 
 struct DrawUniforms {
     f32 model[16];
+    f32 modelViewProj[16];  // per view: Impl::worldViewProj
     f32 lmScale[4];
     f32 lmOffset[4];
     f32 sh[16];
@@ -396,6 +398,7 @@ constexpr u32 kPlanar1 = 1u << 30, kPlanar2 = 1u << 31;  // USE_PLANAR1 / USE_PL
 // shaders/rabbids/SfxMat.metal SfxUniforms
 struct SfxUniforms {
     f32 model[16];
+    f32 modelViewProj[16];
     f32 curves[4];
     f32 anim[4];
     f32 noiseSpeed[4];
@@ -455,6 +458,7 @@ struct RefractionMaterial {
 // shaders/postprocess/refraction_3DPass.metal RefractionUniforms
 struct RefractionUniforms {
     f32 model[16];
+    f32 modelViewProj[16];
     f32 uvMat[4][4];
     f32 atlas[4];
     f32 bumpParams[4];
@@ -2848,6 +2852,7 @@ struct Renderer::Impl {
         FrameUniforms fu{};
         const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
         copyMatrix(proj * cam.view(), fu.viewProj);
+        setPassViewProj(proj, cam.view());
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
         p.depthAttachment.texture = depthRT;
@@ -2866,7 +2871,9 @@ struct Renderer::Impl {
         FrameStats unused;
         for (u32 i = 0; i < all.size(); i++) {
             const DrawItem& d = *all[i].first;
-            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            DrawUniforms du = d.uniforms;
+            worldViewProj(du.model, du.modelViewProj);
+            [enc setVertexBytes:&du length:sizeof(DrawUniforms) atIndex:2];
             const u32 id = i * 2;  // bit 0: passes the depth test
             [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
             drawIndexed(enc, d, unused);
@@ -2878,7 +2885,9 @@ struct Renderer::Impl {
         for (u32 i = 0; i < all.size(); i++) {
             const DrawItem& d = *all[i].first;
             if (d.material->alpha != k3d::AlphaMode::Blend && !d.material->sfx && !d.material->smog) continue;
-            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            DrawUniforms du = d.uniforms;
+            worldViewProj(du.model, du.modelViewProj);
+            [enc setVertexBytes:&du length:sizeof(DrawUniforms) atIndex:2];
             const u32 id = i * 2 + 1;
             [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
             drawIndexed(enc, d, unused);
@@ -3268,6 +3277,7 @@ struct Renderer::Impl {
     SfxUniforms sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog) const {
         SfxUniforms u{};
         std::copy(du.model, du.model + 16, u.model);
+        worldViewProj(du.model, u.modelViewProj);
         std::copy(m.curvesNow, m.curvesNow + 4, u.curves);
         std::copy(m.anim, m.anim + 4, u.anim);
         std::copy(m.noiseSpeed, m.noiseSpeed + 4, u.noiseSpeed);
@@ -3330,6 +3340,56 @@ struct Renderer::Impl {
         [enc setCullMode:d.cull == 0 ? MTLCullModeNone : d.cull == 1 ? MTLCullModeFront : MTLCullModeBack];
     }
 
+    // The view the draws go to, as projection x view in double: each draw's position transform is
+    // its model matrix combined with it on the CPU, as the game's VS_Object_param.m_matWorldViewProj
+    // (CommonReg.fxh GET_INSTANCE_POS*), so the vertex shader never works with world coordinates
+    // hundreds of metres out. Transforming to the world first and then by the view-projection on
+    // the GPU loses about a centimetre of depth at 13 m (the near plane is 0.03), enough for a
+    // decal a few millimetres off its wall to fight with the surfaces around it as the camera moves.
+    f64 passViewProj[16] = {};
+
+    void setPassViewProj(const core::Mat4& proj, const core::Mat4& view) {
+        for (int c = 0; c < 4; c++)
+            for (int r = 0; r < 4; r++) {
+                f64 sum = 0;
+                for (int k = 0; k < 4; k++) sum += f64(proj.at(r, k)) * f64(view.at(k, c));
+                passViewProj[c * 4 + r] = sum;
+            }
+    }
+
+    // m_matWorldViewProj for a model matrix (column-major, like core::Mat4 and MSL's float4x4)
+    void worldViewProj(const f32 model[16], f32 out[16]) const {
+        for (int c = 0; c < 4; c++)
+            for (int r = 0; r < 4; r++) {
+                f64 sum = 0;
+                for (int k = 0; k < 4; k++) sum += passViewProj[k * 4 + r] * f64(model[c * 4 + k]);
+                out[c * 4 + r] = f32(sum);
+            }
+    }
+
+    // The inverse of the view's projection x view, from the same double matrix as the draws, so
+    // positions rebuilt from the depth buffer (the deferred lights) agree with it.
+    void passInverseViewProj(f32 out[16]) const {
+        f64 a[4][8];
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 8; c++) a[r][c] = c < 4 ? passViewProj[c * 4 + r] : (c - 4 == r ? 1.0 : 0.0);
+        for (int c = 0; c < 4; c++) {  // Gauss-Jordan with partial pivoting
+            int pivot = c;
+            for (int r = c + 1; r < 4; r++)
+                if (std::fabs(a[r][c]) > std::fabs(a[pivot][c])) pivot = r;
+            std::swap(a[c], a[pivot]);
+            const f64 inv = a[c][c] != 0 ? 1.0 / a[c][c] : 0.0;
+            for (int k = 0; k < 8; k++) a[c][k] *= inv;
+            for (int r = 0; r < 4; r++) {
+                if (r == c) continue;
+                const f64 f = a[r][c];
+                for (int k = 0; k < 8; k++) a[r][k] -= f * a[c][k];
+            }
+        }
+        for (int r = 0; r < 4; r++)
+            for (int c = 0; c < 4; c++) out[c * 4 + r] = f32(a[r][c + 4]);
+    }
+
     void drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats) {
         setCull(enc, d);
         [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
@@ -3367,6 +3427,7 @@ struct Renderer::Impl {
         {
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
             DrawUniforms u = d.uniforms;
+            worldViewProj(u.model, u.modelViewProj);
             u.uvScale[0] = u.uvScale[1] = 1;
             if (bindTextures) {
                 const GpuMaterial& m = *d.material;
@@ -3887,6 +3948,7 @@ struct Renderer::Impl {
         auto bind = [&](const RefractionMaterial& m, const f32 model[16], bool vertexColours) {
             RefractionUniforms u{};
             std::copy(model, model + 16, u.model);
+            worldViewProj(model, u.modelViewProj);
             for (int k = 0; k < 2; k++) {
                 f32 rows[8];
                 k3d::uvMatrix(m.uv[k], uvClock, rows);
@@ -4569,8 +4631,11 @@ struct Renderer::Impl {
         updateLods(cam.position, viewFovY);
         core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
         vp = proj * cam.view();
+        setPassViewProj(proj, cam.view());
         copyMatrix(vp, fu.viewProj);
-        copyMatrix(vp.inverse(), fu.invViewProj);
+        passInverseViewProj(fu.invViewProj);
+        fu.zBufferParam[0] = proj.at(2, 3);   // GBufferZRead's linear z (fGetLinearZ), from the projection
+        fu.zBufferParam[1] = -proj.at(2, 2);  // the draws were transformed with
         fu.cameraPos[0] = cam.position.x;
         fu.cameraPos[1] = cam.position.y;
         fu.cameraPos[2] = cam.position.z;
@@ -4771,9 +4836,11 @@ struct Renderer::Impl {
                 drawParticles(enc, p, particleVertices, stats);
             }
         }
-        // CrackDirt decals, in scene order
+        // CrackDirt decals, in scene order, without a depth bias: the PC build sets none for them
+        // (crackDirt.fx's USE_DEPTHBIAS is never defined, and the exe's only depth-bias writes are
+        // the shadow maps', 0x5A8A00). They sit a few millimetres off their surfaces, which the
+        // per-draw worldViewProj keeps resolvable.
         [enc setDepthStencilState:depthDecal];
-        [enc setDepthBias:-1.0f slopeScale:-1.0f clamp:0.0f];
         for (const DrawItem& d : decals) {
             if (!visible(frustum, d)) continue;
             [enc setRenderPipelineState:decalPipelines[d.material->decalBlend][d.material->decalTargets]];
@@ -4951,7 +5018,9 @@ struct Renderer::Impl {
                 std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
                 su.flags[0] = m.skyFlags;
                 [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
-                [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+                DrawUniforms du = d.uniforms;
+                worldViewProj(du.model, du.modelViewProj);
+                [enc setVertexBytes:&du length:sizeof(DrawUniforms) atIndex:2];
                 [enc setFragmentBytes:&su length:sizeof(su) atIndex:3];
                 for (int i = 0; i < 4; i++) [enc setFragmentTexture:m.skyLayers[i] ? m.skyLayers[i] : white atIndex:i];
                 [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
@@ -5112,17 +5181,19 @@ struct Renderer::Impl {
         return writePng(path, readback.contents, w, h, false);
     }
 
-    // PNG from 8-bit pixels: BGRA (the colour format) or RGBA.
     // --path: one frame per camera, committed back to back like the live window (no wait between
     // frames, so they overlap on the GPU), each copied out to its own buffer.
-    bool renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h, const std::vector<std::string>& paths) {
+    bool renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h, const std::vector<std::string>& paths,
+                              const std::function<void(size_t)>& beforeFrame) {
         MTLTextureDescriptor* cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
                                                                                       width:w height:h mipmapped:NO];
         cd.usage = MTLTextureUsageRenderTarget;
         cd.storageMode = MTLStorageModePrivate;
         std::vector<id<MTLBuffer>> readbacks;
         id<MTLCommandBuffer> last = nil;
-        for (const Camera& cam : cams) {
+        for (size_t i = 0; i < cams.size(); i++) {
+            const Camera& cam = cams[i];
+            if (beforeFrame) beforeFrame(i);
             id<MTLTexture> color = [device newTextureWithDescriptor:cd];  // like a new drawable each frame
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
             pass.colorAttachments[0].texture = color;
@@ -5146,6 +5217,22 @@ struct Renderer::Impl {
         return ok;
     }
 
+    void captureOutput(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* pass, const std::string& path) {
+        id<MTLTexture> color = pass.colorAttachments[0].texture;
+        const u32 w = u32(color.width), h = u32(color.height);
+        id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
+        id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+        [blit copyFromTexture:color sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                   sourceSize:MTLSizeMake(w, h, 1) toBuffer:readback destinationOffset:0
+          destinationBytesPerRow:w * 4 destinationBytesPerImage:size_t(w) * h * 4];
+        [blit endEncoding];
+        const std::string file = path;  // a copy: the block would capture the reference
+        [cb addCompletedHandler:^(id<MTLCommandBuffer>) {
+            if (!writePng(file, readback.contents, w, h, false)) LOG_ERROR("capture: can't write %s", file.c_str());
+        }];
+    }
+
+    // PNG from 8-bit pixels: BGRA (the colour format) or RGBA.
     static bool writePng(const std::string& path, void* pixels, u32 w, u32 h, bool rgba) {
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
         const CGBitmapInfo info = rgba ? CGBitmapInfo(kCGImageAlphaNoneSkipLast) | CGBitmapInfo(kCGBitmapByteOrder32Big)
@@ -5219,13 +5306,17 @@ FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camer
                          width, height);
 }
 
+void Renderer::captureOutput(void* commandBuffer, void* pass, const std::string& path) {
+    impl_->captureOutput((__bridge id<MTLCommandBuffer>)commandBuffer, (__bridge MTLRenderPassDescriptor*)pass, path);
+}
+
 bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {
     return impl_->renderToPng(camera, width, height, path, frames);
 }
 
 bool Renderer::renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height,
-                                    const std::vector<std::string>& paths) {
-    return impl_->renderSequenceToPngs(cameras, width, height, paths);
+                                    const std::vector<std::string>& paths, const std::function<void(size_t)>& beforeFrame) {
+    return impl_->renderSequenceToPngs(cameras, width, height, paths, beforeFrame);
 }
 
 }  // namespace render

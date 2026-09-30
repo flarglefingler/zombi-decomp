@@ -15,6 +15,7 @@
 // VS_UVConst, VS_RefElement, PS_RefElement and the defines
 struct RefractionUniforms {
     float4x4 model;
+    float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj (see DrawUniforms)
     float4 uvMat[4];    // VS_UVConst: mat_UV1 (c47, c48) the distortion map's UVs, mat_UV2 (c49, c50) the mask's
     float4 atlas;       // VS_RefElement.f4_AtlasParams: columns, 1 / columns, unused, speed x the global time
     float4 bumpParams;  // PS_RefElement.f4_BumpParams: x the intensity (+0x114)
@@ -28,7 +29,7 @@ constant uint kRefractionAlphaMask = 8;        // USE_DISTO_ALPHA_CHANNEL_MASK
 
 // VSOUT_REFRACTION
 struct RefractionOut {
-    float4 position [[position]];
+    float4 position [[position, invariant]];  // ISOLATE (see CMakeLists.txt)
     float4 texcoords;  // xy the distortion map, zw the mask (with USE_ANIMATED_BLEND: the next frame's u, the blend)
     float alphaMul;    // the vertex alpha, 1 without vertex colours
 };
@@ -37,7 +38,7 @@ struct RefractionOut {
 static RefractionOut refractionVertex(float3 position, float2 uv, float4 color, constant FrameUniforms& frame,
                                       constant RefractionUniforms& u) {
     RefractionOut out;
-    out.position = frame.viewProj * (u.model * float4(position, 1.0));
+    out.position = u.modelViewProj * float4(position, 1.0);
     const uint f = u.features.x;
     if (f & kRefractionUvTransform) {  // ComputeSourceUV1 / 2: each row's x, y and w against (u, v, 1)
         const float3 src = float3(uv, 1.0);

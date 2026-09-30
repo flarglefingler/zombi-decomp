@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <functional>
 #include <string>
 
 #include "core/math.h"
@@ -66,7 +67,13 @@ public:
 
     // Renders one frame per camera, submitted back to back without waiting like the live window
     // (frames overlap on the GPU), and writes each as a PNG to paths[i].
-    bool renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height, const std::vector<std::string>& paths);
+    // beforeFrame(i), if set, runs before frame i is encoded (the viewer advances the game clocks there).
+    bool renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height, const std::vector<std::string>& paths,
+                              const std::function<void(size_t)>& beforeFrame = {});
+
+    // Live window: after encode, copies the pass's colour attachment (the drawable, which must not
+    // be framebuffer-only) into a PNG at path once the command buffer completes.
+    void captureOutput(void* commandBuffer, void* pass, const std::string& path);
 
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
     static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets

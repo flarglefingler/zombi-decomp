@@ -113,6 +113,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         ZDView* view = [[ZDView alloc] initWithFrame:frame device:(__bridge id<MTLDevice>)device];
         view.input = &input;
         view.colorPixelFormat = MTLPixelFormat(render::Renderer::kColorFormat);
+        view.framebufferOnly = NO;  // the capture key (P) copies the drawable out
         view.depthStencilPixelFormat = MTLPixelFormatInvalid;  // the renderer keeps its own depth
         view.clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
         view.preferredFramesPerSecond = 120;

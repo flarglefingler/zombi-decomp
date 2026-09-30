@@ -15,6 +15,12 @@ struct GBufferOut {
     float4 lightParams [[color(3)]];
 };
 
+// fGetLinearZ: a depth-buffer value as view z in metres, straight from the projection (not through
+// a world position, which loses centimetres to rounding hundreds of metres from the origin).
+static inline float linearZ(constant FrameUniforms& frame, float z) {
+    return frame.zBufferParam.x / (z - frame.zBufferParam.y);
+}
+
 // View-space depth like GBufferZRead on PC: the G-buffer normal target's w, view z in metres.
 // Where nothing opaque was drawn the FillHole pass (0x4BCA80, core/utils.fx tech_FillZPos) wrote
 // 10000 (hard-coded on PC).
@@ -23,6 +29,5 @@ static inline float viewDepth(constant FrameUniforms& frame, depth2d<float> dept
     uint2 px = min(uint2(uv * float2(size)), size - 1);
     float z = depth.read(px);
     if (z >= 1.0) return kBackgroundDepth;
-    float4 wp = frame.invViewProj * float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, z, 1.0);
-    return dot(wp.xyz / wp.w - frame.cameraPos.xyz, frame.cameraForward.xyz);
+    return linearZ(frame, z);
 }

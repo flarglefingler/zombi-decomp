@@ -59,6 +59,7 @@ constant uint kSfxPlanar2 = 1u << 31;          // USE_PLANAR2: the refraction ma
 
 struct SfxUniforms {
     float4x4 model;
+    float4x4 modelViewProj;  // VS_Object_param.m_matWorldViewProj (see DrawUniforms)
     // VS_MatConst (c17)
     float4 curves;          // f4_Curves: threshold, opacity, U and V translation (the material clock's curves)
     float4 anim;            // f4_Anim: columns * lines, 1 / columns, period, speed
@@ -205,7 +206,7 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
     geomNoise(u, globalTime, pos, color1);
     float4 world = u.model * float4(pos, 1.0);
     SfxVertexOut out;
-    out.position = frame.viewProj * world;
+    out.position = u.modelViewProj * float4(pos, 1.0);
     out.worldPos = world.xyz;
     // f4_ProjToTex without D3D9's half-texel offset
     out.screenPos = float4(out.position.x * 0.5 + out.position.w * 0.5, out.position.y * -0.5 + out.position.w * 0.5,
@@ -451,12 +452,7 @@ fragment float4 FW_ps_Main(SfxVertexOut in [[stage_in]],
         // un-divided clip z
         uint2 px = uint2(in.position.xy);
         float d = sceneDepth.read(px);
-        float opaque = kBackgroundDepth;
-        if (d < 1.0) {
-            float2 ndc = float2(screenUv.x * 2.0 - 1.0, 1.0 - screenUv.y * 2.0);
-            float4 wp = frame.invViewProj * float4(ndc, d, 1.0);
-            opaque = dot(wp.xyz / wp.w - frame.cameraPos.xyz, frame.cameraForward.xyz);
-        }
+        const float opaque = d < 1.0 ? linearZ(frame, d) : kBackgroundDepth;
         color.a *= saturate((opaque - in.screenPos.z) * u.params[1].w);
     }
 

@@ -7,7 +7,7 @@
 
 // GM_vs_Output
 struct GBufferVertexOut {
-    float4 position [[position]];
+    float4 position [[position, invariant]];  // ISOLATE (see CMakeLists.txt)
     float3 worldPos;
     float3 normal;
     float3 tangent;
