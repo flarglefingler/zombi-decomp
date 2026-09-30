@@ -328,7 +328,17 @@ Visual parseVisual(const res::Resource& resource) {
     u32 type = r.readU32();
     if (type == u32(VisualType::Lod)) {
         v.type = VisualType::Lod;
-        for (const res::Ref& ref : resource.refs()) v.lodKeys.push_back(ref.key);
+        r.readU16();  // mu16_VISFlags
+        r.skip(0x28);  // bounding volume (0x548740: t_Min, t_Max, t_Center, 4 bytes), zero in every file
+        // 0x5379E0: u8, then (when it isn't 0) six {f32 distance, visual reference}
+        v.lod.hasLevels = r.readU8() != 0;
+        if (v.lod.hasLevels) {
+            for (int i = 0; i < 6; i++) {
+                v.lod.distances[i] = r.readF32();
+                v.lod.levels[i] = r.readU32();
+            }
+        }
+        if (!v.lod.hasLevels || !v.lod.levels[0]) throw core::LoadError("LOD set without a first level");
         return v;
     }
     if (type != u32(VisualType::Mesh)) throw core::LoadError(core::format("visual type %u not supported", type));

@@ -20,6 +20,9 @@ struct Camera {
     f32 yaw = 0;    // radians, around +Z; 0 looks along +X
     f32 pitch = 0;  // radians, positive looks up
     f32 fovY = 1.05f;
+    // An explicit orientation instead of yaw and pitch (the faces of an environment light's
+    // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
+    core::Vec3 look, up;
 
     core::Vec3 forward() const;
     core::Vec3 right() const;

@@ -22,8 +22,9 @@ vertex float4 vs_shadow(VertexIn in [[stage_in]],
     return shadowPosition(in.position, u, draw);
 }
 
-// USE_MASK: alpha-tested casters clip like their G-buffer draw (diffuse x f4_Diffuse1Multiplier
-// against f4_AlphaThreshold).
+// USE_MASK (tech_ShadowMapDB, PC cache PS 0x4: texkill(mask.a - PS_Shadow_ElemConst.x)): an
+// alpha-tested layer's diffuse alpha against its threshold (the layer's shadow mask, 0x4FF6A0 for
+// BasicRabbids: flag 0x40 and a diffuse; 0x5AFAF0 binds it), without the diffuse multiplier.
 struct ShadowMaskOut {
     float4 position [[position]];
     float2 uv0;
@@ -42,5 +43,5 @@ fragment void fs_shadow_mask(ShadowMaskOut in [[stage_in]],
                              constant DrawUniforms& draw [[buffer(2)]],
                              texture2d<float> diffuse [[texture(0)]],
                              sampler samp [[sampler(0)]]) {
-    if (diffuse.sample(samp, in.uv0).a * draw.diffuseMultiplier.a < draw.params.y) discard_fragment();
+    if (diffuse.sample(samp, in.uv0).a < draw.params.y) discard_fragment();
 }

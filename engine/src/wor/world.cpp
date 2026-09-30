@@ -154,13 +154,15 @@ RenderSettings readSettings(res::Reader& r) {
     r.readU32();
     r.skip(12);
 
-    // 0x489DE0: camera clip planes (+0xD4 far, +0xD8 near; group 0x10)
+    // 0x489DE0: the camera block (+0xD4..+0xF8; group 0x10)
     u32 v = r.readU32();
-    r.readU32();
-    if (v > 2) r.readU32();
-    if (v > 3) r.readU32();
-    r.skip(4 + 4 + 1 + 1 + 2 + 4 + 4);
-    if (v >= 2) r.skip(8);
+    s.camera.far = r.readF32();                              // +0xD4
+    if (v > 2) s.camera.near = r.readF32();                  // +0xD8
+    if (v > 3) s.camera.dc = r.readF32();                    // +0xDC
+    s.camera.distanceScale = r.readF32();                    // +0xE0
+    s.camera.objectDistance = r.readF32();                   // +0xE4
+    r.skip(1 + 1 + 2 + 4 + 4);                               // +0xE8, +0xE9, +0xEC, +0xF0 (0 in every block)
+    if (v >= 2) r.skip(8);                                   // +0xF4, +0xF8 (0 in every block)
 
     // 0x47A650: fog and smog (+0xFC)
     v = r.readU32();

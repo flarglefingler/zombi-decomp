@@ -47,7 +47,7 @@ static int checkLights(const big::Library& lib) {
 static int checkMaterials(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t files = 0, failed = 0, full = 0, exact = 0;
-    std::map<std::string, size_t> layers, stoppedAt;
+    std::map<std::string, size_t> layers, stoppedAt, shadowKinds;
     std::map<unsigned, size_t> splashBlend, modifiers;
     size_t splashLayers = 0, inactive = 0, refraction = 0;
     for (const auto& archive : lib.archives()) {
@@ -60,6 +60,24 @@ static int checkMaterials(const big::Library& lib) {
                 for (const k3d::MaterialLayer& l : m.layers) {
                     layers[l.className]++;
                     inactive += l.inactive;
+                    if (m.castsSpotShadow() && l.classDecoded) {  // how each layer reaches the spot shadow maps (0x5A8A00)
+                        const bool test = (l.classFlags & 0x40) || (l.isClass("SplashRabbids") && (l.splash.flags & 0x40));
+                        std::string kind = l.className;
+                        if (l.isClass("SplashRabbids")) {
+                            const bool noise = l.splash.noiseIntensity[0] != 0 || l.splash.noiseIntensity[1] != 0 ||
+                                               l.splash.noiseIntensity[2] != 0;
+                            kind += l.splash.blendMode == 0 ? " G-buffer" : " forward";
+                            if (noise) kind += " noise";
+                        } else {
+                            kind += l.alpha == k3d::AlphaMode::Blend ? " forward" : " G-buffer";
+                        }
+                        if (test) kind += " alpha test";
+                        shadowKinds[kind]++;
+                        if (std::getenv("ZD_LIST_SHADOW_LAYERS") &&
+                            (kind.find("forward") != std::string::npos || kind.find("SplashRabbids") != std::string::npos) &&
+                            !l.isClass("CrackDirt"))
+                            std::printf("  shadow-flagged %s layer: %08X %s\n", kind.c_str(), e.key, e.name.c_str());
+                    }
                     if (!l.isClass("SplashRabbids")) continue;
                     splashLayers++;
                     splashBlend[l.splash.blendMode]++;
@@ -95,6 +113,9 @@ static int checkMaterials(const big::Library& lib) {
     std::printf("; UV modifiers by type:");
     for (auto [t, n] : modifiers) std::printf(" %u:%zu", t, n);
     std::printf("; inactive layers (all classes) %zu\n", inactive);
+    std::printf("layers of materials with the spot shadow flag (.mta +0x18 & 2):");
+    for (auto& [k, n] : shadowKinds) std::printf(" [%s] %zu", k.c_str(), n);
+    std::printf("\n");
     return failed ? 1 : 0;
 }
 

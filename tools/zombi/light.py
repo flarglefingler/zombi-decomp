@@ -127,10 +127,13 @@ def parse(data):
             f["box_near"], f["box_far"] = _vec3(r), _vec3(r)
         if t == 7:
             f["near"], f["far"] = r.floats(2)
-        f["env_texture"] = r.u32()
-        f["env0"] = r.f32()
-        f["offset_rendering"] = _vec3(r)
-        f["env"] = r.floats(6)
+        # 0x507160, in file order (type data offsets in brackets; see EnvData in light.h)
+        f["env_texture"] = r.u32()               # [+0x28] cubemap .tex, 0: captured at run time
+        f["env_twist"] = r.f32()                 # [+0x00]
+        f["offset_rendering"] = _vec3(r)         # [+0x14] the capture position's offset
+        f["env_cull_distance"] = r.f32()         # [+0x20] the capture's object distance
+        f["env_background"] = r.u32()            # [+0x24] the capture's background colour
+        f["env_filter"], f["env_contrast"], f["env_contrast_pivot"], f["env_saturation"] = r.floats(4)  # [+0x04..+0x10]
     elif t == 9:
         r.skip(8 + 4 + 24 + 4 + 64)
     elif t == 10:

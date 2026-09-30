@@ -76,10 +76,22 @@ struct GeometricMesh {
 
 enum class VisualType : u32 { Mesh = 1, Lod = 2 };
 
+// A LOD set (VISU type 2, .lod; 0x4DB920, load 0x5379E0): up to six levels, each a mesh, most
+// detailed first. Every frame the set picks one (0x537810): level i is drawn while the camera's
+// measure of the set's box is at most distances[i + 1] or there's no level i + 1, the measure
+// being (the distance from the camera to the box centre minus half the box's diagonal, at least
+// 0) x the camera's vertical field of view in radians (0x4A0980, camera +0x84). The box is the
+// first level's (0x4DBA70); the VISU header's is zero in every file.
+struct LodSet {
+    bool hasLevels = false;     // the u8 before the levels
+    f32 distances[6] = {};      // distances[0] is never read
+    u32 levels[6] = {};         // visual keys, 0: none
+};
+
 struct Visual {
     VisualType type = VisualType::Mesh;
     GeometricMesh mesh;         // type Mesh
-    std::vector<u32> lodKeys;   // type Lod: levels, most detailed first
+    LodSet lod;                 // type Lod
 };
 
 Visual parseVisual(const res::Resource& resource);  // throws core::LoadError

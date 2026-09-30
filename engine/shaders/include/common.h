@@ -85,22 +85,26 @@ struct DrawUniforms {
 };
 
 // One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
-// PS_BoxEnvConsts, in world space instead of view space.
+// PS_BoxEnvConsts / PS_SphericEnv / PS_InfiniEnv, in world space instead of view space.
 //   omni, spot: info = f4_LightInfo (xy distance, zw angular attenuation)
 //   box environment (6): info.xyz = inner half-extents (t_Near, clamped), direction.xyz = outer
-//     half-extents (t_Far), normalAtt.x = diffuse twist, normalAtt.y = intensity,
-//     shadowViewProj = world -> box space rotation, misc.z = environment map slot + 1
+//     half-extents (t_Far), normalAtt.x = diffuse twist, shadowViewProj = world -> box space
+//     rotation
+//   spheric environment (7): info.xy = f4_LightInfo.xy (attenuation on the squared distance),
+//     normalAtt.x = diffuse twist
+//   infinite environment (8): no attenuation
+//   environment lights: misc.z = this frame's environment map slot + 1 (0: not drawn this frame)
 struct GpuLight {
     float4 position;   // xyz; w: spot shadow blur (f4_LightPos.w)
     float4 color;      // rgb: colour * |intensity|; a: shadow distance fade
     float4 info;
     float4 direction;  // xyz: spot direction; w: shadow distance attenuation power
     float4 normalAtt;  // x: m_normalAttFactor, y: shadow map resolution (0: none), z: projected texture slot + 1
-    uint4 misc;        // x: type (0 omni, 4 spot, 6 box environment), y: flags, z: shadow slice / env map + 1, w: 1 = subtractive
+    uint4 misc;        // x: type (0 omni, 4 spot, 6-8 environment), y: flags, z: shadow slice / env map + 1, w: 1 = subtractive
     float4x4 shadowViewProj;
 };
 
-constant uint kMaxEnvMaps = 8;
+constant uint kMaxEnvMaps = 10;  // environment lights drawn per frame (the list 0x4B1980 builds)
 constant uint kMaxSpotMasks = 8;  // projected textures of shadowed spots (USE_SHADOW_MASK)
 constant uint kLightTileSize = 16;  // lighting/lightCulling.metal: pixels per light tile side
 
