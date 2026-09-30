@@ -3,6 +3,8 @@
 // the main fields of lights (.lig).
 // zd_dump <Data dir> --check-lights
 // Parses every .lig in the game and prints totals.
+// zd_dump <Data dir> --check-worlds
+// Parses every .wor up to its sector block and lists the worlds with sectors.
 
 #include <cstdio>
 #include <cstdlib>
@@ -16,6 +18,7 @@
 #include "k3d/material.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
+#include "wor/world.h"
 
 static int checkLights(const big::Library& lib) {
     std::unordered_set<u32> seen;
@@ -120,6 +123,36 @@ static int checkMaterials(const big::Library& lib) {
 }
 
 // Parses every .par and .pam: how many read exactly to their end.
+// Every world's sector block (wor/sector.h): how many worlds read, and their sectors and portals.
+static int checkWorlds(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t worlds = 0, withBlock = 0, withSectors = 0, sectors = 0, portals = 0, failed = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".wor") != 0) continue;
+            if (!seen.insert(e.key).second) continue;
+            try {
+                wor::World w = wor::parse(e.key, res::Resource(archive->read(e)));
+                worlds++;
+                if (!w.sectors) continue;
+                withBlock++;
+                if (w.sectors->sectors.empty() && w.sectors->portals.empty()) continue;
+                withSectors++;
+                sectors += w.sectors->sectors.size();
+                portals += w.sectors->portals.size();
+                std::printf("%08X %-44s %3zu sectors %3zu portals\n", e.key, e.name.c_str(), w.sectors->sectors.size(),
+                            w.sectors->portals.size());
+            } catch (const core::LoadError& err) {
+                failed++;
+                std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
+            }
+        }
+    }
+    std::printf("worlds: %zu read (%zu failed), %zu with a sector block, %zu with sectors: %zu sectors, %zu portals\n", worlds,
+                failed, withBlock, withSectors, sectors, portals);
+    return failed ? 1 : 0;
+}
+
 static int checkVfx(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t par = 0, parExact = 0, pam = 0, pamExact = 0, failed = 0, elements = 0;
@@ -165,6 +198,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
+    if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     for (int i = 2; i < argc; i++) {
         u32 key = u32(std::strtoul(argv[i], nullptr, 16));
         try {

@@ -35,6 +35,7 @@ struct SectorList {
 // |M| x half-size (0xB705D0).
 struct WorldBox {
     core::Vec3 center, half;
+    f32 sphere = -1;  // >= 0: a sphere of this radius (half is then its box), for the tree's plane tests (0xB66750)
 };
 
 // A convex volume the traversal hands on: planes whose normals point out (a point is inside when
@@ -142,9 +143,21 @@ private:
         u16 sector;
         bool full;
     };
+    // The spatial tree of the located sectors (0x50CD70): a node splits by a plane, the sectors
+    // above it (partly) in front, those below (partly) behind; a leaf lists its sectors. The
+    // queries find sectors in the leaves' order, which decides which are kept at the caps.
+    struct Node {
+        bool leaf = true;
+        std::array<f32, 4> plane{};
+        i32 front = -1, back = -1;
+        std::vector<u16> sectors;
+    };
+    i32 buildTree(const std::vector<u16>& list);
 
     std::vector<u16> pointQuery(core::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
     std::vector<u16> boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
+    void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
+                      std::vector<u8>& visited) const;                          // 0x4A2AB0
     std::vector<u16> keepHighest(const std::vector<Hit>& hits, u32 max) const;  // 0x4A28D0
     void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
                         std::vector<u8>& busy) const;                                          // 0x4A1FE0
@@ -154,6 +167,7 @@ private:
 
     std::array<Sector, 256> sectors_{};
     std::vector<u16> located_;  // the spatial tree's sectors, by index
+    std::vector<Node> tree_;    // tree_[0] the root when there are located sectors
     std::vector<Portal> portals_;
 };
 

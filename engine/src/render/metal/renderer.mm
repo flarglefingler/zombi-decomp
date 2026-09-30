@@ -807,6 +807,8 @@ struct Renderer::Impl {
     std::vector<k3d::SectorList> sectorLists{k3d::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
     std::unordered_map<u32, k3d::SectorList> objectSectors;       // by object key: particles and flares
     std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
+    std::vector<u32> lightObjects;              // per light: its object (logs)
+    std::string loggedHiddenLights;
     std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
     std::vector<k3d::SectorList> flareSectors;  // per lens flare
     bool sectorsEnabled = true;
@@ -871,6 +873,15 @@ struct Renderer::Impl {
                 seen = sectorView.accepts(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
             }
             lightHidden[i] = !seen;
+        }
+        if (logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
+            std::string names;
+            for (size_t i = 0; i < lightHidden.size() && i < lightObjects.size(); i++)
+                if (lightHidden[i]) names += " " + library->nameOf(lightObjects[i]);
+            if (names != loggedHiddenLights) {
+                LOG_INFO("lights of unreached sectors:%s", names.empty() ? " none" : names.c_str());
+                loggedHiddenLights = names;
+            }
         }
     }
 
@@ -2100,6 +2111,7 @@ struct Renderer::Impl {
         lightMaskOf.clear();
         lightBounds.clear();
         lightSectors.clear();
+        lightObjects.clear();
         shaftJobs.clear();
         shaftShapes.clear();
         shaftMods.clear();
@@ -2123,6 +2135,8 @@ struct Renderer::Impl {
                 lightRenderMask.back() = l.editableRenderMask;
                 lightMaskOf.back() = l.lightMask;
                 lightSectors.back() = sl.sectors;
+                lightObjects.resize(lights.size(), 0);
+                lightObjects.back() = sl.objectKey;
                 lightBounds.resize(lights.size());
                 if (l.type == k3d::LightType::Spot) {
                     lightBounds.back() = coneBounds(sl.position, sl.direction, l.farRadius, l.bigAlpha);
@@ -4297,6 +4311,11 @@ struct Renderer::Impl {
             const GpuLight& g = lights[e.light];
             if (e.reach >= 0 && !frustum.overlaps({g.position[0], g.position[1], g.position[2]}, e.reach)) continue;
             list.push_back(&e);
+        }
+        if (logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
+            std::string names;
+            for (const EnvLight* e : list) names += " " + e->name;
+            LOG_INFO("environment lights:%s", names.c_str());
         }
         // 0x4B1980: the listed lights' captures that are still there are kept (0x4C41B0), the
         // others are drawn (0x4B13C0)

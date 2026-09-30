@@ -192,6 +192,8 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         t.located = t.hasBox && !(s.flags & wor::SectorFlags::kNotLocated);
         if (t.located) located_.push_back(u16(i));
     }
+    tree_.clear();
+    if (!located_.empty()) buildTree(located_);
     // Every loaded world's portals (0x601F70 -> vt+0x8C = 0x4A2E00)
     for (const wor::World& w : worlds) {
         if (!w.sectors) continue;
@@ -275,39 +277,135 @@ std::vector<u16> SectorSystem::keepHighest(const std::vector<Hit>& hits, u32 max
     return out;
 }
 
-// 0x4A3000 -> 0x4A2B90: the sectors whose box holds the point (0x50D8D0: strictly inside).
+// 0x50CD70: the best of five split planes (normals x, y, x + y, x - y, z; each through the
+// middle of the sectors' spans along it, 0x50C730) makes a node when it scores 4 or more, else a
+// leaf. A sector goes in front when part of it is above the plane, behind when part is below.
+i32 SectorSystem::buildTree(const std::vector<u16>& list) {
+    auto span = [this](u16 s, const std::array<f32, 4>& p, f32& lo, f32& hi) {  // 0x50D0C0
+        const Sector& t = sectors_[s];
+        const f32 c = planeDistance(p, t.center);
+        const f32 e = std::fabs(p[0]) * t.half.x + std::fabs(p[1]) * t.half.y + std::fabs(p[2]) * t.half.z;
+        hi = c + e;
+        lo = c - e;
+    };
+    static const core::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, -1, 0}, {0, 0, 1}};
+    const size_t n = list.size();
+    f32 bestScore = 0;
+    std::array<f32, 4> best{};
+    for (const core::Vec3& raw : kNormals) {
+        const core::Vec3 nrm = core::normalize(raw);
+        std::array<f32, 4> plane{nrm.x, nrm.y, nrm.z, 0};
+        std::vector<f32> mins(n), maxs(n);
+        for (size_t i = 0; i < n; i++) span(list[i], plane, mins[i], maxs[i]);
+        std::sort(mins.begin(), mins.end());
+        std::sort(maxs.begin(), maxs.end());
+        const size_t half = n / 2;
+        const f32 medMin = (n & 1) ? mins[half] : (mins[half - 1] + mins[half]) * 0.5f;
+        const f32 medMax = (n & 1) ? maxs[half] : (maxs[half - 1] + maxs[half]) * 0.5f;
+        const f32 split = (medMax + medMin) * 0.5f;
+        plane[3] = -split;
+        i32 below = i32(n) - 1;  // the last whose top is under the split
+        while (below >= 0 && !(maxs[size_t(below)] < split)) below--;
+        i32 above = 0;           // the first whose bottom is over it
+        while (above < i32(n) && mins[size_t(above)] <= split) above++;
+        const f32 score = f32(i32(n) + 1 + (below - above)) * 0.5f;
+        if (bestScore < score) {
+            bestScore = score;
+            best = plane;
+        }
+    }
+    const i32 index = i32(tree_.size());
+    tree_.emplace_back();
+    if (bestScore >= 4.0f) {
+        tree_[size_t(index)].leaf = false;
+        tree_[size_t(index)].plane = best;
+        std::vector<u16> front, back;
+        for (u16 s : list) {
+            f32 lo, hi;
+            span(s, best, lo, hi);
+            if (hi > 0) front.push_back(s);
+        }
+        for (u16 s : list) {
+            f32 lo, hi;
+            span(s, best, lo, hi);
+            if (lo < 0) back.push_back(s);
+        }
+        if (!front.empty()) {
+            const i32 child = buildTree(front);
+            tree_[size_t(index)].front = child;
+        }
+        if (!back.empty()) {
+            const i32 child = buildTree(back);
+            tree_[size_t(index)].back = child;
+        }
+    } else {
+        tree_[size_t(index)].sectors = list;
+    }
+    return index;
+}
+
+// 0x4A3000 -> 0x4A2B90: down the tree to the point's leaf (on a plane counts as in front), then
+// the leaf's sectors whose box holds the point (0x50D8D0: strictly inside).
 std::vector<u16> SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const {
     std::vector<Hit> hits;
-    for (u16 s : located_) {
+    i32 node = tree_.empty() ? -1 : 0;
+    while (node >= 0 && !tree_[size_t(node)].leaf) {
+        const Node& n = tree_[size_t(node)];
+        node = planeDistance(n.plane, p) < 0 ? n.back : n.front;
+    }
+    if (node < 0) return {};
+    for (u16 s : tree_[size_t(node)].sectors) {
         const Sector& t = sectors_[s];
         if (!(mask & t.levelMask)) continue;
         const f32 d = std::max({std::fabs(t.center.x - p.x) - t.half.x, std::fabs(t.center.y - p.y) - t.half.y,
                                 std::fabs(t.center.z - p.z) - t.half.z});
         if (d < 0) {
-            hits.push_back({s, true});
             if (hits.size() >= 2 * max) break;
+            hits.push_back({s, true});
         }
     }
     return keepHighest(hits, max);
 }
 
-// 0x4A2EC0 -> 0x4A2AB0 -> 0x50D060: the sectors a world box overlaps (strictly), and whether it
-// lies wholly inside each.
-std::vector<u16> SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max) const {
-    std::vector<Hit> hits;
-    for (u16 s : located_) {
+// 0x4A2AB0: the volume against a node's plane (a sphere by its radius, 0xB66750; a box by its
+// reach), front first; in a leaf, the sectors not seen yet in this query that it overlaps.
+void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
+                                std::vector<u8>& visited) const {
+    if (node < 0) return;
+    const Node& n = tree_[size_t(node)];
+    if (!n.leaf) {
+        const f32 c = planeDistance(n.plane, box.center);
+        const f32 e = box.sphere >= 0 ? box.sphere
+                                      : std::fabs(n.plane[0]) * box.half.x + std::fabs(n.plane[1]) * box.half.y +
+                                            std::fabs(n.plane[2]) * box.half.z;
+        if (c + e > 0) boxQueryNode(n.front, box, mask, cap, hits, visited);
+        if (c - e < 0) boxQueryNode(n.back, box, mask, cap, hits, visited);
+        return;
+    }
+    for (u16 s : n.sectors) {
+        if (visited[s]) continue;
         const Sector& t = sectors_[s];
         if (!(mask & t.levelMask)) continue;
+        visited[s] = 1;
+        // 0x50D060 -> the volume's test against a box (sphere 0xB655D0, box 0xB6F050)
         const f32 tx = std::fabs(box.center.x - t.center.x) - t.half.x;
         const f32 ty = std::fabs(box.center.y - t.center.y) - t.half.y;
         const f32 tz = std::fabs(box.center.z - t.center.z) - t.half.z;
         const f32 lo = std::max({tx - box.half.x, ty - box.half.y, tz - box.half.z});
         const f32 hi = std::max({tx + box.half.x, ty + box.half.y, tz + box.half.z});
         if (lo < 0) {
+            if (hits.size() >= cap) return;
             hits.push_back({s, hi <= 0});
-            if (hits.size() >= 2 * max) break;
         }
     }
+}
+
+// 0x4A2EC0: the sectors a volume overlaps (strictly), and whether it lies wholly inside each;
+// found in the tree's order, at most twice `max` before keeping the highest level.
+std::vector<u16> SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max) const {
+    std::vector<Hit> hits;
+    std::vector<u8> visited(sectors_.size(), 0);
+    if (!tree_.empty()) boxQueryNode(0, box, mask, 2 * max, hits, visited);
     return keepHighest(hits, max);
 }
 
@@ -355,12 +453,12 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
     // box query). None: 0x47E0A0 hands every sector the whole frustum.
     std::vector<u16> start = pointQuery(cam.eye, 0xFF, 10);
     if (start.empty()) {
-        start = boxQuery({cam.eye, {0.1f, 0.1f, 0.1f}}, 0xFF, 10);
+        start = boxQuery({cam.eye, {0.1f, 0.1f, 0.1f}, 0.1f}, 0xFF, 10);
         if (start.empty()) return;
     } else {
         // Sectors of a higher level than the first found, within 0.05, take over
         const u8 level = sectors_[start[0]].levelMask;
-        std::vector<u16> near = boxQuery({cam.eye, {0.05f, 0.05f, 0.05f}}, 0xFF, 10);
+        std::vector<u16> near = boxQuery({cam.eye, {0.05f, 0.05f, 0.05f}, 0.05f}, 0xFF, 10);
         std::erase_if(near, [&](u16 s) { return sectors_[s].levelMask <= level; });
         if (!near.empty()) start = near;
     }
@@ -504,6 +602,12 @@ std::string SectorSystem::describe(const SectorView& view) const {
 }
 
 void SectorSystem::print() const {
+    size_t leaves = 0, entries = 0;
+    for (const Node& n : tree_) {
+        leaves += n.leaf;
+        entries += n.sectors.size();
+    }
+    std::printf("sector tree: %zu nodes, %zu leaves holding %zu entries\n", tree_.size(), leaves, entries);
     for (size_t i = 1; i < sectors_.size(); i++) {
         const Sector& s = sectors_[i];
         if (!s.used) continue;

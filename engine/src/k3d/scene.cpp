@@ -276,7 +276,7 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
     if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
     const core::Vec3 c = m.transformPoint(v.center);
-    if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}};
+    if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
     const core::Vec3 h = v.half;
     return {c,
             {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
