@@ -1,5 +1,6 @@
-// Volumetric light shafts, after lighting/lightShaft.fx (the NO_SHAPE, NO_MODUL variant: no
-// shipped shaft light has textures). A spot light with flags 0x240 (shadows and shaft) and a
+// Volumetric light shafts, after lighting/lightShaft.fx: the NO_SHAPE, NO_MODUL variant (PC cache
+// blobs 57570 / 58546) and the shape one (1323118). The modulation texture isn't implemented (its
+// UVs come from a runtime random table; lighting.md). A spot light with flags 0x240 (shadows and shaft) and a
 // shadow map draws K3D_ShaftVisual (0x4C6190): 20 + 20 planes through its apex and 40 cross
 // sections, scaled over its cone (0x5063D0). Each slice adds its colour where the shadow map
 // lets the light through, screen-blended into a quarter-size target (0x4C8510); the target is
@@ -10,10 +11,10 @@
 struct ShaftUniforms {
     float4x4 world;      // slice mesh -> world
     float4x4 lightProj;  // world -> the light's shadow map
-    float4 lightPos;     // f4_WorldLightPosDir: the spot's position
+    float4 lightPos;     // f4_WorldLightPosDir: the spot's position; w: its shadow map's resolution
     float4 distFade;     // -1 / (far' - near), far' / (far' - near)
     float4 color;        // PS f4_Color: colour x luminance x |multiplier| x fade x intensity x 0.05
-    uint4 misc;          // x: shadow map slice
+    uint4 misc;          // x: shadow map slice, y: 1 with a shape texture
 };
 
 struct ShaftIn {
@@ -46,25 +47,39 @@ vertex ShaftOut vs_shaft(ShaftIn in [[stage_in]],
 }
 
 // PS: shadow x attenuation x colour, behind nothing opaque (the reduced depth buffer of
-// 0x4C82F0: one full-size depth sample per quarter-size pixel).
+// 0x4C82F0: one full-size depth sample per quarter-size pixel). The shadow is one hardware-compared
+// bilinear tap (fFetchShadowMapLod) at the slice's own depth, without a bias. The mesh reaches past
+// the shadow map's frustum (1.05 x bigAlpha against bigAlpha, and the pyramid's corners): there the
+// original's clamp sampler repeats the map's edge, which the clamp to the map's corner of the slice
+// reproduces (renderShadowMaps).
 fragment float4 fs_shaft(ShaftOut in [[stage_in]],
                          constant ShaftUniforms& u [[buffer(2)]],
                          depth2d<float> sceneDepth [[texture(0)]],
                          depth2d_array<float> shadowMaps [[texture(1)]],
-                         sampler shadowSampler [[sampler(0)]]) {
+                         texture2d<float> shape [[texture(2)]],
+                         sampler shadowSampler [[sampler(0)]],
+                         sampler shapeSampler [[sampler(1)]]) {
     const uint2 size = uint2(sceneDepth.get_width(), sceneDepth.get_height());
     const uint2 px = min(uint2(in.position.xy) * 4 + 2, size - 1);
     if (in.position.z > sceneDepth.read(px)) discard_fragment();
+    const float resolution = u.lightPos.w;
     float shadow = 1.0;
-    if (in.lightClip.w > 0.0) {
+    if (in.lightClip.w > 0.0 && resolution > 0.0) {
         const float3 ndc = in.lightClip.xyz / in.lightClip.w;
         const float2 uv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-        if (all(uv >= 0.0) && all(uv <= 1.0)) shadow = shadowMaps.sample_compare(shadowSampler, uv, u.misc.x, ndc.z - 0.0005);
+        const float2 texel = clamp(uv * resolution, 0.5, resolution - 0.5);
+        shadow = shadowMaps.sample_compare(shadowSampler, texel / float2(shadowMaps.get_width(), shadowMaps.get_height()),
+                                           u.misc.x, ndc.z);
+        // Shape variant (PC cache blob 1323118): x tex2Dproj(samp_Attenuation, f4_ShapePos).x, the
+        // texture projected over the light's frustum (mat_ShapeProj = world x the shadow camera x
+        // the 0.5 / -0.5 texture matrix, 0x4C8510). Its sampler state is the texture's own; clamp here.
+        if (u.misc.y) shadow *= shape.sample(shapeSampler, uv).r;
     }
     return shadow * in.att * u.color;
 }
 
 // The blur (0x4C80D0): the mean of 3 taps at 0 and +-1.5 texels, horizontally then vertically.
+// The vertical pass steps 1.5 / width, not 1.5 / height (known-bugs.md #15).
 fragment float4 fs_shaft_blur(QuadOut in [[stage_in]],
                               constant float2& step [[buffer(0)]],
                               texture2d<float> shaft [[texture(0)]],

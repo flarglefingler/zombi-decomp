@@ -529,7 +529,22 @@ struct Renderer::Impl {
     id<MTLComputePipelineState> lightCullPass;
     id<MTLBuffer> tileMasks;  // cs_cull_lights' output: per 16x16 tile, a bit per light
     bool lightCulling = true;  // ZD_NO_LIGHT_CULL=1: every light on every pixel, as before
-    std::vector<core::Mat4> shadowJobs;  // light view-projection per shadow map slice
+    // A shadowed spot's shadow map, one slice each. The camera (0x49D6C0, 0x4B4290) is fixed; the
+    // resolution and the fade (+0x98) follow the camera every frame (updateShadowLevels).
+    struct ShadowJob {
+        core::Mat4 viewProj;
+        core::Vec3 position;
+        u32 light = 0;           // its GpuLight in lights
+        i32 shaft = -1;          // its ShaftJob, if it draws one
+        f32 lodDist = 0;         // mf_ShadowLodDist (+0xC4)
+        u8 maxLevel = 0;         // +0x92
+        f32 biasTexels = 0;      // bAD / 64 x tan(bigAlpha): / resolution = the bias +0xD4 (= +0xD8)
+        u32 resolution = 0;      // this frame's, 0 when the light has no shadow map (+0x93 < 0)
+        bool redraw = false;     // the resolution changed since the map was drawn
+        f32 fade = 1;            // +0x98
+        f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
+    };
+    std::vector<ShadowJob> shadowJobs;
     id<MTLTexture> shadowMaps;
     bool shadowsDirty = false;
     RenderOptions options;
@@ -566,10 +581,11 @@ struct Renderer::Impl {
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
-        f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];
+        f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
         u32 misc[4];
     };
     std::vector<ShaftJob> shaftJobs;
+    std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
     id<MTLBuffer> shaftVertices, shaftIndices;
     u32 shaftIndexCount = 0;
     id<MTLRenderPipelineState> shaftPass, shaftBlurH, shaftBlurV, shaftComposite;
@@ -1635,6 +1651,7 @@ struct Renderer::Impl {
         lightRenderMask.clear();
         lightMaskOf.clear();
         shaftJobs.clear();
+        shaftShapes.clear();
         size_t skipped = 0, dark = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
@@ -1664,23 +1681,33 @@ struct Renderer::Impl {
             GpuLight g = makeLight(l, sl.position, sl.direction);
             const f32 farR = std::max(l.nearRadius + 0.0001f, l.farRadius);
             if (l.type == k3d::LightType::Spot && (l.flags & k3d::LightFlags::kCastShadows) && !std::getenv("ZD_NO_SHADOWS")) {
-                core::Vec3 up = std::fabs(sl.direction.z) > 0.99f ? core::Vec3{1, 0, 0} : core::Vec3{0, 0, 1};
-                core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, up);
-                f32 fov = std::min(2.0f * l.bigAlpha + 0.05f, 3.0f);
-                core::Mat4 proj = core::Mat4::perspective(fov, 1.0f, 0.05f, std::max(farR, 0.1f));
+                auto axis = [&](int r) {
+                    return core::normalize(core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+                };
+                // The shadow camera (0x49D6C0, 0x4B4290): the light's X, Z and Y axes (0x506E10), so it
+                // looks down the light's Y axis with its Z axis up; a square frustum of 2 x bigAlpha
+                // (0xB63BA0) from far / 100 to far (the raw +0x1C, not far').
+                const f32 far = std::max(l.farRadius, 0.01f);
+                core::Mat4 view = core::Mat4::lookAt(sl.position, sl.position + sl.direction, axis(2));
+                core::Mat4 proj = core::Mat4::perspective(std::min(2.0f * l.bigAlpha, 3.0f), 1.0f, far * 0.01f, far);
                 core::Mat4 vp = proj * view;
                 copyMatrix(vp, g.shadowViewProj);
-                shadowJobs.push_back(vp);
+                ShadowJob sj;
+                sj.viewProj = vp;
+                sj.position = sl.position;
+                sj.light = u32(lights.size());
+                sj.lodDist = l.shadowLodDist;
+                sj.maxLevel = l.b92;
+                sj.biasTexels = f32(l.bAD) / 64.0f * std::tan(l.bigAlpha);
+                shadowJobs.push_back(sj);
                 g.misc[2] = u32(shadowJobs.size());
+                g.normalAtt[1] = 0.0f;  // the resolution, per frame
                 // A deferred spot with shadows and a shaft (0x4AEF60 gate: flags 0x240)
                 if ((l.flags & (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft)) ==
                         (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft) &&
                     (l.editableRenderMask & 0x4000)) {
                     ShaftJob j{};
                     // 0x5063D0: the light's X and Z axes x tan(1.05 bigAlpha) x 1.05 far, Y x 1.05 far
-                    auto axis = [&](int r) {
-                        return core::normalize(core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
-                    };
                     const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
                     const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
                     core::Mat4 world = core::Mat4::identity();
@@ -1691,13 +1718,20 @@ struct Renderer::Impl {
                     j.lightPos[0] = sl.position.x, j.lightPos[1] = sl.position.y, j.lightPos[2] = sl.position.z;
                     j.distFade[0] = -1.0f / (farR - l.nearRadius);
                     j.distFade[1] = farR / (farR - l.nearRadius);
-                    // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, not
-                    // traced: 1) x f_ShaftIntensity x 0.05; no world light factor
+                    // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, set
+                    // per frame) x f_ShaftIntensity x 0.05; no world light factor
                     const core::Vec3 c = l.rgb();
                     const f32 k = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(l.multiplier) * l.shaft[2] * 0.05f;
-                    j.color[0] = c.x * k, j.color[1] = c.y * k, j.color[2] = c.z * k;
-                    j.color[3] = f32(l.color >> 24) / 255.0f * k;
+                    ShadowJob& s = shadowJobs.back();
+                    s.shaftColor[0] = c.x * k, s.shaftColor[1] = c.y * k, s.shaftColor[2] = c.z * k;
+                    s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
+                    s.shaft = i32(shaftJobs.size());
                     j.misc[0] = u32(shadowJobs.size() - 1);
+                    // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE;
+                    // the modulation texture (+0xD8) isn't implemented (see lightShaft.metal)
+                    id<MTLTexture> shape = l.textures[0] ? texture(l.textures[0], assets) : nil;
+                    j.misc[1] = shape ? 1 : 0;
+                    shaftShapes.push_back(shape);
                     shaftJobs.push_back(j);
                 }
             }
@@ -1713,7 +1747,7 @@ struct Renderer::Impl {
                                              options:MTLResourceStorageModeShared];
         }
         shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
-        shadowsDirty = !shadowJobs.empty();
+        shadowsDirty = false;  // the first frame's updateShadowLevels picks the resolutions
 
         size_t deferred = 0, forward = 0;
         for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
@@ -3243,8 +3277,66 @@ struct Renderer::Impl {
         LOG_INFO("renderer: %zu emitters, %zu particle material layers", emitterGpu.size(), layers);
     }
 
+    // The shadowed spots' levels for this frame (0x49CF40 -> 0x506AC0): with d the camera's
+    // distance to the light and L its mf_ShadowLodDist, f = (2L - d) / L. At f >= 1 the fade (+0x98)
+    // is 1 and the level (+0x93) is +0x92; below, the fade is f and the level one lower (unless it's
+    // 0); below 0 the light has no shadow map (+0x93 = -1) and the fade is 0, which leaves the light
+    // unshadowed (0x4AFD20) and its shaft black. The map is 256 << level texels (0x49D6C0; twice
+    // that with view+0x3D0, which only the constructor writes, to 0).
+    void updateShadowLevels(core::Vec3 camera) {
+        bool changed = false;
+        for (ShadowJob& s : shadowJobs) {
+            const f32 d = core::length(camera - s.position);
+            const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
+            f32 fade = 1;
+            int level = s.maxLevel;
+            if (!(f >= 0)) {
+                fade = 0, level = -1;
+            } else if (f < 1) {
+                fade = f;
+                if (level > 0) level--;
+            }
+            const u32 resolution = level < 0 ? 0 : std::min(256u << std::min(level, 2), kShadowSize);
+            if (resolution != s.resolution) {
+                s.resolution = resolution;
+                s.redraw = resolution != 0;
+                shadowsDirty |= s.redraw;
+                changed = true;
+            }
+            if (fade != s.fade) s.fade = fade, changed = true;
+            GpuLight& g = lights[s.light];
+            g.color[3] = fade;
+            g.normalAtt[1] = f32(resolution);
+            if (s.shaft >= 0) {
+                ShaftJob& j = shaftJobs[size_t(s.shaft)];
+                for (int c = 0; c < 4; c++) j.color[c] = s.shaftColor[c] * fade;
+                j.lightPos[3] = f32(resolution);
+            }
+        }
+        if (changed && !lights.empty())
+            lightBuffer = [device newBufferWithBytes:lights.data() length:lights.size() * sizeof(GpuLight)
+                                             options:MTLResourceStorageModeShared];
+    }
+
+    // Each map is drawn into the top-left resolution x resolution corner of its slice; the lookups
+    // clamp to that corner, as the original's clamp sampler (sampler state 13: bilinear, compare) does
+    // on its own texture. The spot shadow bias (0x4B4290 -> 0x5A8770, shadowMap.fx
+    // vs_Main_ShadowMapDB): the casters move away from the light by 15 x +0xD4 of their distance to
+    // it (c9.x = +0x200 x 3, with +0x200 = +0xD4 x 5), plus a slope-scaled depth bias of +0xD8; the
+    // lookups compare without any bias. The other term, max'd with it, is 2e-5 of the caster's view
+    // depth from the player's camera (c9.w = +0xDC x 0.2): it only wins beyond ~200 m and would tie
+    // the maps to the camera, so it's left out. The per-draw factor both are scaled by (0x5A6580:
+    // the element's times the instance's) isn't traced; taken as 1.
+    struct ShadowUniforms {
+        f32 viewProj[16];
+        f32 light[4];  // xyz: the light's position, w: the relative push away from it
+    };
+
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
         for (size_t i = 0; i < shadowJobs.size(); i++) {
+            ShadowJob& s = shadowJobs[i];
+            if (!s.redraw) continue;
+            s.redraw = false;
             MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
             pass.depthAttachment.texture = shadowMaps;
             pass.depthAttachment.slice = i;
@@ -3252,13 +3344,17 @@ struct Renderer::Impl {
             pass.depthAttachment.storeAction = MTLStoreActionStore;
             pass.depthAttachment.clearDepth = 1.0;
             id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "shadow map");
+            [enc setViewport:(MTLViewport){0, 0, double(s.resolution), double(s.resolution), 0, 1}];
             [enc setRenderPipelineState:shadow];
             [enc setDepthStencilState:depthWrite];
             [enc setCullMode:MTLCullModeNone];
-            [enc setDepthBias:0.0f slopeScale:2.0f clamp:0.0f];
-            f32 vp[16];
-            copyMatrix(shadowJobs[i], vp);
-            [enc setVertexBytes:vp length:sizeof(vp) atIndex:1];
+            const f32 bias = s.biasTexels / f32(s.resolution);  // +0xD4 = +0xD8
+            [enc setDepthBias:0.0f slopeScale:bias clamp:0.0f];
+            ShadowUniforms u{};
+            copyMatrix(s.viewProj, u.viewProj);
+            u.light[0] = s.position.x, u.light[1] = s.position.y, u.light[2] = s.position.z;
+            u.light[3] = 15.0f * bias;
+            [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             // Only the draws whose .vii draw mask has 0x400000 cast shadows (0x4D0AB0, 0x4A9850)
             auto casters = [&](const std::vector<DrawItem>& items, bool bindTextures) {
                 for (const DrawItem& d : items)
@@ -3279,6 +3375,7 @@ struct Renderer::Impl {
         if (profiler) profiler->beginFrame();
         FrameStats stats;
         ensureTargets(w, h);
+        updateShadowLevels(cam.position);
         if (shadowsDirty) renderShadowMaps(cb, stats);
 
         FrameUniforms fu{};
@@ -3534,9 +3631,13 @@ struct Renderer::Impl {
             [enc setFragmentTexture:depthRT atIndex:0];
             [enc setFragmentTexture:shadowMaps atIndex:1];
             [enc setFragmentSamplerState:shadowSampler atIndex:0];
-            for (const ShaftJob& j : shaftJobs) {
+            [enc setFragmentSamplerState:clampSampler atIndex:1];
+            for (size_t k = 0; k < shaftJobs.size(); k++) {
+                const ShaftJob& j = shaftJobs[k];
+                if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: black (fade 0)
                 [enc setVertexBytes:&j length:sizeof(j) atIndex:2];
                 [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
+                [enc setFragmentTexture:shaftShapes[k] ? shaftShapes[k] : white atIndex:2];
                 [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:shaftIndexCount indexType:MTLIndexTypeUInt32
                                indexBuffer:shaftIndices indexBufferOffset:0];
                 stats.drawCalls++;
@@ -3549,7 +3650,8 @@ struct Renderer::Impl {
                 bp.colorAttachments[0].storeAction = MTLStoreActionStore;
                 enc = beginPass(cb, bp, pass == 0 ? "shafts: blur H" : "shafts: blur V");
                 [enc setRenderPipelineState:pass == 0 ? shaftBlurH : shaftBlurV];
-                const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f, pass == 0 ? 0.0f : 1.5f / f32(shaftRT.height)};
+                // 0x4C80D0 steps both passes by 1.5 / width (known-bugs.md #15)
+                const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f, pass == 0 ? 0.0f : 1.5f / f32(shaftRT.width)};
                 [enc setFragmentBytes:step length:sizeof(step) atIndex:0];
                 [enc setFragmentTexture:pass == 0 ? shaftRT : shaftTempRT atIndex:0];
                 [enc setFragmentSamplerState:clampSampler atIndex:0];

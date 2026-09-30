@@ -2,11 +2,24 @@
 
 #include "include/common.h"
 
+struct ShadowUniforms {
+    float4x4 lightViewProj;
+    float4 light;  // xyz: the light's position, w: how far casters move away from it, relative
+};
+
+// vs_Main_ShadowMapDB's perspective bias: the caster moves away from the light by a fraction of its
+// distance to it (VS_Shadow_ElemConst.x, the camera term left out; see renderShadowMaps).
+static float4 shadowPosition(float3 position, constant ShadowUniforms& u, constant DrawUniforms& draw) {
+    float3 world = (draw.model * float4(position, 1.0)).xyz;
+    world += (world - u.light.xyz) * u.light.w;
+    return u.lightViewProj * float4(world, 1.0);
+}
+
 // Depth only, for shadow maps.
 vertex float4 vs_shadow(VertexIn in [[stage_in]],
-                        constant float4x4& lightViewProj [[buffer(1)]],
+                        constant ShadowUniforms& u [[buffer(1)]],
                         constant DrawUniforms& draw [[buffer(2)]]) {
-    return lightViewProj * (draw.model * float4(in.position, 1.0));
+    return shadowPosition(in.position, u, draw);
 }
 
 // USE_MASK: alpha-tested casters clip like their G-buffer draw (diffuse x f4_Diffuse1Multiplier
@@ -17,10 +30,10 @@ struct ShadowMaskOut {
 };
 
 vertex ShadowMaskOut vs_shadow_mask(VertexIn in [[stage_in]],
-                                    constant float4x4& lightViewProj [[buffer(1)]],
+                                    constant ShadowUniforms& u [[buffer(1)]],
                                     constant DrawUniforms& draw [[buffer(2)]]) {
     ShadowMaskOut out;
-    out.position = lightViewProj * (draw.model * float4(in.position, 1.0));
+    out.position = shadowPosition(in.position, u, draw);
     out.uv0 = in.uv0;
     return out;
 }
