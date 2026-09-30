@@ -63,10 +63,11 @@ int main(int argc, char** argv) {
             const k3d::Light& L = *l.light;
             auto c = L.rgb();
             std::printf("  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
-                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f\n",
+                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f\n",
                         assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x,
                         l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
-                        L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor);
+                        L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor,
+                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2]);
         }
     }
     if (scene.settings) {
@@ -250,7 +251,8 @@ int main(int argc, char** argv) {
             if (obj.find(find) == std::string::npos && mesh.find(find) == std::string::npos) continue;
             auto m = assets.mesh(inst.meshKey);
             core::Vec3 c = inst.transform.transformPoint((m->render.boundsMin + m->render.boundsMax) * 0.5f);
-            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f\n", obj.c_str(), mesh.c_str(), c.x, c.y, c.z);
+            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f draw mask %08X flags %X zList %u\n", obj.c_str(), mesh.c_str(), c.x,
+                        c.y, c.z, inst.drawMask, inst.instanceFlags, inst.zList);
         }
     }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
