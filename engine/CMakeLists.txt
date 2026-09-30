@@ -47,6 +47,10 @@ add_library(zd_engine STATIC
   src/ai/function_table.cpp
   src/ai/interface_registry.cpp
   src/ai/library.cpp
+  src/anim/track_list.cpp
+  src/edge/skeleton.cpp
+  src/edge/animation.cpp
+  src/edge/blend.cpp
   src/act/modifier.cpp
   src/cam/view.cpp
   src/io/input.cpp
@@ -112,6 +116,8 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
 set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
                             src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# So does the animation job (Edge's SSE code; docs/formats/animation.md).
+set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,

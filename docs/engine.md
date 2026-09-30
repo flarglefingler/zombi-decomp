@@ -50,7 +50,9 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 | `src/cob` | collision objects: the `.coi`, the collision meshes (octree, face normals, per-triangle game materials, edge adjacency), game-material lists, the COB world, the mesh reaper | COB, GMAT |
 | `src/dyn` | the character controller: the `.dyn`, the apply pass (integration, swept collision, reports, response); the DYN modifier and the `DYN_*` natives | DYN |
 | `src/physics` | the `physics::Interface` the gamecode queries: rays, against the collision objects until MOTION exists (deviations.md T8) | the physics library's interface |
-| `src/skl` | skeletons (`.skn`): bones, bind poses; the skeleton modifier (the pose) and the `SKL_*` natives | SKL |
+| `src/skl` | skeletons (`.skn`): bones, bind poses and the Edge skeleton; the skeleton modifier (the pose) and the `SKL_*` natives | SKL |
+| `src/edge` | Sony's Edge Animation runtime as the exe carries it: the animations (`EA05`: channels, frame sets, key interpolation), the skeleton block (`ES03`), the 48-bit quaternions and Edge's slerp (`quaternion.h`), the blend job (command list, linear blend, joint matrices) | edgeAnim |
+| `src/anim` | track lists (`.trl`): the Edge animation an action plays, its speed and duration (the signals are read past) | `anim::` |
 | `src/act` | the action kit modifier: the pose it sets (the bind pose until animations are decoded) and the after-apply callbacks after it | ACT |
 | `src/cam` | the viewports: the view and field of view the gamecode's camera sets (`CAM_View*`), which the viewer renders | CAM |
 | `src/io` | the input the game reads each frame, set by the platform or a scripted input, and the `IO_*` natives | IO |
