@@ -93,7 +93,7 @@ Rendering, roughly in order of how much it changes the look:
 - The sun, box lights, spheric and infinite environment lights; shafts of box lights and the shaft modulation texture.
 - Forward BasicRabbids (puddles, glass) use only their precomputed lighting: no normal map, specular or cube map yet.
 - Other material classes (BasicOpaque, Refraction and its post pass, PostProcessMask, Projector, SimpleSprite, VertexLitTransparency…), RNM lightmaps, the planar UV mappers whose gizmo takes a matrix from the draw (7 of the 23 shipped planar mappers; the identity-gizmo ones are done, [formats/material.md](formats/material.md)).
-- The screen-space shadow pass for spots without flag `0x800000` (no live shadowed spot lacks it). Why the Ravens Flat disco globe doesn't shadow its lights in retail ([formats/lighting.md](formats/lighting.md), Open).
+- The screen-space shadow pass for spots without flag `0x800000` (no live shadowed spot lacks it). Forward layers with the `.mta` shadow flag as spot shadow casters ([formats/lighting.md](formats/lighting.md), Spot shadow maps).
 - Object event tracks other than a light's spin: their events run AI scripts.
 - Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
 

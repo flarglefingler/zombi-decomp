@@ -243,6 +243,8 @@ struct Material {
     std::vector<MaterialLayer> layers;
     u16 flags = 0;               // the u16 after the version: 0x80 double-sided (never back-face culled, 0x4D38B0)
     bool doubleSided() const { return (flags & 0x80) != 0; }
+    u32 passFlags = 0;           // +0x18: bit 2 adds the spot shadow-map pass to every layer (0x499AA0)
+    bool castsSpotShadow() const { return (passFlags & 2) != 0; }
     bool allLayersRead = false;  // every layer's class data was read to its end
     size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
 

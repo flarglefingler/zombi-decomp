@@ -129,6 +129,31 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
         g.boundsCenter = {r.readF32(), r.readF32(), r.readF32()};
         g.boundsHalf = {r.readF32(), r.readF32(), r.readF32()};
         g.hasBounds = true;
+        // Then (version > 0x1F) a u16 count and, when it isn't 0, a block (0x52AF40: m_Min,
+        // m_Max, then per entry 3 + 3 bytes and a u16 whose low bits 0 give flags >> 2 lists of
+        // {u16, u16 n, n x u16}); then (version > 0x24) the depth batch bytes +0x90..+0x93: a flag,
+        // two counts summed, and the batch's group index.
+        if (m.version > 0x24 && r.remaining() >= 6) {
+            const u16 blocks = r.readU16();
+            if (blocks != 0) {
+                r.skip(24);
+                for (u16 b = 0; b < blocks; b++) {
+                    r.skip(6);
+                    const u16 f = r.readU16();
+                    const u32 lists = (f & 3) == 0 ? f >> 2 : 0;
+                    for (u32 l = 0; l < lists; l++) {
+                        r.skip(2);
+                        r.skip(size_t(r.readU16()) * 2);
+                    }
+                }
+            }
+            u8 batch[4];
+            for (u8& b : batch) b = r.readU8();
+            // 0x529D70 builds the batch when the flag and +0x92 are set; the flag alone already
+            // takes the last group out of the parts
+            g.hasDepthBatch = batch[0] != 0;
+            if (batch[0] && batch[2] && batch[3] + 1u == g.groups.size()) g.depthBatchGroups = u32(batch[1]) + batch[2];
+        }
     }
     m.gpu = std::move(g);
     m.hasGpu = true;
@@ -259,7 +284,9 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
         if (idx >= g.vertexCount) return false;
     }
     out.indices = g.indices;
-    for (size_t i = 0; i < g.groups.size(); i++) {
+    // With a depth batch the last group is the batch, not a part (0x529D70)
+    const size_t groups = g.hasDepthBatch && !g.groups.empty() ? g.groups.size() - 1 : g.groups.size();
+    for (size_t i = 0; i < groups; i++) {
         const auto& gr = g.groups[i];
         if (size_t(gr.firstIndex) + gr.indexCount > out.indices.size()) return false;
         MeshPart part;
@@ -272,6 +299,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
         } else if (!m.elements.empty()) {
             part.materialId = m.elements[std::min(i, m.elements.size() - 1)].materialId;
         }
+        part.depthBatch = i < g.depthBatchGroups;
         if (part.indexCount) out.parts.push_back(part);
     }
     return true;

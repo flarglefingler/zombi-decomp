@@ -54,6 +54,11 @@ struct GpuMesh {
     bool hasBounds = false;
     core::Vec3 boundsCenter;     // type-1 bounding volume; also the compressed-position center
     core::Vec3 boundsHalf;
+    // The merged depth batch (bytes +0x90..+0x93 after the bounding volume, 0x528190; used by
+    // 0x529D70): the first depthBatchGroups groups are also stored as one more group, the last,
+    // which spot shadow maps draw material-less (0x5A6580). That last group isn't a part.
+    u32 depthBatchGroups = 0;
+    bool hasDepthBatch = false;
 };
 
 struct GeometricMesh {
@@ -110,6 +115,7 @@ struct MeshPart {
     u32 firstIndex = 0;
     u32 indexCount = 0;
     u16 materialId = 0;
+    bool depthBatch = false;  // in the mesh's merged depth batch (GpuMesh::depthBatchGroups)
 };
 
 struct RenderMesh {
