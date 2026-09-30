@@ -1,0 +1,115 @@
+"""Generate engine/src/abi/ai_function_table.h, the AI function table as the engine hands it to
+the gamecode library (docs/engine.md, The gamecode library).
+
+The table is a struct whose members sit at their ABI index (data/abi_map.csv, from
+AIFunctionsMapping.txt), with null padding between them, so the gamecode calls it the way
+Ghidra shows the DLL's calls: g_AIFunctionTable->DYN_SpeedSet(dyn, &v). ENTRIES below lists the
+functions the engine implements, with the signature traced from the DLL's call sites and the
+exe's native (the AI's integers are 64-bit, floats 32-bit, vectors and matrices by pointer). To
+add one, add its line here and run:
+
+  python tools/abi_table.py
+"""
+
+import csv
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / 'engine/src/abi/ai_function_table.h'
+
+# (index, return type, parameters, what it does; exe native when abi_map.csv has none)
+ENTRIES = [
+    (204, 'void', 'i64 viewport, f32 focal', "the viewport's vertical field of view (rad), clamped to 0.05..2.8", None),
+    (208, 'void', 'i64 viewport, zd_OBJ* camera', "the viewport's view from the camera object's matrix", None),
+    (406, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's flags |= set, &= ~clear", None),
+    (407, 'void', 'zd_MDF* dyn, core::Vec3* friction', '', None),
+    (408, 'void', 'zd_MDF* dyn, f32 minSpeed', '', None),
+    (409, 'void', 'zd_MDF* dyn, f32 minTraction', '', None),
+    (410, 'void', 'zd_MDF* dyn, f32 timeToStop', '', None),
+    (411, 'void', 'zd_MDF* dyn, const core::Vec3* friction', '', None),
+    (413, 'void', 'zd_MDF* dyn, const core::Vec3* gravity', '', None),
+    (415, 'i64', 'zd_MDF* dyn', 'a ground report in the last apply (0 or 1)', None),
+    (420, 'void', 'zd_MDF* dyn, i64 count', 'the collision passes per apply', None),
+    (422, 'void', 'zd_MDF* dyn, f32 maxStep', '', None),
+    (426, 'void', 'zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out',
+     "a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none", None),
+    (429, 'void', 'zd_MDF* dyn, core::Vec3* speed', '', None),
+    (430, 'void', 'zd_MDF* dyn, const core::Vec3* speed', '', None),
+    (432, 'void', 'zd_MDF* dyn, const core::Vec3* traction', '', None),
+    (436, 'void', 'zd_MDF* dyn, f32 wallCos', '', '0x007b5510'),
+    (440, 'void', 'zd_MDF* dyn, i64 zdm, i64 set, i64 clear', "a shape's flags |= set, &= ~clear", None),
+    (443, 'void', 'zd_MDF* dyn, i64 zdm, const core::Vec3* center', "a shape's centre, object space", None),
+    (584, 'i64', 'i64 virtualKey', 'the key is held (a Windows virtual key)', '0x006bdd80'),
+    (589, 'i64', 'i64 buttonMask', 'the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)', None),
+    (591, 'void', 'core::Vec3* move', "the mouse's move since the last frame, in counts (x right, y down)", None),
+    (746, 'f32', 'zd_MTH_tt_Curve* curve, f32 x', 'the curve at x (k3d::Curve::evaluate, 0xB61450)', None),
+    (748, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's last x", None),
+    (749, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's largest y", None),
+    (1052, 'i64', 'zd_OBJ* object', 'mu8_ApplyPrio, the rank the object pass runs it at', None),
+    (1053, 'void', 'zd_OBJ* object, i64 rank', '', None),
+    (1080, 'zd_OBJ*', 'zd_OBJ* model', 'a new object in the world, copied from a model object with its modifiers', None),
+    (1105, 'zd_MDF*', 'zd_OBJ* object, i64 type, i64 index',
+     'the index-th modifier of that type (component class: 6 SKL, 15 action kit, 21 DYN, 69 AI), null if none', None),
+    (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
+    (1617, 'f32', '', "the frame's dt (DAT_00D93A64)", None),
+    (1890, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out',
+     "a bone's matrix in the object's space (joint: the bone name's hash)", '0x00719480'),
+    (1891, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out', "a bone's world matrix", '0x007158e0'),
+    (1893, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* m',
+     "a bone's matrix in the object's space; its children follow", None),
+]
+
+
+def main():
+    abi = {int(r['index']): r for r in csv.DictReader(open(ROOT / 'data/abi_map.csv'))}
+    count = max(abi) + 1
+    lines = [
+        '#pragma once',
+        '',
+        '#include <cstddef>',
+        '',
+        '#include "abi/handles.h"',
+        '#include "core/math.h"',
+        '',
+        '// The AI function table (docs/recon.md, Engine <-> gamecode contract): the engine\'s functions the',
+        '// gamecode calls, at the indices of AIFunctionsMapping.txt (data/abi_map.csv). The DLL gets it from',
+        '// ai::EngineInterface (vt+0xC) at start, keeps it in its global 0x1035C308 and calls through it:',
+        '// `mov reg,[0x1035C308]; call [reg + index*4]`, which Ghidra shows as',
+        '// `g_AIFunctionTable->DYN_SpeedSet(dyn, &v)`. This struct is that array: each function the engine',
+        '// implements is a member at its ABI index, every other slot is null (the `zd_unused_*` padding).',
+        '// Generated by tools/abi_table.py; entries in index order.',
+        '//',
+        '// Types as the DLL pushes them: the AI\'s integers are 64-bit (two pushes, results in EDX:EAX),',
+        '// floats are 32-bit, vectors and matrices go by pointer. Each comment gives the ABI index and the',
+        '// exe\'s native entry (the plain cdecl function the DLL calls; its script wrapper is in abi_map.csv).',
+        'namespace ai {',
+        '',
+        'struct AIFunctionTable {',
+    ]
+    prev = 0
+    for idx, ret, params, what, native in ENTRIES:
+        row = abi[idx]
+        if idx > prev:
+            lines.append('    void* zd_unused_%d_%d[%d];' % (prev, idx - 1, idx - prev))
+        nat = native or row['exe_native']
+        comment = '// %d, exe %s' % (idx, '0x' + nat[2:].upper().lstrip('0') if nat else '?')
+        if what:
+            comment += ': ' + what
+        lines.append('    %s (*%s)(%s);  %s' % (ret, row['name'], params, comment))
+        prev = idx + 1
+    lines.append('    void* zd_unused_%d_%d[%d];' % (prev, count - 1, count - prev))
+    lines += [
+        '};',
+        '',
+        '// The table has a slot for every index of AIFunctionsMapping.txt.',
+        'constexpr size_t kAIFunctionCount = %d;' % count,
+        'static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));',
+    ]
+    for idx, *_ in ENTRIES:
+        lines.append('static_assert(offsetof(AIFunctionTable, %s) == %d * sizeof(void*));' % (abi[idx]['name'], idx))
+    lines += ['', '}  // namespace ai', '']
+    OUT.write_text('\n'.join(lines))
+
+
+if __name__ == '__main__':
+    main()

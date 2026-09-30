@@ -1,0 +1,97 @@
+#include "dyn/natives.h"
+
+#include "dyn/modifier.h"
+
+namespace dyn {
+
+namespace {
+Dyn* of(zd_MDF* m) {
+    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    return d ? &d->dyn : nullptr;
+}
+}  // namespace
+
+void DYN_FlagsSet(zd_MDF* m, i64 set, i64 clear) {
+    if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
+}
+
+void DYN_FrictionGet(zd_MDF* m, core::Vec3* friction) {
+    if (Dyn* d = of(m)) *friction = d->friction();
+}
+
+void DYN_FrictionModel_MinSpeedSet(zd_MDF* m, f32 v) {
+    if (Dyn* d = of(m)) d->frictionModelMinSpeedSet(v);
+}
+
+void DYN_FrictionModel_MinTractionSet(zd_MDF* m, f32 v) {
+    if (Dyn* d = of(m)) d->frictionModelMinTractionSet(v);
+}
+
+void DYN_FrictionModel_TimeToStopSet(zd_MDF* m, f32 v) {
+    if (Dyn* d = of(m)) d->frictionModelTimeToStopSet(v);
+}
+
+void DYN_FrictionSet(zd_MDF* m, const core::Vec3* friction) {
+    if (Dyn* d = of(m)) d->frictionSet(*friction);
+}
+
+void DYN_GravitySet(zd_MDF* m, const core::Vec3* gravity) {
+    if (Dyn* d = of(m)) d->gravitySet(*gravity);
+}
+
+i64 DYN_HasGroundReport(zd_MDF* m) {
+    const Dyn* d = of(m);
+    return d && d->hasGroundReport() ? 1 : 0;
+}
+
+void DYN_MaxRecSet(zd_MDF* m, i64 count) {
+    if (Dyn* d = of(m)) d->maxRecSet(u32(count));
+}
+
+void DYN_MaxStepSet(zd_MDF* m, f32 v) {
+    if (Dyn* d = of(m)) d->maxStepSet(v);
+}
+
+void DYN_ReportGetV(zd_MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {
+    // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the vector
+    // fields (docs/formats/physics.md, 2.7)
+    const Dyn* d = of(m);
+    const Dyn::Report* r = d ? d->report(u32(n), u32(typeMask)) : nullptr;
+    if (!r) return;
+    switch (field) {
+        case 0: *out = r->responseNormal; break;
+        case 1: *out = r->triangleNormal; break;
+        case 3: *out = r->point; break;
+        case 4: *out = r->speed; break;
+        default: break;
+    }
+}
+
+void DYN_SpeedGet(zd_MDF* m, core::Vec3* speed) {
+    if (Dyn* d = of(m)) *speed = d->speed();
+}
+
+void DYN_SpeedSet(zd_MDF* m, const core::Vec3* speed) {
+    if (Dyn* d = of(m)) d->speedSet(*speed);
+}
+
+void DYN_TractionSet(zd_MDF* m, const core::Vec3* traction) {
+    if (Dyn* d = of(m)) d->tractionSet(*traction);
+}
+
+void DYN_WallCosAngleSet(zd_MDF* m, f32 v) {
+    if (Dyn* d = of(m)) d->wallCosAngleSet(v);
+}
+
+// (A shape index past the DYN's shapes does nothing here; the exe's handling isn't traced.)
+void DYN_ZDMFlagsSet(zd_MDF* m, i64 zdm, i64 set, i64 clear) {
+    Dyn* d = of(m);
+    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmFlagsSet(size_t(zdm), u8(set), u8(clear));
+}
+
+void DYN_ZDMLocalPosSet(zd_MDF* m, i64 zdm, const core::Vec3* center) {
+    Dyn* d = of(m);
+    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);
+}
+
+}  // namespace dyn

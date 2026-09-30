@@ -1,4 +1,4 @@
-#include "rabbids/input_script.h"
+#include "tools/input_script.h"
 
 #include <cctype>
 #include <cstdio>
@@ -8,7 +8,7 @@
 
 #include "core/log.h"
 
-namespace rabbids {
+namespace tools {
 
 int virtualKey(const std::string& n) {
     std::string name;
@@ -81,4 +81,4 @@ std::vector<InputStep> loadInputScript(const std::string& pathOrText) {
     return parseInputScript(pathOrText);
 }
 
-}  // namespace rabbids
+}  // namespace tools

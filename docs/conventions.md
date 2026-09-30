@@ -13,10 +13,10 @@ How the code is organised and how work gets done, so the project stays readable 
 
 - **Two binaries, one boundary.** ZOMBI is `ZOMBI.exe` (the engine) plus `Rabbids.win32.f.dll` (the gamecode, `rabbids::` classes). They talk only through the engine's AI function table (`AIFunctionsMapping.txt`, [../data/abi_map.csv](../data/abi_map.csv): `DYN_SpeedSet`, `SND_Play`, `OBJ_MDFGet`, …) and a few C++ interfaces (`physics::Interface`, `slib::ai`). We keep that shape:
   - the engine builds as its own library and executable and implements the table's functions under their real names and signatures;
-  - the gamecode (`engine/src/rabbids`, to become its own shared library) is loaded by the engine at start-up like the DLL and gets the function table through one entry point;
-  - the gamecode includes only the ABI header, never engine internals. It reaches the engine only through the table, as the original does.
+  - the gamecode (`engine/src/rabbids`, its own shared library) is loaded by the engine at start-up like the DLL and gets the function table through one entry point;
+  - the gamecode includes only the ABI headers (`engine/src/abi`), never engine internals. It reaches the engine only through the table and the interfaces there, as the original does. Something the gamecode needs that the original gets another way (the engine applies an object's reflection data itself, for one) goes in as a `zd_` stand-in on an existing interface, marked [I] and listed in [deviations.md](deviations.md).
 - **Gamecode-side systems live with the gamecode.** Reflection (`.reflx` / `.rflxi`, whose name hash is in the DLL) and the `rabbids::` classes belong to the gamecode library.
-- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status: the split is planned for right after the strafe work; until then `rabbids/` links into the engine.
+- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status (2026-09-30): split. The gamecode is `librabbids.dylib`, which zd_player and zd_viewer load at start-up; its includes reach only `src/abi`, `src/core`, `src/reflx` and `src/rabbids`, and `tools/regress.sh` checks it ([engine.md](engine.md), The gamecode library).
 
 ## 3. No silent guesses
 

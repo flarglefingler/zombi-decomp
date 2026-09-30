@@ -1,0 +1,28 @@
+#pragma once
+
+#include "abi/handles.h"
+
+// ai::Model (the DLL's name for it, string 0x10319CB0): the base of every gamecode class an
+// object's AI modifier instantiates (rabbids::AIRoot and everything under it). The engine's AI
+// modifier creates the instance through the class registrator (abi/reflx.h), fills in the
+// object and the modifier it belongs to, initialises it once the object is complete, then calls
+// its update every frame when the object pass reaches the modifier. Slots are the original's
+// (rabbids::HumanPuppetFPS's vtable 0x10322AF8).
+namespace ai {
+
+class Model {
+public:
+    virtual ~Model() = default;
+    // vt+0x14 (HumanPuppetFPS: 0x1007B560): once the object has all its modifiers.
+    virtual void zd_Init() {}
+    // vt+0x1C (0x10251910, rabbids::AIRoot's): the frame's update with TIME's dt; it calls
+    // vt+0x48, +0x4C and +0x50 with it.
+    virtual void zd_Update(f32 dt) {}
+
+    // Set by the engine before zd_Init: the object (+0x1C in the original) and this instance's
+    // AI modifier on it (+0x20).
+    zd_OBJ* object = nullptr;
+    zd_MDF* modifier = nullptr;
+};
+
+}  // namespace ai

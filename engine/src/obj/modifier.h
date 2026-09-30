@@ -1,0 +1,83 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "abi/ai_engine_interface.h"
+#include "abi/handles.h"
+
+// A modifier (MDF): one of a game object's components at run time, in the order of the
+// object's list. The object pass applies them in that order (0x63D530) and runs each one's
+// after-apply callbacks right after it (0x63E7F0). The component classes are the .obj's
+// reference roles (obj/object.h); the ones the engine implements have their own modifier (the
+// skeleton, skl/modifier.h; the DYN, dyn/modifier.h; the AI, ai/modifier.h; the action kit,
+// act/modifier.h). The others are kept in the list with their class, so that indices and
+// OBJ_MDFGet's counts are the original's, but do nothing.
+namespace obj {
+
+class GameObject;
+
+class Modifier {
+public:
+    Modifier(u32 type, u32 fileKey, u32 objectKey) : type_(type), fileKey_(fileKey), objectKey_(objectKey) {}
+    // A copy has the component's data, not the original's owner or callbacks.
+    Modifier(const Modifier& o) : type_(o.type_), fileKey_(o.fileKey_), objectKey_(o.objectKey_), id_(o.id_) {}
+    Modifier& operator=(const Modifier&) = delete;
+    virtual ~Modifier() = default;
+
+    u32 type() const { return type_; }            // the component class (6 SKL, 15 action kit, 21 DYN, 69 AI...)
+    u32 fileKey() const { return fileKey_; }      // the component's file (.skl, .dyn, .ai...)
+    u32 objectKey() const { return objectKey_; }  // the .obj that lists it (the model's, for a copy)
+    // The ID in the file's modifier header (mu16_ID, obj/modifier_header.h); -1 when the file
+    // has no readable header.
+    i32 id() const { return id_; }
+    void setId(i32 id) { id_ = id; }
+    GameObject* owner() const { return owner_; }
+
+    // The apply in the object pass, with the frame's dt.
+    virtual void apply(f32 dt) {}
+    // The object it's on is in the world (loaded or copied there, or it was inserted into such
+    // an object): the AI modifier creates its gamecode instance.
+    virtual void enterWorld() {}
+    // The object is complete (its creation, zd_OBJ::zd_Reinit): the AI modifier initialises its
+    // instance, once.
+    virtual void init() {}
+    // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
+    // current transform as the old one it sweeps from next time.
+    virtual void frameEnd() {}
+    // A copy for another object (OBJ_Duplicate, zd_OBJ::zd_MdfCopy): the component's data, not
+    // its run-time links (callbacks, an AI modifier's instance).
+    virtual std::unique_ptr<Modifier> copy() const { return std::make_unique<Modifier>(*this); }
+    // The gamecode instance of an AI modifier; null for the others.
+    virtual ai::Model* model() const { return nullptr; }
+
+    // Callbacks (ai::EngineInterface vt+0x48): `callback` runs on `aiModifier`'s instance when
+    // this modifier runs the callbacks of `id`.
+    void callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
+    void callbacksRun(u32 id) const;
+
+    zd_MDF* handle() { return reinterpret_cast<zd_MDF*>(this); }
+    static Modifier* from(zd_MDF* m) { return reinterpret_cast<Modifier*>(m); }
+
+private:
+    friend class GameObject;
+    struct Callback {
+        u32 id = 0;
+        Modifier* aiModifier = nullptr;
+        ai::ModifierCallback callback = nullptr;
+    };
+    u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
+    i32 id_ = -1;
+    GameObject* owner_ = nullptr;
+    std::vector<Callback> callbacks_;
+};
+
+// The modifier of this class behind a handle, or null (the handle is null or of another
+// class). The natives check it, where the original would read another modifier's memory.
+template <class T>
+T* modifierOf(zd_MDF* handle, u32 type) {
+    Modifier* m = Modifier::from(handle);
+    return m && m->type() == type ? static_cast<T*>(m) : nullptr;
+}
+
+}  // namespace obj

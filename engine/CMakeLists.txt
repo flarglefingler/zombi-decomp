@@ -31,26 +31,50 @@ add_library(zd_reflx STATIC src/reflx/reflection.cpp)
 target_include_directories(zd_reflx PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(zd_reflx PUBLIC zd_core)
 
-# Engine core: data formats and systems, no platform code. Mirrors LyN's modules.
+# Engine core: data formats and systems, no platform code. Mirrors LyN's modules. The gamecode
+# isn't in it: it reaches the engine through the AI function table and the interfaces in src/abi,
+# which the engine implements (the natives with their modules, registered in ai/function_table).
 add_library(zd_engine STATIC
   src/big/lzo.cpp
   src/big/archive.cpp
   src/res/resource.cpp
   src/ai/instance.cpp
   src/ai/reflection_files.cpp
+  src/ai/modifier.cpp
+  src/ai/class_registrator.cpp
+  src/ai/curves.cpp
+  src/ai/engine.cpp
+  src/ai/function_table.cpp
+  src/ai/interface_registry.cpp
+  src/ai/library.cpp
+  src/act/modifier.cpp
+  src/cam/view.cpp
+  src/io/input.cpp
+  src/time/time.cpp
   src/mth/trmatrix.cpp
   src/mth/wml.cpp
+  src/mth/float_curve.cpp
   src/cob/gmat.cpp
   src/cob/cob.cpp
   src/cob/reaper.cpp
   src/dyn/dyn.cpp
+  src/dyn/modifier.cpp
+  src/dyn/natives.cpp
+  src/physics/queries.cpp
   src/skl/skeleton.cpp
+  src/skl/modifier.cpp
+  src/skl/natives.cpp
   src/obj/object.cpp
   src/obj/group.cpp
   src/obj/zone.cpp
+  src/obj/modifier.cpp
+  src/obj/modifier_header.cpp
+  src/obj/game_object.cpp
+  src/obj/natives.cpp
   src/wor/world.cpp
   src/wor/sector.cpp
   src/wor/group.cpp
+  src/wor/objects.cpp
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
@@ -83,17 +107,30 @@ target_link_libraries(zd_engine PUBLIC zd_core)
 set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
                             src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
-# The gamecode (rabbids::, Rabbids.win32.f.dll).
-add_library(rabbids STATIC
-  src/rabbids/curves.cpp
+# The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
+# to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
+# src/core, src/reflx and src/rabbids (docs/conventions.md, 2); it exports rabbids_Library_start
+# and the tools' zd_rabbids_ToolsGet.
+add_library(rabbids SHARED
+  src/rabbids/library.cpp
+  src/rabbids/tools.cpp
   src/rabbids/steering.cpp
   src/rabbids/human_puppet_fps.cpp
   src/rabbids/playable_actor.cpp
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/player_manager.cpp
-  src/rabbids/input_script.cpp
+  src/rabbids/characters_cycling_manager.cpp
 )
-target_link_libraries(rabbids PUBLIC zd_engine zd_reflx)
+target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
+target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
+# Only the two exports are visible: the base code linked in stays the library's own.
+set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+
+# What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
+# and driven through the engine, and the scripted input.
+add_library(zd_play STATIC src/tools/player_session.cpp src/tools/input_script.cpp)
+target_link_libraries(zd_play PUBLIC zd_engine)
+add_dependencies(zd_play rabbids)
 
 # Command-line tools for checking the engine against the Python tools.
 add_executable(zd_dump src/tools/dump.cpp)
@@ -103,7 +140,7 @@ target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
-target_link_libraries(zd_player PRIVATE zd_engine rabbids)
+target_link_libraries(zd_player PRIVATE zd_play)
 add_executable(zd_physics src/tools/physics.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 
@@ -135,7 +172,7 @@ set_source_files_properties(${ZD_RENDER_SOURCES} src/platform/macos/app.mm PROPE
 
 # The viewer. It loads the shader libraries from shaders/ next to the executable.
 add_executable(zd_viewer src/app/viewer.cpp)
-target_link_libraries(zd_viewer PRIVATE zd_render zd_platform rabbids)
+target_link_libraries(zd_viewer PRIVATE zd_render zd_platform zd_play)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib next to the executables, so files can reuse entry-point names

@@ -1,0 +1,16 @@
+#pragma once
+
+#include "abi/handles.h"
+#include "core/math.h"
+
+// The SKL_* natives of the AI function table (abi/ai_function_table.h), on a skeleton modifier
+// (skl/modifier.h). The joint is a bone name's hash (the DLL pushes it sign-extended to 64 bits);
+// the exe finds the bone with 0x635660. A handle that isn't a skeleton, or an unknown bone, gives
+// identity and ignores writes.
+namespace skl {
+
+void SKL_OwnerGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
+void SKL_GlobalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
+void SKL_OwnerSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);
+
+}  // namespace skl

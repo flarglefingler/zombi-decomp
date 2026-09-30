@@ -1,0 +1,61 @@
+#include "ai/function_table.h"
+
+#include "cam/view.h"
+#include "dyn/natives.h"
+#include "io/input.h"
+#include "mth/float_curve.h"
+#include "obj/natives.h"
+#include "skl/natives.h"
+#include "time/time.h"
+
+namespace ai {
+
+namespace {
+
+AIFunctionTable build() {
+    AIFunctionTable t{};  // every slot null
+    t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
+    t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
+    t.DYN_FlagsSet = dyn::DYN_FlagsSet;
+    t.DYN_FrictionGet = dyn::DYN_FrictionGet;
+    t.DYN_FrictionModel_MinSpeedSet = dyn::DYN_FrictionModel_MinSpeedSet;
+    t.DYN_FrictionModel_MinTractionSet = dyn::DYN_FrictionModel_MinTractionSet;
+    t.DYN_FrictionModel_TimeToStopSet = dyn::DYN_FrictionModel_TimeToStopSet;
+    t.DYN_FrictionSet = dyn::DYN_FrictionSet;
+    t.DYN_GravitySet = dyn::DYN_GravitySet;
+    t.DYN_HasGroundReport = dyn::DYN_HasGroundReport;
+    t.DYN_MaxRecSet = dyn::DYN_MaxRecSet;
+    t.DYN_MaxStepSet = dyn::DYN_MaxStepSet;
+    t.DYN_ReportGetV = dyn::DYN_ReportGetV;
+    t.DYN_SpeedGet = dyn::DYN_SpeedGet;
+    t.DYN_SpeedSet = dyn::DYN_SpeedSet;
+    t.DYN_TractionSet = dyn::DYN_TractionSet;
+    t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
+    t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;
+    t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
+    t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
+    t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
+    t.IO_MouseMove = io::IO_MouseMove;
+    t.MTH_FloatCurve = mth::MTH_FloatCurve;
+    t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
+    t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
+    t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
+    t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
+    t.OBJ_Duplicate = obj::OBJ_Duplicate;
+    t.OBJ_MDFGet = obj::OBJ_MDFGet;
+    t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.TIME_GetDT = time_::TIME_GetDT;
+    t.SKL_OwnerGet = skl::SKL_OwnerGet;
+    t.SKL_GlobalGet = skl::SKL_GlobalGet;
+    t.SKL_OwnerSet = skl::SKL_OwnerSet;
+    return t;
+}
+
+}  // namespace
+
+const AIFunctionTable& functionTable() {
+    static const AIFunctionTable table = build();
+    return table;
+}
+
+}  // namespace ai

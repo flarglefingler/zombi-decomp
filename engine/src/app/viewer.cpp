@@ -11,7 +11,8 @@
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // F torch (hold for the high beam), P saves the next 30 frames as displayed with their cameras
 // (out/capture/<time>/; --replay renders the same frames offline, to compare).
-// Play mode (--play, or Enter): the player (rabbids/), spawned at Player_Start_LD, with the game's
+// Play mode (--play, or Enter): the player (the gamecode library, librabbids.dylib, run through
+// tools/player_session.h), spawned at Player_Start_LD, with the game's
 // keys (W/A/S/D, hold Left Shift to run, F torch) and mouse look; Esc leaves it.
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
@@ -34,19 +35,21 @@
 
 #include "cob/cob.h"
 #include "core/log.h"
+#include "dyn/dyn.h"
 #include "k3d/scene.h"
 #include "wor/group.h"
 #include "platform/app.h"
 #include "platform/audio.h"
-#include "rabbids/input_script.h"
-#include "rabbids/player_manager.h"
 #include "render/renderer.h"
 #include "snd/world.h"
+#include "tools/input_script.h"
+#include "tools/player_session.h"
 #include "vfx/particles.h"
 
 namespace {
 
 constexpr f32 kDegToRad = 3.14159265f / 180.0f;
+constexpr u32 kTorchAction = 31;  // the player's Torch action (docs/player.md, PC controls)
 
 std::filesystem::path executableDir() {
     char buf[4096];
@@ -95,11 +98,12 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
     return 0;
 }
 
-// The render camera for the player's view: the camera object's matrix (X right, Y the view, Z
-// up) and the viewport's field of view. Yaw and pitch are kept for the title and captures.
-render::Camera playerCamera(const rabbids::PlayerManager& player) {
+// The render camera for the player's view: the viewport's, which the gamecode's camera sets from
+// the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
+// kept for the title and captures.
+render::Camera playerCamera(const tools::PlayerSession& player) {
     render::Camera c;
-    const core::Mat4& m = player.cameraMatrix();
+    const core::Mat4& m = player.viewMatrix();
     c.position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     c.look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     c.up = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
@@ -115,11 +119,11 @@ f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.16
 
 // Where the player spawns: Player_Start_LD among the loaded worlds (docs/player.md, Spawn), or
 // with its eye at the free camera when there's none.
-void placePlayerAtCamera(rabbids::PlayerManager& player, const render::Camera& camera, bool teleport);
+void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera, bool teleport);
 
-void spawnPlayer(rabbids::PlayerManager& player, const big::Library& library, const std::vector<u32>& worlds,
+void spawnPlayer(tools::PlayerSession& player, const big::Library& library, const std::vector<u32>& worlds,
                  const render::Camera& camera) {
-    if (auto start = rabbids::PlayerManager::findStart(library, worlds, "Player_Start_LD")) {
+    if (auto start = tools::PlayerSession::findStart(library, worlds, "Player_Start_LD")) {
         player.spawn(*start);
         return;
     }
@@ -129,7 +133,7 @@ void spawnPlayer(rabbids::PlayerManager& player, const big::Library& library, co
 
 // The player with its eye where the free camera is, facing the camera's yaw. teleport: move a
 // player that's already in the world (and stop its fall) rather than spawn it.
-void placePlayerAtCamera(rabbids::PlayerManager& player, const render::Camera& camera, bool teleport) {
+void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera, bool teleport) {
     core::Mat4 m = core::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
     const core::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
@@ -142,15 +146,15 @@ void placePlayerAtCamera(rabbids::PlayerManager& player, const render::Camera& c
     m.at(1, 3) = camera.position.y;
     m.at(2, 3) = camera.position.z;
     player.spawn(m);
-    m.at(2, 3) -= player.cameraMatrix().at(2, 3) - camera.position.z;  // the eye where the camera was
+    m.at(2, 3) -= player.viewMatrix().at(2, 3) - camera.position.z;  // the eye where the camera was
     if (teleport)
         player.teleport(m);
     else
         player.spawn(m);
 }
 
-rabbids::RawInput rawInput(const platform::Input& in) {
-    rabbids::RawInput r;
+io::Input rawInput(const platform::Input& in) {
+    io::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
     r.mouseX = in.rawMouseX;
@@ -163,7 +167,7 @@ struct Play {
     const big::Library* library = nullptr;
     std::vector<u32> worlds;
     const cob::World* collision = nullptr;  // what the player's DYN collides with
-    std::unique_ptr<rabbids::PlayerManager> player;
+    std::unique_ptr<tools::PlayerSession> player;
 };
 
 class Viewer : public platform::AppHandler {
@@ -180,18 +184,18 @@ public:
         if (enter && !enterHeld_ && !playing_) startPlay();
         enterHeld_ = enter;
         if (playing_) {
-            play_.player->update(gameDt(dt, firstPlayFrame_), rawInput(in), play_.collision);
-            if (firstPlayFrame_) spawnZ_ = play_.player->puppet().position().z;
+            play_.player->frame(gameDt(dt, firstPlayFrame_), rawInput(in));
+            if (firstPlayFrame_) spawnZ_ = play_.player->puppetMatrix().at(2, 3);
             firstPlayFrame_ = false;
             // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
             // leave out the area's Common world, which holds its ground collision (docs/levels.md)
-            if (!fallWarned_ && play_.player->puppet().position().z < spawnZ_ - 50.0f) {
+            if (!fallWarned_ && play_.player->puppetMatrix().at(2, 3) < spawnZ_ - 50.0f) {
                 LOG_WARN("play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
                          "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
                 fallWarned_ = true;
             }
             camera_ = playerCamera(*play_.player);
-            updateTorch(dt, play_.player->held(rabbids::action::Torch));
+            updateTorch(dt, play_.player->held(kTorchAction));
         } else {
             updateFreeFly(dt, in);
             updateTorch(dt, in.key('f'));
@@ -217,14 +221,16 @@ public:
 
     const char* status() override {
         if (playing_) {
-            const rabbids::PlayerManager& p = *play_.player;
-            const core::Vec3 v = p.puppet().dyn().speed();
-            const core::Vec3 feet = p.puppet().position();
+            const tools::PlayerSession& p = *play_.player;
+            const core::Vec3 v = p.puppetDyn().speed();
+            const core::Mat4& pm = p.puppetMatrix();
+            const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
+            const zd_PlayerState st = p.state();
             std::snprintf(status_, sizeof(status_),
                           "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f° · fov %.1f° · "
                           "Esc leaves",
-                          fps_, std::sqrt(v.x * v.x + v.y * v.y), p.actor().stamina() * 100.0f, feet.x, feet.y, feet.z,
-                          p.puppet().pitch() / kDegToRad, camera_.fovY / kDegToRad);
+                          fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
+                          st.pitch / kDegToRad, camera_.fovY / kDegToRad);
             return status_;
         }
         // The camera as --camera takes it, so a view can be reproduced exactly.
@@ -273,7 +279,7 @@ private:
     void startPlay() {
         if (!play_.player) {
             try {
-                play_.player = std::make_unique<rabbids::PlayerManager>(*play_.library);
+                play_.player = std::make_unique<tools::PlayerSession>(*play_.library, play_.collision);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());
                 return;
@@ -538,7 +544,7 @@ int main(int argc, char** argv) {
     }
     if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
 
-    // Play mode: the player (rabbids/), created when play starts
+    // Play mode: the player (tools/player_session.h), created when play starts
     Play playState;
     playState.library = &library;
     playState.worlds = worlds;
@@ -576,32 +582,34 @@ int main(int argc, char** argv) {
         }
         if (play) {
             // --play: the player spawns, plays the scripted input (--play-input or ZD_PLAY_INPUT,
-            // rabbids/input_script.h) at 60 frames per second with the game clocks running, and
+            // tools/input_script.h) at 60 frames per second with the game clocks running, and
             // the view at the end is rendered; --play-shots N writes every Nth frame instead
             // (out_000.png: the spawn). ZD_PLAY_LOG=1 logs the player every frame.
-            std::vector<rabbids::InputStep> steps;
+            std::vector<tools::InputStep> steps;
             try {
-                playState.player = std::make_unique<rabbids::PlayerManager>(library);
-                if (!playInput.empty()) steps = rabbids::loadInputScript(playInput);
+                playState.player = std::make_unique<tools::PlayerSession>(library, playState.collision);
+                if (!playInput.empty()) steps = tools::loadInputScript(playInput);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());
                 return 1;
             }
-            rabbids::PlayerManager& player = *playState.player;
+            tools::PlayerSession& player = *playState.player;
             spawnPlayer(player, library, worlds, camera);
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             std::vector<render::Camera> cams{playerCamera(player)};
-            for (const rabbids::InputStep& step : steps) {
+            for (const tools::InputStep& step : steps) {
                 for (u32 i = 0; i < step.frames; i++) {
-                    player.update(dt, step.input, playState.collision);
+                    player.frame(dt, step.input);
                     cams.push_back(playerCamera(player));
                     if (log) {
-                        const core::Vec3 v = player.puppet().dyn().speed(), feet = player.puppet().position();
+                        const core::Vec3 v = player.puppetDyn().speed();
+                        const core::Mat4& pm = player.puppetMatrix();
+                        const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
                         const render::Camera& c = cams.back();
                         LOG_INFO("play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
                                  cams.size() - 1, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x,
-                                 c.position.y, c.position.z, c.yaw / kDegToRad, player.puppet().pitch(), c.fovY / kDegToRad);
+                                 c.position.y, c.position.z, c.yaw / kDegToRad, player.state().pitch, c.fovY / kDegToRad);
                     }
                 }
             }

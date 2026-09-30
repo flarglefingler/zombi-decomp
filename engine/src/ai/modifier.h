@@ -1,0 +1,42 @@
+#pragma once
+
+#include <memory>
+
+#include "abi/ai_model.h"
+#include "ai/instance.h"
+#include "big/archive.h"
+#include "obj/modifier.h"
+
+// The AI modifier (component class 69, .ai): an object's gamecode instance. Its .ai names the
+// class and its values (.reflx); in the world, the modifier creates the instance through the
+// gamecode's class registrator (ai/class_registrator.h) with those values over the class
+// defaults, initialises it once the object is complete, and updates it in the object pass. A
+// model object's AI modifier has no instance; its copies get their own. A class the gamecode
+// doesn't implement yet leaves the modifier without an instance.
+namespace ai {
+
+constexpr u32 kComponent = 69;
+
+class Modifier final : public obj::Modifier {
+public:
+    Modifier(Component component, u32 fileKey, u32 objectKey);
+    ~Modifier() override;
+    // Reads the .ai. Throws core::LoadError.
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 aiKey, u32 objectKey);
+
+    const Component& component() const { return component_; }
+    Model* model() const override { return model_.get(); }
+
+    void enterWorld() override;
+    void init() override;
+    // The instance's update (ai::Model vt+0x1C) with the frame's dt.
+    void apply(f32 dt) override;
+    std::unique_ptr<obj::Modifier> copy() const override;
+
+private:
+    Component component_;
+    std::unique_ptr<Model> model_;
+    bool initialised_ = false;
+};
+
+}  // namespace ai

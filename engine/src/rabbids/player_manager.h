@@ -2,27 +2,22 @@
 
 #include <array>
 #include <cmath>
-#include <memory>
-#include <optional>
-#include <string_view>
 #include <vector>
 
-#include "reflx/reflection.h"
-#include "big/archive.h"
+#include "abi/ai_model.h"
+#include "abi/handles.h"
 #include "core/math.h"
-#include "rabbids/cam_playable_actor_camera.h"
-#include "rabbids/curves.h"
-#include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
+#include "reflx/reflection.h"
 
-namespace cob {
-class World;
-}
-
-// rabbids::PlayerManager (Mng_Player.reflx, in _kit_fixe): the key bindings and the player's
-// model objects. It spawns the player (0x102D93A0: the actor PC_Actor.obj, the camera
-// CineCAM_mesh.obj, the first-person puppet) and runs its frame. docs/player.md.
+// rabbids::PlayerManager (Mng_Player.obj's AI, in the kit world _kit_fixe; registration
+// 0x102DE340, size 0x11F0): the key bindings and the player's model objects. It makes the player
+// (0x102D93A0's chain: the actor PC_Actor.obj, the camera CineCAM_mesh.obj, the first-person
+// puppet) and places it; the controller reads the input through its bindings. docs/player.md.
 namespace rabbids {
+
+class HumanPuppetFPS;
+class CAM_PlayableActorCamera;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
@@ -46,25 +41,23 @@ struct Options {
     f32 padSensitivityCoef() const { return f32((double(padSensitivity) - 50.0) * 0.012 + 1.0); }
 };
 
-// What the platform gives each frame.
-struct RawInput {
-    std::array<bool, 256> vk{};  // Windows virtual-key states (the game reads keys by VK)
-    u32 mouseButtons = 0;        // bit 0 left, 1 right, 2 middle, 3 and 4 the side buttons
-    f32 mouseX = 0, mouseY = 0;  // IO_MouseMove: counts since the last frame, x right, y down
-};
-
-class PlayerManager {
+class PlayerManager final : public ai::Model {
 public:
-    // Loads Mng_Player (the bindings, the model objects) and the player's classes' values:
-    // PC_Actor.reflx, the live puppet reached through the characters manager's fixed part
-    // (Puppet_HM_First($38D)_1.reflx and its DYN), CineCAM_mesh.reflx, the survivor's skeleton.
-    // Throws core::LoadError.
-    explicit PlayerManager(const big::Library& library);
+    static constexpr const char* kClassName = "rabbids::PlayerManager";
 
-    // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
-    // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
-    static std::optional<core::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
-                                               std::string_view name);
+    // Mng_Player's values: the bindings and the model objects.
+    explicit PlayerManager(const reflx::View& manager);
+    ~PlayerManager() override;
+    void zd_Init() override;
+
+    // [I] How the gamecode reaches the manager isn't traced: the one in the world.
+    static PlayerManager* instance();
+
+    // The player's objects, the part of the spawn (0x102D93A0 -> 0x102DC1D0, 0x100E2BD0) that
+    // makes them: the actor and the camera copied from their models (OBJ_Duplicate), the camera
+    // following the actor, and the first-person puppet (0x102BC930) on the actor. False (logged)
+    // when something is missing.
+    bool createPlayer();
     // Spawns the player with its feet at the matrix's position, facing its sight (Y).
     void spawn(const core::Mat4& start);
     // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
@@ -72,34 +65,29 @@ public:
     void teleport(const core::Mat4& to);
     bool spawned() const { return spawned_; }
 
-    // One frame, with TIME's dt (clamped to 1/6 s by the caller): the actor, the puppet (its DYN,
-    // which collides with `world`, null for none; its AI; its action kit's callback), the camera.
-    void update(f32 dt, const RawInput& in, const cob::World* world);
-
-    // The actions' states from the last update (the keyboard table, m_PadMapping_KeyboardMouse).
+    // The controller's input this frame: the actions through the keyboard table
+    // (m_PadMapping_KeyboardMouse; IO_KeyboardKeyPressed / IO_MouseButtonPressed), keys to stick,
+    // the mouse (IO_MouseMove) with the options.
+    ControlInput controlInput();
+    // The actions' states from the last controlInput().
     bool held(u32 action) const { return action < action::kCount && held_[action]; }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
 
-    // The view: the camera's matrix (columns X right, Y the view, Z up; the eye) and its
-    // vertical field of view (rad).
-    const core::Mat4& cameraMatrix() const { return camera_->matrix(); }
-    f32 fovY() const { return camera_->focal(options.fov); }
-
-    const PlayableActor& actor() const { return *actor_; }
-    const HumanPuppetFPS& puppet() const { return *puppet_; }
-    const CAM_PlayableActorCamera& camera() const { return *camera_; }
+    PlayableActor* actor() const { return actor_; }
+    HumanPuppetFPS* puppet() const { return puppet_; }
+    CAM_PlayableActorCamera* camera() const { return camera_; }
 
     Options options;
 
 private:
-    void readActions(const RawInput& in);
+    void readActions();
 
-    Curves curves_;
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
     std::array<bool, action::kCount> held_{}, wasHeld_{};
-    std::unique_ptr<PlayableActor> actor_;
-    std::unique_ptr<HumanPuppetFPS> puppet_;
-    std::unique_ptr<CAM_PlayableActorCamera> camera_;
+    u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
+    PlayableActor* actor_ = nullptr;
+    HumanPuppetFPS* puppet_ = nullptr;
+    CAM_PlayableActorCamera* camera_ = nullptr;
     bool spawned_ = false;
 };
 

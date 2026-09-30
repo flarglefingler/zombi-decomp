@@ -3,12 +3,13 @@
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
-// input script (rabbids/input_script.h) at a fixed frame rate and prints the state every N frames:
+// input script (tools/input_script.h) at a fixed frame rate and prints the state every N frames:
 // the behaviour, the gait, the speed the DYN moves at, the feet, the eye, the view's yaw and pitch,
 // the stamina, the field of view, the run roll, what the view moved (mv*), and the ground state
 // (gnd: a DYN ground report this frame; gt: the ground timer +0x234; air: the air time +0x734;
 // land: the landing curves' time +0x728, −1 when none). For checking the controller's numbers
-// (docs/player.md) without rendering.
+// (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
+// next to the executable), run through the engine (tools/player_session.h).
 
 #include <algorithm>
 #include <cmath>
@@ -19,8 +20,9 @@
 #include "cob/cob.h"
 #include "core/log.h"
 #include "k3d/scene.h"
-#include "rabbids/input_script.h"
-#include "rabbids/player_manager.h"
+#include "dyn/dyn.h"
+#include "tools/input_script.h"
+#include "tools/player_session.h"
 #include "wor/group.h"
 
 int main(int argc, char** argv) {
@@ -78,8 +80,7 @@ int main(int argc, char** argv) {
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
-    const bool useCollision = !noCollision;
-    rabbids::PlayerManager player(lib);
+    tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
@@ -95,12 +96,12 @@ int main(int argc, char** argv) {
         m.at(2, 3) = startZ;
         player.spawn(m);
     } else {
-        const auto start = rabbids::PlayerManager::findStart(lib, worlds, "Player_Start_LD");
+        const auto start = tools::PlayerSession::findStart(lib, worlds, "Player_Start_LD");
         if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
         player.spawn(start.value_or(core::Mat4::identity()));
     }
 
-    const std::vector<rabbids::InputStep> steps = rabbids::loadInputScript(script);
+    const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
     const f32 dt = 1.0f / fps;
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
@@ -108,15 +109,21 @@ int main(int argc, char** argv) {
     std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s %7s %7s %7s %7s %3s %6s %6s %6s\n", "frame",
                 "t", "beh", "gait", "speed", "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch",
                 "stam", "fov", "roll", "mv", "mvLat", "mvFwd", "mvDeg", "gnd", "gt", "air", "land");
-    core::Vec3 lastFeet = player.puppet().position();
+    auto feetOf = [&] {
+        const core::Mat4& m = player.puppetMatrix();
+        return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    };
+    core::Vec3 lastFeet = feetOf();
     u32 lastFrame = 0;
     auto print = [&](u32 frame) {
-        const auto& p = player.puppet();
-        const core::Vec3 v = p.dyn().speed();
-        const core::Vec3 feet = p.position();
-        const core::Mat4& cam = player.cameraMatrix();
+        const zd_PlayerState p = player.state();
+        const dyn::Dyn& d = player.puppetDyn();
+        const core::Vec3 v = d.speed();
+        const core::Vec3 feet = feetOf();
+        const core::Mat4& cam = player.viewMatrix();
         const core::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
-        const core::Vec3 s = p.sight();
+        const core::Mat4& pm = player.puppetMatrix();
+        const core::Vec3 s{pm.at(0, 1), pm.at(1, 1), pm.at(2, 1)};
         const f32 span = dt * f32(frame > lastFrame ? frame - lastFrame : 1);
         const f32 mx = (feet.x - lastFeet.x) / span, my = (feet.y - lastFeet.y) / span;
         lastFeet = feet;
@@ -127,17 +134,16 @@ int main(int argc, char** argv) {
         const f32 mv = std::sqrt(mx * mx + my * my);
         std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f %7.4f %7.4f "
                     "%7.4f %7.2f %3d %6.3f %6.3f %6.3f\n",
-                    frame, frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y,
-                    feet.z, eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
-                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll(), mv, lat, fwd,
-                    mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f, p.dyn().hasGroundReport() ? 1 : 0, p.groundTimer(),
-                    p.airTime(), p.landingTime());
+                    frame, frame * dt, p.behaviour, p.gait, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z,
+                    eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
+                    player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
+                    d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
     };
     u32 frame = 0;
     print(frame);
-    for (const rabbids::InputStep& step : steps) {
+    for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
-            player.update(dt, step.input, useCollision ? &collision : nullptr);
+            player.frame(dt, step.input);
             frame++;
             if (frame % u32(every) == 0) print(frame);
         }

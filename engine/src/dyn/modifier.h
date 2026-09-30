@@ -1,0 +1,30 @@
+#pragma once
+
+#include <memory>
+
+#include "big/archive.h"
+#include "dyn/dyn.h"
+#include "obj/modifier.h"
+
+// The DYN modifier (component class 21, .dyn): the object's character controller. Its apply in
+// the object pass is the DYN's apply pass (0x74DA20 -> 0x7BEC80), against the world's collision
+// objects; the world's old-transform pass keeps the owner's transform for the next one. The
+// gamecode drives it through the DYN_* natives (dyn/natives.h).
+namespace dyn {
+
+constexpr u32 kComponent = 21;
+
+class Modifier final : public obj::Modifier {
+public:
+    Modifier(Dyn dyn, u32 fileKey, u32 objectKey) : obj::Modifier(kComponent, fileKey, objectKey), dyn(std::move(dyn)) {}
+    // Loads the .dyn. Throws core::LoadError.
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 dynKey, u32 objectKey);
+
+    void apply(f32 dt) override;
+    void frameEnd() override;
+    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(dyn, fileKey(), objectKey()); }
+
+    Dyn dyn;
+};
+
+}  // namespace dyn

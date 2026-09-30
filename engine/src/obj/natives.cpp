@@ -1,0 +1,35 @@
+#include "obj/natives.h"
+
+#include "dyn/modifier.h"
+#include "obj/game_object.h"
+
+namespace obj {
+
+i64 OBJ_ApplyRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
+
+void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {
+    // (0x6CC9B0 also moves the object in the world's rank lists; the object pass sorts by rank)
+    if (object) GameObject::from(object)->applyRank = u8(rank);
+}
+
+zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
+
+zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
+    Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
+    return m ? m->handle() : nullptr;
+}
+
+void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
+    // 0x6D0730: the position set, the old transform set to the new one (0x62FA10), and the
+    // object's DYN (0x633D90(0x15, -1)) given flag 8. Here the DYN's cut() stands for the old
+    // transform (the DYN keeps it); flag 8 isn't set, as before the split [I: its effect on the
+    // next apply isn't checked].
+    if (!object) return;
+    GameObject& o = *GameObject::from(object);
+    o.matrix.at(0, 3) = position->x;
+    o.matrix.at(1, 3) = position->y;
+    o.matrix.at(2, 3) = position->z;
+    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) d->dyn.cut();
+}
+
+}  // namespace obj

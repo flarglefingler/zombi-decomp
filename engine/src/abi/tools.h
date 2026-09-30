@@ -1,0 +1,53 @@
+#pragma once
+
+#include "abi/handles.h"
+#include "core/math.h"
+
+// Tools only, not the game's: what zd_player and zd_viewer need from the gamecode library to
+// stand in for the game flow (which isn't implemented) and to show the gamecode's state. The
+// original DLL has no such export (docs/deviations.md). The engine never uses it.
+
+// The player's gamecode state, for zd_player's table and the viewer's title.
+struct zd_PlayerState {
+    i32 behaviour = 0;       // the actor's behaviour (6 walk, 7 run, 8 idle)
+    i32 gait = 0;            // the puppet's gait (+0x2B0, 1 running)
+    f32 pitch = 0;           // the puppet's view pitch (+0x6A0, rad)
+    f32 stamina = 0;         // the actor's stamina (+0xC34, 0..1)
+    f32 roll = 0;            // the puppet's run roll (+0x738, rad)
+    f32 groundTimer = 0;     // the puppet's ground timer (+0x234)
+    f32 airTime = 0;         // the puppet's air time (+0x734)
+    f32 landingTime = 0;     // the landing curves' time (+0x728, -1 when none)
+};
+
+// The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
+// template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
+struct zd_PlayerObjects {
+    zd_OBJ* actor = nullptr;
+    zd_OBJ* puppet = nullptr;
+    zd_OBJ* camera = nullptr;
+};
+
+class zd_RabbidsTools {
+public:
+    // The player's objects, made by the PlayerManager (the AI of Mng_Player.obj, which the
+    // engine must have loaded): the part of the game flow's spawn (state 0x10 -> 0x102D93A0)
+    // that creates them. False (logged) when the data is missing.
+    virtual bool zd_PlayerCreate() = 0;
+    // Spawns it with its feet at the matrix's position, facing its sight (Y); the view follows.
+    virtual void zd_PlayerSpawn(const core::Mat4* start) = 0;
+    // The viewer's teleport: as the spawn, and the DYN stopped (no fall speed carried over).
+    virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;
+    virtual bool zd_PlayerSpawned() = 0;
+    virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
+    // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
+    // controls: 31 is the torch).
+    virtual bool zd_ActionHeld(u32 action) = 0;
+    virtual zd_PlayerState zd_PlayerStateGet() = 0;
+
+protected:
+    ~zd_RabbidsTools() = default;
+};
+
+// The export (extern "C" in the library): the tools interface.
+using zd_RabbidsToolsGetFn = zd_RabbidsTools* (*)();
+constexpr const char* kRabbidsToolsGet = "zd_rabbids_ToolsGet";

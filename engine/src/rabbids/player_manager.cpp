@@ -1,16 +1,12 @@
 #include "rabbids/player_manager.h"
 
-#include <algorithm>
-#include <cctype>
-#include <cmath>
-#include <unordered_map>
-
-#include "ai/instance.h"
-#include "ai/reflection_files.h"
 #include "core/log.h"
-#include "obj/object.h"
+#include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/characters_cycling_manager.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
-#include "wor/world.h"
 
 namespace rabbids {
 
@@ -30,115 +26,104 @@ constexpr i32 kSlotKeys[128] = {
     0,   0,   0,   0,   0,   0,   146, 151, 148, 0,   0,   0,   0,   0,   0,   0,   //
 };
 
-std::vector<u8> readFile(const big::Library& library, u32 key) {
-    auto bytes = library.read(key);
-    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
-    return std::move(*bytes);
-}
+// The survivor whose copy becomes the first-person puppet. [I] The save picks it; the Casual
+// template stands in (docs/deviations.md T3).
+constexpr const char* kSurvivorTemplate = "Casual_First_H_M_Reg_Test.obj";
 
-u32 requireKey(const big::Library& library, const char* name) {
-    const u32 key = library.keyByName(name);
-    if (!key) throw core::LoadError(core::format("no %s in the archives", name));
-    return key;
-}
+PlayerManager* g_instance = nullptr;
 
-// The object's gamecode instance of this class: its .ai component's values over the class
-// defaults, as the engine loads them.
-std::unique_ptr<reflx::Reflected> loadInstance(const big::Library& library, u32 objectKey, std::string_view className) {
-    const std::optional<ai::Component> c = ai::findComponent(library, objectKey, className);
-    if (!c)
-        throw core::LoadError(core::format("%s: no %s gamecode instance", library.nameOf(objectKey).c_str(),
-                                           std::string(className).c_str()));
-    const ai::ReflectionFiles files(library, c->reflxKey, c->className);
-    return std::make_unique<reflx::Reflected>(files.instance(), files.defaults());
+// 0x102BC930: the survivor template copied (its vt+0x80), with the fixed part's modifiers copied
+// in by class and ID at their places in the list (vt+0xA0): the ZDEs 11, 4, 13, 14 at 2..5, the
+// MTNs 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; then vt+0xB0.
+// (The sound kits at 13 and 14, from +0xF4, and OBJ_ControlOldPosSet(1) aren't mirrored.)
+zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart) {
+    zd_OBJ* p = survivor->zd_Duplicate(false);
+    if (!p) return nullptr;
+    constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45;
+    p->zd_MdfCopy(fixedPart, kZde, 0xB, 2);
+    p->zd_MdfCopy(fixedPart, kZde, 4, 3);
+    p->zd_MdfCopy(fixedPart, kZde, 0xD, 4);
+    p->zd_MdfCopy(fixedPart, kZde, 0xE, 5);
+    p->zd_MdfCopy(fixedPart, kMtn, 0, 6);
+    p->zd_MdfCopy(fixedPart, kMtn, 1, 7);
+    p->zd_MdfCopy(fixedPart, kDyn, 0, 2);
+    p->zd_MdfCopy(fixedPart, kActionKit, 0, 9);
+    p->zd_MdfCopy(fixedPart, kAi, 0, 3);
+    p->zd_Reinit();
+    return p;
 }
 
 }  // namespace
 
-PlayerManager::PlayerManager(const big::Library& library) : curves_(library) {
-    // The PlayerManager's values: Mng_Player.obj's AI (the object is in the kit world _kit_fixe)
-    const std::unique_ptr<reflx::Reflected> mngInstance =
-        loadInstance(library, requireKey(library, "Mng_Player.obj"), "rabbids::PlayerManager");
-    const reflx::Reflected& mng = *mngInstance;
-    Tuning m(mng.view(), "rabbids::PlayerManager");
-    const u32 actorObject = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
-    const u32 cameraObject = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
+PlayerManager::PlayerManager(const reflx::View& mng) {
+    Tuning m(mng, kClassName);
+    actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
+    cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
-    const size_t slots = mng.view().arraySize("m_PadMapping_KeyboardMouse");
+    const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
     for (size_t s = 0; s < slots; s++) {
-        const reflx::View b = mng.view().element("m_PadMapping_KeyboardMouse", s);
+        const reflx::View b = mng.element("m_PadMapping_KeyboardMouse", s);
         for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
     if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
-
-    // The actor and the camera, through their objects' AI components
-    const std::unique_ptr<reflx::Reflected> actor = loadInstance(library, actorObject, "rabbids::PlayableActor");
-    const std::unique_ptr<reflx::Reflected> camera =
-        loadInstance(library, cameraObject, "rabbids::CAM_PlayableActorCamera");
-
-    // The first-person puppet: the characters manager's fixed part carries the live puppet's AI
-    // and DYN, copied onto the survivor template (0x102BC930; docs/player.md, Objects)
-    const std::unique_ptr<reflx::Reflected> cycling = loadInstance(
-        library, requireKey(library, "MNG_CharactersCycling.obj"), "rabbids::CharactersCyclingManager");
-    const u32 fixedPart = Tuning(cycling->view(), "rabbids::CharactersCyclingManager").key("m_PlayerPuppetFixedPartFirst");
-    const std::unique_ptr<reflx::Reflected> puppet = loadInstance(library, fixedPart, "rabbids::HumanPuppetFPS");
-    const obj::Object fixed = obj::parse(res::Resource(readFile(library, fixedPart)));
-    const res::Ref* dynRef = fixed.component(21);  // the DYN component
-    if (!dynRef) throw core::LoadError(core::format("%s: no DYN", library.nameOf(fixedPart).c_str()));
-    dyn::Dyn dyn = dyn::Dyn::load(res::Resource(readFile(library, dynRef->key)));
-
-    // The survivor's skeleton. Which survivor the save holds isn't traced; the Casual template
-    // stands in (docs/player.md, Spawn): its .skl component (6) names the .skn.
-    const u32 survivor = requireKey(library, "Casual_First_H_M_Reg_Test.obj");
-    const obj::Object survivorObject = obj::parse(res::Resource(readFile(library, survivor)));
-    const res::Ref* sklRef = survivorObject.component(6);
-    if (!sklRef) throw core::LoadError("the survivor template has no skeleton");
-    u32 sknKey = 0;
-    const res::Resource skl(readFile(library, sklRef->key));
-    for (const res::Ref& r : skl.refs())
-        if (library.nameOf(r.key).ends_with(".skn")) sknKey = r.key;
-    skl::Skeleton skeleton = skl::Skeleton::load(res::Resource(readFile(library, sknKey)));
-
-    LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actorObject).c_str(),
-             library.nameOf(cameraObject).c_str(), library.nameOf(fixedPart).c_str(), library.nameOf(dynRef->key).c_str(),
-             library.nameOf(sknKey).c_str());
-    actor_ = std::make_unique<PlayableActor>(actor->view(), curves_);
-    puppet_ = std::make_unique<HumanPuppetFPS>(puppet->view(), curves_, std::move(dyn), std::move(skeleton));
-    camera_ = std::make_unique<CAM_PlayableActorCamera>(camera->view());
 }
 
-std::optional<core::Mat4> PlayerManager::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
-                                                   std::string_view name) {
-    auto lower = [](std::string s) {
-        for (char& c : s) c = char(std::tolower(u8(c)));
-        return s;
-    };
-    const std::string want = lower(std::string(name)) + ".obj";
-    for (u32 w : worldKeys) {
-        try {
-            const wor::World world = wor::parse(w, res::Resource(readFile(library, w)));
-            for (u32 key : world.objectKeys) {
-                if (lower(library.nameOf(key)) != want) continue;
-                const obj::Object o = obj::parse(res::Resource(readFile(library, key)));
-                core::Mat4 m = o.transform.matrix();
-                if (o.fatherKey) {
-                    // (a child's transform is relative to its father's: the scene's rule)
-                    const obj::Object f = obj::parse(res::Resource(readFile(library, o.fatherKey)));
-                    m = f.transform.matrix() * m;
-                }
-                LOG_INFO("player start: %s in %s", library.nameOf(key).c_str(), library.nameOf(w).c_str());
-                return m;
-            }
-        } catch (const std::exception& e) {
-            LOG_WARN("player start: world %08X: %s", w, e.what());
-        }
+PlayerManager::~PlayerManager() {
+    if (g_instance == this) g_instance = nullptr;
+}
+
+void PlayerManager::zd_Init() { g_instance = this; }
+
+PlayerManager* PlayerManager::instance() { return g_instance; }
+
+bool PlayerManager::createPlayer() {
+    if (actor_) return true;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai::EngineInterface& engine = *g_ai_EngineInterface;
+    // The actor and the camera, copies of the model objects (0x102DC1D0: OBJ_Duplicate, then the
+    // object's instance of the class, 0x1001AE70 / 0x102D7300)
+    zd_OBJ* actorModel = engine.zd_ObjectGet(actorModel_);
+    zd_OBJ* cameraModel = engine.zd_ObjectGet(cameraModel_);
+    if (!actorModel || !cameraModel) {
+        LOG_ERROR("rabbids::PlayerManager: no actor or camera model object (%08X, %08X)", actorModel_, cameraModel_);
+        return false;
     }
-    return std::nullopt;
+    PlayableActor* actor = instanceOf<PlayableActor>(ai.OBJ_Duplicate(actorModel));
+    CAM_PlayableActorCamera* camera = instanceOf<CAM_PlayableActorCamera>(ai.OBJ_Duplicate(cameraModel));
+    if (!actor || !camera) {
+        LOG_ERROR("rabbids::PlayerManager: the actor or the camera has no gamecode instance");
+        return false;
+    }
+    camera->setTarget(actor);  // 0x10190970
+    actor->setCamera(camera);  // actor +0xBC4
+
+    // The first-person puppet (PlayableActor::Init 0x100E2BD0 -> SetupPuppets 0x100E47B0 ->
+    // 0x102BC930): the survivor with the characters manager's fixed part
+    const CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
+    zd_OBJ* fixedPart = cycling ? engine.zd_ObjectGet(cycling->playerPuppetFixedPartFirst()) : nullptr;
+    zd_OBJ* survivor = engine.zd_ObjectGetByName(kSurvivorTemplate);
+    if (!fixedPart || !survivor) {
+        LOG_ERROR("rabbids::PlayerManager: no puppet fixed part or survivor template");
+        return false;
+    }
+    HumanPuppetFPS* puppet = instanceOf<HumanPuppetFPS>(createPuppet(survivor, fixedPart));
+    if (!puppet) {
+        LOG_ERROR("rabbids::PlayerManager: the puppet has no rabbids::HumanPuppetFPS");
+        return false;
+    }
+    puppet->setActor(actor);  // 0x10274B00
+    actor->setPuppet(puppet);  // actor +0xBC
+    actor->setManager(this);
+    actor_ = actor;
+    puppet_ = puppet;
+    camera_ = camera;
+    return true;
 }
 
 void PlayerManager::spawn(const core::Mat4& start) {
+    if (!actor_) return;
     // The transform (0x1025C850): the feet at the start's position, facing its sight, upright
     const core::Vec3 up = core::normalize({start.at(0, 2), start.at(1, 2), start.at(2, 2)});
     core::Vec3 sight{start.at(0, 1), start.at(1, 1), start.at(2, 1)};
@@ -153,30 +138,32 @@ void PlayerManager::spawn(const core::Mat4& start) {
         m.at(c, 3) = start.at(c, 3);
     }
     puppet_->setMatrix(m);
-    camera_->update(*puppet_);
+    camera_->update();
     spawned_ = true;
 }
 
 void PlayerManager::teleport(const core::Mat4& to) {
     spawn(to);
-    puppet_->stopDyn();
+    if (puppet_) puppet_->stopDyn();
 }
 
-void PlayerManager::readActions(const RawInput& in) {
+void PlayerManager::readActions() {
+    // Each slot's key through IO (0x10001A80: IO_KeyboardKeyPressed for a key, IO_MouseButtonPressed
+    // for a mouse button; the pad's buttons, io::Interface vt+0xA0, aren't read)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
     for (size_t s = 0; s < bindings_.size() && s < 128; s++) {
         const i32 key = kSlotKeys[s];
-        const bool down = key > 0 ? in.vk[size_t(key) & 255] : key < 0 ? (in.mouseButtons & u32(-key)) != 0 : false;
+        const bool down = key > 0 ? ai.IO_KeyboardKeyPressed(key) != 0 : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0 : false;
         if (!down) continue;
         for (u32 a : bindings_[s])
             if (a < action::kCount) held_[a] = true;
     }
 }
 
-void PlayerManager::update(f32 dt, const RawInput& in, const cob::World* world) {
-    if (!spawned_) return;
-    readActions(in);
+ControlInput PlayerManager::controlInput() {
+    readActions();
     ControlInput c;
     // Keys to stick (0x10004860): W beats S, D beats A
     if (held(action::Forward))
@@ -190,22 +177,14 @@ void PlayerManager::update(f32 dt, const RawInput& in, const cob::World* world) 
     c.run = held(action::Run);
     c.uturn = pressed(action::UTurn);
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
-    c.mouse = {in.mouseX, in.mouseY};
+    core::Vec3 move;
+    g_AIFunctionTable->IO_MouseMove(&move);
+    c.mouse = {move.x, move.y};
     if (!options.invertY) c.mouse.y = c.mouse.y * -1.0f;
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
-    actor_->easy = options.easy;
-
-    // The object pass (0x601010) runs the objects by apply rank: the actor (PC_Actor.obj, 10), its
-    // puppet (the actor's + 1, 0x10274B00), the camera (50, 0x10190E80). docs/player.md, Objects
-    // and frame order.
-    actor_->update(dt, c, *puppet_, *camera_);
-    puppet_->update(dt, world);
-    camera_->update(*puppet_);  // then the viewport
-    // After the passes, the world's old := current (0x610BE0). The actor's AfterPhysics_CB
-    // (0x1025B140) would move the actor's own matrix onto the puppet's here; they share one.
-    puppet_->frameEnd();
+    return c;
 }
 
 }  // namespace rabbids

@@ -1,0 +1,42 @@
+// The gamecode library's start (Rabbids.win32.f.dll's one export) and the engine interfaces it
+// keeps (rabbids/interfaces.h).
+
+#include "abi/library.h"
+#include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/characters_cycling_manager.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/playable_actor.h"
+#include "rabbids/player_manager.h"
+
+namespace rabbids {
+
+const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
+ai::EngineInterface* g_ai_EngineInterface = nullptr;
+physics::Interface* g_physics_Interface = nullptr;
+reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
+
+}  // namespace rabbids
+
+// rabbids_Library_start (0x1000C320): the interfaces from the engine's registry by name (the
+// original asks for 44; these are the ones the gamecode uses so far), the AI function table from
+// ai::EngineInterface, then the classes registered with the engine's class registrator. [I] In
+// the DLL the classes' registration functions run from its static initialisers.
+extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void*, zd_LibraryContext* context) {
+    using namespace rabbids;
+    zd_InterfaceRegistry& registry = *context->registry;
+    g_reflx_ClassRegistratorInterface =
+        static_cast<reflx::ClassRegistratorInterface*>(registry.zd_InterfaceGet("reflx::ClassRegistratorInterface"));
+    g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
+    g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
+    g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
+    context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
+
+    registerClass<PlayableActor>();             // 0x100E88A0
+    registerClass<HumanPuppetFPS>();            // 0x1007BC20
+    registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
+    registerClass<PlayerManager>();             // 0x102DE340
+    registerClass<CharactersCyclingManager>();  // 0x102BD9F0
+    return 0;
+}

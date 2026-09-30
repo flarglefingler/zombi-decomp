@@ -1,0 +1,79 @@
+#pragma once
+
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <vector>
+
+#include "abi/tools.h"
+#include "ai/class_registrator.h"
+#include "ai/engine.h"
+#include "ai/interface_registry.h"
+#include "ai/library.h"
+#include "big/archive.h"
+#include "core/math.h"
+#include "io/input.h"
+#include "physics/queries.h"
+#include "wor/objects.h"
+
+namespace cob {
+class World;
+}
+namespace dyn {
+class Dyn;
+}
+
+// The player as zd_player and zd_viewer run it. Tools, not the game: the game flow isn't
+// implemented, so this stands in for its part. It sets up the engine's side (the world's objects,
+// the interfaces), loads and starts the gamecode library (librabbids.dylib, next to the
+// executable), loads the kit's managers (Mng_Player.obj and MNG_CharactersCycling.obj, [I] by name,
+// for the kit world _kit_fixe), has the gamecode make the player (abi/tools.h), and runs frames
+// through the engine: TIME's dt, the IO input, the object pass, the old-transform pass. The view
+// is viewport 0's, as the gamecode's camera sets it.
+namespace tools {
+
+class PlayerSession {
+public:
+    // collision: the level's collision objects, which the DYN walks on and the ground snap's ray
+    // hits (null for none). Throws core::LoadError.
+    PlayerSession(const big::Library& library, const cob::World* collision);
+    ~PlayerSession();
+
+    // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
+    // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
+    static std::optional<core::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
+                                               std::string_view name);
+
+    // The game flow's spawn (the player placed with its feet at the matrix, facing its sight),
+    // and the viewer's teleport (the same, with the DYN stopped).
+    void spawn(const core::Mat4& start) { tools_->zd_PlayerSpawn(&start); }
+    void teleport(const core::Mat4& to) { tools_->zd_PlayerTeleport(&to); }
+    bool spawned() const { return tools_->zd_PlayerSpawned(); }
+
+    // One frame with TIME's dt (the caller clamps it) and this frame's input; nothing before the
+    // spawn.
+    void frame(f32 dt, const io::Input& input);
+
+    // The view (viewport 0): the camera object's matrix (X right, Y the view, Z up; the eye) and
+    // the vertical field of view (rad).
+    const core::Mat4& viewMatrix() const;
+    f32 fovY() const;
+
+    // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
+    const core::Mat4& puppetMatrix() const;
+    const dyn::Dyn& puppetDyn() const;
+    // The gamecode's state, and an action held in the last frame (abi/tools.h).
+    zd_PlayerState state() const { return tools_->zd_PlayerStateGet(); }
+    bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
+
+private:
+    ai::ClassRegistrator classes_;
+    wor::Objects objects_;
+    physics::Queries physics_;
+    ai::Engine engine_;
+    ai::InterfaceRegistry registry_;
+    std::unique_ptr<ai::Library> library_;
+    zd_RabbidsTools* tools_ = nullptr;
+};
+
+}  // namespace tools

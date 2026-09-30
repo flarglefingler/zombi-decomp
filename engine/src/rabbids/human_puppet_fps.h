@@ -2,38 +2,46 @@
 
 #include <optional>
 
-#include "reflx/reflection.h"
+#include "abi/ai_model.h"
 #include "core/math.h"
-#include "dyn/dyn.h"
-#include "rabbids/curves.h"
 #include "rabbids/steering.h"
-#include "skl/skeleton.h"
-
-namespace cob {
-class World;
-}
+#include "reflx/reflection.h"
 
 // rabbids::HumanPuppetFPS (size 0x838, registration 0x1007BC20): the first-person body the
-// player's actor drives. It owns the steering and the DYN, turns the body (yaw) and the view
-// (pitch), and runs the first-person IK that places the camera bone CamProp1.
-// docs/player.md: Objects and frame order, Movement, Camera, Collision shape.
+// player's actor drives, the AI of the puppet object (the survivor template's copy with the
+// fixed part's modifiers, 0x102BC930). It keeps the steering, turns the body (yaw) and the view
+// (pitch), pushes the steering into the object's DYN and runs the first-person IK that places the
+// camera bone CamProp1 in the object's skeleton. docs/player.md: Objects and frame order,
+// Movement, Camera, Collision shape.
 namespace rabbids {
 
-class HumanPuppetFPS {
-public:
-    // puppet: the live puppet's values (Puppet_HM_First($38D)_1.reflx over
-    // rabbids_HumanPuppetFPS.rflxi); dyn: its DYN (the fixed part's DYN 0); skeleton: the
-    // survivor's (H_M_reg_Skelet.skn).
-    HumanPuppetFPS(const reflx::View& puppet, Curves& curves, dyn::Dyn dyn, skl::Skeleton skeleton);
+class PlayableActor;
 
-    // Places the object (feet; X right, Y the sight, Z up) and resets the DYN's spheres
-    // (0x1007B780).
+class HumanPuppetFPS final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::HumanPuppetFPS";
+
+    // The live puppet's values (Puppet_HM_First($38D)_1.reflx over rabbids_HumanPuppetFPS.rflxi).
+    explicit HumanPuppetFPS(const reflx::View& puppet);
+
+    // vt+0x14 (0x1007B560): the object's skeleton (component 6) and DYN (21), the after-apply
+    // callback hooked onto its action kit, the DYN's spheres (0x1007B780).
+    void zd_Init() override;
+    // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, then the turn and the pitch.
+    void zd_Update(f32 dt) override;
+
+    // 0x10274B00: the actor it's the puppet of; the object runs right after the actor's (its
+    // apply rank is the actor's + 1).
+    void setActor(PlayableActor* actor);
+
+    // Places the object (feet; X right, Y the sight, Z up), placed rather than moved
+    // (OBJ_PosSetCut): the spawn's transform.
     void setMatrix(const core::Mat4& m);
-    void stopDyn() { dyn_.speedSet({0, 0, 0}); }  // (the viewer's teleport)
-    const core::Mat4& matrix() const { return matrix_; }
-    core::Vec3 position() const { return {matrix_.at(0, 3), matrix_.at(1, 3), matrix_.at(2, 3)}; }
-    core::Vec3 sight() const { return {matrix_.at(0, 1), matrix_.at(1, 1), matrix_.at(2, 1)}; }
-    core::Vec3 right() const { return {matrix_.at(0, 0), matrix_.at(1, 0), matrix_.at(2, 0)}; }
+    void stopDyn();  // (the viewer's teleport)
+    core::Mat4 matrix() const;
+    core::Vec3 position() const { return object->zd_PosGet(); }
+    core::Vec3 sight() const;
+    core::Vec3 right() const;
 
     // --- What the actor's behaviours command (the move command, FUN_1025A360 / 1025A590 /
     // 1025A4C0 / 1025B880; the walk and run behaviours 0x100F5A50 / 0x100F6020) ---
@@ -61,23 +69,9 @@ public:
     bool crouched() const { return false; }
     f32 waterDepth() const { return 0.0f; }
 
-    // --- The frame ---
-    // The puppet object's turn in the object pass (0x601010 -> 0x63D530: its components apply in
-    // list order, and 0x102BC930 puts the DYN at 2, the AI at 3 and the action kit at 9):
-    // 1. the DYN moves the body with the speed the steering set last frame (0x74DA20 -> 0x7BEC80);
-    // 2. the AI update (vt+0x1C -> vt+0x4C, 0x10271390): the body turns to the commanded sight at
-    //    once and the view's pitch follows the look (0x1007AEC0);
-    // 3. the action kit's Callback_Action_AfterApply (0x10074AE0): the steering, what it pushes
-    //    into the DYN for the next frame (0x1027F580, 0x1027FB50), then the IK (0x10079530).
-    // docs/player.md, Objects and frame order.
-    void update(f32 dt, const cob::World* world);
-    // The end of the frame, after the camera: the world's old := current (0x610BE0), which the
-    // next DYN apply sweeps from. It has the turn, which came after the DYN.
-    void frameEnd() { dyn_.frameEnd(matrix_); }
-
-    // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (0x10074C50),
-    // after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
-    core::Mat4 headFrame() const { return matrix_ * headOwner_; }
+    // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
+    // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
+    core::Mat4 headFrame() const;
 
     f32 groundTimer() const { return groundTimer_; }  // +0x234
     f32 airTime() const { return airTime_; }  // +0x734
@@ -86,29 +80,28 @@ public:
     f32 roll() const { return roll_; }     // +0x738
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
     const Steering& steering() const { return steering_; }
-    const dyn::Dyn& dyn() const { return dyn_; }
 
 private:
+    // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
+    // steering, what it pushes into the DYN for the next frame (0x1027F580, 0x1027FB50), then the
+    // IK (0x10079530).
+    static void callbackActionAfterApply(ai::Model* puppet);
+    void afterApply(f32 dt);
     void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
-    void afterApply(f32 dt, const cob::World* world);  // 0x10074AE0
     void ik(f32 dt);
 
     Steering steering_;
-    dyn::Dyn dyn_;
-    skl::Skeleton skeleton_;
-    core::Mat4 matrix_;
+    zd_MDF* dyn_ = nullptr;        // +0x1F8
+    zd_MDF* skeleton_ = nullptr;   // +0x1FC
+    zd_MDF* actionKit_ = nullptr;  // +0xE4
 
     // Tuning
+    i64 headJoint_ = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash
     f32 lookUp_ = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
-    const k3d::Curve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
+    zd_MTH_tt_Curve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
     f32 runRollDelay_ = 0;                    // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
-    const k3d::Curve* landingCoef_ = nullptr;  // m_IK_Landing_CoefCurve
-    const k3d::Curve* landingHips_ = nullptr;  // m_IK_Landing_HipsCurve
-
-    // The bind pose (the animation's pose until animations exist), in owner space
-    int camBone_ = -1, spineBone_ = -1;
-    core::Mat4 camBind_, spineBind_;
-    core::Mat4 headOwner_;  // CamProp1 after the IK
+    zd_MTH_tt_Curve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
+    zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
 
     // Commands
     std::optional<SteeringTarget> move_;

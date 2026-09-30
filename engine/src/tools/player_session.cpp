@@ -1,0 +1,121 @@
+#include "tools/player_session.h"
+
+#include <cctype>
+#include <string>
+
+#include "cam/view.h"
+#include "core/log.h"
+#include "dyn/modifier.h"
+#include "obj/game_object.h"
+#include "obj/object.h"
+#include "skl/modifier.h"
+#include "time/time.h"
+#include "wor/world.h"
+
+namespace tools {
+
+namespace {
+
+std::vector<u8> readFile(const big::Library& library, u32 key) {
+    auto bytes = library.read(key);
+    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    return std::move(*bytes);
+}
+
+u32 requireKey(const big::Library& library, const char* name) {
+    const u32 key = library.keyByName(name);
+    if (!key) throw core::LoadError(core::format("no %s in the archives", name));
+    return key;
+}
+
+const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(o) : nullptr; }
+
+}  // namespace
+
+PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
+    : objects_(library, classes_), engine_(objects_) {
+    objects_.setCollision(collision);
+    physics_.setCollision(collision);
+    registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
+    registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
+    registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
+    library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
+    tools_ = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet))();
+    if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
+
+    // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
+    // asks for the puppet's fixed part
+    const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
+    const u32 manager = requireKey(library, "Mng_Player.obj");
+    if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+    if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
+
+    // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
+    // survivor's skeleton)
+    const zd_PlayerObjects p = tools_->zd_PlayerObjectsGet();
+    const obj::GameObject* actor = gameObject(p.actor);
+    const obj::GameObject* camera = gameObject(p.camera);
+    const obj::GameObject* puppet = gameObject(p.puppet);
+    const obj::Modifier* dyn = puppet->modifier(dyn::kComponent, 0);
+    const auto* skeleton = static_cast<const skl::Modifier*>(puppet->modifier(skl::kComponent, 0));
+    LOG_INFO("player: %s, %s, %s (DYN %s), skeleton %s", library.nameOf(actor->key()).c_str(),
+             library.nameOf(camera->key()).c_str(), library.nameOf(dyn ? dyn->objectKey() : 0).c_str(),
+             library.nameOf(dyn ? dyn->fileKey() : 0).c_str(), library.nameOf(skeleton ? skeleton->sknKey() : 0).c_str());
+}
+
+PlayerSession::~PlayerSession() = default;
+
+std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
+                                                   std::string_view name) {
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower(u8(c)));
+        return s;
+    };
+    const std::string want = lower(std::string(name)) + ".obj";
+    for (u32 w : worldKeys) {
+        try {
+            const wor::World world = wor::parse(w, res::Resource(readFile(library, w)));
+            for (u32 key : world.objectKeys) {
+                if (lower(library.nameOf(key)) != want) continue;
+                const obj::Object o = obj::parse(res::Resource(readFile(library, key)));
+                core::Mat4 m = o.transform.matrix();
+                if (o.fatherKey) {
+                    // (a child's transform is relative to its father's: the scene's rule)
+                    const obj::Object f = obj::parse(res::Resource(readFile(library, o.fatherKey)));
+                    m = f.transform.matrix() * m;
+                }
+                LOG_INFO("player start: %s in %s", library.nameOf(key).c_str(), library.nameOf(w).c_str());
+                return m;
+            }
+        } catch (const std::exception& e) {
+            LOG_WARN("player start: world %08X: %s", w, e.what());
+        }
+    }
+    return std::nullopt;
+}
+
+void PlayerSession::frame(f32 dt, const io::Input& input) {
+    if (!spawned()) return;
+    time_::setDT(dt);
+    io::set(input);
+    // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
+    // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
+    // managers (32), the camera (50) and the viewport; then the old transforms (0x610BE0).
+    // docs/player.md, Objects and frame order.
+    objects_.pass(dt);
+    objects_.endFrame();
+}
+
+const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
+f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
+
+const core::Mat4& PlayerSession::puppetMatrix() const {
+    return gameObject(tools_->zd_PlayerObjectsGet().puppet)->matrix;
+}
+
+const dyn::Dyn& PlayerSession::puppetDyn() const {
+    const obj::GameObject* puppet = gameObject(tools_->zd_PlayerObjectsGet().puppet);
+    return static_cast<const dyn::Modifier*>(puppet->modifier(dyn::kComponent, 0))->dyn;
+}
+
+}  // namespace tools

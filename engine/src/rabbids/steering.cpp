@@ -2,8 +2,9 @@
 
 #include <cmath>
 
-#include "cob/cob.h"
 #include "core/log.h"
+#include "rabbids/curves.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -12,7 +13,7 @@ namespace {
 f32 len(core::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 }  // namespace
 
-void Steering::load(const reflx::View& s, Curves& curves) {
+void Steering::load(const reflx::View& s) {
     Tuning t(s, "m_Steering");
     auto block = [&](const char* max, const char* variation) {
         SpeedBlock b;
@@ -42,7 +43,7 @@ void Steering::load(const reflx::View& s, Curves& curves) {
     minTraction_ = t.f("Cf_DYNAMIC_MinTraction");
     maxStep_ = t.f("Cf_DYNAMIC_MaxStep");
     maxFloorAngleDeg_ = t.f("Cf_DYNAMIC_MaxFloorAngleDegree");
-    slopeGravity_ = curves.get(s.keyField("SlopeGravityCurve").value_or(0));
+    slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
     gravity_ = t.v("DYN_GRAVITY");
     forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
     if (t.b("m_bSteering_UseBezier")) LOG_WARN("steering: m_bSteering_UseBezier isn't implemented");
@@ -62,9 +63,13 @@ f32 Steering::maxSpeed() const {
     return b->coeff * m * scale;
 }
 
-void Steering::measure(const dyn::Dyn& dyn) {
+void Steering::measure(zd_MDF* dyn) {
     // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one.
-    core::Vec3 v = forceNoDyn_ ? dir_ * speed_ : dyn.speed();
+    core::Vec3 v;
+    if (forceNoDyn_)
+        v = dir_ * speed_;
+    else
+        g_AIFunctionTable->DYN_SpeedGet(dyn, &v);
     const f32 m = len(v);
     measuredSpeed_ = m;  // +0x1FC / +0x1D4: what the puppet reports as its velocity (vt+0xB0)
     if (0.0001f < m) measuredDir_ = v * (1.0f / m);
@@ -166,55 +171,79 @@ void Steering::clampToMaxSpeed() {
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
 
-void Steering::applyToDyn(dyn::Dyn& dyn, f32 dt, core::Vec3 pos, f32 groundTimer, const cob::World* world) {
+void Steering::snapToGroundApply(zd_OBJ* object) {
+    // FUN_10282250, the ground snap: a ray 0.5 m down from the feet against the physics world
+    // (world 0, default query params with the puppet's own bodies ignored, one hit), and the
+    // hit's normal taken off the direction, which isn't normalised again: the wanted velocity gets
+    // |v| into the surface below. (The caller checks the grace time: the puppet's +0x234 <= 0.)
+    physics::Interface& physics = *g_physics_Interface;
+    const core::Vec3 origin = object->zd_PosGet();  // the object's vt+0x18
+    const core::Vec3 delta{0, 0, -0.5f};
+    physics::zd_QueryParams* params = physics.zd_QueryParamsNew();
+    physics::zd_Ray* ray = physics.zd_RayNew();
+    ray->zd_Set(&origin, &delta);
+    params->zd_IgnoreObject(object);
+    physics::zd_World* world = physics.zd_WorldGet(0);
+    ray->zd_Commit();
+    params->zd_Commit();
+    physics::zd_Result* result = physics.zd_CastRayWorld(0, world, ray, 1, params);
+    physics.zd_QueriesRun(0);
+    if (result && result->zd_CountGet() != 0)
+        if (const physics::zd_CastHit* hit = result->zd_HitGet(0)) dir_ = dir_ - hit->normal;
+    if (result) physics.zd_ResultRelease(result);
+    physics.zd_QueryParamsRelease(params);
+    physics.zd_RayRelease(ray);
+}
+
+void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer) {
     // FUN_1027FB50. "Special" states (wall climbing; puppet flags 0x8000, +0x282, +0x23D) turn
     // off gravity and the feet sphere.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const bool special = mode == Mode::WallClimbing;
-    // FUN_10282250, the ground snap: once the puppet has been off the ground for its grace time
-    // (+0x234 <= 0), a ray 0.5 m down from the feet (physics::Interface, world 0, the puppet's
-    // bodies ignored, one hit) and the hit's normal taken off the direction, which isn't
-    // normalised again: the wanted velocity gets |v| into the surface below
-    if (snapToGround && !onZ_ && !special && groundTimer <= 0.0f && world) {
-        cob::World::RayHit hit;
-        if (world->rayCast(pos, {0, 0, -0.5f}, hit)) dir_ = dir_ - hit.normal;
-    }
+    // The ground snap, once the puppet has been off the ground for its grace time
+    if (snapToGround && !onZ_ && !special && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;
     if (forceNoDyn_) return;  // (the kinematic path moves the object itself; not the player's)
-    dyn.frictionSet(frictionGround_);
-    dyn.frictionModelMinSpeedSet(minSpeed_);
-    dyn.frictionModelMinTractionSet(minTraction_);
-    dyn.frictionModelTimeToStopSet(1.0f);
-    dyn.flagsSet(dyn::flag::AlwaysCollide, 0);
-    dyn.maxStepSet(maxStep_);
-    dyn.wallCosAngleSet(std::cos(maxFloorAngleDeg_ * 0.017453292f));
-    const core::Vec3 k = dyn.friction();
-    dyn.tractionSet({k.x * wanted.x, k.y * wanted.y, k.z * wanted.z});
+    ai.DYN_FrictionSet(dyn, &frictionGround_);
+    ai.DYN_FrictionModel_MinSpeedSet(dyn, minSpeed_);
+    ai.DYN_FrictionModel_MinTractionSet(dyn, minTraction_);
+    ai.DYN_FrictionModel_TimeToStopSet(dyn, 1.0f);
+    ai.DYN_FlagsSet(dyn, 0x40, 0);  // always collide
+    ai.DYN_MaxStepSet(dyn, maxStep_);
+    ai.DYN_WallCosAngleSet(dyn, std::cos(maxFloorAngleDeg_ * 0.017453292f));
+    core::Vec3 k;
+    ai.DYN_FrictionGet(dyn, &k);
+    const core::Vec3 traction{k.x * wanted.x, k.y * wanted.y, k.z * wanted.z};
+    ai.DYN_TractionSet(dyn, &traction);
     if (!onZ_ && !special) {
-        core::Vec3 v = dyn.speed();
+        core::Vec3 v;
+        ai.DYN_SpeedGet(dyn, &v);
         if (std::fabs(wanted.x) <= minSpeed_ && std::fabs(wanted.y) <= minSpeed_ && std::fabs(wanted.z) <= minSpeed_) {
             // Near-still: don't slide down, and stop sooner
-            if (dyn.hasGroundReport() && v.z < 0.0f) v.z = 0.0f;
-            dyn.frictionModelMinSpeedSet(dt * std::fabs(gravity_.z) * 2.0f);
+            if (ai.DYN_HasGroundReport(dyn) != 0 && v.z < 0.0f) v.z = 0.0f;
+            ai.DYN_FrictionModel_MinSpeedSet(dyn, dt * std::fabs(gravity_.z) * 2.0f);
         }
         wanted.z = v.z + wanted.z;
     }
-    dyn.flagsSet(dyn::flag::StopOnReverse, 0);
-    dyn.speedSet(wanted);
+    ai.DYN_FlagsSet(dyn, 0x200, 0);  // stop on reverse
+    ai.DYN_SpeedSet(dyn, &wanted);
     f32 factor = 0.0f;
     if (!special) {
         factor = 1.0f;
-        if (slopeGravity_ && dyn.hasGroundReport()) {
-            // The ground's slope as a fraction of the steepest floor. (FUN_100110E0 then blends it
+        if (slopeGravity_ && ai.DYN_HasGroundReport(dyn) != 0) {
+            // The ground's slope as a fraction of the steepest floor: ground report 0's triangle
+            // normal (field 1; up, DAT_1035C0E8, if there's none). (FUN_100110E0 then blends it
             // with the direction across the slope; no player curve, not implemented.)
-            if (const dyn::Dyn::Report* g = dyn.report(0, dyn::kGround)) {
-                const f32 slope = std::acos(std::fmin(1.0f, std::fmax(-1.0f, g->triangleNormal.z)));
-                factor = slopeGravity_->evaluate(slope / (maxFloorAngleDeg_ * 0.017453292f));
-            }
+            core::Vec3 n{0, 0, 1};
+            ai.DYN_ReportGetV(dyn, 0, 2, 1, &n);
+            const f32 slope = std::acos(std::fmin(1.0f, std::fmax(-1.0f, n.z)));
+            factor = ai.MTH_FloatCurve(slopeGravity_, slope / (maxFloorAngleDeg_ * 0.017453292f));
         }
     }
-    dyn.gravitySet(gravity_ * (special ? 0.0f : factor));
+    const core::Vec3 gravity = gravity_ * (special ? 0.0f : factor);
+    ai.DYN_GravitySet(dyn, &gravity);
     // ZDM 0 (the feet) is off in special states
-    dyn.zdmFlagsSet(0, special ? 2 : 0, special ? 0 : 2);
+    ai.DYN_ZDMFlagsSet(dyn, 0, special ? 2 : 0, special ? 0 : 2);
     // (+0x23E: ZDM 1, the head, is also off in states 7 and 4: the crouch; not implemented)
 }
 

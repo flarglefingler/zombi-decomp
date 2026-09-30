@@ -26,6 +26,18 @@ while [[ $# -gt 0 ]]; do
 done
 OUT=out/regress/$MODE
 mkdir -p $OUT
+
+# The engine / gamecode boundary (docs/conventions.md, 2): the gamecode and its reflection reader
+# include only abi/, core/, reflx/ and rabbids/ (and system headers), the ABI only abi/ and core/.
+INCLUDE='^[[:space:]]*#[[:space:]]*include[[:space:]]*"'
+BAD=$(grep -HnE $INCLUDE engine/src/rabbids/* engine/src/reflx/* | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|core|reflx|rabbids)/[^".]+\.h"')
+BAD+=$(grep -HnE $INCLUDE engine/src/abi/* | grep -vE '#[[:space:]]*include[[:space:]]*"(abi|core)/[^".]+\.h"')
+if [[ -n $BAD ]]; then
+  echo "FAIL  the gamecode reaches past src/abi, src/core, src/reflx, src/rabbids:"
+  echo $BAD
+  exit 1
+fi
+echo "ok    include boundary"
 # each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
 # name | environment | zd_viewer arguments (--screenshot and --size are added)

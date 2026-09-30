@@ -1,0 +1,19 @@
+#pragma once
+
+#include "abi/ai_engine_interface.h"
+#include "abi/ai_function_table.h"
+#include "abi/physics.h"
+#include "abi/reflx.h"
+
+// The engine's interfaces as the gamecode keeps them: rabbids_Library_start (rabbids/library.cpp)
+// asks the registry for each by name and fills these, the DLL's globals (named as
+// tools/ghidra/ZombiApplyNames.java names them). The gamecode reaches the engine only through
+// them.
+namespace rabbids {
+
+extern const ai::AIFunctionTable* g_AIFunctionTable;                         // 0x1035C308
+extern ai::EngineInterface* g_ai_EngineInterface;                            // 0x1035C2E4
+extern physics::Interface* g_physics_Interface;                              // 0x1039A0B8
+extern reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface;  // 0x1035C2F8
+
+}  // namespace rabbids

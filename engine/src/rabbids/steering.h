@@ -1,13 +1,8 @@
 #pragma once
 
-#include "reflx/reflection.h"
+#include "abi/handles.h"
 #include "core/math.h"
-#include "dyn/dyn.h"
-#include "rabbids/curves.h"
-
-namespace cob {
-class World;
-}
+#include "reflx/reflection.h"
 
 // rabbids::Steering (the puppet's m_Steering, registration in 0x1007BC20; runtime fields from
 // 0x102827D0): turns the puppet's move commands into a velocity with acceleration limits, and
@@ -30,20 +25,20 @@ public:
     enum class Mode { Normal, WallClimbing, Crawling, Aiming };
 
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
-    void load(const reflx::View& steering, Curves& curves);
+    void load(const reflx::View& steering);
 
     // --- The update (FUN_1027F580, from the puppet's update 0x10074AE0) ---
     // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included).
-    void measure(const dyn::Dyn& dyn);
+    void measure(zd_MDF* dyn);
     // FUN_10280FE0: accelerate toward the target (the object at `pos`).
     void goTo(const SteeringTarget& target, core::Vec3 pos, f32 dt);
     // FUN_102808F0: no command, the speed decays by DECEL·dt.
     void noCommand(f32 dt);
     // FUN_10280A50: the speed clamped to maxSpeed().
     void clampToMaxSpeed();
-    // FUN_1027FB50: the values pushed into the DYN every frame, for its next apply. `pos`: the
-    // puppet's feet; `groundTimer`: the puppet's +0x234; `world`: what the ground snap's ray hits.
-    void applyToDyn(dyn::Dyn& dyn, f32 dt, core::Vec3 pos, f32 groundTimer, const cob::World* world);
+    // FUN_1027FB50: the values pushed into the DYN every frame, for its next apply. `object`: the
+    // puppet's object (the ground snap's ray starts at its feet); `groundTimer`: the puppet's +0x234.
+    void applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer);
 
     // FUN_1027E370: the maximum speed of the current mode.
     f32 maxSpeed() const;
@@ -74,9 +69,12 @@ private:
     core::Vec3 frictionGround_;             // Cv_DYNAMIC_FrictionGround
     f32 minSpeed_ = 0, minTraction_ = 0;    // Cf_DYNAMIC_MinSpeed / MinTraction
     f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
-    const k3d::Curve* slopeGravity_ = nullptr;
+    zd_MTH_tt_Curve* slopeGravity_ = nullptr;
     core::Vec3 gravity_;                    // DYN_GRAVITY
     bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN
+
+    // FUN_10282250: the ground snap
+    void snapToGroundApply(zd_OBJ* object);
 
     core::Vec3 dir_{0, 1, 0};  // +0x1C8, unit
     f32 speed_ = 0;            // +0x1F8

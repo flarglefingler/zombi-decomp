@@ -4,7 +4,10 @@
 
 #include "core/log.h"
 #include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/curves.h"
 #include "rabbids/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/player_manager.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
 
@@ -14,8 +17,8 @@ namespace {
 constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
 }
 
-PlayableActor::PlayableActor(const reflx::View& actor, Curves& curves) {
-    Tuning t(actor, "rabbids::PlayableActor");
+PlayableActor::PlayableActor(const reflx::View& actor) {
+    Tuning t(actor, kClassName);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
@@ -28,14 +31,14 @@ PlayableActor::PlayableActor(const reflx::View& actor, Curves& curves) {
     tweak_.runMinPadInputToConsiderStrafing = m.f("runMinPadInputToConsiderStrafing");
     tweak_.blendOnJoyForMove = m.f("BlendOnJoyForMove");
     tweak_.runYmaxValue = m.f("runYmaxValue");
-    tweak_.speedCoefFromPad = curves.get(m.key("speedCoefFromPadCurve"));
-    tweak_.speedFactorFromStrafeAngle = curves.get(m.key("speedFactorFromStrafeAngle"));
-    tweak_.speedCoefFromTimerSinceMoved = curves.get(m.key("speedCoefFromTimerSinceMoved"));
-    tweak_.strafeAngleFromPadAngle = curves.get(m.key("strafeAngleFromPadAngle"));
-    tweak_.runStrafeAngleFromPadAngle = curves.get(m.key("runStrafeAngleFromPadAngle"));
-    tweak_.calibration = curves.get(m.key("CalibrationCurve"));
-    tweak_.axeConvertionFromPadAngle = curves.get(m.key("AxeConvertionFromPadAngle"));
-    tweak_.speedFactorInWater = curves.get(m.key("speedFactor_InWater"));
+    tweak_.speedCoefFromPad = curveGet(m.key("speedCoefFromPadCurve"));
+    tweak_.speedFactorFromStrafeAngle = curveGet(m.key("speedFactorFromStrafeAngle"));
+    tweak_.speedCoefFromTimerSinceMoved = curveGet(m.key("speedCoefFromTimerSinceMoved"));
+    tweak_.strafeAngleFromPadAngle = curveGet(m.key("strafeAngleFromPadAngle"));
+    tweak_.runStrafeAngleFromPadAngle = curveGet(m.key("runStrafeAngleFromPadAngle"));
+    tweak_.calibration = curveGet(m.key("CalibrationCurve"));
+    tweak_.axeConvertionFromPadAngle = curveGet(m.key("AxeConvertionFromPadAngle"));
+    tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
     if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
 
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
@@ -50,8 +53,15 @@ PlayableActor::PlayableActor(const reflx::View& actor, Curves& curves) {
         staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
         staminaDelayLow_[e] = f("m_Stamina_DelayBeforeRefillAndLow");
     }
-    zoomIn_ = curves.get(t.key("m_ViewTweaks_RunningStartZoomCurve"));
-    zoomOut_ = curves.get(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+    zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
+    zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+}
+
+void PlayableActor::zd_Update(f32 dt) {
+    if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
+    const ControlInput in = manager_->controlInput();
+    easy = manager_->options.easy;
+    update(dt, in, *puppet_, *camera_);
 }
 
 void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppet, CAM_PlayableActorCamera& camera) {
@@ -244,13 +254,14 @@ void PlayableActor::setGait(int gait, HumanPuppetFPS& puppet) {
         }
     } else if (puppet.gait() == 1) {
         // The zoom out starts where the zoom in got to
-        const f32 done = zoomCurve_ ? zoomT_ / zoomCurve_->maxX : 1.0f;  // FUN_100DCDC0
+        const f32 done = zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;  // FUN_100DCDC0
         if (zoomOut_ != zoomCurve_) {
             zoomCurve_ = zoomOut_;
             zoomT_ = 0;
             zoomRate_ = 1;
         }
-        if (zoomCurve_) zoomT_ = zoomCurve_->maxX * std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
+        if (zoomCurve_)
+            zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) * std::fmin(1.0f, std::fmax(0.0f, 1.0f - done));  // FUN_100DCD30
     }
     puppet.setGait(gait);
 }
@@ -291,12 +302,12 @@ void PlayableActor::updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera) {
     const f32 z = 1.0f / camera.zoom;
     f32 target = 1.0f;
     if (zoomCurve_) {
-        const f32 maxX = zoomCurve_->maxX;
+        const f32 maxX = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_);
         f32 t = zoomRate_ * dt + zoomT_;
         if (maxX - t < 0.0f) t = maxX;
         zoomT_ = t;
-        target = zoomCurve_->evaluate(t);
-        const f32 end = zoomCurve_->evaluate(maxX);
+        target = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, t);
+        const f32 end = g_AIFunctionTable->MTH_FloatCurve(zoomCurve_, maxX);
         bool keep;
         if (end <= target) {
             if (target <= z) goto use;

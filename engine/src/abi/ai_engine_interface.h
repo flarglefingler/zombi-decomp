@@ -1,0 +1,46 @@
+#pragma once
+
+#include "abi/ai_function_table.h"
+#include "abi/ai_model.h"
+#include "abi/handles.h"
+
+// ai::EngineInterface: the engine's AI services, the interface the DLL asks the registry for
+// under that name (kept in its global 0x1035C2E4). Slots are the original's; zd_ names because
+// the methods' own aren't known.
+namespace ai {
+
+// A modifier callback: the gamecode function the engine calls on an AI instance.
+using ModifierCallback = void (*)(Model* model);
+
+// The id 0x63D530 runs a modifier's callbacks under right after the modifier's apply (0x63E7F0).
+constexpr u32 kCallbackAfterApply = 0x2FFFF;
+
+class EngineInterface {
+public:
+    // vt+0xC: the AI function table (the DLL keeps it in 0x1035C308).
+    virtual const AIFunctionTable* zd_FunctionTableGet() = 0;
+    // vt+0x2C: an AI modifier's gamecode instance (null if its class isn't in the gamecode).
+    virtual Model* zd_ModelGet(zd_MDF* aiModifier) = 0;
+    // vt+0x48: calls `callback` on the instance of `aiModifier` whenever `modifier` runs its
+    // callbacks of that id (0x1000B2E0 hooks the puppet's Callback_Action_AfterApply onto its
+    // action kit this way). [I] The original finds the callback in the instance's class by the
+    // name's hash (vt+0x20) and passes the class too; here the gamecode passes the function.
+    virtual void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) = 0;
+
+    // --- Stand-ins, not in the original's interface ([I], docs/deviations.md) ---
+    // In the original the engine applies an object's .reflx to the instance itself and resolves
+    // its references on the way: a curve field holds the curve, an object field the object. The
+    // gamecode reads its reflection data itself here (abi/reflx.h), so it asks for them by key:
+    // a curve (loaded once; null for key 0 or a curve that can't be read), and a model object
+    // (loaded once, not in the object pass; null if it can't be read).
+    virtual zd_MTH_tt_Curve* zd_CurveGet(u32 key) = 0;
+    virtual zd_OBJ* zd_ObjectGet(u32 key) = 0;
+    // A model object by file name: the survivor template, which the save picks in the game
+    // (docs/deviations.md T3).
+    virtual zd_OBJ* zd_ObjectGetByName(const char* name) = 0;
+
+protected:
+    ~EngineInterface() = default;
+};
+
+}  // namespace ai

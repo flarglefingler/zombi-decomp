@@ -2,9 +2,10 @@
 
 #include <vector>
 
-#include "reflx/reflection.h"
+#include "abi/ai_model.h"
+#include "abi/handles.h"
 #include "core/math.h"
-#include "rabbids/curves.h"
+#include "reflx/reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0): the player.
 // Its controller's explore state reads the move and look input and picks a behaviour (walk, run,
@@ -14,19 +15,20 @@ namespace rabbids {
 
 class HumanPuppetFPS;
 class CAM_PlayableActorCamera;
+class PlayerManager;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
 struct MoveTweakData {
     f32 frictionCoefInAir = 0, frictionCoefStoppingOnGround = 0, speedFactorInAir = 0;
     f32 runMinPadInputToConsiderStrafing = 0, blendOnJoyForMove = 0, runYmaxValue = 0;
-    const k3d::Curve* speedCoefFromPad = nullptr;
-    const k3d::Curve* speedFactorFromStrafeAngle = nullptr;
-    const k3d::Curve* speedCoefFromTimerSinceMoved = nullptr;
-    const k3d::Curve* strafeAngleFromPadAngle = nullptr;
-    const k3d::Curve* runStrafeAngleFromPadAngle = nullptr;
-    const k3d::Curve* calibration = nullptr;
-    const k3d::Curve* axeConvertionFromPadAngle = nullptr;
-    const k3d::Curve* speedFactorInWater = nullptr;
+    zd_MTH_tt_Curve* speedCoefFromPad = nullptr;
+    zd_MTH_tt_Curve* speedFactorFromStrafeAngle = nullptr;
+    zd_MTH_tt_Curve* speedCoefFromTimerSinceMoved = nullptr;
+    zd_MTH_tt_Curve* strafeAngleFromPadAngle = nullptr;
+    zd_MTH_tt_Curve* runStrafeAngleFromPadAngle = nullptr;
+    zd_MTH_tt_Curve* calibration = nullptr;
+    zd_MTH_tt_Curve* axeConvertionFromPadAngle = nullptr;
+    zd_MTH_tt_Curve* speedFactorInWater = nullptr;
 };
 
 // What the controller reads each frame.
@@ -39,12 +41,25 @@ struct ControlInput {
     core::Vec2 padLook;         // the right stick's yaw / pitch after its tweaks (no pad yet: 0)
 };
 
-class PlayableActor {
+class PlayableActor final : public ai::Model {
 public:
+    static constexpr const char* kClassName = "rabbids::PlayableActor";
+
     // The behaviours the explore state picks (FUN_100144F0).
     enum Behaviour { Walk = 6, Run = 7, Idle = 8, Interaction = 9 };
 
-    PlayableActor(const reflx::View& actor, Curves& curves);
+    explicit PlayableActor(const reflx::View& actor);
+
+    // vt+0x1C (rank 10, before its puppet): the controller reads the input through the
+    // PlayerManager's key table, then the explore state runs.
+    void zd_Update(f32 dt) override;
+
+    // The first-person puppet (+0xBC), the camera (+0xBC4) and the manager whose bindings the
+    // controller reads, set when the player is made (PlayerManager).
+    void setPuppet(HumanPuppetFPS* puppet) { puppet_ = puppet; }
+    HumanPuppetFPS* puppet() const { return puppet_; }
+    void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
+    void setManager(PlayerManager* manager) { manager_ = manager; }
 
     // One frame of the explore state (0x100ED280) and its behaviour, then the running zoom
     // (0x100DCE10). `easy`: the Easy difficulty's stamina values.
@@ -77,8 +92,11 @@ private:
     // Stamina (normal, easy)
     f32 staminaLowThreshold_[2]{}, staminaNormalThreshold_[2]{}, staminaDrainRunning_[2]{};
     f32 staminaRefill_[2]{}, staminaRefillLow_[2]{}, staminaDelay_[2]{}, staminaDelayLow_[2]{};
-    const k3d::Curve* zoomIn_ = nullptr;   // m_ViewTweaks_RunningStartZoomCurve
-    const k3d::Curve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
+    zd_MTH_tt_Curve* zoomIn_ = nullptr;   // m_ViewTweaks_RunningStartZoomCurve
+    zd_MTH_tt_Curve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
+    HumanPuppetFPS* puppet_ = nullptr;
+    CAM_PlayableActorCamera* camera_ = nullptr;
+    PlayerManager* manager_ = nullptr;
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
@@ -94,7 +112,7 @@ private:
     bool staminaLow_ = false;       // +0xC30
     f32 refillDelay_ = 0;           // +0xC54: time left before the refill
     // The running zoom's curve and clock (+0xBB4, +0xBB8, +0xBBC)
-    const k3d::Curve* zoomCurve_ = nullptr;
+    zd_MTH_tt_Curve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;
     f32 zoomRate_ = 1;
 };

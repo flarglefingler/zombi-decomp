@@ -1,0 +1,41 @@
+#pragma once
+
+#include "core/math.h"
+
+// The engine's things as the gamecode holds them. The original passes plain pointers to the
+// engine's structures; the type names are the JD4 ELF's (OBJ, MDF, MTH_tt_Curve), with zd_
+// because they're borrowed.
+
+// A modifier: one of an object's components (the SKL, DYN, AI, action kit...). Opaque: the
+// gamecode gets one from OBJ_MDFGet and passes it back to the table's natives (DYN_* take the DYN
+// modifier, SKL_* the skeleton's).
+struct zd_MDF;
+
+// A curve (.crv; k3d::Curve in the engine), which MTH_FloatCurve evaluates.
+struct zd_MTH_tt_Curve;
+
+// A game object. The DLL calls a few of its methods through the object's vtable (exe 0xC94070)
+// rather than through the table; these are those, with the original's slots.
+class zd_OBJ {
+public:
+    // vt+0x18 (0x710920): the position (the original returns a pointer to the transform's
+    // translation, +0x80 of the block at +0x74).
+    virtual core::Vec3 zd_PosGet() const = 0;
+    // vt+0x3C (0x710820) and vt+0x40 (0x710F00): the world matrix, as OBJ_MatrixGetM44 /
+    // OBJ_MatrixSetM44 (1107 / 1108) read and write it. Columns: X right, Y the sight, Z up;
+    // the translation is the position.
+    virtual void zd_MatrixGetM44(core::Mat4* out) const = 0;
+    virtual void zd_MatrixSetM44(const core::Mat4* m) = 0;
+    // vt+0x80 (0x710A20): a copy of the object in the world, with its modifiers (the puppet's
+    // creation, 0x102BC930, passes 0; what the flag changes isn't traced).
+    virtual zd_OBJ* zd_Duplicate(bool flag) = 0;
+    // vt+0xA0 (0x710C30 -> 0x631CF0): inserts a copy of `from`'s modifier of that class and ID
+    // (its header's mu16_ID, found by 0x633930) into this object's list at position `at`.
+    virtual void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) = 0;
+    // vt+0xB0 (0x710CD0: 0x6306C0, 0x632560): after modifiers were added [I: what the two calls
+    // do isn't traced]; here, the new AI modifiers' instances are initialised (ai::Model::zd_Init).
+    virtual void zd_Reinit() = 0;
+
+protected:
+    ~zd_OBJ() = default;
+};

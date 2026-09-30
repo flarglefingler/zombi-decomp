@@ -1,0 +1,29 @@
+#pragma once
+
+#include "abi/handles.h"
+#include "core/math.h"
+
+// The DYN_* natives of the AI function table (abi/ai_function_table.h), on a DYN modifier
+// (dyn/modifier.h). The exe's natives (addresses there) read and write the DYN's fields; these
+// forward to dyn::Dyn. A handle that isn't a DYN modifier does nothing (reads give zeros).
+namespace dyn {
+
+void DYN_FlagsSet(zd_MDF* dyn, i64 set, i64 clear);
+void DYN_FrictionGet(zd_MDF* dyn, core::Vec3* friction);
+void DYN_FrictionModel_MinSpeedSet(zd_MDF* dyn, f32 minSpeed);
+void DYN_FrictionModel_MinTractionSet(zd_MDF* dyn, f32 minTraction);
+void DYN_FrictionModel_TimeToStopSet(zd_MDF* dyn, f32 timeToStop);
+void DYN_FrictionSet(zd_MDF* dyn, const core::Vec3* friction);
+void DYN_GravitySet(zd_MDF* dyn, const core::Vec3* gravity);
+i64 DYN_HasGroundReport(zd_MDF* dyn);
+void DYN_MaxRecSet(zd_MDF* dyn, i64 count);
+void DYN_MaxStepSet(zd_MDF* dyn, f32 maxStep);
+void DYN_ReportGetV(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);
+void DYN_SpeedGet(zd_MDF* dyn, core::Vec3* speed);
+void DYN_SpeedSet(zd_MDF* dyn, const core::Vec3* speed);
+void DYN_TractionSet(zd_MDF* dyn, const core::Vec3* traction);
+void DYN_WallCosAngleSet(zd_MDF* dyn, f32 wallCos);
+void DYN_ZDMFlagsSet(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);
+void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);
+
+}  // namespace dyn

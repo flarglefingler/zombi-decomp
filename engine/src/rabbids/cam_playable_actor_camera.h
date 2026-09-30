@@ -1,29 +1,36 @@
 #pragma once
 
-#include "reflx/reflection.h"
+#include "abi/ai_model.h"
 #include "core/math.h"
+#include "reflx/reflection.h"
 
 // rabbids::CAM_PlayableActorCamera (CineCAM_mesh.obj's AI, registration 0x10195CD0), in first
 // person: the view is the puppet's head frame, the CamProp1 bone, with no offset and no
-// collision (0x10195AC0 -> 0x10190C40); the viewport's field of view comes from the focal
-// (0x102E0A60). docs/player.md, Camera.
+// collision (0x10195AC0 -> 0x10190C40), set as the camera object's matrix; the viewport takes
+// the object's matrix and the field of view from the focal (0x102E0A60, 0x102E0C10).
+// docs/player.md, Camera.
 namespace rabbids {
 
-class HumanPuppetFPS;
+class PlayableActor;
 
-class CAM_PlayableActorCamera {
+class CAM_PlayableActorCamera final : public ai::Model {
 public:
+    static constexpr const char* kClassName = "rabbids::CAM_PlayableActorCamera";
+
     explicit CAM_PlayableActorCamera(const reflx::View& camera);
 
-    // The camera's matrix from the puppet's head frame, orthonormalised (X right, Y the view
-    // direction, Z up; translation the eye).
-    void update(const HumanPuppetFPS& puppet);
-    const core::Mat4& matrix() const { return matrix_; }
-    core::Vec3 position() const { return {matrix_.at(0, 3), matrix_.at(1, 3), matrix_.at(2, 3)}; }
-    core::Vec3 look() const { return {matrix_.at(0, 1), matrix_.at(1, 1), matrix_.at(2, 1)}; }
-    core::Vec3 up() const { return {matrix_.at(0, 2), matrix_.at(1, 2), matrix_.at(2, 2)}; }
+    // 0x10190E80: apply rank 50, after the actor and its puppet; no zoom.
+    void zd_Init() override;
+    // 0x10195AC0: the view from the target's puppet, then the viewport.
+    void zd_Update(f32 dt) override;
 
-    // The vertical field of view in radians (0x102E0A60, clamped like CAM_ViewFocalSet 0x64A190):
+    // 0x10190970: the actor the camera follows (whose puppet gives the head frame).
+    void setTarget(PlayableActor* actor) { target_ = actor; }
+    // The camera's matrix from the puppet's head frame, orthonormalised (X right, Y the view
+    // direction, Z up; translation the eye), set on the camera object; then the viewport.
+    void update();
+
+    // The vertical field of view in radians before CAM_ViewFocalSet clamps it (0x102E0A60):
     // zoom · m_Focale_Current · the FOV option (degrees) · π/180.
     f32 focal(int fovOptionDegrees) const;
 
@@ -31,7 +38,7 @@ public:
     f32 zoom = 1;           // +0x34: 1 / the running zoom (PlayableActor::updateRunningZoom)
 
 private:
-    core::Mat4 matrix_;
+    PlayableActor* target_ = nullptr;
 };
 
 }  // namespace rabbids

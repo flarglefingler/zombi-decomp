@@ -1,9 +1,9 @@
-#include "rabbids/curves.h"
+#include "ai/curves.h"
 
-#include "core/bytes.h"
 #include "core/log.h"
+#include "res/resource.h"
 
-namespace rabbids {
+namespace ai {
 
 const k3d::Curve* Curves::get(u32 key) {
     if (!key) return nullptr;
@@ -20,4 +20,4 @@ const k3d::Curve* Curves::get(u32 key) {
     return cache_.emplace(key, std::move(curve)).first->second.get();
 }
 
-}  // namespace rabbids
+}  // namespace ai

@@ -3,10 +3,11 @@
 #include <string>
 #include <vector>
 
-#include "rabbids/player_manager.h"
+#include "io/input.h"
 
 // A scripted input for offline runs of the player (zd_viewer --play --play-input, zd_player):
-// not the game's. One step per line, `frames [keys] [mouseX,mouseY]`:
+// not the game's. Each step is the IO input (io/input.h) held for a number of frames. One step
+// per line, `frames [keys] [mouseX,mouseY]`:
 //
 //   # 2 s walking forward, then half a second sprinting while turning right
 //   120 W
@@ -16,11 +17,11 @@
 // Keys are joined with '+': letters and digits, LShift, RShift, LCtrl, LAlt, Space, Tab, Enter,
 // Up, Down, Left, Right, and the mouse buttons LMB, RMB, MMB. The mouse numbers are counts per
 // frame (x right, y down, like IO_MouseMove).
-namespace rabbids {
+namespace tools {
 
 struct InputStep {
     u32 frames = 0;
-    RawInput input;
+    io::Input input;
 };
 
 // From the text of a script, or a file path. Throws core::LoadError on a bad line.
@@ -30,4 +31,4 @@ std::vector<InputStep> loadInputScript(const std::string& pathOrText);
 // The Windows virtual key for a key name, 0 if unknown ("W" 0x57, "LShift" 0xA0, ...).
 int virtualKey(const std::string& name);
 
-}  // namespace rabbids
+}  // namespace tools
