@@ -2444,14 +2444,15 @@ struct Renderer::Impl {
         return s;
     }
 
-    // The noise texture (0x51FD50): 32x32, from the engine's LCG seeded with 42.
+    // The noise texture (0x51FD50): 32x32, from the engine's shared generator (DAT_00D91CC0) where it
+    // stands, not reseeded. Its initial 42 has already gone into the random table (0xB75A30, at
+    // start), so the texture starts at the 2,049th draw at the earliest. 0x51FF60 makes it the
+    // first time the noise effect needs it, so in the game any draws in between (particles,
+    // scripts) move it on too; the engine has no other user of the generator yet.
     void makeNoiseTexture() {
         std::vector<u32> px(32 * 32);
-        u32 seed = 42;
-        auto next = [&seed]() {
-            seed = (seed * 0xF25 + 0x7385) & 0x1FFFF;
-            return ((seed >> 8) ^ seed) % 0xFF;
-        };
+        core::Rand17& rnd = core::rand17();
+        auto next = [&rnd]() { return rnd.step() % 0xFF; };
         for (u32& p : px) {
             u32 a = next(), b = next(), c = next(), d = next();
             // A8R8G8B8: a, d & a, a & c, a & b

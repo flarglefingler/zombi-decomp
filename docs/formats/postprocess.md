@@ -154,7 +154,7 @@ Loader `0xB61080`: `u32 version, f32 minx, miny, maxx, maxy, u32 sample count (�
 
 ## Noise
 
-`0x51FD50` fills a 32×32 A8R8G8B8 texture from the engine's LCG (`u = (u·0xF25 + 0x7385) & 0x1FFFF`, byte `((u >> 8) ^ u) % 255`, seed 42): per texel A = a, R = d & a, G = a & c, B = a & b. It's sampled with the point/wrap sampler state (`view+0x1428`, filter 1, made by `0x4823C0`). Every frame `0x51FFE0` picks a new UV scale (1.1–1.2 texels per 32 pixels of the back buffer, × `+0x178`/`+0x17C`) and offset from a random table. The grain goes in before the desaturation and the colour remap, as in the engine.
+`0x51FD50` fills a 32×32 A8R8G8B8 texture from the engine's LCG (`u = (u·0xF25 + 0x7385) & 0x1FFFF`, byte `((u >> 8) ^ u) % 255`): per texel A = a, R = d & a, G = a & c, B = a & b. It takes the shared generator (`DAT_00D91CC0`) where it stands, without reseeding it. The generator's initial 42 is used up by the random table at start (lighting.md, Volumetric shafts), and the texture is made the first time the effect needs it (`0x51FF60`, slot 2 of the effect's vtable `0xC6F4E8`), so it starts at the 2,049th draw at the earliest, later if particles or scripts drew in between; the exact texture isn't fixed. The engine takes the 2,049th (`core::rand17`). It's sampled with the point/wrap sampler state (`view+0x1428`, filter 1, made by `0x4823C0`). Every frame `0x51FFE0` picks a new UV scale (1.1–1.2 texels per 32 pixels of the back buffer, × `+0x178`/`+0x17C`) and offset from a random table. The grain goes in before the desaturation and the colour remap, as in the engine.
 
 ## Bloom (`0x4BAC30`)
 

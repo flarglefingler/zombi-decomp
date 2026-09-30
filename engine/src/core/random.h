@@ -6,15 +6,17 @@
 // filled from it once at start.
 namespace core {
 
-// The generator (DAT_00D91CC0, 42 in .data; stepped by the particles 0x4E1160, MTH_IntRand,
-// NET_NextRandom and others): s = (s * 0xF25 + 0x7385) & 0x1FFFF, then (s >> 8) ^ s, here as the
-// table fill scales it, / 131071 into [0, 1] (0x4E1160 scales by 1 / 131072 instead).
+// The generator (DAT_00D91CC0, 42 in .data; stepped by the table fill, the post noise texture
+// 0x51FD50, the particles 0x4E1160, MTH_IntRand, NET_NextRandom and others; nothing reseeds it):
+// s = (s * 0xF25 + 0x7385) & 0x1FFFF, then (s >> 8) ^ s.
 struct Rand17 {
     u32 state = 42;
-    f32 next() {
+    u32 step() {
         state = (state * 0xF25 + 0x7385) & 0x1FFFF;
-        return f32(i32((state >> 8) ^ state)) / 131071.0f;
+        return (state >> 8) ^ state;
     }
+    // As the table fill scales it, into [0, 1] (0x4E1160 scales by 1 / 131072 instead).
+    f32 next() { return f32(i32(step())) / 131071.0f; }
 };
 
 // The table (DAT_00DB9360): 2,048 draws of the generator from its initial state, made once by
@@ -30,7 +32,11 @@ struct RandomTable {
     f32 next() { return values[cursor++ & 0x7FF]; }
 };
 
-// The engine's one table.
+// The engine's one table, filled on first use.
 RandomTable& randomTable();
+
+// The engine's one generator. The table is filled from it first, as at the original's start, so
+// the first draw a caller gets is the 2,049th from the initial state.
+Rand17& rand17();
 
 }  // namespace core
