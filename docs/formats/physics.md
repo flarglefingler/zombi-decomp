@@ -27,7 +27,7 @@ How ZOMBI collides and moves things, researched for engine milestone 1 (walking 
    - the loot cabinets and racks, one door, and 6 steel racks in the LA world.
 
    The other doors, and the subway, are COBs in **`SafeHouse_Common` (ADD09BF6)**, which `--map` doesn't load. No Safe House COB has a material list, so every contact uses the static default material: slide 1, bounce 0.
-3. **The player is `Puppet_HM_First`** (class `rabbids::HumanPuppetFPS`, kit world F6000AA9). Its DYN is three spheres on the local Z axis, with the origin at the feet:
+3. **The player's body is a `rabbids::HumanPuppetFPS`** (kit world F6000AA9). In the story mode it's the survivor model with `Player_Fixed_Part_First`'s modifiers copied in (`0x102BC930`), so its DYN is `Puppet_HM_First($38D)_0.dyn` (the head and torso spheres wall-only, flags 0 / 4 / 4) and its values come from `Puppet_HM_First($38D)_1.reflx` (walk 3.0, run 4.9 m/s), not `Puppet_HM_First`'s (3.1 / 5.5); see [../player.md](../player.md), Objects. The sphere sizes are the same. Its DYN is three spheres on the local Z axis, with the origin at the feet:
 
    | Sphere | Radius | Centre |
    |---|---|---|
@@ -432,7 +432,7 @@ The values [V: the reflection data]:
 | Cf_DYNAMIC_MaxFloorAngleDegree | 35 | 47 | **47° → 0.6820** |
 | SlopeGravityCurve | none | — | factor 1 |
 | DYN_GRAVITY | (0, 0, −9.81) | — | **(0, 0, −9.81)** |
-| STEERING_SPEED_MAX_NORMAL / RUN | 2 / 6 | 3.1 / 5.5 | walk 3.1, run 5.5 m/s |
+| STEERING_SPEED_MAX_NORMAL / RUN | 2 / 6 | 3.1 / 5.5 | walk **3.0**, run **4.9** m/s (the live puppet's `($38D)_1.reflx`; see the note above) |
 | STEERING_ACCEL_MAX / DECEL_MAX | 4 / 6 | 12 / 18.5 | (movement layer) |
 | mass | DYN default 1 | — | **1** (the DLL never calls `DYN_MassSet`) |
 | RecCount | .dyn 10 | — | **10**; `MaxRecSet(10)` at 0x1007B780, which also resets the three ZDM centres |
@@ -696,7 +696,7 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 
 ## 8. Open questions
 
-1. **Which player object spawns?** `Puppet_HM_First` (DYN flags 0/0/0) or `Player_Fixed_Part_First` (0/4/4; it also carries `_Capsule.mtn`)? Both are `HumanPuppetFPS` with the same Steering values. The gamecode `OBJ_Duplicate` path wasn't traced.
+1. ~~Which player object spawns?~~ Answered by the player research: the survivor model with `Player_Fixed_Part_First`'s modifiers (`0x102BC930`), so the fixed part's DYN (flags 0/4/4) and `Puppet_HM_First($38D)_1.reflx` (walk 3.0, run 4.9 m/s, accel 12, decel 18.5; the other Steering values as below) apply.
 2. **The swept-sphere core 0xBBA750.** The vertex and edge sub-tests (0xBBC2B0, 0xBCDFD0, 0xBBC5F0) and the exact 667 condition are traced only in outline. They are needed for bit-exact edge behaviour.
 3. **The mesh reaper** (0x6B87A0 / 0x6B7A40): how it walks the adjacency, and what `DAT_00DAC4D4` = √(1 − MaxStep²) controls. This decides exactly which steps are climbable.
 4. **Broadphase box.** How the SnP reference's box is sized for a DYN (JD4 `ABBoxCoords__3DYN`) and inflated along the sweep. With a fast move it could miss a COB.

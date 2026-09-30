@@ -2,10 +2,12 @@
 
 Research for engine milestone 1: walk the Safe House in first person. Sections:
 
+- the objects the player is made of, and the spawn;
+- movement, the camera, crouch, vault and ladders, and the PC controls;
 - the flashlight (the "accurate flashlight");
-- the player's sounds;
-- movement, camera, crouch and vault (to come, from the player-controller research);
-- physics and collision, in [formats/physics.md](formats/physics.md) (COB, DYN, zones, queries) and [formats/motion.md](formats/motion.md) (rigid bodies, ragdolls).
+- the player's sounds.
+
+Physics and collision are in [formats/physics.md](formats/physics.md) (COB, DYN, zones, queries) and [formats/motion.md](formats/motion.md) (rigid bodies, ragdolls).
 
 **Conventions**
 - Addresses `0x10xxxxxx` are in the gamecode (`AInative/bin/dll/Rabbids.win32.f.dll`); the others are in `ZOMBI.exe`.
@@ -14,7 +16,206 @@ Research for engine milestone 1: walk the Safe House in first person. Sections:
 - The tuning values come from reflection data, [formats/reflection.md](formats/reflection.md):
   - class defaults in `rabbids_PlayableActor.rflxi` (`46D02608`);
   - the player's own values in `PC_Actor.reflx` (`A8D00068`, in the player kit world `_kit_PC_character`, `Wor_F6000AA9`);
-  - the first-person puppet's in `Puppet_HM_First.reflx`.
+  - the first-person puppet's (speeds, DYN values, IK) in `Puppet_HM_First($38D)_1.reflx` (`38D02008`), **not** `Puppet_HM_First.reflx` (see Objects);
+  - the camera's in `CineCAM_mesh.reflx` (`A8D000EB`), the key bindings in `Mng_Player.reflx` (`F6000B6D`).
+- Curves (`.crv`) are `k3d::Curve`, evaluated like the exe's `0xB61450`.
+
+## Objects and frame order
+
+All in `_kit_PC_character.wor` (`F6000AA9`) unless noted [V]:
+
+| Object | What it is |
+|---|---|
+| `PC_Actor.obj` (`A8D00067`) | The controlled object: AI `rabbids::PlayableActor` (size `0x1038`, registration `0x100E88A0`), no DYN, no visual. |
+| survivor visual + `Player_Fixed_Part_First.obj` (`38D01FF5`) | The body ("puppet"). `0x102BC930` duplicates the survivor template (Casual: `Casual_First_H_M_Reg_Test.obj`) and copies in the fixed part's modifiers: ZDE 11/4/13/14, MTN 0/1, DYN 0, ACI 0 and AI 0 = `Puppet_HM_First($38D)_1.reflx`, class `rabbids::HumanPuppetFPS` (size `0x838`). |
+| `Puppet_HM_First.obj` (`A8D00496`) | Named in `PC_Actor`'s puppets, but `SetupPuppets` (`0x100E47B0`) uses it only if it's already a duplicate, so the story mode doesn't use it. Its values (3.1 / 5.5 m/s) don't apply [V code, I runtime]. |
+| `CineCAM_mesh.obj` (`A8D000E9`) | The camera: AI `CAM_PlayableActorCamera`, duplicated per player (`0x102DC1D0`). |
+| `PC_SpotLight.obj` | The torch (Flashlight below). |
+
+The actor holds the puppet at `+0xBC` and the puppet the actor at its `+0xBC`; the camera is at actor `+0xBC4`. There's no parent hierarchy: the puppet's apply and render ranks are the actor's + 1.
+
+**Per frame** [V chain, I exact order]:
+1. The controller's explore state (`0x100ED280`) reads the move input (`0x100EEBC0`, desired velocity → actor `+0x864`) and the look input (`0x100EFA70`, yaw → `+0x880`, pitch → `+0x894`).
+2. The walk (`0x100F5A50`) or run (`0x100F6020`) behaviour builds a move command; `0x1025B300` turns it into a target.
+3. The puppet (`0x10074AE0`) → steering (`0x1027F580` → `0x10280FE0` → `0x1027FB50`, which pushes the values into the DYN).
+4. The engine's apply pass runs the DYN ([formats/physics.md](formats/physics.md), DYN).
+5. The puppet's "AfterApply" callback runs the first-person IK (`0x10079530`) and caches the `CamProp1` matrix.
+6. The camera update (`0x10195AC0` → `0x10190C40`), then the viewport (`0x102E0A60` field of view, `0x102E0C10` view matrix).
+
+## Movement
+
+### Keys to stick (`0x10004860`) [V]
+
+W (action 26) sets y = +1, else S (27) sets y = −1; D (29) sets x = +1, else A (28) sets x = −1. W beats S and D beats A. On PC the input is controller type 1, so tweak index 0 of `m_MoveTweaks`, `m_RotationTweaks` and `m_ViewTweaks` applies.
+
+### Move input (`0x100EEBC0`) [V; axis signs I]
+
+```
+v *= Calib (null: 1); if !canMove: v = 0; else a per-axis deadzone of 0.2
+a  = |angle(v, fwd)| folded to 0..90°;  a' = AxeConvertionFromPadAngle(a)
+v  = rotate(|v|·fwd, a')
+s  = per-axis blend toward v: s += (v − s)·min(1, BlendOnJoyForMove (15)·dt)   (s == 0 snaps)
+mag = |s|; ang = angle(s, fwd)
+run = mag >= 0.8 and s.y > 0.001 and Run (action 2) held and stamina not low and not crouched and CanDo(0x2D)
+if run: mag = 1; strafe = RunStrafeAngleFromPadAngle(|ang|)     (applied if mag > 0.001)
+else:   strafe = StrafeAngleFromPadAngle(|ang|)
+k   = SpeedFactorFromPad(mag) · puppet max speed · (per-frame speed modifiers, ctrl+0x78)
+dir = normalize(world(rotate(fwd, ±strafe) · mag))
+timer (ctrl+0x44) += dt, capped at 1; reset in the air, when not moving, or when dot(vel, dir) < 0
+k  *= SpeedFactorFromStrafe(acos(sight · dir))
+k  *= in water ? SpeedFactorInWater(depth) : in the air ? 0.95 : SpeedCoefFromTimerSinceMoved(timer)
+accel scale (puppet+0x514) slews at 4/s toward 0.3 in the air, else 1
+actor+0x864 = dir · k
+```
+
+- **Crouched:** the walk behaviour multiplies by `m_Crouch_SpeedFactor` (0.5) while crouched (behaviour `0x46`); crouched always walks, never runs.
+- **Max speed** (`0x1027E370`), by mode: climbing → WALL_CLIMBING, crawling → CRAWLING, aiming → AIMING × the weapon's factor, running → RUN, otherwise NORMAL; × SpeedVariation (1) × scale (1).
+- **Steering** (`0x10280FE0`): the target is one second ahead at speed |v|. The velocity change per frame is clamped to `ACCEL·dt`, or `DECEL·dt` when it opposes the DYN's measured velocity, snapping to 0 instead of overshooting. Without a command the speed decays by `DECEL·dt`.
+- **Into the DYN** (`0x1027FB50`, every frame): friction (10, 10, 1), friction model 0.1 / 0.1 / 1.0, flags `0x40`, max step 0.3, wall cosine cos 47° (0.681998, overwriting the `.dyn` file's cos 35°), traction = friction × v, speed = (v.x, v.y, the DYN's own z speed), gravity (0, 0, −9.81), ZDM 0 enabled. Near-still on the ground, the z speed is clamped to 0 and MinSpeed set to dt·19.62. Details in [formats/physics.md](formats/physics.md), The player's parameters.
+- **Walking is code-driven** (`DYN_SpeedSet`), not root motion. Root motion (`0x10280320`) runs only when the puppet's flags have `0xE000`, scripted moves such as the vault [I].
+- **Stamina** (`0x100E0870` / `0x100E09F0`): st in 0..1; running drains 0.125/s (Easy 0.12). A drain restarts the refill delay: 2 s, or 0.01 s when low. The refill is 0.2/s. Low at st ≤ 0, cleared at st ≥ 0.15. So about 8 s of sprint, then 2 s and 5 s to refill. The run key is held, not toggled.
+- **Other:** U-turn is V (action 32, `Uturn.crv`). Jump (`0x100DD520`, z velocity `m_Jump_ImpulsePowa` 4) has no PC key. Fall damage (`0x100E77D0`): `Collision_GroundPaf.crv` gives 0 below 3.75 m, then 15 → 100 up to 6 m; 6 m and more kills (`m_Fall_ToDeathMinHeight`).
+
+**Constants** (F = `Puppet_HM_First($38D)_1.reflx`, P = `PC_Actor.reflx`, C = the class default `.rflxi`):
+
+| Item | Value | Source |
+|---|---|---|
+| Speed NORMAL / RUN | **3.0 / 4.9** m/s | F |
+| CRAWLING / WALL_CLIMBING / AIMING | 2 / 3 / 2 m/s | C (`rabbids_HumanPuppetFPS.rflxi`, `46D02605`) |
+| ACCEL_MAX / DECEL_MAX | 12 / 18.5 m/s² | F |
+| Friction ground, MinSpeed, MinTraction | (10, 10, 1), 0.1, 0.1 | C, F |
+| MaxStep / MaxFloorAngleDegree | 0.3 / 47 | C / F |
+| Gravity | (0, 0, −9.81) | C |
+| BlendOnJoyForMove, deadzone, accel-scale slew | 15, 0.2, 4/s | P, code |
+| Friction coefficient in air / stopping on ground, speed factor in air | 0.3 / 1 / 0.95 | P |
+| Crouch speed factor | 0.5 | C |
+| Stamina drain running / bash / push-back | 0.125 / 0.13 / 0.1 per s | P / P / C |
+| Stamina refill (idle, idle and low), delays | 0.2 / 0.2 per s, 2 / 0.01 s | P |
+| Stamina low / normal thresholds | 0 / 0.15 | C / P |
+
+**Curves** (`m_MoveTweaks[0]`) [V]:
+
+| Curve | Samples |
+|---|---|
+| `SpeedFactorFromPad` (`A8D0023C`) | 0 → 0, 0.1 → 0.02, 0.5 → 0.21, 0.75 → 0.50, 1 → 1 |
+| `SpeedFactorFromStrafe` (`A8D0023D`, rad) | 0 → 1, π/4 → 0.942, π/2 → 0.8495, π → 0.775 |
+| `SpeedCoefFromTimerSinceMoved` (`A8D00278`, s) | 0 → 0.6, 0.1 → 0.77, 0.2 → 0.89, 0.3 → 0.97, ≥ 0.4 → 1 |
+| `PadValueFromAngle` (`0E00D1AF`, deg) | 22.5 → 4.6, 45 → 30.9, 67.5 → 76.4, 90 → 90 |
+| `StrafeAngleFromPadAngle` (`A8D0152C`) | near identity |
+| `RunStrafeAngleFromPadAngle` (`A8D004F0`) | 0.39 → 0.26, 0.79 → 0.43, 1.575 → 0.55 rad |
+| `SpeedFactorInWater` (`6D002C81`) | 0 m → 1, 0.75 → 0.7, 1.5 → 0.55 |
+
+So on the keyboard: forward 3.0, pure strafe 2.55, back 2.33, sprint 4.9 m/s. W+D walks about 23° off forward, not 45°, because of the two angle curves: a quirk to keep [V curves, I signs].
+
+## Camera
+
+**Set-up** [V]: at spawn `0x102DC1D0` duplicates `CineCAM_mesh.obj`, targets the actor (`0x10190970`) and makes it the player camera (`0x1019A7C0`). Its reset (`0x10195860`) sets first person and would link `m_EmptyObject` to the bone "CineCAM_Bone", but the instance sets `m_EmptyObject` to null, so the view object is the camera object itself [V data, I effect].
+
+**Per frame** [V]:
+
+```
+M = the puppet's head frame: SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex 0x9FD413BF = "CamProp1")   (0x10074C50)
+first person: no offset, no collision (the third-person sphere cast 0x101945F0 is skipped)
+orthonormalise; camera.SetMatrix(M)
+viewport: CAM_ViewFocalSet(0, focal); CAM_ViewMatrixSet(viewport, camera)   (exe 0x4B5B40: rows X, Y, −Z, T)
+```
+
+- **The eye** is the `CamProp1` bone, a child of Head in `H_M_reg_Skelet.skn` (`05D190B2`, the Casual survivor's skeleton). There's no constant offset. Bind pose: (0.002, 0.054, **1.660**) above the feet, axes X right, Y forward (sight), Z up; the hips are at z 0.999. The standing eye in play is the idle animation's `CamProp1`; until animations are decoded it's the bind pose [I].
+- **Pitch** (`0x1007AEC0`, IK `0x10079530`) is procedural, about the camera point, and moves the neck:
+
+  ```
+  pitch = clamp(asin(look.z), m_View_VerticalLookAtMax_Down (−1.35, F), _Up (+1.0, C))    // rad: −77.3° / +57.3°
+  H = rotate(owner(CamProp1), pitch, X)
+  Spine2 = Spine2 · inverse(H_old) · H;  Spine2.T.y −= 0.2·pitch;  Spine2.T.z −= 0.2·(1 − cos pitch)
+  ```
+
+  So looking fully down moves the eye 0.27 m forward and 0.16 m down. Yaw turns the body (the actor's matrix about Z), immediately.
+- **Mouse look** [V]: `m = IO_MouseMove()` (ABI 591); if not inverted, m.y = −m.y; m *= mouseMul, with `mouseMul = 1.5 · 1.235^((S + 50) / 5)` (integer division; S = sensitivity 5..100 in steps of 5, default 50 → 102.195; `0x1018E8F0`). Then yaw = (padYaw − m.x / 30000)·padS and pitch = (padPitch + m.y / 30000)·padS, with padS = (pad sensitivity − 50)·0.012 + 1 (default 1). That's radians per frame, with **no smoothing, no acceleration and no dt**: 0.0034065 rad (0.195°) per count at the defaults. The rotation tweaks' curves, blends and `rotationRunningCoef` (0.85) act only on the pad part.
+- **Field of view** [V]: `focal = cam+0x34 · m_Focale_Current (1.0) · FOV option (degrees) · π/180` (`0x102E0A60`), clamped to 0.05..2.8 rad (`0x64A190`). The option defaults to **60** (menu 40..60 in steps of 5). The projection (D3DX PerspectiveFovLH) takes it as the **vertical** field of view (`K3D_VerticalCentering` 1): 60° vertical, 91.5° horizontal at 16:9. The engine's default `Camera::fovY` is 1.05 rad (60.16°); the game's is exactly π/3.
+- **Running zoom** (`0x100DCE10`): `cam+0x34` = 1/z, with z moving toward `RunningZoomIn` (1.0 → 1.1 over 0.6 s) at most π per second while running, and back with `RunningZoomOut` (1.1 → 1.0 over 0.3 s). Running FOV ≈ 60 / 1.1 = 54.5°. Aiming doesn't change the FOV.
+- **Near / far:** the settings' camera block, 0.03 / 1500 (as the renderer does already).
+- **Head bob:** none procedural; it comes from the first-person animations (`HumanFPSActionKit.ack`, `A8D000D5`) moving `CamProp1`.
+- **Procedural IK on the camera** [V]:
+  - Run roll (`0x10078E90`): while running, the roll moves toward −sign(yaw speed)·`RunRollEffect_AngleFromRotationSpeed`(|yaw speed|) (0 → 0.043 rad at 3.5 rad/s) at curveMaxY·dt/1.75, about Spine2's forward axis.
+  - Landing (`0x10077E10`): after more than 0.3 s in the air, coef = `Landing_Coef`(max(0, −vz)) (0..7 m/s → 0.1..1), and the hips' z gets `Arms_Landing_Hips(t)·coef` (0 → −0.40 at 0.125 s → +0.04 at 0.375 s → 0 at 0.5 s).
+  - Strafe tilt, rotation lag and the `Arms_*_Camera` curves move only the arms; `0x10076760` restores `CamProp1`. Values (F): rotation max speed 4.5, blend 10, max offset 0.03; strafe max speed 2, blend 6.5, max angle 0.02, max offset 0.
+- **Shakes:** `0x100E31B0` / `0x100E34D0` play `Cam_Shk.ack` (`1B00167F`) actions on the camera: landing uses id 12 (`Pj_Fall`), channel 2, after more than 0.25 s in the air; hits 1–4 and 6, explosions 9 / 10. Which object carries the shake animation is open (`m_EmptyObject` is null).
+
+## Crouch
+
+**There's no crouch key.** Designers place crouch areas, and the player crouches through them with E [V]:
+
+- **Data:** `PFB_GPE_CrouchArea*.obj` = `.ai` → `rabbids::CrouchArea` (registration `0x10179DC0`, size `0x148`, base `InteractiveTemplate`) + a `.zde` box (id 0 the crouch volume; id `0xF` for `m_InteractionOnlyInZDE`) + a `.mtn`. All 87 but one (in the Nursery: 70° / 10°) have range 1.75, angle 180, allowed angle 55, allowed vertical angle 90, prompt text rank 27 "CROUCH IN". Init (`0x10179BB0`): anchor = T + 0.9·Z − 0.03·Y, approached along −Y.
+- **Selection** (`InteractiveManager`, `0x102B5630`): for each template that's enabled (`+0xA1`) and without object custom bit `0x10`: the player can interact, is within range, within half the angle in 2D, within the allowed yaw and pitch of the sight, and in line of sight; the manager's scoring curves pick the best. The player point is the eye projected onto the player's vertical axis [I].
+- **Input:** E (INTERACTPRIMARY, action 10), a single press (`0x101614C0`). `0x100E0190` starts behaviour `0x34` (walk in), and `CrouchArea::Use` (`0x10179B50`) sets actor `+0xC90`.
+- **Behaviours:** CrouchIn (`0x45`, `0x100F70D0` / `0x100FDB70`) requests the crouch (puppet `+0x6D0` = 1), lowers the weapon (1.5), moves the player to T + 0.07·Y facing +Y with the view pitched toward a point 3 m ahead at anchor height (π rad/s), and gives up after 1.0 s. Then Crouched (`0x46`, `0x100F7070` / `0x100FDAA0`): when the headroom test is clear it stands up and ends; on exit it clears `+0xC90` and raises the weapon.
+- **Mechanics** (`0x10077E10`):
+
+  ```
+  t (+0x72C): on a switch, the remaining fraction mapped into the other curve's length
+  going down: ZDM 1 and 2 centres lerp to (0, 0, 0.40); when 2t > 1 they're disabled (flag 2)
+              hips offset += CrouchingDown_Hips_{X,Y,Z}(t)
+  going up:   only with headroom: a sphere sweep r 0.35 from local (0,0,0.4) to (0,0,1.4) not hit within 0.9
+              flags cleared, centres lerp back; hips offset += CrouchingUp_Hips(t)
+  hips offset -> SKL_OwnerTranslationSet(Hips 0xDED10611)       // the camera bone follows
+  camera-bone wobble: CrouchingDown/Up_Camera_{X,Y,Z}
+  ```
+
+  Down_Hips_Z: 0 → −0.35 (0.175 s) → −0.71 (0.35 s) → **−0.80** (≥ 0.5 s); Up_Hips_Z: −0.80 → 0 by about 0.375 s. The camera wobble dips 2.4 cm going down. Crouched eye ≈ 1.66 − 0.80 = 0.86 m [I]; collider = the feet sphere only (0.80 m); speed × 0.5, no running.
+- **Safe House:** no crouch area in the room (`MSafeHouseRo_Topo_LD`); two in the subway form a 2.6 m crawl.
+
+## Vault and ladders
+
+- **Data** [V]: `rabbids::ObstacleLow` (registration `0x1016B360`, size `0x160`), 280 in the game. Fields: `m_InteractionLength` (setback), `m_InteractionWidth` (half-width), `m_Range` (1.75), `m_Interaction2Sides`, `m_InteractionAngleFromSight`, `m_InteractionOnlyInZDE`, `m_InteractionAnimation`: `0x1000004` (default) → action `0xE8` `Interaction_JumpOver` (`FPS_CLMB_W00_Over`), prompt "CROSS OVER"; `0x1000005` / `0x100001D` → `0xE9` `Interaction_ClimbOver` (`FPS_CLMB_W01_1m`), "CLIMB ON" (161 of them). **No heights, depths or runtime probes**; the only limits are that ClimbOver is refused more than 0.5 m above the object's origin and the lateral offset must be within W + 0.1 (`0x1016A9D0`).
+- **Frame** (`0x1016AD30` → `0x1016AD60`):
+
+  ```
+  Y = the horizontal sight rotated by AngleFromSight; X = the side axis
+  if 2Sides and the player is behind: flip X and Y
+  halfW = max(W − 0.6, 0); lat = clamp(dot(X, P − T), ±halfW)
+  target = T + Y·Len + X·lat; target.z += 0.8·(eyeZ − feetZ)
+  cone = 60° if halfW > 0 else 160°; allowed angle 60, vertical 80
+  ```
+
+- **Behaviour `0x4B`** (`0x100F6EF0` / `0x100FC960` / `0x100F9100`): E; lower the weapon (1.5); walk to target + 0.5·Y facing −Y (tolerance 0.2) and wait for the weapon; play the action, ignore `m_CollisionExclusionObject` (`DYN_UnColAdd`), disable ZDM 1, rumble 0.25 / 0.3 s; wait for the end (yaw control returns after 20%); exit restores collision and raises the weapon. There's no position lerp in code: the motion is the animation's root motion (`ACT_CurMBMoveGet`, `0x10271FE0`) [I], so it waits for the animation decoder.
+- **Ladders** (`rabbids::Ladder`, "USE LADDER", behaviour `0x44`): one action per rung (310–327), rungs 0.3 m apart; snaps to the nearest rung after each action; forward input picks up or down; exits at rung ≥ count − 7 (top) or < 2 (bottom). None in the Safe House room.
+- **Safe House:** 20 ObstacleLow in the room (all JumpOver, lengths 0.05–0.3, widths 0.4–2.4), 7 more in `SafeHouse_Common` (3 ClimbOver, mostly on the subway side).
+
+## Collision shape
+
+The live DYN is `Puppet_HM_First($38D)_0.dyn` (`38D01FFF`), the fixed part's DYN 0; origin at the feet, Z up [V]:
+
+| ZDM | Centre | Radius | Flag | Role |
+|---|---|---|---|---|
+| 0 | (0, 0, 0.40) | 0.40 | 0 | feet: the only sphere that can make a ground contact |
+| 1 | (0, 0, 1.40) | 0.35 | `0x4` | head: walls only |
+| 2 | (0, 0, 0.90) | 0.35 | `0x4` | torso: walls only |
+
+So the player is 1.75 m tall, 0.80 m crouched. `0x1007B780` re-sets the three spheres and `DYN_MaxRecSet(10)`; the steering zeroes the gravity until its first apply (`0x102827D0`). The `.zde` files are detection zones (the soft-collision zone is ZDE 11: a sphere r 0.5 at z 0.5), and the `.mtn` capsules are rigid-body bodies that push props, not needed to walk. The collision itself is [formats/physics.md](formats/physics.md), DYN.
+
+## PC controls
+
+The default table is `Mng_Player.reflx` `m_PadMapping_KeyboardMouse` (128 slots → action ids, `0x102DDC30`); the slot → key table (Windows virtual keys) is at DLL `0x10355000`, mouse buttons as negative masks [V].
+
+| Action (id) | Key | Action (id) | Key |
+|---|---|---|---|
+| Forward / back / left / right (26–29) | W / S / A / D | Reload (20) | R |
+| Run (2) | hold Left Shift | Scan (18) | T |
+| Use, crouch-in, vault, ladder (10) | E | Scanner (24) | C |
+| Secondary interact (8) | Q | Torch (31) | F |
+| Inventory (25) | Tab | U-turn (32) | V |
+| Holsters 1–4 (11–14) | 1–4 | Scope (5) | Space |
+| Cycle weapon (23 / 30) | wheel up / down | Attack (6, 9, 22, 4) | left mouse (fixed) |
+| Aim (7) | right mouse (fixed) | Look (17) | mouse (fixed) |
+
+No crouch or jump binding. Esc is hard-coded; Tab is ignored while Shift is held (the Steam overlay). The remap menu (`0x101A8600`, 20 actions) saves bindings in the global save (`Options.keyBindings`). Option defaults (`0x1018E490`): mouse sensitivity 50, pad sensitivity 50, FOV 60, invert off.
+
+## Spawn
+
+- **Chain** [V]: the game flow's state `0x10` → `0x102D93A0` spawns the player: `OBJ_Duplicate(PC_Actor.obj)`, then the camera (`0x102DC1D0`), then `PlayableActor::Init` (`0x100E2BD0`): the puppets (survivor + fixed part), then the transform (`0x1025C850`).
+- **Where** is open: `MapOverwriter_PlayerStart` → `0x10286AB0` is used by `0x100E13A0` only when the session's RTS bit is set, which no shipped map overwriter does.
+- **Stand-in for milestone 1** [V data, I that single player uses it]: level state `M01M02_SafeHouseRoomSASS` (`ADD190F0`, 21 worlds, the room: the bed trigger and the M01a map overwriter both point to it), player at `Player_Start_LD` (`ADD1060A`, object in `SafeHouse_Common`): feet at **(−83.720, −5.064, 57.913)**, sight (−0.0288, 0.9996, 0), up Z. The floor under it is at 57.913.
+- **The arms:** the survivor template `Casual_First_H_M_Reg_Test.obj`: skeleton `H_M_reg_Skelet.skn`, outfit table `Casual_First_H_M_Reg.grp` (arms 00–05, lower bodies 00–03) + `.shp`; the M01a save gives arms 01 + lower body 00. Animations: `HumanFPSActionKit.ack`.
 
 ## Flashlight
 
@@ -69,7 +270,7 @@ torch.setMatrix(M)                                        // all seven lights sh
   - `BlendCoef` 100 (`.reflx`; the `.rflxi` default is 30).
   - Third person: (−0.2, 0.5, 0), (0, 0, −0.1), 20.
 - **Lag:** the position doesn't lag. The rotation lags only above 100 fps (at 144 fps it moves 0.69 of the way per frame).
-- **The joint** is `m_HeadFrame_JointIndex` = `0x9FD413BF` in `Puppet_HM_First.reflx`. It's a bone id whose name isn't resolved yet. The torch follows the arms rig's head, not the camera.
+- **The joint** is `m_HeadFrame_JointIndex` = `0x9FD413BF`, the bone `CamProp1`: the same bone the camera uses (Camera), X right, Y forward, Z up. So the torch sits 0.15 m left, 0.2 m ahead and 0.1 m below the eye, and follows the head animation like the view.
 
 ### Intensity, battery and curves (same function) [V]
 
@@ -408,21 +609,37 @@ User-insert source 2 is fixed: the instance's velocity length, 0 while nothing m
 
 ## Open questions
 
-1. **The head joint's axes.** Is +Y the view direction, and does X put the torch left or right? Resolve bone `0x9FD413BF` in the arms skeleton, or compare with a retail torch screenshot.
-2. **The `.reflx`-over-`.rflxi` merge.** It's inferred from missing fields; the loader isn't traced.
-3. **Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element. The walking player's surface comes from DYN reports instead: field 202, the layer-1 sound material of the COB triangle ([formats/physics.md](formats/physics.md), 2.7); how that relates to the footstep ray's `physics::Interface` hit is open.
-4. **A switch value without a child:** what a switch multi-player does then (Material 50 NONE is used by one Safe House floor).
-5. **Unknowns:** instance parameter 10 set on every puppet sound; `slib::ai` vt+0x90; flag `0x10000` on the spots; the wet-add counter.
-6. **Buzz and Glitch:** whether scripts start them, since they're dead in the player code.
-7. **Update order:** the torch update against the puppet's `SKL_GlobalGet`, which decides whether there's one frame of lag.
-8. **Torch shadow casters:** whether the arms and weapon cast into the 1024² torch map.
+**Movement and camera**
+1. **The single-player start.** How the game places the player in the Safe House at start or on respawn. Leads: the bed / REBIRTH cinematics, the save restore, callers of PlayableActor vt+0x58. `Player_Start_LD` stands in.
+2. **Eye heights in play.** The standing and crouched eyes come from the idle and `Crouch_Wait` animations (TRL, not decoded); the bind pose gives 1.66 m.
+3. **Field of view check.** A retail capture in docs/engine.md matched 48.8°, but the default is 60° vertical: that capture probably used another FOV setting. Needs a capture at a known setting.
+4. **The camera-shake object** (`m_EmptyObject` is null in the instance).
+5. **The vault's timing and motion** are the root motion of `FPS_CLMB_W00_Over` / `W01_1m` (TRL, not decoded).
+6. **Runtime checks:** the exact order of controller, puppet callback, camera and viewport in a frame; the mouse delta's units (DirectInput counts, probably) and the sign of vertical look.
+7. Who fills the speed-modifier list at ctrl `+0x78`; DYN flags `0x40` / `0x200`; whether the headroom cast's result is a distance or a fraction.
 
-## Implementation order (suggested)
+**Flashlight and sounds**
+8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
+9. **Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element. The footstep ray goes through `physics::Interface`, whose level-art bodies are the render meshes (`.mta` `+0x20`); the DYN's own reports carry the COB triangle's sound material (field 202, [formats/physics.md](formats/physics.md)).
+10. **A switch value without a child** (Material 50 NONE is used by one Safe House floor).
+11. **Unknowns:** instance parameter 10 set on every puppet sound; `slib::ai` vt+0x90; flag `0x10000` on the spots; the wet-add counter.
+12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
+13. **Torch update order** against the puppet's `SKL_GlobalGet` (one frame of lag or none), and whether the arms and weapon cast into the torch's shadow map.
 
-1. **Torch as data.** Load `PC_SpotLight.obj` and its seven lights, placed with the exact offset and slerp rule (from a camera stand-in until the arms exist). Add an intensity hook per beam, start on the low beam, and keep the specular light always on. Turn on the regular spot shadow (level 2) for the torch, then remove `setTorch`.
-2. **Torch logic** mirroring `0x100E36F0`: the battery, the blink curve, the input timing (0.25 s), SetOn / SetBeam, and the curve modes behind a script-style API.
-3. **The `snd` additions** above, then the torch's on/off sounds.
-4. **Footsteps:** the speed-driven timer, alternation and foley. The material comes from a down-ray against the collision (the render `.mta`'s `+0x20` until COB lands), with global 11 = speed.
-5. **Landing, jump and crouch sounds** (global 10 = fall height), plus the first-move foley.
-6. **Stamina and breathing** (MC_State stays Normal until there are zombies), then the heartbeat and its mix snapshot once there's health.
-7. **With zombies:** the enemy manager's globals, Stress, and the torch stimulus.
+## Implementation order (milestone 1)
+
+Physics has its own order in [formats/physics.md](formats/physics.md) (COB data → DYN core → broadphase → player glue → max-step reaper → moving COBs → zones → MOTION). Around it:
+
+1. **Data readers.** A reflection reader with the class-default merge, keyed by the name hash ([formats/reflection.md](formats/reflection.md)): `PC_Actor.reflx`, `Puppet_HM_First($38D)_1.reflx` (reached through the fixed part, as the game does), `CineCAM_mesh.reflx`, `Mng_Player.reflx`. The `.crv` curves through `k3d::Curve`; the `.dyn`; the `.skn` for `CamProp1`'s bind matrix.
+2. **Input** (platform): the virtual-key table and the slot → action lists from `Mng_Player`; action states (held / pressed); keys to stick (W > S, D > A); the mouse delta × mouseMul / 30000 × padS with the invert flag; option defaults 50 / 50 / 60.
+3. **Controller** (the explore state): the move input exactly as above (tweak index 0, every curve), running on held Shift with stamina, the look input (yaw on the actor, pitch clamped to +1.0 / −1.35).
+4. **Puppet and steering** into the DYN (accel 12 / decel 18.5, max speed by mode, the DYN values every frame).
+5. **Camera:** eye = puppet × `CamProp1` bind, with the procedural pitch and neck shift; the crouch hips offset and landing curves; run roll; 60° vertical (π/3 exactly) × `m_Focale_Current` × the running zoom. Until animations exist the idle eye is the bind pose and there's no head bob: a temporary entry in deviations.md.
+6. **Spawn:** `--wog M01M02_SafeHouseRoomSASS`, feet at `Player_Start_LD`.
+7. **Interactions:** the `InteractiveManager` candidate test and E; crouch areas (CrouchIn / Crouched, the hips curves, the collider shrink, × 0.5 speed, automatic stand-up); obstacles' selection, frame and prompt. The vault's motion waits for the animation decoder (or a stand-in logged as a deviation). No ladders in the room.
+8. **Torch as data:** `PC_SpotLight.obj` and its seven lights at `CamProp1` with the offset and slerp rule; an intensity hook per beam, low beam at start, the specular light always on; the regular spot shadow (level 2). Then remove the viewer's `setTorch`.
+9. **Torch logic** mirroring `0x100E36F0`: battery, blink curve, input timing (0.25 s), SetOn / SetBeam, the curve modes behind a script-style API.
+10. **The `snd` additions** (bank items, switch variables, instance parameters, pitch, mix snapshots), then the torch's on/off sounds.
+11. **Footsteps** (speed-timed, alternation, foley; the surface from a down-ray, global 11 = speed), then landing, jump and crouch sounds (global 10 = fall height) and the first-move foley.
+12. **Stamina and breathing** (MC_State Normal until there are zombies); the heartbeat and its mix snapshot once there's health.
+13. **With zombies (later):** the enemy manager's globals, Stress, and the torch stimulus.

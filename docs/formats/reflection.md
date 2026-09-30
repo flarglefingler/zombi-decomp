@@ -25,8 +25,9 @@ The gamecode's tuning values (the player's speeds, the torch's battery, the zomb
 Both are ordinary resources (header, data, reference table; see [world.md](world.md)). Their data is a tree of nodes, all little-endian:
 
 ```
-"KUHC"  u32 ?  u32 rootSize (bit 31 set)  u32 rootCount
-node:  u32 nameHash  u16 type  u16 flags  u32 size
+"KUHC"  u32 0  u32 rootSize (bit 31 set)  u32 rootCount
+node:  u32 nameHash  u8 type  u8 flags  u16 0x20  u32 size
+       (flags: 0x08 a root class, 0x04 a field, 0x10 an array)
   size bit 31 clear: a value, `size` bytes follow
   size bit 31 set:   a container, u32 childCount, then (size & 0x7FFFFFFF) bytes:
      type & 0x1000:  an array: u32 ?, u32 capacity, u8 ?, u32 count (13 bytes), then
@@ -34,16 +35,21 @@ node:  u32 nameHash  u16 type  u16 flags  u32 size
      otherwise:      a struct (a class, or a base class nested first) of childCount nodes
 ```
 
-Types seen (the low bits; `0x400` marks a value):
+Types (the node's first byte after the hash; read together as a u16 they show as `0x410`, `0x430`… with the field flag `0x04`):
 
-| Type | Value |
+| Type (the byte) | Value |
 |---|---|
-| `0x410` | f32 |
-| `0x430`, `0x448` | vec3 (3 × f32) |
-| `0x431` | a resource key (u32); the reference table lists it when it's a reference (a `.crv` curve, for example) |
-| `0x428` | a key or id (u32) |
-| `0x404`, `0x405` | integers (u32 / i32) |
-| `0x400` | a byte or bool |
-| `0x020`, `0x820` | a class (struct) |
+| `0x00` | bool |
+| `0x02` | u8 |
+| `0x05` / `0x06` | i32 / u32 |
+| `0x10` | f32 |
+| `0x20` | a struct (a class) |
+| `0x28` | an object key |
+| `0x30`, `0x48` | vec3 |
+| `0x31` | a `.crv` key |
+| `0x33`, `0x34` | strings |
+| `0x35` | vec4 |
+
+Keys are also in the resource's reference table (flags `0x10000001`, role = the value's byte offset). An instance file can carry hashes its class no longer registers (111 in `PC_Actor.reflx`); they're absent from the `.rflxi` and presumably ignored.
 
 A class's base classes nest first. `PC_Actor.reflx` opens `rabbids::PlayableActor { rabbids::Actor { rabbids::Entity { rabbids::AIBasic { rabbids::AIRoot { ai::Model } } } … } … }`, and each level holds its own fields [V, decoded].
