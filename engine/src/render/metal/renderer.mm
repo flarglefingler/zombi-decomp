@@ -468,7 +468,7 @@ struct Renderer::Impl {
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
-    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal;
+    id<MTLDepthStencilState> depthWrite, depthTestOnly, depthOff, depthDecal, depthAlways;
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
     id<MTLTexture> white;
     id<MTLTexture> blackCube;
@@ -552,6 +552,17 @@ struct Renderer::Impl {
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
+    // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
+    struct ShaftJob {
+        f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];
+        u32 misc[4];
+    };
+    std::vector<ShaftJob> shaftJobs;
+    id<MTLBuffer> shaftVertices, shaftIndices;
+    u32 shaftIndexCount = 0;
+    id<MTLRenderPipelineState> shaftPass, shaftBlurH, shaftBlurV, shaftComposite;
+    id<MTLTexture> shaftRT, shaftTempRT;  // RenderTargetID_Shaft (w/4 x h/4, A2R10G10B10) and the blur's A8R8G8B8 temp
+    bool shaftsThisFrame = false;
     id<MTLRenderPipelineState> smogObjectsPass, smogFinalPass;
     std::vector<DrawItem> smogItems;  // SmogRabbids volumes
     f32 smogThicknessScale = 1;      // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
@@ -811,6 +822,34 @@ struct Renderer::Impl {
         }
         shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
         shadowMask = makePipeline(lib, "vs_shadow_mask", "fs_shadow_mask", {}, kShadowFormat, vd);
+        {
+            // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
+            MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
+            for (int a = 0; a < 2; a++) {
+                sv.attributes[a].format = MTLVertexFormatFloat3;
+                sv.attributes[a].offset = 12 * a;
+                sv.attributes[a].bufferIndex = 0;
+            }
+            sv.layouts[0].stride = 24;
+            MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+            pd.vertexFunction = [lib newFunctionWithName:@"vs_shaft"];
+            pd.fragmentFunction = [lib newFunctionWithName:@"fs_shaft"];
+            pd.vertexDescriptor = sv;
+            auto* c = pd.colorAttachments[0];
+            c.pixelFormat = MTLPixelFormatRGB10A2Unorm;
+            c.blendingEnabled = YES;
+            c.sourceRGBBlendFactor = MTLBlendFactorOneMinusDestinationColor;
+            c.destinationRGBBlendFactor = MTLBlendFactorOne;
+            c.sourceAlphaBlendFactor = MTLBlendFactorOneMinusDestinationAlpha;
+            c.destinationAlphaBlendFactor = MTLBlendFactorOne;
+            NSError* error = nil;
+            shaftPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+            if (!shaftPass) throw core::LoadError(std::string("shaft pipeline: ") + error.localizedDescription.UTF8String);
+            shaftBlurH = makePipeline(lib, "vs_quad", "fs_shaft_blur", {MTLPixelFormatRGBA8Unorm}, MTLPixelFormatInvalid, nil);
+            shaftBlurV = makePipeline(lib, "vs_quad", "fs_shaft_blur", {MTLPixelFormatRGB10A2Unorm}, MTLPixelFormatInvalid, nil);
+            shaftComposite = makePipeline(lib, "vs_quad", "fs_shaft_composite", {kHdrFormat}, kDepthFormatMtl(), nil);
+            buildShaftMesh();
+        }
         for (u32 b = 0; b < 3; b++)
             for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
 
@@ -820,6 +859,8 @@ struct Renderer::Impl {
         depthWrite = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthWriteEnabled = NO;
         depthTestOnly = [device newDepthStencilStateWithDescriptor:dd];
+        dd.depthCompareFunction = MTLCompareFunctionAlways;
+        depthAlways = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthCompareFunction = MTLCompareFunctionLessEqual;
         depthDecal = [device newDepthStencilStateWithDescriptor:dd];
         dd.depthWriteEnabled = YES;
@@ -1477,6 +1518,44 @@ struct Renderer::Impl {
     // How the game picks them isn't traced: the engine takes the nearest omni and spot lights
     // whose range reaches the draw's bounding sphere, and the two box environment lights that
     // weigh most at its centre.
+    // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
+    // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
+    // y = 0.025..1; 360 vertices, 200 triangles, each with its plane's normal.
+    void buildShaftMesh() {
+        std::vector<f32> v;
+        std::vector<u32> idx;
+        auto add = [&](f32 x, f32 y, f32 z) { v.insert(v.end(), {x, y, z, 0, 0, 0}); };
+        for (int plane = 0; plane < 2; plane++) {
+            for (int i = 0; i < 20; i++) {
+                const f32 t = f32(i) / 19.0f * 2.0f - 1.0f;
+                const u32 b = u32(v.size() / 6);
+                if (plane == 0) {
+                    add(0, 0, 0), add(t * 0.5f, 0.5f, -0.5f), add(t * 0.5f, 0.5f, 0.5f), add(t, 1, -1), add(t, 1, 1);
+                } else {
+                    add(0, 0, 0), add(-0.5f, 0.5f, t * 0.5f), add(0.5f, 0.5f, t * 0.5f), add(-1, 1, t), add(1, 1, t);
+                }
+                idx.insert(idx.end(), {b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4});
+            }
+        }
+        for (int i = 0; i < 40; i++) {
+            const f32 a = f32(i + 1) * 0.025f;
+            const u32 b = u32(v.size() / 6);
+            add(-a, a, -a), add(a, a, -a), add(-a, a, a), add(a, a, a);
+            idx.insert(idx.end(), {b, b + 1, b + 2, b + 2, b + 1, b + 3});
+        }
+        for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
+            core::Vec3 p[3];
+            for (int k = 0; k < 3; k++) p[k] = {v[idx[t + k] * 6], v[idx[t + k] * 6 + 1], v[idx[t + k] * 6 + 2]};
+            const core::Vec3 n = core::normalize(core::cross(p[1] - p[0], p[2] - p[0]));
+            for (int k = 0; k < 3; k++) {
+                v[idx[t + k] * 6 + 3] = n.x, v[idx[t + k] * 6 + 4] = n.y, v[idx[t + k] * 6 + 5] = n.z;
+            }
+        }
+        shaftVertices = [device newBufferWithBytes:v.data() length:v.size() * sizeof(f32) options:MTLResourceStorageModeShared];
+        shaftIndices = [device newBufferWithBytes:idx.data() length:idx.size() * sizeof(u32) options:MTLResourceStorageModeShared];
+        shaftIndexCount = u32(idx.size());
+    }
+
     // The forward lights of a draw (0x4CF280): the view's forward list (render mask 0x8000) in
     // order, keeping the lights that share a bit of the draw's light mask (the .vii's) and whose
     // bounds overlap its bounding sphere: the first 3 omni, 6 spot and 2 box environment lights.
@@ -1519,6 +1598,7 @@ struct Renderer::Impl {
         lightRadius.clear();
         lightRenderMask.clear();
         lightMaskOf.clear();
+        shaftJobs.clear();
         size_t skipped = 0, dark = 0;
         for (const k3d::SceneLight& sl : scene.lights) {
             const k3d::Light& l = *sl.light;
@@ -1556,6 +1636,34 @@ struct Renderer::Impl {
                 copyMatrix(vp, g.shadowViewProj);
                 shadowJobs.push_back(vp);
                 g.misc[2] = u32(shadowJobs.size());
+                // A deferred spot with shadows and a shaft (0x4AEF60 gate: flags 0x240)
+                if ((l.flags & (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft)) ==
+                        (k3d::LightFlags::kCastShadows | k3d::LightFlags::kLightShaft) &&
+                    (l.editableRenderMask & 0x4000)) {
+                    ShaftJob j{};
+                    // 0x5063D0: the light's X and Z axes x tan(1.05 bigAlpha) x 1.05 far, Y x 1.05 far
+                    auto axis = [&](int r) {
+                        return core::normalize(core::Vec3{sl.transform.m[r * 4], sl.transform.m[r * 4 + 1], sl.transform.m[r * 4 + 2]});
+                    };
+                    const f32 length = l.farRadius * 1.05f, width = std::tan(l.bigAlpha * 1.05f) * length;
+                    const core::Vec3 axes[3] = {axis(0) * width, axis(1) * length, axis(2) * width};
+                    core::Mat4 world = core::Mat4::identity();
+                    for (int r = 0; r < 3; r++) world.m[r * 4] = axes[r].x, world.m[r * 4 + 1] = axes[r].y, world.m[r * 4 + 2] = axes[r].z;
+                    world.m[12] = sl.position.x, world.m[13] = sl.position.y, world.m[14] = sl.position.z;
+                    copyMatrix(world, j.world);
+                    copyMatrix(vp, j.lightProj);
+                    j.lightPos[0] = sl.position.x, j.lightPos[1] = sl.position.y, j.lightPos[2] = sl.position.z;
+                    j.distFade[0] = -1.0f / (farR - l.nearRadius);
+                    j.distFade[1] = farR / (farR - l.nearRadius);
+                    // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, not
+                    // traced: 1) x f_ShaftIntensity x 0.05; no world light factor
+                    const core::Vec3 c = l.rgb();
+                    const f32 k = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(l.multiplier) * l.shaft[2] * 0.05f;
+                    j.color[0] = c.x * k, j.color[1] = c.y * k, j.color[2] = c.z * k;
+                    j.color[3] = f32(l.color >> 24) / 255.0f * k;
+                    j.misc[0] = u32(shadowJobs.size() - 1);
+                    shaftJobs.push_back(j);
+                }
             }
             lights.push_back(g);
             lightRadius.resize(lights.size(), 0.0f);
@@ -2358,6 +2466,8 @@ struct Renderer::Impl {
         hdrRT = makeTarget(kHdrFormat, w, h);
         copyRT = makeTarget(kHdrFormat, w, h);
         smogRT = makeTarget(MTLPixelFormatRGBA16Float, w, h);
+        shaftRT = makeTarget(MTLPixelFormatRGB10A2Unorm, std::max(w / 4, 1u), std::max(h / 4, 1u));
+        shaftTempRT = makeTarget(MTLPixelFormatRGBA8Unorm, std::max(w / 4, 1u), std::max(h / 4, 1u));
         sceneDepthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         sceneRT = makeTarget(kHdrFormat, w, h);
         aaRT = makeTarget(kHdrFormat, w, h);
@@ -2829,7 +2939,7 @@ struct Renderer::Impl {
         std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
             return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
         });
-        if (entries.empty()) return;
+        if (entries.empty() && !shaftsThisFrame) return;
         if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
             id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
             [be copyFromTexture:depthRT toTexture:sceneDepthRT];
@@ -2910,6 +3020,14 @@ struct Renderer::Impl {
             [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
             bindSfx(enc, m, u, lightmap, nil);
             draw();
+        }
+        // The shafts' render instance, appended after the sort so it draws last (0x4C8DC0)
+        if (shaftsThisFrame) {
+            [enc setRenderPipelineState:shaftComposite];
+            [enc setDepthStencilState:depthAlways];
+            [enc setFragmentTexture:shaftRT atIndex:0];
+            [enc setFragmentSamplerState:clampSampler atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         }
         [enc endEncoding];
     }
@@ -3335,6 +3453,47 @@ struct Renderer::Impl {
         [enc setFragmentSamplerState:shadowSampler atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
+
+        // Volumetric shafts (0x4AEF60 -> 0x4C8510, blur 0x4C80D0): into the quarter-size shaft
+        // target, composited after the transparent draws
+        shaftsThisFrame = !shaftJobs.empty() && shadowMaps && std::getenv("ZD_NO_SHAFTS") == nullptr;
+        if (shaftsThisFrame) {
+            MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
+            sp.colorAttachments[0].texture = shaftRT;
+            sp.colorAttachments[0].loadAction = MTLLoadActionClear;
+            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0);
+            sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+            enc = beginPass(cb, sp, "shafts");
+            [enc setRenderPipelineState:shaftPass];
+            [enc setCullMode:MTLCullModeNone];
+            [enc setVertexBuffer:shaftVertices offset:0 atIndex:0];
+            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentTexture:depthRT atIndex:0];
+            [enc setFragmentTexture:shadowMaps atIndex:1];
+            [enc setFragmentSamplerState:shadowSampler atIndex:0];
+            for (const ShaftJob& j : shaftJobs) {
+                [enc setVertexBytes:&j length:sizeof(j) atIndex:2];
+                [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
+                [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:shaftIndexCount indexType:MTLIndexTypeUInt32
+                               indexBuffer:shaftIndices indexBufferOffset:0];
+                stats.drawCalls++;
+            }
+            [enc endEncoding];
+            for (int pass = 0; pass < 2; pass++) {  // horizontally into the temp, vertically back
+                MTLRenderPassDescriptor* bp = [MTLRenderPassDescriptor renderPassDescriptor];
+                bp.colorAttachments[0].texture = pass == 0 ? shaftTempRT : shaftRT;
+                bp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+                bp.colorAttachments[0].storeAction = MTLStoreActionStore;
+                enc = beginPass(cb, bp, pass == 0 ? "shafts: blur H" : "shafts: blur V");
+                [enc setRenderPipelineState:pass == 0 ? shaftBlurH : shaftBlurV];
+                const f32 step[2] = {pass == 0 ? 1.5f / f32(shaftRT.width) : 0.0f, pass == 0 ? 0.0f : 1.5f / f32(shaftRT.height)};
+                [enc setFragmentBytes:step length:sizeof(step) atIndex:0];
+                [enc setFragmentTexture:pass == 0 ? shaftRT : shaftTempRT atIndex:0];
+                [enc setFragmentSamplerState:clampSampler atIndex:0];
+                [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+                [enc endEncoding];
+            }
+        }
 
         // Fog (0x4C3550, core/fog.fx tech_Fog_Smog): over the lit scene where there's geometry,
         // before the transparent draws.

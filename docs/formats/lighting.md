@@ -108,6 +108,10 @@ The viewer's temporary torch (docs/engine.md) uses these files but ignores the w
 
 A light's render mask (`mu32_EditableRenderMask`, `+0xC0`; the loader ORs `0x4000` below version `0x1D`) puts it in the view's lists (`0x505630`, collection `0x4A93C0`): `0x4000` the deferred list (drawn by `0x4AEF60`), `0x8000` the forward list (the forward lights of transparent draws). Either needs the colour's luminance (0.299, 0.587, 0.114) × |multiplier| ≥ 1/255 (`0x506EB0`). Shipped: the `LGT_trsp_*` lights are forward only, `LGT_spc/spec/kick/dyn` deferred only, environment lights and most spots both. The forward pick is in engine.md. Shadow casters are the draws whose `.vii` draw mask has `0x400000`; alpha-tested ones clip at their threshold (`shadowMap.fx` `USE_MASK`).
 
+## Volumetric shafts
+
+A spot light with flags `0x240` (shadows and shaft) in the deferred list, with a shadow map, also draws a shaft (`lighting/lightShaft.fx`; gate in `0x4AEF60`, draw `0x4C8510`): the `K3D_ShaftVisual` mesh (`0x4C6190`: 20 planes through the apex at x = −1..1, 20 at z = −1..1, 40 squares across the axis at y = 0.025..1, in light space with the axis +Y) scaled by the light's X and Z axes × tan(1.05 × bigAlpha) × 1.05 × far and its direction × 1.05 × far (`0x5063D0`). Each slice adds `shadow × |N·V| × distance attenuation × f4_Color`, with `f4_Color` = colour × luminance × |multiplier| × the shadow distance fade (`+0x98`, not traced; 1) × `f_ShaftIntensity` × 0.05, screen-blended (INVDESTCOLOR / ONE) into a quarter-size A2R10G10B10 target, depth-tested against a reduced depth buffer, no culling. The target is blurred (`0x4C80D0`: the mean of 3 taps at 0 and ±1.5 texels, horizontally into an A8R8G8B8 temp, then vertically), and a render instance appended after the transparent list's sort (`0x4C8DC0`, so it draws last) screen-blends it × 0.25 onto the packed scene: in real units `scene + shaft × (1 − scene / 4)`, before the post chain. The Front Swamp crypt's blue light from the grate is `LGT_natural_beam`'s shaft. The engine: `lighting/lightShaft.metal` (`ZD_NO_SHAFTS=1` switches them off); the shape and modulation textures aren't implemented (no shipped shaft uses them).
+
 ## Fog and smog
 
 The settings block's `0x47A650` sub-block (settings `+0xFC..+0x124`, group `0x4`, version 7 everywhere):
@@ -236,7 +240,7 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 - The shadow distance fade (`f4_Color.a`, light `+0x98`) is computed at runtime; the engine uses 1.
 - RNM lightmaps (75 entries in the game; the engine uses their first texture as a plain lightmap).
 - Whether the light buffer is RGB10A2 (packed, ÷4) on PC: the dispatcher sets `USE_RGB10A2` only when the view's `+0x268` is set and `+0x3E0` isn't (`0x4AEF60`). The engine assumes packed buffers, which makes the precomputed lighting 4× its stored value relative to the lights. If PC runs unpacked, the lights would be 4× brighter relative to lightmaps and SH.
-- The sun, box lights (type 5), spheric and infinite environment lights, light shafts.
+- The sun, box lights (type 5), spheric and infinite environment lights; shafts of box lights.
 - The original's shadow filtering (`shadowFiltering.fx`); the engine uses 3×3 PCF.
 
 Box environment lights (type 6, `0x4B1490`) are drawn: `f4_LightBoxAtt` = far / (near' − far) per axis, with the box's inverse transform scaled so the attenuation is `saturate((far − |d|) / (far − near'))` per axis, taking the minimum; `f4_ViewBoxCenter.w` = the world's `+0xC0` (1.0 in the Safe House); twist = the first float of the environment data. Their cubemaps are `.tdt` kind 6: six faces, each level after the first prefixed by its size.
