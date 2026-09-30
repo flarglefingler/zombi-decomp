@@ -20,3 +20,4 @@ __pycache__/
 
 # Engine build output
 /engine/build/
+.claude/worktrees/
