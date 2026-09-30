@@ -59,15 +59,31 @@ target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 
-# Metal renderer and macOS platform layer.
-add_library(zd_render STATIC src/render/metal/renderer.mm src/render/metal/gpu_profiler.mm)
+# Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
+# render/metal/renderer_impl.h (docs/engine.md, Renderer).
+set(ZD_RENDER_SOURCES
+  src/render/metal/renderer.mm
+  src/render/metal/device.mm
+  src/render/metal/resources.mm
+  src/render/metal/scene.mm
+  src/render/metal/lights.mm
+  src/render/metal/shadows.mm
+  src/render/metal/gbuffer.mm
+  src/render/metal/forward.mm
+  src/render/metal/particles.mm
+  src/render/metal/effects.mm
+  src/render/metal/postprocess.mm
+  src/render/metal/view_settings.mm
+  src/render/metal/debug.mm
+  src/render/metal/gpu_profiler.mm
+)
+add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
 add_library(zd_platform STATIC src/platform/macos/app.mm src/platform/macos/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine "-framework AppKit" "-framework Metal" "-framework MetalKit"
                       "-framework QuartzCore" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(src/render/metal/renderer.mm src/render/metal/gpu_profiler.mm src/platform/macos/app.mm
-                            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(${ZD_RENDER_SOURCES} src/platform/macos/app.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
 # The viewer. It loads the shader libraries from shaders/ next to the executable.
 add_executable(zd_viewer src/app/viewer.cpp)
