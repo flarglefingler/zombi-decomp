@@ -272,7 +272,7 @@ The projection is D3D's perspective (`0x48C9F0` → `0xB63BA0`) between those pl
 
 What depends on the planes: the projection (and so what the far plane clips: skies included, drawn with the view's own matrices, `0x4D3B30`), the un-divided clip z that soft edges and forward fog read (clip z = (depth − near) × far / (far − near)), the smog near plane (`0x4FD470`, camera near + 1 cm) and the smog buffer's clear (0, −settings far, 0, 0; `0x4BE2E0`), the object distance, and the environment captures (Environment lights). Not the background: FillHole writes a depth of 10000 whatever the far plane (`tech_FillZPos` in the PC cache: `def c1, 0, 10000, 1, 0`).
 
-The engine combines the group like the original and applies it every frame (`Renderer::encode`: `clipNear`, `clipFar`, `depthCull`); it loads the kit worlds' world modifiers (not their objects) with every scene (`wor::kitWorlds`, `k3d::buildScene`). `ZD_LOG_VIEW=1` logs the winner. Scripts run nowhere yet, so the FrontGates modifier never applies.
+The engine combines the group like the original and applies it every frame (`Renderer::encode`: `clipNear`, `clipFar`, `depthCull`); it loads the kit worlds' world modifiers (not their objects) with every scene (`wor::kitWorlds`, `k3d::buildScene`). `ZD_LOG_VIEW=1` logs the winner. Scripts run nowhere yet, so the FrontGates modifier never applies. Not done: the objects' own view distances (`0x47D820`, an object's `+0x64` × view `+0x2F0`, only when view `+0x2BC & 8`; where `+0x64` comes from isn't traced) and camera `+0x120`'s render-instance factor.
 
 ## Lightmaps
 
