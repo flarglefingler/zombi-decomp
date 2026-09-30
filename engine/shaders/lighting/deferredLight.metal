@@ -60,23 +60,38 @@ static float spotShadow(constant GpuLight& light, float3 worldPos, float2 pixel,
     return lit;
 }
 
-// ps_Main_BoxEnv: a cubemap lit inside a box, fading from the inner to the outer box.
-// The cubemaps are stored in light-buffer units (see "no need to pack color" in the
-// original), hence the scale to real units.
-static float3 boxEnvLight(constant GpuLight& light, float envIntensity, float3 worldPos, float3 n, float3 reflected, float3 albedo,
-                          float specIntensity, float cubeSpecIntensity, float cubeSpecBlur,
-                          array<texturecube<float>, kMaxEnvMaps> envMaps, sampler samp) {
-    if (light.misc.z == 0) return 0.0;
-    float3 d = (light.shadowViewProj * float4(worldPos - light.position.xyz, 0.0)).xyz;
-    float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
-    float att = min(min(a.x, a.y), a.z) * envIntensity;
+// The environment lights, drawn before the others (0x4AEF60): box (6, 0x4B1490), spheric (7,
+// 0x4B30E0) and infinite (8, 0x4B1AB0); ps_Main_BoxEnv, ps_Main_SphericEnv and ps_Main_InfiniEnv
+// in the PC cache. Each looks a cubemap up along the normal (the diffuse, from the 8x8 level) and
+// along the reflected view vector (the specular, at the G-buffer's blur), attenuated by the
+// light's volume and the view's intensity (f4_ViewBoxCenter.w / f4_LightInfo.w: the world's
+// +0xC0). The box and spheric lights bend the diffuse normal towards their centre by the twist.
+// The shaders add the cubemap's values to the packed light buffer as they are (the maps hold
+// light-buffer units), hence the scale to real units.
+static float3 envLight(constant GpuLight& light, float envIntensity, float3 worldPos, float3 n, float3 reflected, float3 albedo,
+                       float specIntensity, float cubeSpecIntensity, float cubeSpecBlur,
+                       array<texturecube<float>, kMaxEnvMaps> envMaps, sampler samp) {
+    if (light.misc.z == 0) return 0.0;  // no map this frame
+    float att = envIntensity;
+    float3 diffuseDir = n;
+    if (light.misc.x == 6) {
+        // saturate((far - |d|) / (far - near')) per box axis, the smallest
+        float3 d = (light.shadowViewProj * float4(worldPos - light.position.xyz, 0.0)).xyz;
+        float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
+        att *= min(min(a.x, a.y), a.z);
+        diffuseDir = n + normalize(light.position.xyz - worldPos) * -light.normalAtt.x;
+    } else if (light.misc.x == 7) {
+        // saturate(d² x f4_LightInfo.x + f4_LightInfo.y): 1 inside near, 0 at far
+        float3 l = light.position.xyz - worldPos;
+        float d2 = dot(l, l);
+        att *= saturate(d2 * light.info.x + light.info.y);
+        diffuseDir = n + l * rsqrt(max(d2, 1e-12)) * -light.normalAtt.x;
+    }
     if (att <= 0.0) return 0.0;
     texturecube<float> env = envMaps[light.misc.z - 1];
     float3 result = 0.0;
     if (!(light.misc.y & kLightNoDiffuse)) {
-        float3 l = normalize(light.position.xyz - worldPos);
-        float3 twisted = n + l * -light.normalAtt.x;
-        result += env.sample(samp, twisted, level(4.0)).rgb * att * albedo;
+        result += env.sample(samp, diffuseDir, level(4.0)).rgb * att * albedo;
     }
     if (!(light.misc.y & kLightNoSpecular)) {
         result += env.sample(samp, reflected, level(cubeSpecBlur)).rgb * att * cubeSpecIntensity * specIntensity;
@@ -96,7 +111,7 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
                             texture2d<float> lightParamsTex [[texture(5)]],
                             texture2d<float> torchCookie [[texture(6)]],
                             array<texturecube<float>, kMaxEnvMaps> envMaps [[texture(8)]],
-                            array<texture2d<float>, kMaxSpotMasks> spotMasks [[texture(16)]],
+                            array<texture2d<float>, kMaxSpotMasks> spotMasks [[texture(18)]],
                             sampler linearSampler [[sampler(0)]],
                             sampler shadowSampler [[sampler(1)]],
                             sampler clampSampler [[sampler(2)]]) {
@@ -150,9 +165,9 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
             bits &= bits - 1;
             constant GpuLight& light = lights[i];
             if ((light.misc.y & kLightDynamicOnly) && !dynamicPixel) continue;
-            if (light.misc.x == 6) {
-                color += boxEnvLight(light, frame.lighting.y, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
-                                     cubeSpecBlur, envMaps, linearSampler);
+            if (light.misc.x >= 6 && light.misc.x <= 8) {
+                color += envLight(light, frame.lighting.y, worldPos, n, reflected, albedo.rgb, specIntensity, cubeSpecIntensity,
+                                  cubeSpecBlur, envMaps, linearSampler);
                 continue;
             }
             bool useDiffuse = !(light.misc.y & kLightNoDiffuse);
