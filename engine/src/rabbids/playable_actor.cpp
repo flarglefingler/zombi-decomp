@@ -96,11 +96,15 @@ void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppe
             puppet.commandTurn(yaw_, pitch_);
             break;
         }
-        default:  // Idle: no move command; the stamina refills [I: FUN_101040D0's behaviour]
+        default:  // Idle: no move command
             puppet.commandStop();
-            updateStamina(3, dt);
             break;
     }
+    // Behaviour 0x3C, the stamina refill (vtable 0x1031ACEC, update 0x101040D0: updateStamina(3)),
+    // runs alongside whichever behaviour above whenever CanDo(0x3C) (0x100ED53F..0x100ED5A8), so
+    // stamina refills while walking and idle alike, once the delay a running frame resets has
+    // passed. CanDo is always true outside scripted restrictions.
+    updateStamina(3, dt);
     updateRunningZoom(dt, camera);
 }
 
