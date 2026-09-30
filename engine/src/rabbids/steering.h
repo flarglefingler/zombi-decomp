@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "core/math.h"
 #include "dyn/dyn.h"
 #include "rabbids/curves.h"
@@ -30,7 +30,7 @@ public:
     enum class Mode { Normal, WallClimbing, Crawling, Aiming };
 
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
-    void load(const ai::View& steering, Curves& curves);
+    void load(const reflx::View& steering, Curves& curves);
 
     // --- The update (FUN_1027F580, from the puppet's update 0x10074AE0) ---
     // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included).

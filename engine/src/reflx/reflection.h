@@ -5,14 +5,15 @@
 #include <string_view>
 #include <vector>
 
-#include "big/archive.h"
+#include "abi/reflx.h"
 #include "core/math.h"
-#include "res/resource.h"
 
 // Reflection data: the gamecode's tuning values, as fields of reflected classes. A `.reflx`
 // holds an instance's values, a `.rflxi` its class's defaults; the instance lists only what it
-// changes. Format and name hash: docs/formats/reflection.md.
-namespace ai {
+// changes. Format and name hash: docs/formats/reflection.md. This reader is the gamecode's
+// (reflx::, linked into the gamecode library and the tools, never the engine): the engine hands
+// the files over (abi/reflx.h).
+namespace reflx {
 
 // The field and class name hash (gamecode 0x1000B040).
 u32 hashName(std::string_view name);
@@ -38,13 +39,18 @@ struct Node {
 // A parsed .reflx or .rflxi.
 class File {
 public:
-    explicit File(res::Resource resource);  // throws core::LoadError
+    explicit File(const zd_Resource& resource);  // copies it; throws core::LoadError
 
     const Node& root() const { return root_; }  // the class node
-    const res::Resource& resource() const { return resource_; }
+    const std::vector<u8>& data() const { return data_; }
+    // The key the reference table gives for the key stored at `dataOffset` (a reference with
+    // flag 0x10000000 whose role is that offset), else `stored`: the resource container's rule
+    // (res::Resource::keyAt, which the engine's loaders resolve through).
+    u32 keyAt(size_t dataOffset, u32 stored) const;
 
 private:
-    res::Resource resource_;
+    std::vector<u8> data_;
+    std::vector<zd_Reference> refs_;
     Node root_;
 };
 
@@ -88,13 +94,12 @@ private:
     const Node* defaultsNode_ = nullptr;
 };
 
-// An instance (.reflx) with its class's defaults (the .rflxi named after the root class, e.g.
-// rabbids::PlayableActor -> rabbids_PlayableActor.rflxi).
+// An instance (.reflx) over its class's defaults (.rflxi; null when the class has none).
 class Reflected {
 public:
-    // className: the instance's class ("rabbids::PlayableActor"), which names its defaults file.
-    // Throws core::LoadError if the instance can't be read; a missing defaults file only logs.
-    Reflected(const big::Library& library, u32 instanceKey, std::string_view className);
+    // Throws core::LoadError if the instance can't be parsed; defaults that can't be parsed only
+    // log.
+    Reflected(const zd_Resource& instance, const zd_Resource* defaults);
 
     const View& view() const { return view_; }
 
@@ -106,4 +111,4 @@ private:
 // The node with this hash among a struct's fields, searching base classes too; null if none.
 const Node* findField(const Node& node, u32 hash);
 
-}  // namespace ai
+}  // namespace reflx

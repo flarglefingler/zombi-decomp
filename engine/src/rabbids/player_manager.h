@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "big/archive.h"
 #include "core/math.h"
 #include "rabbids/cam_playable_actor_camera.h"

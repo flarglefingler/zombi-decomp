@@ -42,7 +42,8 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 | `src/big` | `.bfz` archives, key library, LZO1X decompressor (our own) | BIG |
 | `src/res` | resource container (header, data, reference table) and reader | file header / serializer |
 | `src/obj` | game objects: transform, components, prefab groups, event zones | OBJ |
-| `src/ai` | reflection data (`.reflx` over `.rflxi`), an object's gamecode instance (its `.ai` component: class name and values) | the gamecode's reflection, AI modifier |
+| `src/ai` | an object's gamecode instance (its `.ai` component: class name and values), the reflection files the engine loads for it | AI modifier |
+| `src/reflx` | the gamecode's reflection reader (`.reflx` over `.rflxi`, the name hash), linked into the gamecode and the tools, never the engine (library `zd_reflx`) | the gamecode's `reflx::` |
 | `src/mth` | the transform block's operations (`TrMatrix`: transform, invert) and the vector helpers physics uses, in the exe's operation order; Wild Magic 2's moving-sphere intersections as the exe has them (`wml.cpp`) | MTH, Wml |
 | `src/cob` | collision objects: the `.coi`, the collision meshes (octree, face normals, per-triangle game materials, edge adjacency), game-material lists, the COB world, the mesh reaper | COB, GMAT |
 | `src/dyn` | the character controller: the `.dyn`, the `DYN_*` natives, the apply pass (integration, swept collision, reports, response) | DYN |

@@ -18,7 +18,8 @@
 #include <map>
 #include <string>
 
-#include "ai/reflection.h"
+#include "ai/reflection_files.h"
+#include "reflx/reflection.h"
 #include "dyn/dyn.h"
 #include <unordered_set>
 
@@ -207,10 +208,11 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
         std::fprintf(stderr, "no file %s\n", argv[0]);
         return 1;
     }
-    ai::Reflected r(lib, key, argv[1]);
+    const ai::ReflectionFiles files(lib, key, argv[1]);
+    const reflx::Reflected r(files.instance(), files.defaults());
     for (int i = 2; i < argc; i++) {
         std::string path = argv[i];
-        ai::View v = r.view();
+        reflx::View v = r.view();
         std::string field = path;
         for (size_t slash; (slash = field.find('/')) != std::string::npos;) {  // struct fields and array elements
             std::string part = field.substr(0, slash);

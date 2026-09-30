@@ -6,6 +6,7 @@
 #include <unordered_map>
 
 #include "ai/instance.h"
+#include "ai/reflection_files.h"
 #include "core/log.h"
 #include "obj/object.h"
 #include "rabbids/tuning.h"
@@ -41,13 +42,24 @@ u32 requireKey(const big::Library& library, const char* name) {
     return key;
 }
 
+// The object's gamecode instance of this class: its .ai component's values over the class
+// defaults, as the engine loads them.
+std::unique_ptr<reflx::Reflected> loadInstance(const big::Library& library, u32 objectKey, std::string_view className) {
+    const std::optional<ai::Component> c = ai::findComponent(library, objectKey, className);
+    if (!c)
+        throw core::LoadError(core::format("%s: no %s gamecode instance", library.nameOf(objectKey).c_str(),
+                                           std::string(className).c_str()));
+    const ai::ReflectionFiles files(library, c->reflxKey, c->className);
+    return std::make_unique<reflx::Reflected>(files.instance(), files.defaults());
+}
+
 }  // namespace
 
 PlayerManager::PlayerManager(const big::Library& library) : curves_(library) {
     // The PlayerManager's values: Mng_Player.obj's AI (the object is in the kit world _kit_fixe)
-    const std::unique_ptr<ai::Reflected> mngInstance =
-        ai::loadInstance(library, requireKey(library, "Mng_Player.obj"), "rabbids::PlayerManager");
-    const ai::Reflected& mng = *mngInstance;
+    const std::unique_ptr<reflx::Reflected> mngInstance =
+        loadInstance(library, requireKey(library, "Mng_Player.obj"), "rabbids::PlayerManager");
+    const reflx::Reflected& mng = *mngInstance;
     Tuning m(mng.view(), "rabbids::PlayerManager");
     const u32 actorObject = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     const u32 cameraObject = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
@@ -55,23 +67,23 @@ PlayerManager::PlayerManager(const big::Library& library) : curves_(library) {
     const size_t slots = mng.view().arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
     for (size_t s = 0; s < slots; s++) {
-        const ai::View b = mng.view().element("m_PadMapping_KeyboardMouse", s);
+        const reflx::View b = mng.view().element("m_PadMapping_KeyboardMouse", s);
         for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
     if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
 
     // The actor and the camera, through their objects' AI components
-    const std::unique_ptr<ai::Reflected> actor = ai::loadInstance(library, actorObject, "rabbids::PlayableActor");
-    const std::unique_ptr<ai::Reflected> camera =
-        ai::loadInstance(library, cameraObject, "rabbids::CAM_PlayableActorCamera");
+    const std::unique_ptr<reflx::Reflected> actor = loadInstance(library, actorObject, "rabbids::PlayableActor");
+    const std::unique_ptr<reflx::Reflected> camera =
+        loadInstance(library, cameraObject, "rabbids::CAM_PlayableActorCamera");
 
     // The first-person puppet: the characters manager's fixed part carries the live puppet's AI
     // and DYN, copied onto the survivor template (0x102BC930; docs/player.md, Objects)
-    const std::unique_ptr<ai::Reflected> cycling = ai::loadInstance(
+    const std::unique_ptr<reflx::Reflected> cycling = loadInstance(
         library, requireKey(library, "MNG_CharactersCycling.obj"), "rabbids::CharactersCyclingManager");
     const u32 fixedPart = Tuning(cycling->view(), "rabbids::CharactersCyclingManager").key("m_PlayerPuppetFixedPartFirst");
-    const std::unique_ptr<ai::Reflected> puppet = ai::loadInstance(library, fixedPart, "rabbids::HumanPuppetFPS");
+    const std::unique_ptr<reflx::Reflected> puppet = loadInstance(library, fixedPart, "rabbids::HumanPuppetFPS");
     const obj::Object fixed = obj::parse(res::Resource(readFile(library, fixedPart)));
     const res::Ref* dynRef = fixed.component(21);  // the DYN component
     if (!dynRef) throw core::LoadError(core::format("%s: no DYN", library.nameOf(fixedPart).c_str()));

@@ -2,7 +2,7 @@
 
 #include <optional>
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "core/math.h"
 #include "dyn/dyn.h"
 #include "rabbids/curves.h"
@@ -24,7 +24,7 @@ public:
     // puppet: the live puppet's values (Puppet_HM_First($38D)_1.reflx over
     // rabbids_HumanPuppetFPS.rflxi); dyn: its DYN (the fixed part's DYN 0); skeleton: the
     // survivor's (H_M_reg_Skelet.skn).
-    HumanPuppetFPS(const ai::View& puppet, Curves& curves, dyn::Dyn dyn, skl::Skeleton skeleton);
+    HumanPuppetFPS(const reflx::View& puppet, Curves& curves, dyn::Dyn dyn, skl::Skeleton skeleton);
 
     // Places the object (feet; X right, Y the sight, Z up) and resets the DYN's spheres
     // (0x1007B780).

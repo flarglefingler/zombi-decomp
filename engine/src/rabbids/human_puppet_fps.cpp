@@ -21,7 +21,7 @@ void setColumn(core::Mat4& m, int c, core::Vec3 v) {
 
 }  // namespace
 
-HumanPuppetFPS::HumanPuppetFPS(const ai::View& puppet, Curves& curves, dyn::Dyn dyn, skl::Skeleton skeleton)
+HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet, Curves& curves, dyn::Dyn dyn, skl::Skeleton skeleton)
     : dyn_(std::move(dyn)), skeleton_(std::move(skeleton)) {
     Tuning t(puppet, "rabbids::HumanPuppetFPS");
     steering_.load(puppet.structField("m_Steering"), curves);

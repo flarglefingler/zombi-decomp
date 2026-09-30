@@ -1,12 +1,13 @@
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 
 #include <cstring>
+#include <span>
 #include <string>
 
 #include "core/bytes.h"
 #include "core/log.h"
 
-namespace ai {
+namespace reflx {
 
 u32 hashName(std::string_view name) {
     u32 h = 0;
@@ -57,14 +58,21 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
 
 }  // namespace
 
-File::File(res::Resource resource) : resource_(std::move(resource)) {
-    const std::span<const u8> data = resource_.data();
+File::File(const zd_Resource& resource)
+    : data_(resource.data, resource.data + resource.size), refs_(resource.refs, resource.refs + resource.refCount) {
+    const std::span<const u8> data(data_);
     if (data.size() < 16 || std::memcmp(data.data(), "KUHC", 4) != 0) throw core::LoadError("reflection: no KUHC tree");
     const u32 size = core::readU32(&data[8]);
     const u32 count = core::readU32(&data[12]);
     const size_t end = 16 + (size & 0x7FFFFFFFu);
     if (end > data.size() || count == 0) throw core::LoadError("reflection: bad root");
     parseNode(data, 16, root_);  // the class node (further roots aren't used)
+}
+
+u32 File::keyAt(size_t dataOffset, u32 stored) const {
+    for (const zd_Reference& r : refs_)
+        if ((r.flags & 0x10000000u) && r.role == dataOffset) return r.key;
+    return stored;
 }
 
 const Node* findField(const Node& node, u32 hash) {
@@ -126,7 +134,7 @@ std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
 std::optional<u32> View::keyField(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() != 4) return std::nullopt;
-    return f.file->resource().keyAt(f.node->offset, core::readU32(f.node->value.data()));
+    return f.file->keyAt(f.node->offset, core::readU32(f.node->value.data()));
 }
 
 View View::structField(std::string_view name) const {
@@ -159,29 +167,19 @@ std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
     const Found f = find(name);
     if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 4) return std::nullopt;
     const size_t off = f.node->elements[index];
-    const auto data = f.file->resource().data();
-    return f.file->resource().keyAt(off, core::readU32(&data[off]));
+    return f.file->keyAt(off, core::readU32(&f.file->data()[off]));
 }
 
-Reflected::Reflected(const big::Library& library, u32 instanceKey, std::string_view className) {
-    auto bytes = library.read(instanceKey);
-    if (!bytes) throw core::LoadError(core::format("reflection %08X: not in the archives", instanceKey));
-    instance_ = std::make_shared<const File>(res::Resource(std::move(*bytes)));
-    std::string defaultsName(className);
-    for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
-    defaultsName += ".rflxi";
-    if (const u32 key = library.keyByName(defaultsName)) {
-        if (auto d = library.read(key)) {
-            try {
-                defaults_ = std::make_shared<const File>(res::Resource(std::move(*d)));
-            } catch (const core::LoadError& e) {
-                LOG_WARN("reflection: %s: %s", defaultsName.c_str(), e.what());
-            }
+Reflected::Reflected(const zd_Resource& instance, const zd_Resource* defaults) {
+    instance_ = std::make_shared<const File>(instance);
+    if (defaults) {
+        try {
+            defaults_ = std::make_shared<const File>(*defaults);
+        } catch (const core::LoadError& e) {
+            LOG_WARN("reflection: the class defaults: %s", e.what());
         }
-    } else {
-        LOG_WARN("reflection: no %s for %s", defaultsName.c_str(), library.nameOf(instanceKey).c_str());
     }
     view_ = View(instance_, &instance_->root(), defaults_, defaults_ ? &defaults_->root() : nullptr);
 }
 
-}  // namespace ai
+}  // namespace reflx

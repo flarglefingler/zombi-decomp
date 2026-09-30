@@ -7,7 +7,7 @@
 
 namespace rabbids {
 
-CAM_PlayableActorCamera::CAM_PlayableActorCamera(const ai::View& camera) {
+CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) {
     Tuning t(camera, "rabbids::CAM_PlayableActorCamera");
     focaleCurrent = t.f("m_Focale_Current");
     // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)

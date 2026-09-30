@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "core/math.h"
 
 // rabbids::CAM_PlayableActorCamera (CineCAM_mesh.obj's AI, registration 0x10195CD0), in first
@@ -13,7 +13,7 @@ class HumanPuppetFPS;
 
 class CAM_PlayableActorCamera {
 public:
-    explicit CAM_PlayableActorCamera(const ai::View& camera);
+    explicit CAM_PlayableActorCamera(const reflx::View& camera);
 
     // The camera's matrix from the puppet's head frame, orthonormalised (X right, Y the view
     // direction, Z up; translation the eye).

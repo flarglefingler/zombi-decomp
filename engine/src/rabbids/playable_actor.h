@@ -2,7 +2,7 @@
 
 #include <vector>
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "core/math.h"
 #include "rabbids/curves.h"
 
@@ -44,7 +44,7 @@ public:
     // The behaviours the explore state picks (FUN_100144F0).
     enum Behaviour { Walk = 6, Run = 7, Idle = 8, Interaction = 9 };
 
-    PlayableActor(const ai::View& actor, Curves& curves);
+    PlayableActor(const reflx::View& actor, Curves& curves);
 
     // One frame of the explore state (0x100ED280) and its behaviour, then the running zoom
     // (0x100DCE10). `easy`: the Easy difficulty's stamina values.

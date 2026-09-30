@@ -14,12 +14,12 @@ namespace {
 constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
 }
 
-PlayableActor::PlayableActor(const ai::View& actor, Curves& curves) {
+PlayableActor::PlayableActor(const reflx::View& actor, Curves& curves) {
     Tuning t(actor, "rabbids::PlayableActor");
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
-    const ai::View mv = actor.element("m_MoveTweaks", 0);
+    const reflx::View mv = actor.element("m_MoveTweaks", 0);
     if (!mv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_MoveTweaks[0]");
     Tuning m(mv, "m_MoveTweaks[0]");
     tweak_.frictionCoefInAir = m.f("frictionCoef_InAir");

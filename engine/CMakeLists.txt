@@ -11,15 +11,33 @@ endif()
 
 add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
+# The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
+# linked into it as well): types, byte readers, math, logging, the random table.
+add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp)
+
+# The gamecode's include root: only src/abi, src/core, src/reflx and src/rabbids, so the gamecode
+# and its reflection reader can't include an engine module (docs/conventions.md, 2). Symlinks
+# into src/, made at configure time.
+set(ZD_GAMECODE_INCLUDE ${CMAKE_BINARY_DIR}/gamecode_include)
+file(MAKE_DIRECTORY ${ZD_GAMECODE_INCLUDE})
+foreach(dir abi core reflx rabbids)
+  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/src/${dir} ${ZD_GAMECODE_INCLUDE}/${dir} SYMBOLIC)
+endforeach()
+target_include_directories(zd_core PRIVATE ${ZD_GAMECODE_INCLUDE})
+
+# The gamecode's reflection reader (reflx::, docs/formats/reflection.md): linked into the gamecode
+# library and the tools, never into the engine.
+add_library(zd_reflx STATIC src/reflx/reflection.cpp)
+target_include_directories(zd_reflx PRIVATE ${ZD_GAMECODE_INCLUDE})
+target_link_libraries(zd_reflx PUBLIC zd_core)
+
 # Engine core: data formats and systems, no platform code. Mirrors LyN's modules.
 add_library(zd_engine STATIC
-  src/core/log.cpp
-  src/core/random.cpp
   src/big/lzo.cpp
   src/big/archive.cpp
   src/res/resource.cpp
-  src/ai/reflection.cpp
   src/ai/instance.cpp
+  src/ai/reflection_files.cpp
   src/mth/trmatrix.cpp
   src/mth/wml.cpp
   src/cob/gmat.cpp
@@ -57,6 +75,16 @@ add_library(zd_engine STATIC
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
+)
+target_include_directories(zd_engine PUBLIC src)
+target_link_libraries(zd_engine PUBLIC zd_core)
+# Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
+# operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
+set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
+                            src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+
+# The gamecode (rabbids::, Rabbids.win32.f.dll).
+add_library(rabbids STATIC
   src/rabbids/curves.cpp
   src/rabbids/steering.cpp
   src/rabbids/human_puppet_fps.cpp
@@ -65,21 +93,17 @@ add_library(zd_engine STATIC
   src/rabbids/player_manager.cpp
   src/rabbids/input_script.cpp
 )
-target_include_directories(zd_engine PUBLIC src)
-# Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
-# operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
-set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cpp src/cob/cob.cpp src/cob/reaper.cpp
-                            src/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+target_link_libraries(rabbids PUBLIC zd_engine zd_reflx)
 
 # Command-line tools for checking the engine against the Python tools.
 add_executable(zd_dump src/tools/dump.cpp)
-target_link_libraries(zd_dump PRIVATE zd_engine)
+target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 add_executable(zd_scene src/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
-target_link_libraries(zd_player PRIVATE zd_engine)
+target_link_libraries(zd_player PRIVATE zd_engine rabbids)
 add_executable(zd_physics src/tools/physics.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 
@@ -111,7 +135,7 @@ set_source_files_properties(${ZD_RENDER_SOURCES} src/platform/macos/app.mm PROPE
 
 # The viewer. It loads the shader libraries from shaders/ next to the executable.
 add_executable(zd_viewer src/app/viewer.cpp)
-target_link_libraries(zd_viewer PRIVATE zd_render zd_platform)
+target_link_libraries(zd_viewer PRIVATE zd_render zd_platform rabbids)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib next to the executables, so files can reuse entry-point names

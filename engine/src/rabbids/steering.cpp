@@ -12,7 +12,7 @@ namespace {
 f32 len(core::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
 }  // namespace
 
-void Steering::load(const ai::View& s, Curves& curves) {
+void Steering::load(const reflx::View& s, Curves& curves) {
     Tuning t(s, "m_Steering");
     auto block = [&](const char* max, const char* variation) {
         SpeedBlock b;

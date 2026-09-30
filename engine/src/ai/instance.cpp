@@ -40,12 +40,4 @@ std::optional<Component> findComponent(const big::Library& library, u32 objectKe
     return std::nullopt;
 }
 
-std::unique_ptr<Reflected> loadInstance(const big::Library& library, u32 objectKey, std::string_view className) {
-    const std::optional<Component> c = findComponent(library, objectKey, className);
-    if (!c)
-        throw core::LoadError(core::format("%s: no %s gamecode instance", library.nameOf(objectKey).c_str(),
-                                           className.empty() ? "" : std::string(className).c_str()));
-    return std::make_unique<Reflected>(library, c->reflxKey, c->className);
-}
-
 }  // namespace ai

@@ -1,10 +1,9 @@
 #pragma once
 
-#include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
-#include "ai/reflection.h"
 #include "big/archive.h"
 
 // An object's gamecode instance: its .ai component (class 69) names the reflected class and
@@ -21,12 +20,8 @@ struct Component {
 // Throws core::LoadError.
 Component readComponent(const big::Library& library, u32 aiKey);
 
-// The first .ai component of an object whose class is `className` (any class if empty), with
-// its values; nullopt if the object has none. Throws core::LoadError on unreadable files.
+// The first .ai component of an object whose class is `className` (any class if empty); nullopt
+// if the object has none. Throws core::LoadError on unreadable files.
 std::optional<Component> findComponent(const big::Library& library, u32 objectKey, std::string_view className = {});
-
-// findComponent, loaded: the instance over its class defaults. Throws core::LoadError if the
-// object has no such component.
-std::unique_ptr<Reflected> loadInstance(const big::Library& library, u32 objectKey, std::string_view className = {});
 
 }  // namespace ai

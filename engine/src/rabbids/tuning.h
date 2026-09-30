@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 
-#include "ai/reflection.h"
+#include "reflx/reflection.h"
 #include "core/log.h"
 #include "core/math.h"
 
@@ -14,7 +14,7 @@ namespace rabbids {
 
 class Tuning {
 public:
-    Tuning(const ai::View& view, std::string_view what) : view_(view), what_(what) {}
+    Tuning(const reflx::View& view, std::string_view what) : view_(view), what_(what) {}
 
     f32 f(const char* name) const { return get(view_.f32Field(name), name, 0.0f); }
     i32 i(const char* name) const { return get(view_.i32Field(name), name, 0); }
@@ -24,7 +24,7 @@ public:
     // A curve or object key; 0 when the data says null.
     u32 key(const char* name) const { return get(view_.keyField(name), name, 0u); }
 
-    const ai::View& view() const { return view_; }
+    const reflx::View& view() const { return view_; }
 
 private:
     template <class T>
@@ -34,7 +34,7 @@ private:
         return fallback;
     }
 
-    ai::View view_;
+    reflx::View view_;
     std::string what_;
 };
 
