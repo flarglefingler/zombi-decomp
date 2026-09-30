@@ -48,7 +48,9 @@ fragment float4 fs_smog_3d(SmogOut in [[stage_in]],
     const bool negative = d.mode.x == 1;
     const float update = negative ? 0.0 : 1.0;
     const float accu = (negative ? -z : z) * frame.smog.w;
-    const float s = front ? -1.0 : 1.0;  // the far faces add, the near ones subtract
+    // The far faces add, the near ones subtract (VFACE: D3D's front faces are the near ones). Metal's
+    // front face is D3D's back face for this data (as for culling, renderer.mm setCull).
+    const float s = front ? 1.0 : -1.0;
     return float4(update * z, update * -z, -s, s * accu);
 }
 
@@ -58,6 +60,9 @@ fragment float4 fs_smog_2d(QuadOut in [[stage_in]],
                            texture2d<float> smogBuffer [[texture(0)]]) {
     const float4 smog = smogBuffer.read(uint2(in.position.xy));
     // ZD_DEBUG_VIEW=9: the thickness, x 0.25 (red), x 2.5 (green), x 25 (blue)
-    if (frame.counts.y == 9) return float4(saturate(abs(smog.a) * 0.25), saturate(abs(smog.a) * 2.5), saturate(abs(smog.a) * 25.0), 0.0);
+    // (a negative sum, which fogs nothing, shows in red only)
+    if (frame.counts.y == 9)
+        return smog.a < 0.0 ? float4(saturate(-smog.a * 2.5), 0.0, 0.0, 0.0)
+                            : float4(saturate(smog.a * 0.25), saturate(smog.a * 2.5), saturate(smog.a * 25.0), 0.0);
     return float4(frame.worldFog.rgb, invSmogAmount(frame, smog.a));
 }
