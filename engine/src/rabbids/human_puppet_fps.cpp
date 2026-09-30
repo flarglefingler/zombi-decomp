@@ -184,6 +184,9 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     steering_.applyToDyn(dyn_, dt, object, groundTimer_);
     // (0x10075D60, the footsteps: not implemented)
     ik(dt);
+    // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
+    // the torch reads at the end of the object pass
+    if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &headCache_);
 }
 
 void HumanPuppetFPS::ik(f32 dt) {

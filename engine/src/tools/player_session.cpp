@@ -35,10 +35,12 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
     : objects_(library, classes_), engine_(objects_) {
     objects_.setCollision(collision);
+    objects_.setUserManager(&users_);
     physics_.setCollision(collision);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
+    registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
@@ -105,15 +107,20 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
 
 void PlayerSession::frame(f32 dt, const io::Input& input) {
     if (!spawned()) return;
-    time_::setDT(dt);
+    time_::frame(dt);
     io::set(input);
     // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
-    // managers (32), the camera (50) and the viewport; then the old transforms (0x610BE0).
-    // docs/player.md, Objects and frame order.
+    // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
+    // torch, 0x4632E0); then the old transforms (0x610BE0), and before the frame renders the
+    // objects' changes (0x63BC00 -> 0x610AE0: the torch's lights follow it). docs/player.md,
+    // Objects and frame order.
     objects_.pass(dt);
     objects_.endFrame();
+    objects_.flush();
 }
+
+std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
 
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }

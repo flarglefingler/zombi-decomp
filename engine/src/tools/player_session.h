@@ -13,6 +13,8 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "io/input.h"
+#include "k3d/scene.h"
+#include "lyn/user_manager.h"
 #include "physics/queries.h"
 #include "wor/objects.h"
 
@@ -67,12 +69,18 @@ public:
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
     const core::Mat4& puppetMatrix() const;
     const dyn::Dyn& puppetDyn() const;
+    // The light items the objects registered (the torch's), for the renderer
+    // (render::Renderer::setLightItems), as they are after the last frame.
+    std::vector<k3d::LightItem> lightItems() const;
+    // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
+    void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
     zd_PlayerState state() const { return tools_->zd_PlayerStateGet(); }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
 
 private:
     ai::ClassRegistrator classes_;
+    lyn::UserManager users_;
     wor::Objects objects_;
     physics::Queries physics_;
     ai::Engine engine_;

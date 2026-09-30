@@ -54,6 +54,10 @@ public:
         s.groundTimer = p.groundTimer();
         s.airTime = p.airTime();
         s.landingTime = p.landingTime();
+        s.torchOn = a.flashLightOn();
+        s.torchHighBeam = a.flashLightHighBeam();
+        s.torchBattery = a.flashLightBattery();
+        s.torchFactor = a.flashLightFactor();
         return s;
     }
 };

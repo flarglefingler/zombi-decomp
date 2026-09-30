@@ -9,11 +9,12 @@
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
-// F torch (hold for the high beam), P saves the next 30 frames as displayed with their cameras
-// (out/capture/<time>/; --replay renders the same frames offline, to compare).
+// P saves the next 30 frames as displayed with their cameras (out/capture/<time>/; --replay
+// renders the same frames offline, to compare).
 // Play mode (--play, or Enter): the player (the gamecode library, librabbids.dylib, run through
-// tools/player_session.h), spawned at Player_Start_LD, with the game's
-// keys (W/A/S/D, hold Left Shift to run, F torch) and mouse look; Esc leaves it.
+// tools/player_session.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
+// Shift to run, F the torch: on at the press, a hold switches the beam, a tap while on turns it
+// off) and mouse look; Esc leaves it.
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -49,7 +50,6 @@
 namespace {
 
 constexpr f32 kDegToRad = 3.14159265f / 180.0f;
-constexpr u32 kTorchAction = 31;  // the player's Torch action (docs/player.md, PC controls)
 
 std::filesystem::path executableDir() {
     char buf[4096];
@@ -195,11 +195,12 @@ public:
                 fallWarned_ = true;
             }
             camera_ = playerCamera(*play_.player);
-            updateTorch(dt, play_.player->held(kTorchAction));
         } else {
             updateFreeFly(dt, in);
-            updateTorch(dt, in.key('f'));
         }
+        // The run-time objects' lights (the player's torch) as the last frame left them; while
+        // flying they stay where the player is
+        if (play_.player) renderer_.setLightItems(play_.player->lightItems());
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
             captureAt_ = -1;
@@ -351,27 +352,8 @@ private:
     std::ofstream captureLog_;
     f32 dt_ = 0, clock_ = 0;
 
-    // Temporary viewer torch, like the game's controls: tap F for the torch, hold F to switch
-    // the high beam. Remove with Renderer::setTorch once there's a real player.
-    void updateTorch(f32 dt, bool down) {
-        if (down) {
-            torchHeld_ += dt;
-            if (torchOn_ && !torchSwitched_ && torchHeld_ >= 0.4f) {
-                torchHigh_ = !torchHigh_;
-                torchSwitched_ = true;
-            }
-        } else if (torchHeld_ > 0) {
-            if (!torchSwitched_) torchOn_ = !torchOn_;
-            torchHeld_ = 0;
-            torchSwitched_ = false;
-        }
-        renderer_.setTorch(torchOn_ ? (torchHigh_ ? 2 : 1) : 0);
-    }
-
     f32 spawnZ_ = 0;
     bool fallWarned_ = false;
-    bool torchOn_ = false, torchHigh_ = false, torchSwitched_ = false;
-    f32 torchHeld_ = 0;
 
     render::Renderer& renderer_;
     vfx::ParticleWorld& particles_;
@@ -554,6 +536,7 @@ int main(int argc, char** argv) {
     playState.worlds = worlds;
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
+        playState.player->setSectors(&scene.sectors);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }
@@ -561,7 +544,6 @@ int main(int argc, char** argv) {
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
 
     if (!screenshot.empty()) {
-        if (const char* t = std::getenv("ZD_TORCH")) renderer.setTorch(u32(std::atoi(t)));  // temporary viewer torch
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
         // second, so animated materials and effects are deterministic and running.
         const f32 runFor = startTime >= 0 ? startTime : 10.0f;
@@ -606,11 +588,14 @@ int main(int argc, char** argv) {
             spawnPlayer(player, library, worlds, camera);
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
+            // Per frame, the view and the run-time objects' lights (the torch)
             std::vector<render::Camera> cams{playerCamera(player)};
+            std::vector<std::vector<k3d::LightItem>> lightItems{player.lightItems()};
             for (const tools::InputStep& step : steps) {
                 for (u32 i = 0; i < step.frames; i++) {
                     player.frame(dt, step.input);
                     cams.push_back(playerCamera(player));
+                    lightItems.push_back(player.lightItems());
                     if (log) {
                         const core::Vec3 v = player.puppetDyn().speed();
                         const core::Mat4& pm = player.puppetMatrix();
@@ -632,12 +617,14 @@ int main(int argc, char** argv) {
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
                 }
+                renderer.setLightItems(lightItems[0]);
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
                     for (u32 k = 0; k < playShots; k++) {
                         renderer.advance(dt);
                         particles.update(dt);
                     }
+                    renderer.setLightItems(lightItems[i * playShots]);
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
@@ -648,6 +635,7 @@ int main(int argc, char** argv) {
                 particles.update(dt);
             }
             camera = cams.back();
+            renderer.setLightItems(lightItems.back());
         }
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;

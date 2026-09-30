@@ -4,6 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
+#include "abi/lyn_user_manager.h"
 #include "core/math.h"
 #include "reflx/reflection.h"
 
@@ -49,7 +50,15 @@ public:
     enum Behaviour { Walk = 6, Run = 7, Idle = 8, Interaction = 9 };
 
     explicit PlayableActor(const reflx::View& actor);
+    // vt+0xB4 (0x100E11A0) takes the torch's listener out of the user manager. [I] When the
+    // engine calls vt+0xB4 isn't traced; here it's the instance's end.
+    ~PlayableActor() override;
 
+    // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the rest of the init isn't mirrored.
+    void zd_Init() override;
+    // vt+0x18 (0x100E7280): its listener (+0x378) registered with the user manager for the end of
+    // the object pass (event 0x2000), where the torch updates.
+    void zd_Start() override;
     // vt+0x1C (rank 10, before its puppet): the controller reads the input through the
     // PlayerManager's key table, then the explore state runs.
     void zd_Update(f32 dt) override;
@@ -79,7 +88,31 @@ public:
     // Hooks for the interactions (E: crouch areas, obstacles), not implemented
     bool uturnRequested() const { return uturn_; }
 
+    // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
+    bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
+    bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
+    f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
+    f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
+    // Exec_SwitchPlayerFlashLightMode (0x10022F90), the scripts' way to drive the torch: 0 clears
+    // the curve modes, 1 fades in, 2 fades out, 3..12 blink curve 0..9, 13..22 cinematic curve
+    // 0..9, 23 switches it off.
+    void switchFlashLightMode(int mode);
+
 private:
+    // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
+    // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
+    struct FlashLightUser final : zd_LyNUser {
+        PlayableActor* actor = nullptr;
+        void zd_ObjectPassEnd() override;
+    };
+
+    void flashLightCreate();                                // 0x100E72C0's torch part
+    void flashLightUpdate(f32 dt);                          // 0x100E36F0
+    void flashLightSetOn(bool on, bool drain);              // 0x100E2470
+    void flashLightSetBeam(bool high);                      // 0x100E2550
+    bool thirdPerson() const;                               // 0x100E0700
+    core::Mat4 flashLightFrame() const;                     // the frame the torch follows
+
     void moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet);  // 0x100EEBC0
     void lookInput(const ControlInput& in);                                           // 0x100EFA70
     void setGait(int gait, HumanPuppetFPS& puppet);                                    // 0x100E0780
@@ -115,6 +148,50 @@ private:
     zd_MTH_tt_Curve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;
     f32 zoomRate_ = 1;
+
+    // --- The torch ---
+    // Tuning (PC_Actor.reflx over rabbids_PlayableActor.rflxi; the registration 0x100E88A0)
+    bool displayFlashLight_ = false;             // +0x950 m_displayFlashLight: the torch is on
+    u32 flashLightTemplate_ = 0;                 // +0x954 m_flashLightTemplate: PC_SpotLight.obj
+    core::Vec3 offsetPos_[2], offsetRotations_[2];  // +0x95C / +0x968, _Third +0x978 / +0x984
+    f32 blendCoef_[2] = {};                      // +0x974, _Third +0x990
+    zd_MTH_tt_Curve* blinkCurves_[10] = {};      // +0x994 m_flashLight_BlinkCurve
+    zd_MTH_tt_Curve* cinematicCurves_[10] = {};  // +0x9E4 m_flashLight_CinematicCurve
+    zd_MTH_tt_Curve* jammerCurves_[3] = {};      // +0xA34 m_flashLight_JammerCurve
+    zd_MTH_tt_Curve* fadeInCurve_ = nullptr;     // +0xA4C
+    zd_MTH_tt_Curve* fadeOutCurve_ = nullptr;    // +0xA54
+    f32 consumeSpeed_ = 0;                       // +0xA5C m_flashLight_BatterieConsumeSpeed (high beam)
+    f32 consumeSpeedLowBeam_ = 0;                // +0xA60
+    f32 highBeamToggleHoldTime_ = 0;             // +0xA64
+    f32 fillinSpeed_ = 0;                        // +0xA68 m_flashLight_BatterieFillinSpeed
+    f32 batteryTimeout_ = 0;                     // +0xA6C m_flashLight_BatterieTimeout
+    f32 minToBlink_ = 0;                         // +0xA70 m_flashLight_BatterieMinToBlink
+    zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
+    // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
+    zd_OBJ* flashLight_ = nullptr;               // +0xE68: the torch, a copy of the template
+    // The lights of the two beams and their base intensities (MDF_Getf param 1 at the spawn): the
+    // spot, the third-person fill and the first-person fill. High: components 0, 1, 2 (+0xE88..,
+    // bases +0xE70..); low: 4, 5, 6 (+0xE94.., bases +0xE7C..). Component 3, the specular-only
+    // light, is never fetched.
+    zd_MDF* highLights_[3] = {};
+    zd_MDF* lowLights_[3] = {};
+    f32 highBase_[3] = {}, lowBase_[3] = {};
+    bool highBeam_ = false;                      // +0xEA0
+    bool togglePending_ = false;                 // +0xEA1: F held while on, waiting for release or the hold
+    f32 pressTime_ = 0;                          // +0xEA4: TIME_Get at that press
+    bool fadeIn_ = false, fadeOut_ = false;      // +0xEAD, +0xEAE
+    i32 blinkMode_ = -1, cinematicMode_ = -1, jammerMode_ = -1;  // +0xEB0, +0xEB4, +0xEB8: curve index, -1 none
+    f32 curveTime_ = 0;                          // +0xEBC
+    f32 battery_ = 99;                           // +0xEC0
+    f32 blinkTime_ = 0;                          // +0xEC4: the low-battery flicker's clock
+    f32 timeSinceOff_ = 0;                       // +0xEC8
+    bool glitchSound_ = false;                   // +0xECC: only ever written 0, so the Glitch sound never plays
+    bool drainWhileOff_ = false;                 // +0xECD: SetOn's third argument (0 in every caller)
+    bool overrideMatrix_ = false;                // +0xECE: place it at +0xED0 once (set with it by 0x10263490,
+    core::Mat4 savedMatrix_;                     // +0xED0   whose callers aren't traced)
+    f32 glitchLast_ = 0;                         // +0xF54: the factor the last Glitch check saw
+    f32 flashLightFactor_ = 0;                   // (the update's local, kept for the tools)
+    FlashLightUser flashLightUser_;              // +0x378
 };
 
 }  // namespace rabbids

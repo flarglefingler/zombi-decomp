@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision]
+//           [--start x,y,z,yawDeg] [--no-collision] [--torch]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -7,7 +7,9 @@
 // the behaviour, the gait, the speed the DYN moves at, the feet, the eye, the view's yaw and pitch,
 // the stamina, the field of view, the run roll, what the view moved (mv*), and the ground state
 // (gnd: a DYN ground report this frame; gt: the ground timer +0x234; air: the air time +0x734;
-// land: the landing curves' time +0x728, −1 when none). For checking the controller's numbers
+// land: the landing curves' time +0x728, −1 when none); --torch adds a line with the torch: on,
+// the high beam, the battery, the intensity factor, and the multipliers of the light items its
+// object has registered for the renderer, in component order. For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
 
@@ -28,7 +30,7 @@
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
-                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision]\n");
+                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -37,6 +39,7 @@ int main(int argc, char** argv) {
     f32 fps = 60;
     int every = 1;
     bool noCollision = false;
+    bool torch = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -63,6 +66,8 @@ int main(int argc, char** argv) {
             fps = f32(std::atof(value().c_str()));
         } else if (a == "--no-collision") {
             noCollision = true;
+        } else if (a == "--torch") {
+            torch = true;
         } else if (a == "--start") {
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
@@ -81,6 +86,7 @@ int main(int argc, char** argv) {
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
+    player.setSectors(&scene.sectors);
     player.createPlayer();
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
@@ -139,6 +145,18 @@ int main(int argc, char** argv) {
                     eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
                     player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
                     d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
+        if (torch) {
+            const std::vector<k3d::LightItem> items = player.lightItems();
+            std::string lights;
+            for (const k3d::LightItem& item : items) lights += core::format("%s%.3f", lights.empty() ? "" : " ", item.multiplier);
+            if (!items.empty()) {
+                const k3d::SceneLight& l = items.front().placed;
+                lights += core::format(" at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f", l.position.x, l.position.y, l.position.z,
+                                       l.direction.x, l.direction.y, l.direction.z);
+            }
+            std::printf("%6s torch on %d high %d battery %7.3f f %6.3f lights %s\n", "", p.torchOn ? 1 : 0,
+                        p.torchHighBeam ? 1 : 0, p.torchBattery, p.torchFactor, lights.empty() ? "-" : lights.c_str());
+        }
     };
     u32 frame = 0;
     print(frame);

@@ -1,0 +1,28 @@
+#pragma once
+
+#include <utility>
+#include <vector>
+
+#include "abi/lyn_user_manager.h"
+
+// The engine's LyNUserManagerInterface (abi/lyn_user_manager.h; the exe's
+// LyNUserManagerImplementation, 0x463110): the frame's listeners, {listener, events} in the order
+// they came in (+8 the list, +0xC its count), and the calls of an event's listeners at its point
+// in the frame.
+namespace lyn {
+
+class UserManager final : public LyNUserManagerInterface {
+public:
+    void zd_UserAdd(zd_LyNUser* user, u32 events) override;
+    void zd_UserRemove(zd_LyNUser* user) override;
+
+    // Event 0x2000, at the end of the object pass (wor::Objects::pass; 0x4632E0).
+    void objectPassEnd();
+
+private:
+    std::vector<std::pair<zd_LyNUser*, u32>> users_;
+    bool dispatching_ = false;          // +0x40
+    std::vector<zd_LyNUser*> removed_;  // +0x18: taken out after the calls (0x463260)
+};
+
+}  // namespace lyn

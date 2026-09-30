@@ -40,7 +40,7 @@ struct FrameUniforms {
     float4 remap[16];  // colour remap: 16 steps, rgb
     uint4 counts;      // x: lights, y: debug view (0 final, 1 precomputed only, 2 lights only, 3 albedo, 4 normals,
                        //   7 lens flare buffer, 8 lights per tile),
-                       // z: the viewer torch's light index + 1 (0 = off)
+                       // z: unused
     float4 time;       // x: the global time (Trans_VS_Global.f4_Ambient.w, TIME_Get), seconds
     float4 smog;       // PS_GlobalSmog3D.f4_SmogCurve: x density, y power; z: 1 = the smog buffer was drawn
                        // this frame; w: the smog volumes' thickness scale (PS_Smog3D.f4_Params.y, see smog.metal)

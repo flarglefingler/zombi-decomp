@@ -2,6 +2,7 @@
 
 #include "abi/ai_engine_interface.h"
 #include "abi/ai_function_table.h"
+#include "abi/lyn_user_manager.h"
 #include "abi/physics.h"
 #include "abi/reflx.h"
 
@@ -15,5 +16,6 @@ extern const ai::AIFunctionTable* g_AIFunctionTable;                         // 
 extern ai::EngineInterface* g_ai_EngineInterface;                            // 0x1035C2E4
 extern physics::Interface* g_physics_Interface;                              // 0x1039A0B8
 extern reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface;  // 0x1035C2F8
+extern LyNUserManagerInterface* g_LyNUserManagerInterface;                   // 0x1039A0CC
 
 }  // namespace rabbids

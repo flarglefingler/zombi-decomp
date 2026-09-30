@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "big/archive.h"
+#include "k3d/scene.h"
 #include "obj/game_object.h"
 
 namespace ai {
@@ -13,11 +14,15 @@ class ClassRegistrator;
 namespace cob {
 class World;
 }
+namespace lyn {
+class UserManager;
+}
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
 // which the object pass doesn't run) and the objects in the world, which it runs by apply rank
-// (0x601010), followed by the old-transform pass (0x610BE0). For now it holds the player's
-// objects (the kit's managers, the player's copies); the level's objects are still the scene's
+// (0x601010), followed by the old-transform pass (0x610BE0) and, before the frame renders, the
+// flush of the objects' changes (0x610AE0). For now it holds the player's objects (the kit's
+// managers, the player's copies, the torch); the level's objects are still the scene's
 // (k3d/scene.h).
 namespace wor {
 
@@ -33,6 +38,11 @@ public:
     // The level's collision objects, which the DYNs collide with (null for none).
     void setCollision(const cob::World* world) { collision_ = world; }
     const cob::World* collision() const { return collision_; }
+    // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
+    // is in sector 0).
+    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; }
+    // The listeners the object pass calls at its end (0x4632E0), null for none.
+    void setUserManager(lyn::UserManager* users) { users_ = users; }
 
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
@@ -44,20 +54,38 @@ public:
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
 
     // The object pass (0x601010): every object in the world by apply rank (in the order they
-    // came in, within a rank), each applying its modifiers (obj::GameObject::apply).
+    // came in, within a rank), each applying its modifiers (obj::GameObject::apply); then the
+    // listeners of flag 0x2000 (0x4632E0).
     void pass(f32 dt);
     // After the passes (0x610BE0): every object's old transform becomes its current one, which
     // the next DYN apply sweeps from.
     void endFrame();
 
+    // An object's change (+0x6C: 2 its matrix, 1 its render state, 4 its volume), queued for the
+    // flush (0x62F3F0 -> 0x60CEB0).
+    void changed(obj::GameObject& o, u32 flags);
+    // Before the frame renders (0x63BC00 -> 0x610AE0): each changed object hands its modifiers the
+    // changes but the render state's (0x63DB30), is placed in its sectors again when its matrix,
+    // render state or volume changed (0x63E1E0), then hands them the render state's.
+    void flush();
+
+    // The light items registered by the objects' light modifiers (k3d/light_modifier.h), in object
+    // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
+    // sector 0 so far.
+    std::vector<k3d::LightItem> lightItems() const;
+
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
+    void place(obj::GameObject& o) const;
 
     const big::Library& library_;
     const ai::ClassRegistrator& classes_;
     const cob::World* collision_ = nullptr;
+    const k3d::SectorSystem* sectors_ = nullptr;
+    lyn::UserManager* users_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
+    std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
 };
 
 }  // namespace wor

@@ -31,7 +31,8 @@ public:
 
     void enterWorld() override;
     void init() override;
-    // The instance's update (ai::Model vt+0x1C) with the frame's dt.
+    // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
+    // frame's dt.
     void apply(f32 dt) override;
     std::unique_ptr<obj::Modifier> copy() const override;
 
@@ -39,6 +40,7 @@ private:
     Component component_;
     std::unique_ptr<Model> model_;
     bool initialised_ = false;
+    bool started_ = false;  // vt+0x18 called (the modifier's flag 0x10000000 cleared)
 };
 
 }  // namespace ai

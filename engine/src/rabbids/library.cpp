@@ -16,6 +16,7 @@ const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
 ai::EngineInterface* g_ai_EngineInterface = nullptr;
 physics::Interface* g_physics_Interface = nullptr;
 reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
+LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 
 }  // namespace rabbids
 
@@ -30,6 +31,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
         static_cast<reflx::ClassRegistratorInterface*>(registry.zd_InterfaceGet("reflx::ClassRegistratorInterface"));
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
+    g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
 

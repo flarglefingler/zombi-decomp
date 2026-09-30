@@ -36,6 +36,9 @@ AIFunctionTable build() {
     t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
     t.IO_MouseMove = io::IO_MouseMove;
+    t.MDF_Getf = obj::MDF_Getf;
+    t.MDF_Setf = obj::MDF_Setf;
+    t.MDF_Seti = obj::MDF_Seti;
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
@@ -44,6 +47,7 @@ AIFunctionTable build() {
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.TIME_Get = time_::TIME_Get;
     t.TIME_GetDT = time_::TIME_GetDT;
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;

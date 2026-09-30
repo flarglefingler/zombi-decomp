@@ -32,4 +32,21 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) d->dyn.cut();
 }
 
+namespace {
+u64 parameterKey(i64 param, i64 index) { return u64(param) | (u64(index) << 16); }  // __allshl(index, 16) | param
+}  // namespace
+
+f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index) {
+    const Modifier* m = Modifier::from(modifier);
+    return m ? m->zd_Getf(parameterKey(param, index)) : 0.0f;
+}
+
+void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value) {
+    if (Modifier* m = Modifier::from(modifier)) m->zd_Setf(parameterKey(param, index), value);
+}
+
+void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value) {
+    if (Modifier* m = Modifier::from(modifier)) m->zd_Seti(parameterKey(param, index), value);
+}
+
 }  // namespace obj

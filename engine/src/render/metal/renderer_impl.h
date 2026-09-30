@@ -788,25 +788,22 @@ struct Renderer::Impl {
                     const core::Mat4& proj, u32 w, u32 h);
     static GpuLight makeLight(const k3d::Light& l, core::Vec3 position, core::Vec3 direction);
 
-    // --- Viewer torch (temporary, not part of the engine; see docs/engine.md) ---------------
-    // The player's torch lights from the game data: PC_SpotLight_Low.lig (normal) and
-    // PC_SpotLight.lig (high beam), both projecting FlashLight_DA.tex, with the small omni fill
-    // around the player, PC_SpotLight_FPS_Low.lig / PC_SpotLight_FPS.lig. Held at the camera.
-    static constexpr u32 kTorchLights[2] = {0x00000652, 0x44D0529C};
-    static constexpr u32 kTorchFills[2] = {0x00000654, 0x44D05523};
-    static constexpr u32 kTorchCookie = 0x68047BBC;
-    std::shared_ptr<const k3d::Light> torchLights[2], torchFills[2];
-    id<MTLTexture> torchCookie;
-    u32 torchMode = 0;  // 0 off, 1 normal, 2 high beam
-
-    void loadTorch(k3d::Assets& assets);
-    std::optional<GpuLight> torchFill(const Camera& cam) const;
-    std::optional<GpuLight> torchLight(const Camera& cam) const;
-    // -----------------------------------------------------------------------------------------
+    // The frame's lights are the scene's (setLights, once) followed by the run-time objects'
+    // registered light items (Renderer::setLightItems, collectLightItems every frame): `lights`
+    // and its per-light vectors, the shadow jobs, the projected textures and the shafts start
+    // with the scene's, `sceneLights` of each.
+    struct SceneLightCounts {
+        size_t lights = 0, shadowJobs = 0, spotMasks = 0, shaftJobs = 0;
+    } sceneLights;
+    std::vector<k3d::LightItem> lightItems;
+    k3d::Assets* assets = nullptr;  // setScene's, for the items' textures
+    u32 shadowSlices = 1;           // shadowMaps' slices
+    void recordLight(const k3d::SceneLight& sl, const k3d::Light& l);
+    void addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3d::Assets& assets);
+    void collectLightItems();
 
     void buildShaftMesh();
-    void collectForwardLights(const std::vector<GpuLight>& frameList, const std::vector<const k3d::Light*>& torch,
-                              const Frustum& frustum);
+    void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);
     ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const;
     void setLights(const k3d::Scene& scene, k3d::Assets& assets);
     static bool isBlank(const k3d::TextureData& t);
@@ -990,8 +987,7 @@ struct Renderer::Impl {
     };
 
     FrameUniforms encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
-                              const std::vector<GpuLight>& frameLightList, const std::vector<const k3d::Light*>& torchParts,
-                              u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp,
+                              const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats, core::Mat4& vp,
                               SceneRefraction* refraction = nullptr);
     void encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
                     const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,

@@ -72,6 +72,14 @@ public:
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
     core::Mat4 headFrame() const;
+    // vt+0xF4 (0x10076690): the same matrix as the end of the after-apply callback cached it
+    // (+0x6D8), which the torch follows.
+    const core::Mat4& headFrameCached() const { return headCache_; }
+    // vt+0x94 (0x10072400): the puppet of a kind (0: this one; 1 first person, 2 third person):
+    // this one when it's its kind (+0x288), else its other puppet's (+0x2DC), none without one.
+    // [I] This puppet is the first-person one (+0x288 = 1, from SetupPuppets' camera mode,
+    // 0x100E47B0, not traced) and has no other.
+    const HumanPuppetFPS* puppetOfType(int type) const { return type == 0 || type == kind_ ? this : nullptr; }
 
     f32 groundTimer() const { return groundTimer_; }  // +0x234
     f32 airTime() const { return airTime_; }  // +0x734
@@ -109,6 +117,8 @@ private:
     f32 yawCommand_ = 0, pitchCommand_ = 0;
 
     // State
+    int kind_ = 1;          // +0x288: first person
+    core::Mat4 headCache_;  // +0x6D8
     int gait_ = 0;          // +0x2B0
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
     f32 pitch_ = 0;         // +0x6A0

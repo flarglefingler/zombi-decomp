@@ -33,6 +33,7 @@ core::Mat4 Camera::view() const {
 
 void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     library = &assets.library();
+    this->assets = &assets;
     opaque.clear();
     mask.clear();
     decals.clear();
@@ -93,7 +94,6 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         if (d.material->sfx) sfxForwardDraws++;
         else if (litForward(d)) litBasic++;
     }
-    loadTorch(assets);
     setViewSettings(scene, assets);
     setLensFlares(scene, assets);
     if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
@@ -177,6 +177,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (profiler) profiler->beginFrame();
     FrameStats stats;
     ensureTargets(w, h);
+    collectLightItems();  // the run-time objects' lights, after the scene's
     updateShadowLevels(cam.position, updateSpinningLights(globalTime));
     // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
     // levels as the view picks them, so a change redraws them
@@ -200,27 +201,15 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // the scene's render 0x47FD00)
     prepareEnvLights(cb, cam, w, h, vs, stats);
 
-    // This frame's lights: the scene's, with this frame's environment maps, and the viewer torch
-    // appended last
+    // This frame's lights (the scene's and the run-time objects'), with this frame's environment maps
     std::vector<GpuLight> frameList = lights;
     for (const EnvLight& e : envLights) frameList[e.light].misc[2] = envSlotOf(e.light);
-    std::vector<const k3d::Light*> torchParts;  // what the torch appends, for the forward list
-    u32 torchIndex = 0;
-    if (auto torch = torchLight(cam)) {
-        if (auto fill = torchFill(cam)) {
-            frameList.push_back(*fill);
-            torchParts.push_back(torchFills[torchMode - 1].get());
-        }
-        frameList.push_back(*torch);
-        torchParts.push_back(torchLights[torchMode - 1].get());
-        torchIndex = u32(frameList.size());  // the torch's index + 1
-    }
     core::Mat4 vp;
     // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
     // block the engine reaches: in practice the far plane x 1.05
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     SceneRefraction refraction;
-    FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp, &refraction);
+    FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
     depthCull.distance = 0;
     encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
     if (collisionMode) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
@@ -231,13 +220,12 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
 
 // Renders the scene for one view into hdrRT, the lit scene before the post chain: the
 // G-buffer, the deferred lights, fog and smog, the skies and the transparency list (0x47FD00).
-// `capture`: an environment light's capture face (no torch, no debug views, the frame's noise
-// left alone). Returns the frame's constants, which the post chain reads too, and the
-// refraction draws for it in `refraction` when given.
+// `capture`: an environment light's capture face (no debug views, the frame's noise left alone).
+// Returns the frame's constants, which the post chain reads too, and the refraction draws for it
+// in `refraction` when given.
 FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
-                                          const std::vector<GpuLight>& frameLightList, const std::vector<const k3d::Light*>& torchParts,
-                                          u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp,
-                                          SceneRefraction* refraction) {
+                                          const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats,
+                                          core::Mat4& vp, SceneRefraction* refraction) {
     FrameUniforms fu{};
     // Each view picks its own LOD levels (the collection calls the visuals' update), measured
     // with the camera's field of view (camera +0x84), which a capture doesn't change
@@ -262,7 +250,6 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     fu.exposure[1] = kLumWhite;
     fu.exposure[2] = toneMap ? 0.0f : 1.0f;
     fu.counts[1] = capture ? 0 : debugView;
-    fu.counts[2] = torchIndex;
     // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
     // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
     // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
@@ -418,7 +405,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
     const Frustum frustum(vp);
-    collectForwardLights(frameLightList, torchParts, frustum);
+    collectForwardLights(frameLightList, frustum);
     [enc setRenderPipelineState:gbufferOpaque];
     drawItems(enc, opaque, stats, true, &frustum);
     drawItems(enc, meshOpaque, stats, true, &frustum);
@@ -472,7 +459,6 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentBuffer:frameLights offset:0 atIndex:3];
     [enc setFragmentBuffer:tileMasks offset:0 atIndex:4];
-    [enc setFragmentTexture:torchCookie ? torchCookie : white atIndex:6];
     [enc setFragmentTexture:albedoRT atIndex:0];
     [enc setFragmentTexture:normalRT atIndex:1];
     [enc setFragmentTexture:precompRT atIndex:2];
@@ -787,7 +773,7 @@ Renderer::~Renderer() = default;
 
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
 
-void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
+void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 

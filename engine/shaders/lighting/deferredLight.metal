@@ -76,7 +76,6 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                                    depth2d<float> depthTex [[texture(3)]],
                                    depth2d_array<float> shadowMaps [[texture(4)]],
                                    texture2d<float> lightParamsTex [[texture(5)]],
-                                   texture2d<float> torchCookie [[texture(6)]],
                                    array<texturecube<float>, kMaxEnvMaps> envMaps [[texture(8)]],
                                    array<texture2d<float>, kMaxSpotMasks> spotMasks [[texture(18)]],
                                    sampler linearSampler [[sampler(0)]],
@@ -148,13 +147,6 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
             float att = distAtt;
             if (light.misc.x == 4) {
                 att *= saturate(dot(l, -light.direction.xyz) * light.info.z + light.info.w);
-                if (i + 1 == frame.counts.z && att > 0.0) {
-                    // Viewer torch (temporary): its FlashLight_DA cookie, applied like a spot's
-                    // shadow mask (mask.r * 2, deferredLight.fx USE_SHADOW_MASK).
-                    float4 p = light.shadowViewProj * float4(worldPos, 1.0);
-                    float2 uv = p.xy / p.w * float2(0.5, -0.5) + 0.5;
-                    att *= torchCookie.sample(linearSampler, uv).r * 2.0;
-                }
                 if (light.misc.z != 0 && att > 0.0) {
                     float shadow = spotShadow(light, worldPos, in.position.xy, shadowMaps, shadowSampler, spotMasks, clampSampler);
                     float fade = light.color.a;
