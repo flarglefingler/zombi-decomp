@@ -73,7 +73,7 @@ The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
 
 The normal map in slot 1 sets `USE_BUMP_TEXTURE`, plus `USE_NORMALMAP_BC5` for BC5 maps. Slot 2 sets `USE_UV1_PARAMS`.
 
-**Forward pass** (transparency `+0x58` = 1..4, `tech_Forward`, `FW_vs_Main` / `FW_ps_Main`; engine `vs_forward` / `fs_forward` in `rabbids/basic.metal`). The transparency picks the blend state like a SplashRabbids blend mode: 1..4 → `0x25..0x28` (table below). With `DO_DIFFUSE_LIGHTING` or `DO_SPECULAR_LIGHTING` the draw is lit:
+**Forward pass** (transparency `+0x58` = 1..4, `tech_Forward`, `FW_vs_Main` / `FW_ps_Main`; the engine's of the same names in `rabbids/basic.metal`). The transparency picks the blend state like a SplashRabbids blend mode: 1..4 → `0x25..0x28` (table below). With `DO_DIFFUSE_LIGHTING` or `DO_SPECULAR_LIGHTING` the draw is lit:
 - the vertex shader sums up to 3 omni and 6 spot lights (`ComputeAccumulateLighting`, half-Lambert, the same as SplashRabbids) into a colour and a weighted direction, and computes the box environment attenuation (× `MAX_RGB10A2_RANGE`) when `BOX_ENV0/1` are on;
 - the pixel shader uses the normal map (`GetWorldSpaceNormal` on the interpolated tangent frame; the PC's G-buffer bug doesn't apply here), and computes `colour = albedo × (precomputed lighting + N·L × vertex light) + cube(R, _ENC.b × 4) × env attenuation × _ENC.r × f4_RimParams.w + _ENC.r × pow(saturate(L·R), _ENC.g × 100) × vertex light`, plus the rim with `USE_RIM`, then fog and `PackColor`.
 
@@ -200,7 +200,7 @@ Shipped: 16 mappers have gizmo 0 (both water foams, the TV halos, `VFX_DRC_Scree
 
 The engine projects both shipped gizmos (`UvMapper::planarProjected`; the world gizmo per draw in `planarWorldGizmo`). Drawn from its mesh UVs, `VFX_DarkWater2_Water_Foam` (the foam along the wall bases of the Front Underground's water) was stretched into streaks. The rain splash layers (the ground part of the `VFX_Rain_InsideView_Door2` meshes of the Front Gates) were drawn with sprite-sheet cells about 1.5 × 0.4 m; in world space their scales of 6 and 7.5 make each 78 × 64-pixel cell of `VFX_Liquid_Splash_14_DA` 17 or 13 cm square, a fine field of splashes. The DRC screen and the nurse shaders sit on objects the engine doesn't draw yet (the player's hands, characters).
 
-**The engine** draws SplashRabbids with `engine/shaders/rabbids/sfxMat.metal` (shared parts in `include/sfxMat.h`): blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, smog.
+**The engine** draws SplashRabbids with `engine/shaders/rabbids/SfxMat.metal`: blend 0 in the G-buffer after the alpha-tested draws, the rest in the forward pass (see [engine.md](../engine.md)). Differences from the original are listed there: the forward-light choice, the transparent list's order, smog.
 
 ### CrackDirt class data (version 10 shipped, all 219)
 
