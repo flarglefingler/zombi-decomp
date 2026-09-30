@@ -217,6 +217,21 @@ struct MaterialLayer {
     // blend).
     SplashParams splash;
 
+    // K3D_material_Refraction ("Refractive Material", postprocess/refraction_3DPass.fx): drawn
+    // only into the refraction post effect's perturbation texture (0x51EEB0), never into the
+    // scene. Load 0x4F4BC0, defaults 0x4F47A0; the draw setup 0x4F48D0 and the per-frame update
+    // 0x4F4FD0 turn these into defines and constants. Texture slots: 0 the distortion map
+    // (samp_Bump, +0x100, enabled by +0x108), 1 the mask (samp_Mask, +0x104, enabled by +0x10C).
+    struct Refraction {
+        u32 alphaMask = 0;             // +0x110: the mask is the distortion map's alpha (USE_DISTO_ALPHA_CHANNEL_MASK)
+        f32 intensity = 0.2f;          // +0x114: f4_BumpParams.x, written into the perturbation's alpha
+        f32 unused[3] = {0.2f, 0, 0};  // +0x118..+0x120: read, never used
+        u32 animFlags = 0;             // +0x124: 1 USE_ANIMATED_TEXTURE, 2 (with 1) USE_ANIMATED_BLEND
+        f32 animColumns = 16;          // +0x128: f4_AtlasParams.x
+        f32 animSpeed = 1;             // +0x12C: f4_AtlasParams.w = speed x the global time
+        UvMapper uv[2];                // +0x50 the distortion map's UVs (mat_UV1), +0xA8 the mask's (mat_UV2)
+    } refraction;
+
     // A texture slot's key when both the key and the slot's enable flag are set, else 0.
     u32 slotKey(size_t i) const;
     bool isClass(const char* name) const { return classDecoded && className == name; }

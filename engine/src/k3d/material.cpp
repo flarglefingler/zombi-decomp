@@ -197,6 +197,34 @@ bool readSplashRabbids(res::Reader& r, MaterialLayer& l) {
     return true;
 }
 
+// K3D_material_Refraction::Load (0x4F4BC0), version 4 shipped; every layer the parser reaches
+// (33 of the 34) ends exactly. Returns false when a UV modifier can't be read.
+bool readRefraction(res::Reader& r, MaterialLayer& l) {
+    MaterialLayer::Refraction& f = l.refraction;
+    const u32 v = l.classVersion = r.readU32();
+    l.textureSlots.assign(2, 0);
+    l.slotParams.assign(2, MaterialLayer::SlotParams{});
+    l.slotParams[1].enabled = 0;  // +0x10C default
+    if (v == 0) return true;
+    l.textureSlots[0] = r.readU32();                       // +0x100
+    l.slotParams[0].enabled = r.readU32();                 // +0x108 (default 1)
+    if (v > 3) f.alphaMask = r.readU32();                  // +0x110
+    f.intensity = r.readF32();                             // +0x114
+    for (f32& x : f.unused) x = r.readF32();               // +0x118, +0x11C, +0x120
+    if (!readUvMapper(r, f.uv[0])) return false;           // +0x50
+    if (v > 1) {
+        if (!readUvMapper(r, f.uv[1])) return false;       // +0xA8
+        l.textureSlots[1] = r.readU32();                   // +0x104
+        l.slotParams[1].enabled = r.readU32();             // +0x10C
+    }
+    if (v > 2) {
+        f.animFlags = r.readU32();                         // +0x124
+        f.animColumns = r.readF32();                       // +0x128
+        f.animSpeed = r.readF32();                         // +0x12C
+    }
+    return true;
+}
+
 // K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
 // 0x4D6EB0. Top-level colours are stored reversed (w, z, y, x); layer colours in order.
 void readSkyMat(res::Reader& r, MaterialLayer& l) {
@@ -477,6 +505,8 @@ Material parseMaterial(const res::Resource& resource) {
         } else if (l.className == "SmogRabbids") {
             readSmogRabbids(r, l);
             complete = true;
+        } else if (l.className == "Refraction") {
+            complete = decoded = readRefraction(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }

@@ -120,7 +120,7 @@ def read_post(r):
         p["remap_curves"] = [r.ref() for _ in range(4)]    # +0x138: R, G, B, master
     p["saturation"] = r.f32() if v > 5 else 1.0           # +0x124: f4_SaturationParams.a
     if v > 0xE: r.f32()                                   # +0x128
-    if v > 0x19: r.u32()                                  # +0x16C
+    p["refraction_flags"] = r.u32() if v > 0x19 else 0    # +0x16C: 2 REFRACTION_MASK, 8 half size
     if v > 6: r.skip(12)                                  # +0x190, +0x194, +0x1A0
     p["noise"] = r.f32() if v > 7 else 0.0                # +0x174: f4_NoiseParams = (n/4, -n/8)
     if v > 0xC: r.skip(16)

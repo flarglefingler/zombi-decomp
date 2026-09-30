@@ -1,6 +1,6 @@
 # Render settings and post-processing
 
-Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings combine like the original: world modifiers by priority per parameter group, with the render-parameter volumes weighted by where the camera is in their boxes and composited over them. Implemented: bloom (with its depth fog and feedback), lens flares (with the lens dirt restored, deviations.md #3), depth of field, edge anti-aliasing, the colour remap (with `.crv` curves), desaturation, noise, fullscreen colour, the vignette and chromatic aberration, in the original's pass structure. Not yet: refraction, remanence, zoom blur, timed cross-fades (only scripts cause them), and a vignette fading between two textures. The regular fog is in lighting.md. The other effects are switched on by no shipped settings.
+Status: render settings are read through the post-process object, and every world and `.rdp` in the game checks out against its reference table. Settings combine like the original: world modifiers by priority per parameter group, with the render-parameter volumes weighted by where the camera is in their boxes and composited over them. Implemented: bloom (with its depth fog and feedback), lens flares (with the lens dirt restored, deviations.md #3), depth of field, edge anti-aliasing, refraction, the colour remap (with `.crv` curves), desaturation, noise, fullscreen colour, the vignette and chromatic aberration, in the original's pass structure. Not yet: remanence, zoom blur, timed cross-fades (only scripts cause them), and a vignette fading between two textures. The regular fog is in lighting.md. The other effects are switched on by no shipped settings.
 
 ## Where the settings come from
 
@@ -81,7 +81,7 @@ Version 35 in all shipped data. The live object (`DAT_00d95050`, `view+0xA5A0`, 
 | `+0x1C`, `+0x20`, `+0x80..+0x8C` | v > 0x1A | god rays |
 | DOF switch, `+0xF0..+0x10C`, [v > 0x22] `+0x110` | v > 1 | DOF (below); the switch sets mask bit 2 |
 | remap switch, `+0x138..+0x144` | v > 2 | colour remap curves red, green, blue, master; the switch sets mask bit 4 |
-| `+0x124`, [v > 0xE] `+0x128`, [v > 0x19] `+0x16C` | v > 5 | saturation; `+0x128` the remap mask default; refraction flags |
+| `+0x124`, [v > 0xE] `+0x128`, [v > 0x19] `+0x16C` | v > 5 | saturation; `+0x128` the remap mask default; refraction flags (2 `REFRACTION_MASK`, 8 half size) |
 | `+0x190`, `+0x194`, `+0x1A0` | v > 6 | remanence |
 | `+0x174` | v > 7 | noise strength |
 | `+0x1C0..+0x1CC` | v > 0xC | zoom blur |
@@ -107,7 +107,7 @@ The post chain has 17 effect objects, created in this order by `0x4B8170` (slot 
 | 0 | bloom + lens flares | a blur weight ≥ 1/255 (`0x4BC8A0`) | 279 (92 drive bloom) |
 | 1 | AA | from settings `+0x1DC`, not the file's bit | 61 (59 with the group) |
 | 2 | depth of field | always | 32 (27 with the group) |
-| 3 | refraction | refractive objects in view (`0x51F110`) | 10 (5 with the group) |
+| 3 | refraction | the view's refraction list isn't empty (`0x51F110`) | 10 (5 with the group) |
 | 4 | colour remap + desaturation | a curve set, or `\|1 − sat\| > 1/255` (`0x51FA10`) | 245 |
 | 5 | noise | `+0x174 > 1/255` (`0x5201C0`) | 5 |
 | 6 | remanence | | 3 (2 with the group) |
@@ -142,7 +142,7 @@ What made the scene look too bright without it was gamma: see "Gamma" in lightin
 
 ## Main pass order (`postprocess/postprocess_main.fx`, `PS_Main`)
 
-refraction (displaces the UV for everything after) → **chromatic aberration** (only when it's the only effect) → unpack → TAA → scan lines → **DOF** → remanence → box blur → zoom blur extended → zoom blur → **bloom depth fog** → **bloom** (screen blend, plus `bloom.a / 2`) → **lens flare** (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → **fullscreen colour** → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = done by the engine. The last pass also letterboxes to 16:9 (`0x4B9120`).
+**refraction** (displaces the UV for everything after) → **chromatic aberration** (only when it's the only effect) → unpack → TAA → scan lines → **DOF** → remanence → box blur → zoom blur extended → zoom blur → **bloom depth fog** → **bloom** (screen blend, plus `bloom.a / 2`) → **lens flare** (screen blend) → **noise** → **desaturation** (`lerp(dot(c, LUM_VECTOR), c, sat)`, `LUM_VECTOR` = 0.299, 0.587, 0.114) → **colour remap** → shake → **fullscreen colour** → **vignette** (`lerp(c, tex.rgb, saturate((tex.a·y + z)·w))`). Bold = done by the engine. The last pass also letterboxes to 16:9 (`0x4B9120`).
 
 ## Colour remap
 
@@ -200,9 +200,24 @@ Pass 1, after shake and before the vignette: `c = lerp(c, rgb, a · mask)` with 
 
 Strength `s` = `+0x2F4`. On when `s > 0` (`0x5221D0`). `0x522150` sets `chromaticAberrationParams` = (1 − 0.01s, 1 − 0.02s): red is read at the pixel, green at `(uv − 0.5) × x + 0.5` and blue at `(uv − 0.5) × y + 0.5` (bilinear). It's the last pass (see Passes). The Safe House's world-wide settings use 0.5 (58 settings have it on).
 
+## Refraction (slot 3)
+
+Vtable `0xC6F400`: key handles `0x51EE60` (`ENABLE_REFRACTION`, `REFRACTION_MASK`), draw `0x51EEB0`, release `0x51F080`, constants `0x51F0E0`, key `0x51F0A0`, test `0x51F110`. It distorts the whole frame by a screen-size texture that the objects with a `K3D_material_Refraction` layer draw into ([material.md](material.md), Refraction class data): glass, the Nursery's windows, heat haze over fires, smoke and water distortion.
+
+**Settings.** Group `0x200`, effect bit `0x8`. The winner's flags `+0x16C` come with it at once (`0x6A4B10`); a volume that claims the group turns it off (the composite is neutral). Of the 5 settings with the bit and the group, 3 are applied at start: the world modifiers of the Nursery (`BrkLnGS_Topo_A_LGT_Nursery`, in `BrkLnNur_Topo_LGT`, priority 128) and the gas station (`BrkLnGS_Topo_A_LGT_Day`, 216), both with flags 2, and the test level's `09_Test_Menu`. `BuckinghamInterior` and `BrkLnGS_Topo_A_LA` wait for a script. So in the shipped areas refraction runs in the Nursery, whose windows (`Nursery_Windows_refract_*`) and a sink (`VFX_Lavabo_Rempli`) have Refraction layers, and in the gas station, which has none. The Palace fire room's `VFX_Room_on_Fire` meshes have them too, but there the group has no winner unless a script applies `BuckinghamInterior`.
+
+1. **Test** (`0x51F110`): `[view80 + 0x124C] ≠ 0`, the count of the view's refraction list (`view80+0x1244`). The view's collection (`0x4A93C0`) puts an instance there when its render flags have `0x10`, which only the Refraction class's pass mask gives. The list isn't sorted (`0x4A9C40` sorts the others).
+2. **Key** (`0x51F0A0`): pass 1 (`post+0x3BC`), so chromatic aberration moves to its own pass; `ENABLE_REFRACTION`, plus `REFRACTION_MASK` with flag 2.
+3. **Draw** (`0x51EEB0`), before the main pass: creates `RefractionPerturbationTex` (format 0, A8R8G8B8, the viewport's size), binds the scene's depth buffer (`view+0xA5AC`), clears the colour to `0x00007F7F`, which `0xB605F0` turns into D3D's ARGB as (R 127, G 127, B 0, A 0), and draws the list with the list renderer `view+0x2F08` (constructor `0x4C9A90`, pass mask `0x10`). Its begin (`0x4C9B60`): blend state 0 (opaque, all channels), no alpha test, depth state (4, 0) (`view+0x163C`: LESSEQUAL with depth writes) for draws with the `.vii` z-test bit, (0, 0) otherwise; each part is culled as usual (`0x5A8540`). Flag 8 halves the texture and the viewport, skips binding the depth buffer (`0x47B690`; what stays bound isn't traced) and makes the main pass read it bilinear; no shipped settings use it.
+4. **Constants** (`0x51F0E0`): sampler 4 (`samp_Refraction`) = the texture, sampler state 0 (point, clamp), or 1 (bilinear, clamp) with flag 8.
+5. **`PS_Main`**, first of all (checked against the PC blobs, e.g. mask `0x4000020000` @`0x189E7A` and `0x4010420800` @`0x6561E`): `t = tex(uv)`, `uv' = uv + (t.xy·2 − 1) · t.z · t.w · 1.9921875` (255/128). With `REFRACTION_MASK`, `uv = tex(uv').z ≥ 0.01 ? uv' : uv`: only where the shifted lookup lands on a refracting pixel too, so nothing from outside an object bleeds in. The scene is then read with the bilinear sampler (`samp_SourceSceneBilinear`, state 1) instead of the point one, and every later read uses the shifted `uv` (DOF, the depth, bloom, the lens flares, the vignette); the noise keeps its own coordinates.
+
+What an object writes (`refraction_3DPass.fx`): its distortion map's xy, the mask × the vertex alpha, and its intensity. Cleared pixels have z = w = 0, so they don't move. In the Nursery the windows write (`vitre_refract_NM` DXT1, vertex alpha 0.5, intensity 0.05 → 13/255), which moves the view through them by up to about 5% of the screen: frosted, rippled glass.
+
+**In the engine** (`encodeRefraction` in `render/metal/renderer.mm`, `postprocess/refraction_3DPass.metal`, `fs_post`): the list is the scene's parts with an active Refraction layer that pass the frustum test (the original's collection has its own visibility, not traced), plus mesh and sprite particles with such layers (none in the areas where refraction runs). It draws after the lens flares, whose occlusion queries read the depth buffer, into an RGBA8 texture over the scene's depth (after the forward pass's writes), with LESSEQUAL and depth writes. The post chain keeps reading the opaque depth: when no forward draw copied it, the pass copies it first. Flag 8 isn't done. `ZD_DEBUG_VIEW=10` shows the texture, `ZD_NO_REFRACTION=1` skips the effect and `ZD_FORCE_REFRACTION=2` switches it on anywhere.
+
 ## Not implemented yet
 
-- **Refraction** (slot 3): renders `RefractionPerturbationTex` (A8R8G8B8, cleared to 127, 127, 0, 0) from the objects whose material has a `K3D_material_Refraction` layer (34 `.mta`: glass, nursery windows, fire and smoke distortion), with `refraction_3DPass.fx`; `PS_Main` then offsets its UV by `(xy·2 − 1) · z · w · 255/128`. Only when such objects are in view. 5 settings drive it.
 - **Remanence** (slot 6): a half-size accumulation buffer blended each frame; 2 settings (`Eye`, `_kit_PC_character_Blood`).
 - **Zoom blur** (slot 8): a quarter-size 6-tap radial blur; 1 setting (`RDP_Scanner`).
 - Box blur (slot 9), digital glitch (slot 10), zoom blur extended (slot 12) and TAA (slot 13): no shipped settings. Shake (slot 11) needs a runtime mask no data sets.
