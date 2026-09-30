@@ -738,7 +738,11 @@ struct Renderer::Impl {
 
     bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
     bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
-        return view.accepts(sectorLists[d.sectors], d.center, d.bvRadius > 0 ? d.bvRadius : d.radius);
+        // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
+        // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
+        // unscaled farthest-vertex sphere culled scaled objects at the view's edges (the Palace's
+        // paintings are scaled up to 2.58)
+        return view.accepts(sectorLists[d.sectors], d.center, d.radius);
     }
     u32 sectorListIndex(const k3d::SectorList& s);
     void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture);

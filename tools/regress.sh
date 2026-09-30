@@ -26,7 +26,7 @@ while [[ $# -gt 0 ]]; do
 done
 OUT=out/regress/$MODE
 mkdir -p $OUT
-rm -f $OUT/*(N)
+# each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
 # name | environment | zd_viewer arguments (--screenshot and --size are added)
 RENDERS=(
@@ -42,6 +42,7 @@ RENDERS=(
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "safehouse_collision|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseRoomSASS --camera -83.7,-5.1,59.5,90,-10"
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-input 30~W;30~.~20,0"
+  "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
