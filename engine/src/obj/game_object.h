@@ -27,6 +27,9 @@ public:
 
     // --- zd_OBJ ---
     core::Vec3 zd_PosGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
+    // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as zd_MatrixSetM44)
+    void zd_PosSet(const core::Vec3* position) override;
+    void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
     void zd_MatrixGetM44(core::Mat4* out) const override { *out = matrix; }
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).

@@ -26,5 +26,20 @@ i64 ACT_NodeActionIsFinished(zd_MDF* kit, i64 tree, i64 node);                  
 i64 ACT_NodeActionIsTransition(zd_MDF* kit, i64 tree, i64 node);                           // 2695
 i64 ACT_NodeActionNextGet(zd_MDF* kit, i64 tree, i64 node);                                // 2696
 i64 ACT_TreeVarExists(zd_MDF* kit, i64 tree, i64 key);                                     // 2711
+i64 ACT_ItemCurGet(zd_MDF* kit);                                                           // 72
+i64 ACT_ActionItemsNbGet(zd_MDF* kit, i64 action);                                         // 1960
+
+// The signals the anims crossed this frame (act/cur_signals.h): `list` a list id (2000 sounds,
+// 1002 footsteps...), `index` one of its ACT_CurNumSignalsGet signals.
+i64 ACT_CurNumSignalsGet(zd_MDF* kit, i64 list);                                           // 2328
+i64 ACT_CurSignalIdIdGet(zd_MDF* kit, i64 list, i64 index);                                // 2329
+i64 ACT_CurSignalTypeGet(zd_MDF* kit, i64 list, i64 index);                                // 2330
+f32 ACT_CurSignalWeightGet(zd_MDF* kit, i64 list, i64 index);                              // 2331
+i64 ACT_CurSignalFlagsGet(zd_MDF* kit, i64 list, i64 index);                               // 2334
+i64 ACT_CurSignalInvokingActionGet(zd_MDF* kit, i64 list, i64 index);                      // 2336
+i64 ACT_CurSignalSoundIdGet(zd_MDF* kit, i64 list, i64 index);                             // 38
+i64 ACT_CurSignalSoundIsStopOnOut(zd_MDF* kit, i64 list, i64 index);                       // 2701
+i64 ACT_CurSignalSoundModifierRankGet(zd_MDF* kit, i64 list, i64 index);                   // 2702
+i64 ACT_CurSignalSoundBankGet(zd_MDF* kit, i64 list, i64 index);                           // 2718
 
 }  // namespace act

@@ -1,11 +1,14 @@
 #pragma once
 
+#include <vector>
+
+#include "anim/signal.h"
 #include "edge/animation.h"
 #include "res/resource.h"
 
 // A track list (.trl, tag TRL_, version 34; loader 0x837100; docs/formats/animation.md 1.4): an
 // animation as the ACT plays it, the Edge animation it carries (kept 16-aligned at trl+0x14) with
-// its signal lists. Signals are read past, not kept (stage 1).
+// its signal lists (trl+0x1C, anim/signal.h).
 namespace anim {
 
 class TrackList {
@@ -21,6 +24,8 @@ public:
     // aren't generated (0x781D20)
     bool hasAnimation() const { return hasAnimation_; }
     const edge::Animation& animation() const { return animation_; }
+    // trl+0x1C: the signal lists, when m_Flags has 0x2 (0x797730)
+    const std::vector<SignalList>& signalLists() const { return signalLists_; }
 
 private:
     u32 flags_ = 0;
@@ -28,6 +33,7 @@ private:
     f32 speed_ = 0;
     bool hasAnimation_ = false;
     edge::Animation animation_;
+    std::vector<SignalList> signalLists_;
 };
 
 }  // namespace anim

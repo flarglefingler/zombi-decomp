@@ -27,6 +27,12 @@ public:
     // vt+0x18 (0x710920): the position (the original returns a pointer to the transform's
     // translation, +0x80 of the block at +0x74).
     virtual core::Vec3 zd_PosGet() const = 0;
+    // vt+0x1C (0x710F40 -> zd_OBJ_SetPosition(position, 1, 1)): the object moved there.
+    virtual void zd_PosSet(const core::Vec3* position) = 0;
+    // vt+0x30 (0x710F90): the object's axes from a sight and a banking (0xB63050: Y the sight and
+    // Z the banking normalised, X = Y × Z normalised (Z.y + 1 first when that's zero), Z = X × Y),
+    // set with 0x62FA40(1, 1); the position stays.
+    virtual void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) = 0;
     // vt+0x3C (0x710820) and vt+0x40 (0x710F00): the world matrix, as OBJ_MatrixGetM44 /
     // OBJ_MatrixSetM44 (1107 / 1108) read and write it. Columns: X right, Y the sight, Z up;
     // the translation is the position.

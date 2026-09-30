@@ -272,6 +272,9 @@ struct Material {
     bool doubleSided() const { return (flags & 0x80) != 0; }
     u32 passFlags = 0;           // +0x18: bit 2 adds the spot shadow-map pass to every layer (0x499AA0)
     bool castsSpotShadow() const { return (passFlags & 2) != 0; }
+    // +0x20 (data offset 18): the surface's sound id, a value of the Material switch variable
+    // (MAT_SoundTypeIdGet, ABI 648; what a ray's hit on a mesh reads, 0x645540)
+    u32 soundTypeId = 0;
     bool allLayersRead = false;  // every layer's class data was read to its end
     size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
 

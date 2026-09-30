@@ -187,6 +187,20 @@ Frame: `FUN_00731070` (pre: modifiers `FUN_007521d0` -> per body `FUN_00741220`,
 - World description defaults `FUN_008e3ec0`: gravity (0,0,-10); u8 1 (multithreaded); 2.0; -0.01; u16 8 (iterations? [I]); 0.1; 0.2; 0.5/0.5/0.5 and 0.001/0.001 (island/sleep parameters copied to the island manager +0x178..+0x188 [I]).
 Library module "Motion" (`FUN_00882020`, "Motion worker thread"; also MotionGpu/Cloth modules). Engine body wrapper: `FUN_007237b0`, 0x13C B, vtable 0xCA2038, ~90 slots (mass vt+0x40/0x44, density +0x48/0x4C, damping +0x68..+0x74, sleep +0xC0..+0xD4, keyframed +0xFC/+0x100, move mode +0x148/+0x14C).
 
+### 3.1 A query's filter and a hit's surface [V code, data; I the library's test]
+
+**Query flags.** A shape with `m_flags` 0x10 takes its query flags from its collision group (`0x7A82A0` → `0x647F00(flags, group, 0)`): the bits `0x645320` answers for (0x4, 0x8, 0x10, 0x20, 0x40, 0x80) come from the file's `m_queryFlags`, the others from the group's defaults (mgr+0xC8+8g, `0x647340`):
+
+| Group | 0 | 1 | 2 | 3 | 4, 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Query flags | 0xAA | 0x1854 | 0x40A8 | 0x20A4 | 0x200A8 | 0x10064 | 0x55 | 0x100 | 0x200 | 0x400 | 0x57 | 0x10A8 | 0x854 | 0 | 0x40058 | 0x800A8 | 0x8000 | 0x1000A8 | 0x2000A8 |
+
+A query's params (`0x6400A0`, vtable 0xC94A20) carry a mask at +0x10, **0x52801** by default, which the commit (`0x733D30`) copies into the library's filter. [I] If the library keeps a body whose query flags share a bit with the mask (the test itself isn't traced), a default ray sees groups 1, 3, 6, 7, 11, 13 and 15 but **not group 0**: in the Safe House it hits the level art's render meshes (group 7, query flags 0x55: bit 0) and never the LD surfaces `DEC_MAP_SafeHouse_MC_Home*` (group 0, 0xAA), which lie 0.1 mm below the floors (at the spawn: `LT_Floor01SafeHouse` at z 57.9140, `DEC_MAP_SafeHouse_MC_Home_Inside` at 57.9130).
+
+**A hit's surface** (hit vt+0xC, `0x7347D0` → `0x645540(body = hit+4, shape = hit+0xC, triangle = hit+0x14)`): on a triangle-mesh shape (the shape's vt+0xC is 5), the body's owner (body vt+4: the MOTION modifier) has its `.mat` at +0x48 (the `.mtn`'s own material list, 1b); the triangle's element is found by walking the `.geo`'s elements' triangle counts (`0x6456A0`, the triangle numbered across the elements in order), and its u16 at +4 (the element's material id) picks the list's material (`0x6457C0`; none past the list's count); the result is that `.mta`'s +0x20, its sound id (`MAT_SoundTypeIdGet`, stored by `0x54CAF0` from data offset 18), 0 without a material. On other shapes it's the shape's own soundMaterialID (+0x14). The hit's object (hit vt+0x14) is the body's owner's +0x20.
+
+**Which `.mat`.** For the level art the `.mtn`'s `.mat` is the render material list (e.g. `LT_Floor01SafeHouse.mtn` → `LT_Floor.mat`: element 2 → `Co_Co_LoU_LinoTiles.mta`, sound 4 Concrete); the LD surfaces' is `LD_Surface.mat`, whose sound ids don't follow the Material switch's names (`Concrete.mta` 1, `Wood.mta` 3, `Metal.mta` 2, `LD_Trottoir.mta` 1) [V data]. Floor-level props with mesh bodies in group 7 (the junk and cardboard debris `PFB_Pr_Gen_Sta_Drt_*`, 1–30 mm above the floors, Dirt 1; plastic sheaths, Plastic_Boomy 34) are hit before the floor under them.
+
 ## 4. Ragdolls (outline)
 - **`.tbl`/`.shp` are not physics.** They're the character outfit/part table (JD4's `TBO`: `SetShape`, `createBoneObject`) [V layout, I role].
   - `.tbl` = modifier type 7, v0, always 34 bytes (406/406 [V]): 18-byte modifier header, u32 .grp key (role 18), u32 .shp key (role 22), u32 `po_New->mu32_Default` (1 in 386), u32 `mu32_DefaultSkl`. Loader: vt+0xBC `0x73B730` -> `0x73B780` (TBL vtable 0xC9A660; natives `0x7392D0`).
@@ -215,3 +229,7 @@ TBL/SHP: `0x73BB40 zd_SHP_Load`, `0x7A6A80 zd_SHP_SerializeShape`, `0x847030 zd_
 - Who calls modifier vt+0x1C (`FUN_007506c0`) and `FUN_007511a0`, i.e. which object event puts bodies into the world at level start.
 - How the gamecode triggers effectors and ragdolls (entity vt+0x48 event 0xE -> `FUN_007a0da0`); probably through `g_physics_Interface` (its vtable: [physics.md](physics.md), appendix A.3).
 - Player movement doesn't seem to use this world for walls or floors: the player capsule (group 3) only collides with projectiles. The DYN/COB system ([physics.md](physics.md)) probably handles character collision.
+
+## 7. In the engine
+
+MOTION isn't simulated. `motion/file` reads a `.mtn` up to its bodies and shapes (1b–1d); `motion/collision_group` the query flags above; `motion/world` is a stand-in for the static bodies of "Physics Main World" as a ray sees them (docs/deviations.md T16): the mesh shapes (type 3) of the level's MOTION components (`k3d::Scene::motionObjects`, role 68) in their objects' transforms, the nearest triangle a segment crosses (either face) among the shapes whose query flags share a bit with the ray's mask, and the surface `0x645540` reads there. `physics::Queries` (the engine's `physics::Interface`) answers a ray's hit and position from the collision objects (T8) and its surface (vt+0xC) from this stand-in, which is what the footsteps and landings read ([../player.md](../player.md), Footsteps).

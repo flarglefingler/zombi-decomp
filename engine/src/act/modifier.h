@@ -2,6 +2,7 @@
 
 #include <memory>
 
+#include "act/cur_signals.h"
 #include "act/kit.h"
 #include "act/tree.h"
 #include "big/archive.h"
@@ -33,13 +34,21 @@ public:
 
     // The component's (re)init (vt+0x1C, 0x75B7C0): the kit's actions into its table (0x75B9C0),
     // its skeleton (the object's skeleton modifier of index mu32_DefaultSkl, when it has an Edge
-    // skeleton, 0x75BC00), the tree cleared. [I] Run when it enters the world, before the object's
-    // AI instances are initialised (whose init builds the tree): the order of the two isn't traced.
+    // skeleton, 0x75BC00), the tree cleared, its signal lists (+0x84) the component's (+0x10A4),
+    // emptied. [I] Run when it enters the world, before the object's AI instances are initialised
+    // (whose init builds the tree): the order of the two isn't traced.
     void enterWorld() override;
-    // 0x805DE0, with TIME's dt: the tree's variables, goForward, blend lists, and the animation job
-    // into the skeleton.
+    // 0x805DE0, with TIME's dt: the tree's variables, its weights (the signals carry them),
+    // goForward (which gathers the signals crossed), blend lists, and the animation job into the
+    // skeleton.
     void apply(f32 dt) override;
+    // vt+0x3C (0x806040): the render pass over the visible objects' modifiers drops the signals
+    // that ended and zeroes the others' weights (0x7878D0). [I] The component's +0xFE8 part
+    // (0x75B660 when it wasn't applied since) isn't mirrored.
+    void prepare() override { signals_.prepare(); }
 
+    // +0x10A4: the signals its anims crossed, which the ACT_CurSignal* natives read
+    const CurSignals& signals() const { return signals_; }
     Tree& tree() { return tree_; }                    // +0xFF0
     const Kit* kit() const { return kit_.get(); }      // +0x2C
     const ActionTable& table() const { return table_; }  // +0x38, +0xFE0
@@ -50,6 +59,7 @@ private:
     u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
     ActionTable table_;
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
+    CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
 };
 

@@ -637,7 +637,8 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 - **Queries used**: ray vs world (vt+0x84) ×40, ray vs body ×4, sphere sweep ×4, capsule sweep ×1 (melee weapon), box sweep ×1, sphere overlap ×5, box overlap ×1.
 - **Form**: `(ctx, world 0, shape, maxHits, params)`. Queries are queued and run by vt+0xFC.
 - **Other methods**: vt+0x1C gets a world; vt+0x2C gets an `.mtn` physics object; vt+0x10C = RagdollMaxCount.
-- **The player's one probe through it** is the steering's ground snap (`0x10282250`): a 0.5 m ray down from the feet once the puppet has had no DYN ground report for 0.1 s ([player.md](../player.md), Movement). Otherwise the player's ground comes from DYN reports.
+- **The player's probes through it**: the steering's ground snap (`0x10282250`): a 0.5 m ray down from the feet once the puppet has had no DYN ground report for 0.1 s ([player.md](../player.md), Movement); and the GMatManager's ground ray (`0x102A9050`), which reads the surface under the footsteps and the landing (the hit's vt+0xC, [motion.md](motion.md) 3.1; [player.md](../player.md), Footsteps). Otherwise the player's ground comes from DYN reports.
+- **The default mask** 0x52801 selects the MOTION shapes by their collision group's query flags ([motion.md](motion.md) 3.1): the level art's render meshes (group 7), not the LD collision surfaces (group 0) [I: the library's test]. The COB meshes the DYN walks on aren't in these worlds at all.
 
 ## 6. Constants
 
@@ -1041,6 +1042,7 @@ Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, 
 - `rabbids::ObstacleAvoidance::m_StaticGeometryRaycastOffset` (`FUN_1013A940`) → AI.
 - Query masks seen in the DLL: 0x801, 0x800, 0x803, 0x2, 0x1, 0x40000, 0x10000, 0x10801, 0x50801, 0x110800 (default 0x52801). Bit meanings open.
 - `FUN_10282250` (the player's steering, the ground snap): ray from the feet, delta (0, 0, −0.5), default params with the puppet ignored, world 0, maxHits 1; the hit's normal (`+0x28`) is taken off the steering's direction. Otherwise the player's grounding comes from DYN reports (`DYN_HasGroundReport`, `DYN_ReportGet*`, section 2.7).
+- `FUN_102A9050` (`rabbids::GMatManager`, the footsteps' and landing's surface): ray from `start − 0.5·dir`, delta `dir × m_Direction_CoefAdd` (1.5), default params with the given object ignored, world 0, maxHits 1; the first hit's object (vt+0x14), surface (vt+0xC, `0x645540`) and position (`+0x1C`, when asked).
 
 ### A.4. ZDE zones (`.zde`, tag ZDE v7, class 0x13 = 19)
 

@@ -475,12 +475,14 @@ Material parseMaterial(const res::Resource& resource) {
     const u16 flags = r.readU16();  // zd_MTA_Load (0x54CAF0)
     r.skip(4);                      // +0x4
     const u32 passFlags = r.readU32();  // +0x18
-    r.skip(8);                      // +0x1C, +0x20
+    r.skip(4);                      // +0x1C
+    const u32 soundTypeId = r.readU32();  // +0x20
     u16 layerCount = r.readU16();
 
     Material m;
     m.flags = flags;
     m.passFlags = passFlags;
+    m.soundTypeId = soundTypeId;
     for (u16 i = 0; i < layerCount; i++) {
         MaterialLayer l;
         l.className = r.readFixedString(0x40);

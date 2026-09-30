@@ -22,6 +22,9 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x77F220
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x77F430
     u16 generateEdgeTree() override;                      // 0x77E810
+    // 0x77DCC0 with the weight visitor (0x7800F0): each child gets the node's share × its weight
+    // over the total weight (0 when the total isn't positive)
+    void weightsVisit() override;
 
     std::vector<f32> weights;                        // +0xA4, count +0xA8
     i32 mode = 0;                                    // +0xB0: 0 in step, 1 by the lead, 2 none

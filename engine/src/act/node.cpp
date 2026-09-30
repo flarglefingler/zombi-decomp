@@ -57,6 +57,14 @@ void Node::fatherSet(Node* f) {
     }
 }
 
+void Node::weightsVisit() {
+    for (Node* c : children) c->weightsVisit();
+}
+
+void Node::actionVisit(u16 action) {
+    for (Node* c : children) c->actionVisit(action);
+}
+
 int Node::childIndex(const Node* child) const {
     const auto it = std::find(children.begin(), children.end(), child);
     return it == children.end() ? -1 : int(it - children.begin());

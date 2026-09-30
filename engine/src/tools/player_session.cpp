@@ -34,7 +34,7 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 }  // namespace
 
 PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
-    : objects_(library, classes_), engine_(objects_) {
+    : objects_(library, classes_), engine_(objects_, callbacks_) {
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
     physics_.setCollision(collision);
@@ -120,11 +120,17 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
     // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
-    // torch, 0x4632E0); then the old transforms (0x610BE0), and before the frame renders the
-    // objects' changes (0x63BC00 -> 0x610AE0: the torch's lights follow it). docs/player.md,
-    // Objects and frame order.
+    // torch, 0x4632E0); then the old transforms (0x610BE0); the world's callbacks of event 1
+    // after the physics step (0x6056B0(1): the actor's AfterPhysics_CB, which follows its puppet
+    // and plays the animation's sound signals); and before the frame renders (0x63BC00) the
+    // visible objects' modifiers' vt+0x3C (0x63B910: the action kits drop the signals that ended)
+    // and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
+    // and frame order. [I] The physics step (0x647E00, MOTION) and the other events (2, 6, 3, 4:
+    // nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();
+    callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
+    objects_.prepare();
     objects_.flush();
     slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
 }

@@ -45,6 +45,10 @@ public:
     // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
     // current transform as the old one it sweeps from next time.
     virtual void frameEnd() {}
+    // vt+0x3C: before the frame renders, the pass over the visible objects' modifiers whose
+    // flags have 0x2002 (0x63B910 -> 0x63B9C0 -> 0x63D8B0). The action kit drops the signals that
+    // ended (act/modifier.h); the others do nothing yet.
+    virtual void prepare() {}
     // A copy for another object (OBJ_Duplicate, zd_OBJ::zd_MdfCopy): the component's data, not
     // its run-time links (callbacks, an AI modifier's instance).
     virtual std::unique_ptr<Modifier> copy() const { return std::make_unique<Modifier>(*this); }

@@ -8,20 +8,26 @@
 namespace cob {
 class World;
 }
+namespace motion {
+class World;
+}
 
 // The engine's physics::Interface (abi/physics.h; the exe's object 0x63FB60): the queries the
 // gamecode makes of the physics library. [I] MOTION, the library's world, isn't implemented
 // (docs/formats/motion.md): world 0's rays hit the collision objects the DYNs walk on instead
-// (cob::World::rayCast; docs/deviations.md T8). Queries run when their context's queries are
-// run (vt+0xFC), as in the exe.
+// (cob::World::rayCast; docs/deviations.md T8), and a hit's surface (vt+0xC) is read from the
+// level's static MOTION mesh bodies the same segment crosses (motion::World; T16). Queries run when
+// their context's queries are run (vt+0xFC), as in the exe.
 namespace physics {
 
 class Queries final : public Interface {
 public:
     Queries();
     ~Queries();
-    // What world 0's rays hit (null for nothing).
+    // What world 0's rays hit (null for nothing), and the MOTION bodies their hits' surfaces come
+    // from (null: none, every surface 0).
     void setCollision(const cob::World* world) { collision_ = world; }
+    void setMotion(const motion::World* world) { motion_ = world; }
 
     zd_World* zd_WorldGet(i32 index) override;
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
@@ -35,9 +41,11 @@ public:
 private:
     struct Ray;
     struct Params;
+    struct Hit;
     struct Result;
     struct Cast;
     const cob::World* collision_ = nullptr;
+    const motion::World* motion_ = nullptr;
     std::vector<Cast> queued_;
 };
 

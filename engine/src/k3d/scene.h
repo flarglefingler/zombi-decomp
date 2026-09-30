@@ -157,6 +157,14 @@ struct SceneCollisionObject {
     bool hasFather = false;   // composed with its father's (the block then comes from the matrix)
 };
 
+// An object with MOTION rigid bodies (component class 68, .mtn), for the rays' surface stand-in
+// (motion/world.h). Collected whether or not the object renders.
+struct SceneMotionObject {
+    u32 objectKey = 0;
+    u32 mtnKey = 0;
+    core::Mat4 transform;  // the object's world transform
+};
+
 // A particle system (component class 10) placed by its object.
 struct SceneParticles {
     u32 objectKey = 0;
@@ -179,6 +187,7 @@ struct Scene {
     std::vector<SceneRenderParams> worldModifiers;
     std::vector<SceneSoundObject> soundObjects;
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
+    std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
     // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
     // Empty when no sector world is loaded: then nothing is culled by sectors.
     SectorSystem sectors;

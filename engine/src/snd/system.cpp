@@ -547,6 +547,11 @@ bool System::playing(InstanceId id) const {
     return inst && !inst->ended;
 }
 
+Owner System::owner(InstanceId id) const {
+    const Instance* inst = find(id);
+    return inst ? inst->params.owner : 0;
+}
+
 void System::setPosition(InstanceId id, core::Vec3 position) {
     if (Instance* inst = find(id)) inst->params.position = position;
 }

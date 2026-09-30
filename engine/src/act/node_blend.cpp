@@ -95,6 +95,13 @@ f32 NodeBlend::goForwardRatio(f32 dRatio, u32 goFlags) {
     return 0.0f;
 }
 
+void NodeBlend::weightsVisit() {
+    // 0x781520, then the children visit (0x7804D0)
+    if (children.size() > 0) children[0]->weight = weight * r;
+    if (children.size() > 1) children[1]->weight = (1.0f - r) * weight;
+    Node::weightsVisit();
+}
+
 u16 NodeBlend::generateEdgeTree() {
     // 0x780920: the old side alone while r ≤ 0.0001, the new alone from 0.9999, else a branch
     // {op 0, α = 1 − r} with the new side left and the old right

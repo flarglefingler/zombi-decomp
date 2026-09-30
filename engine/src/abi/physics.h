@@ -5,11 +5,13 @@
 
 // physics::Interface: the physics library's queries, as the DLL asks the registry for them under
 // that name (global 0x1039A0B8; the exe's object is 0x63FB60, vtable 0xC94840). Only what the
-// gamecode uses is here: the ray the puppet's ground snap casts (Steering, 0x10282250), which
-// goes: a ray (vt+0xBC) set to the segment (ray vt+8), query params (vt+0xF4) that ignore the
-// puppet's own bodies (params vt+0xC), world 0 (vt+0x1C), both committed (ray vt+0x10, params
-// vt+8), the cast (vt+0x84, context 0, one hit), the context's queries run (vt+0xFC), then the
-// result read (vt+0x14 count, vt+0x18 hit) and everything released (vt+0xB8, +0xF8, +0xC0).
+// gamecode uses is here: the rays the puppet's ground snap (Steering, 0x10282250) and the
+// GMatManager's ground ray (the footsteps' and landing's surface, 0x102A9050) cast, which go: a
+// ray (vt+0xBC) set to the segment (ray vt+8), query params (vt+0xF4, the default mask 0x52801)
+// that ignore the puppet's own bodies (params vt+0xC), world 0 (vt+0x1C), both committed (ray
+// vt+0x10, params vt+8), the cast (vt+0x84, context 0, one hit), the context's queries run
+// (vt+0xFC), then the result read (vt+0x14 count, vt+0x18 hit: its position, normal, surface
+// and object) and everything released (vt+0xB8, +0xF8, +0xC0).
 // Research: docs/formats/physics.md. zd_ names: the methods' own aren't known.
 namespace physics {
 
@@ -40,11 +42,22 @@ protected:
     ~zd_QueryParams() = default;
 };
 
-// A cast hit (0x38 bytes in the original: +0x1C the position, +0x28 the normal, +0x34 a
-// fraction [I]).
-struct zd_CastHit {
-    core::Vec3 position;
-    core::Vec3 normal;
+// A cast hit (0x38 bytes in the original, filled by 0x7348A0: +4 the body, +0xC the shape, +0x14
+// the triangle, +0x1C the position, +0x28 the normal, +0x34 a fraction [I]).
+class zd_CastHit {
+public:
+    // vt+0xC (0x7347D0 -> 0x645540): the surface's sound id, a value of the Material switch
+    // variable: on a triangle mesh the material of the triangle's .geo element in the body's MOTION
+    // component's .mat (its .mta +0x20), on another shape the shape's own (+0x14); 0 without one.
+    virtual u32 zd_MaterialGet() const = 0;
+    // vt+0x14: the object whose body was hit (body vt+4 -> the modifier's +0x20).
+    virtual zd_OBJ* zd_ObjectGet() const = 0;
+
+    core::Vec3 position;  // +0x1C
+    core::Vec3 normal;    // +0x28
+
+protected:
+    ~zd_CastHit() = default;
 };
 
 // A cast's result (vtable 0xCA23D8), filled when its context's queries run.

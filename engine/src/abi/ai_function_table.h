@@ -19,7 +19,11 @@
 namespace ai {
 
 struct AIFunctionTable {
-    void* zd_unused_0_95[96];
+    void* zd_unused_0_37[38];
+    i64 (*ACT_CurSignalSoundIdGet)(zd_MDF* kit, i64 list, i64 index);  // 38, exe 0x7F93F0: a crossed sound signal's m_soundId (the bank's item)
+    void* zd_unused_39_71[33];
+    i64 (*ACT_ItemCurGet)(zd_MDF* kit);  // 72, exe 0x7FAF90: the current action node's current item, -1 for none
+    void* zd_unused_73_95[23];
     void (*ACT_MBFinalPosGet)(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
     void* zd_unused_97_122[26];
     i64 (*ACT_NodeActionGet)(zd_MDF* kit, i64 tree, i64 node);  // 123, exe 0x7FD6B0: the action node's action, -1 for none (tree 0: the component's)
@@ -94,7 +98,9 @@ struct AIFunctionTable {
     void (*OBJ_PosSetCut)(zd_OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
     void* zd_unused_1122_1516[395];
     i64 (*SND_InstanceIsPlaying)(i64 instance);  // 1517, exe 0x810400: the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)
-    void* zd_unused_1518_1527[10];
+    void* zd_unused_1518_1521[4];
+    void (*SND_InstanceParamSet)(i64 instance, i64 id, f32 value);  // 1522, exe 0x8109A0: ids 0x6E..0x7D: the instance's parameter id - 0x6E; ids 0x96..0xB5: global parameter id - 0x96 (slib::ai vt+0x88)
+    void* zd_unused_1523_1527[5];
     void (*SND_InstanceStop)(i64 instance);  // 1528, exe 0x811360: stops the instance (slib::ai vt+0x68; its fade-out inserts run)
     void* zd_unused_1529_1537[9];
     i64 (*SND_Play)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1538, exe 0x811E80: plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, following `owner`; the instance
@@ -110,25 +116,43 @@ struct AIFunctionTable {
     i64 (*ACT_ActionCustomBitGet)(zd_MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
     void* zd_unused_1955_1956[2];
     i64 (*ACT_ActionExists)(zd_MDF* kit, i64 action);  // 1957, exe 0x7F60D0: the kit has that action (0 or 1)
-    void* zd_unused_1958_1964[7];
+    void* zd_unused_1958_1959[2];
+    i64 (*ACT_ActionItemsNbGet)(zd_MDF* kit, i64 action);  // 1960, exe 0x7F6A30: the action's item count
+    void* zd_unused_1961_1964[4];
     void (*ACT_CurActionNodeSet)(zd_MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
     void* zd_unused_1966_2271[306];
     void (*ACT_TreeVarFloatSet)(zd_MDF* kit, i64 tree, i64 key, f32 value);  // 2272, exe 0x801B30: a tree variable's value
-    void* zd_unused_2273_2475[203];
+    void* zd_unused_2273_2327[55];
+    i64 (*ACT_CurNumSignalsGet)(zd_MDF* kit, i64 list);  // 2328, exe 0x7F7BB0: how many signals of the list the anims crossed (0 without the list)
+    i64 (*ACT_CurSignalIdIdGet)(zd_MDF* kit, i64 list, i64 index);  // 2329, exe 0x7F9880: a crossed type-0 signal's id
+    i64 (*ACT_CurSignalTypeGet)(zd_MDF* kit, i64 list, i64 index);  // 2330, exe 0x7F9CD0: a crossed signal's type (0 an id, 1 a sound)
+    f32 (*ACT_CurSignalWeightGet)(zd_MDF* kit, i64 list, i64 index);  // 2331, exe 0x7F9ED0: a crossed signal's weight (its anim's share of the pose)
+    void* zd_unused_2332_2333[2];
+    i64 (*ACT_CurSignalFlagsGet)(zd_MDF* kit, i64 list, i64 index);  // 2334, exe 0x7F88F0: a crossed signal's flags (1 in, 2 out, 4 cut)
+    void* zd_unused_2335_2335[1];
+    i64 (*ACT_CurSignalInvokingActionGet)(zd_MDF* kit, i64 list, i64 index);  // 2336, exe 0x7F8B20: the action a crossed signal's anim plays for
+    void* zd_unused_2337_2475[139];
     i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
     void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
     void* zd_unused_2479_2694[216];
     i64 (*ACT_NodeActionIsTransition)(zd_MDF* kit, i64 tree, i64 node);  // 2695, exe 0x7FDAE0: the action node plays a transition action (+0xAA)
     i64 (*ACT_NodeActionNextGet)(zd_MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
-    void* zd_unused_2697_2710[14];
+    void* zd_unused_2697_2700[4];
+    i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
+    i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
+    void* zd_unused_2703_2710[8];
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
-    void* zd_unused_2712_2726[15];
+    void* zd_unused_2712_2717[6];
+    i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
+    void* zd_unused_2719_2726[8];
 };
 
 // The table has a slot for every index of AIFunctionsMapping.txt.
 constexpr size_t kAIFunctionCount = 2727;
 static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIdGet) == 38 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_ItemCurGet) == 72 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_MBFinalPosGet) == 96 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionGet) == 123 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionSet) == 126 * sizeof(void*));
@@ -173,6 +197,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_MDFGet) == 1105 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGetByID) == 1106 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
@@ -182,12 +207,22 @@ static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurNumSignalsGet) == 2328 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalIdIdGet) == 2329 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalTypeGet) == 2330 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalWeightGet) == 2331 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalFlagsGet) == 2334 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsTransition) == 2695 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionNextGet) == 2696 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 2702 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
 
 }  // namespace ai

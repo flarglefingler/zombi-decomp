@@ -154,6 +154,14 @@ void Objects::endFrame() {
         for (const auto& m : o->modifiers()) m->frameEnd();
 }
 
+void Objects::prepare() {
+    // 0x63B9C0 -> 0x63D8B0 on each visible object: its modifiers whose flags have 0x2002, vt+0x3C.
+    // [I] Every object in the world, every modifier: the visible objects' lists (+0x453C, by
+    // sector) and the modifier flags aren't mirrored
+    for (const auto& o : objects_)
+        for (const auto& m : o->modifiers()) m->prepare();
+}
+
 void Objects::changed(obj::GameObject& o, u32 flags) {
     // 0x62F3F0: queued when it had no change pending (0x60CEB0)
     if (o.pendingChanges == 0) changed_.push_back(&o);

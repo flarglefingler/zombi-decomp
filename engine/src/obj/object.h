@@ -18,6 +18,7 @@ constexpr u32 kComponentLight = 9;   // reference role: .lig light
 constexpr u32 kComponentEvents = 13; // reference role: .eve event tracks (k3d/events.h)
 constexpr u32 kComponentCollision = 20;  // reference role: .coi collision object (cob/cob.h)
 constexpr u32 kComponentDynamics = 21;   // reference role: .dyn character controller (dyn/dyn.h)
+constexpr u32 kComponentMotion = 68;     // reference role: .mtn MOTION rigid bodies (motion/file.h)
 constexpr u32 kComponentParticles = 10;  // reference role: .par particle system (vfx/par.h)
 constexpr u32 kComponentRenderParams = 40;  // reference role: .rdp render-parameter volume
 constexpr u32 kComponentLensFlare = 83;     // reference role: .lns lens flare

@@ -5,6 +5,7 @@
 
 namespace wor {
 class Objects;
+class WorldCallbacks;
 }
 
 // The engine's ai::EngineInterface (the exe's ai::Engine, abi/ai_engine_interface.h): the AI
@@ -14,17 +15,19 @@ namespace ai {
 
 class Engine final : public EngineInterface {
 public:
-    explicit Engine(wor::Objects& objects);
+    Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks);
 
     const AIFunctionTable* zd_FunctionTableGet() override;
     Model* zd_ModelGet(zd_MDF* aiModifier) override;
     void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) override;
+    void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) override;
     zd_MTH_tt_Curve* zd_CurveGet(u32 key) override;
     zd_OBJ* zd_ObjectGet(u32 key) override;
     zd_OBJ* zd_ObjectGetByName(const char* name) override;
 
 private:
     wor::Objects& objects_;
+    wor::WorldCallbacks& callbacks_;
     Curves curves_;
 };
 

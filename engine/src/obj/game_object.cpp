@@ -1,6 +1,7 @@
 #include "obj/game_object.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "wor/objects.h"
 
@@ -56,6 +57,44 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
     // [I] The DYN's own moves of its owner (dyn::Dyn::apply) don't note a change here; only
     // objects with lights react to one yet.
     if (inWorld_) world_.changed(*this, 2);
+}
+
+void GameObject::zd_PosSet(const core::Vec3* p) {
+    // 0x710F40 -> zd_OBJ_SetPosition(p, 1, 1). [I] Its flags' other work (the hierarchy, the DYN's
+    // flag) isn't mirrored: the change is noted as a matrix set's.
+    core::Mat4 m = matrix;
+    m.at(0, 3) = p->x;
+    m.at(1, 3) = p->y;
+    m.at(2, 3) = p->z;
+    zd_MatrixSetM44(&m);
+}
+
+void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) {
+    // 0x710F90: 0xB63050 builds the rotation, 0x62FA40 sets it (the position kept)
+    auto normalize = [](core::Vec3 v) {  // 0x498B70
+        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        return l > 0.0f ? v * (1.0f / l) : v;
+    };
+    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
+        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    };
+    const core::Vec3 y = normalize(*sight);
+    core::Vec3 z = normalize(*banking);
+    core::Vec3 x = cross(y, z);
+    if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
+        z.y = z.y + 1.0f;
+        x = cross(y, z);
+    }
+    x = normalize(x);  // 0x498C00
+    z = cross(x, y);
+    core::Mat4 m = matrix;
+    const core::Vec3 axes[3] = {x, y, z};
+    for (int c = 0; c < 3; c++) {
+        m.at(0, c) = axes[c].x;
+        m.at(1, c) = axes[c].y;
+        m.at(2, c) = axes[c].z;
+    }
+    zd_MatrixSetM44(&m);
 }
 
 void GameObject::zd_ControlRenderSet(bool render) {

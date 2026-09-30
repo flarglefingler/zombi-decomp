@@ -60,6 +60,9 @@ public:
     // After the passes (0x610BE0): every object's old transform becomes its current one, which
     // the next DYN apply sweeps from.
     void endFrame();
+    // Before the frame renders (0x63BC00 -> 0x63B910 -> 0x63B9C0), before the flush: the visible
+    // objects' modifiers get their vt+0x3C (obj::Modifier::prepare).
+    void prepare();
 
     // An object's change (+0x6C: 2 its matrix, 1 its render state, 4 its volume), queued for the
     // flush (0x62F3F0 -> 0x60CEB0).

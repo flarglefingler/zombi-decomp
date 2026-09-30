@@ -32,6 +32,9 @@ public:
     f32 goForward(f32 dt, u32 flags) override;            // 0x77B310
     f32 goForwardRatio(f32 dRatio, u32 flags) override;   // 0x77B760
     u16 generateEdgeTree() override;                      // 0x77B120
+    // 0x77AB30 with the weight visitor (0x77C550): the current item gets the node's share, then
+    // every item visits its own
+    void weightsVisit() override;
 
     const act::Action* action = nullptr;  // +0xA0
     u8 curItem = 0xFF;                    // +0xA4, 0xFF none

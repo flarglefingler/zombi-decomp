@@ -26,6 +26,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (38, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundId (the bank's item)", None),
+    (72, 'i64', 'zd_MDF* kit', "the current action node's current item, -1 for none", None),
     (96, 'void', 'zd_MDF* kit, i64 action, i64 item, core::Vec3* out',
      "the magic box's final position of an item that plays a track list; out untouched for a tree item", None),
     (123, 'i64', 'zd_MDF* kit, i64 tree, i64 node', "the action node's action, -1 for none (tree 0: the component's)", None),
@@ -79,6 +81,8 @@ ENTRIES = [
      "the modifier of that type with that ID (its header's mu16_ID, 0x633930), null if none", '0x00754830'),
     (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
     (1517, 'i64', 'i64 instance', "the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)", None),
+    (1522, 'void', 'i64 instance, i64 id, f32 value',
+     "ids 0x6E..0x7D: the instance's parameter id - 0x6E; ids 0x96..0xB5: global parameter id - 0x96 (slib::ai vt+0x88)", None),
     (1528, 'void', 'i64 instance', 'stops the instance (slib::ai vt+0x68; its fade-out inserts run)', None),
     (1538, 'i64', 'zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags',
      "plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, "
@@ -92,14 +96,26 @@ ENTRIES = [
      "a bone's matrix in the object's space; its children follow", None),
     (1954, 'i64', 'zd_MDF* kit, i64 action, i64 item', "the item's u16_CustomFlags", None),
     (1957, 'i64', 'zd_MDF* kit, i64 action', 'the kit has that action (0 or 1)', None),
+    (1960, 'i64', 'zd_MDF* kit, i64 action', "the action's item count", None),
     (1965, 'void', 'zd_MDF* kit, i64 node', "the component's current action node (+0x10B4)", None),
     (2272, 'void', 'zd_MDF* kit, i64 tree, i64 key, f32 value', "a tree variable's value", None),
+    (2328, 'i64', 'zd_MDF* kit, i64 list', 'how many signals of the list the anims crossed (0 without the list)', None),
+    (2329, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed type-0 signal's id", None),
+    (2330, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's type (0 an id, 1 a sound)", None),
+    (2331, 'f32', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's weight (its anim's share of the pose)", None),
+    (2334, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's flags (1 in, 2 out, 4 cut)", None),
+    (2336, 'i64', 'zd_MDF* kit, i64 list, i64 index', "the action a crossed signal's anim plays for", None),
     (2476, 'i64', 'zd_MDF* kit, i64 tree, i64 node', "the action node's action has ended (+0xAB)", None),
     (2478, 'i64', 'zd_OBJ* object, i64 type', 'how many modifiers of that type the object has (0x633F00)', None),
     (2695, 'i64', 'zd_MDF* kit, i64 tree, i64 node', 'the action node plays a transition action (+0xAA)', None),
     (2696, 'i64', 'zd_MDF* kit, i64 tree, i64 node',
      "the action pending after the transition action (+0xA8), 0xFFFF for none", None),
+    (2701, 'i64', 'zd_MDF* kit, i64 list, i64 index',
+     "a crossed sound signal stops when it's left (m_flags & 2)", None),
+    (2702, 'i64', 'zd_MDF* kit, i64 list, i64 index',
+     "a crossed sound signal's m_mdfRank (the sound kit's rank)", None),
     (2711, 'i64', 'zd_MDF* kit, i64 tree, i64 key', 'the tree has that variable (0 or 1)', None),
+    (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
 ]
 
 

@@ -19,6 +19,7 @@
 #include "snd/slib_ai.h"
 #include "snd/snk_interface.h"
 #include "wor/objects.h"
+#include "wor/world_callbacks.h"
 
 namespace cob {
 class World;
@@ -78,6 +79,9 @@ public:
     std::vector<k3d::LightItem> lightItems() const;
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
+    // The level's static MOTION bodies, which the rays' hits read their surface from (the
+    // footsteps' Material; physics/queries.h), null for none.
+    void setMotion(const motion::World* world) { physics_.setMotion(world); }
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
     void setSound(snd::System* system);
@@ -94,6 +98,7 @@ private:
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
+    wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;

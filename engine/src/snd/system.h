@@ -100,6 +100,7 @@ public:
 
     void stop(InstanceId id);  // with the set's fade-out insert when it has one
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
+    Owner owner(InstanceId id) const;   // whose switch values it reads (+0x14C), 0 for none (tools)
     void setPosition(InstanceId id, core::Vec3 position);
     void setVolume(InstanceId id, Millibel volume);
     void setListener(const Listener& listener) { listener_ = listener; }

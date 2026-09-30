@@ -23,8 +23,15 @@ void NodeAction::switchTo(u32 a) {
     curItem = act && !act->items.empty() ? 0 : 0xFF;
     finished = false;
     ratio = 0;
-    // (the visitor 0xCA7124 tells the nodes their action: not mirrored)
+    // The visitor 0xCA7124 tells every anim under the node its action (+0x120)
+    actionVisit(number);
     flagsSet(kAllDirty);
+}
+
+void NodeAction::weightsVisit() {
+    // 0x77C550
+    if (Node* item = currentItem()) item->weight = weight;
+    Node::weightsVisit();
 }
 
 const Transition* NodeAction::transitionTo(u32 a) const {

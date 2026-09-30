@@ -155,4 +155,93 @@ i64 ACT_TreeVarExists(zd_MDF* kit, i64 tree, i64 key) {
     return t && t->variable(u32(key)) ? 1 : 0;
 }
 
+i64 ACT_ItemCurGet(zd_MDF* kit) {
+    // 0x7FAF90: the current action node's (+0x10B4) current item (+0xA4), −1 for none
+    Modifier* k = kitOf(kit);
+    Node* n = k ? nodeOf(&k->tree(), i64(reinterpret_cast<uintptr_t>(k->currentNode))) : nullptr;
+    if (!n || n->type != Node::kAction) return -1;
+    const u8 item = static_cast<NodeAction*>(n)->curItem;
+    return item == 0xFF ? -1 : i64(item);
+}
+
+i64 ACT_ActionItemsNbGet(zd_MDF* kit, i64 action) {
+    // 0x7F6A30: the action's item count (the byte at +4; the exe returns it in AL alone)
+    Modifier* k = kitOf(kit);
+    const Action* a = k ? actionOf(*k, action) : nullptr;
+    return a ? i64(a->items.size()) : 0;
+}
+
+// --- The signals the anims crossed (act/cur_signals.h). The exe finds the list (0x787100) and
+// reads the index-th signal without a check; here a list or index that isn't there gives 0. ---
+
+namespace {
+const zd_CurSignal* curSignalOf(zd_MDF* kit, i64 list, i64 index) {
+    const Modifier* k = kitOf(kit);
+    const auto* v = k ? k->signals().list(u32(list)) : nullptr;
+    return v && u64(index) < v->size() ? (*v)[size_t(index)].get() : nullptr;
+}
+}  // namespace
+
+i64 ACT_CurNumSignalsGet(zd_MDF* kit, i64 list) {
+    // 0x7F7BB0: the list's count, 0 without the list
+    const Modifier* k = kitOf(kit);
+    const auto* v = k ? k->signals().list(u32(list)) : nullptr;
+    return v ? i64(v->size()) : 0;
+}
+
+i64 ACT_CurSignalIdIdGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F9880 (the same native as ACT_CurSignalSoundModifierRankGet): the data's first word, a
+    // type-0 signal's id
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->signal->id) : 0;
+}
+
+i64 ACT_CurSignalTypeGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F9CD0: +0xC
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(i32(s->signal->type)) : 0;
+}
+
+f32 ACT_CurSignalWeightGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F9ED0: +0x20
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? s->weight : 0.0f;
+}
+
+i64 ACT_CurSignalFlagsGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F88F0: +0x18 (1 in, 2 out, 4 cut)
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->flags) : 0;
+}
+
+i64 ACT_CurSignalInvokingActionGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F8B20: the u16 at +0x24
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->invokingAction) : 0;
+}
+
+i64 ACT_CurSignalSoundIdGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F93F0: the sound data's +0xC, m_soundId
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->signal->soundId) : 0;
+}
+
+i64 ACT_CurSignalSoundIsStopOnOut(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F9630: m_flags (+8) & 2 (0xCB0534)
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s && (s->signal->flags & 2) ? 1 : 0;
+}
+
+i64 ACT_CurSignalSoundModifierRankGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F9880: the sound data's +4, m_mdfRank (a type-0 signal's id sits there too)
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->signal->id) : 0;
+}
+
+i64 ACT_CurSignalSoundBankGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F8F70: the sound data's +8, m_soundBank
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? i64(s->signal->soundBank) : 0;
+}
+
 }  // namespace act

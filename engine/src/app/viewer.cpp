@@ -35,6 +35,7 @@
 #include <vector>
 
 #include "cob/cob.h"
+#include "motion/world.h"
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
@@ -534,9 +535,12 @@ int main(int argc, char** argv) {
     Play playState;
     playState.library = &library;
     playState.worlds = worlds;
+    // The level's static MOTION bodies, whose surfaces the player's ground rays read (footsteps)
+    const motion::World motion = motion::buildWorld(library, scene.motionObjects);
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setSectors(&scene.sectors);
+        playState.player->setMotion(&motion);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }

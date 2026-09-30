@@ -152,6 +152,14 @@ f32 NodeMix::goForwardRatio(f32 dRatio, u32 goFlags) {
     return left;
 }
 
+void NodeMix::weightsVisit() {
+    // 0x7800F0 (the total from 0x77F1E0), then the children visit (0x77DCC0)
+    const f32 total = totalWeight();
+    for (size_t i = 0; i < children.size(); i++)
+        children[i]->weight = total <= 0.0f ? 0.0f : (weight * (i < weights.size() ? weights[i] : 0.0f)) / total;
+    Node::weightsVisit();
+}
+
 u16 NodeMix::generateEdgeTree() {
     // 0x77E810: the children with a weight above 0, split in halves
     if (children.empty()) return 0;

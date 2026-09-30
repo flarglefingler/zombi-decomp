@@ -11,11 +11,13 @@ namespace act {
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton) {
     tree_.table = &table_;
+    tree_.signals = &signals_;
 }
 
 Modifier::Modifier(const Modifier& o)
     : obj::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_) {
     tree_.table = &table_;
+    tree_.signals = &signals_;
 }
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey, u32 objectKey) {
@@ -44,7 +46,11 @@ void Modifier::enterWorld() {
     skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;
     tree_.clear();
+    // The tree gathers its signals into the component's lists (+0x1074 = +0x10A4), emptied
+    // (0x786E90)
+    tree_.signals = &signals_;
     currentNode = nullptr;
+    signals_.clear();
 }
 
 void Modifier::apply(f32) {

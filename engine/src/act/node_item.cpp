@@ -5,8 +5,23 @@
 namespace act {
 
 NodeItem::NodeItem(Tree* parentTree) : Node(parentTree, kItem) {
-    // 0x77C590: the item's tree plays the same actions (+0x90) on the same skeleton
-    if (parentTree) itemTree.table = parentTree->table;
+    // 0x77C590: the item's tree plays the same actions (+0x90) on the same skeleton, into the same
+    // crossed signals (+0x12C = its tree's +0x84)
+    if (parentTree) {
+        itemTree.table = parentTree->table;
+        itemTree.signals = parentTree->signals;
+    }
+}
+
+void NodeItem::weightsVisit() {
+    // 0x77D530
+    if (!itemTree.root) return;
+    itemTree.root->weight = weight;
+    itemTree.root->weightsVisit();
+}
+
+void NodeItem::actionVisit(u16 action) {
+    if (itemTree.root) itemTree.root->actionVisit(action);
 }
 
 void NodeItem::itemSet(const act::Item* it) {

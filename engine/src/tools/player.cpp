@@ -34,6 +34,7 @@
 #include "act/node_blend.h"
 #include "act/node_item.h"
 #include "cob/cob.h"
+#include "motion/world.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "skl/modifier.h"
@@ -109,6 +110,9 @@ int main(int argc, char** argv) {
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
+    // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
+    const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
+    player.setMotion(&motion);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     std::unique_ptr<snd::System> sound;
     if (withSound) {

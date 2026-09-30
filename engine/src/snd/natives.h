@@ -16,5 +16,6 @@ void nativesSet(SlibAi* ai, SnkInterface* snk);
 i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 0x811E80 -> 0x812720
 i64 SND_InstanceIsPlaying(i64 instance);                          // 0x810400 -> slib::ai vt+0x74
 void SND_InstanceStop(i64 instance);                              // 0x811360 -> slib::ai vt+0x68
+void SND_InstanceParamSet(i64 instance, i64 id, f32 value);        // 0x8109A0 -> slib::ai vt+0x88
 
 }  // namespace snd

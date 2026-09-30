@@ -76,6 +76,19 @@ AIFunctionTable build() {
     t.ACT_NodeActionIsTransition = act::ACT_NodeActionIsTransition;
     t.ACT_NodeActionNextGet = act::ACT_NodeActionNextGet;
     t.ACT_TreeVarExists = act::ACT_TreeVarExists;
+    t.ACT_ItemCurGet = act::ACT_ItemCurGet;
+    t.ACT_ActionItemsNbGet = act::ACT_ActionItemsNbGet;
+    t.ACT_CurNumSignalsGet = act::ACT_CurNumSignalsGet;
+    t.ACT_CurSignalIdIdGet = act::ACT_CurSignalIdIdGet;
+    t.ACT_CurSignalTypeGet = act::ACT_CurSignalTypeGet;
+    t.ACT_CurSignalWeightGet = act::ACT_CurSignalWeightGet;
+    t.ACT_CurSignalFlagsGet = act::ACT_CurSignalFlagsGet;
+    t.ACT_CurSignalInvokingActionGet = act::ACT_CurSignalInvokingActionGet;
+    t.ACT_CurSignalSoundIdGet = act::ACT_CurSignalSoundIdGet;
+    t.ACT_CurSignalSoundIsStopOnOut = act::ACT_CurSignalSoundIsStopOnOut;
+    t.ACT_CurSignalSoundModifierRankGet = act::ACT_CurSignalSoundModifierRankGet;
+    t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
+    t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
     return t;
 }
 

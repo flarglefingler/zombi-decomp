@@ -15,6 +15,7 @@
 namespace act {
 
 struct ActionTable;
+class CurSignals;
 
 class Tree {
 public:
@@ -47,7 +48,7 @@ public:
 
     // --- the component's frame (0x805DE0) ---
     void preUpdate();                  // 0x6E9080: the root's vt+0x0C with tree flag 1
-    void weights();                    // 0x6E9290: the root weighs 1 (the weight visitor isn't mirrored)
+    void weights();                    // 0x6E9290: the root weighs 1, the visitor hands the rest their shares
     void goForward(f32 dt, u32 flags); // 0x6E8430: dt kept at +0x9C, the root's goForward, 0x6E8130
     void generate();                   // 0x6E8230: the lists cleared, the root's generateEdgeTree
 
@@ -57,6 +58,7 @@ public:
     Node* root = nullptr;                    // +0x08
     std::vector<edge::Branch> branches;      // +0x6C
     std::vector<edge::Leaf> leaves;          // +0x78
+    CurSignals* signals = nullptr;           // +0x84: the component's crossed signals (an item's tree: its tree's)
     const ActionTable* table = nullptr;      // +0x90: the component's actions (an item's tree: its tree's)
     u32 nextHandle = 1;                      // +0x98
     f32 dt = 0;                              // +0x9C

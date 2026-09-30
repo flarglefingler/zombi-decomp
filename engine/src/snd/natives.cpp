@@ -34,4 +34,9 @@ void SND_InstanceStop(i64 instance) {
     if (g_ai) g_ai->stop(i32(instance));
 }
 
+void SND_InstanceParamSet(i64 instance, i64 id, f32 value) {
+    // 0x8109A0: slib::ai vt+0x88 with the low words (a global parameter's id ignores the instance)
+    if (g_ai) g_ai->zd_InstanceParamSet(i32(instance), u32(id), value);
+}
+
 }  // namespace snd

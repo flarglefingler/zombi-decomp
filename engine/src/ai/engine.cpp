@@ -4,10 +4,12 @@
 #include "core/log.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
+#include "wor/world_callbacks.h"
 
 namespace ai {
 
-Engine::Engine(wor::Objects& objects) : objects_(objects), curves_(objects.library()) {}
+Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks)
+    : objects_(objects), callbacks_(callbacks), curves_(objects.library()) {}
 
 const AIFunctionTable* Engine::zd_FunctionTableGet() { return &functionTable(); }
 
@@ -19,6 +21,11 @@ Model* Engine::zd_ModelGet(zd_MDF* aiModifier) {
 void Engine::zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) {
     if (modifier && aiModifier && callback)
         obj::Modifier::from(modifier)->callbackAdd(id, obj::Modifier::from(aiModifier), callback);
+}
+
+void Engine::zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) {
+    // 0x6DA230 -> 0x60C860 on the world
+    callbacks_.add(obj::Modifier::from(aiModifier), list, event, callback);
 }
 
 zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {

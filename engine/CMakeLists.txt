@@ -62,6 +62,7 @@ add_library(zd_engine STATIC
   src/act/tree.cpp
   src/act/modifier.cpp
   src/act/natives.cpp
+  src/act/cur_signals.cpp
   src/cam/view.cpp
   src/io/input.cpp
   src/time/time.cpp
@@ -77,6 +78,9 @@ add_library(zd_engine STATIC
   src/dyn/modifier.cpp
   src/dyn/natives.cpp
   src/physics/queries.cpp
+  src/motion/file.cpp
+  src/motion/collision_group.cpp
+  src/motion/world.cpp
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
@@ -91,6 +95,7 @@ add_library(zd_engine STATIC
   src/wor/sector.cpp
   src/wor/group.cpp
   src/wor/objects.cpp
+  src/wor/world_callbacks.cpp
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
@@ -131,7 +136,7 @@ set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cp
 # (docs/formats/animation.md).
 set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/node_action.cpp src/act/node_item.cpp
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
-                            src/act/tree.cpp src/act/modifier.cpp src/mth/matrix.cpp src/skl/modifier.cpp
+                            src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/mth/matrix.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next

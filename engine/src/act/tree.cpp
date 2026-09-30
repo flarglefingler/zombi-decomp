@@ -142,8 +142,10 @@ void Tree::preUpdate() {
 
 void Tree::weights() {
     // 0x6E9290: the root weighs 1, and the visitor 0xC9DC70 hands every node its share (+0x90),
-    // which only the signals use: not mirrored
-    if (root) root->weight = 1.0f;
+    // which the signals carry (act/node_anim.h)
+    if (!root) return;
+    root->weight = 1.0f;
+    root->weightsVisit();
 }
 
 void Tree::goForward(f32 frameDt, u32 goFlags) {
