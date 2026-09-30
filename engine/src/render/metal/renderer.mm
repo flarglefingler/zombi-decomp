@@ -337,6 +337,9 @@ struct ViewSettings {
     } fog;
     u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
     f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
+    // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
+    // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
+    wor::RenderSettings::Camera camera;
 };
 
 // One source of render settings: a world modifier (global) or a render-parameter volume
@@ -355,6 +358,7 @@ struct SettingsSource {
 namespace Group {
 constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
 constexpr u32 kFog = 0x4;
+constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
 constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
@@ -2010,6 +2014,7 @@ struct Renderer::Impl {
         b.fogDepth[1] = pp.fogDepth[1];
         b.fogStrength = pp.fogStrength;
         v.aa = rs.aa;
+        v.camera = rs.camera;
         v.fog.on = (rs.fog.flags & 1) != 0;
         for (int k = 0; k < 3; k++) v.fog.color[k] = f32((rs.fog.color >> (8 * k)) & 0xFF) / 255.0f;
         v.fog.density = rs.fog.density;
@@ -2240,6 +2245,9 @@ struct Renderer::Impl {
             out.aa = to.aa;
             out.effects = to.aa.enabled ? (out.effects | 0x2) : (out.effects & ~0x2u);
             break;
+        case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
+            out.camera = to.camera;
+            break;
         case Group::kVignette: {  // 0x6A94F0; a blend of two different textures isn't done yet
             const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
             out.vignette = t.vignette ? t.vignette : f.vignette;
@@ -2399,9 +2407,9 @@ struct Renderer::Impl {
     // its coverage when the composite's priority is at least as high. Timed cross-fades only
     // happen when scripts switch world modifiers, so there are none here.
     ViewSettings settingsAt(core::Vec3 p) const {
-        static const u32 kGroups[] = {Group::kColours, Group::kFog, Group::kBloom, Group::kDof, Group::kGrade,
-                                      Group::kNoise,   Group::kAntiAliasing, Group::kVignette, Group::kFullscreenColor,
-                                      Group::kChromatic};
+        static const u32 kGroups[] = {Group::kColours, Group::kFog,          Group::kCamera,   Group::kBloom,
+                                      Group::kDof,     Group::kGrade,        Group::kNoise,    Group::kAntiAliasing,
+                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic};
         const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
         const ViewSettings neutral = neutralSettings();
 
@@ -2458,14 +2466,16 @@ struct Renderer::Impl {
             };
             LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
                      "chromatic %s, AA %s; bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
-                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f)",
+                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
+                     "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
                      s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
                      info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
                      info(Group::kAntiAliasing).c_str(), s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
                      s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
                      s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.fog.on ? "on" : "off",
                      s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
-                     s.fog.smogDensity, s.fog.smogPower);
+                     s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(), s.camera.near, s.camera.far,
+                     s.camera.objectDistance, s.camera.distanceScale);
         }
         return s;
     }
@@ -2525,7 +2535,7 @@ struct Renderer::Impl {
                                                  options:MTLResourceStorageModeShared];
         std::memset(hits.contents, 0, hits.length);
         FrameUniforms fu{};
-        const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), 0.05f, 3000.0f);
+        const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
         copyMatrix(proj * cam.view(), fu.viewProj);
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -3903,6 +3913,10 @@ struct Renderer::Impl {
         updateShadowLevels(cam.position, updateSpinningLights(globalTime));
         if (shadowsDirty) renderShadowMaps(cb, stats);
         const ViewSettings vs = settingsAt(cam.position);
+        // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
+        // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
+        if (vs.camera.far > 0) clipFar = vs.camera.far;
+        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
         // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
         // the scene's render 0x47FD00)
         prepareEnvLights(cb, cam, w, h, vs, stats);
@@ -3923,15 +3937,20 @@ struct Renderer::Impl {
             torchIndex = u32(frameList.size());  // the torch's index + 1
         }
         core::Mat4 vp;
+        // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
+        // block the engine reaches: in practice the far plane x 1.05
+        depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
         FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp);
+        depthCull.distance = 0;
         encodePost(cb, output, cam, w, h, vs, fu, vp, stats);
         if (profiler)
             profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
         return stats;
     }
 
-    // The camera's clip planes (see encodeScene).
-    f32 clipNear = 0.05f, clipFar = 3000.0f;
+    // The camera's clip planes (camera +0x118, +0x11C): the settings' camera block (group 0x10),
+    // set every frame in encode. The camera's defaults (0x4A08B0) until the first frame.
+    f32 clipNear = 0.05f, clipFar = 10000.0f;
 
     // Renders the scene for one view into hdrRT, the lit scene before the post chain: the
     // G-buffer, the deferred lights, fog and smog, the skies and the transparency list (0x47FD00).
@@ -4027,7 +4046,7 @@ struct Renderer::Impl {
             fu.smog[2] = 1;
             fu.smog[3] = smogThicknessScale;
             // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
-            const core::Vec3 f = cam.forward(), p = cam.position + f * (0.05f + 0.01f);
+            const core::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
             fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
             fu.smogNearPlane[3] = -core::dot(f, p);
         }
@@ -4237,7 +4256,7 @@ struct Renderer::Impl {
             sp.colorAttachments[0].texture = smogRT;
             sp.colorAttachments[0].loadAction = MTLLoadActionClear;
             sp.colorAttachments[0].storeAction = MTLStoreActionStore;
-            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -3000.0, 0, 0);  // (0, -far, 0, 0)
+            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
             enc = beginPass(cb, sp, "smog objects");
             [enc setRenderPipelineState:smogObjectsPass];
             [enc setCullMode:MTLCullModeNone];

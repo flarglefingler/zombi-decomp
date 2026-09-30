@@ -9,6 +9,7 @@
 #include "core/log.h"
 #include "obj/group.h"
 #include "obj/object.h"
+#include "wor/group.h"
 #include "wor/world.h"
 
 namespace k3d {
@@ -205,6 +206,23 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;
     std::vector<wor::World> worlds;
+    // The kit worlds (MAP_kit.wog, which the mission states pull in through their Common group):
+    // their objects are templates the game clones and aren't placed, but their world modifiers
+    // are global render settings like any other's; _kit_RDP's Culling.rdp sets the camera's clip
+    // planes. They load first, like the Common group.
+    for (u32 worldKey : wor::kitWorlds(lib)) {
+        if (std::find(worldKeys.begin(), worldKeys.end(), worldKey) != worldKeys.end()) continue;
+        try {
+            auto bytes = lib.read(worldKey);
+            if (!bytes) continue;
+            const wor::World kit = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+            size_t lists = 0;
+            LightmapList unused;
+            collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
+        } catch (const std::exception& e) {
+            LOG_WARN("kit world %08X: %s", worldKey, e.what());
+        }
+    }
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = lib.read(worldKey);

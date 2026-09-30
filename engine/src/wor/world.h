@@ -92,6 +92,15 @@ struct RenderSettings {
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+    // The camera block (0x489DE0, settings +0xD4..+0xF8; group 0x10, copied whole). Applied to
+    // the camera every frame (0x4B5FB0). Defaults: 0x48A7A0.
+    struct Camera {
+        f32 far = 10000;               // +0xD4: the far clip plane (0x4A0910; only when > 0)
+        f32 near = 0.05f;              // +0xD8 (v > 2): the near clip plane, kept in [far x 5e-6, far x 0.999]
+        f32 dc = 1;                    // +0xDC (v > 3): camera +0x120 (0x4A0C50)
+        f32 distanceScale = 100;       // +0xE0: the objects' own view distances, in percent (view +0x2F0 = / 100, 0x47C7B0)
+        f32 objectDistance = 100000;   // +0xE4: nothing beyond this view depth is collected (view +0x358, 0x476EC0)
+    } camera;
     // Fog and smog (0x47A650, settings +0xFC; group 0x4). Every shipped block is version 7.
     struct Fog {
         u32 flags = 0x20;             // +0xFC: 1 fog, 0x20 smog, 0x40000000 smog debug

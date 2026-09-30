@@ -1,9 +1,10 @@
 #include "wor/group.h"
 
+#include <strings.h>
+
 #include <functional>
 #include <unordered_set>
 
-#include "core/log.h"
 #include "core/log.h"
 
 namespace wor {
@@ -26,13 +27,17 @@ WorldGroup parseWorldGroup(const res::Resource& resource) {
     return g;
 }
 
-std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey) {
+namespace {
+
+// The slot-0 worlds of a group, nested groups flattened (0x613670, 0x611920), optionally
+// without the kit groups.
+std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits) {
     std::vector<u32> worlds;
     std::unordered_set<u32> seen;
     std::function<void(u32)> visit = [&](u32 key) {
         if (!seen.insert(key).second) return;
         const std::string name = lib.nameOf(key);
-        if (name.rfind("MAP_kit", 0) == 0 || name.find("_kit_ZombiePuppet") != std::string::npos) return;
+        if (skipKits && (name.rfind("MAP_kit", 0) == 0 || name.find("_kit_ZombiePuppet") != std::string::npos)) return;
         auto bytes = lib.read(key);
         if (!bytes) {
             LOG_WARN("world group %08X (%s): not in any archive", key, name.c_str());
@@ -50,6 +55,19 @@ std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey) {
     };
     visit(groupKey);
     return worlds;
+}
+
+}  // namespace
+
+std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey) { return flatten(lib, groupKey, true); }
+
+std::vector<u32> kitWorlds(const big::Library& lib) {
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() == 11 && strncasecmp(e.name.c_str(), "MAP_kit.wog", 11) == 0) return flatten(lib, e.key, false);
+        }
+    }
+    return {};
 }
 
 }  // namespace wor

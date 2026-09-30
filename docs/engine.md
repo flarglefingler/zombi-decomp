@@ -82,7 +82,7 @@ The forward pass (transparency, `0x4809E0`):
 - Precomputed lighting: only dynamic objects (`mu8_DynamicState` 3 or more) take SH from the probe cloud (`0x529FF0`); static ones without a lightmap, every water surface among them, get the ambient term alone ([formats/lighting.md](formats/lighting.md)). With SH, the swamp water's surface was lit like a floor and hid what was under it.
 - The forward depth test is the list's default for every draw (`0x4C96C0`): LESSEQUAL, no depth writes, except the refraction copies.
 - The post chain (DOF, bloom depth fog) reads the G-buffer's depth, not the depth after the transparent draws (refraction copies write depth).
-- The G-buffer's linear depth for soft edges is the engine's reconstructed view depth; the original's near plane (which offsets `clip.z`) isn't known, the engine's is 5 cm.
+- The G-buffer's linear depth for soft edges is the engine's reconstructed view depth. The clip planes come from the settings' camera block every frame, like the original's (0.03 to 1500 m in the game, from the kit world `_kit_RDP`'s `Culling.rdp`; [formats/lighting.md](formats/lighting.md), Camera clip planes).
 
 ## Not done yet
 

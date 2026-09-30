@@ -174,7 +174,7 @@ The engine's names: `k3d::EnvData`. Shipped: 207 box, 5 spheric and 1 infinite l
 An environment light without a cubemap gets one drawn at run time (`0x4B1980` lists them, `0x4B13C0` draws them):
 
 1. **The cube** (`0x4B2C90`, `0x4C4310`): one of a pool of ten `RenderTargetID_EnvLightCubeTexture` (A8R8G8B8, 128², five levels), the least recently used (`+0x10`, the frame it was last listed, `0x4C41B0`). Handing it over bumps its serial (`+8`); a light keeps its cube while its copy of the serial (`+0x34`) still matches, so a capture is redrawn only when its cube was taken by another light (or its `+0xC` or the global `DAT_00d94478` is set: no writer found).
-2. **The capture view** (`0x4B2C90`): the light's position + `t_OffsetRendering`, a 90° square projection (`0xB63BA0`) between the camera's clip planes (camera `+0x118`, `+0x11C`), 128² viewport, the view's background colour = `+0x24` (`0x476F20` → view `+0x290`) and its object distance (`+0x358`) = `+0x20`, renderer `+0x3034` = 0 (no environment lights). The object distance culls in the view's collection (`0x47E0A0`, `0x4A5B70`): an object is left out when its box is entirely beyond min(`+0x358`, far − near) × 1.05 along the view axis (the main view's `+0x358` is 100000, `0x475BE0`, so only captures use it).
+2. **The capture view** (`0x4B2C90`): the light's position + `t_OffsetRendering`, a 90° square projection (`0xB63BA0`) between the camera's clip planes (camera `+0x118`, `+0x11C`), 128² viewport, the view's background colour = `+0x24` (`0x476F20` → view `+0x290`) and its object distance (`+0x358`) = `+0x20`, renderer `+0x3034` = 0 (no environment lights). The object distance culls in the view's collection (`0x47E0A0`, `0x4A5B70`): an object is left out when its box is entirely beyond min(`+0x358`, far − near) × 1.05 along the view axis (the main view's `+0x358` is the settings' `+0xE4`, 100000 in every block but one scripted modifier, so in practice only captures use it; Camera clip planes).
 3. **The faces** (`0x4B2ED0`): for each face, the face's view matrix (`0x4B1170`: D3D's cube faces, +X, −X, +Y, −Y, +Z, −Z, with up +Y, +Y, −Z, +Z, +Y, +Y in the game's Z-up world axes) and the whole scene render `0x47FD00` into mip 0 of `RenderTargetID_EnvLight` (A2R10G10B10, K3D format `0xF`, `0x5BAA60`): the G-buffer, lights, fog, skies and the transparency list, without the post chain (`0x4802C0` runs that after `0x47FD00`). So a face holds the lit scene in packed light-buffer units (colour / 4).
 4. **The levels** (`0x4B1CC0`, `environmentLight.fx` in the PC cache): levels 1 to 4 (64 down to 8) are blurred from the level above with `tech_EnvFilter`: the texel's direction plus 5 × 6 taps shifted along the world axes by `f4_Offset.x` × i / 2 (i = 0..4), `f4_Offset.x` = 2^level × 0.02 × filter (`+0x04`), divided by 31. Then every level goes into the pool cube with `tech_EnvCopy`: `c × contrast + offset`, then saturation about the mean `dot(c, 1/3)`, then × `f4_EnvColor`; the texels of each face's border are redrawn with `tech_EnvBlend2` (one-texel strips along the edges: the texel and its mirror image across the plane between the two faces, normal `normalize(±axis − forward)`) and the corners with `tech_EnvBlend3` (two mirror images), which average across the seams. `f4_ContSat` = (1 + contrast `+0x08`, −pivot `+0x0C` × contrast, 1 + saturation `+0x10`), `f4_EnvColor` = colour × multiplier (`0xB60270`, not its absolute value) × 4 when the light buffer is packed (view `+0x268` and not `+0x3E0`, as for `USE_RGB10A2`).
 
@@ -237,10 +237,29 @@ The world's section 1 starts with four editor views (`0x6151B0`, 84 bytes each a
 | `u32` colour | `+0xA4` | white | |
 | `u8`, `f32`, `u32`, `u32` | `+0xA8 +0xAC +0xC0 +0xC4` | 0, 1.0, 1.0, white | `+0xAC` light factor (flag 8), `+0xC4` rim colour |
 | 4 × `f32` | `+0xB0` | 1, 1, 1, 1 | |
-| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (camera clip planes, v4: `+0xD4` far, `+0xD8` near; group `0x10`), `0x47A650` (fog and smog, v7; see Fog below) |
+| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (the camera block, v4: `+0xD4` far and `+0xD8` near clip planes, `+0xE0` and `+0xE4` object distances; group `0x10`, see Camera clip planes below), `0x47A650` (fog and smog, v7; see Fog below) |
 | HDR block | `+0x124` | | `0x47A920`, below |
 
 HDR block, in file order: `u32` version (6), floats at `+0x04 +0x08 +0x0C +0x14 +0x1C +0x24 [+0x18 +0x20 +0x28] +0x2C`, `vec4 t_BlueShiftVector` (0.47, 0.45, 0.43), `vec4 t_LuminanceVector` (0.2125, 0.7154, 0.0721), `vec4 t_GaussianVector` (3, 3, 3, 1.5), floats at `+0x9C +0x78 +0xA8 +0xA4 +0x74 +0x10 +0x30`, `vec4 t_LuminanceControl` (1, 1, 0, 0). `hdr_Rendering.fx` clamps the adapted luminance to `LUMINANCE_CONTROL.xy`, so in the Safe House exposure is fixed.
+
+## Camera clip planes
+
+The settings' camera block (`0x489DE0`, `+0xD4..+0xF8`, group `0x10`) is applied every frame before the scene is drawn (`0x4B5FB0`, from `0x4802C0` and `0x480100`):
+
+| Offset | Default (`0x48A7A0`) | Use |
+|---|---|---|
+| `+0xD4` | 10000 | the camera's far clip plane (camera `+0x11C`, `0x4A0910`), only when > 0 |
+| `+0xD8` (v > 2) | 0.05 | the near clip plane (camera `+0x118`), kept within [far × 5e-6, far × 0.999] |
+| `+0xDC` (v > 3) | 1 | camera `+0x120` (`0x4A0C50`): render instances with flag `0x100` get `+0xBC` = 1 − min(0.05 × it, 0.999) unless they have their own (`0x497E30`, `0x4D3E70`; not traced further) |
+| `+0xE0` | 100 | the objects' own view distances, in percent (view `+0x2F0` = `+0xE0` / 100, `0x47C7B0`; `0x47D820` caps an object's distance at its `+0x64` × that) |
+| `+0xE4` | 100000 | the view's object distance (view `+0x358`, `0x480C60` → `0x476EC0`): the collection leaves out what lies entirely beyond min(`+0x358`, far − near) × 1.05 along the view axis (`0x47E0A0`, `0x4A5B70`) |
+| `+0xE8..+0xF8` | 0 | 0 in every block; no reader found |
+
+The projection is D3D's perspective (`0x48C9F0` → `0xB63BA0`) between those planes. The group is copied whole from its winner, without blending (`0x6A6940`); a volume's composite claims it with the defaults (`0x6AC490` only fills the colour, fog, bloom and grade groups; the rest keep `0x48A7A0`'s values), so volumes can't change the camera. Of the 965 settings blocks, 958 have far 10000 and 955 near 0.05, and only four claim the group: `Culling.rdp` (far 1500, near 0.03, `+0xDC` 1.1, priority 100) in `_kit_RDP.wor`, which every mission state loads (`MAP_kit.wog` through the area's Common group) and whose world code applies it, so **in the game the camera is 0.03 to 1500 m** everywhere; `MBukPaOut_A_Topo_LD($90D).rdp` (far 300, near 0.3, `+0xE0` 20, `+0xE4` 80, priority 255), a script-driven FrontGates modifier; and `RDP_Scanner` / `RDP_BlueLight` (far 1500, near 0.03), script-driven, in `_kit_PC_weapons`.
+
+What depends on the planes: the projection (and so what the far plane clips: skies included, drawn with the view's own matrices, `0x4D3B30`), the un-divided clip z that soft edges and forward fog read (clip z = (depth − near) × far / (far − near)), the smog near plane (`0x4FD470`, camera near + 1 cm) and the smog buffer's clear (0, −settings far, 0, 0; `0x4BE2E0`), the object distance, and the environment captures (Environment lights). Not the background: FillHole writes a depth of 10000 whatever the far plane (`tech_FillZPos` in the PC cache: `def c1, 0, 10000, 1, 0`).
+
+The engine combines the group like the original and applies it every frame (`Renderer::encode`: `clipNear`, `clipFar`, `depthCull`); it loads the kit worlds' world modifiers (not their objects) with every scene (`wor::kitWorlds`, `k3d::buildScene`). `ZD_LOG_VIEW=1` logs the winner. Scripts run nowhere yet, so the FrontGates modifier never applies.
 
 ## Lightmaps
 
