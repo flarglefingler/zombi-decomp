@@ -837,7 +837,7 @@ struct Renderer::Impl {
             sectorView = k3d::SectorView{};
         }
         if (!capture) sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
-        if (logSectors && sectorSystem && !capture) {
+        if (logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
             std::string list;
             for (size_t s = 1; s < sectorView.first.size(); s++)
                 if (sectorView.first[s] >= 0) list += " " + sectorSystem->name(u16(s));
@@ -4300,8 +4300,9 @@ struct Renderer::Impl {
             if (e.pool >= 0 && envPool[e.pool].serial == e.serial) return envPool[e.pool].texture;
             return nil;
         };
-        // The view's deferred list (0x4A93C0): the lights that reach the view. Its visibility test
-        // isn't traced; the engine tests the light's volume against the frustum.
+        // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
+        // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
+        // game collects them in (sector by sector) isn't mirrored.
         const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view());
         std::vector<EnvLight*> list, toCapture;
         for (EnvLight& e : envLights) {

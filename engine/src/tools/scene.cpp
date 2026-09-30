@@ -63,12 +63,14 @@ int main(int argc, char** argv) {
         for (const auto& l : scene.lights) {
             const k3d::Light& L = *l.light;
             auto c = L.rgb();
+            std::string sectors;
+            for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
             std::printf("  %-28s type %2u flags %08X pos %7.2f %7.2f %6.2f dir %5.2f %5.2f %5.2f rgb %.2f %.2f %.2f x%.2f "
-                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f\n",
+                        "near %.2f far %.2f cone %.2f-%.2f nAtt %.2f shadow lod %.2f shaft %.2f %.2f %.2f sectors %s\n",
                         assets.library().nameOf(l.objectKey).c_str(), unsigned(L.type), L.flags, l.position.x,
                         l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
                         L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor,
-                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2]);
+                        L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2], sectors.c_str());
             if (L.type >= k3d::LightType::BoxEnv && L.type <= k3d::LightType::InfiniteEnv) {
                 const k3d::EnvData& e = L.env;
                 std::printf("      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "
@@ -334,6 +336,15 @@ int main(int argc, char** argv) {
             drawn += view.accepts(inst.sectors, inst.transform.transformPoint(lc), std::sqrt(r2));
         }
         std::printf("instances kept: %zu of %zu\n", drawn, scene.instances.size());
+        // The lights whose sectors weren't reached, with their sectors
+        for (const auto& l : scene.lights) {
+            if (view.sees(l.sectors)) continue;
+            std::string sectors;
+            for (u8 i = 0; i < l.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", l.sectors.sector[i]);
+            std::printf("  light left out: %-36s type %2u at %7.2f %7.2f %6.2f far %.2f, sectors %s\n",
+                        assets.library().nameOf(l.objectKey).c_str(), unsigned(l.light->type), l.position.x, l.position.y,
+                        l.position.z, l.light->farRadius, sectors.c_str());
+        }
     }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
     if (std::getenv("ZD_LIST_DECALS")) {

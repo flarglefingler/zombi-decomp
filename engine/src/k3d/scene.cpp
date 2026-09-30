@@ -531,8 +531,18 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 const bool infinite = volume.kind == ObjectVolume::Kind::Infinite;
                 const bool hasVolume = volume.kind != ObjectVolume::Kind::None && !infinite;
                 const WorldBox box = hasVolume ? worldBox(volume, world) : WorldBox{};
-                sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume ? &box : nullptr, infinite,
-                                                      (o.controlFlags & obj::kControlSectoByCenter) != 0, position);
+                // Control flag 0x800000: the sectors holding the volume's centre (vt+0x10: a
+                // sphere's or box's centre moved by the matrix, 0xB66800; a cone's apex plus half
+                // its length along the (scaled) Y axis, 0xB787B0)
+                const bool byCenter = hasVolume && (o.controlFlags & obj::kControlSectoByCenter);
+                core::Vec3 point = position;
+                if (byCenter) {
+                    point = volume.kind == ObjectVolume::Kind::Cone
+                                ? position + core::Vec3{world.m[4], world.m[5], world.m[6]} * (volume.far * 0.5f)
+                                : world.transformPoint(volume.center);
+                }
+                sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume && !byCenter ? &box : nullptr,
+                                                      infinite, point);
             }
 
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {

@@ -70,7 +70,11 @@ struct SectorView {
         i32 next = -1;  // the sector's next pair
     };
     std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
-    std::array<i32, 256> first{};          // per sector, its first pair (-1 none)
+    std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
+        std::array<i32, 256> a;
+        a.fill(-1);
+        return a;
+    }();
     std::array<f32, 4> nearPlane{};        // the camera's near plane (DAT_00D93D00), for the far tests
     f32 farDistance = 3000;
 
@@ -95,12 +99,12 @@ public:
     size_t portalCount() const { return portals_.size(); }
 
     // 0x63E1E0: the sectors of an object with this secto mask and exception table. With a mask,
-    // the sectors its bounding volume touches (no volume: the ones around its position; flag
-    // pointAtCenter, control flag 0x800000: the ones around the volume's centre; infinite: none),
-    // highest level first, at most 8; then the exceptions remove (negative) or add (positive,
-    // when the sector exists) sectors. Nothing left: sector 0.
+    // the sectors its bounding volume overlaps, or without one those holding `point` (its
+    // position; with control flag 0x800000 the caller passes the volume's centre and no volume);
+    // an infinite volume, none. The highest level first, at most 8; then the exceptions remove
+    // (negative) or add (positive, when the sector exists) sectors. Nothing left: sector 0.
     SectorList objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
-                             bool pointAtCenter, core::Vec3 position) const;
+                             core::Vec3 point) const;
 
     // 0x47D990: the sectors around the camera, then through portals and visible lists.
     void traverse(const SectorCamera& camera, SectorView& out) const;

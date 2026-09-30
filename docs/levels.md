@@ -8,6 +8,8 @@ A level state is a `.wog` world group (format: [formats/world.md](formats/world.
 
 The mission groups (`M04M05_FrontSwamptoFrontGates` and so on) are what the game loads while you walk from one area to the next during a mission: the current area, its neighbours and the mission's scripted worlds, 10 to 30 worlds.
 
+**Sectors come with the Common and mission groups.** Only the gas station's and the Nursery's Topo groups list their sector world (`BrkLnGS_Topo_SECTO`, `BrkLnNur_Topo_SECTO`); the other ten areas with sectors get theirs through the region's Common group or the mission states (`MBukPaBFGa_Topo_SECTO` covers the front gates, the swamp and the sewers; `MSafeHouseSu_Topo_SECTO` the Safe House room and the subway; `MThaTower_SECTO` the Tower beach, castle and bunker; `MBrkLnSM_Topo_SECTO`, `MBrkLnRF_Topo_SECTO`, `MBrkLnCh_Topo_SECTO`, `MBukPaBH_Topo_SECTO`, `MBukPaPa_Topo_SECTO`, `MNightmare_Topo_SECTO`). A scene without one draws everything, as before ([formats/world.md](formats/world.md), Sectors); to see an area's culling from its Topo group, add the sector world's key, e.g. `--wog MBukPaBFS_TopoNIGHT 5F10B844 ADD19574`.
+
 ## Areas and their Topo groups
 
 | Area | Prefix | Topo groups |

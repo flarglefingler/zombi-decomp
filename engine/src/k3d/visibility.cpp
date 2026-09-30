@@ -410,15 +410,9 @@ std::vector<u16> SectorSystem::boxQuery(const WorldBox& box, u8 mask, u32 max) c
 }
 
 SectorList SectorSystem::objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
-                                       bool pointAtCenter, core::Vec3 position) const {
+                                       core::Vec3 point) const {
     std::vector<u16> found;
-    if (!empty() && mask != 0) {
-        if (!bv && !infinite) {
-            found = pointQuery(position, mask, 8);
-        } else if (!infinite) {
-            found = pointAtCenter ? pointQuery(bv->center, mask, 8) : boxQuery(*bv, mask, 8);
-        }
-    }
+    if (!empty() && mask != 0 && !infinite) found = bv ? boxQuery(*bv, mask, 8) : pointQuery(point, mask, 8);
     // mpi16_SectoExceptionTab: a negative entry removes that sector, a positive one adds it when
     // a world registered it (+0x8750) and there's room
     for (u16 raw : exceptions) {
