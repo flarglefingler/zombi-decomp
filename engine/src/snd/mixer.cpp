@@ -50,6 +50,8 @@ struct Mixer::Voice {
     VoiceId id = 0;
     std::shared_ptr<Source> source;
     u32 channels = 1;
+    u32 rate = 0;              // the source's sample rate
+    f32 pitch = 1;
     f64 step = 1;              // source frames per output frame
     const Kernel* kernel = nullptr;
     std::vector<f32> buf;      // interleaved float input frames
@@ -108,11 +110,19 @@ const Mixer::Kernel& Mixer::kernel(f32 cutoff) {
     return *kernels_.back();
 }
 
+// Downsampling (a source played faster than the output rate) needs a lower cutoff against
+// aliasing; cutoffs are rounded to 1/64 so pitch changes reuse a few kernels.
+const Mixer::Kernel& Mixer::kernelForStep(f64 step) {
+    if (step <= 1) return kernel(1.0f);
+    return kernel(std::max(1.0f / 64, std::floor(f32(64.0 / step)) / 64));
+}
+
 Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRight, f32 delay) {
     if (!source || source->channels() == 0 || source->sampleRate() == 0) return 0;
     auto v = std::make_unique<Voice>();
     v->channels = source->channels();
-    v->step = f64(source->sampleRate()) / outputRate_;
+    v->rate = source->sampleRate();
+    v->step = f64(v->rate) / outputRate_;
     v->buf.assign(size_t(kBufferFrames) * v->channels, 0.0f);
     v->bufFrames = kHalfTaps - 1;  // silence before the first frame
     v->pos = kHalfTaps - 1;
@@ -121,8 +131,7 @@ Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gai
     v->gain[1] = v->target[1] = gainRight;
     v->delayFrames = std::max(0.0, f64(delay) * outputRate_);
     std::lock_guard<std::mutex> lock(mutex_);
-    // Downsampling (a source above the output rate) needs a lower cutoff against aliasing.
-    v->kernel = &kernel(v->step > 1 ? f32(1.0 / v->step) : 1.0f);
+    v->kernel = &kernelForStep(v->step);
     v->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
     const VoiceId id = v->id;
@@ -137,6 +146,19 @@ void Mixer::setGain(VoiceId id, f32 left, f32 right) {
             v->target[0] = left;
             v->target[1] = right;
         }
+    }
+}
+
+void Mixer::setPitch(VoiceId id, f32 pitch) {
+    pitch = std::clamp(pitch, 0.001f, 20.0f);
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& v : voices_) {
+        if (v->id != id || v->pitch == pitch) continue;
+        v->pitch = pitch;
+        // The voice's frequency in whole Hz, like SLib's (+0x12C).
+        const f64 hz = std::floor(f64(v->rate) * pitch + 0.5);
+        v->step = std::max(1.0, hz) / outputRate_;
+        v->kernel = &kernelForStep(v->step);
     }
 }
 

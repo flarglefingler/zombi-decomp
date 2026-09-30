@@ -107,10 +107,25 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 if (version > 0x1005) throw core::LoadError(core::format("user insert version %#x", version));
                 in.flags = r.readU32();
                 in.curveKey = key();
-                if (version >= 0x1000) skipU32(2);
-                if (version >= 0x1001) r.skip(4 + 0x200);
-                if (version >= 0x1003) skipU32(1);  // mu_InsertFlag
-                if (version > 0x1003) skipU32(1);   // mf_SmoothFactor
+                if (version >= 0x1000) {
+                    in.rate = r.readF32();  // +0x14
+                    in.goal = r.readF32();  // +0x18
+                }
+                if (version >= 0x1001) {
+                    r.skip(4 + 0x200);
+                    in.flags &= 0xF9FFFFFFu;
+                }
+                // Version 0x1001 converted older per-channel targets into mu_InsertFlag bits (and
+                // a per-channel pitch into a per-channel volume); every shipped user insert is
+                // 0x1005, so that branch isn't reproduced.
+                if (version >= 0x1003) {
+                    in.insertFlag = r.readU32();  // mu_InsertFlag
+                    // Distance (0x33) always clamps; otherwise clamping is the default when no
+                    // out-of-range behaviour is set.
+                    if ((in.flags & 0xFF) == 0x33) in.flags = (in.flags & 0xFF8FFFFFu) | Insert::kUserClamp;
+                    else if (!(in.flags & 0xF00000)) in.flags |= Insert::kUserClamp;
+                }
+                if (version > 0x1003) in.smooth = r.readF32();  // mf_SmoothFactor
                 break;
             }
             throw core::LoadError(core::format("unknown insert type %u", type));

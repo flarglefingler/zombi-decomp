@@ -51,9 +51,27 @@ struct Insert {
     u32 curveKey = 0;       // fade in / out, user and filter curves
     f32 duration = 0;       // fade in (3) / out (4): seconds
     Volume3d volume3d;      // type 6
+    // User inserts (0x5E6310; the class's defaults are 0x5CB5B0's). flags: byte 0 the source,
+    // byte 1 the target, byte 2 how the value is handled (see kUser*).
+    f32 rate = 0;           // +0x14: y per second while moving to `goal` (state 2, 0x5CBED0)
+    f32 goal = 0;           // +0x18: the value that movement stops at
+    u32 insertFlag = 0;     // +0x08 mu_InsertFlag: per-channel mask (low 9 bits)
+    f32 smooth = 1;         // +0x1C mf_SmoothFactor: s += (x - s) * smooth, per update
 
     static constexpr u16 kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24;
+    // User-insert flag bits (byte 2 and up), from 0x5CC0D0's handlers and 0x5CC650.
+    static constexpr u32 kUserLiveOnStart = 0x10000;  // start (event 4) makes it live
+    static constexpr u32 kUserStopReset = 0x20000;    // stop (event 2) deactivates it...
+    static constexpr u32 kUserStopToMin = 0x40000;    //   ...holding curve(minX)
+    static constexpr u32 kUserStopState4 = 0x80000;   //   ...and parks it (state 4)
+    static constexpr u32 kUserWrap = 0x100000;        // out of the curve's x range: wrap
+    static constexpr u32 kUserHold = 0x200000;        // out of range: hold the end, freeze
+    static constexpr u32 kUserMove = 0x400000;        // out of range: move to `goal`
+    static constexpr u32 kUserClamp = 0x800000;       // out of range: clamp (the default)
+    static constexpr u32 kUserLiveOnStop = 0x1000000; // stop (event 2) makes it live
     bool isUser() const { return type >= 8 && type < 24; }  // RTPC curves (0x5E6310)
+    u32 userSource() const { return flags & 0xFF; }
+    u32 userTarget() const { return (flags >> 8) & 0xFF; }
 };
 
 struct SoundSet {

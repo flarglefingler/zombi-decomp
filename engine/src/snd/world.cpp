@@ -227,6 +227,7 @@ void SoundWorld::playKit(Emitter& e) {
     p.positioned = true;
     p.position = e.position;
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
+    p.owner = Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
     auto start = [&](u32 key, u32 type) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             e.instances.push_back(id);

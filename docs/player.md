@@ -391,13 +391,12 @@ The viewer torch is `Renderer::setTorch` plus `viewer.cpp` `updateTorch`.
   - Rank 0 is `Puppet_HM_First.skm`, which uses `PC_Gen_Sfx.snk` (`8B00FDA5`): effects.
   - Rank 1 is `Puppet_HM_First_Voice.skm`, which uses `PC_Male_Gen_02.snk` (`8B00F46D`): the voice.
   - Both are play mode 0 (bank only), so **no condition graphs are needed** for the player.
-- **The switch.** If `switchVar ≥ 0`, it first sets the switch variable (`slib::ai` vt+0x4C → `0x5CAD00`: per owner, 0 = global).
-- **The play.** `SND_Play(kit, item, owner, flags)` (ABI 1538). It's not restarted while the same item is still playing in that instance list (`FUN_10039C30`).
-- **After each play**, instance parameter 10 is set from `puppet+0x270`. Its meaning is unknown, and ragdolls clear it.
+- **The switch.** If `switchVar ≥ 0`, it first sets the switch variable (`slib::ai` vt+0x4C → `0x5CAD00`) with the **kit** as the owner; `SND_Play` makes the kit the instance's owner, so the switch multi-player reads that value. Global variables (MC_State, Stamina) ignore the owner ([formats/sound.md](formats/sound.md), Switch variables).
+- **The play.** `SND_Play(kit, item, owner, flags)` (ABI 1538). It's not restarted while the same item is still playing in that instance list (`FUN_10039C30`); otherwise the list is reset (its still-playing instances stopped) and holds the new one. Details and the engine's `snd::ItemPlayer`: [formats/sound.md](formats/sound.md), The gamecode's interface.
+- **After each play**, instance parameter 10 (id `0x78`) is set to 1 or 0 from the byte `puppet+0x270`. Its meaning is unknown, and ragdolls clear it. When `puppet+0x1CC` is set, `slib::ai` vt+0x90 (`0xC32AF0`, `SND_InstanceOwnerSet`) makes the instance follow the puppet object.
 - **Parameter ids** (`slib::ai` vt+0x88, `SND_InstanceParamSet`, exe `0xC32B90`):
-  - `0x6E..0x7D` are instance parameters 0–15 (user-insert sources 3–18);
-  - `0x96..0xB5` are global parameters 0–31 (sources `0x13..0x32`; the table at `0xD9C794`).
-  - In both cases source = id − `0x83` ([formats/sound.md](formats/sound.md), user inserts).
+  - `0x6E..0x7D` are instance parameters 0–15 (user-insert sources 3–18: source = id − `0x6B`);
+  - `0x96..0xB5` are global parameters 0–31 (sources `0x13..0x32`: source = id − `0x83`; the table at `0xD9C794 + source × 4`).
 
 ### Footsteps [V]
 
@@ -463,8 +462,8 @@ if a wet counter ((DAT_1038d7b4+0x84)+0xDC) > 0: also item 14 (PC_Fs_Male_Walk_W
 - **The id** is a value of the **Material** switch variable (`Variables_SWITCH.sva` `87006F2A`, variable 4, 54 values). Some: 0 Generique, 1 Dirt, 2 Gravel, 3 Sand, 4 Concrete, 5 Metal_Hard, 7 Metal_Hollow, 10 Wood_Hard, 16 Porcelain, 30 Carpet, 34 Plastic_Boomy, 50 NONE.
 
 **Speed.** `HumanPuppetFPS` vt+0x6C (`FUN_1007AEC0`) sets **global 11** every frame: the speed, or −|turn speed| while standing. The footstep MODEL sets map it through:
-- `PC_Fs_Male_Walk_Vol.crv`: −8 dB when still, 0 dB at 5 m/s;
-- `PC_Fs_Male_Walk_Pitch.crv`: pitch ×1.053 to ×1.2.
+- `PC_Fs_Male_Walk_Vol.crv`: −7.9 dB when still, −4.0 at 3 m/s, 0 dB from 4.9 m/s;
+- `PC_Fs_Male_Walk_Pitch.crv`: pitch ×1.053 when still, ×1.085 at 3 m/s, ×1.126 at 5, ×1.2 at 10 (x −10..10; standing turns read the negative side). The pitch insert smooths its input by 0.75 per update from 0 at each play, so a step starts about 3 frames flat (known-bugs.md #22).
 
 ### Other movement sounds [V]
 
@@ -595,17 +594,12 @@ MODEL parents: `8B0101DB` (−13 dB, bus 20 PC_Foleys) and `B0D02A9F` (landing; 
 | `SND_InstanceIsPlaying` / `SND_InstanceStop` | 1517 / 1528 | instance lists |
 | `SND_InstanceParamSet` | 1522 | globals: `0xA0` fall height, `0xA1` speed |
 | `DYN_HasWallReport` / `DYN_ReportGetV` | 416 / 426 | the wall-bump breath |
-| `slib::ai` vt+0x4C / +0x88 / +0x90 | interface | switch variable; instance or global parameter; (unknown, per play) |
+| `slib::ai` vt+0x4C / +0x88 / +0x90 | interface | switch variable; instance or global parameter; the object an instance follows |
 | `physics::Interface` vt+0x1C / +0x84 / +0xBC / +0xF4 | interface | the ground ray |
 
-**Our `snd` module still lacks:**
-- playing a bank item by index;
-- switch variables (global and per owner) for switch multi-players;
-- instance parameters;
-- the pitch target (the footstep sets use it);
-- scene-mix snapshots (the heartbeat).
+**In our `snd` module** ([formats/sound.md](formats/sound.md), The gamecode's interface): `snd::ItemPlayer::play(list, kit, item, params, switchVar, switchValue)` does the helper's play (`params.owner` is the kit's switch owner, `params.position` the puppet's); `System::playKitItem` is `SND_Play`; `System::playing` / `stop`; `System::setParam(id, 0x6E + n or 0x96 + n, value)`; `System::setSwitch(owner, variable, value)`. The footsteps' volume and pitch (global 11), the landing volume (global 10), the breath (instance parameter 5) and the heartbeat's snapshot all work; `zd_sound --kit` plays them.
 
-User-insert source 2 is fixed: the instance's velocity length, 0 while nothing moves.
+User-insert source 2 is the instance's own speed (its position's change per second, `0x5D5CE0`), so the caller must move the instances with the puppet (`System::setPosition` each frame, the engine's stand-in for `slib::ai` vt+0x90). **Which footsteps read what** (both through the same `PC_Fs_Male_Walk_Vol` / `_Pitch` curves): the walks whose parent is `PC_Fs_Male_Walk_{L,R}_MODEL` read global 11, the speed the puppet sets (in the Safe House: Concrete and Dirt, Metal_Hollow, Wood_Hard; also Metal_Sheet, Grass, Leaf, Wood_Creaky, Water_Deep, Mud, Flesh); the walks whose parent is `PC_Fs_Male_Walk_MODEL` (Carpet, Porcelain, Plastic; also Gravel, Sand, Metal_Hard, the fences and grids, Matress, Wood_Boomy, glass, junk, water, fabric, cardboard), every run (`PC_Fs_Male_Run_*_MODEL`), the walk / run foley and the crouch breath read the instance's own speed. Landings read global 10.
 
 ## Open questions
 
@@ -621,8 +615,8 @@ User-insert source 2 is fixed: the instance's velocity length, 0 while nothing m
 **Flashlight and sounds**
 8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
 9. **Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element. The footstep ray goes through `physics::Interface`, whose level-art bodies are the render meshes (`.mta` `+0x20`); the DYN's own reports carry the COB triangle's sound material (field 202, [formats/physics.md](formats/physics.md)).
-10. **A switch value without a child** (Material 50 NONE is used by one Safe House floor).
-11. **Unknowns:** instance parameter 10 set on every puppet sound; `slib::ai` vt+0x90; flag `0x10000` on the spots; the wet-add counter.
+10. ~~A switch value without a child.~~ Answered: the switch multi-player starts no child (`0x5DB050`: `0x5EB9F0` returns −1), so a walk or run step on Material 50 NONE (one Safe House floor, `LA_Grd_LoU_DirtBandsTile01_DA`) is silent; the land switch maps 50 to `HOLE_For_SmpSwitch.set`, which has no playable file, so landing is silent too ([formats/sound.md](formats/sound.md), Multi-players).
+11. **Unknowns:** instance parameter 10 set on every puppet sound; flag `0x10000` on the spots; the wet-add counter.
 12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
 13. **Torch update order** against the puppet's `SKL_GlobalGet` (one frame of lag or none), and whether the arms and weapon cast into the torch's shadow map.
 
