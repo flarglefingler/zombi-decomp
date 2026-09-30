@@ -1,8 +1,10 @@
 # Levels: which world group to load
 
-A level state is a `.wog` world group (format: [formats/world.md](formats/world.md)): the list of worlds the game loads for it. `zd_viewer --wog <name>` loads one (a name, part of a name, or a key). `zd_viewer --list-wogs [text]` lists all 669 of them, or those whose name contains the text, with how many worlds each loads.
+A level state is a `.wog` world group (format: [formats/world.md](formats/world.md)): the list of worlds the game loads for it. `zd_viewer --wog <name>` loads one (a name, part of a name, or a key); world keys after it are loaded as well. `zd_viewer --list-wogs [text]` lists all 669 of them, or those whose name contains the text, with how many worlds each loads; given a state's exact name, it also lists that state's worlds.
 
-**To look at one area on its own, use its `Topo` group**: it loads just that area's worlds (`_LA` art, `_LGT` lights, `_VFX`, `_SND` sound, `_LD` level design, sometimes a `_GEN` or background world), about 5 worlds. That's the same set `--map "/<Area>/MAP_Topo/"` loads, except where the area has DAY and NIGHT versions (`--map` mixes them) or extra worlds `--map` misses (FrontGates' sky dome is in `MBukPaBF_Topo_GEN`, which only the level states load).
+**To look at one area on its own, use its `Topo` group**: it loads just that area's worlds (`_LA` art, `_LGT` lights, `_VFX`, `_SND` sound, `_LD` level design, sometimes a `_GEN` or background world), about 5 worlds. That's the same set `--map "/<Area>/MAP_Topo/"` loads, except where the area has DAY and NIGHT versions (`--map` mixes them) or extra worlds `--map` misses.
+
+**The Buckingham front areas need one more world for their sky.** The cloud dome over the front gates, the swamp and the underground (`CloudSkyFoggy`, 1.9 km across) is in `MBukPaBF_Topo_GEN` (`5F10B844`), which the mission states load but no Topo group lists. Without it the sky shows the background fill colour of whichever render-settings volume the camera is in: black in most of the swamp, and a grey that bloom turns into a bright haze near (−111, −40). So load, for example, `zd_viewer --wog MBukPaBFS_TopoNIGHT 5F10B844`. The other shared worlds the Topo groups leave out (`*_Common`: doors, pickups, sounds) don't change how an area looks; the other areas' skies are in their own worlds.
 
 The mission groups (`M04M05_FrontSwamptoFrontGates` and so on) are what the game loads while you walk from one area to the next during a mission: the current area, its neighbours and the mission's scripted worlds, 10 to 30 worlds.
 

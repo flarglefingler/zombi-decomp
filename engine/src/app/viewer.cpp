@@ -4,7 +4,8 @@
 //             [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds]
-//   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text; docs/levels.md)
+//   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
+//                                   worlds of one given by its exact name; docs/levels.md)
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // F torch (hold for the high beam).
@@ -233,7 +234,12 @@ int main(int argc, char** argv) {
             }
         std::sort(wogs.begin(), wogs.end());
         wogs.erase(std::unique(wogs.begin(), wogs.end()), wogs.end());
-        for (const auto& [name, key] : wogs) std::printf("%-55s %3zu worlds\n", name.c_str(), wor::worldsToLoad(library, key).size());
+        for (const auto& [name, key] : wogs) {
+            const std::vector<u32> keys = wor::worldsToLoad(library, key);
+            std::printf("%-55s %3zu worlds\n", name.c_str(), keys.size());
+            if (lower(name) == lower(listFilter))  // an exact name: its worlds too
+                for (u32 w : keys) std::printf("    %08X %s\n", w, library.nameOf(w).c_str());
+        }
         return 0;
     }
     if (!wogArg.empty()) {
