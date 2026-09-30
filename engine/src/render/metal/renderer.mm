@@ -486,6 +486,7 @@ struct DrawItem {
     u8 cull = 0;             // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
     u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
     bool castsShadow = true; // the .vii's draw mask 0x400000
+    u8 spotShadow = 0;       // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
     f32 bvRadius = 0;        // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
                              // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
 };
@@ -552,6 +553,8 @@ struct Renderer::Impl {
     GpuMaterial fallbackMaterial;
     std::vector<DrawItem> opaque, mask, decals, blend, skies;
     std::vector<DrawItem> sfxOpaque;  // SplashRabbids blend mode 0 (tech_GBuffer)
+    // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
+    std::vector<DrawItem> shadowSolid, shadowMasked;
     // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
     const vfx::ParticleWorld* particleWorld = nullptr;
@@ -2543,6 +2546,7 @@ struct Renderer::Impl {
                   : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
                                              : std::string(", ambient only");
             if (d.cull) what += d.cull == 1 ? ", back faces culled" : ", back faces culled (mirrored)";
+            if (d.spotShadow) what += d.spotShadow == 1 ? ", spot shadows: depth batch" : ", spot shadows: material";
             LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
                      library ? library->nameOf(d.objectKey).c_str() : "", library ? library->nameOf(d.mtaKey).c_str() : "",
                      d.layer, d.zList, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
@@ -2557,6 +2561,8 @@ struct Renderer::Impl {
         decals.clear();
         blend.clear();
         sfxOpaque.clear();
+        shadowSolid.clear();
+        shadowMasked.clear();
         skies.clear();
         smogItems.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
@@ -2604,8 +2610,14 @@ struct Renderer::Impl {
                 }
                 bv->second = std::sqrt(r2);
             }
+            // 0x5A8540: culled when the .vii's draw mask has 0x4 (the view collection's +0xA0,
+            // 0x47F5E0: the .vii's mask with bit 0x8 flipped per mirrored axis, instanceFlags bits
+            // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
+            const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
             for (size_t p = 0; p < gm.parts.size(); p++) {
                 const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
+                auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
+                bool batchQueued = false;
                 for (int layer : drawnLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                     DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
@@ -2613,11 +2625,30 @@ struct Renderer::Impl {
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
                     item.bvRadius = bv->second;
-                    // 0x5A8540: culled when the .vii's draw mask has 0x4 and the material isn't
-                    // double-sided (.mta flag 0x80); each mirrored axis flips it
-                    auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
-                    if ((inst.drawMask & 0x4) && !(mta && mta->doubleSided()))
-                        item.cull = (std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1;
+                    if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                    // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
+                    // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
+                    // once, material-less (no alpha test), culled by the draw mask alone (the double-
+                    // sided flag is forced off); any other part only through a layer whose pass
+                    // mask has 2, which the .mta's +0x18 bit 2 adds (0x499AA0). BasicRabbids,
+                    // SplashRabbids and BasicOpaque have no pass 2 of their own; CrackDirt excludes it.
+                    if (item.castsShadow) {
+                        if (gm.parts[p].depthBatch) {
+                            item.spotShadow = 1;
+                            if (!batchQueued) {
+                                DrawItem b = item;
+                                b.cull = maskCull;
+                                shadowSolid.push_back(b);
+                                batchQueued = true;
+                            }
+                        } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky &&
+                                   (mat->sfx ? mat->sfx->p.blendMode == 0 : mat->alpha != k3d::AlphaMode::Blend)) {
+                            // Forward layers with the flag would cast too (not done; their shadow-pass
+                            // shaders aren't traced)
+                            item.spotShadow = 2;
+                            (!mat->sfx && mat->alpha == k3d::AlphaMode::Mask ? shadowMasked : shadowSolid).push_back(item);
+                        }
+                    }
                     if (mat->smog) {
                         smogItems.push_back(item);
                         continue;
@@ -2658,9 +2689,12 @@ struct Renderer::Impl {
         setViewSettings(scene, assets);
         setLensFlares(scene, assets);
         LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky",
+                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky; spot shadow casters: "
+                 "%zu solid (%zu depth batch), %zu alpha-tested",
                  meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size());
+                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), shadowSolid.size(),
+                 size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
+                 shadowMasked.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -3559,16 +3593,13 @@ struct Renderer::Impl {
             u.light[0] = s.position.x, u.light[1] = s.position.y, u.light[2] = s.position.z;
             u.light[3] = 15.0f * bias;
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
-            // Only the draws whose .vii draw mask has 0x400000 cast shadows (0x4D0AB0, 0x4A9850)
-            auto casters = [&](const std::vector<DrawItem>& items, bool bindTextures) {
-                for (const DrawItem& d : items)
-                    if (d.castsShadow) drawItem(enc, d, stats, bindTextures);
-            };
-            casters(opaque, false);
-            casters(sfxOpaque, false);  // their SHADOW_MAP instance's alpha test and noise aren't modelled
+            // The casters (see the draw list build): depth batches and the flagged materials'
+            // solid layers, then the alpha-tested ones. SplashRabbids' alpha test and noise
+            // aren't modelled here.
+            for (const DrawItem& d : shadowSolid) drawItem(enc, d, stats, false);
             [enc setRenderPipelineState:shadowMask];
             [enc setFragmentSamplerState:sampler atIndex:0];
-            casters(mask, true);
+            for (const DrawItem& d : shadowMasked) drawItem(enc, d, stats, true);
             [enc endEncoding];
         }
         shadowsDirty = false;

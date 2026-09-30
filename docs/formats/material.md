@@ -39,7 +39,9 @@ Classes in use (count of `.mta` files by base layer):
 | BasicOpaque | 55 | `0x49B100` | `material/basicOpaque.fx` |
 | others (11 classes) | 76 | | |
 
-**Material flags.** The u16 after the `.mta` version (`zd_MTA_Load` `0x54CAF0`): `0x80` double-sided (445 of 3,945 materials, e.g. bushes and fog planes; `0x4D38B0` → `0x5AE800`). A draw part is back-face culled (`0x5A8540`, in every pass, the transparent list included) when its `.vii` draw mask has `0x4` and its material isn't double-sided; each mirrored axis of the `.vii` (instanceFlags bits 1, 2, 4) flips it. D3D culls clockwise triangles; with Metal's default clockwise front face the engine culls "front" faces (checked on the taxi glass, `Gl_VhTaxiGlass`, whose far-side window must not show through the windscreen).
+**Material flags.** The u16 after the `.mta` version (`zd_MTA_Load` `0x54CAF0`): `0x80` double-sided (445 of 3,945 materials, e.g. bushes and fog planes; `0x4D38B0` → `0x5AE800`). A draw part is back-face culled (`0x5A8540`, in every pass, the transparent list included) when its `.vii` draw mask has `0x4` and its material isn't double-sided; a draw mask bit `0x8` flips the direction, and the view collection sets it once per mirrored axis of the `.vii` (instanceFlags bits 1, 2, 4; `0x47F5E0`: the instance's mask is `(vii | 0xFEB9BDCA) & view+0x270 | vii & 0xFEB9BDCA`, then `^ 8` per axis; no shipped `.vii` has `0x8` itself). The spot shadow maps' depth batch ignores the double-sided flag (lighting.md, Spot shadow maps).
+
+**Pass flags** (`+0x18`, the u32 after the float at `+0x4`): bit 2 adds the spot shadow-map pass (mask 2) to every layer (`0x499AA0`). 2,534 BasicRabbids materials have it; glass and a few others (200 BasicRabbids, 821 of 861 SplashRabbids) don't. D3D culls clockwise triangles; with Metal's default clockwise front face the engine culls "front" faces (checked on the taxi glass, `Gl_VhTaxiGlass`, whose far-side window must not show through the windscreen).
 
 ### BasicRabbids class data (version 17-19 shipped)
 
