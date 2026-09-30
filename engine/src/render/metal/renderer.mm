@@ -533,6 +533,7 @@ struct DrawItem {
                              // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
     i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
+    u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -648,6 +649,7 @@ struct Renderer::Impl {
         std::vector<const GpuMaterial*> refractionLayers;  // its K3D_material_Refraction layers
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
+        k3d::SectorList sectors;       // its system's object's sectors
     };
     std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
     std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
@@ -795,6 +797,93 @@ struct Renderer::Impl {
     bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
     bool noRefraction = false;       // ZD_NO_REFRACTION=1 skips the refraction post effect (debug, comparisons)
     u32 targetWidth = 0, targetHeight = 0;
+    // Sector visibility (k3d/visibility.h, the view traversal 0x47DDD0): each frame the sectors
+    // the camera reaches and through which volumes; an item (draw, light, particle system, lens
+    // flare) shows only when one of its object's sectors is reached with it inside the volume
+    // (0x47D820). ZD_NO_SECTORS=1 turns it off; ZD_LOG_SECTORS=1 logs the camera's sectors and
+    // what it sees whenever they change.
+    const k3d::SectorSystem* sectorSystem = nullptr;
+    k3d::SectorView sectorView;       // this frame's
+    std::vector<k3d::SectorList> sectorLists{k3d::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
+    std::unordered_map<u32, k3d::SectorList> objectSectors;       // by object key: particles and flares
+    std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
+    std::vector<u32> lightObjects;              // per light: its object (logs)
+    std::string loggedHiddenLights;
+    std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
+    std::vector<k3d::SectorList> flareSectors;  // per lens flare
+    bool sectorsEnabled = true;
+    bool logSectors = false;
+    std::string sectorStatus, loggedSectors;
+
+    bool sectorVisible(const DrawItem& d) const {
+        return sectorView.accepts(sectorLists[d.sectors], d.center, d.bvRadius > 0 ? d.bvRadius : d.radius);
+    }
+    u32 sectorListIndex(const k3d::SectorList& s) {
+        if (s.count == 1 && s.sector[0] == 0) return 0;
+        sectorLists.push_back(s);
+        return u32(sectorLists.size() - 1);
+    }
+
+    // 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
+    // out. The main view's result also goes to the window title and the log.
+    void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture) {
+        if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
+            k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
+            // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
+            // (depthCull's distance while a view is drawn)
+            if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
+            sectorSystem->traverse(sc, sectorView);
+        } else {
+            sectorView = k3d::SectorView{};
+        }
+        if (!capture) sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
+        if (logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
+            std::string list;
+            for (size_t s = 1; s < sectorView.first.size(); s++)
+                if (sectorView.first[s] >= 0) list += " " + sectorSystem->name(u16(s));
+            const std::string line = sectorStatus + (list.empty() ? "" : ":" + list);
+            if (line != loggedSectors) {
+                LOG_INFO("sectors: %s", line.c_str());
+                loggedSectors = line;
+            }
+        }
+        // A light is an item of its object's sectors too (0x63F550), tested with its volume
+        lightHidden.assign(lights.size(), 0);
+        if (sectorView.everything) return;
+        std::vector<f32> envReach(lights.size(), 0.0f);
+        std::vector<u8> isEnv(lights.size(), 0);
+        for (const EnvLight& e : envLights) {
+            if (e.light >= lights.size()) continue;
+            isEnv[e.light] = 1;
+            envReach[e.light] = e.reach;
+        }
+        for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
+            const GpuLight& g = lights[i];
+            const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
+            bool seen;
+            if (isEnv[i]) {  // an environment light: its reach, or everywhere (the infinite type: sector 0)
+                seen = envReach[i] < 0 ? sectorView.sees(lightSectors[i]) : sectorView.accepts(lightSectors[i], pos, envReach[i]);
+            } else if (g.misc[0] == 6) {
+                seen = sectorView.accepts(lightSectors[i], pos, boxReach(g));
+            } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone's box (0xB79080 not traced)
+                seen = sectorView.acceptsBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
+            } else if (i < lightBounds.size() && lightBounds[i].radius > 0) {  // an omni light: its far sphere
+                seen = sectorView.accepts(lightSectors[i], lightBounds[i].min, lightBounds[i].radius);
+            } else {
+                seen = sectorView.accepts(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
+            }
+            lightHidden[i] = !seen;
+        }
+        if (logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
+            std::string names;
+            for (size_t i = 0; i < lightHidden.size() && i < lightObjects.size(); i++)
+                if (lightHidden[i]) names += " " + library->nameOf(lightObjects[i]);
+            if (names != loggedHiddenLights) {
+                LOG_INFO("lights of unreached sectors:%s", names.empty() ? " none" : names.c_str());
+                loggedHiddenLights = names;
+            }
+        }
+    }
 
     // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
     // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib next to the executables). Each
@@ -921,6 +1010,8 @@ struct Renderer::Impl {
         noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
         lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
         frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
+        sectorsEnabled = std::getenv("ZD_NO_SECTORS") == nullptr;
+        logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
         if (const char* v = std::getenv("ZD_SMOG_SCALE")) smogThicknessScale = f32(std::atof(v));
         srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
         firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
@@ -1752,6 +1843,7 @@ struct Renderer::Impl {
             const core::Vec3 c = view.transformPoint({g.position[0], g.position[1], g.position[2]});
             f32 reach = lightReach(g);
             if (i < lightRenderMask.size() && !(lightRenderMask[i] & 0x4000)) reach = -1;  // forward list only
+            if (i < lightHidden.size() && lightHidden[i]) reach = -1;  // in no sector the view reaches
             bounds[i] = {c.x, c.y, c.z, reach < 0 ? -1.0f : reach * 1.01f + 0.05f + std::fabs(c.z) * 0.002f};
         }
         LightCullUniforms cu{};
@@ -1954,6 +2046,7 @@ struct Renderer::Impl {
         }
         for (u32 i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
             if (!(lightRenderMask[i] & 0x8000)) continue;
+            if (i < lightHidden.size() && lightHidden[i]) continue;  // not collected: its sectors aren't reached
             const GpuLight& g = lights[i];
             const LightBounds& b = lightBounds[i];
             if (g.misc[0] == 7 || g.misc[0] == 8) continue;  // not forward lights (see pickForwardLights)
@@ -2017,6 +2110,8 @@ struct Renderer::Impl {
         lightRenderMask.clear();
         lightMaskOf.clear();
         lightBounds.clear();
+        lightSectors.clear();
+        lightObjects.clear();
         shaftJobs.clear();
         shaftShapes.clear();
         shaftMods.clear();
@@ -2036,8 +2131,12 @@ struct Renderer::Impl {
             auto recordMasks = [&]() {
                 lightRenderMask.resize(lights.size(), 0);
                 lightMaskOf.resize(lights.size(), 0);
+                lightSectors.resize(lights.size());
                 lightRenderMask.back() = l.editableRenderMask;
                 lightMaskOf.back() = l.lightMask;
+                lightSectors.back() = sl.sectors;
+                lightObjects.resize(lights.size(), 0);
+                lightObjects.back() = sl.objectKey;
                 lightBounds.resize(lights.size());
                 if (l.type == k3d::LightType::Spot) {
                     lightBounds.back() = coneBounds(sl.position, sl.direction, l.farRadius, l.bigAlpha);
@@ -2148,6 +2247,7 @@ struct Renderer::Impl {
         }
         lightRadius.resize(lights.size(), 0.0f);
         lightBounds.resize(lights.size());
+        lightSectors.resize(lights.size());
         if (!lights.empty()) {
             lightBuffer = [device newBufferWithBytes:lights.data()
                                               length:lights.size() * sizeof(GpuLight)
@@ -2731,7 +2831,7 @@ struct Renderer::Impl {
         std::vector<std::pair<const DrawItem*, const char*>> all;
         auto add = [&](const std::vector<DrawItem>& list, const char* pass) {
             for (const DrawItem& d : list)
-                if (lodShown(d)) all.push_back({&d, pass});
+                if (lodShown(d) && sectorVisible(d)) all.push_back({&d, pass});
         };
         add(opaque, "opaque");
         add(mask, "alpha test");
@@ -2856,6 +2956,10 @@ struct Renderer::Impl {
         shadowSfx.clear();
         skies.clear();
         smogItems.clear();
+        sectorSystem = &scene.sectors;
+        sectorLists.assign(1, k3d::SectorList{});
+        objectSectors.clear();
+        for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
         lodGroups.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
             if (inst.lodLevels.empty()) {
@@ -2972,6 +3076,7 @@ struct Renderer::Impl {
             auto mesh = assets.mesh(meshKey);
             if (!mesh || mesh->render.vertices.empty()) return;
             const GpuMesh& gm = uploadMesh(meshKey, *mesh);
+            const u32 sectors = sectorListIndex(inst.sectors);
 
             DrawUniforms du{};
             copyMatrix(inst.transform, du.model);
@@ -3031,6 +3136,7 @@ struct Renderer::Impl {
                     item.bvRadius = bv->second;
                     item.lodGroup = lodGroup;
                     item.lodLevel = lodLevel;
+                    item.sectors = sectors;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
                     // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
                     // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
@@ -3094,6 +3200,8 @@ struct Renderer::Impl {
                     item.zList = inst.zList;
                     item.lodGroup = lodGroup;
                     item.lodLevel = lodLevel;
+                    item.bvRadius = bv->second;
+                    item.sectors = sectors;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
                     refractionItems.push_back(item);
                 }
@@ -3247,6 +3355,7 @@ struct Renderer::Impl {
     // environment light's capture, draws beyond its distance aren't drawn either (depthCull).
     bool visible(const Frustum& frustum, const DrawItem& d) const {
         if (!lodShown(d)) return false;
+        if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
         if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
             return false;
         if (!frustumCulling || d.material->sfx) return true;
@@ -3423,7 +3532,9 @@ struct Renderer::Impl {
 
     void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets) {
         flares.clear();
+        flareSectors.clear();
         for (const k3d::SceneLensFlare& sf : scene.lensFlares) {
+            flareSectors.push_back(sf.sectors);
             GpuLensFlare g;
             g.flare = sf.flare;
             g.position = sf.position;
@@ -3457,6 +3568,11 @@ struct Renderer::Impl {
         const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
         const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
         const core::Vec3 forward = cam.forward();
+        // A flare is an item of its object's sectors: one the view doesn't collect isn't queried,
+        // eased or drawn (its volume isn't traced: its position is tested)
+        std::vector<u8> seen(flares.size(), 1);
+        for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++)
+            seen[fi] = sectorView.accepts(flareSectors[fi], flares[fi].position, 0.0f);
 
         // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
         // against the scene's depth; any pixel passing makes the flare visible.
@@ -3474,6 +3590,7 @@ struct Renderer::Impl {
         [qe setVertexBytes:&fu length:sizeof(fu) atIndex:1];
         [qe setFragmentBuffer:flareHits offset:0 atIndex:3];
         for (size_t fi = 0; fi < flares.size(); fi++) {
+            if (!seen[fi]) continue;
             FlareQueryUniforms q{};
             std::copy(&flares[fi].box[0][0], &flares[fi].box[0][0] + 32, &q.box[0][0]);
             q.flare = u32(fi);
@@ -3490,6 +3607,7 @@ struct Renderer::Impl {
         [ce setBuffer:flareVisibility offset:0 atIndex:3];
         [ce setBuffer:flareHits offset:0 atIndex:4];
         for (size_t fi = 0; fi < flares.size(); fi++) {
+            if (!seen[fi]) continue;
             const k3d::LensFlare& f = *flares[fi].flare;
             const f32 camDist = core::length(cam.position - flares[fi].position);
             f32 fade = 1;
@@ -3518,6 +3636,7 @@ struct Renderer::Impl {
         [e setFragmentSamplerState:clampSampler atIndex:0];
         int drawn = 0;
         for (size_t fi = 0; fi < flares.size(); fi++) {
+            if (!seen[fi]) continue;
             const GpuLensFlare& g = flares[fi];
             const k3d::LensFlare& f = *g.flare;
             const core::Vec3 p = g.position;
@@ -3834,6 +3953,9 @@ struct Renderer::Impl {
             maxQuads = std::max(maxQuads, b.vertexCount / 4);
             auto it = emitterGpu.find(b.emitter);
             if (it == emitterGpu.end()) continue;
+            // An item of its object's sectors (0x4DCC80); its volume isn't traced: the batch's
+            // centre and the emitter's radius are tested
+            if (!sectorView.accepts(it->second.sectors, b.center, it->second.radius)) continue;
             for (const GpuMaterial* m : it->second.layers) draws.push_back({&b, m, &it->second});
             for (const GpuMaterial* m : it->second.refractionLayers) refractionDraws.push_back({&b, m, &it->second});
         }
@@ -3911,6 +4033,7 @@ struct Renderer::Impl {
                 for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
                 d.center = m.transform.transformPoint(t.center);
                 d.radius = t.radius * scale;
+                if (!sectorView.accepts(it->second.sectors, d.center, d.radius)) continue;
                 if (d.material->refraction) {
                     if (refractionOut) refractionOut->push_back(d);
                     continue;
@@ -3936,6 +4059,7 @@ struct Renderer::Impl {
         for (const vfx::ParticleSystem& sys : world->systems()) {
             for (const vfx::Emitter& e : sys.emitters) {
                 EmitterGpu g;
+                if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) g.sectors = it->second;
                 DrawUniforms& du = g.uniforms;
                 copyMatrix(core::Mat4::identity(), du.model);
                 std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
@@ -4176,16 +4300,23 @@ struct Renderer::Impl {
             if (e.pool >= 0 && envPool[e.pool].serial == e.serial) return envPool[e.pool].texture;
             return nil;
         };
-        // The view's deferred list (0x4A93C0): the lights that reach the view. Its visibility test
-        // isn't traced; the engine tests the light's volume against the frustum.
+        // The view's deferred list (0x4A93C0): the lights that reach the view: in a reached sector
+        // (lightHidden, updateSectors), then the light's volume against the frustum. The order the
+        // game collects them in (sector by sector) isn't mirrored.
         const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view());
         std::vector<EnvLight*> list, toCapture;
         for (EnvLight& e : envLights) {
             if (list.size() == kMaxEnvMaps) break;
             if (!(lightRenderMask[e.light] & 0x4000)) continue;
+            if (e.light < lightHidden.size() && lightHidden[e.light]) continue;  // its sectors aren't reached (0x47D820)
             const GpuLight& g = lights[e.light];
             if (e.reach >= 0 && !frustum.overlaps({g.position[0], g.position[1], g.position[2]}, e.reach)) continue;
             list.push_back(&e);
+        }
+        if (logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
+            std::string names;
+            for (const EnvLight* e : list) names += " " + e->name;
+            LOG_INFO("environment lights:%s", names.c_str());
         }
         // 0x4B1980: the listed lights' captures that are still there are kept (0x4C41B0), the
         // others are drawn (0x4B13C0)
@@ -4374,6 +4505,11 @@ struct Renderer::Impl {
         // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
         if (vs.camera.far > 0) clipFar = vs.camera.far;
         clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
+        // The view's sectors first: its light lists hold only the lights of the sectors it reaches
+        // (the environment lights' too)
+        depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
+        updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), false);
+        depthCull.distance = 0;
         // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
         // the scene's render 0x47FD00)
         prepareEnvLights(cb, cam, w, h, vs, stats);
@@ -4449,10 +4585,25 @@ struct Renderer::Impl {
         fu.exposure[2] = toneMap ? 0.0f : 1.0f;
         fu.counts[1] = capture ? 0 : debugView;
         fu.counts[2] = torchIndex;
-        id<MTLBuffer> frameLights = frameLightList.empty()
+        // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
+        // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
+        // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
+        updateSectors(cam, vp, capture);
+        std::vector<GpuLight> sectorLights;
+        const bool lightsHidden = std::find(lightHidden.begin(), lightHidden.end(), 1) != lightHidden.end();
+        if (lightsHidden) {
+            sectorLights = frameLightList;
+            for (size_t i = 0; i < lightHidden.size() && i < sectorLights.size(); i++) {
+                if (!lightHidden[i]) continue;
+                std::fill(std::begin(sectorLights[i].color), std::end(sectorLights[i].color), 0.0f);
+                if (sectorLights[i].misc[0] == 6) sectorLights[i].misc[2] = 0;  // box environment: no map
+            }
+        }
+        const std::vector<GpuLight>& drawnLights = lightsHidden ? sectorLights : frameLightList;
+        id<MTLBuffer> frameLights = drawnLights.empty()
                                         ? lightBuffer
-                                        : [device newBufferWithBytes:frameLightList.data()
-                                                              length:frameLightList.size() * sizeof(GpuLight)
+                                        : [device newBufferWithBytes:drawnLights.data()
+                                                              length:drawnLights.size() * sizeof(GpuLight)
                                                              options:MTLResourceStorageModeShared];
         if (frameLightList.size() > kMaxCulledLights) {
             LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
@@ -4603,7 +4754,7 @@ struct Renderer::Impl {
             const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
             for (const std::vector<DrawItem>* list : lists) {
                 for (const DrawItem& d : *list) {
-                    if (!lodShown(d)) continue;
+                    if (!lodShown(d) || !sectorVisible(d)) continue;
                     const SfxMaterial& m = *d.material->sfx;
                     bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
                     drawIndexed(enc, d, stats);
@@ -4683,6 +4834,7 @@ struct Renderer::Impl {
             for (size_t k = 0; k < shaftJobs.size(); k++) {
                 ShaftJob j = shaftJobs[k];
                 if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: no shaft (0x4B4950 fails)
+                if (const u32 li = shadowJobs[j.misc[0]].light; li < lightHidden.size() && lightHidden[li]) continue;
                 if (!clockRan) {  // 0x4C8510, with the frame's first shaft
                     shaftClock += frameDt * 0.1f;
                     if (shaftClock > 100.0f) shaftClock -= 100.0f;
@@ -4793,6 +4945,7 @@ struct Renderer::Impl {
             [enc setFragmentSamplerState:sampler atIndex:0];
             for (const DrawItem& d : skies) {
                 if (!lodShown(d)) continue;
+                if (!sectorVisible(d)) continue;  // skies are items of their sectors like the rest
                 const GpuMaterial& m = *d.material;
                 SkyUniforms su{};
                 std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
@@ -5056,6 +5209,8 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 void Renderer::setTorch(u32 mode) { impl_->torchMode = std::min(mode, 2u); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
+
+const std::string& Renderer::sectorStatus() const { return impl_->sectorStatus; }
 
 void Renderer::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) { impl_->setParticles(world, assets); }
 

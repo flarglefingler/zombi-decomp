@@ -16,6 +16,7 @@
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
 #include "k3d/texture.h"
+#include "k3d/visibility.h"
 #include "k3d/visual.h"
 #include "wor/world.h"
 
@@ -86,6 +87,7 @@ struct DrawInstance {
     u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
     u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
     u32 instanceFlags = 0; // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
+    SectorList sectors;    // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
     // A LOD set with more than one level (.lod): each level's mesh and materials, level 0 being
     // meshKey / partMaterials. The renderer picks one per frame (0x537810). Empty otherwise.
     struct LodLevel {
@@ -106,6 +108,7 @@ struct SceneLight {
     core::Vec3 position;
     core::Vec3 direction;   // the object's Y axis: where spots and box lights point
     std::optional<EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
+    SectorList sectors;     // its object's sectors
 };
 
 // A lens flare placed by its object.
@@ -114,6 +117,7 @@ struct SceneLensFlare {
     std::shared_ptr<const LensFlare> flare;
     core::Mat4 transform;
     core::Vec3 position;
+    SectorList sectors;     // its object's sectors
 };
 
 // A render-parameter volume placed by its object.
@@ -137,6 +141,7 @@ struct SceneParticles {
     u32 parKey = 0;        // .par
     core::Mat4 transform;  // the object's world transform
     bool scripted = false; // the object also has an .ai component: gamecode starts and drives it
+    SectorList sectors;    // its object's sectors
 };
 
 struct Scene {
@@ -151,6 +156,9 @@ struct Scene {
     // compete by priority (only those applied at start count without scripts).
     std::vector<SceneRenderParams> worldModifiers;
     std::vector<SceneSoundObject> soundObjects;
+    // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
+    // Empty when no sector world is loaded: then nothing is culled by sectors.
+    SectorSystem sectors;
     core::Vec3 focus;  // median object position, a good place to start the camera
     size_t objectCount = 0;
     size_t objectsWithoutMesh = 0;

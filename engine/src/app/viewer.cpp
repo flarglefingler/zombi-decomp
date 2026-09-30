@@ -124,9 +124,11 @@ public:
         f32 yaw = std::fmod(camera_.yaw / kDegToRad, 360.0f);
         if (yaw < 0) yaw += 360.0f;
         const std::string sound = sound_ ? sound_->status() : "";
-        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f%s%s",
+        const std::string& sectors = renderer_.sectorStatus();  // "sector SCT_Parc (3) · sees 4 of 21"
+        std::snprintf(status_, sizeof(status_), "%.0f fps · %u draws · camera %.1f,%.1f,%.1f,%.0f,%.0f · speed %.1f%s%s%s%s",
                       fps_, stats_.drawCalls, camera_.position.x, camera_.position.y, camera_.position.z, yaw,
-                      camera_.pitch / kDegToRad, speed_, sound.empty() ? "" : " · ", sound.c_str());
+                      camera_.pitch / kDegToRad, speed_, sectors.empty() ? "" : " · ", sectors.c_str(),
+                      sound.empty() ? "" : " · ", sound.c_str());
         return status_;
     }
 
@@ -158,7 +160,7 @@ private:
     snd::SoundWorld* sound_;
     f32 speed_ = 6.0f;
     f32 fps_ = 0;
-    char status_[256] = {};
+    char status_[384] = {};
 };
 
 }  // namespace

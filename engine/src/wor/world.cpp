@@ -219,8 +219,24 @@ RenderSettings readSettings(res::Reader& r) {
         s.fadeOut = r.readF32();
     }
     if (s.version > 0x13) s.groups &= ~0x2000u;  // the HDR group is never overridden
-    // Then 0x48A170, 0x48A720 and 0x489B10, not read yet.
+    // Then 0x48A170, 0x48A720 and 0x489B10: skipSettingsTail.
     return s;
+}
+
+// The end of 0x48A200 after the groups and fade times, not used yet: 0x48A170 (a switch, a
+// value when it's set, then 0x4D6EB0's block), 0x48A720 (two words) and, above version 0x15,
+// 0x489B10 again (four words). Only needed to reach what follows in a world (its sectors).
+void skipSettingsTail(res::Reader& r, u32 version) {
+    if (version > 0xD) {
+        if (r.readU32() != 0) r.skip(4);  // 0x48A170
+        const u32 v = r.readU32();        // 0x4D6EB0 (called with version -1: its own version is read)
+        r.skip(28 * 4);
+        if (v == 6) r.skip(2 * 8 * 4);
+        if (v >= 7) r.skip(4 * 8 * 4);
+        if (v > 7) r.skip(8);
+    }
+    if (version > 0xE) r.skip(8);     // 0x48A720
+    if (version > 0x15) r.skip(16);   // 0x489B10
 }
 
 }  // namespace
@@ -238,6 +254,13 @@ World parse(u32 key, const res::Resource& resource) {
             res::Reader r(resource.data());
             for (int i = 0; i < 4; i++) skipView(r);
             w.settings = readSettings(r);
+            // zd_WOR_Load (0x6A39BA): the sectors follow when the settings have a version (0x6EA230)
+            try {
+                skipSettingsTail(r, w.settings->version);
+                w.sectors = readSectors(r);
+            } catch (const core::LoadError& e) {
+                LOG_WARN("world %08X: sectors not read: %s", key, e.what());
+            }
         } catch (const core::LoadError& e) {
             LOG_WARN("world %08X: render settings not read: %s", key, e.what());
         }

@@ -11,6 +11,7 @@
 namespace obj {
 
 constexpr u32 kControlRenderInit = 0x10;  // mu32_ControlFlags: rendered from load (0x6322AC)
+constexpr u32 kControlSectoByCenter = 0x800000;  // mu32_ControlFlags: placed by its volume's centre (0x63E1E0)
 constexpr u32 kComponentVisual = 3;  // reference role: .vii visual instance
 constexpr u32 kComponentGroup = 4;   // reference role: .igr prefab group (obj/group.h)
 constexpr u32 kComponentLight = 9;   // reference role: .lig light

@@ -1,0 +1,178 @@
+#pragma once
+
+#include <array>
+#include <string>
+#include <vector>
+
+#include "core/math.h"
+#include "wor/world.h"
+
+// Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
+// the sectors the *_SECTO worlds define (wor/sector.h). Each object is placed in up to eight
+// sectors when it's added to the world (0x63E1E0); each view starts in the sector around the
+// camera, sees further sectors through portals (each narrowing the view to the portal's
+// outline) and through its visible list, and draws only the items of the sectors it reached
+// whose bounding volume is inside the volume it reached them through (0x47DDD0). Sector 0 holds
+// the objects in no sector and is always drawn. Notes: docs/formats/world.md (Sectors).
+namespace k3d {
+
+// The sectors an object is in (mau16_Secto, obj+0x3C, and the count at obj+0x4C). Every object
+// starts in sector 0 (0x632250); its lights, visuals and particles are items of these sectors.
+struct SectorList {
+    u16 sector[8] = {};
+    u8 count = 1;
+
+    bool contains(u16 s) const {
+        for (u8 i = 0; i < count; i++)
+            if (sector[i] == s) return true;
+        return false;
+    }
+};
+
+// A bounding volume as the sector tests see it. Every class's test against a sector box goes
+// through its world box (sphere 0xB655D0, box 0xB6F050, cone 0xB77D00): a sphere's is its centre
+// moved by the object's matrix with the radius unscaled (0xB668D0), a box's the moved centre and
+// |M| x half-size (0xB705D0).
+struct WorldBox {
+    core::Vec3 center, half;
+    f32 sphere = -1;  // >= 0: a sphere of this radius (half is then its box), for the tree's plane tests (0xB66750)
+};
+
+// A convex volume the traversal hands on: planes whose normals point out (a point is inside when
+// dot(n, p) + d <= 0).
+struct ViewVolume {
+    std::vector<std::array<f32, 4>> planes;
+    u8 skip = 0;  // the first planes don't clip portals (the camera's near plane, frustum byte 1)
+};
+
+// What the traversal needs of a view (0x47D990): the camera position (view+0x150) and its
+// frustum (0x47C890, stored by 0x47C670 as the near plane then the four sides).
+struct SectorCamera {
+    core::Vec3 eye;
+    ViewVolume frustum;
+    f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
+    f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
+
+    // From a view-projection with Metal's 0..1 depth: the near plane, then the four sides.
+    static SectorCamera fromViewProj(const core::Mat4& viewProj, core::Vec3 eye, f32 zNear, f32 zFar);
+};
+
+// One view's result: the sectors it reached and through which volumes.
+struct SectorView {
+    // No sectors are loaded, sector culling is off (ZD_NO_SECTORS), or the camera is in no
+    // sector: 0x47E0A0 then hands every sector the whole frustum, so nothing is culled.
+    bool everything = true;
+    std::vector<u16> cameraSectors;  // where the traversal started
+    std::vector<ViewVolume> volumes; // volumes[0] is the camera frustum
+    struct Pair {
+        u16 sector = 0;
+        u32 volume = 0;
+        i32 next = -1;  // the sector's next pair
+    };
+    std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
+    std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
+        std::array<i32, 256> a;
+        a.fill(-1);
+        return a;
+    }();
+    std::array<f32, 4> nearPlane{};        // the camera's near plane (DAT_00D93D00), for the far tests
+    f32 farDistance = 3000;
+
+    // Whether any of the sectors in the list was reached.
+    bool sees(const SectorList& list) const;
+    // 0x47D820 for an item with a bounding sphere: in a reached sector, inside the volume it was
+    // reached through (0xB65A20: outside a plane by more than the radius, or beyond the far
+    // distance, fails). Occluders aren't done.
+    bool accepts(const SectorList& list, core::Vec3 center, f32 radius) const;
+    // The same with a world box (lights whose volume isn't a sphere).
+    bool acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+    size_t visibleSectors() const;
+};
+
+class SectorSystem {
+public:
+    // Registers the worlds' sectors (0x6EB110: a sector index belongs to the last loaded world
+    // that has it) and hands them and every world's portals to the visibility manager (0x6028F0).
+    void build(const std::vector<wor::World>& worlds);
+    bool empty() const { return located_.empty(); }
+    size_t sectorCount() const;
+    size_t portalCount() const { return portals_.size(); }
+
+    // 0x63E1E0: the sectors of an object with this secto mask and exception table. With a mask,
+    // the sectors its bounding volume overlaps, or without one those holding `point` (its
+    // position; with control flag 0x800000 the caller passes the volume's centre and no volume);
+    // an infinite volume, none. The highest level first, at most 8; then the exceptions remove
+    // (negative) or add (positive, when the sector exists) sectors. Nothing left: sector 0.
+    SectorList objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
+                             core::Vec3 point) const;
+
+    // 0x47D990: the sectors around the camera, then through portals and visible lists.
+    void traverse(const SectorCamera& camera, SectorView& out) const;
+
+    std::string name(u16 index) const;
+    // "SCT_Parc (3) · 7 of 21 sectors" for the window title and logs
+    std::string describe(const SectorView& view) const;
+    // Every sector, its box, lists and portals (zd_scene ZD_SECTORS=1).
+    void print() const;
+
+private:
+    struct Sector {
+        bool used = false;
+        u16 index = 0;
+        std::string name;
+        u32 flags = 0;
+        u8 levelMask = 1;          // +0xA: 1 << u8_Level
+        bool located = false;      // in the spatial tree (0x4A30D0): index >= 1, a volume, not flag 0x40
+        bool alwaysListed = false; // +0xE: flags 0x180
+        bool hasBox = false;
+        core::Vec3 center, half;   // the box volume (0x50DE20)
+        std::vector<u16> visible;  // visible links (0x4A3810 -> 0x50C6D0), in list order
+        struct Link {
+            u16 sector;
+            u32 portal;
+        };
+        std::vector<Link> portals;  // +0x38: (the sector on the other side, the portal), in portal order
+    };
+    struct Portal {
+        std::string name;
+        std::vector<core::Vec3> vertices;  // welded (0xB72F10)
+        core::Vec3 normal;                 // the plane through the first three (0xB72850)
+        f32 d = 0;
+        core::Vec3 center;                 // the vertices' average and the farthest one's distance
+        f32 radius = 0;
+        u16 a = 0, b = 0;                  // a: the sector on the positive side (0x4A2C80)
+        bool linked = false;
+    };
+    struct Hit {
+        u16 sector;
+        bool full;
+    };
+    // The spatial tree of the located sectors (0x50CD70): a node splits by a plane, the sectors
+    // above it (partly) in front, those below (partly) behind; a leaf lists its sectors. The
+    // queries find sectors in the leaves' order, which decides which are kept at the caps.
+    struct Node {
+        bool leaf = true;
+        std::array<f32, 4> plane{};
+        i32 front = -1, back = -1;
+        std::vector<u16> sectors;
+    };
+    i32 buildTree(const std::vector<u16>& list);
+
+    std::vector<u16> pointQuery(core::Vec3 p, u8 mask, u32 max) const;       // 0x4A3000
+    std::vector<u16> boxQuery(const WorldBox& box, u8 mask, u32 max) const;  // 0x4A2EC0
+    void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
+                      std::vector<u8>& visited) const;                          // 0x4A2AB0
+    std::vector<u16> keepHighest(const std::vector<Hit>& hits, u32 max) const;  // 0x4A28D0
+    void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
+                        std::vector<u8>& busy) const;                                          // 0x4A1FE0
+    void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,
+                        std::vector<u8>& busy) const;                                          // 0x50B800
+    bool portalInVolume(const Portal& p, const ViewVolume& v, const SectorView& out) const;   // 0x50BE40
+
+    std::array<Sector, 256> sectors_{};
+    std::vector<u16> located_;  // the spatial tree's sectors, by index
+    std::vector<Node> tree_;    // tree_[0] the root when there are located sectors
+    std::vector<Portal> portals_;
+};
+
+}  // namespace k3d

@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "res/resource.h"
+#include "wor/sector.h"
 
 // Worlds (.wor, tag WOR_, version 3). A level is several worlds loaded together
 // (_LA level art, _LD level design, _LGT lighting, _SND sound, _VFX effects, ...).
@@ -150,6 +151,7 @@ struct World {
     std::vector<u32> objectKeys;  // references the generic loader resolves (the object list)
     std::vector<res::Ref> refs;   // everything the world references, including its .mdf
     std::optional<RenderSettings> settings;  // missing when the section uses an unsupported layout
+    std::optional<SectorBlock> sectors;      // after the settings (0x6EA230); empty but for the *_SECTO worlds
 };
 
 World parse(u32 key, const res::Resource& resource);  // throws core::LoadError
