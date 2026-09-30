@@ -23,6 +23,10 @@ void DYN_ReportGetV(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out
 void DYN_SpeedGet(zd_MDF* dyn, core::Vec3* speed);
 void DYN_SpeedSet(zd_MDF* dyn, const core::Vec3* speed);
 void DYN_TractionSet(zd_MDF* dyn, const core::Vec3* traction);
+// 433 (0x7B50E0) / 434 (0x7B5260): the DYN stops (or starts again) colliding with the object, and
+// so does the object's own DYN (its first, 0x6339A0(0x15, 0)) with the DYN's owner
+void DYN_UnColAdd(zd_MDF* dyn, zd_OBJ* object);
+void DYN_UnColRemove(zd_MDF* dyn, zd_OBJ* object);
 void DYN_WallCosAngleSet(zd_MDF* dyn, f32 wallCos);
 void DYN_ZDMFlagsSet(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);
 void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);

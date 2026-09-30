@@ -1,6 +1,7 @@
 #include "dyn/natives.h"
 
 #include "dyn/modifier.h"
+#include "obj/game_object.h"
 
 namespace dyn {
 
@@ -83,6 +84,26 @@ void DYN_SpeedSet(zd_MDF* m, const core::Vec3* speed) {
 
 void DYN_TractionSet(zd_MDF* m, const core::Vec3* traction) {
     if (Dyn* d = of(m)) d->tractionSet(*traction);
+}
+
+void DYN_UnColAdd(zd_MDF* m, zd_OBJ* object) {
+    // 0x7B50E0
+    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    if (!object || !d) return;
+    obj::GameObject* o = obj::GameObject::from(object);
+    d->dyn.unColAdd(o->key());
+    if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
+        other->dyn.unColAdd(d->owner()->key());
+}
+
+void DYN_UnColRemove(zd_MDF* m, zd_OBJ* object) {
+    // 0x7B5260
+    Modifier* d = obj::modifierOf<Modifier>(m, kComponent);
+    if (!object || !d) return;
+    obj::GameObject* o = obj::GameObject::from(object);
+    d->dyn.unColRemove(o->key());
+    if (auto* other = static_cast<Modifier*>(o->modifier(kComponent, 0)); other && d->owner())
+        other->dyn.unColRemove(d->owner()->key());
 }
 
 void DYN_WallCosAngleSet(zd_MDF* m, f32 v) {

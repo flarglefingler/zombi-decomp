@@ -9,6 +9,7 @@
 #include "skl/natives.h"
 #include "snd/natives.h"
 #include "time/time.h"
+#include "zde/natives.h"
 
 namespace ai {
 
@@ -41,6 +42,8 @@ AIFunctionTable build() {
     t.DYN_SpeedGet = dyn::DYN_SpeedGet;
     t.DYN_SpeedSet = dyn::DYN_SpeedSet;
     t.DYN_TractionSet = dyn::DYN_TractionSet;
+    t.DYN_UnColAdd = dyn::DYN_UnColAdd;
+    t.DYN_UnColRemove = dyn::DYN_UnColRemove;
     t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
     t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;
     t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
@@ -56,6 +59,7 @@ AIFunctionTable build() {
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
     t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
+    t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
@@ -74,6 +78,7 @@ AIFunctionTable build() {
     t.ACT_TreeVarFloatSet = act::ACT_TreeVarFloatSet;
     t.ACT_NodeActionIsFinished = act::ACT_NodeActionIsFinished;
     t.OBJ_MdfCountGetByType = obj::OBJ_MdfCountGetByType;
+    t.ZDE_OverlapBvPos = zde::ZDE_OverlapBvPos;
     t.ACT_NodeActionIsTransition = act::ACT_NodeActionIsTransition;
     t.ACT_NodeActionNextGet = act::ACT_NodeActionNextGet;
     t.ACT_TreeVarExists = act::ACT_TreeVarExists;

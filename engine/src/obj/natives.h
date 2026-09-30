@@ -10,6 +10,7 @@ namespace obj {
 
 i64 OBJ_ApplyRankGet(zd_OBJ* object);                             // 0x6CC910
 void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank);                  // 0x6CC9B0
+i64 OBJ_CustomBitsGet(zd_OBJ* object);                            // 0x6CDA30: +0x20
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930

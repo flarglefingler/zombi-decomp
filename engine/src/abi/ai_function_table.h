@@ -63,7 +63,9 @@ struct AIFunctionTable {
     void (*DYN_SpeedSet)(zd_MDF* dyn, const core::Vec3* speed);  // 430, exe 0x7B4CE0
     void* zd_unused_431_431[1];
     void (*DYN_TractionSet)(zd_MDF* dyn, const core::Vec3* traction);  // 432, exe 0x7B4F80
-    void* zd_unused_433_435[3];
+    void (*DYN_UnColAdd)(zd_MDF* dyn, zd_OBJ* object);  // 433, exe 0x7B50E0: the DYN stops colliding with the object's COBs, and the object's DYN with the DYN's owner (lists +0x2AC)
+    void (*DYN_UnColRemove)(zd_MDF* dyn, zd_OBJ* object);  // 434, exe 0x7B5260: undoes DYN_UnColAdd
+    void* zd_unused_435_435[1];
     void (*DYN_WallCosAngleSet)(zd_MDF* dyn, f32 wallCos);  // 436, exe 0x7B5510
     void* zd_unused_437_439[3];
     void (*DYN_ZDMFlagsSet)(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
@@ -90,7 +92,9 @@ struct AIFunctionTable {
     void* zd_unused_750_1051[302];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
-    void* zd_unused_1054_1079[26];
+    void* zd_unused_1054_1071[18];
+    i64 (*OBJ_CustomBitsGet)(zd_OBJ* object);  // 1072, exe 0x6CDA30: the object's custom bits (+0x20, from mu32_CustomBitsInit)
+    void* zd_unused_1073_1079[7];
     zd_OBJ* (*OBJ_Duplicate)(zd_OBJ* model);  // 1080, exe 0x6CE3F0: a new object in the world, copied from a model object with its modifiers
     void* zd_unused_1081_1104[24];
     zd_MDF* (*OBJ_MDFGet)(zd_OBJ* object, i64 type, i64 index);  // 1105, exe 0x754850: the index-th modifier of that type (component class: 6 SKL, 15 action kit, 21 DYN, 69 AI), null if none
@@ -132,7 +136,9 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalFlagsGet)(zd_MDF* kit, i64 list, i64 index);  // 2334, exe 0x7F88F0: a crossed signal's flags (1 in, 2 out, 4 cut)
     void* zd_unused_2335_2335[1];
     i64 (*ACT_CurSignalInvokingActionGet)(zd_MDF* kit, i64 list, i64 index);  // 2336, exe 0x7F8B20: the action a crossed signal's anim plays for
-    void* zd_unused_2337_2475[139];
+    void* zd_unused_2337_2405[69];
+    i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
+    void* zd_unused_2407_2475[69];
     i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
     void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
@@ -179,6 +185,8 @@ static_assert(offsetof(AIFunctionTable, DYN_ReportGetV) == 426 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedGet) == 429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedSet) == 430 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_TractionSet) == 432 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_UnColAdd) == 433 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_UnColRemove) == 434 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_WallCosAngleSet) == 436 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsSet) == 440 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
@@ -194,6 +202,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(v
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_CustomBitsGet) == 1072 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGet) == 1105 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGetByID) == 1106 * sizeof(void*));
@@ -218,6 +227,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalTypeGet) == 2330 * sizeof(v
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalWeightGet) == 2331 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalFlagsGet) == 2334 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsTransition) == 2695 * sizeof(void*));

@@ -79,6 +79,10 @@ public:
     std::vector<k3d::LightItem> lightItems() const;
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
+    // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
+    // whose class the gamecode implements into the world, after the kit's managers
+    // (wor::Objects::loadLevel; the crouch areas and obstacles).
+    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects) { levelObjects_ = objects; }
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
@@ -103,6 +107,7 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
     bool kitLoaded_ = false, created_ = false;
 };
 

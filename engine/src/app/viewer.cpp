@@ -540,6 +540,7 @@ int main(int argc, char** argv) {
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setSectors(&scene.sectors);
+        playState.player->setLevelObjects(&scene.aiObjects);
         playState.player->setMotion(&motion);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());

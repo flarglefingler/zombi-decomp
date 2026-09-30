@@ -45,6 +45,7 @@ public:
 
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
     u8 applyRank = 0;   // mu8_ApplyPrio (+0x24): the object pass runs the objects in its order
+    u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)
 
     // Where it's placed among the sectors (0x63E1E0, from the file's mu8_SectoMask and exception
     // table): its lights are items of these sectors (k3d/visibility.h).

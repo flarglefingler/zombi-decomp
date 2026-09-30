@@ -91,6 +91,13 @@ public:
     void zdmFlagsSet(size_t i, u8 set, u8 clear) { zdms_[i].flags = u8((zdms_[i].flags | set) & ~clear); }
     void zdmLocalPosSet(size_t i, core::Vec3 p) { zdms_[i].center = p; }
     void zdmSizeSet(size_t i, f32 r) { zdms_[i].radius = r; }
+    // The objects it doesn't collide with (the modifier's list, +0x2AC / count +0x2B0; DYN_UnColAdd
+    // / Remove): added at the end (0x74D940), removed by moving the last one into its place
+    // (0x74E4B0), tested by the broadphase's pairs (0x74F610 in 0x7B8F60). Here the objects' keys:
+    // the collision objects are the scene's (cob::Instance::objectKey).
+    void unColAdd(u32 objectKey);
+    void unColRemove(u32 objectKey);
+    bool unCol(u32 objectKey) const;
 
     // Reports of the last apply (kept reports, newest first; DYN_ReportGet* 0x7BA2E0).
     bool hasGroundReport() const { return (reportFlags_ & kGround) != 0; }
@@ -180,6 +187,7 @@ private:
     f32 frameDt_ = 0;  // the frame's dt (DAT_00D93A64), which the friction model's timer adds
     u32 lastIterations_ = 0;
     const cob::World* world_ = nullptr;
+    std::vector<u32> unCol_;  // +0x2AC / +0x2B0
 
     // The per-shape sweep in COB space (dyn+0x58..0xA4, 0x1C8, 0x138, 0x258..0x264)
     struct Sweep {

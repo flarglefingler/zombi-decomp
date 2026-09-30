@@ -86,7 +86,9 @@ add_library(zd_engine STATIC
   src/skl/natives.cpp
   src/obj/object.cpp
   src/obj/group.cpp
-  src/obj/zone.cpp
+  src/zde/zone.cpp
+  src/zde/modifier.cpp
+  src/zde/natives.cpp
   src/obj/modifier.cpp
   src/obj/modifier_header.cpp
   src/obj/game_object.cpp

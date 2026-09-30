@@ -39,6 +39,7 @@ GameObject* GameObject::duplicate() {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
     o->matrix = matrix;
     o->applyRank = applyRank;
+    o->customBits = customBits;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;
     o->sectors = sectors;

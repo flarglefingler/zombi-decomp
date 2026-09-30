@@ -41,6 +41,10 @@ void Modifier::init() {
     if (!model_ || initialised_) return;
     initialised_ = true;
     model_->zd_Init();
+    // The object's init (0x632250 -> this modifier's vt+0x1C, 0x7032B0): the instance's vt+0x10.
+    // [I] Its order against vt+0x14 isn't traced; the classes that have both do nothing in one of
+    // them here (PlayableActor's reset isn't mirrored).
+    model_->zd_Reset();
 }
 
 void Modifier::apply(f32 dt) {

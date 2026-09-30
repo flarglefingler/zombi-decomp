@@ -48,8 +48,14 @@ public:
     // can't be read.
     obj::GameObject* model(u32 key);
     // An object loaded into the world from its .obj: its AI instances are created and
-    // initialised. Null (logged) if it can't be read.
-    obj::GameObject* load(u32 key);
+    // initialised. `world`: its world matrix (a hierarchy's child's is its father's composed with
+    // its own), else the file's. Null (logged) if it can't be read.
+    obj::GameObject* load(u32 key, const core::Mat4* world = nullptr);
+    // The level's objects with a gamecode instance whose class the gamecode registered, loaded
+    // into the world. [I] The game's world runs every object of its worlds; the level's others are
+    // still the scene's (k3d/scene.h), and so are the ones whose class isn't implemented
+    // (docs/deviations.md). Returns how many were loaded.
+    size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
 

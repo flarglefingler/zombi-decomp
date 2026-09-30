@@ -514,6 +514,8 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world});
+            // AI components (role 69) likewise, for the objects the engine's world runs
+            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world});
 
             if ((!showHidden || !hideNames.empty()) && !rendered(li)) {  // its visuals, particles, flares and lights don't show
                 if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;

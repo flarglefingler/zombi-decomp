@@ -361,7 +361,7 @@ A pair is kept only if [V]:
 - the pair flag 4 is clear;
 - the object is active (0x602FE0: runtime flags clear of 0x300000, one of its sectors active unless it's in none or the world updates everything, control flag 0x400 without 0x20000000) and isn't the DYN itself;
 - the modifier is applied (mdf+0xC & 2), **is of type 0x14 (COB) and has Cob_Type 0**;
-- the object isn't in the UnCol list (`DYN_UnColAdd`);
+- the object isn't in the UnCol list (`0x74F610`: the DYN modifier's list of objects at `+0x2AC`, count `+0x2B0`; `DYN_UnColAdd` `0x7B50E0` appends the object (`0x74D940`, the array grown by 5) and, when the object has a DYN (its first, `0x6339A0(0x15, 0)`), the DYN's owner to that DYN's list; `DYN_UnColRemove` `0x7B5260` removes them, the last entry moved into the gap, `0x74E4B0`) [V];
 - it isn't the father object, except in passes after the first (not in the pre-pass).
 
 **So DYN ignores MOTION bodies, other DYNs and ZDEs.**
@@ -553,8 +553,9 @@ It returns the n-th kept report whose flags match typeMask (1 wall, 2 ground), c
 
 **At run time**:
 - Each zone is a phantom body in the Zde world (0x75CC90). Layers 1–4 map to collision layers 8, 9, 10 and 17.
-- A zone is active only when its object is applied, flag 2 (disabled) is clear, and it doesn't affect the navmesh.
-- `ZDE_OverlapBvPos`: point inside the zone.
+- A zone is active only when its object is applied, flag 2 (disabled) is clear, and it doesn't affect the navmesh (`0x75E3B0`, which adds the body to its world or takes it out). The object's apply switching sets or clears flag 8 (`0x75CA50`); the files carry it already (flags 9 in 2,058 of them).
+- `ZDE_OverlapBvPos` (2406, `0x80A610` → `0x775D90`): the zone is active (`0x775DE0`: its body is in its world) and the point is inside its body (vt+`0x94`); 0 or 1, EDX cleared. The body's shape (`0x75EC10`, `0x75E6E0`): a sphere of the radius at the centre, or a box of half-extents (max − min) / 2 at centre + (min + max) / 2.
+- **In the engine** (`src/zde`): the file, the modifier's flags and the point test in the object's frame [I: the body at the object's matrix, scaled by it unless flag 1; inclusive; deviations.md T19]; the overlap pairs aren't done.
 - `ZDE_OverlapSnPBv*GetAll{Obj,Mdf}`: the zone body's overlap pairs, filtered by object activity and the script filters, up to a maximum count.
 
 **Player zones** (object space):

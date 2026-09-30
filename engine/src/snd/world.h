@@ -5,7 +5,7 @@
 #include <vector>
 
 #include "k3d/scene.h"
-#include "obj/zone.h"
+#include "zde/zone.h"
 #include "snd/field.h"
 #include "snd/kit.h"
 #include "snd/smp.h"

@@ -165,6 +165,13 @@ struct SceneMotionObject {
     core::Mat4 transform;  // the object's world transform
 };
 
+// An object with a gamecode instance (component class 69, .ai), for the engine's world
+// (wor::Objects::loadLevel). Collected whether or not the object renders.
+struct SceneAiObject {
+    u32 objectKey = 0;
+    core::Mat4 transform;  // the object's world transform
+};
+
 // A particle system (component class 10) placed by its object.
 struct SceneParticles {
     u32 objectKey = 0;
@@ -188,6 +195,7 @@ struct Scene {
     std::vector<SceneSoundObject> soundObjects;
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
     std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
+    std::vector<SceneAiObject> aiObjects;                // every object with an AI component, in object order
     // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
     // Empty when no sector world is loaded: then nothing is culled by sectors.
     SectorSystem sectors;

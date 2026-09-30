@@ -475,13 +475,38 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
     std::vector<const cob::Instance*> candidates;
     world_->query(lo, hi, candidates);
     for (const cob::Instance* inst : candidates) {
-        // The pair filter: an active object, an applied modifier of type 0 (DYN_UnColAdd isn't
-        // modelled); the father's COB only from the second pass (the DYN has no father here)
-        if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0) continue;
+        // The pair filter: an active object, an applied modifier of type 0 whose object isn't in
+        // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass (the
+        // DYN has no father here)
+        if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || unCol(inst->objectKey)) continue;
         (void)prePass;
         (void)iteration;
         collideCob(o, *inst, prePass, colFlags);
     }
+}
+
+void Dyn::unColAdd(u32 objectKey) {
+    // 0x74D940 (the array grows by 5)
+    if (objectKey) unCol_.push_back(objectKey);
+}
+
+void Dyn::unColRemove(u32 objectKey) {
+    // 0x74E4B0: the first match, the last entry moved into its place
+    if (!objectKey) return;
+    for (size_t i = 0; i < unCol_.size(); i++) {
+        if (unCol_[i] != objectKey) continue;
+        if (i != unCol_.size() - 1) unCol_[i] = unCol_.back();
+        unCol_.pop_back();
+        return;
+    }
+}
+
+bool Dyn::unCol(u32 objectKey) const {
+    // 0x74F610
+    if (!objectKey) return false;
+    for (u32 k : unCol_)
+        if (k == objectKey) return true;
+    return false;
 }
 
 // 0x7BAD20.

@@ -41,7 +41,7 @@ struct SoundWorld::Emitter {
     core::Vec3 position;
     core::Vec3 axes[3];
     bool applied = false;             // active at load: the player runs
-    std::vector<obj::Zone> zones;     // the object's event zones, in component order
+    std::vector<zde::Zone> zones;     // the object's event zones, in component order
     int state = 0;                    // +0x64
     f32 playTimer = 0;                // +0x68
     f32 stopTimer = 0;                // +0x6C
@@ -79,13 +79,13 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
     const big::Library& lib = system.library();
     for (const k3d::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
-        std::vector<obj::Zone> zones;
+        std::vector<zde::Zone> zones;
         for (const res::Ref& ref : so.refs) {
-            if (ref.role != obj::kComponentZone || !ref.resolvedByLoader()) continue;
+            if (ref.role != zde::kComponent || !ref.resolvedByLoader()) continue;
             try {
                 auto bytes = lib.read(ref.key);
                 if (!bytes) throw core::LoadError("not in any archive");
-                zones.push_back(obj::parseZone(res::Resource(std::move(*bytes))));
+                zones.push_back(zde::parse(res::Resource(std::move(*bytes))));
             } catch (const std::exception& e) {
                 LOG_WARN("zone %08X (%s): %s", ref.key, lib.nameOf(ref.key).c_str(), e.what());
                 zones.push_back({});

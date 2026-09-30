@@ -12,6 +12,8 @@ void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {
     if (object) GameObject::from(object)->applyRank = u8(rank);
 }
 
+i64 OBJ_CustomBitsGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->customBits) : 0; }
+
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {

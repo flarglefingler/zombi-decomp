@@ -3,6 +3,8 @@
 #include <algorithm>
 
 #include "act/modifier.h"
+#include "ai/class_registrator.h"
+#include "ai/instance.h"
 #include "ai/modifier.h"
 #include "core/log.h"
 #include "dyn/modifier.h"
@@ -12,6 +14,7 @@
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/kit_modifier.h"
+#include "zde/modifier.h"
 
 namespace wor {
 
@@ -37,6 +40,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // (a child's transform is relative to its father's; the objects loaded here have none [I])
     o->matrix = file.transform.matrix();
     o->applyRank = file.applyPrio;
+    o->customBits = file.customBitsInit;  // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
     o->sectoMask = file.sectoMask;
     o->sectoExceptions = file.sectoExceptions;
     // The run-time control flags (0x632250): the file's, with bit 0x20 (render) from 0x10
@@ -93,6 +97,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
+            case zde::kComponent:
+                try {
+                    o->modifierAdd(zde::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             case act::kComponent:
                 try {
                     o->modifierAdd(act::Modifier::load(library_, ref.key, key));
@@ -120,7 +132,7 @@ obj::GameObject* Objects::model(u32 key) {
     return models_.emplace(key, std::move(o)).first->second.get();
 }
 
-obj::GameObject* Objects::load(u32 key) {
+obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
     std::unique_ptr<obj::GameObject> read;
     try {
         read = this->read(key, true);
@@ -128,10 +140,33 @@ obj::GameObject* Objects::load(u32 key) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
         return nullptr;
     }
+    if (world) {
+        read->matrix = *world;
+        place(*read);
+    }
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
     for (const auto& m : o->modifiers()) m->init();
     return o;
+}
+
+size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
+    size_t n = 0;
+    for (const k3d::SceneAiObject& so : objects) {
+        bool registered = false;
+        try {
+            auto bytes = library_.read(so.objectKey);
+            if (!bytes) continue;
+            const obj::Object file = obj::parse(res::Resource(std::move(*bytes)));
+            for (const res::Ref* ref : file.components(ai::kComponent))
+                if (classes_.find(ai::readComponent(library_, ref->key).className)) registered = true;
+        } catch (const std::exception& e) {
+            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            continue;
+        }
+        if (registered && load(so.objectKey, &so.transform)) n++;
+    }
+    return n;
 }
 
 obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
