@@ -117,7 +117,18 @@ void HumanPuppetFPS::update(f32 dt) {
     ik(dt);
 }
 
-void HumanPuppetFPS::applyDyn(f32 dt, const cob::World* world) { dyn_.apply(dt, matrix_, world); }
+void HumanPuppetFPS::applyDyn(f32 dt, const cob::World* world) {
+    // The DYN moves the body and, in several paths (a tiny move, a contact's matrix, exhausted
+    // iterations), puts back the rotation of its old transform, which would undo this frame's turn.
+    // In the game the controlled actor (no DYN) holds the heading and the puppet follows it after
+    // the apply pass; here they share one matrix (deviations.md T6), so the heading is put back
+    // after the apply. The player's spheres all sit on the vertical axis, so the rotation doesn't
+    // change what they collide with.
+    const core::Mat4 before = matrix_;
+    dyn_.apply(dt, matrix_, world);
+    for (int c = 0; c < 3; c++)
+        for (int r = 0; r < 3; r++) matrix_.at(r, c) = before.at(r, c);
+}
 
 void HumanPuppetFPS::ik(f32 dt) {
     // 0x10079530, the first-person IK, on the pose the animation gave (the bind pose until
