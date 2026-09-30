@@ -90,7 +90,7 @@ Rendering, roughly in order of how much it changes the look:
 - Smog volumes (3 worlds; the fog is done), and so `USE_SMOG` in forward materials.
 - The rest of the particle system ([formats/vfx.md](formats/vfx.md#the-engine)): sub-emitters, mesh particles, trails, force fields (flies), world collision, scripted and gamecode-spawned effects (impacts, blood, explosions), the `.ssg` rain splashes (`K3D_material_GPUSprite`).
 - Camera-attached effects: the rain cylinder (`VFX_Camera_Rain.obj`) and the drops on the lens (`VFX_Camera_Water_OnLens`), attached by gameplay.
-- The sun, box lights, spheric and infinite environment lights; shafts of box lights and the shaft modulation texture.
+- The sun, box lights, spheric and infinite environment lights; shafts of box lights.
 - Forward BasicRabbids (puddles, glass) use only their precomputed lighting: no normal map, specular or cube map yet.
 - Other material classes (BasicOpaque, Refraction and its post pass, PostProcessMask, Projector, SimpleSprite, VertexLitTransparency…), RNM lightmaps.
 - The screen-space shadow pass for spots without flag `0x800000` (no live shadowed spot lacks it). Forward layers with the `.mta` shadow flag as spot shadow casters ([formats/lighting.md](formats/lighting.md), Spot shadow maps).

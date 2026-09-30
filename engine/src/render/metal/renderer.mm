@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "core/random.h"
 #include "vfx/particles.h"
 
 // Frame structure, after the game's deferred renderer:
@@ -669,10 +670,16 @@ struct Renderer::Impl {
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
+        f32 modParam[4];  // f4_ModParam: x the speed modulator (x the shaft clock at draw time), y the scale modulator x 4
         u32 misc[4];
     };
     std::vector<ShaftJob> shaftJobs;
     std::vector<id<MTLTexture>> shaftShapes;  // per job, its light's shape texture (+0xD4) or nil
+    std::vector<id<MTLTexture>> shaftMods;    // per job, its light's modulation texture (+0xD8) or nil
+    // The shafts' modulation clock (DAT_00D944C8): on each frame that draws a shaft, before the
+    // first one, it advances by a tenth of TIME's dt and wraps at 100 (0x4C8510). frameDt is the
+    // last advance()'s dt.
+    f32 shaftClock = 0, frameDt = 0;
     id<MTLBuffer> shaftVertices, shaftIndices;
     u32 shaftIndexCount = 0;
     id<MTLRenderPipelineState> shaftPass, shaftBlurH, shaftBlurV, shaftComposite;
@@ -940,12 +947,12 @@ struct Renderer::Impl {
         {
             // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
             MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
-            for (int a = 0; a < 2; a++) {
-                sv.attributes[a].format = MTLVertexFormatFloat3;
-                sv.attributes[a].offset = 12 * a;
+            for (int a = 0; a < 4; a++) {  // position, normal, UV0, UV1 (buildShaftMesh)
+                sv.attributes[a].format = a < 2 ? MTLVertexFormatFloat3 : MTLVertexFormatFloat2;
+                sv.attributes[a].offset = a < 2 ? 12 * a : 24 + 8 * (a - 2);
                 sv.attributes[a].bufferIndex = 0;
             }
-            sv.layouts[0].stride = 24;
+            sv.layouts[0].stride = 40;
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
             pd.vertexFunction = [lib newFunctionWithName:@"vs_shaft"];
             pd.fragmentFunction = [lib newFunctionWithName:@"fs_shaft"];
@@ -1645,34 +1652,61 @@ struct Renderer::Impl {
     // K3D_ShaftVisual (0x4C6190), spot part, in light space (axis +Y, apex at the origin): 20
     // planes through the apex at x = -1..1, 20 at z = -1..1, and 40 squares across the axis at
     // y = 0.025..1; 360 vertices, 200 triangles, each with its plane's normal.
+    // Each slice also gets the modulation texture's coordinates: UV0 a fixed pattern over the
+    // slice (planes: apex 0.5, 0; middle 0.125 and 0.375, 0.5; far end 0.25 and 0.75, 1; squares:
+    // 0.5 -+ half their size) shifted by a random walk, and UV1 its scroll direction, cycling
+    // through (2, 0), (-1, 2), (-1, -2). After each slice the walk moves by (r * 2 - 1) * 0.025 in
+    // u and v, r two entries of the random table (core::randomTable) at its shared cursor. The
+    // original builds the mesh once, at the renderer's start (0x484060); that nothing reads the
+    // table before it, so the cursor is 0, is inferred (the other readers run in game).
     void buildShaftMesh() {
+        constexpr int kFloats = 10;  // position, normal, UV0, UV1
         std::vector<f32> v;
         std::vector<u32> idx;
-        auto add = [&](f32 x, f32 y, f32 z) { v.insert(v.end(), {x, y, z, 0, 0, 0}); };
+        core::RandomTable& rnd = core::randomTable();
+        const f32 dirs[3][2] = {{2, 0}, {-1, 2}, {-1, -2}};
+        f32 walkU = 0, walkV = 0;
+        u32 dir = 0;
+        auto add = [&](f32 x, f32 y, f32 z, f32 u, f32 uvV) {
+            v.insert(v.end(), {x, y, z, 0, 0, 0, walkU + u, walkV + uvV, dirs[dir][0], dirs[dir][1]});
+        };
+        auto nextSlice = [&]() {
+            dir = (dir + 1) % 3;
+            walkU = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkU;
+            walkV = (rnd.next() * 2.0f - 1.0f) * 0.025f + walkV;
+        };
         for (int plane = 0; plane < 2; plane++) {
             for (int i = 0; i < 20; i++) {
                 const f32 t = f32(i) / 19.0f * 2.0f - 1.0f;
-                const u32 b = u32(v.size() / 6);
+                const u32 b = u32(v.size() / kFloats);
+                add(0, 0, 0, 0.5f, 0.0f);
                 if (plane == 0) {
-                    add(0, 0, 0), add(t * 0.5f, 0.5f, -0.5f), add(t * 0.5f, 0.5f, 0.5f), add(t, 1, -1), add(t, 1, 1);
+                    add(t * 0.5f, 0.5f, -0.5f, 0.125f, 0.5f), add(t * 0.5f, 0.5f, 0.5f, 0.375f, 0.5f);
+                    add(t, 1, -1, 0.25f, 1.0f), add(t, 1, 1, 0.75f, 1.0f);
                 } else {
-                    add(0, 0, 0), add(-0.5f, 0.5f, t * 0.5f), add(0.5f, 0.5f, t * 0.5f), add(-1, 1, t), add(1, 1, t);
+                    add(-0.5f, 0.5f, t * 0.5f, 0.125f, 0.5f), add(0.5f, 0.5f, t * 0.5f, 0.375f, 0.5f);
+                    add(-1, 1, t, 0.25f, 1.0f), add(1, 1, t, 0.75f, 1.0f);
                 }
                 idx.insert(idx.end(), {b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4});
+                nextSlice();
             }
         }
         for (int i = 0; i < 40; i++) {
-            const f32 a = f32(i + 1) * 0.025f;
-            const u32 b = u32(v.size() / 6);
-            add(-a, a, -a), add(a, a, -a), add(-a, a, a), add(a, a, a);
+            const f32 a = f32(i + 1) * 0.025f, h = a * 0.5f;
+            const u32 b = u32(v.size() / kFloats);
+            add(-a, a, -a, 0.5f - h, 0.5f - h), add(a, a, -a, h + 0.5f, 0.5f - h);
+            add(-a, a, a, 0.5f - h, h + 0.5f), add(a, a, a, h + 0.5f, h + 0.5f);
             idx.insert(idx.end(), {b, b + 1, b + 2, b + 2, b + 1, b + 3});
+            nextSlice();
         }
         for (size_t t = 0; t < idx.size(); t += 3) {  // flat: one normal per slice
             core::Vec3 p[3];
-            for (int k = 0; k < 3; k++) p[k] = {v[idx[t + k] * 6], v[idx[t + k] * 6 + 1], v[idx[t + k] * 6 + 2]};
+            for (int k = 0; k < 3; k++)
+                p[k] = {v[idx[t + k] * kFloats], v[idx[t + k] * kFloats + 1], v[idx[t + k] * kFloats + 2]};
             const core::Vec3 n = core::normalize(core::cross(p[1] - p[0], p[2] - p[0]));
             for (int k = 0; k < 3; k++) {
-                v[idx[t + k] * 6 + 3] = n.x, v[idx[t + k] * 6 + 4] = n.y, v[idx[t + k] * 6 + 5] = n.z;
+                f32* vn = &v[idx[t + k] * kFloats + 3];
+                vn[0] = n.x, vn[1] = n.y, vn[2] = n.z;
             }
         }
         shaftVertices = [device newBufferWithBytes:v.data() length:v.size() * sizeof(f32) options:MTLResourceStorageModeShared];
@@ -1758,6 +1792,7 @@ struct Renderer::Impl {
         lightBounds.clear();
         shaftJobs.clear();
         shaftShapes.clear();
+        shaftMods.clear();
         spotMasks.clear();
         spinningLights.clear();
         size_t skipped = 0, dark = 0;
@@ -1850,11 +1885,17 @@ struct Renderer::Impl {
                     s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
                     s.shaft = i32(shaftJobs.size());
                     j.misc[0] = u32(shadowJobs.size() - 1);
-                    // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE;
-                    // the modulation texture (+0xD8) isn't implemented (see lightShaft.metal)
+                    // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE,
+                    // the modulation texture (+0xD8, samp_ShaftMod) the one without NO_MODUL
                     id<MTLTexture> shape = l.textures[0] ? texture(l.textures[0], assets) : nil;
+                    id<MTLTexture> mod = l.textures[1] ? texture(l.textures[1], assets) : nil;
                     j.misc[1] = shape ? 1 : 0;
+                    j.misc[2] = mod ? 1 : 0;
+                    // f4_ModParam (0x4C8510): (clock x f_ShaftSpeedModulator (+0x2C), f_ShaftScaleModulator (+0x28) x 4)
+                    j.modParam[0] = l.shaft[1];
+                    j.modParam[1] = l.shaft[0] * 4.0f;
                     shaftShapes.push_back(shape);
+                    shaftMods.push_back(mod);
                     shaftJobs.push_back(j);
                 }
             }
@@ -3179,6 +3220,7 @@ struct Renderer::Impl {
     // runs its per-frame update (0x503580).
     void advance(f32 dt) {
         dt = std::clamp(dt, 0.0f, kMaxFrameTime);
+        frameDt = dt;
         globalTime += dt;
         uvClock += dt;
         for (const auto& m : sfxMaterials) updateSfx(*m, dt);
@@ -3877,12 +3919,21 @@ struct Renderer::Impl {
             [enc setFragmentTexture:shadowMaps atIndex:1];
             [enc setFragmentSamplerState:shadowSampler atIndex:0];
             [enc setFragmentSamplerState:clampSampler atIndex:1];
+            [enc setFragmentSamplerState:sampler atIndex:2];  // samp_ShaftMod: wrap (its coordinates scroll without bound)
+            bool clockRan = false;
             for (size_t k = 0; k < shaftJobs.size(); k++) {
-                const ShaftJob& j = shaftJobs[k];
-                if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: black (fade 0)
+                ShaftJob j = shaftJobs[k];
+                if (j.lightPos[3] <= 0) continue;  // no shadow map this frame: no shaft (0x4B4950 fails)
+                if (!clockRan) {  // 0x4C8510, with the frame's first shaft
+                    shaftClock += frameDt * 0.1f;
+                    if (shaftClock > 100.0f) shaftClock -= 100.0f;
+                    clockRan = true;
+                }
+                j.modParam[0] *= shaftClock;
                 [enc setVertexBytes:&j length:sizeof(j) atIndex:2];
                 [enc setFragmentBytes:&j length:sizeof(j) atIndex:2];
                 [enc setFragmentTexture:shaftShapes[k] ? shaftShapes[k] : white atIndex:2];
+                [enc setFragmentTexture:shaftMods[k] ? shaftMods[k] : white atIndex:3];
                 [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle indexCount:shaftIndexCount indexType:MTLIndexTypeUInt32
                                indexBuffer:shaftIndices indexBufferOffset:0];
                 stats.drawCalls++;
