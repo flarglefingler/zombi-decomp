@@ -1,0 +1,95 @@
+#!/bin/zsh
+# Regression check (docs/conventions.md, 5): renders the standard views and runs the headless
+# checks, then compares them with stored baselines.
+#
+#   tools/regress.sh --update     store baselines from the current build (a known-good state)
+#   tools/regress.sh              run again and compare with the baselines
+#   tools/regress.sh --only NAME  only the cases whose name contains NAME
+#
+# Outputs go to out/regress/{base,new} (git-ignored). Images pass when at most ZD_REGRESS_PIXELS
+# pixels (default 300) differ by more than 2; text outputs must match exactly (timing lines
+# dropped). The data directory is ZD_DATA or references/app_339230/depot_339231/Data.
+set -u
+cd "$(dirname "$0")/.."
+ROOT=$PWD
+DATA=${ZD_DATA:-references/app_339230/depot_339231/Data}
+BIN=engine/build
+MODE=new
+ONLY=""
+while [[ $# -gt 0 ]]; do
+  case $1 in
+    --update) MODE=base ;;
+    --only) ONLY=$2; shift ;;
+    *) echo "unknown option $1"; exit 2 ;;
+  esac
+  shift
+done
+OUT=out/regress/$MODE
+mkdir -p $OUT
+rm -f $OUT/*(N)
+
+# name | environment | zd_viewer arguments (--screenshot and --size are added)
+RENDERS=(
+  "safehouse_map||--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
+  "supermarket||--map /BrickLane_Supermarket/MAP_Topo/ --camera -70.6,82.3,4.3,99,18"
+  "frontgates||--wog M04M05_FrontGatestoFrontGatesSASshelter --camera 2.3,23.5,2.4,90,0"
+  "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
+  "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
+  "gs_park||--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
+  "gs_shadows||--wog MBrkLnGS_TopoNIGHT --camera -138.9,128.5,11.1,200,-18"
+  "safehouse_torch|ZD_TORCH=2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "safehouse_collision|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseRoomSASS --camera -83.7,-5.1,59.5,90,-10"
+  "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-input 30~W;30~.~20,0"
+)
+
+# name | tool and arguments (the data directory is added after the tool)
+TEXTS=(
+  "player_walk|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~.;120~W --every 10"
+  "player_strafe|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~D;60~A;60~W+D --every 10"
+  "player_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;300~W --every 30"
+  "player_turn|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
+  "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
+  "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
+  "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
+)
+
+run_render() {
+  local name=$1 env=$2 args=$3
+  [[ -n $ONLY && $name != *$ONLY* ]] && return
+  local a=(${=args})
+  a=("${(@)a//\~/ }")  # the input scripts' spaces are written as ~ above
+  if [[ -n $env ]]; then
+    env ${=env} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+  else
+    $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+  fi
+  echo "rendered $name"
+}
+
+run_text() {
+  local name=$1 cmd=$2
+  [[ -n $ONLY && $name != *$ONLY* ]] && return
+  local a=(${=cmd})
+  local tool=${a[1]}
+  local rest=(${a[2,-1]})
+  rest=("${(@)rest//\~/ }")
+  $BIN/$tool $DATA ${rest[@]} 2>&1 | grep -v -E " ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ " > $OUT/$name.txt
+  echo "ran $name"
+}
+
+for r in $RENDERS; do
+  IFS='|' read -r n e a <<< "$r"
+  run_render "$n" "$e" "$a"
+done
+for t in $TEXTS; do
+  IFS='|' read -r n c <<< "$t"
+  run_text "$n" "$c"
+done
+
+if [[ $MODE == base ]]; then
+  echo "baselines stored in out/regress/base"
+  exit 0
+fi
+exec $ROOT/.venv/bin/python tools/regress_compare.py out/regress/base out/regress/new "${ZD_REGRESS_PIXELS:-300}"

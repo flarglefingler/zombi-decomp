@@ -145,6 +145,11 @@ void PlayerManager::spawn(const core::Mat4& start) {
     spawned_ = true;
 }
 
+void PlayerManager::teleport(const core::Mat4& to) {
+    spawn(to);
+    puppet_->stopDyn();
+}
+
 void PlayerManager::readActions(const RawInput& in) {
     wasHeld_ = held_;
     held_.fill(false);

@@ -1,0 +1,38 @@
+# ZOMBI decompilation / native reimplementation
+
+A faithful native macOS/Metal reimplementation of ZOMBI (ZombiU PC, Ubisoft 2012, LyN engine). The engine is reimplemented from `ZOMBI.exe`; the gamecode (`Rabbids.win32.f.dll`, `rabbids::` classes) is recovered functionally and kept behind the same engine/gamecode boundary the original has.
+
+## Read first
+
+- [docs/fidelity.md](docs/fidelity.md): what "faithful" means (match the original, bugs included; no guessing, no improving).
+- [docs/conventions.md](docs/conventions.md): how the code is organised and how work is checked. **Follow it.**
+- [docs/engine.md](docs/engine.md): build, run, layout, tools, debug variables.
+- The spec for what you're working on: `docs/formats/*.md`, [docs/player.md](docs/player.md), [docs/levels.md](docs/levels.md).
+
+## Rules (summary of the two docs above)
+
+- **Fidelity first.** Trace behaviour from the exe, the DLL or the data, and cite the address at the code that mirrors it. Anything inferred is marked `[I]` and logged in `docs/deviations.md` (Temporary). Original bugs go in `docs/known-bugs.md` and are reproduced; deliberate differences go in `docs/deviations.md`.
+- **Structure follows the game.**
+  - One concept per file, and no hub classes.
+  - Modules mirror LyN's (`cob`, `dyn`, `motion`, `snd`, `k3d`, …) and the game's own classes and types. Nothing invented that the game doesn't have.
+  - Small public headers; internals stay private.
+- **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It becomes its own library; don't add new direct dependencies from gamecode onto engine internals.
+- **Check before merging.** `tools/regress.sh` compares renders and headless checks against baselines. Identical-by-design changes must come out identical.
+- **Docs are the spec.** Update them in the same commit.
+
+## Hard rules
+
+- No game files in the repo (`references/`, `out/`, `engine/build/` are git-ignored).
+- No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only; borrowed or invented names get the `zd_` prefix.
+- Don't redistribute game audio. Write renders and WAVs outside the repo (`out/` or a scratch folder).
+- The repo is private. Don't put the user's e-mail address anywhere.
+- Commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+
+## Build and data
+
+```
+cmake -S engine -B engine/build -G Ninja && ninja -C engine/build
+```
+
+- Game data: `references/app_339230/depot_339231/Data`, the default for the tools and viewer; pass `--data` elsewhere (worktrees have no `references/`).
+- Ghidra with GhidraMCP, when running, serves `ZOMBI.exe` at `http://127.0.0.1:8089`. Read it only; names are applied through `tools/ghidra/`.

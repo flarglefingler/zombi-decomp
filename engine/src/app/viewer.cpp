@@ -115,6 +115,8 @@ f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.16
 
 // Where the player spawns: Player_Start_LD among the loaded worlds (docs/player.md, Spawn), or
 // with its eye at the free camera when there's none.
+void placePlayerAtCamera(rabbids::PlayerManager& player, const render::Camera& camera, bool teleport);
+
 void spawnPlayer(rabbids::PlayerManager& player, const big::Library& library, const std::vector<u32>& worlds,
                  const render::Camera& camera) {
     if (auto start = rabbids::PlayerManager::findStart(library, worlds, "Player_Start_LD")) {
@@ -122,6 +124,12 @@ void spawnPlayer(rabbids::PlayerManager& player, const big::Library& library, co
         return;
     }
     LOG_WARN("play: no Player_Start_LD in the loaded worlds; spawning at the camera");
+    placePlayerAtCamera(player, camera, false);
+}
+
+// The player with its eye where the free camera is, facing the camera's yaw. teleport: move a
+// player that's already in the world (and stop its fall) rather than spawn it.
+void placePlayerAtCamera(rabbids::PlayerManager& player, const render::Camera& camera, bool teleport) {
     core::Mat4 m = core::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
     const core::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
@@ -135,7 +143,10 @@ void spawnPlayer(rabbids::PlayerManager& player, const big::Library& library, co
     m.at(2, 3) = camera.position.z;
     player.spawn(m);
     m.at(2, 3) -= player.cameraMatrix().at(2, 3) - camera.position.z;  // the eye where the camera was
-    player.spawn(m);
+    if (teleport)
+        player.teleport(m);
+    else
+        player.spawn(m);
 }
 
 rabbids::RawInput rawInput(const platform::Input& in) {
@@ -170,7 +181,15 @@ public:
         enterHeld_ = enter;
         if (playing_) {
             play_.player->update(gameDt(dt, firstPlayFrame_), rawInput(in), play_.collision);
+            if (firstPlayFrame_) spawnZ_ = play_.player->puppet().position().z;
             firstPlayFrame_ = false;
+            // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
+            // leave out the area's Common world, which holds its ground collision (docs/levels.md)
+            if (!fallWarned_ && play_.player->puppet().position().z < spawnZ_ - 50.0f) {
+                LOG_WARN("play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
+                         "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
+                fallWarned_ = true;
+            }
             camera_ = playerCamera(*play_.player);
             updateTorch(dt, play_.player->held(rabbids::action::Torch));
         } else {
@@ -260,11 +279,17 @@ private:
                 return;
             }
         }
-        if (!play_.player->spawned()) spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_);
+        // The first time: the level's start (or the camera); after that, Enter drops the player where
+        // the free camera is (to get past closed doors until they open; Esc then Enter without
+        // moving puts it back where it was)
+        if (!play_.player->spawned())
+            spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_);
+        else
+            placePlayerAtCamera(*play_.player, camera_, true);
         playing_ = true;
         firstPlayFrame_ = true;
         camera_ = playerCamera(*play_.player);
-        LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc leaves");
+        LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc flies, Enter drops the player at the camera");
     }
 
     Play& play_;
@@ -335,6 +360,8 @@ private:
         renderer_.setTorch(torchOn_ ? (torchHigh_ ? 2 : 1) : 0);
     }
 
+    f32 spawnZ_ = 0;
+    bool fallWarned_ = false;
     bool torchOn_ = false, torchHigh_ = false, torchSwitched_ = false;
     f32 torchHeld_ = 0;
 
