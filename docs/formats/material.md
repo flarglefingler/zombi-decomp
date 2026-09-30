@@ -39,6 +39,8 @@ Classes in use (count of `.mta` files by base layer):
 | BasicOpaque | 55 | `0x49B100` | `material/basicOpaque.fx` |
 | others (11 classes) | 76 | | |
 
+**Material flags.** The u16 after the `.mta` version (`zd_MTA_Load` `0x54CAF0`): `0x80` double-sided (445 of 3,945 materials, e.g. bushes and fog planes; `0x4D38B0` → `0x5AE800`). A draw part is back-face culled (`0x5A8540`, in every pass, the transparent list included) when its `.vii` draw mask has `0x4` and its material isn't double-sided; each mirrored axis of the `.vii` (instanceFlags bits 1, 2, 4) flips it. D3D culls clockwise triangles; with Metal's default clockwise front face the engine culls "front" faces (checked on the taxi glass, `Gl_VhTaxiGlass`, whose far-side window must not show through the windscreen).
+
 ### BasicRabbids class data (version 17-19 shipped)
 
 `u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then version-gated fields (not parsed yet).

@@ -165,11 +165,11 @@ fragment float4 fs_sfx_forward(SfxVertexOut in [[stage_in]],
     }
 
     if (f & kSfxDepthTransparency) {
-        // GBufferZRead: the opaque scene's view depth (0 where there's no geometry), against the
+        // GBufferZRead: the opaque scene's view depth (10000 where there's no geometry), against the
         // un-divided clip z
         uint2 px = uint2(in.position.xy);
         float d = sceneDepth.read(px);
-        float opaque = 0.0;
+        float opaque = kBackgroundDepth;
         if (d < 1.0) {
             float2 ndc = float2(screenUv.x * 2.0 - 1.0, 1.0 - screenUv.y * 2.0);
             float4 wp = frame.invViewProj * float4(ndc, d, 1.0);

@@ -104,6 +104,10 @@ The spots cast shadows (VSM) and project `FlashLight_DA.tex` (BC4, 1024², a sof
 
 The viewer's temporary torch (docs/engine.md) uses these files but ignores the world light factor and has no shadow.
 
+## The background (FillHole)
+
+After the G-buffer, `0x4BCA80` ("FillHole", `core/utils.fx tech_FillZPos`; enabled by settings `+0x200`, on in all 965 settings blocks) draws a quad at the far depth that only reaches pixels where nothing opaque was drawn: it writes the G-buffer depth (`.w` of the normal target, what `GBufferZRead` returns) as **10000** (hard-coded on PC) and the scene as the settings' `+0x9C` colour. So everything that reads the scene depth sees 10000 at the background (bloom depth fog, DOF, SplashRabbids depth transparency, smog, shafts), and the background shows the `+0x9C` colour until skies (SkyMat after the fog pass; SplashRabbids domes at ZList 0 in the transparent list) cover it. The fog pass doesn't touch it (it only covers the pixels the G-buffer marked in the stencil). The engine: `kBackgroundDepth`, `FrameUniforms.fillColor`.
+
 ## Which lights draw where
 
 A light's render mask (`mu32_EditableRenderMask`, `+0xC0`; the loader ORs `0x4000` below version `0x1D`) puts it in the view's lists (`0x505630`, collection `0x4A93C0`): `0x4000` the deferred list (drawn by `0x4AEF60`), `0x8000` the forward list (the forward lights of transparent draws). Either needs the colour's luminance (0.299, 0.587, 0.114) × |multiplier| ≥ 1/255 (`0x506EB0`). Shipped: the `LGT_trsp_*` lights are forward only, `LGT_spc/spec/kick/dyn` deferred only, environment lights and most spots both. The forward pick is in engine.md. Shadow casters are the draws whose `.vii` draw mask has `0x400000`; alpha-tested ones clip at their threshold (`shadowMap.fx` `USE_MASK`).
@@ -162,7 +166,7 @@ The world's section 1 starts with four editor views (`0x6151B0`, 84 bytes each a
 |---|---|---|---|
 | version | | 23 | |
 | 4 × `u8` | | | |
-| `u32` colour | `+0x9C` | (94, 89, 86) | handed to `0x476F20`, not identified |
+| `u32` colour | `+0x9C` | (94, 89, 86) | the background colour: the FillHole pass (below) writes it where nothing opaque was drawn (group `0x2`) |
 | `u32` colour | `+0xA0` | (16, 16, 16) | **ambient**: `ps_GlobalLighting.f4_Ambient` (`0x476EE0`, `0x4CF530`) |
 | `u32` colour | `+0xA4` | white | |
 | `u8`, `f32`, `u32`, `u32` | `+0xA8 +0xAC +0xC0 +0xC4` | 0, 1.0, 1.0, white | `+0xAC` light factor (flag 8), `+0xC4` rim colour |

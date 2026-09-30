@@ -14,6 +14,7 @@
 using namespace metal;
 
 constant float kMaxRgb10a2Range = 4.0;  // postprocess/hdr.fxh MAX_RGB10A2_RANGE
+constant float kBackgroundDepth = 10000.0;  // GBufferZRead where nothing opaque was drawn (FillHole on PC)
 constant float3 kLumVector = float3(0.299, 0.587, 0.114);  // system/system.fxh LUM_VECTOR
 constant float kSpecPowerScale = 100.0;  // UV1ParamsMap.g * 100 (basic.fx forward path)
 constant float kBiasAlbedoFactor = 2.0;  // include/ReadGBuffer.fxh: the G-buffer holds albedo / 2
@@ -52,6 +53,7 @@ struct FrameUniforms {
     float4 smog;       // PS_GlobalSmog3D.f4_SmogCurve: x density, y power; z: 1 = the smog buffer was drawn
                        // this frame; w: the smog volumes' thickness scale (PS_Smog3D.f4_Params.y, see smog.metal)
     float4 smogNearPlane;  // VS_Smog3D.f4_NearPlane: the camera's forward axis and -dot(it, a point just past the near plane)
+    float4 fillColor;  // rgb: the background colour (settings +0x9C, FillHole 0x4BCA80), real units
 };
 
 struct DrawUniforms {

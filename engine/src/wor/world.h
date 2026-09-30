@@ -86,7 +86,7 @@ struct RenderSettings {
     u8 layer = 0;                 // +4: stacking order of render-parameter volumes (0x6ACED0)
     u32 groups = 0x3FFFFFFF;      // +0x10
     f32 fadeIn = 0, fadeOut = 0;  // +8, +0xC: seconds for a group to cross-fade to / away from this block
-    u32 color9C = 0;      // +0x9C, handed to 0x476F20 (not identified yet)
+    u32 color9C = 0;      // +0x9C: the background (FillHole, 0x4BCA80) colour, bytes R, G, B (group 0x2)
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
     u32 colorA4 = 0;      // +0xA4
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor

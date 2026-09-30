@@ -21,7 +21,7 @@ Every settings block starts with `u32 version, u8, u8 priority (+1), [v > 0x11] 
 | Group | Parameters | Effect bit |
 |---|---|---|
 | `0x1` | viewport mask | |
-| `0x2` | colours: `+0x9C`, ambient, `+0xA4`, light factor, environment intensity, rim colour (`0x6AA330`) | |
+| `0x2` | colours: `+0x9C` (the background colour), ambient, `+0xA4`, light factor, environment intensity, rim colour (`0x6AA330`) | |
 | `0x4` | fog (`0x6AB320`) | |
 | `0x8`, `0x10`, `0x20` | `+0xC8..+0xD0`, `+0xD4..+0xFC`, `+0x200..+0x20C` (copied) | |
 | `0x40` | anti-aliasing, settings `+0x1DC..+0x1F8` (copied) | `0x2` when `+0x1DC` ≠ 0 |
@@ -173,7 +173,7 @@ The radius `R` (`+0x90`) is 6 by default (`0x488110`); of the 92 settings that d
 
 **Depth fog** (`ENABLE_BLOOM_DEPTH_FOG`, when `+0x24` is set; key builder `0x4BC670`, constants `0x4BC6D0` into `bloomDepthFogParams`, PS c38–c40). Colours are per byte / 255 (byte 0 → red):
 - `curveCoefDir` = (`(B8 − B4) / BC` per channel, `1 / (D0 − CC)`), `curveOffset` = (`B4`, `−CC / (D0 − CC)`), `params` = (`C0` saturation, `C4` bloom multiplier, `C8` density, `D4 · D8` strength × runtime fade).
-- In `PS_Main`, with `b` the packed bloom and `d` the view depth (`GBufferZRead`: the G-buffer normal target's `.w`, view z in metres): `t = saturate(float4(b.rgb, d) · coefDir + offset)`, `fog = lerp(dot(t.rgb, LUM_VECTOR), t.rgb, C0)`, `c = lerp(c, fog, pow(t.a, C8) · D4 · D8)`, then the bloom merge with `b.rgb × C4`.
+- In `PS_Main`, with `b` the packed bloom and `d` the view depth (`GBufferZRead`: the G-buffer normal target's `.w`, view z in metres; 10000 at the background, lighting.md FillHole): `t = saturate(float4(b.rgb, d) · coefDir + offset)`, `fog = lerp(dot(t.rgb, LUM_VECTOR), t.rgb, C0)`, `c = lerp(c, fog, pow(t.a, C8) · D4 · D8)`, then the bloom merge with `b.rgb × C4`.
 - 260 `.rdp` have it on and 80 drive bloom; no worlds. The Safe House room volume: ramp colour (13, 20, 51) → white over the full bloom range, saturation 0.5, **bloom × 0.2**, density 0.3, depth 0 → 30 m, strength 0.75. So the room gets `lerp(scene, fog, 0.75 · (d/30)^0.3)` and a fifth of the bloom: about 0.27 at 1 m, 0.75 from 30 m. Where nothing was drawn the engine takes the depth as 0 (the original reads its cleared G-buffer; not verified).
 
 The Safe House room volume sets threshold (0, 0, 0, 0.4), `W` 1.6, `A` 1.0, aspect 0.65, radius 11. With a zero rgb threshold the whole scene is bloomed, and the passes gain about 2.7×, but the depth fog scales the result by 0.2.

@@ -402,6 +402,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.zList = vi->zList;
                 inst.lightMask = vi->lightMask;
                 inst.drawMask = vi->drawMask;
+                inst.instanceFlags = vi->instanceFlags;
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
                 inst.transform = world;

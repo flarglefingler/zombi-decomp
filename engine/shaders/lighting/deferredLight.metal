@@ -77,7 +77,7 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
                             sampler shadowSampler [[sampler(1)]]) {
     uint2 px = uint2(in.position.xy);
     float depth = depthTex.read(px);
-    if (depth >= 1.0) return float4(0.0, 0.0, 0.0, 1.0);
+    if (depth >= 1.0) return float4(frame.fillColor.rgb, 0.0);  // FillHole: the settings' background colour
 
     float4 albedo = albedoTex.read(px);
     albedo.rgb *= kBiasAlbedoFactor;

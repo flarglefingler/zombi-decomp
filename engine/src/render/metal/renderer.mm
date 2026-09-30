@@ -68,6 +68,7 @@ struct FrameUniforms {
     f32 time[4];            // x: global time (Trans_VS_Global.f4_Ambient.w)
     f32 smog[4];
     f32 smogNearPlane[4];
+    f32 fillColor[4];
 };
 
 struct DrawUniforms {
@@ -211,6 +212,7 @@ constexpr f32 kLumWhite = 1.5f;     // postprocess/hdr.fxh LUM_WHITE
 // Render settings resolved for the view: the effect parameters the renderer uses.
 struct ViewSettings {
     f32 ambient[3] = {};
+    f32 fillColor[3] = {};                 // +0x9C: what the background shows (FillHole, 0x4BCA80)
     f32 rimColor[3] = {1, 1, 1};
     f32 lightFactor = 1;
     f32 envIntensity = 1;
@@ -415,6 +417,7 @@ struct DrawItem {
     u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
     int layer = 0;
     u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
+    u8 cull = 0;             // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
     u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
     bool castsShadow = true; // the .vii's draw mask 0x400000
 };
@@ -1699,6 +1702,7 @@ struct Renderer::Impl {
         ViewSettings v;
         for (int i = 0; i < 3; i++) {
             v.ambient[i] = f32((rs.ambient >> (8 * i)) & 0xFF) / 255.0f;
+            v.fillColor[i] = f32((rs.color9C >> (8 * i)) & 0xFF) / 255.0f;
             v.rimColor[i] = f32((rs.rimColor >> (8 * i)) & 0xFF) / 255.0f;
         }
         v.lightFactor = rs.lightFactor;
@@ -1884,6 +1888,7 @@ struct Renderer::Impl {
         case Group::kColours:  // 0x6AA330
             for (int i = 0; i < 3; i++) {
                 out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
+                out.fillColor[i] = lerp(from.fillColor[i], to.fillColor[i], b);
                 out.rimColor[i] = lerp(from.rimColor[i], to.rimColor[i], b);
             }
             out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
@@ -2002,11 +2007,13 @@ struct Renderer::Impl {
         case Group::kColours:
             std::fill(c.ambient, c.ambient + 3, 0.0f);
             std::fill(c.rimColor, c.rimColor + 3, 0.0f);
+            std::fill(c.fillColor, c.fillColor + 3, 0.0f);
             c.lightFactor = c.envIntensity = 0;
             for (const Weighted& v : vols) {
                 const ViewSettings& s = v.src->settings;
                 for (int i = 0; i < 3; i++) {
                     c.ambient[i] += v.w * s.ambient[i];
+                    c.fillColor[i] += v.w * s.fillColor[i];
                     c.rimColor[i] += v.w * s.rimColor[i];
                 }
                 c.lightFactor += v.w * s.lightFactor;
@@ -2388,6 +2395,11 @@ struct Renderer::Impl {
                     item.zList = inst.zList;
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
+                    // 0x5A8540: culled when the .vii's draw mask has 0x4 and the material isn't
+                    // double-sided (.mta flag 0x80); each mirrored axis flips it
+                    auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
+                    if ((inst.drawMask & 0x4) && !(mta && mta->doubleSided()))
+                        item.cull = (std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1;
                     if (mat->smog) {
                         smogItems.push_back(item);
                         continue;
@@ -2538,7 +2550,14 @@ struct Renderer::Impl {
         }
     }
 
+    // D3D culls clockwise triangles (the back faces); Metal's front face is clockwise by default,
+    // so culling "front" keeps the outward faces
+    static void setCull(id<MTLRenderCommandEncoder> enc, const DrawItem& d) {
+        [enc setCullMode:d.cull == 0 ? MTLCullModeNone : d.cull == 1 ? MTLCullModeFront : MTLCullModeBack];
+    }
+
     void drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats) {
+        setCull(enc, d);
         [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                         indexCount:d.part->indexCount
@@ -2565,6 +2584,7 @@ struct Renderer::Impl {
     }
 
     void drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures) {
+        setCull(enc, d);
         {
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
             DrawUniforms u = d.uniforms;
@@ -3033,6 +3053,7 @@ struct Renderer::Impl {
     }
 
     void drawParticles(id<MTLRenderCommandEncoder> enc, const ParticleDraw& p, id<MTLBuffer> vertices, FrameStats& stats) {
+        [enc setCullMode:MTLCullModeNone];
         [enc setVertexBuffer:vertices offset:0 atIndex:0];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                         indexCount:p.batch->vertexCount / 4 * 6
@@ -3235,6 +3256,7 @@ struct Renderer::Impl {
         fu.cameraPos[2] = cam.position.z;
         ViewSettings vs = settingsAt(cam.position);
         std::copy(vs.ambient, vs.ambient + 3, fu.ambient);
+        std::copy(vs.fillColor, vs.fillColor + 3, fu.fillColor);
         fu.viewport[0] = f32(w);
         fu.viewport[1] = f32(h);
         fu.viewport[2] = 1.0f / f32(w);

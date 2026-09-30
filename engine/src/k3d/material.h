@@ -234,6 +234,8 @@ struct Material {
     // Class data has no length, so layers after an undecoded class are missing. Every active
     // layer is drawn, each as its own draw (the layer loop 0x5A6EA0 / 0x5A6580).
     std::vector<MaterialLayer> layers;
+    u16 flags = 0;               // the u16 after the version: 0x80 double-sided (never back-face culled, 0x4D38B0)
+    bool doubleSided() const { return (flags & 0x80) != 0; }
     bool allLayersRead = false;  // every layer's class data was read to its end
     size_t trailingBytes = 0;    // bytes left after the last layer read (0 for every shipped material read in full)
 
