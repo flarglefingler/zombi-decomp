@@ -5,6 +5,7 @@
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -69,6 +70,9 @@ public:
     // their files (2 textures in the game); those are read from another archive's copy.
     std::optional<std::vector<u8>> read(u32 key) const;
     std::string nameOf(u32 key) const;                    // "" if unknown
+    // The key of the file with this exact name (case-insensitive, extension included), 0 if none.
+    // The first archive's copy wins, like find().
+    u32 keyByName(std::string_view name) const;
 
     size_t archiveCount() const { return archives_.size(); }
     const std::vector<std::unique_ptr<Archive>>& archives() const { return archives_; }
@@ -78,6 +82,8 @@ private:
     std::vector<std::unique_ptr<Archive>> archives_;
     std::unordered_map<u32, Location> index_;
     std::unordered_multimap<u32, Location> otherCopies_;  // the same key in later archives
+    mutable std::once_flag namesOnce_;
+    mutable std::unordered_map<std::string, u32> keysByName_;  // lower-case name -> key
 };
 
 }  // namespace big

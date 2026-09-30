@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 
 #include "big/lzo.h"
@@ -177,6 +178,20 @@ std::optional<std::vector<u8>> Library::read(u32 key) const {
 std::string Library::nameOf(u32 key) const {
     auto loc = find(key);
     return loc ? loc->entry->name : std::string();
+}
+
+u32 Library::keyByName(std::string_view name) const {
+    auto lower = [](std::string_view in) {
+        std::string out(in);
+        for (char& c : out) c = char(std::tolower(u8(c)));
+        return out;
+    };
+    std::call_once(namesOnce_, [&] {
+        for (const auto& archive : archives_)
+            for (const Entry& e : archive->entries()) keysByName_.try_emplace(lower(e.name), e.key);
+    });
+    auto it = keysByName_.find(lower(name));
+    return it == keysByName_.end() ? 0 : it->second;
 }
 
 }  // namespace big

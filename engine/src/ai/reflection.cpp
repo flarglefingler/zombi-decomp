@@ -1,0 +1,187 @@
+#include "ai/reflection.h"
+
+#include <cstring>
+#include <string>
+
+#include "core/bytes.h"
+#include "core/log.h"
+
+namespace ai {
+
+u32 hashName(std::string_view name) {
+    u32 h = 0;
+    for (char c : name) {
+        const u64 v = (u64(h) * 61) ^ u64(i64(static_cast<signed char>(c)) - 32);
+        h = u32(v >> 32) ^ u32(v);
+    }
+    return h;
+}
+
+namespace {
+
+// One node at `pos`; returns the position after it.
+size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
+    if (pos + 12 > data.size()) throw core::LoadError("reflection: node past the end");
+    out.hash = core::readU32(&data[pos]);
+    out.type = data[pos + 4];
+    out.flags = data[pos + 5];
+    const u32 size = core::readU32(&data[pos + 8]);
+    if (!(size & 0x80000000u)) {  // a value
+        if (pos + 12 + size > data.size()) throw core::LoadError("reflection: value past the end");
+        out.offset = pos + 12;
+        out.value.assign(data.begin() + pos + 12, data.begin() + pos + 12 + size);
+        return pos + 12 + size;
+    }
+    if (pos + 16 > data.size()) throw core::LoadError("reflection: container past the end");
+    const u32 count = core::readU32(&data[pos + 12]);
+    const size_t body = pos + 16, end = body + (size & 0x7FFFFFFFu);
+    if (end > data.size()) throw core::LoadError("reflection: container past the end");
+    if (out.flags & 0x10) {  // an array: u32 ?, u32 capacity, u8 ?, u32 count, then the elements
+        if (body + 13 > end) throw core::LoadError("reflection: array header past the end");
+        const u32 n = core::readU32(&data[body + 9]);
+        size_t p = body + 13;
+        if (count > 0) {
+            out.children.resize(count);
+            for (Node& c : out.children) p = parseNode(data, p, c);
+        } else if (n > 0) {
+            out.elementSize = (end - p) / n;
+            for (u32 i = 0; i < n; i++) out.elements.push_back(p + i * out.elementSize);
+        }
+    } else {
+        out.children.resize(count);
+        size_t p = body;
+        for (Node& c : out.children) p = parseNode(data, p, c);
+    }
+    return end;
+}
+
+}  // namespace
+
+File::File(res::Resource resource) : resource_(std::move(resource)) {
+    const std::span<const u8> data = resource_.data();
+    if (data.size() < 16 || std::memcmp(data.data(), "KUHC", 4) != 0) throw core::LoadError("reflection: no KUHC tree");
+    const u32 size = core::readU32(&data[8]);
+    const u32 count = core::readU32(&data[12]);
+    const size_t end = 16 + (size & 0x7FFFFFFFu);
+    if (end > data.size() || count == 0) throw core::LoadError("reflection: bad root");
+    parseNode(data, 16, root_);  // the class node (further roots aren't used)
+}
+
+const Node* findField(const Node& node, u32 hash) {
+    for (const Node& c : node.children)
+        if (c.hash == hash && !c.isBaseClass()) return &c;
+    for (const Node& c : node.children)
+        if (c.isBaseClass())
+            if (const Node* f = findField(c, hash)) return f;
+    return nullptr;
+}
+
+View::View(std::shared_ptr<const File> instance, const Node* instanceNode, std::shared_ptr<const File> defaults,
+           const Node* defaultsNode)
+    : instance_(std::move(instance)), defaults_(std::move(defaults)), instanceNode_(instanceNode),
+      defaultsNode_(defaultsNode) {}
+
+View::Found View::find(std::string_view name) const {
+    const u32 h = hashName(name);
+    if (instanceNode_)
+        if (const Node* n = findField(*instanceNode_, h)) return {n, instance_.get()};
+    if (defaultsNode_)
+        if (const Node* n = findField(*defaultsNode_, h)) return {n, defaults_.get()};
+    return {};
+}
+
+std::optional<f32> View::f32Field(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.size() != 4) return std::nullopt;
+    return core::readF32(f.node->value.data());
+}
+
+std::optional<i32> View::i32Field(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.size() != 4) return std::nullopt;
+    return i32(core::readU32(f.node->value.data()));
+}
+
+std::optional<u32> View::u32Field(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.empty()) return std::nullopt;
+    if (f.node->value.size() == 1) return f.node->value[0];
+    if (f.node->value.size() == 2) return core::readU16(f.node->value.data());
+    return core::readU32(f.node->value.data());
+}
+
+std::optional<bool> View::boolField(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.empty()) return std::nullopt;
+    return f.node->value[0] != 0;
+}
+
+std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.size() < 12) return std::nullopt;
+    const u8* p = f.node->value.data();
+    return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
+}
+
+std::optional<u32> View::keyField(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.size() != 4) return std::nullopt;
+    return f.file->resource().keyAt(f.node->offset, core::readU32(f.node->value.data()));
+}
+
+View View::structField(std::string_view name) const {
+    // A struct field wraps the value's class node: m_Steering { rabbids::Steering { fields } }
+    auto unwrap = [](const Node* n) {
+        return n && n->children.size() == 1 && n->children[0].isStruct() ? &n->children[0] : n;
+    };
+    const u32 h = hashName(name);
+    const Node* i = instanceNode_ ? unwrap(findField(*instanceNode_, h)) : nullptr;
+    const Node* d = defaultsNode_ ? unwrap(findField(*defaultsNode_, h)) : nullptr;
+    return View(instance_, i, defaults_, d);
+}
+
+size_t View::arraySize(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node) return 0;
+    return f.node->children.empty() ? f.node->elements.size() : f.node->children.size();
+}
+
+View View::element(std::string_view name, size_t index) const {
+    const u32 h = hashName(name);
+    const Node* i = instanceNode_ ? findField(*instanceNode_, h) : nullptr;
+    const Node* d = defaultsNode_ ? findField(*defaultsNode_, h) : nullptr;
+    const Node* ie = i && index < i->children.size() ? &i->children[index] : nullptr;
+    const Node* de = d && index < d->children.size() ? &d->children[index] : nullptr;
+    return View(instance_, ie, defaults_, de);
+}
+
+std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
+    const Found f = find(name);
+    if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 4) return std::nullopt;
+    const size_t off = f.node->elements[index];
+    const auto data = f.file->resource().data();
+    return f.file->resource().keyAt(off, core::readU32(&data[off]));
+}
+
+Reflected::Reflected(const big::Library& library, u32 instanceKey, std::string_view className) {
+    auto bytes = library.read(instanceKey);
+    if (!bytes) throw core::LoadError(core::format("reflection %08X: not in the archives", instanceKey));
+    instance_ = std::make_shared<const File>(res::Resource(std::move(*bytes)));
+    std::string defaultsName(className);
+    for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
+    defaultsName += ".rflxi";
+    if (const u32 key = library.keyByName(defaultsName)) {
+        if (auto d = library.read(key)) {
+            try {
+                defaults_ = std::make_shared<const File>(res::Resource(std::move(*d)));
+            } catch (const core::LoadError& e) {
+                LOG_WARN("reflection: %s: %s", defaultsName.c_str(), e.what());
+            }
+        }
+    } else {
+        LOG_WARN("reflection: no %s for %s", defaultsName.c_str(), library.nameOf(instanceKey).c_str());
+    }
+    view_ = View(instance_, &instance_->root(), defaults_, defaults_ ? &defaults_->root() : nullptr);
+}
+
+}  // namespace ai

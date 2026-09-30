@@ -18,6 +18,8 @@ add_library(zd_engine STATIC
   src/big/lzo.cpp
   src/big/archive.cpp
   src/res/resource.cpp
+  src/ai/reflection.cpp
+  src/dyn/dyn.cpp
   src/obj/object.cpp
   src/obj/group.cpp
   src/obj/zone.cpp

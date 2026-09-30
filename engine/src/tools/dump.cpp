@@ -5,11 +5,21 @@
 // Parses every .lig in the game and prints totals.
 // zd_dump <Data dir> --check-worlds
 // Parses every .wor up to its sector block and lists the worlds with sectors.
+// zd_dump <Data dir> --reflx <file name or key> <class> <field>[/<field>|[i]]...
+// Prints reflection fields (docs/formats/reflection.md), the instance's value over its class's
+// defaults, e.g. --reflx PC_Actor.reflx rabbids::PlayableActor m_flashLight_ConsumeSpeed
+// or m_MoveTweaks[0]/SpeedFactorFromPad.
+// zd_dump <Data dir> --dyn <file name or key>...
+// Prints character-controller shapes (.dyn, docs/formats/physics.md).
 
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <string>
+
+#include "ai/reflection.h"
+#include "dyn/dyn.h"
 #include <unordered_set>
 
 #include "big/archive.h"
@@ -188,6 +198,39 @@ static int checkVfx(const big::Library& lib) {
     return failed ? 1 : 0;
 }
 
+// --reflx: each field path's value, typed by what the node holds
+int printReflection(const big::Library& lib, int argc, char** argv) {
+    char* end = nullptr;
+    u32 key = u32(std::strtoul(argv[0], &end, 16));
+    if (*end != 0) key = lib.keyByName(argv[0]);
+    if (!key) {
+        std::fprintf(stderr, "no file %s\n", argv[0]);
+        return 1;
+    }
+    ai::Reflected r(lib, key, argv[1]);
+    for (int i = 2; i < argc; i++) {
+        std::string path = argv[i];
+        ai::View v = r.view();
+        std::string field = path;
+        for (size_t slash; (slash = field.find('/')) != std::string::npos;) {  // struct fields and array elements
+            std::string part = field.substr(0, slash);
+            field = field.substr(slash + 1);
+            const size_t br = part.find('[');
+            v = br == std::string::npos ? v.structField(part)
+                                        : v.element(part.substr(0, br), std::strtoul(part.c_str() + br + 1, nullptr, 10));
+        }
+        std::printf("%-50s", path.c_str());
+        if (auto f = v.f32Field(field)) std::printf(" f32 %g  u32 %u (0x%08X)", *f, *v.u32Field(field), *v.u32Field(field));
+        else if (auto k = v.vec3Field(field)) std::printf(" vec3 (%g, %g, %g)", k->x, k->y, k->z);
+        else if (auto u = v.u32Field(field)) std::printf(" %u (0x%X)", *u, *u);
+        else if (size_t n = v.arraySize(field)) std::printf(" array of %zu", n);
+        else std::printf(" (absent)");
+        if (auto k = v.keyField(field); k && *k && lib.find(*k)) std::printf("  -> %s", lib.nameOf(*k).c_str());
+        std::printf("\n");
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
@@ -199,6 +242,28 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
+    if (std::strcmp(argv[2], "--reflx") == 0 && argc >= 5) return printReflection(lib, argc - 3, argv + 3);
+    if (std::strcmp(argv[2], "--dyn") == 0) {
+        for (int i = 3; i < argc; i++) {
+            char* end = nullptr;
+            u32 key = u32(std::strtoul(argv[i], &end, 16));
+            if (*end != 0) key = lib.keyByName(argv[i]);
+            auto bytes = key ? lib.read(key) : std::nullopt;
+            if (!bytes) {
+                std::printf("%s: not found\n", argv[i]);
+                continue;
+            }
+            const dyn::Dyn d = dyn::Dyn::load(res::Resource(std::move(*bytes)));
+            std::printf("%08X %s: rec %u, wall cos %.4f, max step %.2f, control z %d\n", key, lib.nameOf(key).c_str(),
+                        d.maxRec(), d.wallCosAngle(), d.maxStep(), int(d.controlZSpeedAfterWallCollision()));
+            for (size_t z = 0; z < d.zdmCount(); z++) {
+                const dyn::Zdm& s = d.zdm(z);
+                std::printf("  zdm %zu: type %u flags %u centre (%.2f, %.2f, %.2f) radius %.2f\n", z, unsigned(s.type),
+                            unsigned(s.flags), s.center.x, s.center.y, s.center.z, s.radius);
+            }
+        }
+        return 0;
+    }
     for (int i = 2; i < argc; i++) {
         u32 key = u32(std::strtoul(argv[i], nullptr, 16));
         try {
