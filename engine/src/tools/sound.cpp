@@ -8,6 +8,18 @@
 //   --camera x,y,z[,yawDeg]      listener position and heading (yaw 0 looks along +X)
 //   --path x,y,z;x,y,z;...       walk the listener through these points over the render
 //   --wave <key hex> out.wav     decode one .son to a plain WAV
+//
+// Bank items (the gamecode's SND_Play), without a level:
+//   --kit <key hex | name>       a sound kit (.skm, its first bank) or a bank (.snk)
+//   --items                      list the bank's items
+//   --item N                     play item N (with --render; the listener is at the origin)
+//   --switch var=value           set a switch variable first (names or numbers: Material=Carpet)
+//   --global n=value             global parameter n (0..31; SND_InstanceParamSet id 0x96 + n)
+//   --iparam n=value             instance parameter n (0..15) of the played instance
+//   --every S                    replay the item every S seconds (through an instance list)
+//   --stop-at S                  stop the instance after S seconds
+//   --move vx,vy,vz              the owner moves at this velocity, the listener 1.66 m above it (source 2)
+//   --vars                       list the switch variables
 
 #include <algorithm>
 #include <cctype>
@@ -73,24 +85,242 @@ std::vector<core::Vec3> parsePath(const std::string& s) {
     return out;
 }
 
+// "Material=Carpet", "4=30", "MC_State=1" -> (variable id, value)
+bool parseSwitch(const snd::SwitchVariables& vars, const std::string& arg, u32& var, u32& value) {
+    const size_t eq = arg.find('=');
+    if (eq == std::string::npos) return false;
+    const std::string a = arg.substr(0, eq), b = arg.substr(eq + 1);
+    char* end = nullptr;
+    const snd::SwitchVariables::Variable* v = nullptr;
+    const unsigned long n = std::strtoul(a.c_str(), &end, 0);
+    if (end && *end == 0) {
+        v = vars.find(u32(n));
+    } else {
+        for (const auto& x : vars.variables) {
+            if (x.name == a) v = &x;
+        }
+    }
+    if (!v) return false;
+    var = v->id;
+    const unsigned long m = std::strtoul(b.c_str(), &end, 0);
+    if (end && *end == 0) {
+        value = u32(m);
+        return true;
+    }
+    for (size_t i = 0; i < v->valueNames.size(); i++) {
+        if (v->valueNames[i] == b) {
+            value = v->values[i];
+            return true;
+        }
+    }
+    return false;
+}
+
+bool parsePair(const std::string& arg, u32& a, f32& b) {
+    const size_t eq = arg.find('=');
+    if (eq == std::string::npos) return false;
+    a = u32(std::strtoul(arg.substr(0, eq).c_str(), nullptr, 0));
+    b = std::strtof(arg.substr(eq + 1).c_str(), nullptr);
+    return true;
+}
+
+struct ItemOptions {
+    std::string kit;
+    int item = -1;
+    bool listItems = false;
+    std::vector<std::string> switches, globals, iparams;
+    std::string renderPath;
+    f32 seconds = 10, every = 0, stopAt = 0;
+    std::string move;  // "vx,vy,vz": the sound's owner moves at this velocity (m/s)
+};
+
+// --kit mode: plays one bank item with switches and parameters and prints what plays.
+int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o) {
+    char* end = nullptr;
+    u32 key = u32(std::strtoul(o.kit.c_str(), &end, 16));
+    if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, o.kit, ".skm");
+    if (!key) key = findByName(lib, o.kit, ".snk");
+    if (!key) {
+        std::fprintf(stderr, "no kit or bank %s\n", o.kit.c_str());
+        return 2;
+    }
+    snd::SoundKit kit;
+    const std::string name = lib.nameOf(key);
+    if (name.size() > 4 && name.substr(name.size() - 4) == ".snk") {
+        kit.useBank = true;
+        kit.banks.push_back(key);
+    } else {
+        auto bytes = lib.read(key);
+        if (!bytes) return 1;
+        kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+    }
+    if (!kit.useBank || kit.banks.empty()) {
+        std::fprintf(stderr, "%s has no bank\n", name.c_str());
+        return 1;
+    }
+    auto bank = system.bank(kit.banks[0]);
+    if (!bank) return 1;
+    std::printf("kit %08X %s: bank %08X %s, %zu items\n", key, name.c_str(), kit.banks[0], lib.nameOf(kit.banks[0]).c_str(),
+                bank->items.size());
+    if (o.listItems) {
+        for (size_t i = 0; i < bank->items.size(); i++) {
+            if (bank->items[i].key) {
+                std::printf("  %3zu %08X type %u %s\n", i, bank->items[i].key, bank->items[i].type,
+                            lib.nameOf(bank->items[i].key).c_str());
+            }
+        }
+    }
+    if (o.item < 0) return 0;
+    if (size_t(o.item) >= bank->items.size()) {
+        std::fprintf(stderr, "item %d out of range\n", o.item);
+        return 2;
+    }
+    const snd::Owner owner = key;  // the kit's key stands for the kit component
+    for (const std::string& a : o.switches) {
+        u32 var = 0, value = 0;
+        if (!parseSwitch(system.switchVariables(), a, var, value)) {
+            std::fprintf(stderr, "bad --switch %s\n", a.c_str());
+            return 2;
+        }
+        system.setSwitch(owner, var, value);
+        std::printf("switch %u = %u (reads %u)\n", var, value, system.switchValue(owner, var));
+    }
+    for (const std::string& a : o.globals) {
+        u32 n = 0;
+        f32 v = 0;
+        if (!parsePair(a, n, v) || !system.setParam(0, snd::System::kGlobalParamId + n, v)) {
+            std::fprintf(stderr, "bad --global %s\n", a.c_str());
+            return 2;
+        }
+        std::printf("global %u = %g\n", n, v);
+    }
+    const snd::Bank::Item& it = bank->items[o.item];
+    std::printf("item %d: %08X %s (type %u)\n", o.item, it.key, lib.nameOf(it.key).c_str(), it.type);
+
+    snd::PlayParams params;
+    params.owner = owner;
+    core::Vec3 velocity;
+    if (!o.move.empty()) {
+        // The owner (the puppet, at the feet) moves at that velocity and the listener (the
+        // camera, at the eye) moves with it, like the player.
+        std::sscanf(o.move.c_str(), "%f,%f,%f", &velocity.x, &velocity.y, &velocity.z);
+        params.positioned = true;
+    }
+    snd::InstanceList list;
+    snd::ItemPlayer player(system);
+    auto start = [&] {
+        const snd::System::InstanceId id = player.play(list, kit, u32(o.item), params);
+        for (const std::string& a : o.iparams) {
+            u32 n = 0;
+            f32 v = 0;
+            if (parsePair(a, n, v)) system.setParam(id, snd::System::kInstanceParamId + n, v);
+        }
+        std::printf("play -> instance %u: %s\n", id, id ? system.describe(id).c_str() : "nothing plays");
+        return id;
+    };
+    snd::System::InstanceId id = start();
+    if (o.renderPath.empty()) return 0;
+
+    const u32 rate = system.outputRate();
+    const u32 block = rate / 60;  // one game frame
+    const u32 blocks = u32(o.seconds * 60);
+    std::vector<f32> mix(size_t(block) * 2);
+    std::vector<i16> out;
+    f64 sum2 = 0, peak = 0;
+    f32 sinceStart = 0;
+    bool stopped = false;
+    std::string last;
+    for (u32 b = 0; b < blocks; b++) {
+        const f32 t = b / 60.0f;
+        if (o.every > 0 && sinceStart >= o.every) {
+            id = start();
+            sinceStart = 0;
+        }
+        if (o.stopAt > 0 && !stopped && t >= o.stopAt) {
+            system.stop(id);
+            stopped = true;
+            std::printf("t %5.2f s  stop\n", t);
+        }
+        if (!o.move.empty()) {  // the instances follow their owner (slib::ai +0x90)
+            params.position = params.position + velocity * (1.0f / 60.0f);
+            for (snd::System::InstanceId i : list.ids) system.setPosition(i, params.position);
+            snd::Listener listener;
+            listener.position = params.position + core::Vec3{0, 0, 1.66f};
+            if (core::length(velocity) > 1e-4f) listener.forward = core::normalize(velocity);
+            system.setListener(listener);
+        }
+        system.update(1.0f / 60.0f);
+        sinceStart += 1.0f / 60.0f;
+        system.render(mix.data(), block);
+        f64 rms = 0;
+        for (f32 s : mix) {
+            sum2 += f64(s) * s;
+            rms += f64(s) * s;
+            peak = std::max(peak, f64(std::fabs(s)));
+            out.push_back(i16(std::clamp(s, -1.0f, 1.0f) * 32767.0f));
+        }
+        rms = std::sqrt(rms / mix.size());
+        // A line whenever what plays changes, and every quarter second while something does.
+        std::string now;
+        for (const auto& v : system.voices(id)) {
+            if (v.snapshot) {
+                now += core::format("\n      snapshot %s: weight %.3f (fade %d mB)", lib.nameOf(v.setKey).c_str(), v.weight, v.level);
+            } else {
+                now += core::format("\n      %s / %s: bus %u, level %d mB (user inserts %d mB), pitch x%.4f",
+                                    lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.bus, v.level, v.userVolume,
+                                    v.pitch);
+            }
+        }
+        if (now != last || (!now.empty() && b % 15 == 14)) {
+            std::printf("t %5.2f s  %zu instances %zu voices  block rms %6.1f dB%s\n", (b + 1) / 60.0, system.instanceCount(),
+                        system.voiceCount(), rms > 0 ? 20 * std::log10(rms) : -999.0, now.c_str());
+            for (const snd::SceneMix::Group& g : system.sceneMix().groups) {
+                if (g.defined && system.busOffset(g.id)) {
+                    std::printf("      bus %u %s: snapshot %+d mB -> chain %d mB\n", g.id, g.name.c_str(), system.busOffset(g.id),
+                                system.busLevel(g.id));
+                }
+            }
+            last = now;
+        }
+    }
+    const f64 rms = std::sqrt(sum2 / std::max<size_t>(1, out.size()));
+    std::printf("rendered %.1f s: rms %.1f dBFS, peak %.1f dBFS -> %s\n", o.seconds, rms > 0 ? 20 * std::log10(rms) : -999.0,
+                peak > 0 ? 20 * std::log10(peak) : -999.0, o.renderPath.c_str());
+    writeWav(o.renderPath, out, 2, rate);
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_sound <Data dir> [--wog <state>] [world keys] [--list] [--render out.wav] "
-                             "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n");
+                             "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n"
+                             "       zd_sound <Data dir> --kit <kit|bank> [--items] [--item N] [--switch var=value]... "
+                             "[--global n=v]... [--iparam n=v]... [--every S] [--stop-at S] [--move vx,vy,vz] [--render out.wav] [--seconds N]\n");
         return 2;
     }
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath;
-    bool list = false;
+    bool list = false, listVars = false;
     f32 seconds = 10;
+    ItemOptions item;
     std::vector<u32> worlds;
     for (int i = 2; i < argc; i++) {
         std::string a = argv[i];
         auto value = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
         if (a == "--wog") wog = value();
         else if (a == "--list") list = true;
+        else if (a == "--kit") item.kit = value();
+        else if (a == "--items") item.listItems = true;
+        else if (a == "--item") item.item = std::atoi(value().c_str());
+        else if (a == "--switch") item.switches.push_back(value());
+        else if (a == "--global") item.globals.push_back(value());
+        else if (a == "--iparam") item.iparams.push_back(value());
+        else if (a == "--every") item.every = std::strtof(value().c_str(), nullptr);
+        else if (a == "--stop-at") item.stopAt = std::strtof(value().c_str(), nullptr);
+        else if (a == "--move") item.move = value();
+        else if (a == "--vars") listVars = true;
         else if (a == "--render") renderPath = value();
         else if (a == "--seconds") seconds = std::strtof(value().c_str(), nullptr);
         else if (a == "--camera") cameraArg = value();
@@ -113,6 +343,19 @@ int main(int argc, char** argv) {
                         g.output >= 0x80000000u ? "device" : std::to_string(g.output).c_str(), g.level,
                         system.sceneMix().chainLevel(g.id));
         }
+    }
+
+    if (listVars) {
+        for (const auto& v : system.switchVariables().variables) {
+            std::printf("variable %2u %-22s %s:", v.id, v.name.c_str(), v.global ? "global   " : "per owner");
+            for (size_t i = 0; i < v.values.size(); i++) std::printf(" %u %s,", v.values[i], v.valueNames[i].c_str());
+            std::printf("\n");
+        }
+    }
+    if (!item.kit.empty()) {
+        item.renderPath = renderPath;
+        item.seconds = seconds;
+        return playItem(lib, system, item);
     }
 
     if (!waveKey.empty()) {

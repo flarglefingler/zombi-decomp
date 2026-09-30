@@ -1,5 +1,6 @@
 #pragma once
 
+#include <string>
 #include <vector>
 
 #include "res/resource.h"
@@ -10,8 +11,9 @@
 namespace snd {
 
 struct MultiPlayer {
-    // 0 plays every child together (e.g. a neon buzz loop + its switch-on clicks; JD4's
-    // PlayMultiMode, UNVERIFIED), 1 picks one by chance, 2 switches on a sound variable.
+    // The instance's start (0x5DAED0) by mode: 0 plays every child together (0x5DAF90; e.g. a
+    // neon buzz loop + its switch-on clicks, or a sound + a scene-mix snapshot), 1 picks one
+    // by chance (0x5EB790), 2 the child whose switch value is the variable's (0x5DB050).
     enum Mode : u32 { All = 0, Random = 1, Switch = 2 };
 
     u32 version = 0;
@@ -20,17 +22,43 @@ struct MultiPlayer {
     u32 mode = All;           // version >= 2
     std::vector<u16> chances; // Random: per child
     u8 history = 0;           // Random, version >= 3: no-repeat depth
-    u16 variable = 0;         // Switch: the sound variable (Variables_SWITCH.sva)
-    u32 defaultValue = 0;     // Switch, version >= 6
-    std::vector<u8> switchValues;  // Switch: the variable value that selects each child
+    u16 variable = 0;         // Switch (+0x2C): the sound variable (Variables_SWITCH.sva)
+    // Switch, version >= 6 (+0x34): non-zero registers the instance on the variable
+    // (0x5CACA0), so a change while it plays stops its child and starts the new one
+    // (0x5E5FE0). No shipped multi-player sets it.
+    u32 follow = 0;
+    std::vector<u8> switchValues;  // Switch (+0x30): the variable value that selects each child
     struct Child {
-        u32 key = 0;
+        u32 key = 0;          // 0: an empty slot (nothing plays)
         u32 type = 0;         // SLib type
     };
     std::vector<Child> children;
+
+    // Switch: the child for a variable value (0x5EB9F0: the first slot with that value), -1
+    // when no slot has it (then nothing plays).
+    int switchChild(u8 value) const;
 };
 
 MultiPlayer parseMultiPlayer(const res::Resource& resource);  // throws core::LoadError
+
+// Sound switch variables (Variables_SWITCH.sva, tag SVA_; SLib type 8, loader 0x5EBBF0;
+// default.cfg SND_SoundVariablesFile): u32 version (<= 1), u16 count, then per variable
+// (0x5EBA20): u32 version (< 4), u16 id, u32 flags (non-zero: global), u8 value count, char[64]
+// name, u32, and per value u8 value + char[64] name; version 2 adds a u32.
+struct SwitchVariables {
+    struct Variable {
+        u16 id = 0;
+        bool global = false;          // +0 != 0: one value shared by every owner (0x5CADB0)
+        std::string name;             // "Material", "MC_State"...
+        std::vector<u8> values;       // +8: the allowed values; values[0] is the default
+        std::vector<std::string> valueNames;
+    };
+    std::vector<Variable> variables;
+
+    const Variable* find(u32 id) const;  // 0x5D70C0
+};
+
+SwitchVariables parseSwitchVariables(const res::Resource& resource);  // throws core::LoadError
 
 // Sound banks (.snk, tag SNK_, version 0; loader 0xC31DE0): an indexed list of sounds. The
 // data holds 0x80-byte name slots (stripped in the shipped build); the items are the

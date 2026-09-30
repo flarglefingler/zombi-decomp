@@ -13,6 +13,7 @@ namespace snd {
 namespace {
 
 constexpr u32 kDefaultSceneMix = 0x87006F28;  // _Smx_Config.smx, if default.cfg can't be read
+constexpr u32 kDefaultVariables = 0x87006F2A; // Variables_SWITCH.sva, likewise
 constexpr int kMaxDepth = 8;                   // nested multi-players
 
 // FUN_005CA5E0: an index drawn with probability weights[i] / sum; -1 when the weights sum to
@@ -35,6 +36,14 @@ int pickWeighted(const std::vector<f32>& weights, f32 r) {
 bool isSequence(u32 mode) { return mode == 2 || mode == 3 || mode == 5 || mode == 6 || mode == 9; }
 bool isRandomSequence(u32 mode) { return mode == 3 || mode == 6 || mode == 9; }
 
+// FUN_005E6650: a fade curve over `duration` seconds at time t; `done` once past its end.
+f32 fadeCurve(const k3d::Curve& c, f32 t, f32 duration, bool& done) {
+    f32 x = t;
+    if (std::fabs(duration) > 1e-7f) x = (c.maxX - c.minX) * t / duration + c.minX;
+    done = c.maxX <= x;
+    return c.evaluate(std::clamp(x, c.minX, c.maxX));
+}
+
 }  // namespace
 
 Config parseConfig(const std::string& text) {
@@ -52,6 +61,7 @@ Config parseConfig(const std::string& text) {
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
         if (key == "SND_SceneMix") c.sceneMix = u32(v);
+        else if (key == "SND_SoundVariablesFile") c.variables = u32(v);
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
         else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
@@ -67,8 +77,19 @@ struct System::Cursor {
 struct System::Track {
     Mixer::VoiceId voice = 0;
     u32 slot = 0;
+    u32 waveKey = 0;
     Millibel fileVolume = 0;
     u32 channels = 1;
+    Millibel level = kSilence;  // last applied total, for tools
+};
+
+// A user insert's runtime state (the insert instance, 0x5CB570; events 0x5CC0D0).
+struct System::UserState {
+    const Insert* in = nullptr;
+    int state = 0;   // +0x08: 0 inactive, 1 live, 2 moving to the goal, 3 held, 4 parked
+    f32 x = 0;       // +0x10: the source's value
+    f32 s = 0;       // +0x14: smoothed
+    f32 y = 0;       // +0x18: the curve's value, what the target gets
 };
 
 struct System::SetPlay {
@@ -76,6 +97,9 @@ struct System::SetPlay {
     std::shared_ptr<const SoundSet> set;  // null for a bare wave
     Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
     std::vector<Track> tracks;
+    std::vector<UserState> users;         // the set's user inserts
+    Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
+    f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
     bool sequence = false;                // modes 2, 3, 5, 6, 9
     u32 slot = 0;                         // sequences: the current slot
     i32 loopsDone = 0;
@@ -84,15 +108,36 @@ struct System::SetPlay {
     bool finished = false;
 };
 
+// A scene-mix instance (0x5DB9C0; update 0x5DBF40, stop 0x5DBED0).
+struct System::Snapshot {
+    u32 key = 0;
+    std::shared_ptr<const SceneMix> mix;
+    int state = 1;      // +0x150: 1 fading in, 2 on, 3 fading out; 0 ended
+    f32 t = 0;          // +0x154
+    f32 timer = 0;      // +0x164: mf_Time, then a stop
+    Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
+    f32 weight = 0;     // the linear gain its levels are scaled by
+};
+
 struct System::Instance {
     InstanceId id = 0;
     PlayParams params;
     std::vector<SetPlay> sets;
+    std::vector<Snapshot> snapshots;
+    f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
+    // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first
+    // update (flag 0x2000000); +0x6C the last position.
+    core::Vec3 velocity, lastPosition;
+    bool hasLastPosition = false;
     f32 age = 0;
     bool stopping = false;
     f32 stopAge = 0;
     f32 stopDuration = 0;
     bool ended = false;
+
+    bool snapshotsAlive() const {
+        return std::any_of(snapshots.begin(), snapshots.end(), [](const Snapshot& s) { return s.state != 0; });
+    }
 };
 
 System::System(const big::Library& library, const std::filesystem::path& dataDir, bool background)
@@ -115,12 +160,20 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
         if (config_.sceneMix) break;
     }
     if (!config_.sceneMix) config_.sceneMix = kDefaultSceneMix;
+    if (!config_.variables) config_.variables = kDefaultVariables;
     try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
         sceneMix_ = parseSceneMix(res::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("scene mix %08X: %s; buses at 0 mB", config_.sceneMix, e.what());
+    }
+    try {
+        auto bytes = lib_.read(config_.variables);
+        if (!bytes) throw core::LoadError("not in any archive");
+        variables_ = parseSwitchVariables(res::Resource(std::move(*bytes)));
+    } catch (const std::exception& e) {
+        LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
     }
     if (!headers_.load(dataDir / "SoundHeaders.bin")) {
         LOG_WARN("no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
@@ -167,6 +220,10 @@ std::shared_ptr<const MultiPlayer> System::multiPlayer(u32 key) {
 
 std::shared_ptr<const Bank> System::bank(u32 key) { return cached<Bank>(banks_, key, "sound bank", parseBank); }
 
+std::shared_ptr<const SceneMix> System::sceneMixResource(u32 key) {
+    return cached<SceneMix>(sceneMixes_, key, "scene mix", parseSceneMix);
+}
+
 std::shared_ptr<const k3d::Curve> System::curve(u32 key) {
     if (!key) return nullptr;
     return cached<k3d::Curve>(curves_, key, "curve", k3d::parseCurve);
@@ -195,13 +252,60 @@ f32 System::random() {
     return f32(rng_ >> 8) * (1.0f / 16777216.0f);
 }
 
+System::Instance* System::find(InstanceId id) {
+    if (!id) return nullptr;
+    for (auto& inst : instances_) {
+        if (inst->id == id) return inst.get();
+    }
+    return nullptr;
+}
+
+const System::Instance* System::find(InstanceId id) const {
+    return const_cast<System*>(this)->find(id);
+}
+
+// ---- Switch variables ----
+
+// 0x5CAD00 (through slib::ai +0x4C, 0xC32510): find or create the (owner, variable) entry
+// (0x5CAE10: a global variable's entry is stored with owner 0 and matches any owner), then set
+// the value (0x5E5F10): a value the variable doesn't list becomes its first value. A change
+// would notify the multi-player instances following the variable (0x5E5FE0); none in the
+// shipped data follows (MultiPlayer::follow).
+void System::setSwitch(Owner owner, u32 variable, u32 value) {
+    const SwitchVariables::Variable* var = variables_.find(variable);
+    if (!var || var->values.empty() || variable >= 0xFF) return;
+    u8 v = u8(value);  // 0x5E5F10 takes a byte
+    if (std::find(var->values.begin(), var->values.end(), v) == var->values.end()) v = var->values[0];
+    for (SwitchEntry& e : switches_) {
+        if (e.variable == var->id && (var->global || e.owner == owner)) {
+            e.value = v;
+            return;
+        }
+    }
+    switches_.push_back({var->id, var->global ? 0 : owner, v});
+}
+
+// 0x5CAEC0: the owner's value (any owner's for a global variable), else the variable's first
+// value; 0 for an unknown variable.
+u8 System::switchValue(Owner owner, u32 variable) const {
+    const SwitchVariables::Variable* var = variables_.find(variable);
+    if (!var) return 0;
+    for (const SwitchEntry& e : switches_) {
+        if (e.variable == var->id && (var->global || e.owner == owner)) return e.value;
+    }
+    return var->values.empty() ? 0 : var->values[0];
+}
+
+// ---- Instances ----
+
 void System::addSet(Instance& inst, u32 key, int depth) {
     auto s = set(key);
     if (!s) return;
+    SetPlay sp;
     for (const Insert& in : s->inserts) {  // curves the per-frame update reads
         if (in.type == Insert::kFadeIn || in.type == Insert::kFadeOut || in.isUser()) curve(in.curveKey);
+        if (in.isUser() && curve(in.curveKey)) sp.users.push_back({&in});  // 0x5CC0D0 needs its curve
     }
-    SetPlay sp;
     sp.key = key;
     sp.set = std::move(s);
     inst.sets.push_back(std::move(sp));
@@ -222,18 +326,26 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                 const int i = pickWeighted(w, random());
                 if (i >= 0) addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
             } else if (m->mode == MultiPlayer::Switch) {
-                // No game sets the switch variables here: the default value picks the child.
-                size_t pick = 0;
-                for (size_t i = 0; i < m->switchValues.size() && i < m->children.size(); i++) {
-                    if (m->switchValues[i] == m->defaultValue) {
-                        pick = i;
-                        break;
-                    }
-                }
-                addChild(inst, m->children[pick].key, m->children[pick].type, depth + 1);
+                // 0x5DB050: the child whose value is the variable's for this instance's owner.
+                // A value no slot has plays nothing (Material 50 NONE on the walk switches).
+                const int i = m->switchChild(switchValue(inst.params.owner, m->variable));
+                if (i >= 0 && size_t(i) < m->children.size()) addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
             } else {
                 for (const auto& c : m->children) addChild(inst, c.key, c.type, depth + 1);
             }
+            break;
+        }
+        case SlibType::SceneMix: {
+            // A snapshot (0x5DB9C0): its init (0x5DC280) arms mf_Time, its start (0x5DBEA0) fades in.
+            auto mix = sceneMixResource(key);
+            if (!mix) return;
+            Snapshot s;
+            s.key = key;
+            s.mix = std::move(mix);
+            s.timer = s.mix->time;
+            curve(s.mix->fadeInCurve);
+            curve(s.mix->fadeOutCurve);
+            inst.snapshots.push_back(std::move(s));
             break;
         }
         case SlibType::Wave: {
@@ -242,7 +354,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
             inst.sets.push_back(std::move(sp));
             break;
         }
-        default:  // scene mixes and micro configs are states, not sounds
+        default:  // micro configs are states, not sounds
             break;
     }
 }
@@ -267,6 +379,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     if (withDelay) delay = std::max(0.0f, (2 * fd.deltaDelay) * random() - fd.deltaDelay + fd.delay);
     Track t;
     t.slot = slot;
+    t.waveKey = waveKey;
     t.channels = format->channels;
     t.voice = mixer_.play(std::move(source), 0, 0, delay);
     // The file volume is added for every mode except the chains (0x5C6EB0).
@@ -379,10 +492,16 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     auto inst = std::make_unique<Instance>();
     inst->params = params;
     addChild(*inst, key, type, 0);
-    for (SetPlay& sp : inst->sets) startSet(sp);
+    for (SetPlay& sp : inst->sets) {
+        startSet(sp);
+        if (!sp.finished) {
+            updateUsers(*inst, sp, 0);  // init (0x5CC160)
+            updateUsers(*inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
+        }
+    }
     inst->sets.erase(std::remove_if(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return sp.finished; }),
                      inst->sets.end());
-    if (inst->sets.empty()) return 0;
+    if (inst->sets.empty() && inst->snapshots.empty()) return 0;
     inst->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
     applyGains(*inst);
@@ -391,41 +510,92 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     return id;
 }
 
+System::InstanceId System::playBankItem(u32 bankKey, u32 item, const PlayParams& params) {
+    auto b = bank(bankKey);
+    if (!b || item >= b->items.size()) return 0;
+    const Bank::Item& it = b->items[item];
+    return it.key ? play(it.key, it.type, params) : 0;
+}
+
+System::InstanceId System::playKitItem(const SoundKit& kit, u32 item, const PlayParams& params, u32 bankIndex) {
+    if (!kit.useBank || bankIndex >= kit.banks.size()) return 0;
+    return playBankItem(kit.banks[bankIndex], item, params);
+}
+
 void System::stop(InstanceId id) {
-    for (auto& inst : instances_) {
-        if (inst->id != id || inst->stopping) continue;
-        inst->stopping = true;
-        for (const SetPlay& sp : inst->sets) {
-            if (!sp.set) continue;
-            if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) inst->stopDuration = std::max(inst->stopDuration, fo->duration);
+    Instance* inst = find(id);
+    if (!inst || inst->stopping || inst->ended) return;
+    inst->stopping = true;
+    for (SetPlay& sp : inst->sets) {
+        if (sp.finished) continue;
+        updateUsers(*inst, sp, 2);  // stop (0x5CC320)
+        if (!sp.set) continue;
+        if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) inst->stopDuration = std::max(inst->stopDuration, fo->duration);
+    }
+    for (Snapshot& s : inst->snapshots) stopSnapshot(s);
+    if (inst->stopDuration <= 0) {
+        for (SetPlay& sp : inst->sets) {
+            for (Track& t : sp.tracks) mixer_.stop(t.voice);
+            sp.finished = true;
         }
-        if (inst->stopDuration <= 0) {
-            for (SetPlay& sp : inst->sets) {
-                for (Track& t : sp.tracks) mixer_.stop(t.voice);
-            }
-            inst->ended = true;
-        }
+        if (!inst->snapshotsAlive()) inst->ended = true;
     }
 }
 
 bool System::playing(InstanceId id) const {
-    for (const auto& inst : instances_) {
-        if (inst->id == id) return !inst->ended;
+    const Instance* inst = find(id);
+    return inst && !inst->ended;
+}
+
+void System::setPosition(InstanceId id, core::Vec3 position) {
+    if (Instance* inst = find(id)) inst->params.position = position;
+}
+
+void System::setVolume(InstanceId id, Millibel volume) {
+    if (Instance* inst = find(id)) inst->params.volume = volume;
+}
+
+bool System::setParam(InstanceId id, u32 paramId, f32 value) {
+    if (paramId - kInstanceParamId < 16) {
+        setInstanceParam(id, paramId - kInstanceParamId, value);
+        return true;
+    }
+    if (paramId - kGlobalParamId < 32) {
+        gameParams_[paramId - kGlobalParamId] = value;
+        return true;
     }
     return false;
 }
 
-void System::setPosition(InstanceId id, core::Vec3 position) {
-    for (auto& inst : instances_) {
-        if (inst->id == id) inst->params.position = position;
+void System::setInstanceParam(InstanceId id, u32 index, f32 value) {
+    Instance* inst = find(id);
+    if (inst && index < 16) inst->instanceParams[index] = value;
+}
+
+void System::activateInsert(InstanceId id, u32 index, bool on) {
+    Instance* inst = find(id);
+    if (!inst || index + 8 >= 24) return;
+    for (SetPlay& sp : inst->sets) {
+        for (UserState& u : sp.users) {
+            if (u.in->type != index + 8) continue;
+            if (on) {
+                if (u.state == 0 || u.state == 2 || u.state == 3) u.state = 1;
+            } else {
+                u.state = 0;
+                if (u.in->flags & Insert::kUserStopToMin) {
+                    if (auto c = curve(u.in->curveKey)) {
+                        u.x = c->minX;
+                        u.y = c->evaluate(c->minX);
+                    }
+                }
+                if (u.in->flags & Insert::kUserStopState4) u.state = 4;
+            }
+            break;  // 0x5C6E50 takes the first insert of that type
+        }
     }
 }
 
-void System::setVolume(InstanceId id, Millibel volume) {
-    for (auto& inst : instances_) {
-        if (inst->id == id) inst->params.volume = volume;
-    }
-}
+// ---- Inserts ----
 
 // Fade in / out inserts (types 3 and 4): a curve over the insert's duration giving dB
 // (In_FastExp.crv / Out_FastExp.crv: x 0..1, y -100..0 dB; 2 s), added as round(y * 100) mB.
@@ -451,50 +621,234 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
     return clampMb(mb);
 }
 
-// User inserts (types 8..23, "RTPC"; 0x5CC160, applied by 0x5CB710). Flags: byte 0 is the
-// source (1 time since start, 2 the length of the instance's vector at +0x78, probably its
-// velocity, 0x33 distance to the listener, 3..18 instance parameter
-// 0..15, 0x13..0x32 global game parameter 0..31), byte 1 the target, byte 2 how x leaves the
-// curve's domain (0x10 wrap, 0x80 clamp). Only the volume target (byte 1 = 1: += round(y * 100)
-// mB) is applied; pitch (2), filters (3, 4, 9..) and sends (5, 6) aren't. Parameters nobody
-// sets stay 0, like the exe's tables without gamecode.
-Millibel System::userVolume(const Instance& inst, const SetPlay& sp) const {
-    if (!sp.set) return 0;
-    i64 mb = 0;
-    for (const Insert& in : sp.set->inserts) {
-        if (!in.isUser() || ((in.flags >> 8) & 0xFF) != 1) continue;
-        auto it = curves_.find(in.curveKey);
-        if (it == curves_.end() || !it->second) continue;
-        const k3d::Curve& c = *it->second;
-        const u32 source = in.flags & 0xFF;
-        f32 x = 0;
-        if (source == 1) {
-            x = inst.age;
-        } else if (source == 2) {
-            x = 0;  // |instance +0x78| (0x5CC160), not the distance: no sound moves yet
-        } else if (source == 0x33) {
-            x = inst.params.positioned ? core::length(inst.params.position - listener_.position) : 0.0f;
-        } else if (source >= 0x13 && source < 0x33) {
-            x = gameParams_[source - 0x13];
-        }
-        const f32 span = c.maxX - c.minX;
-        if ((in.flags & 0x100000) && span > 0) {
-            x = c.minX + std::fmod(std::fmod(x - c.minX, span) + span, span);
-        } else {
-            x = std::clamp(x, std::min(c.minX, c.maxX), std::max(c.minX, c.maxX));
-        }
-        mb += roundAway(c.evaluate(x) * 100.0f);
-    }
-    return clampMb(mb);
+// User inserts (types 8..23, "RTPC"). The source's value (flags byte 0): 1 time since the
+// start (accumulated per update), 2 the speed of the instance (|+0x78|, its position's change
+// per second: an instance following the player moves with it), 0x33 the distance to the
+// listener, 3..18 instance parameter 0..15 (+0xDC), 0x13..0x32 global parameter 0..31.
+f32 System::userSource(const Instance& inst, const UserState& u) const {
+    const u32 source = u.in->userSource();
+    if (source == 2) return core::length(inst.velocity);
+    if (source == 0x33) return inst.params.positioned ? core::length(inst.params.position - listener_.position) : 0.0f;
+    if (source - 3 < 16) return inst.instanceParams[source - 3];
+    if (source - 0x13 < 32) return gameParams_[source - 0x13];
+    return 0.0f;
 }
+
+// 0x5CB710: the value onto its target. 1 volume (+0x24 += round(y * 100) mB), 2 pitch (+0x28
+// *= y). The others aren't applied: 3 / 4 the child filters, 5..8 the four send levels (mB),
+// 9 / 0x11 the high / low-pass frequencies, 0x12 per-voice. The per-channel form (with a
+// mu_InsertFlag mask on a multichannel instance) isn't used by the data seen.
+void System::userApply(SetPlay& sp, const UserState& u) {
+    switch (u.in->userTarget()) {
+        case 1: sp.userMb += roundAway(u.y * 100.0f); break;
+        case 2: sp.pitch *= u.y; break;
+        default: break;
+    }
+}
+
+// The insert's events (0x5CC0D0): 0 init (0x5CC160), 1 update, 2 stop (0x5CC320), 4 start
+// (0x5CC2F0); then the state's step: 1 live (0x5CBF30), 2 moving (0x5CBED0), 3 held (apply
+// only), 0 / 4 nothing.
+void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
+    const Insert& in = *u.in;
+    auto cit = curves_.find(in.curveKey);
+    if (cit == curves_.end() || !cit->second) return;
+    const k3d::Curve& c = *cit->second;
+    // 0x5CC650: y from v (smoothed) within the curve's x range; out of range by the flags.
+    auto evaluate = [&](f32& v) {
+        const f32 lo = c.minX, hi = c.maxX, span = hi - lo;
+        if (v <= hi && lo <= v) {
+            u.y = c.evaluate(v);
+            return;
+        }
+        const f32 bound = v <= hi ? lo : hi;
+        if (in.flags & Insert::kUserClamp) {
+            v = bound;
+            u.y = c.evaluate(v);
+            return;
+        }
+        if ((in.flags & Insert::kUserWrap) && span > 0) {
+            if (v < lo) {
+                do v += span; while (v < lo);
+            } else {
+                do v -= span; while (v > hi);
+            }
+            u.y = c.evaluate(v);
+            return;
+        }
+        if (in.flags & Insert::kUserHold) {
+            v = bound;
+            u.y = c.evaluate(v);
+            u.state = 3;
+            return;
+        }
+        if (!(in.flags & Insert::kUserMove)) {
+            u.state = 0;
+            return;
+        }
+        v = (in.goal - u.y) / in.rate;
+        u.state = 2;
+    };
+    switch (event) {
+        case 0: {  // init: the source's value, clamped to the curve, and its y
+            const u32 source = in.userSource();
+            u.x = source == 1 ? 0.0f : userSource(inst, u);
+            u.x = std::min(std::max(u.x, c.minX), c.maxX);
+            u.y = c.evaluate(u.x);
+            break;
+        }
+        case 2:  // stop
+            if (in.flags & Insert::kUserStopReset) {
+                u.state = 0;
+                if (in.flags & Insert::kUserStopToMin) {
+                    u.x = c.minX;
+                    u.y = c.evaluate(c.minX);
+                }
+                if (in.flags & Insert::kUserStopState4) {
+                    u.state = 4;
+                    return;
+                }
+            } else if ((in.flags & Insert::kUserLiveOnStop) && (u.state == 0 || u.state == 2 || u.state == 3)) {
+                u.state = 1;
+            }
+            break;
+        case 4:  // start
+            if ((in.flags & Insert::kUserLiveOnStart) && (u.state == 0 || u.state == 2 || u.state == 3)) u.state = 1;
+            break;
+        default:
+            break;
+    }
+    switch (u.state) {
+        case 1: {  // live (0x5CBF30)
+            if (in.userSource() == 0x33) {
+                // 0x5CC3A0: the distance to each micro, unsmoothed; one micro here.
+                u.x = userSource(inst, u);
+                evaluate(u.x);
+                userApply(sp, u);
+                break;
+            }
+            u.x = in.userSource() == 1 ? u.x + dt_ : userSource(inst, u);
+            u.s += (u.x - u.s) * in.smooth;
+            evaluate(u.s);
+            if (u.state != 0) userApply(sp, u);
+            break;
+        }
+        case 2:  // moving to the goal at `rate` per second (0x5CBED0)
+            u.y += dt_ * in.rate;
+            if ((in.rate > 0 && in.goal <= u.y) || (in.rate < 0 && u.y <= in.goal)) {
+                u.state = 3;
+                u.y = in.goal;
+            }
+            userApply(sp, u);
+            break;
+        case 3:
+            userApply(sp, u);
+            break;
+        default:
+            break;
+    }
+}
+
+void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
+    // +0x24 and +0x28 are rebuilt every update (0x5D5390 resets them to 0 and 1).
+    sp.userMb = 0;
+    sp.pitch = 1;
+    for (UserState& u : sp.users) userEvent(inst, sp, u, event);
+}
+
+// ---- Scene-mix snapshots ----
+
+// 0x5DBED0: fade out with the tag-5 curve over mf_OutTime, or end at once without one; the
+// mf_Time timer is re-armed.
+void System::stopSnapshot(Snapshot& s) {
+    if (s.state == 0 || s.state == 3) return;
+    if (!s.mix->fadeOutCurve) {
+        s.state = 0;
+        return;
+    }
+    s.state = 3;
+    s.t = 0;
+    s.timer = s.mix->time;
+}
+
+// 0x5DBF40 then 0x5DFB20 per group: the fade in / on / fade out state, a weight (the linear
+// gain of the instance's volume plus the fade), and each group's level times the weight added
+// to that bus. Groups flagged as overriding (0x5DF0B0), group inserts, aux sends, near / far
+// and per-file overrides aren't applied.
+void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
+    if (s.state == 0) return;
+    if (s.timer != 0) {
+        s.timer -= dt;
+        if (s.timer <= 0) {
+            s.timer = 0;
+            stopSnapshot(s);  // FUN_005D5560(2): the stop request
+            if (s.state == 0) return;
+        }
+    }
+    const SceneMix& mix = *s.mix;
+    bool done = false;
+    auto curveMb = [&](u32 key, f32 duration) -> Millibel {
+        auto it = curves_.find(key);
+        if (!key || it == curves_.end() || !it->second) {
+            done = true;
+            return 0;
+        }
+        const f32 y = fadeCurve(*it->second, s.t, duration, done) * 100.0f;
+        return 0.0f < y ? i32(y + 0.5f) : i32(y - 0.5f);
+    };
+    bool ending = false;
+    switch (s.state) {
+        case 1:
+            s.fade = curveMb(mix.fadeInCurve, mix.inTime);
+            s.t += dt;
+            if (done) s.state = 2;
+            break;
+        case 2:
+            s.t = 0;
+            s.fade = 0;
+            break;
+        case 3:
+            s.fade = curveMb(mix.fadeOutCurve, mix.outTime);
+            s.t += dt;
+            ending = done;
+            break;
+    }
+    s.weight = mbToLinear(clampMb(i64(inst.params.volume) + s.fade));
+    for (const SceneMix::Group& g : mix.groups) {
+        if (!g.defined || (g.flags & 1)) continue;
+        busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
+    }
+    if (ending) s.state = 0;  // FUN_005D5910: ended (its last levels still count this frame)
+}
+
+Millibel System::busOffset(u32 group) const {
+    auto it = busOffsets_.find(group);
+    return it == busOffsets_.end() ? 0 : clampMb(it->second);
+}
+
+Millibel System::busLevel(u32 group) const {
+    i64 sum = 0;
+    u32 id = group;
+    for (int depth = 0; depth < 16; depth++) {  // the tree is shallow; guards against cycles
+        const SceneMix::Group* g = sceneMix_.find(id);
+        if (!g) break;
+        sum += g->level;
+        if (!busOffsets_.empty()) sum += busOffset(id);
+        if (g->output >= 0x80000000u || g->output == g->id) break;
+        id = g->output;
+    }
+    return clampMb(sum);
+}
+
+// ---- Per frame ----
 
 void System::applyGains(Instance& inst) {
     const core::Vec3 right = core::normalize(core::cross(listener_.forward, listener_.up));
     for (SetPlay& sp : inst.sets) {
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
-        i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + userVolume(inst, sp);
-        if (sp.set) mb += sceneMix_.chainLevel(sp.set->group);
+        i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb);
+        if (sp.set) mb += busLevel(sp.set->group);
         f32 pan[2] = {1, 1};
         if (is3d) {
             mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
@@ -509,6 +863,7 @@ void System::applyGains(Instance& inst) {
         }
         for (Track& t : sp.tracks) {
             const Millibel total = clampMb(mb + t.fileVolume);
+            t.level = total;
             const f32 g = total < config_.emulationThreshold ? 0.0f : mbToLinear(total);
             f32 l = g * pan[0], r = g * pan[1];
             if (is3d && t.channels > 1) {
@@ -517,23 +872,38 @@ void System::applyGains(Instance& inst) {
                 r = g * std::min(1.0f, pan[1]);
             }
             mixer_.setGain(t.voice, l, r);
+            mixer_.setPitch(t.voice, sp.pitch);
         }
     }
 }
 
 void System::update(f32 dt) {
+    dt_ = dt;
+    // Snapshots first, so every voice this frame hears the buses they set.
+    busOffsets_.clear();
+    for (auto& ip : instances_) {
+        if (ip->ended) continue;
+        for (Snapshot& s : ip->snapshots) updateSnapshot(*ip, s, dt);
+    }
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;
         inst.age += dt;
-        if (inst.stopping) {
+        // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time).
+        if (inst.hasLastPosition && dt > 0) {
+            inst.velocity = (inst.params.position - inst.lastPosition) * (1.0f / dt);
+        } else {
+            inst.velocity = {};
+            inst.hasLastPosition = true;
+        }
+        inst.lastPosition = inst.params.position;
+        if (inst.stopping && !inst.sets.empty()) {
             inst.stopAge += dt;
             if (inst.stopAge >= inst.stopDuration) {
                 for (SetPlay& sp : inst.sets) {
                     for (Track& t : sp.tracks) mixer_.stop(t.voice);
+                    sp.finished = true;
                 }
-                inst.ended = true;
-                continue;
             }
         }
         bool any = false;
@@ -552,9 +922,10 @@ void System::update(f32 dt) {
                     sp.finished = true;
                 }
             }
+            if (!sp.finished) updateUsers(inst, sp, 1);
             any |= !sp.finished;
         }
-        if (!any) {
+        if (!any && !inst.snapshotsAlive()) {
             inst.ended = true;
             continue;
         }
@@ -570,17 +941,85 @@ void System::render(f32* out, u32 frames) {
 }
 
 std::string System::describe(InstanceId id) const {
-    for (const auto& inst : instances_) {
-        if (inst->id != id) continue;
-        std::string s;
-        for (const SetPlay& sp : inst->sets) {
-            if (!s.empty()) s += ", ";
-            s += lib_.nameOf(sp.key);
-            if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
-        }
-        return s;
+    const Instance* inst = find(id);
+    if (!inst) return "";
+    std::string s;
+    for (const SetPlay& sp : inst->sets) {
+        if (!s.empty()) s += ", ";
+        s += lib_.nameOf(sp.key);
+        if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
     }
-    return "";
+    for (const Snapshot& snap : inst->snapshots) {
+        if (!s.empty()) s += ", ";
+        s += "snapshot " + lib_.nameOf(snap.key);
+    }
+    return s;
+}
+
+std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
+    std::vector<VoiceInfo> out;
+    const Instance* inst = find(id);
+    if (!inst) return out;
+    for (const SetPlay& sp : inst->sets) {
+        for (const Track& t : sp.tracks) {
+            VoiceInfo v;
+            v.setKey = sp.key;
+            v.waveKey = t.waveKey;
+            v.bus = sp.set ? sp.set->group : 0;
+            v.level = t.level;
+            v.userVolume = clampMb(sp.userMb);
+            v.pitch = sp.pitch;
+            out.push_back(v);
+        }
+    }
+    for (const Snapshot& snap : inst->snapshots) {
+        if (snap.state == 0) continue;
+        VoiceInfo v;
+        v.setKey = snap.key;
+        v.snapshot = true;
+        v.weight = snap.weight;
+        v.level = snap.fade;
+        out.push_back(v);
+    }
+    return out;
+}
+
+// ---- Gamecode helpers ----
+
+bool playing(const System& system, const InstanceList& list) {
+    return std::any_of(list.ids.begin(), list.ids.end(), [&](System::InstanceId id) { return system.playing(id); });
+}
+
+void stop(System& system, InstanceList& list) {
+    for (System::InstanceId id : list.ids) {
+        if (list.item != -1 && system.playing(id)) system.stop(id);
+    }
+    list.item = -1;
+}
+
+System::InstanceId ItemPlayer::play(InstanceList& list, const SoundKit& kit, u32 item, const PlayParams& params,
+                                    i32 switchVariable, i32 switchValue, bool force) {
+    // FUN_10039F00: no restart while the list's item still plays.
+    if (!list.untracked && !list.ids.empty() && !force && snd::playing(system_, list) && list.item == i32(item)) {
+        return list.ids.front();
+    }
+    // FUN_1003A1C0
+    if (switchVariable >= 0 && switchValue >= 0) system_.setSwitch(params.owner, u32(switchVariable), u32(switchValue));
+    System::InstanceId id = 0;
+    if (list.untracked) {
+        id = system_.playKitItem(kit, item, params);  // SND_Play
+    } else {
+        if (reset_) {
+            snd::stop(system_, list);  // FUN_1003A440
+            list.ids.clear();
+            list.item = i32(item);
+            reset_ = false;
+        }
+        id = system_.playKitItem(kit, item, params);
+        list.ids.push_back(id);
+    }
+    reset_ = true;
+    return id;
 }
 
 }  // namespace snd

@@ -1,6 +1,6 @@
 # Sound
 
-Status: the engine plays what ZOMBI plays on its own, without gamecode: each room's ambience bed from the sound fields (`.snf`), cross-faded through doors, and the emitters (`.skm`) that start by themselves on objects applied at load, with the original's 3D attenuation, bus levels and volume rules, heard from the camera. Every sound resource the levels use parses (sets, multi-players, banks, scene mixes, waves, kits, zones, fields). Not yet: reverb and the per-room mix snapshots, the pan insert's own tables, pitch and filter inserts, and everything gamecode starts (condition graphs, scripted activations, music, voice, actors). Code: `engine/src/snd` (after SLib), `obj/zone.*`, `platform/macos/audio.cpp`.
+Status: the engine plays what ZOMBI plays on its own, without gamecode: each room's ambience bed from the sound fields (`.snf`), cross-faded through doors, and the emitters (`.skm`) that start by themselves on objects applied at load, with the original's 3D attenuation, bus levels and volume rules, heard from the camera. Every sound resource the levels use parses (sets, multi-players, banks, scene mixes, switch variables, waves, kits, zones, fields). For the gamecode it offers what the player's sounds need ([The gamecode's interface](#the-gamecodes-interface)): bank items by index (`SND_Play`), switch variables per owner and global, instance and global parameters, the user inserts' volume and pitch targets with their state machine, instance lists, and scene-mix snapshots' bus levels. Not yet: reverb and the sound fields' per-room mixes, the pan insert's own tables, filters, and what gamecode itself does (condition graphs, scripted activations, music, actors). Code: `engine/src/snd` (after SLib), `obj/zone.*`, `platform/macos/audio.cpp`.
 
 Addresses are in `ZOMBI.exe` (image base 0x400000). Names in `code` are the loaders' serializer labels. "UNVERIFIED" marks what the data suggests but no code was traced for.
 
@@ -29,6 +29,7 @@ The engine replaces XAudio2 with its own mixer (`snd::Mixer`) and a CoreAudio ou
 | `.smx` | `SMX_` 0x100B | 5 | 120 | scene mix: bus levels, aux (reverb) presets |
 | `.mic` | `MIC_` 0 | 6 | 6 | listener ("micro") config |
 | `.snk` | `SNK_` 0 | bank | 228 | sound bank |
+| `.sva` | `SVA_` 1 | 8 | 1 | switch variables (`Variables_SWITCH.sva`) |
 | `.skm` | `SNK` 17 | component 22 | 1,985 | sound kit (emitter) |
 | `.snf` | `SNF` 10 | component 23 | 53 | sound field |
 | `.zde` | `ZDE` 7 | component 19 | 2,607 | event zone |
@@ -99,17 +100,19 @@ The instance volume is `mi_Volume + round((VolRandomMax + 1 − VolRandomMin) ×
 
 ### Inserts
 
-The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine applies types 3, 4, 6 and the user inserts' volume target; the others are parsed to stay in step.
+The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine applies types 3, 4, 6 and the user inserts' volume and pitch targets; the others are parsed to stay in step.
+
+An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inserts): 0 init, 1 update (each frame, from the set's update `0x5C8A20`), 2 stop (`0x5C85F0` → `0x5C81A0(2)`), 4 start (`0x5C7980`), 5 (treated like 2 by `0x5C81A0`; its sender isn't traced). Its flags byte (`+4`, from the constructor) says which events it takes, bit `1 << event`: user inserts `0x17` (0, 1, 2, 4), type 1 `0x30` (4, 5).
 
 | type | data | what |
 |---|---|---|
-| 1 | 3 × u32 | UNVERIFIED (values ≈ 2.0, 1.02, 0.97: pitch?) |
+| 1 | 3 × f32 (defaults 1.0, 1.02, 0.98) | not pitch: on start and end (`0x5F6DA0`) it registers the instance with a manager (`DAT_00D9C8F0`, `0x5D3130` / `0x5D32D0`) using the first word as a 16-bit mask and the second as a key; the third isn't read. Purpose UNVERIFIED. The footstep MODEL sets carry (0.891, 1.07, 0.92) |
 | 2 | 8, or 20 bytes from version 1 | UNVERIFIED |
 | 3 / 4 | curve key, [f32 duration] | **fade in / out** (`In_FastExp.crv`, `Out_FastExp.crv`, 2 s) |
 | 5 | version 0x1006: u32 flags, 2 × (8 + 4 floats), 2 × u32, 8 × u32 channel flags, 4 floats | **pan** (`0x5FB740`): per-channel positions, e.g. −1 / +1 for stereo beds |
 | 6 | see below | **3D volume** (`0x5FBEE0`) |
 | 7, 28 | u32 | UNVERIFIED |
-| 8..23 | u32 flags, curve key, [2 × u32, 4 + 0x200 bytes, `mu_InsertFlag`, `mf_SmoothFactor`] | **user** ("RTPC", `0x5E6310`) |
+| 8..23 | u32 flags, curve key, [v ≥ 0x1000: f32 rate, f32 goal; v ≥ 0x1001: 4 + 0x200 bytes; v ≥ 0x1003: `mu_InsertFlag`; v ≥ 0x1004: `mf_SmoothFactor`] | **user** ("RTPC", `0x5E6310`) |
 | 24 | [u32 low cut] or {u32 0, 3 × u32}; curve; `mu_InsertFlag`, `m_occlusionFrequency`; [curve] | **filter** (`0x5FC690`) |
 | 25 | u32, [2 × u32] | UNVERIFIED |
 | 26 | 8 bytes, 2 × u32, 2 curve keys, `mt_Orientation`, mask | cone / orientation (`0x5FC770`) |
@@ -117,7 +120,15 @@ The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine ap
 
 **Fades.** The curves give dB: `In_FastExp.crv` goes from −100 dB to 0 over x = 0..1 (a Bezier segment), and the fade adds `round(curve(t / duration) × 100)` mB. Curves are `k3d::Curve` (`.crv`, loader `0xB61080`, evaluated by `0xB61450`); segment type 5 is a cubic Hermite with the sample's two tangents (`0xB618F0`).
 
-**User inserts** (`0x5CC160`, applied by `0x5CB710`). Flags byte 0 is the source: 1 time since the instance started (accumulated per update), 2 the length of the instance's vector at `+0x78` (probably its velocity: the position is at `+0x3C`; the player's crouch breath maps it through `Ono_CrouchBreath_VolSpeed.crv`), 0x33 the distance to the listener, 3..18 instance parameter 0..15 (`SND_InstanceParamSet`), 0x13..0x32 global game parameter 0..31 (the table at `0xD9C794`, set by gamecode through `slib::ai` + 0x88). The value is clamped to the curve's x range, or wrapped with byte 2 bit 0x10. Byte 1 is the target: 1 volume (`+= round(y × 100)` mB), 2 pitch factor, 3 / 4 child filters, 5 / 6 sends, 9.. filter frequencies; 0 does nothing. Examples: the Safe House hall bed's user8 is time → `Ambiances_Variables_VolTime.crv` (x 0..50 s, y −8..−0.5 dB, wrapping), a slow swell; the Safe House buzz's is global parameter 1 → `…_VolZmbDist.crv` with target 0, so it has no effect. The engine applies the volume target; nothing sets game parameters, so they stay 0 like the exe's table without gamecode.
+**User inserts** (data `0x5E6310`, defaults `0x5CB5B0`: flags `0x800101`, smoothing 1; instance `0x5CB570`, events `0x5CC0D0`). The flags are:
+
+- byte 0, the source: 1 time since the start (x += the frame time, SLib `+0x182C`, each update; `+0x1830` is its inverse, `0x5C1EC0`); 2 the instance's speed, `|+0x78|`: each update `0x5D5CE0` takes the position (`+0x3C`, from the followed object `+0x9C` or the set position `+0xA0`) and sets `+0x78 = (position − last position) × (1 / frame time)` (SLib `+0x1830`), 0 on the first update; so a sound following the player moves at the player's speed (37 user inserts: the run footsteps, the `PC_Fs_Male_Walk_MODEL` children such as the carpet walk, the walk / run foley, the crouch breath and `ISANXIOUS` voices); 0x33 the distance to the micros (`0x5CC3A0`, unsmoothed); 3..18 instance parameter 0..15 (instance `+0xDC`, `SND_InstanceParamSet`); 0x13..0x32 global parameter 0..31 (`0xD9C794 + source × 4`, i.e. from `0xD9C7E0`).
+- byte 1, the target (`0x5CB710`): 1 volume (`+0x24 += round(y × 100)` mB), 2 pitch (`+0x28 ×= y`), 3 / 4 the child filters, 5..8 the four send levels (mB), 9 and 0x11 the high- / low-pass frequencies, 0x12 per voice; 0 nothing. With a `mu_InsertFlag` channel mask on a multichannel instance, targets 1, 3, 4 and 0x12 go per channel.
+- byte 2 and up: `0x10000` goes live on start, `0x1000000` on stop; on stop `0x20000` deactivates, `0x40000` then holds `curve(minX)`, `0x80000` parks it. Out of the curve's x range (`0x5CC650`): `0x800000` clamps, `0x100000` wraps, `0x200000` holds the end and freezes, `0x400000` moves y toward `goal` at `rate` per second (`0x5CBED0`), none deactivates. From version 0x1003 the loader adds `0x800000` when no range bit is set, and forces it for source 0x33.
+
+The runtime: init computes x (clamped) and y = curve(x) but applies nothing; start makes it live with `0x10000` and runs an update at once. 409 of the 556 shipped user inserts (all version 0x1005) have `0x10000`; 143 (flags `0x80xxxx`: zombie attacks and voices, sonar bips) stay off until `SND_InstanceInsertActivate(instance, index, on)` (ABI 1515, `slib::ai` +0x84 → set instance +0x44 `0x5C6E50` → `0x5CB690`: the set's user insert of type 8 + index goes live, or off with the stop bits' handling), and 3 (`0x180xxxx`: alarms, an elevator radio) go live on stop. A live update reads x, smooths `s += (x − s) × mf_SmoothFactor` (per update, not per second: known-bugs.md #22; s starts at 0), evaluates `y = curve(s)` with the range rule, and applies y. The set's `+0x24` and `+0x28` are rebuilt every update (`0x5D5390` commits `volume = +0x1C + +0x24` and `frequency = round(sampleRate × clamp(+0x28 × +0x20, 0.001, 20))`, then resets them to 0 and 1; `+0x20`, the base pitch, stays 1). So the time source's first value is one frame time, not 0.
+
+Examples: the Safe House hall bed's user8 is time → `Ambiances_Variables_VolTime.crv` (x 0..50 s, y −8..−0.5 dB, wrapping), a slow swell; the Safe House buzz's is global parameter 1 → `…_VolZmbDist.crv` with target 0, so it has no effect. The footstep MODEL sets have two on the player's speed, read as global 11 (`PC_Fs_Male_Walk_{L,R}_MODEL`, `8B0101DB` for L) or as the instance's own speed, source 2 (`PC_Fs_Male_Walk_MODEL`, `PC_Fs_Male_Run_*_MODEL`; [player.md](../player.md), Engine calls used): volume through `PC_Fs_Male_Walk_Vol.crv` (smoothing 1: −7.88 dB at 0 m/s, −3.98 at 3, 0 from 4.9), pitch through `PC_Fs_Male_Walk_Pitch.crv` (smoothing 0.75: ×1.0528 at 0, ×1.0845 at 3, ×1.1263 at 5, ×1.2 at 10). The engine applies both targets; the others aren't.
 
 **3D volume** (type 6, attenuation `0x5F3830`). After `u32 flags` (bit 0 spherical, bits 1..3 per-axis):
 
@@ -140,13 +151,69 @@ Gain in mB for axis i at distance d, with `SND_Rolloff` = 1 (absent from default
 
 ### Multi-players (`.smp`) and banks (`.snk`)
 
-`.smp` (loader `0x5EB350`): `u32 version, u32 fileCount`, [v ≥ 1] `u16 flags`, [v ≥ 2] `u32 mode`; mode 1 (random): `u16 chance[fileCount]`, [v ≥ 3] `u8 history`; mode 2 (switch): `u16 variable`, [v ≥ 6] `u32 default`, `u8 value[fileCount]`. Children are the references with flags 1 (role = SLib type). Mode 0 plays every child together (e.g. `Amb_Sfx_Neon_Buzz_Room_01.smp` = the buzz loop + its switch-on clicks; JD4's `PlayMultiMode`, UNVERIFIED); mode 2 switches on a sound variable named in `Variables_SWITCH.sva` ("Material", "Weapon_Reverb_Switch"...). Nothing sets variables yet, so the engine plays the child of the default value. Scene-mix and micro children are states, not sounds, and don't play.
+`.smp` (loader `0x5EB350`): `u32 version, u32 fileCount` (`+0x10`), [v ≥ 1] `u16 flags` (masked `0x3F9C`, like a set's), [v ≥ 2] `u32 mode` (`+0x1C`); mode 1 (random): `u16 chance[fileCount]`, [v ≥ 3] `u8 history`; mode 2 (switch): `u16 variable` (`+0x2C`), [v ≥ 6] `u32 follow` (`+0x34`), `u8 value[fileCount]` (`+0x30`). Children are the references with flags 1 (role = SLib type; `+0x14`, a key that doesn't resolve leaves an empty slot). The shipped files: 303 mode 0, 172 mode 2, 5 mode 1, all version 6.
 
-`.snk` (loader `0xC31DE0`): 0x80-byte name slots (stripped in the shipped build); the items are the references in order (flags 1, role = SLib type, 0 for an empty item). Actors, the SNF ambience and scripts address sounds as (bank, index).
+The instance's start (`0x5DAED0`, multi-player instance vtable `0xC8C6E8` + 4) by mode:
+- 0 (`0x5DAF90`) plays every child together: e.g. `Amb_Sfx_Neon_Buzz_Room_01.smp` (the buzz loop + its switch-on clicks), or a sound plus a scene-mix snapshot (189 multi-players have a `.smx` child: impacts, grabs, the heartbeat; see [Snapshots](#snapshots)).
+- 1 (`0x5EB790`) picks one child by chance.
+- 2 (`0x5DB050`) reads the switch variable for the instance's owner (`0x5CAEC0`, see [Switch variables](#switch-variables-sva)) and plays the first slot whose value matches (`0x5EB9F0`). **A value no slot lists plays nothing**: no child is created, so the instance has nothing to start (the engine's `play` returns 0). The walk and run switches (`PC_Fs_Male_{Walk,Run}_{L,R}_SWITCH`, 47 slots) have no slot for Material 50 NONE, so a NONE floor is silent; the land switch (52 slots) maps 50 to `HOLE_For_SmpSwitch.set`, a set whose one file is a missing key, so it's silent too. Material 0 Generique and 1 Dirt play the concrete sets.
+- With `follow` non-zero, the start also registers the instance on the variable (`0x5CACA0`), and a later change stops its child and starts the new one (`0x5E5FE0`: child vt+8, vt+0x3C, then `0x5DB050` and `0x5DAD30`). No shipped multi-player sets it, so a switch is read once, when the sound starts. (The field was called "default" here before; the exe never uses it as one.)
+
+Children are started by `0x5DAD30`, which copies the parent's position, velocity, owner and other state into each, adds the parent's `+0x24` volume, and copies its 16 instance parameters (`memcpy(child + 0xDC, parent + 0xDC, 0x40)`); setting a parameter on a multi-player (`0x5DB130`, its vt+0x48) passes it to its children.
+
+`.snk` (loader `0xC31DE0`): 0x80-byte name slots (stripped in the shipped build); the items are the references in order (flags 1, role = SLib type, 0 for an empty item). Actors, the SNF ambience and scripts address sounds as (bank, index): `slib::ai` +0xEC (`0xC33180`) returns item `index` of a bank (`{count, items}`), or nothing past the end.
+
+### Switch variables (`.sva`)
+
+`Variables_SWITCH.sva` (`87006F2A`, default.cfg `SND_SoundVariablesFile`; SLib type 8, resource `0x5D7010`, loader `0x5EBBF0`): `u32 version` (≤ 1), `u16 count`, then per variable (`0x5EBA20`): `u32 version` (< 4), `u16 id` (`+4`), `u32 flags` (`+0`), `u8 value count` (`+0xC`), `char[64] name`, `u32`, and per value `u8 value` (into `+8`) + `char[64] name`; version 2 adds a `u32`. 11 variables:
+
+| id | name | flags | values |
+|---|---|---|---|
+| 0 | Impact Weapon Type | 0 | 0 Bullet … 4 Kick |
+| 1 | Etat Hit Freak | 0 | 0, 1 |
+| 2 | Mode de Jeu | 1 | 0..3 |
+| 3 | Weapon_Reverb_Switch | 0 | 0..20 |
+| 4 | Material | 0 | 0..53: 0 Generique, 1 Dirt, 2 Gravel, 3 Sand, 4 Concrete, 5 Metal_Hard, 6 Metal_Sheet, 7 Metal_Hollow, 10 Wood_Hard, 13 Wood_Creaky, 16 Porcelain, 27 Grass, 30 Carpet, 33 Plastic_Hard, 34 Plastic_Boomy, 36 Carton, 50 NONE … |
+| 5 | Debug_Material | 1 | 0..2 |
+| 6 | PC Grab Ammo | 0 | 0..2 |
+| 7 | MC_State | 1 | 0 Normal, 1 Stress |
+| 8 | Impact Push Type | 0 | 0..4 |
+| 9 | Weapon_Level | 0 | 0..4 |
+| 10 | Stamina | 1 | 0..3 |
+
+**Values live per owner**, in the switch manager at SLib `+0x1814` (the definitions at its `+0`, then a list of {value object, owner}; `slib::ai` does nothing while there's none). The owner is whatever the setter and the instance agree on: `SND_Play` makes the playing **sound kit** the instance's owner (`+0x14C`), and the gamecode sets a kit's switch with `slib::ai` +0x4C(kit, variable, value) (`0xC32510`: variable < 0xFF → `0x5CAD00`).
+- Set (`0x5CAD00`): the entry for (owner, variable) is found (`0x5CADB0`) or created (`0x5CAE10`); a variable whose flags word is non-zero is **global**: its one entry matches any owner and is stored with owner 0. The value (`0x5E5F10`) must be one the variable lists (`0x5E5DE0`), else it becomes the first listed value; a change notifies the following multi-players (`0x5E5FE0`).
+- Get (`0x5CAEC0`): the owner's value (any owner's for a global variable), else the variable's first value; 0 for an unknown variable.
+
+So Material is per kit (the player's footsteps set it on the puppet's `PC_Gen_Sfx` kit before each play) and MC_State is global (the enemy manager sets it with owner 0, `0x10292D70`, and every voice kit reads it).
 
 ### Scene mixes (`.smx`) and buses
 
-Loader `0x5EA460`: `u16 group count, u16 version`, then u32 tags until −1. Tag 8 (0 in older files) defines a group: `u32 index`, then (`0x5F7000`) `u32 version, u32 mu_GroupId, u32 mu_OutputId, i32 mi_GroupLevel, u32 mi_InsertCount`, the inserts, 4 × {u32 has; aux send}, [version ≠ 0] u32. Tag 10 is the name table (`u_GroupNb`, `u_Size`, names indexed by group id). Tags 3 (aux effect presets by type, factory `0x5EBE20`), 4/5/7 (fade curves with `mf_InTime` / `mf_OutTime`), 13 (`mf_Near`, `mf_Far`), 17 (`mu_MixFileCount`) and others carry the per-room snapshots' contents.
+Loader `0x5EA460` (resource `0x5D6640`, 0x74 bytes): `u16 group count, u16 version` (< 0x100C), then u32 tags until −1:
+
+| tag | payload | field |
+|---|---|---|
+| 0 | u32 index, id, output, level, insert count (reset to 0) | an old group definition |
+| 1 | u32 group, u32 slot; v < 0x1001: u32 flags, i32 level; else an aux send | a group's aux send |
+| 2 | | refused (the load fails) |
+| 3 | u32 slot, `i_AuxType`, the preset (factory `0x5EBE20`, class-sized) | aux effect preset (reverb) |
+| 4 / 5 | curve key, [v > 0x1001] f32 `mf_InTime` / `mf_OutTime` | fade-in / fade-out curve (`+0x18` / `+0x1C`, times `+0x2C` / `+0x30`) |
+| 6 | u32 | `mu_Priority` (`+0x24`, default 0x80) |
+| 7 | curve key | `+0x20`: a weight curve for the fades (`0x5D6940`) |
+| 8 | u32 index, then a group (`0x5F7000`) | group definition |
+| 9 | f32 | `mf_Time` (`+0x28`) |
+| 10 | u32 n, u32 size, n × size bytes | group names, by group id |
+| 11 | u32 n, n × u32 | |
+| 12 | u16 | flags (`& 0x3F9C` into `+0xA`) |
+| 13 | f32, f32 | `mf_Near`, `mf_Far` (`+0x48`, `+0x4C`, defaults 5, 10; sets `+0x44`) |
+| 14 | u32 n, n keys | `mu_ExcludedFileCount` |
+| 15, 16 | u32 | `i32_Trash`, `b_Trash` |
+| 17 | u32 n, n × (key, u32) | `mu_MixFileCount`: per-file levels |
+| 18 | u32 | `mb_MixIsOverriding` |
+| 19 | an object (`0x5F7250`) | |
+| 20 | u32 | `m_autoExclusiveDucking.on` (`+0x6C`) |
+
+A group (`0x5F7000`): `u32 version, u32 mu_GroupId, u32 mu_OutputId, i32 mi_GroupLevel, u32 mi_InsertCount`, per insert `u32 type` and its data (factory `0x5F24D0`, Load at vtable + 4: type 0 `u32 version` [≠ 0: 6 × f32], type 1 `u32 version, u32 value` (5000 when version 0; UNVERIFIED, perhaps a filter frequency), type 2 `u32 version` [≠ 0: 4 × u32], type 3 `u32 version` [0: a nested object]; an unknown type reads nothing), then 4 × {`u32 has`; an aux send (`0x5F6EA0`: `u32 version, u32 flags, i32 level`, [v < 2] u32, curve key, [v < 2] u32)}, and [version ≠ 0] `u32 flags` (`+0xC`; bit 0 makes the level override rather than add, `0x5DF0B0`).
 
 `_Smx_Config.smx` (default.cfg `SND_SceneMix`) is the default mix and defines the bus tree. A voice's level includes the sum of the levels from its set's group up to MASTER (`snd::SceneMix::chainLevel`):
 
@@ -165,6 +232,18 @@ Loader `0x5EA460`: `u16 group count, u16 version`, then u32 tags until −1. Tag
 ├ 29 ZOMBIE Close (-208)
 └ 33 ZOMBIE_Special (-195)
 ```
+
+#### Snapshots
+
+Any other `.smx` is a **snapshot**: played as an instance (a multi-player's child, a sound field's mix bank item, a kit's sound), it changes bus levels while it lasts. The scene-mix instance is `0x5DB9C0` (vtable `0xC8C7D8`):
+- init (`0x5DC280`): arms a timer with `mf_Time`;
+- start (`0x5DBEA0`): state 1, fading in;
+- update (`0x5DBF40`), per frame: the timer counts down and, when it runs out, requests a stop (`0x5D5560(2)`; 0 means never). State 1 adds `round(curve4(t / mf_InTime) × 100)` mB (`0x5E6650`) and becomes 2 at the curve's end, or at once without a tag-4 curve; state 2 adds nothing; state 3 adds `round(curve5(t / mf_OutTime) × 100)` and ends at the curve's end. The **weight** is the linear gain of the instance's volume plus that fade (`0x5C2B20`). Then, per group (`0x5DFB20`), `clamp(round(mi_GroupLevel × weight), −10000, 600)` is added to that bus (an overriding group, flags bit 0, goes through `0x5DF0B0` with the priority instead), and the group's inserts and aux sends are registered on the bus with the snapshot's priority (the highest wins);
+- stop (`0x5DBED0`): state 3 with t = 0 and the timer re-armed, or the end at once without a tag-5 curve.
+
+`Smx_NoMoreLife_HeartBeat.smx` (`91D005A0`, the heartbeat multi-player's second child, version 0x100B): PC_Foleys (20) −221 mB, AMB (1) −300, MUSIC (12) −300, ZOMBIE (15) −934 (all adding; 20, 1 and 15 also have a type-1 insert with value 1000), no fade-in, fade-out `Out_SlowExp.crv` over 4 s, priority 0x80, `mf_Time` 3 s. So when the heartbeat starts the other buses drop at once, stay down 3 s, and come back over 4 s (−9.3 dB of fade halfway, the curve reaching −100 dB at the end), while the heartbeat loop itself goes on.
+
+The engine applies the additive group levels with the fades and the timer (`snd::System::updateSnapshot`); overriding groups, the group inserts, aux sends and presets (reverb), the tag-7 weight, `mf_Near` / `mf_Far` and the per-file levels aren't applied. The sound fields' layer-1 mixes (the per-room snapshots) aren't played yet.
 
 ### Project config (`default.cfg`)
 
@@ -255,15 +334,39 @@ SLib adds everything in integer millibels (mB = 100 × dB = 2000 × log10(gain))
 
 ```
 set volume + random (0x5C7980) + file volume (f_Volume x 100) + extra volume (door weights)
-+ fade in / out + user-insert volume + 3D attenuation + bus chain (group -> ... -> MASTER)
++ fade in / out + user-insert volume + 3D attenuation
++ bus chain (group -> ... -> MASTER, each group's level plus what snapshots add to it)
 ```
 
-Voices below `SND_EmulationThreshold` (−6500 mB) are virtualised: they keep playing, silently.
+Voices below `SND_EmulationThreshold` (−6500 mB) are virtualised: they keep playing, silently. A voice's frequency is `round(sampleRate × clamp(pitch, 0.001, 20))` Hz, the pitch being the product of the set's pitch-target user inserts (`0x5D5390`).
+
+## The gamecode's interface
+
+The gamecode reaches SLib through the `slib::ai` interface (`DAT_00DF81FC`, vtable `0xD20FB0`) and the `SND_*` script functions (ABI numbers from `AIFunctionsMapping.txt`, `data/abi_map.csv`). Instance handles are SLib's (`0x5C4A50` makes one, `0x5C4C70` resolves it: index in the low 9 bits, a check in the rest).
+
+| Call | Exe | What | Engine |
+|---|---|---|---|
+| `SND_Play(kit, item, owner, flags)` (1538) | `0x811E80` → `0x812720` | the kit's bank 0 (`snk::Interface` +0x10, `0x6E5C40`: kit `+0x3C[i]`), its item (`slib::ai` +0xEC), played by `slib::ai` +0x64 (`0xC33040` → SLib vt+4 with the kit as the instance's owner `+0x14C`), then `slib::ai` +0x90(instance, owner, 1, 1, 0xFF) so it follows the owner object. `flags & 2` clears SLib play flag 2 | `System::playKitItem` (+ `setPosition` each frame) |
+| `SND_InstanceIsPlaying` (1517) | `0x810400` → +0x74 (`0xC32E40`) | a state code mapped to 0 (no instance / stopped), 1 (playing), 3, 5, 8; the gamecode tests non-zero | `System::playing` (alive) |
+| `SND_InstanceStop` (1528) | `0x811360` → +0x68 (`0xC32D60`) | stop request `0x5D5560(2)` (fade-out inserts run) | `System::stop` |
+| `SND_InstanceParamSet` (1522) | +0x88 (`0xC32B90`) | ids `0x6E..0x7D`: instance parameter id − 0x6E (instance vt+0x48, `0x5DB130` for a multi-player, which passes it on); ids `0x96..0xB5`: global id − 0x96 (`0xD9C588 + id × 4`), the instance ignored | `System::setParam`, `setInstanceParam`, `setGameParam` |
+| `SND_InstanceInsertActivate` (1515) | +0x84 (`0xC32680`) | a user insert on / off (above) | `System::activateInsert` |
+| `SND_SwitchSetValue` (1896) | +0x4C (`0xC32510` → `0x5CAD00`) | (owner, variable, value); the player's helper calls +0x4C directly | `System::setSwitch` |
+| `SND_SwitchGetValue` (1897) | +0x50 (`0xC32570` → `0x5CAEC0`) | | `System::switchValue` |
+| `SND_i_SwitchVariableIsValid` (2425) | +0x48 (`0xC32540` → `0x5CAD80`) | the variable exists | `switchVariables().find` |
+
+**The player's helper** (`HumanPuppetFPS` +0x148; its init `0x10039B30` gathers the object's sound kits, type `0x16`, by rank): `FUN_10039F00` / `FUN_1003A1C0` play a kit's item into an **instance list** (`{data, count, capacity, item}`):
+- if the list holds that item and anything in it still plays (`FUN_10039C30`), nothing starts;
+- otherwise the switch is set on the kit (if given), and when the helper's flag (+8, set by its init and after every play) is set, the list is reset: what still plays in it is stopped (`FUN_1003A440`, only when it held an item), then it holds just the new instance and the item;
+- a list whose first slot is −1 with item −1 (the helper's own list after init) plays without tracking (plain `SND_Play`);
+- `FUN_10039F00` also plays once per active viewport within an item's audible distance (`FUN_10246030`), which single player doesn't need.
+
+The engine's `snd::ItemPlayer` and `snd::InstanceList` do the same, without the viewport loop. After each play the puppet sets instance parameter 10 (id `0x78`) from `puppet+0x270` (`FUN_10274DE0`).
 
 ## The engine's implementation
 
-- **`snd::System`** (`snd/system.*`): resource caches (sets resolved with their parents), instances (a set, multi-player or wave), the play modes, fades, user inserts, 3D and bus levels, all per frame on the game thread.
-- **`snd::Mixer`** (`snd/mixer.*`): voices resampled to 48 kHz (SLib's mastering rate) with a 16-tap Blackman-windowed sinc, 128 phases with linear interpolation between them (for a 32 kHz source: 83 dB SNR at 1 kHz, 71 dB at 10 kHz; −0.1 dB at 12 kHz, −0.4 dB at 13 kHz, −2.4 dB at 15 kHz); stereo out with a gain per side, ramped per block; a 6 ms ramp when a voice is cut. Source channel c goes to side c % 2.
+- **`snd::System`** (`snd/system.*`): resource caches (sets resolved with their parents), instances (a set, multi-player, snapshot or wave; a multi-player's children are flattened into the one instance, sharing its owner and parameters), the play modes, fades, the user inserts' state machine (volume and pitch targets), switch variables, instance and global parameters, snapshots' bus levels, 3D and bus levels, all per frame on the game thread. `update` runs the snapshots first, so every voice that frame hears the buses they set.
+- **`snd::Mixer`** (`snd/mixer.*`): voices resampled to 48 kHz (SLib's mastering rate) with a 16-tap Blackman-windowed sinc, 128 phases with linear interpolation between them (for a 32 kHz source: 83 dB SNR at 1 kHz, 71 dB at 10 kHz; −0.1 dB at 12 kHz, −0.4 dB at 13 kHz, −2.4 dB at 15 kHz); stereo out with a gain per side, ramped per block; a 6 ms ramp when a voice is cut. Source channel c goes to side c % 2. A voice's pitch sets its rate like SLib's frequency (whole Hz); played faster than the output rate, the kernel's cutoff drops (in 1/64 steps) against aliasing.
 - **Panning** is a stand-in for the pan insert: from the source's direction in the listener's frame, `p = dot(dir, right)`, equal power with the centre at (1, 1) for mono sources; a stereo emitter keeps its image and only its far side is attenuated. 2D sounds (the beds) play as they are.
 - **Streaming** (`snd/stream.*`, the original's "SLib Streaming Thread" `0x5D3900`): waves in the `SndStream_` archives, and any over 4 MB, are read 32 KB at a time through `big::Archive`'s ranged read into a 2-second ring per voice, at most 10 at once (`SND_MaxStream[PC]`); a voice starts once its ring is half full. Other waves load whole on the same thread and stay cached.
 - **Output**: `platform::AudioOutput` (`platform/macos/audio.cpp`), the default output unit (AUHAL) with a render callback, stereo float32 at 48 kHz; CoreAudio converts to the device's rate. The mixer's mutex is shared by the audio callback and the game thread's short updates.
@@ -275,6 +378,22 @@ What plays in the viewer:
 
 `zd_sound <Data> <world keys> | --wog <state>` checks all of this without a device: `--list` prints the bus tree, every emitter (whether it starts on its own) and every field with its areas, bank items and door sides; `--render out.wav --seconds N --camera x,y,z[,yaw] | --path x,y,z;...` renders what a listener hears. Write renders outside the repo: they're game audio.
 
+`zd_sound <Data> --kit <kit or bank> --item N [--switch Material=Carpet] [--global 11=5] [--iparam 5=0.5] [--every S] [--stop-at S] --render out.wav` plays a bank item the way the player's helper does (the kit's key stands for its component as the switch owner) and prints, whenever it changes and every quarter second, each voice's set, wave, bus, level (with the user inserts' part) and pitch, and each snapshot's weight and the bus offsets it sets; `--items` lists the bank, `--vars` the switch variables. The player's sounds, checked this way (`PC_Gen_Sfx.snk` `8B00FDA5`, `PC_Male_Gen_02.snk` `8B00F46D`):
+
+| Item and settings | Plays | Level, pitch |
+|---|---|---|
+| 0 `Walk_L_SWITCH`, Material 4 Concrete, global 11 = 0 | `PC_Fs_Male_Walk_L_Concrete.set` (`8700747D`), its waves 01, 02, … in turn (mode 0) | −2321 mB = set −1300 (+ random 0..−100) + user −788 + bus 20 chain −234; ×1.0528 |
+| the same, global 11 = 5 | the same | −1533 mB (user 0); ×1.099 at the start, ×1.119, ×1.125, then ×1.1263 (smoothing 0.75) |
+| 0, Material 30 Carpet, global 11 = 0 | `PC_Fs_Male_Heavy_Walk_Carpet.set` (`8700747A`) | −2333 mB, ×1.0528 |
+| 0, Material 50 NONE | nothing | |
+| 0, no switch set | the concrete set (the first value, 0 Generique) | |
+| 5 `Land_SWITCH`, Material 10 Wood_Hard, global 10 = 3 | `PC_Fs_Male_Land_Wood.set` | −597 mB (user −364: `VolFStrengh` at 3 m) |
+| 5, Material 50 NONE | `HOLE_For_SmpSwitch.set`: no file, nothing | |
+| 40 / 41 torch on / off | `Gpe_Flashlight_On.set` / `_Off.set` | −833 mB (−600 + bus 11 chain −234), ×1 |
+| voice 0, MC_State 0 Normal, instance parameter 5 = 0.5 | `ONO_RUN_BREATH_NORM_M2.set` (`8B00F24F`) | −1290 mB (user −257: `Vol_Stamina` at 0.5; bus 25 chain −634) |
+| voice 0, MC_State 1 Stress | `ONO_RUN_BREATH_PANIC_M2.set` (`4ED00900`) | −1090 mB |
+| 34 heartbeat | `MC_Fol_HeartBeat_NoMoreLife.set` + the snapshot | −433 mB; buses 20 / 1 / 12 / 15 at −221 / −300 / −300 / −934 for 3 s, back by 7 s |
+
 ## Not exact yet
 
 - Door progression: the type-2 shape's function (`0x84CBC0`) is only partly read. The engine's version: 0.5 inside the door quad, falling linearly to 0 / rising to 1 across the transition depth on each side (the side branches match the exe's `d / depth × 0.5 + 0.5`); the corner cones (tag 5 angles) aren't modelled, and all bind types use the first four points.
@@ -283,17 +402,22 @@ What plays in the viewer:
 - Pan: equal-power stand-in (above); the pan insert's per-channel tables and spread aren't decoded.
 - Rounding: `linearToMb` and the log10 table are computed directly instead of from the exe's tables (differences of 1 mB).
 - Zone inside test and activator: the camera stands in for the player; the zone test (virtual + 0x94) isn't traced.
+- A multi-player's children are flattened into one instance: a switch value without a child, or a set that can't play, gives no instance at all (`play` returns 0) where SLib makes an instance that ends on its next update; one instance's parameters are shared by all its sets (SLib copies them down, `0x5DAD30` / `0x5DB130`, which comes to the same).
+- A snapshot's stop timer requests the stop at once rather than on SLib's next update.
+- `PC_Fs_Male_Walk_Wood.set` (`8700702D`, the walk switches' Material 12 Wood_Fence) fails the resource header check (sections 0xEC / 0xEC / 0x54 for 0x208 bytes), so it doesn't play; how the exe reads it isn't checked.
 
 ## Not done
 
 Engine-side, no gamecode needed:
-- Reverb and echo: the per-room scene mixes (layer 1) with their aux presets (XAPOFX reverb; JD4's `SLib_aux_reverb_xaudio2`) and the sets' aux sends (tag 20); scene-mix level overrides, snapshots' fade times.
-- Pitch, filter (low / high pass with occlusion), cone and the remaining user-insert targets; propagation / occlusion through the fields' binds (`Default_Propagation.spo`).
-- Categories (`Categories.sca`, polyphony limits), priorities, `mu_PlayingMaxCount`; several micros.
-- Localizer modes other than "at the object" (followers, per-channel positions).
+- Reverb and echo: the sound fields' per-room mixes (layer 1; the snapshot mechanism is there, the field doesn't play them yet) with their aux presets (XAPOFX reverb; JD4's `SLib_aux_reverb_xaudio2`) and the sets' aux sends (tag 20); overriding snapshot groups, group inserts, per-file mix levels, `mf_Near` / `mf_Far`.
+- Filters (low / high pass with occlusion), cone and the user-insert targets other than volume and pitch; propagation / occlusion through the fields' binds (`Default_Propagation.spo`).
+- Categories (`Categories.sca`, polyphony limits), priorities, `mu_PlayingMaxCount` (e.g. `DIAL_ONO_Mod.set`, one voice at a time); several micros.
+- Localizer modes other than "at the object" (followers, per-channel positions); `SND_Play`'s owner following is the caller moving the instance.
+- Random multi-players' no-repeat history (`0x5EB790`); switch multi-players following their variable (none shipped).
+- Insert type 1 (registered with `DAT_00D9C8F0`), purpose unknown.
 
 Needing gamecode or scripts:
 - Kit condition graphs (mode 2, `KUHC` reflection classes in the gamecode DLL; hashes unresolved): most exterior animals, wind, pipes, climbing foley. 495 of the game's 1,985 kits use one (1,259 are mode 0, the rest start by zone or by themselves), including every pipe, steam, drip and stream emitter in the Buckingham sewers (`zd_sound --list` shows them as `condition ... (graph)`). The graphs share one serialized layout (`KUHC`, then the same run of class hashes: `0x334E832A`, `0xB0A2E30B`, `0xA409848E`, `0xA58D5A70`, `0x7C81BA8B`, …), so many may be one template with different parameters.
 - Object activations (`OBJ_ControlApplySet`, modes 5 / 6 on objects applied later: generators, neons), scene-mix group states (mode 7).
-- Bank-driven sounds: actors, weapons, impacts, footsteps (`SND_Play(bank, index)`, switch variables such as "Material").
-- Music (`rabbids::MusicPlayer`, multichannel stems with per-layer volume parameters), voice (language slots), global game parameters (zombie distance...), scripted snapshots (pause, fades, dialog ducking).
+- The callers of the bank items (actors, weapons, impacts, the player: the engine side is [above](#the-gamecodes-interface)).
+- Music (`rabbids::MusicPlayer`, multichannel stems with per-layer volume parameters), voice (language slots), the gamecode's global parameters (zombie distance...), scripted snapshots (pause, fades, dialog ducking).

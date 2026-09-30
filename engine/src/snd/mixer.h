@@ -44,6 +44,9 @@ public:
     VoiceId play(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRight, f32 delay = 0);
     // Gains per output side; changes are ramped over one render block.
     void setGain(VoiceId id, f32 left, f32 right);
+    // Playback rate as a factor of the source's (SLib's per-voice frequency, 0x5D5390:
+    // round(sampleRate * clamp(pitch, 0.001, 20)) Hz). Takes effect at the next render block.
+    void setPitch(VoiceId id, f32 pitch);
     // Stops with a short ramp to silence (no click).
     void stop(VoiceId id);
     // False once the voice has played out, was stopped, or never existed.
@@ -58,6 +61,7 @@ public:
 private:
     struct Voice;
     const Kernel& kernel(f32 cutoff);
+    const Kernel& kernelForStep(f64 step);
 
     u32 outputRate_;
     mutable std::mutex mutex_;
