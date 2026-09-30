@@ -404,6 +404,8 @@ struct DrawItem {
     core::Vec3 center;        // for back-to-front sorting of blended draws
     f32 radius = 0;           // bounding sphere, for picking forward lights
     ForwardLights forwardLights;  // SplashRabbids draws
+    u32 objectKey = 0, mtaKey = 0;  // where it comes from (ZD_PICK)
+    int layer = 0;
 };
 
 MTLPixelFormat metalFormat(k3d::PixelFormat f) {
@@ -677,6 +679,8 @@ struct Renderer::Impl {
             vd.attributes[i].bufferIndex = 0;
         }
         vd.layouts[0].stride = sizeof(k3d::Vertex);
+        shaderLibrary = lib;
+        gbufferVertexDescriptor = vd;
 
         auto gbuf = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
         gbufferOpaque = makePipeline(lib, "vs_gbuffer", "fs_gbuffer", gbuf, kDepthFormatMtl(), vd);
@@ -2013,7 +2017,133 @@ struct Renderer::Impl {
         [noiseTexture replaceRegion:MTLRegionMake2D(0, 0, 32, 32) mipmapLevel:0 withBytes:px.data() bytesPerRow:32 * 4];
     }
 
+    // ZD_PICK=x,y (with --screenshot): every draw visible at that pixel after the frame, nearest
+    // opaque surface and the transparent draws in front of it, in draw order.
+    const big::Library* library = nullptr;
+    id<MTLLibrary> shaderLibrary;
+    MTLVertexDescriptor* gbufferVertexDescriptor;
+    id<MTLRenderPipelineState> pickPipeline;
+    void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra) {
+        if (!pickPipeline) {
+            NSError* error = nil;
+            MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+            pd.vertexFunction = [shaderLibrary newFunctionWithName:@"vs_gbuffer"];
+            pd.fragmentFunction = [shaderLibrary newFunctionWithName:@"fs_pick"];
+            pd.vertexDescriptor = gbufferVertexDescriptor;
+            pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+            pickPipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+            if (!pickPipeline) {
+                LOG_ERROR("pick pipeline: %s", error.localizedDescription.UTF8String);
+                return;
+            }
+        }
+        std::vector<std::pair<const DrawItem*, const char*>> all;
+        auto add = [&](const std::vector<DrawItem>& list, const char* pass) {
+            for (const DrawItem& d : list) all.push_back({&d, pass});
+        };
+        add(opaque, "opaque");
+        add(mask, "alpha test");
+        add(sfxOpaque, "SplashRabbids G-buffer");
+        add(decals, "decal");
+        add(skies, "sky");
+        add(blend, "forward");
+        add(extra, "mesh particle");
+        id<MTLBuffer> hits = [device newBufferWithLength:std::max<size_t>(all.size(), 1) * sizeof(u32)
+                                                 options:MTLResourceStorageModeShared];
+        std::memset(hits.contents, 0, hits.length);
+        FrameUniforms fu{};
+        const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), 0.05f, 3000.0f);
+        copyMatrix(proj * cam.view(), fu.viewProj);
+        id<MTLCommandBuffer> cb = [queue commandBuffer];
+        MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+        p.depthAttachment.texture = depthRT;
+        p.depthAttachment.loadAction = MTLLoadActionLoad;
+        p.depthAttachment.storeAction = MTLStoreActionDontCare;
+        id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:p];
+        MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
+        dd.depthCompareFunction = MTLCompareFunctionLessEqual;  // the surface that wrote the depth passes too
+        dd.depthWriteEnabled = NO;
+        [enc setRenderPipelineState:pickPipeline];
+        [enc setDepthStencilState:[device newDepthStencilStateWithDescriptor:dd]];
+        [enc setCullMode:MTLCullModeNone];
+        [enc setScissorRect:MTLScissorRect{x, y, 1, 1}];
+        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentBuffer:hits offset:0 atIndex:3];
+        FrameStats unused;
+        for (u32 i = 0; i < all.size(); i++) {
+            const DrawItem& d = *all[i].first;
+            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            const u32 id = i * 2;  // bit 0: passes the depth test
+            [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
+            drawIndexed(enc, d, unused);
+        }
+        // The transparent draws again without the depth test: SplashRabbids vertex shaders can move
+        // vertices (noise), so their depth may not match the plain transform
+        dd.depthCompareFunction = MTLCompareFunctionAlways;
+        [enc setDepthStencilState:[device newDepthStencilStateWithDescriptor:dd]];
+        for (u32 i = 0; i < all.size(); i++) {
+            const DrawItem& d = *all[i].first;
+            if (d.material->alpha != k3d::AlphaMode::Blend && !d.material->sfx) continue;
+            [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
+            const u32 id = i * 2 + 1;
+            [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
+            drawIndexed(enc, d, unused);
+        }
+        [enc endEncoding];
+        [cb commit];
+        [cb waitUntilCompleted];
+        const u32* hit = static_cast<const u32*>(hits.contents);
+        LOG_INFO("pick %u,%u:", x, y);
+        // Particle quads covering the pixel (on the CPU, without the depth test)
+        if (particleWorld) {
+            std::vector<vfx::ParticleVertex> quads;
+            std::vector<vfx::ParticleBatch> batches;
+            const core::Vec3 forward = cam.forward(), right = cam.right();
+            particleWorld->build(cam.position, right, core::cross(right, forward), forward, quads, batches);
+            const core::Mat4 vp = proj * cam.view();
+            const f32 px = (f32(x) + 0.5f) / f32(w) * 2 - 1, py = 1 - (f32(y) + 0.5f) / f32(h) * 2;
+            auto toScreen = [&](const vfx::ParticleVertex& v, f32& sx, f32& sy) {
+                const f32 X = v.position[0], Y = v.position[1], Z = v.position[2];
+                const f32 cx = vp.at(0, 0) * X + vp.at(0, 1) * Y + vp.at(0, 2) * Z + vp.at(0, 3);
+                const f32 cy = vp.at(1, 0) * X + vp.at(1, 1) * Y + vp.at(1, 2) * Z + vp.at(1, 3);
+                const f32 cw = vp.at(3, 0) * X + vp.at(3, 1) * Y + vp.at(3, 2) * Z + vp.at(3, 3);
+                if (cw <= 1e-4f) return false;
+                sx = cx / cw, sy = cy / cw;
+                return true;
+            };
+            auto inTri = [&](const f32* a, const f32* b, const f32* c) {
+                auto e = [&](const f32* p0, const f32* p1) { return (p1[0] - p0[0]) * (py - p0[1]) - (p1[1] - p0[1]) * (px - p0[0]); };
+                const f32 d0 = e(a, b), d1 = e(b, c), d2 = e(c, a);
+                return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
+            };
+            for (const vfx::ParticleBatch& b : batches) {
+                u32 covering = 0;
+                for (u32 q = 0; q + 3 < b.vertexCount; q += 4) {
+                    f32 c[4][2];
+                    bool ok = true;
+                    for (int k = 0; k < 4; k++) ok = ok && toScreen(quads[b.firstVertex + q + k], c[k][0], c[k][1]);
+                    if (ok && (inTri(c[0], c[1], c[2]) || inTri(c[0], c[2], c[3]))) covering++;
+                }
+                if (covering && library)
+                    LOG_INFO("  particles              %-40s %-36s %u quads, orientation %u", library->nameOf(b.system->objectKey).c_str(),
+                             library->nameOf(b.emitter->element.pamKey).c_str(), covering, b.emitter->def->orientation);
+            }
+        }
+        for (u32 i = 0; i < all.size(); i++) {
+            if (!hit[i]) continue;
+            const DrawItem& d = *all[i].first;
+            const GpuMaterial& m = *d.material;
+            std::string what = m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
+                                     : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
+            LOG_INFO("  %-22s %-40s %-36s layer %d, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
+                     library ? library->nameOf(d.objectKey).c_str() : "", library ? library->nameOf(d.mtaKey).c_str() : "",
+                     d.layer, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+                     (hit[i] & 1) ? "" : " (behind the depth, or moved by its vertex shader)");
+        }
+    }
+
     void setScene(const k3d::Scene& scene, k3d::Assets& assets) {
+        library = &assets.library();
         opaque.clear();
         mask.clear();
         decals.clear();
@@ -2058,7 +2188,7 @@ struct Renderer::Impl {
                 const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
                 for (int layer : drawnLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
-                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}};
+                    DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}, inst.objectKey, mtaKey, layer};
                     if (mat->sfx) {  // SplashRabbids: tech_GBuffer for blend mode 0, else forward
                         (mat->sfx->p.blendMode == 0 ? sfxOpaque : blend).push_back(item);
                         continue;
@@ -2751,7 +2881,7 @@ struct Renderer::Impl {
                 for (int layer : drawnLayers(mta, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mta, layer, assets);
                     if (mat->decal || mat->sky) continue;
-                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, g.lights});
+                    items.push_back(DrawItem{&gm, &gm.parts[p], mat, white, du, center, radius, g.lights, 0, mta, layer});
                 }
             }
         }
@@ -3232,6 +3362,15 @@ struct Renderer::Impl {
         [cb commit];
         [cb waitUntilCompleted];
         if (cb.error) LOG_ERROR("frame failed: %s", cb.error.localizedDescription.UTF8String);
+        if (const char* v = std::getenv("ZD_PICK")) {
+            u32 px = 0, py = 0;
+            if (std::sscanf(v, "%u,%u", &px, &py) == 2 && px < w && py < h) {
+                std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfx;
+                buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfx);
+                meshOpaque.insert(meshOpaque.end(), meshBlend.begin(), meshBlend.end());
+                pick(cam, w, h, px, py, meshOpaque);
+            }
+        }
         if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
             const f32* v = static_cast<const f32*>(flareVisibility.contents);
             for (size_t i = 0; i < flares.size(); i++)
