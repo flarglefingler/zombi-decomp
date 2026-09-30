@@ -364,14 +364,15 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
                 break;
         }
     }
-    if (!mapper.planarObjectSpace()) {
+    if (!mapper.planarProjected()) {
         const f32 m[8] = {a, c, 0, e, b, d, 0, f};
         std::copy(m, m + 8, out);
         return;
     }
-    // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340 on the identity gizmo)
-    // gives (s, t) from the position, then the modifiers; the rows uploaded are the columns of
-    // P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV).
+    // Planar (0x5A4BC0 with a gizmo): the plane's projection P (0x5A5340, here on the identity
+    // gizmo) gives (s, t) from the position, then the modifiers; the rows uploaded are the columns
+    // of G x P x M (0xB6B1C0), which the shader dots with (x, y, z, 1) (ComputeSourceUV). The world
+    // gizmo's G is applied per draw (planarWorldGizmo).
     f32 ps[3] = {}, pt[3] = {};
     switch (mapper.axis & 0xF0) {
         case 0x10: ps[0] = 1, pt[2] = 1; break;  // x, z
@@ -385,6 +386,20 @@ void uvMatrix(const UvMapper& mapper, f32 t, f32 out[8]) {
     const f32 m[8] = {a * ps[0] + c * pt[0], a * ps[1] + c * pt[1], a * ps[2] + c * pt[2], e,
                       b * ps[0] + d * pt[0], b * ps[1] + d * pt[1], b * ps[2] + d * pt[2], f};
     std::copy(m, m + 8, out);
+}
+
+// 0x5A51E0 case 3 builds G from the render instance's 3x4 world matrix W (rows: the world x, y, z
+// of the position, translation in the fourth column) as its transpose, with W's translation as G's
+// fourth row, so (x, y, z, 1) G is the world position. G x (P x M)'s columns are G applied to P x M's.
+void planarWorldGizmo(const f32 model[16], f32 rows[8]) {
+    for (int r = 0; r < 2; r++) {
+        f32* row = rows + 4 * r;
+        f32 out[4];
+        for (int j = 0; j < 3; j++)  // model[j * 4 + i]: world coordinate i of local axis j
+            out[j] = model[j * 4 + 0] * row[0] + model[j * 4 + 1] * row[1] + model[j * 4 + 2] * row[2];
+        out[3] = model[12] * row[0] + model[13] * row[1] + model[14] * row[2] + row[3];
+        std::copy(out, out + 4, row);
+    }
 }
 
 u32 Material::diffuseKey() const {

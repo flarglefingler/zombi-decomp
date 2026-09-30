@@ -1282,10 +1282,11 @@ struct Renderer::Impl {
         if (p.uv[0].transforms() || (m.refraction && (p.uv[1].transforms() || (l.textureSlots[4] && p.uv[2].transforms()))))
             f |= Sfx::kUvTransform;
         // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0 from 0x5A57C0's per-mapper flags): mapper 0, and
-        // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). Only the
-        // identity gizmo is projected (UvMapper::planarObjectSpace).
-        if (p.uv[0].planarObjectSpace()) f |= Sfx::kPlanar1;
-        if (m.refraction && p.uv[1].planarObjectSpace()) f |= Sfx::kPlanar2;
+        // mapper 1 (the refraction layers; mapper 2 has no define and follows mapper 1's). The
+        // identity and world gizmos are projected (UvMapper::planarProjected; the world one per
+        // draw in sfxUniforms), the unshipped others would stay on the mesh UVs.
+        if (p.uv[0].planarProjected()) f |= Sfx::kPlanar1;
+        if (m.refraction && p.uv[1].planarProjected()) f |= Sfx::kPlanar2;
         if (flags & F::kAlphaTest) f |= Sfx::kAlphaTest;
         if (flags & F::kNoVertexRgb) f |= Sfx::kNoVertexRgb;
         if (p.spriteLighting == 1 || p.spriteLighting == 2) f |= Sfx::kSpriteHalfNormal;
@@ -2765,6 +2766,10 @@ struct Renderer::Impl {
         std::copy(m.fades, m.fades + 4, u.fades);
         std::copy(&m.curveTables[0][0], &m.curveTables[0][0] + 48, &u.curveTables[0][0]);
         std::copy(&m.uvMat[0][0], &m.uvMat[0][0] + 24, &u.uvMat[0][0]);
+        // A planar mapper with the world gizmo (0x5A51E0 case 3) takes the draw's world matrix
+        // (0x5A7E40 passes the render instance to 0x5A49D0), so its UVs follow world space.
+        for (int i = 0; i < 3; i++)
+            if (m.p.uv[i].planarWorld()) k3d::planarWorldGizmo(du.model, &u.uvMat[2 * i][0]);
         std::copy(&m.params[0][0], &m.params[0][0] + 8, &u.params[0][0]);
         std::copy(m.color, m.color + 4, u.color);
         std::copy(m.refractParam, m.refractParam + 4, u.refractParam);
