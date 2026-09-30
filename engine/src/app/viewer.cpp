@@ -3,7 +3,7 @@
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
 //             [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
-//             [--frames N] [--time seconds]
+//             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"]
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -166,7 +166,7 @@ private:
 int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
-    std::string mapPart, wogArg, screenshot, cameraArg;
+    std::string mapPart, wogArg, screenshot, cameraArg, pathArg;
     bool listWogs = false;
     std::string listFilter;
     u32 frames = 1;
@@ -194,6 +194,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
+        else if (a == "--path") pathArg = value();  // "x,y,z,yaw,pitch;x,y,z,yaw,pitch": a camera move over --frames
         else if (a == "--fov") fovDeg = f32(std::atof(value().c_str()));  // vertical, to match a capture
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--time") startTime = f32(std::atof(value().c_str()));
@@ -315,6 +316,42 @@ int main(int argc, char** argv) {
                              dist.empty() ? 0.0f : dist[dist.size() / 2], dist.empty() ? 0.0f : dist.back());
                 }
             }
+        }
+        if (!pathArg.empty()) {
+            // --path: the camera moves from the first pose to the second over the frames, one
+            // frame each, and every frame is written (out.png -> out_000.png, ...), for problems
+            // that only show while the camera moves (the renderer keeps its state between frames)
+            f32 p[2][5] = {};
+            const size_t semi = pathArg.find(';');
+            if (semi == std::string::npos ||
+                std::sscanf(pathArg.c_str(), "%f,%f,%f,%f,%f", &p[0][0], &p[0][1], &p[0][2], &p[0][3], &p[0][4]) != 5 ||
+                std::sscanf(pathArg.c_str() + semi + 1, "%f,%f,%f,%f,%f", &p[1][0], &p[1][1], &p[1][2], &p[1][3], &p[1][4]) != 5) {
+                LOG_ERROR("--path wants \"x,y,z,yaw,pitch;x,y,z,yaw,pitch\"");
+                return 2;
+            }
+            const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
+            std::vector<render::Camera> cams;
+            std::vector<std::string> paths;
+            for (u32 i = 0; i < frames; i++) {
+                const f32 t = frames > 1 ? f32(i) / f32(frames - 1) : 0.0f;
+                auto mix = [&](int k) { return p[0][k] + (p[1][k] - p[0][k]) * t; };
+                camera.position = {mix(0), mix(1), mix(2)};
+                camera.yaw = mix(3) * kDegToRad;
+                camera.pitch = mix(4) * kDegToRad;
+                cams.push_back(camera);
+                char path[1024];
+                std::snprintf(path, sizeof(path), "%s_%03u.png", stem.c_str(), i);
+                paths.push_back(path);
+            }
+            // ZD_PATH_SYNC=1 waits for each frame instead, to compare
+            if (std::getenv("ZD_PATH_SYNC")) {
+                for (size_t i = 0; i < cams.size(); i++)
+                    if (!renderer.renderToPng(cams[i], width, height, paths[i], 1)) return 1;
+            } else if (!renderer.renderSequenceToPngs(cams, width, height, paths)) {
+                return 1;
+            }
+            LOG_INFO("wrote %u frames to %s_NNN.png", frames, stem.c_str());
+            return 0;
         }
         bool ok = renderer.renderToPng(camera, width, height, screenshot, frames);
         LOG_INFO("%s %s", ok ? "wrote" : "failed to write", screenshot.c_str());

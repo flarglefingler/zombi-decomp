@@ -4960,6 +4960,39 @@ struct Renderer::Impl {
     }
 
     // PNG from 8-bit pixels: BGRA (the colour format) or RGBA.
+    // --path: one frame per camera, committed back to back like the live window (no wait between
+    // frames, so they overlap on the GPU), each copied out to its own buffer.
+    bool renderSequenceToPngs(const std::vector<Camera>& cams, u32 w, u32 h, const std::vector<std::string>& paths) {
+        MTLTextureDescriptor* cd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                                      width:w height:h mipmapped:NO];
+        cd.usage = MTLTextureUsageRenderTarget;
+        cd.storageMode = MTLStorageModePrivate;
+        std::vector<id<MTLBuffer>> readbacks;
+        id<MTLCommandBuffer> last = nil;
+        for (const Camera& cam : cams) {
+            id<MTLTexture> color = [device newTextureWithDescriptor:cd];  // like a new drawable each frame
+            MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            pass.colorAttachments[0].texture = color;
+            pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            id<MTLCommandBuffer> cb = [queue commandBuffer];
+            encode(cb, pass, cam, w, h);
+            id<MTLBuffer> readback = [device newBufferWithLength:size_t(w) * h * 4 options:MTLResourceStorageModeShared];
+            id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+            [blit copyFromTexture:color sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                       sourceSize:MTLSizeMake(w, h, 1) toBuffer:readback destinationOffset:0
+              destinationBytesPerRow:w * 4 destinationBytesPerImage:size_t(w) * h * 4];
+            [blit endEncoding];
+            [cb commit];
+            readbacks.push_back(readback);
+            last = cb;
+        }
+        if (last) [last waitUntilCompleted];
+        bool ok = true;
+        for (size_t i = 0; i < readbacks.size() && i < paths.size(); i++) ok &= writePng(paths[i], readbacks[i].contents, w, h, false);
+        return ok;
+    }
+
     static bool writePng(const std::string& path, void* pixels, u32 w, u32 h, bool rgba) {
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
         const CGBitmapInfo info = rgba ? CGBitmapInfo(kCGImageAlphaNoneSkipLast) | CGBitmapInfo(kCGBitmapByteOrder32Big)
@@ -5033,6 +5066,11 @@ FrameStats Renderer::encode(void* commandBuffer, void* pass, const Camera& camer
 
 bool Renderer::renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames) {
     return impl_->renderToPng(camera, width, height, path, frames);
+}
+
+bool Renderer::renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height,
+                                    const std::vector<std::string>& paths) {
+    return impl_->renderSequenceToPngs(cameras, width, height, paths);
 }
 
 }  // namespace render

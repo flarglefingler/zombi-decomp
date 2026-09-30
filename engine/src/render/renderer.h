@@ -60,6 +60,10 @@ public:
     // and saves the last.
     bool renderToPng(const Camera& camera, u32 width, u32 height, const std::string& path, u32 frames = 1);
 
+    // Renders one frame per camera, submitted back to back without waiting like the live window
+    // (frames overlap on the GPU), and writes each as a PNG to paths[i].
+    bool renderSequenceToPngs(const std::vector<Camera>& cameras, u32 width, u32 height, const std::vector<std::string>& paths);
+
     static constexpr u32 kColorFormat = 80;  // MTLPixelFormatBGRA8Unorm
     static constexpr u32 kDepthFormat = 252; // MTLPixelFormatDepth32Float, for the renderer's own targets
 

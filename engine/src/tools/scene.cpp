@@ -275,6 +275,27 @@ int main(int argc, char** argv) {
                         mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList);
         }
     }
+    // ZD_DUMP_VERTS=text: the world-space triangles of the instances whose object name contains
+    // the text, as "o <name>" then "t x y z x y z x y z" lines (for measuring decals against walls).
+    if (const char* dump = std::getenv("ZD_DUMP_VERTS")) {
+        const auto& lib = assets.library();
+        for (const auto& inst : scene.instances) {
+            const std::string obj = lib.nameOf(inst.objectKey);
+            if (obj.find(dump) == std::string::npos) continue;
+            auto m = assets.mesh(inst.meshKey);
+            std::printf("o %s\n", obj.c_str());
+            const auto& v = m->render.vertices;
+            for (size_t i = 0; i + 2 < m->render.indices.size(); i += 3) {
+                std::printf("t");
+                for (int k = 0; k < 3; k++) {
+                    const auto& p = v[m->render.indices[i + k]].position;
+                    const core::Vec3 w = inst.transform.transformPoint({p[0], p[1], p[2]});
+                    std::printf(" %.5f %.5f %.5f", w.x, w.y, w.z);
+                }
+                std::printf("\n");
+            }
+        }
+    }
     // ZD_LIST_DECALS: every CrackDirt draw, with its vertex alpha range.
     if (std::getenv("ZD_LIST_DECALS")) {
         const auto& lib = assets.library();
