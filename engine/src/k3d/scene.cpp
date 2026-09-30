@@ -206,9 +206,10 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
 
 // An object's bounding volume for placing it in sectors (0x63DB30 with flag 4): its components'
 // volumes (vt+0x4C), the first as it is, two or more as one box around their boxes (vt+0x2C,
-// 0xB6ECF0). A visual gives its geometry's sphere (the visual instance's +0x60, 0xB66420: the box
-// centre and the farthest vertex), a light its volume (0x506800). Particle systems and lens
-// flares give none here: their volumes aren't traced.
+// 0xB6ECF0). A visual gives its geometry's volume (the visual instance's +0x60, shared with the
+// visual's +0x10: the box stored in the .geo for nearly every mesh; RenderMesh::volume), a light
+// its volume (0x506800). Particle systems and lens flares give none here: their volumes aren't
+// traced.
 struct ObjectVolume {
     enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
     core::Vec3 center;  // object space
@@ -272,16 +273,20 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
 }
 
 // The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
-// |M| x half-size, 0xB705D0).
+// |M| x half-size, 0xB705D0, with its axes for the tree's plane tests).
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
     if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
     const core::Vec3 c = m.transformPoint(v.center);
     if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
     const core::Vec3 h = v.half;
-    return {c,
-            {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
-             std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
-             std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
+    WorldBox b{c,
+               {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
+                std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
+                std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
+    b.axes = {core::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, core::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
+              core::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
+    b.oriented = true;
+    return b;
 }
 
 // A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
@@ -461,7 +466,6 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         return l.rendered != 0;
     };
 
-    std::unordered_map<u32, std::pair<core::Vec3, f32>> meshSpheres;  // per mesh: the geometry's sphere
     for (size_t li = 0; li < objects.size(); li++) {
         const Loaded& l = objects[li];
         const u32 objectKey = l.key;
@@ -505,21 +509,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         auto vi = assets.visualInstance(ref.key);
                         auto mesh = vi && vi->visualKey ? assets.mesh(vi->visualKey) : nullptr;
                         if (!mesh) continue;
-                        auto [it, fresh] = meshSpheres.try_emplace(vi->visualKey);
-                        if (fresh) {  // 0xB66420 over the mesh's points
-                            const RenderMesh& rm = mesh->render;
-                            const core::Vec3 c = (rm.boundsMin + rm.boundsMax) * 0.5f;
-                            f32 r2 = 0;
-                            for (const Vertex& v : rm.vertices) {
-                                const core::Vec3 d = core::Vec3{v.position[0], v.position[1], v.position[2]} - c;
-                                r2 = std::max(r2, core::dot(d, d));
-                            }
-                            it->second = {c, std::sqrt(r2)};
-                        }
+                        const RenderMesh::Volume& mv = mesh->render.volume;
                         ObjectVolume v;
-                        v.kind = ObjectVolume::Kind::Sphere;
-                        v.center = it->second.first;
-                        v.half = {it->second.second, it->second.second, it->second.second};
+                        v.kind = mv.sphere ? ObjectVolume::Kind::Sphere : ObjectVolume::Kind::Box;
+                        v.center = mv.center;
+                        v.half = mv.sphere ? core::Vec3{mv.radius, mv.radius, mv.radius} : mv.half;
                         volume.add(v);
                     } else if (ref.role == obj::kComponentLight) {
                         if (auto light = assets.light(ref.key)) {

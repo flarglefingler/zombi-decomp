@@ -51,9 +51,11 @@ struct GpuMesh {
     };
     std::vector<Group> groups;
     std::vector<u32> indices;    // buffer 0: GPU vertex indices
+    u32 boundsType = ~0u;        // the stored bounding volume: 1 box, 0 sphere, else none (fitted to the points)
     bool hasBounds = false;
     core::Vec3 boundsCenter;     // type-1 bounding volume (positions decode against the points' box instead)
     core::Vec3 boundsHalf;
+    f32 boundsRadius = 0;        // type 0
     // The merged depth batch (bytes +0x90..+0x93 after the bounding volume, 0x528190; used by
     // 0x529D70): the first depthBatchGroups groups are also stored as one more group, the last,
     // which spot shadow maps draw material-less (0x5A6580). That last group isn't a part.
@@ -136,6 +138,13 @@ struct RenderMesh {
     std::vector<MeshPart> parts;
     core::Vec3 boundsMin, boundsMax;
     bool hasColor = false;  // the vertex format has colour 0: shaders get USE_RLI1 (0x4D4070)
+    // The visual's bounding volume (+0x10), which its instances share (+0x60) and objects are
+    // placed in sectors by (0x63DB30 flag 4): a box for nearly every mesh, a few spheres.
+    struct Volume {
+        bool sphere = false;
+        core::Vec3 center, half;  // mesh space; a box's half-size
+        f32 radius = 0;           // a sphere's
+    } volume;
 };
 
 // Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh.

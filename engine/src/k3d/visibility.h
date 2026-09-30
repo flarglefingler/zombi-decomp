@@ -36,6 +36,10 @@ struct SectorList {
 struct WorldBox {
     core::Vec3 center, half;
     f32 sphere = -1;  // >= 0: a sphere of this radius (half is then its box), for the tree's plane tests (0xB66750)
+    // A box's axes, the matrix's times its half-size: the tree's plane tests take its reach along
+    // the normal as |n.a0| + |n.a1| + |n.a2| (0xB70060). Unset (oriented false): half's.
+    std::array<core::Vec3, 3> axes{};
+    bool oriented = false;
 };
 
 // A convex volume the traversal hands on: planes whose normals point out (a point is inside when
