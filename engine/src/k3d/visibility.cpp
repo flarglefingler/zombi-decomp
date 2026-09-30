@@ -277,7 +277,7 @@ std::vector<u16> SectorSystem::keepHighest(const std::vector<Hit>& hits, u32 max
     return out;
 }
 
-// 0x50CD70: the best of five split planes (normals x, y, x + y, x - y, z; each through the
+// 0x50CD70: the best of five split planes (normals x, y, x + y, y - x, z; each through the
 // middle of the sectors' spans along it, 0x50C730) makes a node when it scores 4 or more, else a
 // leaf. A sector goes in front when part of it is above the plane, behind when part is below.
 i32 SectorSystem::buildTree(const std::vector<u16>& list) {
@@ -288,7 +288,7 @@ i32 SectorSystem::buildTree(const std::vector<u16>& list) {
         hi = c + e;
         lo = c - e;
     };
-    static const core::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {1, -1, 0}, {0, 0, 1}};
+    static const core::Vec3 kNormals[5] = {{1, 0, 0}, {0, 1, 0}, {1, 1, 0}, {-1, 1, 0}, {0, 0, 1}};
     const size_t n = list.size();
     f32 bestScore = 0;
     std::array<f32, 4> best{};
@@ -368,16 +368,20 @@ std::vector<u16> SectorSystem::pointQuery(core::Vec3 p, u8 mask, u32 max) const 
 }
 
 // 0x4A2AB0: the volume against a node's plane (a sphere by its radius, 0xB66750; a box by its
-// reach), front first; in a leaf, the sectors not seen yet in this query that it overlaps.
+// axes' reach, 0xB70060), front first; in a leaf, the sectors not seen yet in this query that it
+// overlaps.
 void SectorSystem::boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
                                 std::vector<u8>& visited) const {
     if (node < 0) return;
     const Node& n = tree_[size_t(node)];
     if (!n.leaf) {
         const f32 c = planeDistance(n.plane, box.center);
+        const core::Vec3 nrm{n.plane[0], n.plane[1], n.plane[2]};
         const f32 e = box.sphere >= 0 ? box.sphere
+                      : box.oriented  ? std::fabs(core::dot(nrm, box.axes[0])) + std::fabs(core::dot(nrm, box.axes[1])) +
+                                           std::fabs(core::dot(nrm, box.axes[2]))
                                       : std::fabs(n.plane[0]) * box.half.x + std::fabs(n.plane[1]) * box.half.y +
-                                            std::fabs(n.plane[2]) * box.half.z;
+                                           std::fabs(n.plane[2]) * box.half.z;
         if (c + e > 0) boxQueryNode(n.front, box, mask, cap, hits, visited);
         if (c - e < 0) boxQueryNode(n.back, box, mask, cap, hits, visited);
         return;

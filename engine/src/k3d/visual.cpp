@@ -124,11 +124,22 @@ bool readGpu(res::Reader& r, GeometricMesh& m) {
     g.vertexFormat = r.readU32();
     r.skip(size_t(r.readU32()) * 2);              // u16 per vertex (+0xD0), meaning unknown
     r.readU32();                                  // +0xC
-    if (r.readU32() == 1) {                       // bounding volume (0xB72400)
+    // The bounding volume, the visual's +0x10 (which the visual instance shares as its +0x60,
+    // 0x7DCB00 -> 0x4D0760, and objects are placed in sectors by): 1 a box (0xB6EF90, loaded by
+    // 0xB72400; nearly every mesh), 0 a sphere (0xB654A0, loaded by 0xB66F70; a handful), anything
+    // else the constructor's box (0x4CB4F0) fitted to the points (vt+0x60 = 0xB6FCF0), nothing read.
+    g.boundsType = r.readU32();
+    if (g.boundsType == 0) {
+        r.skip(12);                               // u32_Version, mu32_Flags (0xB6CCD0), u32_Version
+        g.boundsCenter = {r.readF32(), r.readF32(), r.readF32()};
+        g.boundsRadius = r.readF32();
+    } else if (g.boundsType == 1) {
         r.skip(12);                               // u32_Version, mu32_Flags, version
         g.boundsCenter = {r.readF32(), r.readF32(), r.readF32()};
         g.boundsHalf = {r.readF32(), r.readF32(), r.readF32()};
         g.hasBounds = true;
+    }
+    {
         // Then (version > 0x1F) a u16 count and, when it isn't 0, a block (0x52AF40: m_Min,
         // m_Max, then per entry 3 + 3 bytes and a u16 whose low bits 0 give flags >> 2 lists of
         // {u16, u16 n, n x u16}); then (version > 0x24) the depth batch bytes +0x90..+0x93: a flag,
@@ -348,6 +359,37 @@ Visual parseVisual(const res::Resource& resource) {
     return v;
 }
 
+namespace {
+
+// The visual's bounding volume (0x528190, +0x10): the stored box or sphere, else the box around
+// the points (0xB6FCF0). A mesh whose GPU part isn't read here (readGpu gave up before the volume)
+// gets the points' box too, which is what the stored box is for nearly every mesh.
+RenderMesh::Volume meshVolume(const GeometricMesh& m) {
+    RenderMesh::Volume v;
+    if (m.hasGpu && m.gpu.boundsType == 1) {
+        v.center = m.gpu.boundsCenter;
+        v.half = m.gpu.boundsHalf;
+        return v;
+    }
+    if (m.hasGpu && m.gpu.boundsType == 0) {
+        v.sphere = true;
+        v.center = m.gpu.boundsCenter;
+        v.radius = m.gpu.boundsRadius;
+        return v;
+    }
+    if (m.points.empty()) return v;
+    core::Vec3 lo = m.points[0], hi = m.points[0];
+    for (const core::Vec3& p : m.points) {
+        lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+        hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    }
+    v.center = (lo + hi) * 0.5f;
+    v.half = hi - v.center;
+    return v;
+}
+
+}  // namespace
+
 RenderMesh buildRenderMesh(const GeometricMesh& m) {
     RenderMesh out;
     constexpr f32 inf = std::numeric_limits<f32>::infinity();
@@ -361,11 +403,13 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
             out.boundsMax = {std::max(out.boundsMax.x, v.position[0]), std::max(out.boundsMax.y, v.position[1]),
                              std::max(out.boundsMax.z, v.position[2])};
         }
+        out.volume = meshVolume(m);
         return out;
     }
     out = RenderMesh{};
     out.boundsMin = {inf, inf, inf};
     out.boundsMax = {-inf, -inf, -inf};
+    out.volume = meshVolume(m);
 
     for (const Element& e : m.elements) {
         std::unordered_map<u64, u32> remap;
