@@ -1,7 +1,8 @@
-// G-buffer pass, after rabbids/basic.fx (GM_ps_Main) and lighting/precompLighting.fxh.
+// BasicRabbids, after rabbids/basic.fx: the G-buffer pass (tech_GBuffer) and the forward pass
+// (tech_Forward).
 //
-// Targets: 0 albedo / 2 (BIAS_ALBEDO; a: 1 = dynamic, i.e. lit by SH instead of a lightmap),
-//          1 world normal, 2 precomputed lighting (lightmap or SH + ambient),
+// G-buffer targets: 0 albedo / 2 (BIAS_ALBEDO; a: 1 = dynamic, i.e. lit by SH instead of a
+//          lightmap), 1 world normal, 2 precomputed lighting (lightmap or SH + ambient),
 //          3 light params (GBufferWrite f4_Buffer1): specular intensity, specular power / 100,
 //            cubemap specular intensity, cubemap blur.
 // The PC build's basic.fx scales the normal-mapped normal by 0.00001 before adding the
@@ -9,10 +10,43 @@
 // Wii U, this pass uses the normal map (deviations.md #2; draws get no map when
 // ZD_PC_NORMALS is set).
 
-#include "include/gbuffer.h"
+#include "include/CommonReg.h"
+#include "include/ReadGBuffer.h"
 #include "include/forwardLighting.h"
+#include "rabbids/basic.h"
+#include "rabbids/smog.h"
+#include "postprocess/hdr.h"
+#include "lighting/precompLighting.h"
 
-vertex GBufferVertexOut vs_gbuffer(VertexIn in [[stage_in]],
+// VS_ComputeVertexColor: colour 0 * 2 with USE_RLI1, otherwise 1; then the instance colour.
+static inline float4 vertexColor(constant DrawUniforms& draw, GBufferVertexOut in) {
+    float4 color = (draw.features2.x & 1) ? in.color * 2.0 : float4(1.0);
+    if (draw.features2.x & 4) {
+        color.rgb *= draw.extraParam.xyz;  // USE_INSTANCECOLOR2
+    } else if (draw.features2.x & 2) {
+        color *= draw.instanceColor;       // USE_INSTANCECOLOR
+    }
+    return color;
+}
+
+// PS_GetRGBAO: rgb self-illumination, a ambient occlusion.
+static inline float4 getRgbao(constant DrawUniforms& draw, GBufferVertexOut in, texture2d<float> rgbaoTex, sampler samp) {
+    float4 rgbao = float4(0.0, 0.0, 0.0, 1.0);
+    uint mode = draw.features.x;
+    if (mode != 0) {
+        rgbao = rgbaoTex.sample(samp, draw.features.y ? in.uv1 : in.uv0);
+        if (!(mode & 2)) {  // no USE_SELFILLUM: an AO-only map (BC4, value in r)
+            rgbao.a = rgbao.r;
+            rgbao.rgb = 0.0;
+        }
+        if (!(mode & 1)) rgbao.a = 1.0;  // no USE_AO
+    }
+    return rgbao;
+}
+
+// GM_vs_Main. The CrackDirt decals draw through it too (the z fade is theirs, crackDirt.fx
+// vs_GM_CrackDirt), and so does the ZD_PICK pass.
+vertex GBufferVertexOut GM_vs_Main(VertexIn in [[stage_in]],
                                    constant FrameUniforms& frame [[buffer(1)]],
                                    constant DrawUniforms& draw [[buffer(2)]]) {
     GBufferVertexOut out;
@@ -32,7 +66,37 @@ vertex GBufferVertexOut vs_gbuffer(VertexIn in [[stage_in]],
     return out;
 }
 
-fragment GBufferOut fs_gbuffer(GBufferVertexOut in [[stage_in]],
+// GM_ps_Main's body, after PS_ComputeAlbedo's diffuse. Without USE_UV1_PARAMS the shader uses
+// half4(0, 0, 0, 1): no specular.
+static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, constant DrawUniforms& draw,
+                               constant FrameUniforms& frame, texture2d<float> lightmap,
+                               texture2d<float> uv1Params, texture2d<float> rgbaoTex, texture2d<float> normalMap,
+                               sampler samp) {
+    if (in.worldPos.z > frame.debug.x) discard_fragment();
+    float3 n = mappedNormal(draw, in, normalMap, samp);
+    float4 params = draw.params.z > 0.0 ? uv1Params.sample(samp, in.uv0) : float4(0.0, 0.0, 0.0, 1.0);
+    // PS_ComputeAlbedo: albedo * lerp(1, vertex colour, UV1ParamsMap.a)
+    albedo *= mix(float4(1.0), vertexColor(draw, in), params.a);
+    float4 rgbao = getRgbao(draw, in, rgbaoTex, samp);
+    float ao = rgbao.a;
+    if (draw.features.z) {
+        // USE_RIM (the rim normal is the vertex normal either way, see known-bugs.md #1)
+        float3 viewDir = normalize(in.worldPos - frame.cameraPos.xyz);
+        float nDotV = saturate(dot(-viewDir, n));
+        float rim = pow(1.0 - nDotV, draw.rimParams.x) * draw.rimParams.y * params.r;
+        ao += rim;
+        albedo.rgb += rim * frame.rimColor.rgb;
+    }
+    GBufferOut out;
+    out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
+    out.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
+    out.normal = float4(n, 0.0);
+    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap, samp), 1.0);
+    return out;
+}
+
+// GM_ps_Main
+fragment GBufferOut GM_ps_Main(GBufferVertexOut in [[stage_in]],
                                constant FrameUniforms& frame [[buffer(1)]],
                                constant DrawUniforms& draw [[buffer(2)]],
                                texture2d<float> diffuse [[texture(0)]],
@@ -46,16 +110,16 @@ fragment GBufferOut fs_gbuffer(GBufferVertexOut in [[stage_in]],
                         rgbao, normalMap, samp);
 }
 
-// USE_ALPHATEST
-fragment GBufferOut fs_gbuffer_mask(GBufferVertexOut in [[stage_in]],
-                                    constant FrameUniforms& frame [[buffer(1)]],
-                                    constant DrawUniforms& draw [[buffer(2)]],
-                                    texture2d<float> diffuse [[texture(0)]],
-                                    texture2d<float> lightmap [[texture(1)]],
-                                    texture2d<float> uv1Params [[texture(2)]],
-                                    texture2d<float> rgbao [[texture(3)]],
-                                    texture2d<float> normalMap [[texture(4)]],
-                                    sampler samp [[sampler(0)]]) {
+// GM_ps_Main with USE_ALPHATEST
+fragment GBufferOut GM_ps_Main_AlphaTest(GBufferVertexOut in [[stage_in]],
+                                         constant FrameUniforms& frame [[buffer(1)]],
+                                         constant DrawUniforms& draw [[buffer(2)]],
+                                         texture2d<float> diffuse [[texture(0)]],
+                                         texture2d<float> lightmap [[texture(1)]],
+                                         texture2d<float> uv1Params [[texture(2)]],
+                                         texture2d<float> rgbao [[texture(3)]],
+                                         texture2d<float> normalMap [[texture(4)]],
+                                         sampler samp [[sampler(0)]]) {
     float4 c = diffuse.sample(samp, in.uv0) * draw.diffuseMultiplier;
     if (c.a < draw.params.y) discard_fragment();  // clip(albedo.a - f4_AlphaThreshold)
     return writeGBuffer(in, c, draw, frame, lightmap, uv1Params, rgbao, normalMap, samp);
@@ -67,7 +131,9 @@ fragment GBufferOut fs_gbuffer_mask(GBufferVertexOut in [[stage_in]],
 // DO_SPECULAR_LIGHTING (flags 0x80 / 0x100) a draw is lit: precomputed lighting plus up to 3 omni
 // and 6 spot lights per vertex, Phong specular on them and the box environment cube maps, with
 // the normal map. Without either it only gets its self-illumination and the ambient (x AO).
-// Units as in rabbids/sfxMat.metal: the scene target holds the colour before PackColor.
+// Units as in rabbids/SfxMat.metal: the scene target holds the colour before PackColor.
+
+// FW_vs_Output
 struct ForwardVertexOut {
     float4 position [[position]];
     float3 worldPos;
@@ -82,7 +148,7 @@ struct ForwardVertexOut {
     float2 envAtt;       // f4_ViewPosEnv0Att.w, f4_Env1Att.w (x MAX_RGB10A2_RANGE)
 };
 
-vertex ForwardVertexOut vs_forward(VertexIn in [[stage_in]],
+vertex ForwardVertexOut FW_vs_Main(VertexIn in [[stage_in]],
                                    constant FrameUniforms& frame [[buffer(1)]],
                                    constant DrawUniforms& draw [[buffer(2)]],
                                    constant GpuLight* lights [[buffer(3)]]) {
@@ -114,7 +180,7 @@ vertex ForwardVertexOut vs_forward(VertexIn in [[stage_in]],
     return out;
 }
 
-fragment float4 fs_forward(ForwardVertexOut in [[stage_in]],
+fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
                            constant FrameUniforms& frame [[buffer(1)]],
                            constant DrawUniforms& draw [[buffer(2)]],
                            texture2d<float> diffuse [[texture(0)]],

@@ -3,8 +3,9 @@
 // depth. A vertical gradient on the direction in the dome's own space, with an optional back
 // tint, halo and sun, or texture layers; layer 0 replaces the gradient.
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
+// PS_ElemConst and the defines
 struct SkyUniforms {
     float4 c[16];  // PS_ElemConst (0x4D6740): c0 ColorUp, c1 ColorDown, c2 SlopeParam, c3 SunDir,
                    // c4 SunColor, c5 SunHaloColor, c6 SunPower, c7 ColorBack, c8 + 2i layer i
@@ -12,6 +13,7 @@ struct SkyUniforms {
     uint4 flags;   // x: bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
 };
 
+// vs_Output
 struct SkyVertexOut {
     float4 position [[position]];
     float3 localPos;  // "WorldPos" in the shader, but the object-space position
@@ -19,9 +21,10 @@ struct SkyVertexOut {
     float4 color;     // vertex colour 0 (USE_RLI1), without basic.fx's x2
 };
 
-vertex SkyVertexOut vs_sky(VertexIn in [[stage_in]],
-                           constant FrameUniforms& frame [[buffer(1)]],
-                           constant DrawUniforms& draw [[buffer(2)]]) {
+// vs_SkyMatMain
+vertex SkyVertexOut vs_SkyMatMain(VertexIn in [[stage_in]],
+                                  constant FrameUniforms& frame [[buffer(1)]],
+                                  constant DrawUniforms& draw [[buffer(2)]]) {
     SkyVertexOut out;
     out.position = frame.viewProj * (draw.model * float4(in.position, 1.0));
     out.localPos = in.position;
@@ -31,13 +34,13 @@ vertex SkyVertexOut vs_sky(VertexIn in [[stage_in]],
 }
 
 // ps_SkyMatMain
-fragment float4 fs_sky(SkyVertexOut in [[stage_in]],
-                       constant SkyUniforms& k [[buffer(3)]],
-                       texture2d<float> layer0 [[texture(0)]],
-                       texture2d<float> layer1 [[texture(1)]],
-                       texture2d<float> layer2 [[texture(2)]],
-                       texture2d<float> layer3 [[texture(3)]],
-                       sampler samp [[sampler(0)]]) {
+fragment float4 ps_SkyMatMain(SkyVertexOut in [[stage_in]],
+                              constant SkyUniforms& k [[buffer(3)]],
+                              texture2d<float> layer0 [[texture(0)]],
+                              texture2d<float> layer1 [[texture(1)]],
+                              texture2d<float> layer2 [[texture(2)]],
+                              texture2d<float> layer3 [[texture(3)]],
+                              sampler samp [[sampler(0)]]) {
     const uint flags = k.flags.x;
     const float3 d = normalize(in.localPos);
     const float3 sunDir = k.c[3].xyz;

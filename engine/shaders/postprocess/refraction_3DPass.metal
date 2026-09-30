@@ -10,8 +10,9 @@
 // (mask 0). USE_ANIMATED_TEXTURE, USE_ANIMATED_BLEND and USE_DISTO_ALPHA_CHANNEL_MASK have no
 // compiled variant; they follow the shipped HLSL.
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
+// VS_UVConst, VS_RefElement, PS_RefElement and the defines
 struct RefractionUniforms {
     float4x4 model;
     float4 uvMat[4];    // VS_UVConst: mat_UV1 (c47, c48) the distortion map's UVs, mat_UV2 (c49, c50) the mask's
@@ -25,6 +26,7 @@ constant uint kRefractionAnimatedTexture = 2;  // USE_ANIMATED_TEXTURE
 constant uint kRefractionAnimatedBlend = 4;    // USE_ANIMATED_BLEND
 constant uint kRefractionAlphaMask = 8;        // USE_DISTO_ALPHA_CHANNEL_MASK
 
+// VSOUT_REFRACTION
 struct RefractionOut {
     float4 position [[position]];
     float4 texcoords;  // xy the distortion map, zw the mask (with USE_ANIMATED_BLEND: the next frame's u, the blend)
@@ -56,27 +58,28 @@ static RefractionOut refractionVertex(float3 position, float2 uv, float4 color, 
     return out;
 }
 
-vertex RefractionOut vs_refraction(VertexIn in [[stage_in]],
+vertex RefractionOut vs_Refraction(VertexIn in [[stage_in]],
                                    constant FrameUniforms& frame [[buffer(1)]],
                                    constant RefractionUniforms& u [[buffer(2)]]) {
     return refractionVertex(in.position, in.uv0, in.color, frame, u);
 }
 
-// Particle quads (material/particles.metal's layout): already in the world, with vertex colours.
+// vs_Refraction for particle quads (rabbids/SfxMat.metal's ParticleVertexIn layout): already in the
+// world, with vertex colours.
 struct RefractionParticleIn {
     float3 position [[attribute(0)]];
     float2 uv       [[attribute(1)]];
     float4 color    [[attribute(4)]];  // bytes, normalised
 };
 
-vertex RefractionOut vs_refraction_particle(RefractionParticleIn in [[stage_in]],
+vertex RefractionOut vs_Refraction_Particle(RefractionParticleIn in [[stage_in]],
                                             constant FrameUniforms& frame [[buffer(1)]],
                                             constant RefractionUniforms& u [[buffer(2)]]) {
     return refractionVertex(in.position, in.uv, in.color, frame, u);
 }
 
 // ps_Refraction: the mask's alpha (pixels under 0.001 are dropped), the distortion map's xy.
-fragment float4 fs_refraction(RefractionOut in [[stage_in]],
+fragment float4 ps_Refraction(RefractionOut in [[stage_in]],
                               constant RefractionUniforms& u [[buffer(2)]],
                               texture2d<float> bump [[texture(0)]],  // samp_Bump
                               texture2d<float> mask [[texture(1)]],  // samp_Mask (Internal/White when off)

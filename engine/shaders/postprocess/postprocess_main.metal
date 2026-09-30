@@ -1,17 +1,22 @@
-// postprocess/postprocess_main.fx: the DOF passes, the edge anti-aliasing pass, PS_Main (refraction,
-// DOF, bloom depth fog, bloom, lens flares, noise, desaturation, colour remap, fullscreen colour,
-// vignette) and chromatic aberration as the last pass (postprocess.md).
+// After postprocess/postprocess_main.fx: the DOF passes, the edge anti-aliasing pass, PS_Main
+// (refraction, DOF, bloom depth fog, bloom, lens flares, noise, desaturation, colour remap,
+// fullscreen colour, vignette) and chromatic aberration as the last pass (postprocess.md). The
+// vertex shaders (VS_Main, VS_Blur, VS_DOF_BorderPass, VS_EdgeDetect, ...) are core/utils.metal's
+// vs_Copy: the pixel stages compute their offsets.
 
-#include "include/postprocess.h"
-#include "include/readGBuffer.h"
+#include "include/CommonReg.h"
+#include "system/system.h"
+#include "include/ReadGBuffer.h"
+#include "postprocess/hdr.h"
+#include "postprocess/postprocess.h"
 
 // PS_DOF_FirstPass: the unpacked half-size scene (clamped to 1 by the A8R8G8B8 target), and in
 // alpha 0.5 * near + 0.5 * far: 0 full near blur, 0.5 sharp, 1 full far blur.
-fragment float4 fs_dof_first(QuadOut in [[stage_in]],
-                             constant FrameUniforms& frame [[buffer(1)]],
-                             constant BloomPass& pass [[buffer(2)]],
-                             texture2d<float> source [[texture(0)]],
-                             depth2d<float> depth [[texture(1)]]) {
+fragment float4 PS_DOF_FirstPass(QuadOut in [[stage_in]],
+                                 constant FrameUniforms& frame [[buffer(1)]],
+                                 constant BloomPass& pass [[buffer(2)]],
+                                 texture2d<float> source [[texture(0)]],
+                                 depth2d<float> depth [[texture(1)]]) {
     constexpr sampler s(filter::linear, address::mirrored_repeat);
     float d = viewDepth(frame, depth, in.uv);
     float2 nearFar = saturate(pass.params.xz * d + pass.params.yw);
@@ -21,9 +26,9 @@ fragment float4 fs_dof_first(QuadOut in [[stage_in]],
 
 // PS_DOF_BorderPass: the smallest blur amount of the centre and four point taps, blended back
 // toward the centre's (spreads near blur over edges).
-fragment float4 fs_dof_border(QuadOut in [[stage_in]],
-                              constant BloomPass& pass [[buffer(2)]],
-                              texture2d<float> source [[texture(0)]]) {
+fragment float4 PS_DOF_BorderPass(QuadOut in [[stage_in]],
+                                  constant BloomPass& pass [[buffer(2)]],
+                                  texture2d<float> source [[texture(0)]]) {
     constexpr sampler s(filter::nearest, address::clamp_to_edge);
     float2 o1 = pass.params.xy, o2 = pass.params.zw;
     float4 c = source.sample(s, in.uv);
@@ -34,9 +39,9 @@ fragment float4 fs_dof_border(QuadOut in [[stage_in]],
 }
 
 // PS_DOF_BlurPass: four bilinear taps at the corners of +/-params.xy, averaged.
-fragment float4 fs_dof_blur(QuadOut in [[stage_in]],
-                            constant BloomPass& pass [[buffer(2)]],
-                            texture2d<float> source [[texture(0)]]) {
+fragment float4 PS_DOF_BlurPass(QuadOut in [[stage_in]],
+                                constant BloomPass& pass [[buffer(2)]],
+                                texture2d<float> source [[texture(0)]]) {
     constexpr sampler s(filter::linear, address::mirrored_repeat);
     float2 o = pass.params.xy;
     float4 c = source.sample(s, in.uv + o) + source.sample(s, in.uv - o) + source.sample(s, in.uv + float2(o.x, -o.y)) +
@@ -54,7 +59,8 @@ static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
     return mix(frame.remap[i0][channel], frame.remap[i1][channel], t - float(i0));
 }
 
-fragment float4 fs_post(QuadOut in [[stage_in]],
+// PS_Main (tech_Main)
+fragment float4 PS_Main(QuadOut in [[stage_in]],
                         constant FrameUniforms& frame [[buffer(1)]],
                         texture2d<float> scene [[texture(0)]],
                         texture2d<float> noise [[texture(1)]],
@@ -87,7 +93,7 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     }
 
     // ENABLE_CHROMATIC_ABERRATION: green and blue sampled nearer the centre. Only here when
-    // nothing else runs; otherwise it's the last pass (fs_chromatic).
+    // nothing else runs; otherwise it's the last pass (PS_Main_ChromaticAberration).
     if (frame.chromatic.w > 0.0 && frame.chromatic.z == 0.0) {
         float2 uvG = (uv - 0.5) * frame.chromatic.x + 0.5;
         float2 uvB = (uv - 0.5) * frame.chromatic.y + 0.5;
@@ -142,11 +148,11 @@ fragment float4 fs_post(QuadOut in [[stage_in]],
     return float4(saturate(color), 1.0);
 }
 
-// Chromatic aberration as the post chain's last pass (0x522120): the finished image read again,
-// green and blue nearer the centre (bilinear).
-fragment float4 fs_chromatic(QuadOut in [[stage_in]],
-                             constant FrameUniforms& frame [[buffer(1)]],
-                             texture2d<float> source [[texture(0)]]) {
+// PS_Main with only ENABLE_CHROMATIC_ABERRATION, as the post chain's last pass (0x522120): the
+// finished image read again, green and blue nearer the centre (bilinear).
+fragment float4 PS_Main_ChromaticAberration(QuadOut in [[stage_in]],
+                                            constant FrameUniforms& frame [[buffer(1)]],
+                                            texture2d<float> source [[texture(0)]]) {
     constexpr sampler s(filter::linear, address::clamp_to_edge);
     float2 uvG = (in.uv - 0.5) * frame.chromatic.x + 0.5;
     float2 uvB = (in.uv - 0.5) * frame.chromatic.y + 0.5;
@@ -156,10 +162,11 @@ fragment float4 fs_chromatic(QuadOut in [[stage_in]],
 // AA (slot 1, 0x51C710): PS_EdgeDetect marks pixels that differ from four half-texel
 // neighbours by more than the threshold; PS_EdgeSmooth replaces those with the centre and
 // four taps along the local gradient (a gradient filter from FXAA), the rest are copied
-// (PS_CopyAA). The original does it in three draws with the stencil; one pass is the same.
-fragment float4 fs_aa(QuadOut in [[stage_in]],
-                      constant FrameUniforms& frame [[buffer(1)]],
-                      texture2d<float> scene [[texture(0)]]) {
+// (PS_CopyAA). The original does it in three draws with the stencil (tech_CopyAA,
+// tech_EdgeDetect, tech_EdgeSmooth); one pass is the same.
+fragment float4 PS_EdgeSmooth(QuadOut in [[stage_in]],
+                              constant FrameUniforms& frame [[buffer(1)]],
+                              texture2d<float> scene [[texture(0)]]) {
     constexpr sampler point(filter::nearest, address::clamp_to_edge);
     constexpr sampler bilinear(filter::linear, address::clamp_to_edge);
     const float2 px = frame.viewport.zw;

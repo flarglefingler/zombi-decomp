@@ -4,10 +4,12 @@
 // shadow map draws K3D_ShaftVisual (0x4C6190): 20 + 20 planes through its apex and 40 cross
 // sections, scaled over its cone (0x5063D0). Each slice adds its colour where the shadow map
 // lets the light through, screen-blended into a quarter-size target (0x4C8510); the target is
-// blurred (0x4C80D0) and screen-blended onto the scene after the transparent draws (0x4C7FA0).
+// blurred (0x4C80D0) and screen-blended onto the scene after the transparent draws (0x4C7FA0,
+// core/utils.metal ps_MulConst_Shaft).
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
+// VS_Const (VS_SHAFT_CONST) and PS_Const (PS_SHAFT_CONST)
 struct ShaftUniforms {
     float4x4 world;      // slice mesh -> world
     float4x4 lightProj;  // world -> the light's shadow map
@@ -18,6 +20,7 @@ struct ShaftUniforms {
     uint4 misc;          // x: shadow map slice, y: 1 with a shape texture, z: 1 with a modulation texture
 };
 
+// vs_Shaft_Input
 struct ShaftIn {
     float3 position [[attribute(0)]];
     float3 normal [[attribute(1)]];
@@ -25,6 +28,7 @@ struct ShaftIn {
     float2 uv1 [[attribute(3)]];   // the slice's scroll direction
 };
 
+// vs_Shaft_Output
 struct ShaftOut {
     float4 position [[position]];
     float4 lightClip;
@@ -32,10 +36,10 @@ struct ShaftOut {
     float2 modCoord;
 };
 
-// VS: the slice's facing (|N . V|) times the light's distance attenuation.
-vertex ShaftOut vs_shaft(ShaftIn in [[stage_in]],
-                         constant FrameUniforms& frame [[buffer(1)]],
-                         constant ShaftUniforms& u [[buffer(2)]]) {
+// vs_Main_Shaft: the slice's facing (|N . V|) times the light's distance attenuation.
+vertex ShaftOut vs_Main_Shaft(ShaftIn in [[stage_in]],
+                              constant FrameUniforms& frame [[buffer(1)]],
+                              constant ShaftUniforms& u [[buffer(2)]]) {
     const float4 world = u.world * float4(in.position, 1.0);
     ShaftOut out;
     out.position = frame.viewProj * world;
@@ -52,21 +56,21 @@ vertex ShaftOut vs_shaft(ShaftIn in [[stage_in]],
     return out;
 }
 
-// PS: shadow x attenuation x colour, behind nothing opaque (the reduced depth buffer of
-// 0x4C82F0: one full-size depth sample per quarter-size pixel). The shadow is one hardware-compared
+// ps_Main_Shaft: shadow x attenuation x colour, behind nothing opaque (the reduced depth buffer
+// of 0x4C82F0, tech_ZBufResize: one full-size depth sample per quarter-size pixel). The shadow is one hardware-compared
 // bilinear tap (fFetchShadowMapLod) at the slice's own depth, without a bias. The mesh reaches past
 // the shadow map's frustum (1.05 x bigAlpha against bigAlpha, and the pyramid's corners): there the
 // original's clamp sampler repeats the map's edge, which the clamp to the map's corner of the slice
 // reproduces (renderShadowMaps).
-fragment float4 fs_shaft(ShaftOut in [[stage_in]],
-                         constant ShaftUniforms& u [[buffer(2)]],
-                         depth2d<float> sceneDepth [[texture(0)]],
-                         depth2d_array<float> shadowMaps [[texture(1)]],
-                         texture2d<float> shape [[texture(2)]],
-                         texture2d<float> modulation [[texture(3)]],
-                         sampler shadowSampler [[sampler(0)]],
-                         sampler shapeSampler [[sampler(1)]],
-                         sampler modSampler [[sampler(2)]]) {
+fragment float4 ps_Main_Shaft(ShaftOut in [[stage_in]],
+                              constant ShaftUniforms& u [[buffer(2)]],
+                              depth2d<float> sceneDepth [[texture(0)]],
+                              depth2d_array<float> shadowMaps [[texture(1)]],
+                              texture2d<float> shape [[texture(2)]],
+                              texture2d<float> modulation [[texture(3)]],
+                              sampler shadowSampler [[sampler(0)]],
+                              sampler shapeSampler [[sampler(1)]],
+                              sampler modSampler [[sampler(2)]]) {
     const uint2 size = uint2(sceneDepth.get_width(), sceneDepth.get_height());
     const uint2 px = min(uint2(in.position.xy) * 4 + 2, size - 1);
     if (in.position.z > sceneDepth.read(px)) discard_fragment();
@@ -89,21 +93,12 @@ fragment float4 fs_shaft(ShaftOut in [[stage_in]],
     return shadow * in.att * u.color;
 }
 
-// The blur (0x4C80D0): the mean of 3 taps at 0 and +-1.5 texels, horizontally then vertically.
-// The vertical pass steps 1.5 / width, not 1.5 / height (known-bugs.md #17).
-fragment float4 fs_shaft_blur(QuadOut in [[stage_in]],
-                              constant float2& step [[buffer(0)]],
-                              texture2d<float> shaft [[texture(0)]],
-                              sampler s [[sampler(0)]]) {
+// ps_Main_ShaftBlur (tech_ShaftBlur, 0x4C80D0): the mean of 3 taps at 0 and +-1.5 texels,
+// horizontally then vertically. The vertical pass steps 1.5 / width, not 1.5 / height
+// (known-bugs.md #17). Its vs_Main_ShaftBlur is core/utils.metal's vs_Copy.
+fragment float4 ps_Main_ShaftBlur(QuadOut in [[stage_in]],
+                                  constant float2& step [[buffer(0)]],
+                                  texture2d<float> shaft [[texture(0)]],
+                                  sampler s [[sampler(0)]]) {
     return (shaft.sample(s, in.uv - step) + shaft.sample(s, in.uv) + shaft.sample(s, in.uv + step)) / 3.0;
-}
-
-// The composite, the last transparent draw: the shaft buffer x 0.25 screen-blended onto the packed
-// scene (blend 0x10: INVDESTCOLOR / ONE), i.e. in real units scene + shaft x (1 - scene / 4).
-fragment float4 fs_shaft_composite(QuadOut in [[stage_in]],
-                                   float4 scene [[color(0)]],
-                                   texture2d<float> shaft [[texture(0)]],
-                                   sampler s [[sampler(0)]]) {
-    const float3 add = shaft.sample(s, in.uv).rgb;
-    return float4(scene.rgb + add * (1.0 - scene.rgb / kMaxRgb10a2Range), scene.a);
 }

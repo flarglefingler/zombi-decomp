@@ -1,13 +1,14 @@
-// Tiled light culling for fs_lighting (ours: the PC build draws each deferred light as its own
-// quad or volume, so it never needed this).
+// Tiled light culling for lighting/deferredLight.metal's ps_Main_Lighting2D (ours, no .fx
+// counterpart: the PC build draws each deferred light as its own quad or volume, so it never
+// needed this).
 //
 // Each 16x16 pixel tile gets a bitmask of the lights whose bounding sphere reaches the tile:
 // inside the four planes through the eye and the tile's edges, and within the depth range of
-// the tile's pixels. fs_lighting then loops over the set bits only. A light adds exactly zero
-// outside its sphere (its far radius, or its outer box for a box environment light), so the
+// the tile's pixels. ps_Main_Lighting2D then loops over the set bits only. A light adds exactly
+// zero outside its sphere (its far radius, or its outer box for a box environment light), so the
 // result doesn't change; only the work does.
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
 struct LightCullUniforms {
     float4 proj;      // x: projection[0][0], y: projection[1][1]; view depth = w / (depth + z)

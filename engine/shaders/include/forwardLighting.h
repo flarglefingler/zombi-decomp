@@ -1,10 +1,10 @@
-// Per-vertex lighting for forward draws, after include/forwardLighting.fxh: up to 3 omni and 6
-// spot lights (forwardLightingCount.fxh), and the box environment lights' attenuation. The
+// After include/forwardLighting.fxh: per-vertex lighting for forward draws, up to 3 omni and 6
+// spot lights (include/forwardLightingCount.h), and the box environment lights' attenuation. The
 // renderer picks the lights per draw (Renderer pickForwardLights) and passes their indices into
 // the deferred light buffer.
 #pragma once
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
 // A box environment light's attenuation at a point (ComputeEnvLighting, the same box maths as
 // the deferred ps_Main_BoxEnv), with the view's environment intensity.

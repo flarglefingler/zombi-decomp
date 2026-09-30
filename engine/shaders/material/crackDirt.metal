@@ -1,11 +1,15 @@
-// material/crackDirt.fx: decals blended into the G-buffer after the opaque draws.
+// After material/crackDirt.fx: decals blended into the G-buffer after the opaque draws.
 
-#include "include/gbuffer.h"
+#include "include/CommonReg.h"
+#include "include/ReadGBuffer.h"
+#include "rabbids/basic.h"
 
-// crackDirt.fx ps_CrackDirt_GBufferMonoPass: a decal blended into the G-buffer after the
-// opaque draws (tech_CrackDirt_GM). It leaves the precomputed lighting alone, so it takes the
-// lighting of the surface under it. Which targets it writes and how it blends are pipeline
-// state (see the renderer): alpha blend, additive, or multiply for UNBIAS_ALBEDO.
+// ps_CrackDirt_GBufferMonoPass: a decal blended into the G-buffer after the opaque draws
+// (tech_CrackDirt_GM; its vs_GM_CrackDirt is rabbids/basic.metal's GM_vs_Main, which computes
+// the decal's z fade). It leaves the precomputed lighting alone, so it takes the lighting of the
+// surface under it. Which targets it writes and how it blends are pipeline state (see the
+// renderer): alpha blend, additive, or multiply for UNBIAS_ALBEDO.
+// PostGBuffer_ps_Output
 struct DecalOut {
     float4 albedo      [[color(0)]];
     float4 normal      [[color(1)]];
@@ -18,13 +22,13 @@ static float hlslSmoothstep(float a, float b, float x) {
     return t * t * (3.0 - 2.0 * t);
 }
 
-fragment DecalOut fs_decal(GBufferVertexOut in [[stage_in]],
-                           constant FrameUniforms& frame [[buffer(1)]],
-                           constant DrawUniforms& draw [[buffer(2)]],
-                           texture2d<float> diffuse [[texture(0)]],
-                           texture2d<float> specular [[texture(2)]],
-                           texture2d<float> normalMap [[texture(4)]],
-                           sampler samp [[sampler(0)]]) {
+fragment DecalOut ps_CrackDirt_GBufferMonoPass(GBufferVertexOut in [[stage_in]],
+                                               constant FrameUniforms& frame [[buffer(1)]],
+                                               constant DrawUniforms& draw [[buffer(2)]],
+                                               texture2d<float> diffuse [[texture(0)]],
+                                               texture2d<float> specular [[texture(2)]],
+                                               texture2d<float> normalMap [[texture(4)]],
+                                               sampler samp [[sampler(0)]]) {
     if (in.worldPos.z > frame.debug.x) discard_fragment();
     float4 color = (draw.features2.x & 1) ? in.color * (255.0 / 128.0) : float4(1.0);
     float blend = draw.decalAlpha.w * color.a * saturate(in.fade);

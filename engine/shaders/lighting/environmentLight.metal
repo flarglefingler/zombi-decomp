@@ -2,14 +2,17 @@
 //
 // An environment light without a baked cubemap gets one drawn at run time (0x4B13C0): the scene
 // from the light's position into the six faces of a 128² A2R10G10B10 cube (the lit scene in the
-// packed light-buffer units, before the post chain; fs_env_pack), four smaller levels blurred
-// from it one after the other (tech_EnvFilter, fs_env_filter), then each level copied into an
-// A8R8G8B8 cube from a pool of ten with the light's colour, contrast and saturation
-// (tech_EnvCopy), the texels along the face edges averaged with their neighbours across the edge
-// (tech_EnvBlend2, tech_EnvBlend3; all three in fs_env_copy). Renderer::captureEnvLight drives it.
+// packed light-buffer units, before the post chain; zd/lighting/environmentLight.metal), four
+// smaller levels blurred from it one after the other (tech_EnvFilter, EnvFilterMainPS), then each
+// level copied into an A8R8G8B8 cube from a pool of ten with the light's colour, contrast and
+// saturation (tech_EnvCopy), the texels along the face edges averaged with their neighbours across
+// the edge (tech_EnvBlend2, tech_EnvBlend3; all three in EnvCopyMainPS). Their vertex shaders
+// (EnvFilterMainVS, ...) are core/utils.metal's vs_Copy, the face direction computed per pixel.
+// Renderer::captureEnvLight drives it.
 
-#include "include/common.h"
+#include "include/CommonReg.h"
 
+// vs_axisParam, ps_EnvFilterParam and ps_EnvParam
 struct EnvFaceUniforms {
     float4 axisX, axisY, axisZ;  // vs_axisParam: the face's right, up and forward axes (0x4B1170)
     float4 filter;               // x: ps_EnvFilterParam.f4_Offset.x
@@ -25,19 +28,10 @@ static float3 faceDirection(constant EnvFaceUniforms& u, float2 uv) {
     return u.axisX.xyz * s.x + u.axisY.xyz * s.y + u.axisZ.xyz;
 }
 
-// A face of the capture: the lit scene stored like the original's light buffer (colour / 4,
-// clamped by the A2R10G10B10 format). The engine's camera is right-handed, so it sees each face
-// mirrored left to right compared with the original's (left-handed) face cameras.
-fragment float4 fs_env_pack(QuadOut in [[stage_in]], texture2d<float> scene [[texture(0)]]) {
-    const uint2 px = uint2(in.position.xy);
-    const float3 c = scene.read(uint2(scene.get_width() - 1 - px.x, px.y)).rgb;
-    return float4(c / kMaxRgb10a2Range, 1.0);
-}
-
 // EnvFilterMainPS (PC cache): the texel's direction and 5 x 6 taps shifted along the world axes by
 // f4_Offset.x x i / 2 (i = 0..4), summed and divided by 31.
-fragment float4 fs_env_filter(QuadOut in [[stage_in]], constant EnvFaceUniforms& u [[buffer(0)]],
-                              texturecube<float> source [[texture(0)]], sampler samp [[sampler(0)]]) {
+fragment float4 EnvFilterMainPS(QuadOut in [[stage_in]], constant EnvFaceUniforms& u [[buffer(0)]],
+                                texturecube<float> source [[texture(0)]], sampler samp [[sampler(0)]]) {
     const float3 d = faceDirection(u, in.uv);
     float4 sum = source.sample(samp, d);
     for (int i = 0; i < 5; i++) {
@@ -57,8 +51,8 @@ fragment float4 fs_env_filter(QuadOut in [[stage_in]], constant EnvFaceUniforms&
 // direction and its mirror images across the planes between this face and the neighbours
 // (normalize(+-axis - forward), f4_PlaneSym1/2), averaged; then contrast (x) and offset (y),
 // saturation about the mean (z) and the colour.
-fragment float4 fs_env_copy(QuadOut in [[stage_in]], constant EnvFaceUniforms& u [[buffer(0)]],
-                            texturecube<float> source [[texture(0)]], sampler samp [[sampler(0)]]) {
+fragment float4 EnvCopyMainPS(QuadOut in [[stage_in]], constant EnvFaceUniforms& u [[buffer(0)]],
+                              texturecube<float> source [[texture(0)]], sampler samp [[sampler(0)]]) {
     const float3 d = faceDirection(u, in.uv);
     const uint2 px = uint2(in.position.xy);
     const uint last = u.size.x - 1;

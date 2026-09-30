@@ -1,23 +1,15 @@
-// Shared declarations for every shader: frame and draw constants, lights, the vertex
-// layout, the full-screen triangle's output, and small helpers.
+// After include/CommonReg.fxh (with vsConst.fxh and psConst.fxh, which it includes): the frame
+// and draw constants, the light buffer and the vertex layout.
 //
-// Hand-written Metal after the game's HLSL (Shaders/ in the game folder), not translated. The
-// folders follow the game's: include/ (shared headers), core/, rabbids/, material/, lighting/
-// and postprocess/, each file named after the .fx it follows. They're compiled into one
-// library at build time (CMakeLists.txt).
-//
-// Units: the game stores lighting in RGB10A2 buffers divided by MAX_RGB10A2_RANGE (4); these
-// shaders keep real (unpacked) values in half-float targets instead.
+// FrameUniforms and DrawUniforms each gather several of the game's constant blocks (the fields
+// name them: Trans_VS_Global, ps_GlobalLighting, PS_GlobalSmog3D, the post-process registers,
+// VS_Object_param, PS_MatConst, PS_SHData, ...), in one buffer per frame and per draw, so they
+// don't split into a vsConst.h and a psConst.h. The texture and sampler slots (samplerConst.fxh)
+// are in each function's arguments. renderer.mm has the matching C++ structs.
 #pragma once
 
-#include <metal_stdlib>
-using namespace metal;
-
-constant float kMaxRgb10a2Range = 4.0;  // postprocess/hdr.fxh MAX_RGB10A2_RANGE
-constant float kBackgroundDepth = 10000.0;  // GBufferZRead where nothing opaque was drawn (FillHole on PC)
-constant float3 kLumVector = float3(0.299, 0.587, 0.114);  // system/system.fxh LUM_VECTOR
-constant float kSpecPowerScale = 100.0;  // UV1ParamsMap.g * 100 (basic.fx forward path)
-constant float kBiasAlbedoFactor = 2.0;  // include/ReadGBuffer.fxh: the G-buffer holds albedo / 2
+#include "system/system.h"
+#include "include/forwardLightingCount.h"
 
 struct FrameUniforms {
     float4x4 viewProj;
@@ -77,12 +69,21 @@ struct DrawUniforms {
     float4 decalSpecular;  // f4_Specular: yz mask hardness (smoothstep edges), w noise UV scale
     float4 decalAlpha;     // f4_Alpha: w alpha
     float4 decalFade;      // f4_FadeNearFar_Env: fade = saturate(w * w * x + y) on clip w
-    // Forward BasicRabbids (fs_forward)
-    uint4 forward;         // x: BasicRabbids flags (+0x50): 4 USE_SMOG, 8 USE_FOG, 0x80 DO_DIFFUSE_LIGHTING,
-                           //    0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed; y: 1 = fog to black (additive)
-    uint4 forwardLights[3];  // indices into the light buffer: forwardCounts.x omni, then forwardCounts.y spot
+    // Forward BasicRabbids (rabbids/basic.metal FW_ps_Main)
+    uint4 forward;         // x: BasicRabbids flags (+0x50, kBasic* below): 4 USE_SMOG, 8 USE_FOG,
+                           //    0x80 DO_DIFFUSE_LIGHTING, 0x100 DO_SPECULAR_LIGHTING, 0x400 BOX_ENV allowed;
+                           // y: 1 = fog to black (additive)
+    // indices into the light buffer: forwardCounts.x omni, then forwardCounts.y spot
+    uint4 forwardLights[(kMaxOmniLightCount + kMaxSpotLightCount + 3) / 4];
     uint4 forwardCounts;   // x omni, y spot, z box environment light 0 index + 1, w light 1 index + 1
 };
+
+// BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
+constant uint kBasicSmog = 0x4;
+constant uint kBasicFog = 0x8;
+constant uint kBasicDiffuseLighting = 0x80;
+constant uint kBasicSpecularLighting = 0x100;
+constant uint kBasicBoxEnv = 0x400;
 
 // One deferred light. Constants follow PS_SphericLightConsts / PS_ConicLightConsts /
 // PS_BoxEnvConsts / PS_SphericEnv / PS_InfiniEnv, in world space instead of view space.
@@ -94,6 +95,8 @@ struct DrawUniforms {
 //     normalAtt.x = diffuse twist
 //   infinite environment (8): no attenuation
 //   environment lights: misc.z = this frame's environment map slot + 1 (0: not drawn this frame)
+// The forward draws index the same buffer (include/forwardLighting.h) for their STRUCT_OMNI /
+// STRUCT_SPOT (vsConst.fxh).
 struct GpuLight {
     float4 position;   // xyz; w: spot shadow blur (f4_LightPos.w)
     float4 color;      // rgb: colour * |intensity|; a: shadow distance fade
@@ -104,9 +107,7 @@ struct GpuLight {
     float4x4 shadowViewProj;
 };
 
-constant uint kMaxEnvMaps = 10;  // environment lights drawn per frame (the list 0x4B1980 builds)
-constant uint kMaxSpotMasks = 8;  // projected textures of shadowed spots (USE_SHADOW_MASK)
-constant uint kLightTileSize = 16;  // lighting/lightCulling.metal: pixels per light tile side
+constant uint kLightTileSize = 16;  // zd/lighting/lightCulling.metal: pixels per light tile side (ours)
 
 constant uint kLightScaleByWorldFactor = 0x8;
 constant uint kLightShadowDistAtt = 0x10;
@@ -114,13 +115,7 @@ constant uint kLightNoSpecular = 0x80000;
 constant uint kLightNoDiffuse = 0x1000000;
 constant uint kLightDynamicOnly = 0x8000000;
 
-// BasicRabbids flags (+0x50) the forward pass uses (DrawUniforms.forward.x)
-constant uint kBasicSmog = 0x4;
-constant uint kBasicFog = 0x8;
-constant uint kBasicDiffuseLighting = 0x80;
-constant uint kBasicSpecularLighting = 0x100;
-constant uint kBasicBoxEnv = 0x400;
-
+// The meshes' vertices (k3d::Vertex)
 struct VertexIn {
     float3 position [[attribute(0)]];
     float3 normal   [[attribute(1)]];
@@ -129,15 +124,3 @@ struct VertexIn {
     float4 tangent  [[attribute(4)]];  // xyz, w: binormal sign
     float4 color    [[attribute(5)]];  // vertex colour 0, 0..1
 };
-
-// Full-screen triangle.
-struct QuadOut {
-    float4 position [[position]];
-    float2 uv;
-};
-
-// The fog's transmission at a view depth in metres (smog.fxh ComputeInvFogAmount):
-// saturate(max(exp2(z * log2(1 - k/10000)), 1 - max fog)).
-static inline float fogTransmission(constant FrameUniforms& frame, float viewZ) {
-    return saturate(max(exp2(viewZ * frame.worldFog.w), frame.worldFogRange.x));
-}
