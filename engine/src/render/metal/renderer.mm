@@ -66,6 +66,8 @@ struct FrameUniforms {
     f32 remap[16][4];       // colour remap, 16 steps per channel (8-bit, like the original)
     u32 counts[4];
     f32 time[4];            // x: global time (Trans_VS_Global.f4_Ambient.w)
+    f32 smog[4];
+    f32 smogNearPlane[4];
 };
 
 struct DrawUniforms {
@@ -256,6 +258,8 @@ struct ViewSettings {
         bool on = false;
         f32 color[3] = {0.5f, 0.5f, 0.5f};
         f32 density = 0, maxFog = 0;
+        bool smog = true;                  // flag 0x20 without the debug flag 0x40000000
+        f32 smogDensity = 10, smogPower = 1;  // +0x110, +0x114 (blended like the fog's values; not traced)
     } fog;
     u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
     f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
@@ -387,6 +391,10 @@ struct GpuMaterial {
     id<MTLTexture> skyLayers[4];
     // SplashRabbids (rabbids/sfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
+    // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
+    bool smog = false;
+    u32 smogMode = 0;
+    f32 smogNoise[3] = {};   // scale, speed, intensity (+0x80, +0x78, +0x7C)
 };
 
 // shaders/material/skyMat.metal SkyUniforms
@@ -538,6 +546,10 @@ struct Renderer::Impl {
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
+    id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
+    id<MTLRenderPipelineState> smogObjectsPass, smogFinalPass;
+    std::vector<DrawItem> smogItems;  // SmogRabbids volumes
+    f32 smogThicknessScale = 1;      // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
     id<MTLTexture> sceneDepthRT;     // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
     id<MTLTexture> sceneRT;          // tone-mapped scene, the post chain's source
     // Slot 17's downscaled scene (0x51C090), packed like the RGB10A2 scene: half, then quarter
@@ -652,6 +664,7 @@ struct Renderer::Impl {
         noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
         lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
         frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
+        if (const char* v = std::getenv("ZD_SMOG_SCALE")) smogThicknessScale = f32(std::atof(v));
         srgbTextures = std::getenv("ZD_LINEAR_TEXTURES") == nullptr;
         firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
         noSfx = std::getenv("ZD_NO_SFX") != nullptr;
@@ -710,6 +723,24 @@ struct Renderer::Impl {
             c.writeMask = MTLColorWriteMaskRed | MTLColorWriteMaskGreen | MTLColorWriteMaskBlue;
             NSError* error = nil;
             fogPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+            if (fogPass) {  // Smog Final: the same blend (state 42)
+                pd.fragmentFunction = [lib newFunctionWithName:@"fs_smog_2d"];
+                smogFinalPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+            }
+            if (fogPass && smogFinalPass) {  // Smog Objects (0x4FCCC0's blend state): max, max, max, add
+                MTLRenderPipelineDescriptor* sd = [MTLRenderPipelineDescriptor new];
+                sd.vertexFunction = [lib newFunctionWithName:@"vs_smog"];
+                sd.fragmentFunction = [lib newFunctionWithName:@"fs_smog_3d"];
+                sd.vertexDescriptor = vd;
+                auto* a = sd.colorAttachments[0];
+                a.pixelFormat = MTLPixelFormatRGBA16Float;  // A16B16G16R16F
+                a.blendingEnabled = YES;
+                a.rgbBlendOperation = MTLBlendOperationMax;
+                a.alphaBlendOperation = MTLBlendOperationAdd;
+                a.sourceRGBBlendFactor = a.destinationRGBBlendFactor = MTLBlendFactorOne;
+                a.sourceAlphaBlendFactor = a.destinationAlphaBlendFactor = MTLBlendFactorOne;
+                smogObjectsPass = [device newRenderPipelineStateWithDescriptor:sd error:&error];
+            }
             if (!fogPass) throw core::LoadError(std::string("fog pipeline: ") + error.localizedDescription.UTF8String);
         }
         postPassHdr = makePipeline(lib, "vs_quad", "fs_post", {kHdrFormat}, MTLPixelFormatInvalid, nil);
@@ -981,6 +1012,13 @@ struct Renderer::Impl {
                     }
                 }
                 if (u32 texKey = b->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
+            }
+            if (layer.isClass("SmogRabbids")) {
+                gm.smog = true;
+                gm.smogMode = layer.smog.mode;
+                gm.smogNoise[0] = layer.smog.noiseScale;
+                gm.smogNoise[1] = layer.smog.noiseSpeed;
+                gm.smogNoise[2] = layer.smog.noiseIntensity;
             }
             if (layer.isClass("CrackDirt") && layer.classVersion >= 7) {
                 setupDecal(gm, layer, assets);
@@ -1557,6 +1595,9 @@ struct Renderer::Impl {
         for (int k = 0; k < 3; k++) v.fog.color[k] = f32((rs.fog.color >> (8 * k)) & 0xFF) / 255.0f;
         v.fog.density = rs.fog.density;
         v.fog.maxFog = rs.fog.maxFog;
+        v.fog.smog = (rs.fog.flags & 0x20) && !(rs.fog.flags & 0x40000000);
+        v.fog.smogDensity = rs.fog.smogDensity;
+        v.fog.smogPower = rs.fog.smogPower;
         v.fullscreenColor = pp.fullscreenColor;
         std::copy(pp.dofNear, pp.dofNear + 2, v.dof.nearRamp);
         std::copy(pp.dofFar, pp.dofFar + 2, v.dof.farRamp);
@@ -1709,6 +1750,9 @@ struct Renderer::Impl {
             for (int k = 0; k < 3; k++) out.fog.color[k] = lerp(from.fog.color[k], to.fog.color[k], b);
             out.fog.density = lerp(from.fog.on ? from.fog.density : 0.0f, to.fog.on ? to.fog.density : 0.0f, b);
             out.fog.maxFog = lerp(from.fog.on ? from.fog.maxFog : 0.0f, to.fog.on ? to.fog.maxFog : 0.0f, b);
+            out.fog.smog = b >= 1.0f ? to.fog.smog : (from.fog.smog || to.fog.smog);
+            out.fog.smogDensity = lerp(from.fog.smogDensity, to.fog.smogDensity, b);
+            out.fog.smogPower = lerp(from.fog.smogPower, to.fog.smogPower, b);
             break;
         }
         case Group::kBloom: {  // 0x487A60: switches OR'ed, values lerped
@@ -1828,9 +1872,14 @@ struct Renderer::Impl {
         case Group::kFog:  // 0x6AADC0
             c.fog = {};
             std::fill(c.fog.color, c.fog.color + 3, 0.0f);
+            c.fog.smog = false;
+            c.fog.smogDensity = c.fog.smogPower = 0;
             for (const Weighted& v : vols) {
                 const ViewSettings::Fog& f = v.src->settings.fog;
                 c.fog.on |= f.on;
+                c.fog.smog |= f.smog;
+                c.fog.smogDensity += v.w * f.smogDensity;
+                c.fog.smogPower += v.w * f.smogPower;
                 for (int k = 0; k < 3; k++) c.fog.color[k] += v.w * f.color[k];
                 if (f.on) {
                     c.fog.density += v.w * f.density;
@@ -1987,13 +2036,14 @@ struct Renderer::Impl {
             };
             LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
                      "chromatic %s, AA %s; bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
-                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f)",
+                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f)",
                      s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
                      info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
                      info(Group::kAntiAliasing).c_str(), s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
                      s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
                      s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.fog.on ? "on" : "off",
-                     s.fog.density, s.fog.maxFog);
+                     s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
+                     s.fog.smogDensity, s.fog.smogPower);
         }
         return s;
     }
@@ -2046,6 +2096,7 @@ struct Renderer::Impl {
         add(sfxOpaque, "SplashRabbids G-buffer");
         add(decals, "decal");
         add(skies, "sky");
+        add(smogItems, "smog volume");
         add(blend, "forward");
         add(extra, "mesh particle");
         id<MTLBuffer> hits = [device newBufferWithLength:std::max<size_t>(all.size(), 1) * sizeof(u32)
@@ -2083,7 +2134,7 @@ struct Renderer::Impl {
         [enc setDepthStencilState:[device newDepthStencilStateWithDescriptor:dd]];
         for (u32 i = 0; i < all.size(); i++) {
             const DrawItem& d = *all[i].first;
-            if (d.material->alpha != k3d::AlphaMode::Blend && !d.material->sfx) continue;
+            if (d.material->alpha != k3d::AlphaMode::Blend && !d.material->sfx && !d.material->smog) continue;
             [enc setVertexBytes:&d.uniforms length:sizeof(DrawUniforms) atIndex:2];
             const u32 id = i * 2 + 1;
             [enc setFragmentBytes:&id length:sizeof(id) atIndex:4];
@@ -2150,6 +2201,7 @@ struct Renderer::Impl {
         blend.clear();
         sfxOpaque.clear();
         skies.clear();
+        smogItems.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
             auto mesh = assets.mesh(inst.meshKey);
             if (!mesh || mesh->render.vertices.empty()) continue;
@@ -2189,6 +2241,10 @@ struct Renderer::Impl {
                 for (int layer : drawnLayers(mtaKey, assets)) {
                     const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                     DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, {}, inst.objectKey, mtaKey, layer};
+                    if (mat->smog) {
+                        smogItems.push_back(item);
+                        continue;
+                    }
                     if (mat->sfx) {  // SplashRabbids: tech_GBuffer for blend mode 0, else forward
                         (mat->sfx->p.blendMode == 0 ? sfxOpaque : blend).push_back(item);
                         continue;
@@ -2210,6 +2266,10 @@ struct Renderer::Impl {
             }
         }
         probeCloud = scene.probeCloud;
+        for (const DrawItem& d : smogItems)
+            LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
+                     assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+                     d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
         setLights(scene, assets);
         size_t sfxForwardDraws = 0;
         size_t litBasic = 0;
@@ -2258,6 +2318,7 @@ struct Renderer::Impl {
         depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         hdrRT = makeTarget(kHdrFormat, w, h);
         copyRT = makeTarget(kHdrFormat, w, h);
+        smogRT = makeTarget(MTLPixelFormatRGBA16Float, w, h);
         sceneDepthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
         sceneRT = makeTarget(kHdrFormat, w, h);
         aaRT = makeTarget(kHdrFormat, w, h);
@@ -3070,8 +3131,24 @@ struct Renderer::Impl {
             fu.bloom[2] = 1.0f;
         }
         fu.dof[0] = (vs.effects & 0x4) ? 1.0f : 0.0f;  // the DOF test (0x521BE0) always passes
+        std::copy(vs.fog.color, vs.fog.color + 3, fu.worldFog);  // also the smog colour
+        // Smog (0x4BE2E0 / 0x4BE060): when the settings allow it and a smog volume is in view
+        bool smogThisFrame = false;
+        if (vs.fog.smog && smogObjectsPass) {
+            const Frustum view(vp);
+            for (const DrawItem& d : smogItems) smogThisFrame |= visible(view, d);
+        }
+        if (smogThisFrame) {
+            fu.smog[0] = vs.fog.smogDensity * 0.1f;  // PS_GlobalSmog3D.f4_SmogCurve
+            fu.smog[1] = vs.fog.smogPower;
+            fu.smog[2] = 1;
+            fu.smog[3] = smogThicknessScale;
+            // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
+            const core::Vec3 f = cam.forward(), p = cam.position + f * (0.05f + 0.01f);
+            fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
+            fu.smogNearPlane[3] = -core::dot(f, p);
+        }
         if (vs.fog.on) {  // 0x4BE4B0
-            std::copy(vs.fog.color, vs.fog.color + 3, fu.worldFog);
             fu.worldFog[3] = std::log2(std::max(1.0f - vs.fog.density * 1e-4f, 1e-6f));
             fu.worldFogRange[0] = 1.0f - vs.fog.maxFog;
             fu.worldFogRange[1] = 1.0f;
@@ -3215,6 +3292,51 @@ struct Renderer::Impl {
             [enc setRenderPipelineState:fogPass];
             [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentTexture:depthRT atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [enc endEncoding];
+        }
+
+        // Smog: the volumes' depths into the smog buffer, then the scene fogged by the thickness
+        // in front of each pixel; forward draws read the buffer too
+        if (fu.smog[2] > 0) {
+            MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
+            sp.colorAttachments[0].texture = smogRT;
+            sp.colorAttachments[0].loadAction = MTLLoadActionClear;
+            sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -3000.0, 0, 0);  // (0, -far, 0, 0)
+            enc = beginPass(cb, sp, "smog objects");
+            [enc setRenderPipelineState:smogObjectsPass];
+            [enc setCullMode:MTLCullModeNone];
+            [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentTexture:depthRT atIndex:0];
+            const Frustum view(vp);
+            for (const DrawItem& d : smogItems) {
+                if (!visible(view, d)) continue;
+                struct {
+                    f32 model[16];
+                    f32 noise[4];
+                    u32 mode[4];
+                } sd{};
+                std::copy(d.uniforms.model, d.uniforms.model + 16, sd.model);
+                const f32 clock = std::fmod(globalTime, 1000.0f);  // the material clock (+0x84), wrapped at 1000 s
+                sd.noise[0] = d.material->smogNoise[0] * 0.15915494f;
+                sd.noise[1] = d.material->smogNoise[1] * clock;
+                sd.noise[2] = d.material->smogNoise[2];
+                sd.mode[0] = d.material->smogMode;
+                [enc setVertexBytes:&sd length:sizeof(sd) atIndex:2];
+                [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
+                drawIndexed(enc, d, stats);
+            }
+            [enc endEncoding];
+            MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
+            fp.colorAttachments[0].texture = hdrRT;
+            fp.colorAttachments[0].loadAction = MTLLoadActionLoad;
+            fp.colorAttachments[0].storeAction = MTLStoreActionStore;
+            enc = beginPass(cb, fp, "smog");
+            [enc setRenderPipelineState:smogFinalPass];
+            [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+            [enc setFragmentTexture:smogRT atIndex:0];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             [enc endEncoding];
         }

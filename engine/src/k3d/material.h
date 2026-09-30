@@ -147,6 +147,15 @@ struct MaterialLayer {
     f32 params104[4] = {1, 1, 1, 1};  // +0x104, not used by the shader constants
     f32 alphaThreshold = 0.5f;      // +0x60: f4_AlphaThreshold.x
 
+    // SmogRabbids fields (loader 0x4FD000, defaults 0x4FCCC0); VS c16 = (noise scale / 2 pi,
+    // noise speed x the material clock, noise intensity, 0) (0x4FCD90, 0x4FD470).
+    struct Smog {
+        u32 mode = 0;                 // +0x54: 1 SMOG_NEGATIVE, 2 SMOG_SPRITE, otherwise normal
+        f32 params60[4] = {1, 1, 1, 1};
+        f32 param5C = 0;
+        f32 noiseSpeed = 0.5f, noiseIntensity = 0.5f, noiseScale = 1;  // +0x78, +0x7C, +0x80
+    } smog;
+
     // CrackDirt fields (loader 0x4F0530); how the draw setup (0x4EFF50) turns them into
     // crackDirt.fx constants is in the comments. Texture slots: 0 diffuse (+0xF0),
     // 1 mask (+0x10C), 2 specular (+0x128, an _ENC map), 3 bump (+0x144), 4 noise (+0x114);

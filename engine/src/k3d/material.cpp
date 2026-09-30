@@ -246,6 +246,25 @@ void readSkyMat(res::Reader& r, MaterialLayer& l) {
 
 // K3D_material_CrackDirt::Load (0x4F0530), version 10 shipped. crackDirt.fx is a decal
 // blended into the G-buffer. Returns false when the data couldn't be read to its end.
+// K3D_material_SmogRabbids::Load (0x4FD000): a closed volume drawn into the smog buffer
+// (rabbids/smog.fx tech_3D). Defaults from 0x4FCCC0.
+void readSmogRabbids(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    l.classFlags = r.readU32();                            // +0x50
+    MaterialLayer::Smog& s = l.smog;
+    if (l.classVersion != 0) s.mode = r.readU32();         // +0x54
+    l.textureSlots.push_back(r.readU32());                 // +0x58: density map (unused by tech_3D)
+    for (f32& v : s.params60) v = r.readF32();             // +0x60..+0x6C: no reader found
+    s.param5C = r.readF32();                               // +0x5C
+    if (l.classVersion > 1) {
+        s.noiseSpeed = r.readF32();                        // +0x78
+        s.noiseIntensity = r.readF32();                    // +0x7C
+        if (l.classVersion < 3) r.skip(24);
+    }
+    if (l.classVersion > 2) s.noiseScale = r.readF32();    // +0x80
+    l.alpha = AlphaMode::Blend;
+}
+
 bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
     l.classVersion = r.readU32();
     l.alpha = AlphaMode::Blend;
@@ -416,6 +435,9 @@ Material parseMaterial(const res::Resource& resource) {
             complete = readCrackDirt(r, l);
         } else if (l.className == "SkyMat") {
             readSkyMat(r, l);
+            complete = true;
+        } else if (l.className == "SmogRabbids") {
+            readSmogRabbids(r, l);
             complete = true;
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
