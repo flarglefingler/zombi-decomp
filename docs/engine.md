@@ -57,7 +57,7 @@ Rules:
 
 Deferred, like the original (formulas and sources: [formats/lighting.md](formats/lighting.md)):
 
-1. Shadow maps for live shadow-casting spots (1024², rendered once: the scene is static).
+1. Shadow maps for live shadow-casting spots, with the original's camera, bias and per-frame level and fade (256² to 1024², redrawn when a light changes level; [formats/lighting.md](formats/lighting.md), Spot shadow maps).
 2. G-buffer (`rabbids/basic.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
 3. Lighting (`lighting/deferredLight.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light that reaches the pixel's tile (see below), diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and box environment lights (cubemap reflections).
 4. Fog (when the settings switch it on), then the skies (`material/skyMat.metal`, after `material/skyMat.fx`: unlit, depth-tested without writing depth), then the forward pass, the game's transparency list (`0x4809E0`): alpha-blended BasicRabbids (`rabbids/basic.metal` `fs_forward`: with their lighting flags, precomputed lighting plus per-vertex lights, specular, the normal map and the box environment cube maps; otherwise self-illumination and ambient only; fogged when the material allows it), SplashRabbids (`rabbids/sfxMat.metal`, after `rabbids/SfxMat.fx`: water, rain sheets, fog cards, glows, signs) and the particles (`material/particles.metal`), sorted back to front. A refracting SplashRabbids draw first copies the scene under itself into a copy target (depth-tested and depth-writing), then draws over the scene reading it; soft edges read the opaque scene's depth as it was before this pass. SplashRabbids with blend mode 0 draw in the G-buffer after the alpha-tested draws. Formats and shading: [formats/material.md](formats/material.md), [formats/vfx.md](formats/vfx.md).
@@ -90,10 +90,10 @@ Rendering, roughly in order of how much it changes the look:
 - Smog volumes (3 worlds; the fog is done), and so `USE_SMOG` in forward materials.
 - The rest of the particle system ([formats/vfx.md](formats/vfx.md#the-engine)): sub-emitters, mesh particles, trails, force fields (flies), world collision, scripted and gamecode-spawned effects (impacts, blood, explosions), the `.ssg` rain splashes (`K3D_material_GPUSprite`).
 - Camera-attached effects: the rain cylinder (`VFX_Camera_Rain.obj`) and the drops on the lens (`VFX_Camera_Water_OnLens`), attached by gameplay.
-- The sun, box lights, spheric and infinite environment lights, light shafts (volumetric).
+- The sun, box lights, spheric and infinite environment lights; shafts of box lights and the shaft modulation texture.
 - Forward BasicRabbids (puddles, glass) use only their precomputed lighting: no normal map, specular or cube map yet.
 - Other material classes (BasicOpaque, Refraction and its post pass, PostProcessMask, Projector, SimpleSprite, VertexLitTransparency…), RNM lightmaps, planar UV mappers.
-- The original's shadow filtering (the engine uses 3×3 PCF) and the per-frame shadow distance fade.
+- The screen-space shadow pass for spots without flag `0x800000` (no live shadowed spot lacks it), and the spots' projected textures in the lighting.
 - Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
 
 Sound (details in [formats/sound.md](formats/sound.md)):

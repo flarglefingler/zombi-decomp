@@ -18,23 +18,35 @@ static float normalAttenuation(float3 n, float3 l, float factor) {
     return factor < 1.0 ? mix(1.0, att, factor) : att;
 }
 
-static float spotShadow(constant GpuLight& light, float3 worldPos, depth2d_array<float> shadowMaps,
+// The in-shader spot shadow (USE_SHADOW_FORWARD, include/Shadows.fxh f4_ComputeLightAmount with
+// f_ShadowFilteringMediumDB, as in the PC cache's spot variants): four hardware-compared bilinear taps
+// on a 2x2 texel grid shifted by the pixel's parity, f4_ShadowFetchConst = (2/S, 0, -1/S, 0) with S
+// the map's size (0x4B39B0), averaged. The reference depth is the lookup's own: no bias in the
+// compare. The map sits in the corner of its slice (renderShadowMaps); the taps clamp to it, as the
+// original's clamp sampler does on its own texture.
+static float shadowTap(depth2d_array<float> shadowMaps, sampler shadowSampler, uint slice, float2 texel,
+                       float resolution, float depth) {
+    const float2 uv = clamp(texel, 0.5, resolution - 0.5) / float2(shadowMaps.get_width(), shadowMaps.get_height());
+    return shadowMaps.sample_compare(shadowSampler, uv, slice, depth);
+}
+
+static float spotShadow(constant GpuLight& light, float3 worldPos, float2 pixel, depth2d_array<float> shadowMaps,
                         sampler shadowSampler) {
+    const float resolution = light.normalAtt.y;
+    if (resolution <= 0.0) return 1.0;  // no map this frame (its fade is 0)
     float4 p = light.shadowViewProj * float4(worldPos, 1.0);
-    if (p.w <= 0.0) return 1.0;
-    float3 ndc = p.xyz / p.w;
-    float2 uv = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5);
-    if (any(uv < 0.0) || any(uv > 1.0)) return 1.0;
-    uint slice = light.misc.z - 1;
-    float2 texel = 1.0 / float2(shadowMaps.get_width(), shadowMaps.get_height());
-    float depth = ndc.z - 0.0005;
-    float lit = 0.0;
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            lit += shadowMaps.sample_compare(shadowSampler, uv + float2(x, y) * texel, slice, depth);
-        }
-    }
-    return lit / 9.0;
+    if (p.w <= 0.0) return 1.0;  // behind the light, outside the cone anyway
+    const float3 ndc = p.xyz / p.w;
+    const float2 texel = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * resolution;
+    const uint slice = light.misc.z - 1;
+    // frac(VPOS * 0.5): D3D9's VPOS is the pixel's integer position
+    const float2 f = fract(floor(pixel) * 0.5) * 2.0;
+    const float4 j = float4(f, f - 1.0);  // f_ComputeJitteringLow, in texels
+    float lit = shadowTap(shadowMaps, shadowSampler, slice, texel + j.zw, resolution, ndc.z);
+    lit += shadowTap(shadowMaps, shadowSampler, slice, texel + j.zy, resolution, ndc.z);
+    lit += shadowTap(shadowMaps, shadowSampler, slice, texel + j.xw, resolution, ndc.z);
+    lit += shadowTap(shadowMaps, shadowSampler, slice, texel + j.xy, resolution, ndc.z);
+    return lit * 0.25;
 }
 
 // ps_Main_BoxEnv: a cubemap lit inside a box, fading from the inner to the outer box.
@@ -149,7 +161,7 @@ fragment float4 fs_lighting(QuadOut in [[stage_in]],
                     att *= torchCookie.sample(linearSampler, uv).r * 2.0;
                 }
                 if (light.misc.z != 0 && att > 0.0) {
-                    float shadow = spotShadow(light, worldPos, shadowMaps, shadowSampler);
+                    float shadow = spotShadow(light, worldPos, in.position.xy, shadowMaps, shadowSampler);
                     float fade = light.color.a;
                     if (light.misc.y & kLightShadowDistAtt) fade *= pow(distAtt, light.direction.w);
                     att *= mix(1.0, shadow, fade);
