@@ -30,7 +30,7 @@ node:  u32 nameHash  u8 type  u8 flags  u16 0x20  u32 size
        (flags: 0x08 a root class, 0x04 a field, 0x10 an array)
   size bit 31 clear: a value, `size` bytes follow
   size bit 31 set:   a container, u32 childCount, then (size & 0x7FFFFFFF) bytes:
-     type & 0x1000:  an array: u32 ?, u32 capacity, u8 ?, u32 count (13 bytes), then
+     flags & 0x10:   an array: u32 ?, u32 capacity, u8 ?, u32 count (13 bytes), then
                      `count` packed elements (childCount 0) or child nodes
      otherwise:      a struct (a class, or a base class nested first) of childCount nodes
 ```
