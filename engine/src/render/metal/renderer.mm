@@ -2337,6 +2337,11 @@ struct Renderer::Impl {
             const GpuMaterial& m = *d.material;
             std::string what = m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
                                      : core::format("alpha %d blend %u flags %03X", int(m.alpha), m.blendMode, m.forwardFlags);
+            what += d.uniforms.lmScale[3] > 0 ? core::format(", lightmap x%.2f %.2f %.2f + %.2f %.2f %.2f", d.uniforms.lmScale[0],
+                                                            d.uniforms.lmScale[1], d.uniforms.lmScale[2], d.uniforms.lmOffset[0],
+                                                            d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
+                  : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
+                                             : std::string(", ambient only");
             LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,
                      library ? library->nameOf(d.objectKey).c_str() : "", library ? library->nameOf(d.mtaKey).c_str() : "",
                      d.layer, d.zList, what.c_str(), d.center.x, d.center.y, d.center.z, d.radius,
