@@ -1,8 +1,9 @@
-// The scene the post chain reads, after postprocess/hdr.fxh and hdr_Rendering.fx. The PC build
-// never draws hdr_Rendering.fx's tone map (postprocess.md, Tone mapping); ZD_TONEMAP=1 brings
-// back the Reinhard stand-in for comparison.
+// The scene the post chain reads, after postprocess/hdr_Rendering.fx. The PC build never draws
+// its tone map (postprocess.md, Tone mapping); ZD_TONEMAP=1 brings back the Reinhard stand-in
+// for comparison.
 
-#include "include/common.h"
+#include "include/CommonReg.h"
+#include "postprocess/hdr.h"
 
 static float3 rgbToXyz(float3 c) {
     return float3(dot(float3(0.5141364, 0.3238786, 0.16036376), c),
@@ -28,11 +29,12 @@ static float3 toneMap(float3 color, constant FrameUniforms& frame) {
     return saturate(xyzToRgb(xyz));
 }
 
-// The scene the post chain reads (samp_SourceScene), in real units. Debug views pass the raw
-// buffer through.
-fragment float4 fs_scene(QuadOut in [[stage_in]],
-                         constant FrameUniforms& frame [[buffer(1)]],
-                         texture2d<float> hdr [[texture(0)]]) {
+// ps_FinalRendering (tech_FinalShading; its vs_Main_Quad is core/utils.metal's vs_Copy): the
+// scene the post chain reads (samp_SourceScene), in real units. Debug views pass the raw buffer
+// through.
+fragment float4 ps_FinalRendering(QuadOut in [[stage_in]],
+                                  constant FrameUniforms& frame [[buffer(1)]],
+                                  texture2d<float> hdr [[texture(0)]]) {
     float3 color = hdr.read(uint2(in.position.xy)).rgb;
     if (frame.counts.y != 0) return float4(color, 1.0);
     // The PC's scene buffer is A2R10G10B10 holding colour / 4 (USE_RGB10A2), so the lit scene

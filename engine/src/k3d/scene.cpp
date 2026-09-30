@@ -10,6 +10,7 @@
 #include "core/log.h"
 #include "obj/group.h"
 #include "obj/object.h"
+#include "wor/group.h"
 #include "wor/world.h"
 
 namespace k3d {
@@ -51,8 +52,8 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
         if (visual.type == VisualType::Lod) {
-            if (visual.lodKeys.empty()) throw core::LoadError("LOD set without levels");
-            key = visual.lodKeys[0];
+            lodSets_[visualKey] = std::make_shared<LodSet>(visual.lod);
+            key = visual.lod.levels[0];
             resource = load(key);
             visual = parseVisual(*resource);
             if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
@@ -72,6 +73,13 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         markFailed(visualKey, "mesh", e);
         return nullptr;
     }
+}
+
+std::shared_ptr<const LodSet> Assets::lodSet(u32 visualKey) {
+    if (!mesh(visualKey)) return nullptr;  // which reads the set
+    std::lock_guard<std::mutex> lock(mutex_);
+    auto it = lodSets_.find(visualKey);
+    return it != lodSets_.end() ? it->second : nullptr;
 }
 
 std::shared_ptr<const std::vector<u32>> Assets::materialList(u32 key) {
@@ -278,7 +286,8 @@ WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
 
 // A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
 // radius (0x50A650), spots a cone (0xB781C0), box environment lights a box (the far box, taken as
-// its half-size), types 2 and 8 an infinite volume (0x50A3D0). The other types aren't drawn.
+// its half-size), spheric ones a sphere, types 2 and 8 an infinite volume (0x50A3D0). The other
+// types aren't drawn.
 ObjectVolume lightVolume(const Light& l) {
     ObjectVolume v;
     switch (u8(l.type)) {
@@ -295,6 +304,10 @@ ObjectVolume lightVolume(const Light& l) {
         case u8(LightType::BoxEnv):
             v.kind = ObjectVolume::Kind::Box;
             v.half = l.boxFar;
+            break;
+        case u8(LightType::SphericEnv):  // 0x506800 case 7: a sphere (+0x54, taken as the far radius)
+            v.kind = ObjectVolume::Kind::Sphere;
+            v.half = {l.farRadius, l.farRadius, l.farRadius};
             break;
         case 2:
         case u8(LightType::InfiniteEnv):
@@ -316,6 +329,23 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // Lightmap lists first: the lighting layer can come after the geometry layer.
     LightmapList lightmaps;
     std::vector<wor::World> worlds;
+    // The kit worlds (MAP_kit.wog, which the mission states pull in through their Common group):
+    // their objects are templates the game clones and aren't placed, but their world modifiers
+    // are global render settings like any other's; _kit_RDP's Culling.rdp sets the camera's clip
+    // planes. They load first, like the Common group.
+    for (u32 worldKey : wor::kitWorlds(lib)) {
+        if (std::find(worldKeys.begin(), worldKeys.end(), worldKey) != worldKeys.end()) continue;
+        try {
+            auto bytes = lib.read(worldKey);
+            if (!bytes) continue;
+            const wor::World kit = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+            size_t lists = 0;
+            LightmapList unused;
+            collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
+        } catch (const std::exception& e) {
+            LOG_WARN("kit world %08X: %s", worldKey, e.what());
+        }
+    }
     for (u32 worldKey : worldKeys) {
         try {
             auto bytes = lib.read(worldKey);
@@ -600,15 +630,33 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.transform = world;
                 inst.sectors = sectors;
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
-                const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
-                auto list = listKey ? assets.materialList(listKey) : nullptr;
                 // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are
                 // no layers to draw the part through (19 of the game's 17,963 groups: gore zones,
                 // test tags, a collision mesh).
-                for (const MeshPart& part : mesh->render.parts) {
-                    u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
-                    inst.partMaterials.push_back(mta);
-                    inst.partNoMaterial.push_back(list && !mta ? 1 : 0);
+                auto partMaterials = [&](const Assets::Mesh& m, std::vector<u32>& mtas, std::vector<u8>& none) {
+                    const u32 key = vi->materialListKey ? vi->materialListKey : m.materialListKey;
+                    auto list = key ? assets.materialList(key) : nullptr;
+                    for (const MeshPart& part : m.render.parts) {
+                        u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
+                        mtas.push_back(mta);
+                        none.push_back(list && !mta ? 1 : 0);
+                    }
+                };
+                partMaterials(*mesh, inst.partMaterials, inst.partNoMaterial);
+                // A LOD set's other levels (0x5379E0), each its own mesh with its own material list
+                if (auto lod = assets.lodSet(visualKey)) {
+                    if (std::count_if(std::begin(lod->levels), std::end(lod->levels), [](u32 k) { return k != 0; }) > 1) {
+                        inst.lod = lod;
+                        inst.lodLevels.resize(6);
+                        inst.lodLevels[0] = {visualKey, inst.partMaterials, inst.partNoMaterial};
+                        for (int i = 1; i < 6; i++) {
+                            auto levelMesh = lod->levels[i] ? assets.mesh(lod->levels[i]) : nullptr;
+                            if (!levelMesh) continue;  // no level: the pick stops before it
+                            DrawInstance::LodLevel& level = inst.lodLevels[i];
+                            level.meshKey = lod->levels[i];
+                            partMaterials(*levelMesh, level.partMaterials, level.partNoMaterial);
+                        }
+                    }
                 }
                 scene.instances.push_back(std::move(inst));
             }

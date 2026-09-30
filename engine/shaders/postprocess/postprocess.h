@@ -1,9 +1,9 @@
-// Per-pass constants shared by the post chain's full-screen passes.
+// After postprocess/postprocess.fxh: the constants the post chain's full-screen passes share.
 #pragma once
 
-#include "include/common.h"
+#include "system/system.h"
 
-// Per-pass constants for the bloom passes.
+// Per-pass constants for the bloom, downscale and DOF passes.
 struct BloomPass {
     float4 params;     // f4_LogBlurParams: xy offset (uv), zw weights (rgb, alpha); brightpass: xy texel size
     float4 threshold;  // f4_Threshold

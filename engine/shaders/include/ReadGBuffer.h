@@ -1,7 +1,19 @@
-// Reading the G-buffer, after include/ReadGBuffer.fxh.
+// After include/ReadGBuffer.fxh: the G-buffer's targets and reading them.
 #pragma once
 
-#include "include/common.h"
+#include "include/CommonReg.h"
+
+constant float kBiasAlbedoFactor = 2.0;  // BIAS_ALBEDO_FACTOR: the G-buffer holds albedo / 2
+constant float kSpecPowerScale = 100.0;  // the light params hold specular power / 100 (UV1ParamsMap.g * 100 in basic.fx's forward path)
+constant float kBackgroundDepth = 10000.0;  // GBufferZRead where nothing opaque was drawn (FillHole on PC)
+
+// GBuffer_ps_Output: the targets GBufferWrite fills.
+struct GBufferOut {
+    float4 albedo  [[color(0)]];
+    float4 normal  [[color(1)]];
+    float4 precomp [[color(2)]];
+    float4 lightParams [[color(3)]];
+};
 
 // View-space depth like GBufferZRead on PC: the G-buffer normal target's w, view z in metres.
 // Where nothing opaque was drawn the FillHole pass (0x4BCA80, core/utils.fx tech_FillZPos) wrote

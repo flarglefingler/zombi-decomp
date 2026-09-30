@@ -1,8 +1,14 @@
-// Smog volumes, after rabbids/smog.fxh: reading the smog buffer that the smog volumes drew
-// (rabbids/smog.metal), for the fullscreen pass and for forward draws (USE_SMOG).
+// After rabbids/smog.fxh: the fog and smog amounts, and reading the smog buffer that the smog
+// volumes drew (rabbids/smog.metal), for the fullscreen pass and for forward draws (USE_SMOG).
 #pragma once
 
-#include "include/common.h"
+#include "include/CommonReg.h"
+
+// ComputeInvFogAmount: the fog's transmission at a view depth in metres,
+// saturate(max(exp2(z * log2(1 - k/10000)), 1 - max fog)).
+static inline float fogTransmission(constant FrameUniforms& frame, float viewZ) {
+    return saturate(max(exp2(viewZ * frame.worldFog.w), frame.worldFogRange.x));
+}
 
 // ComputeInvSmogAmount: how much of the scene shows through a thickness of smog.
 static inline float invSmogAmount(constant FrameUniforms& frame, float thickness) {

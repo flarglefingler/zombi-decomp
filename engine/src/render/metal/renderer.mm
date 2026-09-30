@@ -28,17 +28,22 @@
 //   5. tone mapping (hdr_Rendering.fx) into the output
 namespace render {
 
+static bool hasAxes(const Camera& c) { return c.up.x != 0 || c.up.y != 0 || c.up.z != 0; }
+
 core::Vec3 Camera::forward() const {
+    if (hasAxes(*this)) return core::normalize(look);
     return {std::cos(pitch) * std::cos(yaw), std::cos(pitch) * std::sin(yaw), std::sin(pitch)};
 }
 
-core::Vec3 Camera::right() const { return core::normalize(core::cross(forward(), {0, 0, 1})); }
+core::Vec3 Camera::right() const { return core::normalize(core::cross(forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1})); }
 
-core::Mat4 Camera::view() const { return core::Mat4::lookAt(position, position + forward(), {0, 0, 1}); }
+core::Mat4 Camera::view() const {
+    return core::Mat4::lookAt(position, position + forward(), hasAxes(*this) ? up : core::Vec3{0, 0, 1});
+}
 
 namespace {
 
-// Must match shaders/include/common.h.
+// Must match shaders/include/CommonReg.h.
 struct FrameUniforms {
     f32 viewProj[16];
     f32 invViewProj[16];
@@ -199,7 +204,7 @@ bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
     return d2 < r * r;
 }
 
-// lighting/lightCulling.metal
+// zd/lighting/lightCulling.metal
 struct LightCullUniforms {
     f32 proj[4];
     f32 viewport[4];
@@ -218,8 +223,9 @@ constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;       // A8R8G8B
 constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postprocess/hdr.fxh
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
 constexpr u32 kShadowSize = 1024;
-constexpr u32 kMaxEnvMaps = 8;  // shaders/include/common.h
-constexpr u32 kMaxSpotMasks = 8;  // shaders/include/common.h
+constexpr u32 kMaxEnvMaps = 10;  // shaders/lighting/deferredLight.metal: the environment lights drawn per frame (0x4B1980)
+constexpr u32 kEnvCaptureSize = 128;  // RenderTargetID_EnvLight's first level (0x4B2C90)
+constexpr u32 kMaxSpotMasks = 8;  // shaders/include/Shadows.h
 constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontGates), the game's one non-blank vignette
 
 // Deliberate differences from the PC build, each logged in docs/deviations.md.
@@ -229,14 +235,14 @@ struct RenderOptions {
     bool restoreLensDirt = true;  // undo the PC's crushed lens dirt texture (ZD_PC_LENS_DIRT=1 to keep it)
     f32 lensDirtStrength = 1;     // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
-// shaders/include/postprocess.h BloomPass
+// shaders/postprocess/postprocess.h BloomPass
 struct BloomPassUniforms {
     f32 params[4];     // f4_LogBlurParams
     f32 threshold[4];  // f4_Threshold
     f32 texel[4];
 };
 
-// shaders/lighting/lensFlare.metal FlareElement
+// shaders/lighting/lensFlare.h FlareElement
 struct FlareElementUniforms {
     f32 centerHalf[4];
     f32 rotation[4];
@@ -253,7 +259,7 @@ struct FlareQueryUniforms {
     u32 pad[3];
 };
 
-// shaders/lighting/lensFlare.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
+// shaders/zd/lighting/lensFlare.metal FlareVisibilityIn: one flare's visibility update (0xC13C60).
 struct FlareVisibilityUniforms {
     f32 fade;        // distance fades (flare flags 2 and 4)
     f32 smoothing;   // +0x3C
@@ -333,6 +339,9 @@ struct ViewSettings {
     } fog;
     u32 fullscreenColor = 0;               // +0x2E8, bytes R, G, B, A (group 0x8000000)
     f32 fullscreenRgba[4] = {};            // the same as floats, as the cross-fade blends it
+    // The camera block (group 0x10, copied whole from the group's winner, 0x6A6940): the clip
+    // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
+    wor::RenderSettings::Camera camera;
     u32 refractionFlags = 0;               // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
 };
 
@@ -352,6 +361,7 @@ struct SettingsSource {
 namespace Group {
 constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
 constexpr u32 kFog = 0x4;
+constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
 constexpr u32 kRefraction = 0x200;     // effect bit 0x8 and the flags +0x16C
@@ -369,7 +379,7 @@ struct GpuMesh {
     std::vector<k3d::MeshPart> parts;
 };
 
-// shaders/include/sfxMat.h feature bits (the SfxMat.fx defines).
+// shaders/rabbids/SfxMat.metal feature bits (the SfxMat.fx defines).
 namespace Sfx {
 constexpr u32 kAnimatedTexture = 1u << 0, kAnimatedBlend = 1u << 1, kAnimatedLines = 1u << 2, kParticleTime = 1u << 3;
 constexpr u32 kUvTransform = 1u << 4, kAlphaTest = 1u << 5, kDiffuseLighting = 1u << 6, kSpecularLighting = 1u << 7;
@@ -383,7 +393,7 @@ constexpr u32 kFogToBlack = 1u << 29;  // blend states 0x27 / 0x28 carry fog mod
 constexpr u32 kPlanar1 = 1u << 30, kPlanar2 = 1u << 31;  // USE_PLANAR1 / USE_PLANAR2 (0x5A49D0)
 }  // namespace Sfx
 
-// shaders/include/sfxMat.h SfxUniforms
+// shaders/rabbids/SfxMat.metal SfxUniforms
 struct SfxUniforms {
     f32 model[16];
     f32 curves[4];
@@ -466,8 +476,9 @@ struct GpuMaterial {
     id<MTLTexture> normalMap;  // nil: vertex normal
     k3d::AlphaMode alpha = k3d::AlphaMode::Opaque;
     u32 blendMode = 1;                   // forward BasicRabbids: +0x58, blend states 0x25..0x28
-    u32 forwardFlags = 0;                // forward BasicRabbids: the +0x50 flags fs_forward reads (DrawUniforms.forward.x)
+    u32 forwardFlags = 0;                // forward BasicRabbids: the +0x50 flags FW_ps_Main reads (DrawUniforms.forward.x)
     f32 alphaThreshold = 0.5f;
+    bool shadowMask = false;  // the spot shadow maps alpha-test it (flag 0x40 and a diffuse; 0x4FF6A0, 0x500D50)
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
     u32 features[4] = {};                // DrawUniforms.features
@@ -486,7 +497,7 @@ struct GpuMaterial {
     f32 skyConst[16][4] = {};
     u32 skyFlags = 0;                    // bits 0-3 USE_LAYER0..3, 4 USE_SKY_SUN, 5 USE_HALO, 6 USE_COLORBACK
     id<MTLTexture> skyLayers[4];
-    // SplashRabbids (rabbids/sfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
+    // SplashRabbids (rabbids/SfxMat.metal): blend 0 in the G-buffer, the rest in the forward pass
     std::shared_ptr<SfxMaterial> sfx;
     // K3D_material_Refraction (postprocess/refraction_3DPass.metal): drawn into the refraction
     // effect's perturbation texture only
@@ -520,6 +531,8 @@ struct DrawItem {
     u8 spotShadow = 0;       // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material
     f32 bvRadius = 0;        // the geometry's bounding sphere (0xB66420: the farthest vertex from the box
                              // centre), which the forward pick uses unscaled (0xB669F0); 0: use radius
+    i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
+    u8 lodLevel = 0;
     u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
 };
 
@@ -576,7 +589,33 @@ struct Renderer::Impl {
     id<MTLSamplerState> sampler, shadowSampler, pointWrapSampler, clampSampler;
     id<MTLTexture> white;
     id<MTLTexture> blackCube;
-    std::vector<id<MTLTexture>> envMaps;  // environment light cubemaps, by slot
+    // Environment lights (types 6-8). A light with a cubemap (.tex) uses it; one without gets a
+    // cube captured at run time (0x4B13C0) from a pool of ten (0x4C4310), redrawn only when its
+    // cube was taken by another light.
+    struct EnvLight {
+        u32 light = 0;               // in lights
+        std::shared_ptr<const k3d::Light> data;
+        std::string name;            // its object's
+        id<MTLTexture> baked;        // the light's cubemap; nil: captured at run time
+        core::Vec3 capturePosition;  // the object's position + t_OffsetRendering (0x4B2C90)
+        f32 reach = 0;               // the visibility test's sphere (< 0: everywhere)
+        i32 pool = -1;               // its captured cube, valid while that entry's serial is still `serial`
+        u32 serial = 0;
+    };
+    std::vector<EnvLight> envLights;
+    struct EnvCube {
+        id<MTLTexture> texture;  // RenderTargetID_EnvLightCubeTexture: A8R8G8B8, 128², 5 levels
+        u64 lastUsed = 0;        // the frame it was last listed (0x4C41B0)
+        u32 serial = 0;          // bumped each time it's handed to a light
+    };
+    static constexpr u32 kEnvPoolSize = 10;
+    EnvCube envPool[kEnvPoolSize];
+    id<MTLTexture> envCaptureLevels[5];  // RenderTargetID_EnvLight: A2R10G10B10 cubes of 128, 64, 32, 16 and 8
+    id<MTLRenderPipelineState> envPackPass, envFilterPass, envCopyPass;
+    u64 envFrame = 0;
+    bool envCapture = true;               // ZD_NO_ENV_CAPTURE=1: lights without a cubemap draw nothing
+    std::vector<id<MTLTexture>> envCubeOf;     // per light, this frame: its cubemap (baked or a valid capture), or nil
+    std::vector<id<MTLTexture>> frameEnvMaps;  // this frame's list of environment lights' cubemaps (misc.z - 1)
 
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, f32> bvRadii;  // per mesh: DrawItem::bvRadius
@@ -591,7 +630,16 @@ struct Renderer::Impl {
     id<MTLTexture> perturbationRT;   // RefractionPerturbationTex (A8R8G8B8, full size)
     // Spot shadow-map casters (pass 2, 0x5A6580): solid, and alpha-tested
     std::vector<DrawItem> shadowSolid, shadowMasked;
-    // Particles: the same SplashRabbids pipelines with vs_particle and the CPU-built quads.
+    // SplashRabbids casters with alpha test or noise (rabbids/SfxMat.metal ZOnly_vs_Main): mode 0
+    // the layer's own tech_ZOnly with SHADOW_MAP, 1 tech_ShadowMapDB with USE_MASK. Their clocks
+    // run, so the maps are redrawn every frame when there are any (as the original always does).
+    struct SfxCaster {
+        DrawItem item;
+        u32 mode = 0;
+    };
+    std::vector<SfxCaster> shadowSfx;
+    id<MTLRenderPipelineState> shadowSfxPass;
+    // Particles: the same SplashRabbids pipelines with FW_vs_Main_Particle and the CPU-built quads.
     id<MTLRenderPipelineState> psfxForward[5], psfxOnlyRefract, psfxCopy, psfxGBuffer;
     const vfx::ParticleWorld* particleWorld = nullptr;
     struct EmitterGpu {                // per emitter: its instance constants
@@ -613,7 +661,7 @@ struct Renderer::Impl {
         const GpuMaterial* material;
         const EmitterGpu* gpu;
     };
-    // SplashRabbids pipelines (rabbids/sfxMat.metal): forward by blend mode (0 = the refraction
+    // SplashRabbids pipelines (rabbids/SfxMat.metal): forward by blend mode (0 = the refraction
     // composite, blend state 0), tech_OnlyRefract, tech_BackBufferCopy, tech_GBuffer
     id<MTLRenderPipelineState> sfxForward[5], sfxOnlyRefract, sfxCopy, sfxGBuffer;
     id<MTLDepthStencilState> depthLessEqualWrite;  // tech_BackBufferCopy: LESSEQUAL with depth writes (0x163C)
@@ -774,15 +822,20 @@ struct Renderer::Impl {
         return u32(sectorLists.size() - 1);
     }
 
-    // 0x47D990 for this frame's camera, and the lights it leaves out.
-    void updateSectors(const Camera& cam, const core::Mat4& vp) {
+    // 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
+    // out. The main view's result also goes to the window title and the log.
+    void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture) {
         if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
-            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(vp, cam.position, 0.05f, 3000.0f), sectorView);
+            k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
+            // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
+            // (depthCull's distance while a view is drawn)
+            if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
+            sectorSystem->traverse(sc, sectorView);
         } else {
             sectorView = k3d::SectorView{};
         }
-        sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
-        if (logSectors && sectorSystem) {
+        if (!capture) sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
+        if (logSectors && sectorSystem && !capture) {
             std::string list;
             for (size_t s = 1; s < sectorView.first.size(); s++)
                 if (sectorView.first[s] >= 0) list += " " + sectorSystem->name(u16(s));
@@ -795,11 +848,20 @@ struct Renderer::Impl {
         // A light is an item of its object's sectors too (0x63F550), tested with its volume
         lightHidden.assign(lights.size(), 0);
         if (sectorView.everything) return;
+        std::vector<f32> envReach(lights.size(), 0.0f);
+        std::vector<u8> isEnv(lights.size(), 0);
+        for (const EnvLight& e : envLights) {
+            if (e.light >= lights.size()) continue;
+            isEnv[e.light] = 1;
+            envReach[e.light] = e.reach;
+        }
         for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
             const GpuLight& g = lights[i];
             const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
             bool seen;
-            if (g.misc[0] == 6) {
+            if (isEnv[i]) {  // an environment light: its reach, or everywhere (the infinite type: sector 0)
+                seen = envReach[i] < 0 ? sectorView.sees(lightSectors[i]) : sectorView.accepts(lightSectors[i], pos, envReach[i]);
+            } else if (g.misc[0] == 6) {
                 seen = sectorView.accepts(lightSectors[i], pos, boxReach(g));
             } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone's box (0xB79080 not traced)
                 seen = sectorView.acceptsBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
@@ -812,12 +874,40 @@ struct Renderer::Impl {
         }
     }
 
-    id<MTLRenderPipelineState> makePipeline(id<MTLLibrary> lib, const char* vs, const char* fs,
+    // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
+    // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib next to the executables). Each
+    // loads once, on its first function.
+    std::string shaderDir;
+    std::unordered_map<std::string, id<MTLLibrary>> shaderLibraries;
+
+    // A shader function: fn("rabbids/basic", "GM_vs_Main") is GM_vs_Main in rabbids/basic.metal.
+    id<MTLFunction> fn(const char* file, const char* name) {
+        auto it = shaderLibraries.find(file);
+        if (it == shaderLibraries.end()) {
+            NSError* error = nil;
+            NSURL* url = [NSURL fileURLWithPath:@((shaderDir + "/" + file + ".metallib").c_str())];
+            id<MTLLibrary> lib = [device newLibraryWithURL:url error:&error];
+            if (!lib) throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
+            it = shaderLibraries.emplace(file, lib).first;
+        }
+        id<MTLFunction> f = [it->second newFunctionWithName:@(name)];
+        if (!f) throw core::LoadError(core::format("shader library %s has no function %s", file, name));
+        return f;
+    }
+
+    id<MTLComputePipelineState> makeCompute(id<MTLFunction> f) {
+        NSError* error = nil;
+        id<MTLComputePipelineState> p = [device newComputePipelineStateWithFunction:f error:&error];
+        if (!p) throw core::LoadError(core::format("pipeline %s: %s", f.name.UTF8String, error.localizedDescription.UTF8String));
+        return p;
+    }
+
+    id<MTLRenderPipelineState> makePipeline(id<MTLFunction> vs, id<MTLFunction> fs,
                                             std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
                                             MTLVertexDescriptor* vd, bool blend = false) {
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-        pd.vertexFunction = [lib newFunctionWithName:@(vs)];
-        pd.fragmentFunction = fs ? [lib newFunctionWithName:@(fs)] : nil;
+        pd.vertexFunction = vs;
+        pd.fragmentFunction = fs;
         pd.vertexDescriptor = vd;
         int i = 0;
         for (MTLPixelFormat f : colors) pd.colorAttachments[i++].pixelFormat = f;
@@ -832,16 +922,18 @@ struct Renderer::Impl {
         }
         NSError* error = nil;
         id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!p) throw core::LoadError(core::format("pipeline %s/%s: %s", vs, fs ? fs : "-", error.localizedDescription.UTF8String));
+        if (!p)
+            throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs ? fs.name.UTF8String : "-",
+                                               error.localizedDescription.UTF8String));
         return p;
     }
 
     // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
     // written (RGB only) only when the decal has the matching texture.
-    id<MTLRenderPipelineState> makeDecalPipeline(id<MTLLibrary> lib, MTLVertexDescriptor* vd, u32 blendMode, u32 targets) {
+    id<MTLRenderPipelineState> makeDecalPipeline(MTLVertexDescriptor* vd, u32 blendMode, u32 targets) {
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-        pd.vertexFunction = [lib newFunctionWithName:@"vs_gbuffer"];
-        pd.fragmentFunction = [lib newFunctionWithName:@"fs_decal"];
+        pd.vertexFunction = fn("rabbids/basic", "GM_vs_Main");
+        pd.fragmentFunction = fn("material/crackDirt", "ps_CrackDirt_GBufferMonoPass");
         pd.vertexDescriptor = vd;
         const MTLPixelFormat formats[4] = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
         const u32 targetBit[4] = {1, 4, 0, 2};  // albedo, normal, precomputed lighting, light params
@@ -870,11 +962,11 @@ struct Renderer::Impl {
 
     // SplashRabbids blend states 0x25..0x28 (0x4ABA00): colour by blend mode, alpha Zero /
     // InvSrcAlpha; mode 0 = blend state 0 (no blending).
-    id<MTLRenderPipelineState> makeSfxPipeline(id<MTLLibrary> lib, const char* vs, const char* fs, MTLPixelFormat color,
+    id<MTLRenderPipelineState> makeSfxPipeline(id<MTLFunction> vs, id<MTLFunction> fs, MTLPixelFormat color,
                                                u32 blendMode, MTLVertexDescriptor* vd) {
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-        pd.vertexFunction = [lib newFunctionWithName:@(vs)];
-        pd.fragmentFunction = [lib newFunctionWithName:@(fs)];
+        pd.vertexFunction = vs;
+        pd.fragmentFunction = fs;
         pd.vertexDescriptor = vd;
         pd.depthAttachmentPixelFormat = kDepthFormatMtl();
         auto* c = pd.colorAttachments[0];
@@ -892,11 +984,13 @@ struct Renderer::Impl {
         }
         NSError* error = nil;
         id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!p) throw core::LoadError(core::format("pipeline %s/%s: %s", vs, fs, error.localizedDescription.UTF8String));
+        if (!p)
+            throw core::LoadError(core::format("pipeline %s/%s: %s", vs.name.UTF8String, fs.name.UTF8String,
+                                               error.localizedDescription.UTF8String));
         return p;
     }
 
-    Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev) {
+    Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev), shaderDir(shaderDir) {
         profiler = GpuProfiler::create(device);
         queue = [device newCommandQueue];
         if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
@@ -912,17 +1006,12 @@ struct Renderer::Impl {
         firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
         noSfx = std::getenv("ZD_NO_SFX") != nullptr;
         noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
+        envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
         noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
         if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
         if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
         if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
         if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
-
-        // The shader library the build compiled from shaders/ (CMakeLists.txt).
-        NSError* error = nil;
-        NSURL* libUrl = [NSURL fileURLWithPath:@((shaderDir + "/zombi.metallib").c_str())];
-        id<MTLLibrary> lib = [device newLibraryWithURL:libUrl error:&error];
-        if (!lib) throw core::LoadError(std::string("shader library: ") + error.localizedDescription.UTF8String);
 
         MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
         const NSUInteger offsets[6] = {offsetof(k3d::Vertex, position), offsetof(k3d::Vertex, normal),
@@ -936,29 +1025,37 @@ struct Renderer::Impl {
             vd.attributes[i].bufferIndex = 0;
         }
         vd.layouts[0].stride = sizeof(k3d::Vertex);
-        shaderLibrary = lib;
         gbufferVertexDescriptor = vd;
 
         auto gbuf = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
-        gbufferOpaque = makePipeline(lib, "vs_gbuffer", "fs_gbuffer", gbuf, kDepthFormatMtl(), vd);
-        gbufferMask = makePipeline(lib, "vs_gbuffer", "fs_gbuffer_mask", gbuf, kDepthFormatMtl(), vd);
-        for (u32 b = 1; b < 5; b++) forwardBasic[b] = makeSfxPipeline(lib, "vs_forward", "fs_forward", kHdrFormat, b, vd);
-        skyPass = makePipeline(lib, "vs_sky", "fs_sky", {kHdrFormat}, kDepthFormatMtl(), vd);
-        lighting = makePipeline(lib, "vs_quad", "fs_lighting", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        lightCullPass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_cull_lights"] error:&error];
-        if (!lightCullPass) throw core::LoadError(std::string("light culling pipeline: ") + error.localizedDescription.UTF8String);
+        const MTLPixelFormat noDepth = MTLPixelFormatInvalid;
+        id<MTLFunction> quad = fn("core/utils", "vs_Copy");  // the full-screen passes' vertex stage
+        id<MTLFunction> basicGM = fn("rabbids/basic", "GM_vs_Main");
+        gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd);
+        gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd);
+        for (u32 b = 1; b < 5; b++)
+            forwardBasic[b] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
+        skyPass = makePipeline(fn("material/skyMat", "vs_SkyMatMain"), fn("material/skyMat", "ps_SkyMatMain"), {kHdrFormat},
+                               kDepthFormatMtl(), vd);
+        lighting = makePipeline(quad, fn("lighting/deferredLight", "ps_Main_Lighting2D"), {kHdrFormat}, noDepth, nil);
+        envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm}, noDepth,
+                                   nil);
+        envFilterPass = makePipeline(quad, fn("lighting/environmentLight", "EnvFilterMainPS"), {MTLPixelFormatRGB10A2Unorm},
+                                     noDepth, nil);
+        envCopyPass = makePipeline(quad, fn("lighting/environmentLight", "EnvCopyMainPS"), {MTLPixelFormatRGBA8Unorm}, noDepth, nil);
+        lightCullPass = makeCompute(fn("zd/lighting/lightCulling", "cs_cull_lights"));
         tileMasks = [device newBufferWithLength:4 options:MTLResourceStorageModePrivate];
-        scenePass = makePipeline(lib, "vs_quad", "fs_scene", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        downscale = makePipeline(lib, "vs_quad", "fs_downscale2x2", {kPackedFormat}, MTLPixelFormatInvalid, nil);
-        bloomBrightpass = makePipeline(lib, "vs_quad", "fs_bloom_brightpass", {kLdrFormat}, MTLPixelFormatInvalid, nil);
-        bloomBlur = makePipeline(lib, "vs_quad", "fs_bloom_blur", {kLdrFormat}, MTLPixelFormatInvalid, nil);
-        dofFirst = makePipeline(lib, "vs_quad", "fs_dof_first", {kLdrFormat}, MTLPixelFormatInvalid, nil);
-        aaPass = makePipeline(lib, "vs_quad", "fs_aa", {kHdrFormat}, MTLPixelFormatInvalid, nil);
+        scenePass = makePipeline(quad, fn("postprocess/hdr_Rendering", "ps_FinalRendering"), {kHdrFormat}, noDepth, nil);
+        downscale = makePipeline(quad, fn("postprocess/postprocess_downscale", "PS_Downscale2x2"), {kPackedFormat}, noDepth, nil);
+        bloomBrightpass = makePipeline(quad, fn("postprocess/postprocess_bloom", "PS_BloomBrightpass"), {kLdrFormat}, noDepth, nil);
+        bloomBlur = makePipeline(quad, fn("postprocess/postprocess_utils", "PS_LogBlur"), {kLdrFormat}, noDepth, nil);
+        dofFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_FirstPass"), {kLdrFormat}, noDepth, nil);
+        aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
         {
             // Fog blend: src * (1 - a) + dst * a (InvSrcAlpha / SrcAlpha), RGB only
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-            pd.vertexFunction = [lib newFunctionWithName:@"vs_quad"];
-            pd.fragmentFunction = [lib newFunctionWithName:@"fs_fog"];
+            pd.vertexFunction = quad;
+            pd.fragmentFunction = fn("core/fog", "ps_Fog_Smog");
             auto* c = pd.colorAttachments[0];
             c.pixelFormat = kHdrFormat;
             c.blendingEnabled = YES;
@@ -968,13 +1065,13 @@ struct Renderer::Impl {
             NSError* error = nil;
             fogPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             if (fogPass) {  // Smog Final: the same blend (state 42)
-                pd.fragmentFunction = [lib newFunctionWithName:@"fs_smog_2d"];
+                pd.fragmentFunction = fn("rabbids/smog", "ps_2D");
                 smogFinalPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             }
             if (fogPass && smogFinalPass) {  // Smog Objects (0x4FCCC0's blend state): max, max, max, add
                 MTLRenderPipelineDescriptor* sd = [MTLRenderPipelineDescriptor new];
-                sd.vertexFunction = [lib newFunctionWithName:@"vs_smog"];
-                sd.fragmentFunction = [lib newFunctionWithName:@"fs_smog_3d"];
+                sd.vertexFunction = fn("rabbids/smog", "vs_3D");
+                sd.fragmentFunction = fn("rabbids/smog", "ps_3D");
                 sd.vertexDescriptor = vd;
                 auto* a = sd.colorAttachments[0];
                 a.pixelFormat = MTLPixelFormatRGBA16Float;  // A16B16G16R16F
@@ -987,16 +1084,17 @@ struct Renderer::Impl {
             }
             if (!fogPass) throw core::LoadError(std::string("fog pipeline: ") + error.localizedDescription.UTF8String);
         }
-        postPassHdr = makePipeline(lib, "vs_quad", "fs_post", {kHdrFormat}, MTLPixelFormatInvalid, nil);
-        chromaticPass = makePipeline(lib, "vs_quad", "fs_chromatic", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
-        dofBorder = makePipeline(lib, "vs_quad", "fs_dof_border", {kLdrFormat}, MTLPixelFormatInvalid, nil);
-        dofBlur = makePipeline(lib, "vs_quad", "fs_dof_blur", {kLdrFormat}, MTLPixelFormatInvalid, nil);
-        postPass = makePipeline(lib, "vs_quad", "fs_post", {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil);
+        postPassHdr = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {kHdrFormat}, noDepth, nil);
+        chromaticPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main_ChromaticAberration"),
+                                     {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+        dofBorder = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BorderPass"), {kLdrFormat}, noDepth, nil);
+        dofBlur = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BlurPass"), {kLdrFormat}, noDepth, nil);
+        postPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
         {
             // Blend state 14 (0x4ABA00): SrcAlpha / One
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-            pd.vertexFunction = [lib newFunctionWithName:@"vs_flare"];
-            pd.fragmentFunction = [lib newFunctionWithName:@"fs_flare"];
+            pd.vertexFunction = fn("lighting/lensFlare", "VS_Main");
+            pd.fragmentFunction = fn("lighting/lensFlare", "PS_LensFlare_Render");
             auto* c = pd.colorAttachments[0];
             c.pixelFormat = kHdrFormat;
             c.blendingEnabled = YES;
@@ -1008,24 +1106,23 @@ struct Renderer::Impl {
             flarePass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             if (!flarePass) throw core::LoadError(std::string("flare pipeline: ") + error.localizedDescription.UTF8String);
             MTLRenderPipelineDescriptor* qd = [MTLRenderPipelineDescriptor new];
-            qd.vertexFunction = [lib newFunctionWithName:@"vs_flare_query"];
-            qd.fragmentFunction = [lib newFunctionWithName:@"fs_flare_query"];
+            qd.vertexFunction = fn("lighting/lensFlare", "VS_3D");
+            qd.fragmentFunction = fn("lighting/lensFlare", "PS_LensFlare_OcclQuery");
             qd.depthAttachmentPixelFormat = kDepthFormatMtl();
             flareQueryPass = [device newRenderPipelineStateWithDescriptor:qd error:&error];
             if (!flareQueryPass) throw core::LoadError(std::string("flare query pipeline: ") + error.localizedDescription.UTF8String);
-            flareVisibilityPass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_flare_visibility"]
-                                                                        error:&error];
-            if (!flareVisibilityPass)
-                throw core::LoadError(std::string("flare visibility pipeline: ") + error.localizedDescription.UTF8String);
-            dirtRestorePass = [device newComputePipelineStateWithFunction:[lib newFunctionWithName:@"cs_restore_lens_dirt"]
-                                                                    error:&error];
-            if (!dirtRestorePass)
-                throw core::LoadError(std::string("lens dirt pipeline: ") + error.localizedDescription.UTF8String);
+            flareVisibilityPass = makeCompute(fn("zd/lighting/lensFlare", "cs_flare_visibility"));
+            dirtRestorePass = makeCompute(fn("zd/lighting/lensFlare", "cs_restore_lens_dirt"));
         }
-        for (u32 b = 0; b < 5; b++) sfxForward[b] = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_forward", kHdrFormat, b, vd);
-        sfxOnlyRefract = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_only_refract", kHdrFormat, 0, vd);
-        sfxCopy = makeSfxPipeline(lib, "vs_sfx", "fs_sfx_copy", kHdrFormat, 0, vd);
-        sfxGBuffer = makePipeline(lib, "vs_sfx", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), vd);
+        id<MTLFunction> sfxForwardPs = fn("rabbids/SfxMat", "FW_ps_Main");
+        id<MTLFunction> sfxOnlyRefractPs = fn("rabbids/SfxMat", "FW_ps_OnlyRefract");
+        id<MTLFunction> sfxCopyPs = fn("rabbids/SfxMat", "BackBufferCopy_ps_Main");
+        id<MTLFunction> sfxGBufferPs = fn("rabbids/SfxMat", "GM_ps_Main");
+        id<MTLFunction> sfxVs = fn("rabbids/SfxMat", "FW_vs_Main");
+        for (u32 b = 0; b < 5; b++) sfxForward[b] = makeSfxPipeline(sfxVs, sfxForwardPs, kHdrFormat, b, vd);
+        sfxOnlyRefract = makeSfxPipeline(sfxVs, sfxOnlyRefractPs, kHdrFormat, 0, vd);
+        sfxCopy = makeSfxPipeline(sfxVs, sfxCopyPs, kHdrFormat, 0, vd);
+        sfxGBuffer = makePipeline(sfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), vd);
         {
             // vfx::ParticleVertex
             MTLVertexDescriptor* pvd = [MTLVertexDescriptor vertexDescriptor];
@@ -1040,17 +1137,23 @@ struct Renderer::Impl {
                 pvd.attributes[i].bufferIndex = 0;
             }
             pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
-            for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(lib, "vs_particle", "fs_sfx_forward", kHdrFormat, b, pvd);
-            psfxOnlyRefract = makeSfxPipeline(lib, "vs_particle", "fs_sfx_only_refract", kHdrFormat, 0, pvd);
-            psfxCopy = makeSfxPipeline(lib, "vs_particle", "fs_sfx_copy", kHdrFormat, 0, pvd);
-            psfxGBuffer = makePipeline(lib, "vs_particle", "fs_sfx_gbuffer", gbuf, kDepthFormatMtl(), pvd);
-            refractionParticlePass = makePipeline(lib, "vs_refraction_particle", "fs_refraction", {kLdrFormat},
+            id<MTLFunction> psfxVs = fn("rabbids/SfxMat", "FW_vs_Main_Particle");
+            for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
+            psfxOnlyRefract = makeSfxPipeline(psfxVs, sfxOnlyRefractPs, kHdrFormat, 0, pvd);
+            psfxCopy = makeSfxPipeline(psfxVs, sfxCopyPs, kHdrFormat, 0, pvd);
+            psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), pvd);
+            refractionParticlePass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
+                                                  fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat},
                                                   kDepthFormatMtl(), pvd);
         }
         // Blend state 0: opaque, every channel written (the list's begin 0x4C9B60)
-        refractionPass = makePipeline(lib, "vs_refraction", "fs_refraction", {kLdrFormat}, kDepthFormatMtl(), vd);
-        shadow = makePipeline(lib, "vs_shadow", nullptr, {}, kShadowFormat, vd);
-        shadowMask = makePipeline(lib, "vs_shadow_mask", "fs_shadow_mask", {}, kShadowFormat, vd);
+        refractionPass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction"),
+                                      fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat}, kDepthFormatMtl(), vd);
+        shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
+        shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
+                                  fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
+        shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {}, kShadowFormat,
+                                     vd);
         {
             // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
             MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
@@ -1061,8 +1164,8 @@ struct Renderer::Impl {
             }
             sv.layouts[0].stride = 40;
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-            pd.vertexFunction = [lib newFunctionWithName:@"vs_shaft"];
-            pd.fragmentFunction = [lib newFunctionWithName:@"fs_shaft"];
+            pd.vertexFunction = fn("lighting/lightShaft", "vs_Main_Shaft");
+            pd.fragmentFunction = fn("lighting/lightShaft", "ps_Main_Shaft");
             pd.vertexDescriptor = sv;
             auto* c = pd.colorAttachments[0];
             c.pixelFormat = MTLPixelFormatRGB10A2Unorm;
@@ -1074,13 +1177,14 @@ struct Renderer::Impl {
             NSError* error = nil;
             shaftPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
             if (!shaftPass) throw core::LoadError(std::string("shaft pipeline: ") + error.localizedDescription.UTF8String);
-            shaftBlurH = makePipeline(lib, "vs_quad", "fs_shaft_blur", {MTLPixelFormatRGBA8Unorm}, MTLPixelFormatInvalid, nil);
-            shaftBlurV = makePipeline(lib, "vs_quad", "fs_shaft_blur", {MTLPixelFormatRGB10A2Unorm}, MTLPixelFormatInvalid, nil);
-            shaftComposite = makePipeline(lib, "vs_quad", "fs_shaft_composite", {kHdrFormat}, kDepthFormatMtl(), nil);
+            shaftBlurH = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGBA8Unorm}, noDepth, nil);
+            shaftBlurV = makePipeline(quad, fn("lighting/lightShaft", "ps_Main_ShaftBlur"), {MTLPixelFormatRGB10A2Unorm}, noDepth, nil);
+            // The composite (0x4C7FA0): core/utils.fx tech_MulConst
+            shaftComposite = makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
             buildShaftMesh();
         }
         for (u32 b = 0; b < 3; b++)
-            for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(lib, vd, b, t);
+            for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(vd, b, t);
 
         MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
         dd.depthCompareFunction = MTLCompareFunctionLess;
@@ -1331,6 +1435,12 @@ struct Renderer::Impl {
                 setupRefraction(gm, layer, assets);
             } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
                 if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
+            }
+            // The layer's spot shadow mask (the class's +0x34, read by 0x4D3DE0): an alpha-tested
+            // layer's diffuse (0x4FF6A0, 0x500D50), which the shadow pass tests with USE_MASK
+            if (layer.isClass("BasicRabbids") || layer.isClass("SplashRabbids")) {
+                const u32 flags = layer.isClass("SplashRabbids") ? layer.splash.flags : layer.classFlags;
+                gm.shadowMask = (flags & 0x40) && layer.slotKey(0) != 0;
             }
         }
         return &materials.emplace(cacheKey, gm).first->second;
@@ -1625,43 +1735,64 @@ struct Renderer::Impl {
         }
     }
 
-    // Box environment light (0x4B1490): a cubemap applied inside a box.
-    void addBoxEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets) {
+    // An environment light: box (0x4B1490, a cubemap applied inside a box), spheric (0x4B30E0,
+    // inside a sphere) or infinite (0x4B1AB0, everywhere). The cubemap is picked per frame
+    // (prepareEnvLights: misc.z).
+    void addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets) {
         const k3d::Light& l = *sl.light;
         GpuLight g{};
         g.position[0] = sl.position.x;
         g.position[1] = sl.position.y;
         g.position[2] = sl.position.z;
-        const core::Vec3 nearE = l.boxNear, farE = l.boxFar;
-        g.info[0] = std::min(nearE.x, farE.x - 0.001f);
-        g.info[1] = std::min(nearE.y, farE.y - 0.001f);
-        g.info[2] = std::min(nearE.z, farE.z - 0.001f);
-        g.direction[0] = farE.x;
-        g.direction[1] = farE.y;
-        g.direction[2] = farE.z;
-        g.normalAtt[0] = l.envParams[0];  // twist; the intensity is the view's (FrameUniforms.lighting.y)
-        core::Mat4 toBox;  // rows: the object's unit axes
-        for (int axis = 0; axis < 3; axis++) {
-            core::Vec3 a = core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
-            toBox.at(axis, 0) = a.x;
-            toBox.at(axis, 1) = a.y;
-            toBox.at(axis, 2) = a.z;
+        g.normalAtt[0] = l.env.twist;  // the intensity is the view's (FrameUniforms.lighting.y)
+        if (l.type == k3d::LightType::BoxEnv) {
+            const core::Vec3 nearE = l.boxNear, farE = l.boxFar;
+            g.info[0] = std::min(nearE.x, farE.x - 0.001f);
+            g.info[1] = std::min(nearE.y, farE.y - 0.001f);
+            g.info[2] = std::min(nearE.z, farE.z - 0.001f);
+            g.direction[0] = farE.x;
+            g.direction[1] = farE.y;
+            g.direction[2] = farE.z;
+            core::Mat4 toBox;  // rows: the object's unit axes
+            for (int axis = 0; axis < 3; axis++) {
+                core::Vec3 a = core::normalize({sl.transform.at(0, axis), sl.transform.at(1, axis), sl.transform.at(2, axis)});
+                toBox.at(axis, 0) = a.x;
+                toBox.at(axis, 1) = a.y;
+                toBox.at(axis, 2) = a.z;
+            }
+            copyMatrix(toBox, g.shadowViewProj);
+        } else if (l.type == k3d::LightType::SphericEnv) {
+            // f4_LightInfo.xy (0x4B30E0): on the squared distance, 1 inside near', 0 at far
+            const f32 farR = l.farRadius, nearR = std::min(l.nearRadius, farR - 0.001f);
+            g.info[0] = -1.0f / (farR * farR - nearR * nearR);
+            g.info[1] = -(g.info[0] * farR * farR);
         }
-        copyMatrix(toBox, g.shadowViewProj);
         g.misc[0] = u32(l.type);
         g.misc[1] = l.flags;
-        if (l.textures[0] && envMaps.size() < kMaxEnvMaps) {
-            if (id<MTLTexture> cube = texture(l.textures[0], assets); cube && cube.textureType == MTLTextureTypeCube) {
-                envMaps.push_back(cube);
-                g.misc[2] = u32(envMaps.size());
-            }
+        EnvLight e;
+        e.light = u32(lights.size());
+        e.data = sl.light;
+        e.name = assets.library().nameOf(sl.objectKey);
+        if (l.env.cubemap) {
+            if (id<MTLTexture> cube = texture(l.env.cubemap, assets); cube && cube.textureType == MTLTextureTypeCube)
+                e.baked = cube;
         }
+        e.capturePosition = sl.position + l.env.offset;
+        e.reach = l.type == k3d::LightType::BoxEnv ? boxReach(g) : l.type == k3d::LightType::SphericEnv ? l.farRadius : -1.0f;
+        envLights.push_back(e);
         lights.push_back(g);
     }
 
+    static bool isEnvLight(const GpuLight& g) { return g.misc[0] >= 6 && g.misc[0] <= 8; }
+
     // How far from its position a deferred light can add anything, for culling (< 0: nowhere).
     static f32 lightReach(const GpuLight& g) {
-        if (g.misc[0] == 6) return g.misc[2] == 0 ? -1.0f : boxReach(g);  // box environment: nothing without a map
+        if (isEnvLight(g)) {  // nothing without a map this frame
+            if (g.misc[2] == 0) return -1.0f;
+            if (g.misc[0] == 6) return boxReach(g);
+            if (g.misc[0] == 7) return std::sqrt(g.info[1] / -g.info[0]);  // far
+            return 1e30f;  // infinite
+        }
         return -g.info[1] / g.info[0];  // omni, spot: the far radius (distance attenuation is 0 beyond)
     }
 
@@ -1682,7 +1813,7 @@ struct Renderer::Impl {
         }
     }
 
-    // Per 16x16 tile, the lights that reach it (lighting/lightCulling.metal), for fs_lighting.
+    // Per 16x16 tile, the lights that reach it (zd/lighting/lightCulling.metal), for ps_Main_Lighting2D.
     void cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLight>& frameLights, const Camera& cam,
                     const core::Mat4& proj, u32 w, u32 h) {
         const u32 count = u32(std::min<size_t>(frameLights.size(), kMaxCulledLights));
@@ -1907,6 +2038,7 @@ struct Renderer::Impl {
             if (i < lightHidden.size() && lightHidden[i]) continue;  // not collected: its sectors aren't reached
             const GpuLight& g = lights[i];
             const LightBounds& b = lightBounds[i];
+            if (g.misc[0] == 7 || g.misc[0] == 8) continue;  // not forward lights (see pickForwardLights)
             if (g.misc[0] == 6) {
                 if (!frustum.overlaps({g.position[0], g.position[1], g.position[2]}, boxReach(g))) continue;
             } else if (b.box ? !frustum.overlapsBox(b.min, b.max) : !frustum.overlaps(b.min, b.radius)) {
@@ -1919,10 +2051,14 @@ struct Renderer::Impl {
     // The forward lights of a draw (0x4CF280): the view's forward list in order, keeping the
     // lights that share a bit of the draw's light mask (the .vii's) and whose bounding volume
     // reaches its bounding sphere (the geometry's sphere, 0xB669F0; see LightBounds): the first
-    // 3 omni, 6 spot and 2 box environment lights.
+    // 3 omni, 6 spot and 2 box environment lights. Of the two environment lights, those without a
+    // cubemap this frame are then dropped (0x4CEA10). The picker also takes infinite environment
+    // lights (type 8) for those slots, and one of them replaces the others (0x4CEA10, BOX_ENV1
+    // alone: BOX_ENV_INFINITE); no shipped infinite light is in the forward list and the PC cache
+    // has no such variant, so the engine leaves them out (collectForwardLights).
     ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const {
         ForwardLights fl;
-        u32 omni[3], spot[6], envCount = 0;
+        u32 omni[3], spot[6], envCount = 0, envKept = 0;
         u32 omniCount = 0, spotCount = 0;
         for (const ForwardCandidate& c : viewForward) {
             if (!(c.mask & mask)) continue;
@@ -1937,7 +2073,9 @@ struct Renderer::Impl {
                 const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
                 f32 outside = 0;
                 for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
-                if (outside <= radius * radius) fl.env[envCount++] = i + 1;
+                if (outside > radius * radius) continue;
+                envCount++;
+                if (i < envCubeOf.size() && envCubeOf[i]) fl.env[envKept++] = i + 1;
                 continue;
             }
             if (!reaches(c.bounds, center, radius)) continue;
@@ -1955,7 +2093,8 @@ struct Renderer::Impl {
     void setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         lights.clear();
         shadowJobs.clear();
-        envMaps.clear();
+        envLights.clear();
+        for (EnvCube& c : envPool) c.lastUsed = 0, c.serial++;  // every capture is stale
         lightRadius.clear();
         lightRenderMask.clear();
         lightMaskOf.clear();
@@ -1991,13 +2130,15 @@ struct Renderer::Impl {
                     lightBounds.back() = sphereBounds(sl.position, l.farRadius);
                 }
             };
-            if (l.type == k3d::LightType::BoxEnv) {
-                addBoxEnvLight(sl, assets);
+            if (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv) {
+                addEnvLight(sl, assets);
                 recordMasks();
                 continue;
             }
             if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
-                skipped++;  // box, sun and environment lights aren't drawn yet
+                skipped++;  // box and sun lights aren't drawn yet
+                LOG_INFO("renderer: light %s (type %u) not drawn yet", assets.library().nameOf(sl.objectKey).c_str(),
+                         unsigned(l.type));
                 continue;
             }
             GpuLight g = makeLight(l, sl.position, sl.direction);
@@ -2101,11 +2242,12 @@ struct Renderer::Impl {
         shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
         shadowsDirty = false;  // the first frame's updateShadowLevels picks the resolutions
 
-        size_t deferred = 0, forward = 0;
+        size_t deferred = 0, forward = 0, captured = 0;
         for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
-        LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment maps), "
-                 "%zu too dark or in neither list, %zu not drawn yet",
-                 lights.size(), deferred, forward, shadowJobs.size(), envMaps.size(), dark, skipped);
+        for (const EnvLight& e : envLights) captured += e.baked == nil;
+        LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment lights, %zu of "
+                 "them captured at run time), %zu too dark or in neither list, %zu not drawn yet",
+                 lights.size(), deferred, forward, shadowJobs.size(), envLights.size(), captured, dark, skipped);
     }
 
     // A DXT5 texture whose every block is zero: the PC build's LGT_vignette.PC.tdt.
@@ -2159,6 +2301,7 @@ struct Renderer::Impl {
         b.fogDepth[1] = pp.fogDepth[1];
         b.fogStrength = pp.fogStrength;
         v.aa = rs.aa;
+        v.camera = rs.camera;
         v.fog.on = (rs.fog.flags & 1) != 0;
         for (int k = 0; k < 3; k++) v.fog.color[k] = f32((rs.fog.color >> (8 * k)) & 0xFF) / 255.0f;
         v.fog.density = rs.fog.density;
@@ -2389,6 +2532,9 @@ struct Renderer::Impl {
             out.aa = to.aa;
             out.effects = to.aa.enabled ? (out.effects | 0x2) : (out.effects & ~0x2u);
             break;
+        case Group::kCamera:  // instant: the ten fields +0xD4..+0xF8 copied
+            out.camera = to.camera;
+            break;
         case Group::kVignette: {  // 0x6A94F0; a blend of two different textures isn't done yet
             const ViewSettings &f = side(from, 0x4000), &t = side(to, 0x4000);
             out.vignette = t.vignette ? t.vignette : f.vignette;
@@ -2552,9 +2698,9 @@ struct Renderer::Impl {
     // its coverage when the composite's priority is at least as high. Timed cross-fades only
     // happen when scripts switch world modifiers, so there are none here.
     ViewSettings settingsAt(core::Vec3 p) const {
-        static const u32 kGroups[] = {Group::kColours, Group::kFog,     Group::kBloom,          Group::kDof,
-                                      Group::kGrade,   Group::kNoise,   Group::kAntiAliasing,   Group::kVignette,
-                                      Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
+        static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kCamera,       Group::kBloom,
+                                      Group::kDof,      Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
+                                      Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
         const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
         const ViewSettings neutral = neutralSettings();
 
@@ -2615,14 +2761,16 @@ struct Renderer::Impl {
             };
             LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
                      "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
-                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f)",
+                     "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
+                     "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
                      s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
                      info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
                      info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), s.refractionFlags, s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
                      s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
                      s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.fog.on ? "on" : "off",
                      s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
-                     s.fog.smogDensity, s.fog.smogPower);
+                     s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(), s.camera.near, s.camera.far,
+                     s.camera.objectDistance, s.camera.distanceScale);
         }
         return s;
     }
@@ -2650,15 +2798,14 @@ struct Renderer::Impl {
     // ZD_PICK=x,y (with --screenshot): every draw visible at that pixel after the frame, nearest
     // opaque surface and the transparent draws in front of it, in draw order.
     const big::Library* library = nullptr;
-    id<MTLLibrary> shaderLibrary;
     MTLVertexDescriptor* gbufferVertexDescriptor;
     id<MTLRenderPipelineState> pickPipeline;
     void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra) {
         if (!pickPipeline) {
             NSError* error = nil;
             MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-            pd.vertexFunction = [shaderLibrary newFunctionWithName:@"vs_gbuffer"];
-            pd.fragmentFunction = [shaderLibrary newFunctionWithName:@"fs_pick"];
+            pd.vertexFunction = fn("rabbids/basic", "GM_vs_Main");
+            pd.fragmentFunction = fn("editor/picking_Rendering", "PS_Picking");
             pd.vertexDescriptor = gbufferVertexDescriptor;
             pd.depthAttachmentPixelFormat = kDepthFormatMtl();
             pickPipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
@@ -2670,7 +2817,7 @@ struct Renderer::Impl {
         std::vector<std::pair<const DrawItem*, const char*>> all;
         auto add = [&](const std::vector<DrawItem>& list, const char* pass) {
             for (const DrawItem& d : list)
-                if (sectorVisible(d)) all.push_back({&d, pass});
+                if (lodShown(d) && sectorVisible(d)) all.push_back({&d, pass});
         };
         add(opaque, "opaque");
         add(mask, "alpha test");
@@ -2685,7 +2832,7 @@ struct Renderer::Impl {
                                                  options:MTLResourceStorageModeShared];
         std::memset(hits.contents, 0, hits.length);
         FrameUniforms fu{};
-        const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), 0.05f, 3000.0f);
+        const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
         copyMatrix(proj * cam.view(), fu.viewProj);
         id<MTLCommandBuffer> cb = [queue commandBuffer];
         MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -2792,16 +2939,129 @@ struct Renderer::Impl {
         refractionItems.clear();
         shadowSolid.clear();
         shadowMasked.clear();
+        shadowSfx.clear();
         skies.clear();
         smogItems.clear();
         sectorSystem = &scene.sectors;
         sectorLists.assign(1, k3d::SectorList{});
         objectSectors.clear();
         for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
+        lodGroups.clear();
         for (const k3d::DrawInstance& inst : scene.instances) {
-            auto mesh = assets.mesh(inst.meshKey);
-            if (!mesh || mesh->render.vertices.empty()) continue;
-            const GpuMesh& gm = uploadMesh(inst.meshKey, *mesh);
+            if (inst.lodLevels.empty()) {
+                addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
+                continue;
+            }
+            // A LOD set: every level's draws, one level shown per frame (updateLods)
+            // The set's bounding volume is its first level's (0x4DBA70), the box around the mesh
+            LodGroup g;
+            auto first = assets.mesh(inst.lodLevels[0].meshKey);
+            if (!first) continue;
+            const core::Vec3 lo = first->render.boundsMin, hi = first->render.boundsMax;
+            g.center = inst.transform.transformPoint((lo + hi) * 0.5f);
+            g.halfDiagonal = core::length(inst.transform.transformPoint(hi - lo) - inst.transform.transformPoint({0, 0, 0})) * 0.5f;
+            std::copy(inst.lod->distances, inst.lod->distances + 6, g.distances);
+            for (int i = 0; i < 6; i++) g.levels[i] = inst.lodLevels[i].meshKey != 0;
+            g.castsShadow = (inst.drawMask & 0x400000) != 0;
+            const i32 id = i32(lodGroups.size());
+            lodGroups.push_back(g);
+            if (std::getenv("ZD_LIST_LODS")) {  // debug: every LOD set's instance
+                std::string levels;
+                for (int i = 0; i < 6; i++)
+                    if (g.levels[i]) levels += core::format(" %d from %.1f (%s)", i, i ? g.distances[i] : 0.0f,
+                                                            assets.library().nameOf(inst.lodLevels[i].meshKey).c_str());
+                LOG_INFO("LOD %s (%s) at %.2f %.2f %.2f, half diagonal %.2f:%s", assets.library().nameOf(inst.objectKey).c_str(),
+                         assets.library().nameOf(inst.meshKey).c_str(), g.center.x, g.center.y, g.center.z, g.halfDiagonal,
+                         levels.c_str());
+            }
+            for (u8 i = 0; i < 6; i++) {
+                const k3d::DrawInstance::LodLevel& level = inst.lodLevels[i];
+                if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
+            }
+        }
+        probeCloud = scene.probeCloud;
+        for (const DrawItem& d : smogItems)
+            LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
+                     assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
+                     d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
+        setLights(scene, assets);
+        size_t sfxForwardDraws = 0;
+        size_t litBasic = 0;
+        for (const DrawItem& d : blend) {
+            if (d.material->sfx) sfxForwardDraws++;
+            else if (litForward(d)) litBasic++;
+        }
+        loadTorch(assets);
+        setViewSettings(scene, assets);
+        setLensFlares(scene, assets);
+        if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
+            auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
+                const core::Vec3 p = vp.transformPoint(c);
+                const f32 w = vp.at(3, 0) * c.x + vp.at(3, 1) * c.y + vp.at(3, 2) * c.z + vp.at(3, 3);
+                return w > 0 && std::fabs(p.x / w) < 1 && std::fabs(p.y / w) < 1 && p.z / w > 0 && p.z / w < 1;
+            };
+            for (const ShadowJob& sj : shadowJobs) {
+                auto report = [&](const DrawItem& d, const char* how) {
+                    if (inFrustum(sj.viewProj, d.center))
+                        LOG_INFO("shadow caster (%s) %s %s in the map of the light at %.2f %.2f %.2f", how,
+                                 assets.library().nameOf(d.objectKey).c_str(), assets.library().nameOf(d.mtaKey).c_str(),
+                                 sj.position.x, sj.position.y, sj.position.z);
+                };
+                for (const SfxCaster& c : shadowSfx) report(c.item, c.mode == 0 ? "SplashRabbids, own shader" : "SplashRabbids, mask");
+                for (const DrawItem& d : shadowSolid)
+                    if (d.spotShadow == 2 && (d.material->sfx || d.material->alpha == k3d::AlphaMode::Blend)) report(d, "forward, solid");
+                for (const DrawItem& d : shadowMasked)
+                    if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
+            }
+        }
+        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
+                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot shadow "
+                 "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
+                 "mask; %zu instances of LOD sets with several levels",
+                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
+                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
+                 size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
+                 shadowMasked.size(), shadowSfx.size(), lodGroups.size());
+    }
+
+    // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
+    struct LodGroup {
+        core::Vec3 center;       // the set's box centre, in the world
+        f32 halfDiagonal = 0;    // half the box's diagonal, in the world
+        f32 distances[6] = {};   // where level i takes over from level i - 1
+        bool levels[6] = {};
+        u8 current = 0;
+        bool castsShadow = false;
+    };
+    std::vector<LodGroup> lodGroups;
+
+    // 0x537810 for every LOD set's instance, from a camera: the first level i whose next level is
+    // missing or whose next distance isn't exceeded by max(0, |camera - box centre| - half the box's
+    // diagonal) x the vertical field of view (0x4A0980). The script-set offset (K3D_LodOffsetSet,
+    // DAT_00d9717c) and the low-detail view flag (view +0x278 & 8) are 0 here. True when a level
+    // that casts spot shadows changed.
+    bool updateLods(core::Vec3 camera, f32 fovY) {
+        bool changed = false;
+        for (LodGroup& g : lodGroups) {
+            const f32 measure = std::max(core::length(g.center - camera) - g.halfDiagonal, 0.0f) * fovY;
+            u8 level = 0;
+            while (level < 5 && g.levels[level + 1] && measure > g.distances[level + 1]) level++;
+            changed |= level != g.current && g.castsShadow;
+            g.current = level;
+        }
+        return changed;
+    }
+
+    bool lodShown(const DrawItem& d) const { return d.lodGroup < 0 || lodGroups[d.lodGroup].current == d.lodLevel; }
+    f32 viewFovY = 1.05f;  // the main camera's vertical field of view (camera +0x84), for the LOD measure
+
+    // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
+    void addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
+                     const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
+        {
+            auto mesh = assets.mesh(meshKey);
+            if (!mesh || mesh->render.vertices.empty()) return;
+            const GpuMesh& gm = uploadMesh(meshKey, *mesh);
             const u32 sectors = sectorListIndex(inst.sectors);
 
             DrawUniforms du{};
@@ -2835,7 +3095,7 @@ struct Renderer::Impl {
             }
             // The geometry's bounding sphere (0xB66420, from the points: the box centre and the
             // farthest point), per mesh
-            auto [bv, fresh] = bvRadii.try_emplace(inst.meshKey, 0.0f);
+            auto [bv, fresh] = bvRadii.try_emplace(meshKey, 0.0f);
             if (fresh) {
                 f32 r2 = 0;
                 for (const k3d::Vertex& v : mesh->render.vertices) {
@@ -2849,8 +3109,8 @@ struct Renderer::Impl {
             // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
             const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
             for (size_t p = 0; p < gm.parts.size(); p++) {
-                if (p < inst.partNoMaterial.size() && inst.partNoMaterial[p]) continue;  // an empty material slot: not drawn
-                const u32 mtaKey = p < inst.partMaterials.size() ? inst.partMaterials[p] : 0;
+                if (p < partNoMaterial.size() && partNoMaterial[p]) continue;  // an empty material slot: not drawn
+                const u32 mtaKey = p < partMaterials.size() ? partMaterials[p] : 0;
                 auto mta = mtaKey ? assets.material(mtaKey) : nullptr;
                 bool batchQueued = false;
                 for (int layer : drawnLayers(mtaKey, assets)) {
@@ -2860,6 +3120,8 @@ struct Renderer::Impl {
                     item.lightMask = inst.lightMask;
                     item.castsShadow = (inst.drawMask & 0x400000) != 0;
                     item.bvRadius = bv->second;
+                    item.lodGroup = lodGroup;
+                    item.lodLevel = lodLevel;
                     item.sectors = sectors;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
                     // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
@@ -2877,12 +3139,23 @@ struct Renderer::Impl {
                                 shadowSolid.push_back(b);
                                 batchQueued = true;
                             }
-                        } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky &&
-                                   (mat->sfx ? mat->sfx->p.blendMode == 0 : mat->alpha != k3d::AlphaMode::Blend)) {
-                            // Forward layers with the flag would cast too (not done; their shadow-pass
-                            // shaders aren't traced)
+                        } else if (mta && mta->castsSpotShadow() && !mat->smog && !mat->decal && !mat->sky) {
+                            // The flag gives every layer the pass, forward ones included (0x499AA0);
+                            // 0x5A8A00 picks the shader: a G-buffer SplashRabbids layer with alpha test
+                            // or noise (pass mask 0x10000000, 0x5034B0) its own tech_ZOnly with
+                            // SHADOW_MAP, any other layer shadowMap.fx tech_ShadowMapDB, with USE_MASK
+                            // when the layer has a shadow mask (alpha test and a diffuse)
                             item.spotShadow = 2;
-                            (!mat->sfx && mat->alpha == k3d::AlphaMode::Mask ? shadowMasked : shadowSolid).push_back(item);
+                            const k3d::SplashParams* sp = mat->sfx ? &mat->sfx->p : nullptr;
+                            const bool noise = sp && (sp->noiseIntensity[0] != 0 || sp->noiseIntensity[1] != 0 ||
+                                                      sp->noiseIntensity[2] != 0);
+                            if (sp && sp->blendMode == 0 && ((sp->flags & k3d::SplashFlags::kAlphaTest) || noise)) {
+                                shadowSfx.push_back({item, 0});
+                            } else if (sp && mat->shadowMask) {
+                                shadowSfx.push_back({item, 1});
+                            } else {
+                                (mat->shadowMask ? shadowMasked : shadowSolid).push_back(item);
+                            }
                         }
                     }
                     if (mat->smog) {
@@ -2911,6 +3184,8 @@ struct Renderer::Impl {
                 for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
                     DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
                     item.zList = inst.zList;
+                    item.lodGroup = lodGroup;
+                    item.lodLevel = lodLevel;
                     item.bvRadius = bv->second;
                     item.sectors = sectors;
                     if (!(mta && mta->doubleSided())) item.cull = maskCull;
@@ -2918,28 +3193,6 @@ struct Renderer::Impl {
                 }
             }
         }
-        probeCloud = scene.probeCloud;
-        for (const DrawItem& d : smogItems)
-            LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
-                     assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
-                     d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
-        setLights(scene, assets);
-        size_t sfxForwardDraws = 0;
-        size_t litBasic = 0;
-        for (const DrawItem& d : blend) {
-            if (d.material->sfx) sfxForwardDraws++;
-            else if (litForward(d)) litBasic++;
-        }
-        loadTorch(assets);
-        setViewSettings(scene, assets);
-        setLensFlares(scene, assets);
-        LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
-                 "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot "
-                 "shadow casters: %zu solid (%zu depth batch), %zu alpha-tested",
-                 meshes.size(), textures.size(), materials.size(), opaque.size(), mask.size(), decals.size(), blend.size(),
-                 sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
-                 size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
-                 shadowMasked.size());
     }
 
     id<MTLTexture> makeTarget(MTLPixelFormat format, u32 w, u32 h) {
@@ -3048,12 +3301,13 @@ struct Renderer::Impl {
         [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
         id<MTLTexture> tex[7] = {m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
         for (int i = 0; i < 7; i++) [enc setFragmentTexture:tex[i] atIndex:i];
-        for (int k = 0; k < 2; k++) {
-            id<MTLTexture> env = blackCube;
-            if (u32 li = u.lightCounts[2 + k]; li && lights[li - 1].misc[2] && lights[li - 1].misc[2] <= envMaps.size())
-                env = envMaps[lights[li - 1].misc[2] - 1];
-            [enc setFragmentTexture:env atIndex:8 + k];
-        }
+        for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(u.lightCounts[2 + k]) atIndex:8 + k];
+    }
+
+    // A forward draw's BOX_ENV0/1 cubemap: its environment light's this frame (light index + 1).
+    id<MTLTexture> forwardEnvMap(u32 lightPlusOne) const {
+        if (lightPlusOne == 0 || lightPlusOne > envCubeOf.size() || !envCubeOf[lightPlusOne - 1]) return blackCube;
+        return envCubeOf[lightPlusOne - 1];
     }
 
     // D3D culls clockwise triangles (the back faces); Metal's front face is clockwise by default,
@@ -3083,9 +3337,13 @@ struct Renderer::Impl {
     }
 
     // Whether a draw can reach the view. Only BasicRabbids and CrackDirt draws are culled: a
-    // SplashRabbids vertex shader can move vertices off the mesh (noise, sprites).
+    // SplashRabbids vertex shader can move vertices off the mesh (noise, sprites). In an
+    // environment light's capture, draws beyond its distance aren't drawn either (depthCull).
     bool visible(const Frustum& frustum, const DrawItem& d) const {
+        if (!lodShown(d)) return false;
         if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
+        if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
+            return false;
         if (!frustumCulling || d.material->sfx) return true;
         return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
     }
@@ -3231,7 +3489,7 @@ struct Renderer::Impl {
     }
 
     // deviations.md #3: the dirt texture read as stored, blurred and made neutral where it's
-    // faint, once (cs_restore_lens_dirt); fs_flare stretches it.
+    // faint, once (cs_restore_lens_dirt); PS_LensFlare_Render stretches it.
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets) {
         if (auto it = restoredDirts.find(texKey); it != restoredDirts.end()) return it->second;
         id<MTLTexture> raw = rawTexture(texKey, assets), restored = nil;
@@ -3514,13 +3772,7 @@ struct Renderer::Impl {
                 if (litForward(d))
                     setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask),
                                      d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
-                for (int k = 0; k < 2; k++) {  // BOX_ENV0/1
-                    id<MTLTexture> env = blackCube;
-                    if (u32 li = d.uniforms.forwardCounts[2 + k]; li && lights[li - 1].misc[2] &&
-                                                                  lights[li - 1].misc[2] <= envMaps.size())
-                        env = envMaps[lights[li - 1].misc[2] - 1];
-                    [enc setFragmentTexture:env atIndex:8 + k];
-                }
+                for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(d.uniforms.forwardCounts[2 + k]) atIndex:8 + k];  // BOX_ENV0/1
                 drawItem(enc, d, stats, true);
                 continue;
             }
@@ -3953,15 +4205,265 @@ struct Renderer::Impl {
             u.light[3] = 15.0f * bias;
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             // The casters (see the draw list build): depth batches and the flagged materials'
-            // solid layers, then the alpha-tested ones. SplashRabbids' alpha test and noise
-            // aren't modelled here.
-            for (const DrawItem& d : shadowSolid) drawItem(enc, d, stats, false);
+            // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
+            // shader or a mask
+            for (const DrawItem& d : shadowSolid)
+                if (lodShown(d)) drawItem(enc, d, stats, false);
             [enc setRenderPipelineState:shadowMask];
             [enc setFragmentSamplerState:sampler atIndex:0];
-            for (const DrawItem& d : shadowMasked) drawItem(enc, d, stats, true);
+            for (const DrawItem& d : shadowMasked)
+                if (lodShown(d)) drawItem(enc, d, stats, true);
+            if (!shadowSfx.empty()) {
+                [enc setRenderPipelineState:shadowSfxPass];
+                struct {
+                    f32 viewProj[16], light[4];
+                    u32 mode[4];
+                    f32 time[4];
+                } su{};
+                std::copy(u.viewProj, u.viewProj + 16, su.viewProj);
+                std::copy(u.light, u.light + 4, su.light);
+                su.time[0] = globalTime;
+                for (const SfxCaster& c : shadowSfx) {
+                    const DrawItem& d = c.item;
+                    if (!lodShown(d)) continue;
+                    const SfxMaterial& m = *d.material->sfx;
+                    su.mode[0] = c.mode;
+                    su.mode[1] = d.material->shadowMask ? 1 : 0;  // 0x5A7E40 with a mask: its pixel shader too
+                    const SfxUniforms fu = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+                    [enc setVertexBytes:&su length:sizeof(su) atIndex:1];
+                    [enc setFragmentBytes:&su length:sizeof(su) atIndex:1];
+                    [enc setVertexBytes:&fu length:sizeof(fu) atIndex:2];
+                    [enc setFragmentTexture:m.diffuse ? m.diffuse : white atIndex:0];
+                    drawIndexed(enc, d, stats);
+                }
+            }
             [enc endEncoding];
         }
         shadowsDirty = false;
+    }
+
+    // The far culling of a capture view (0x47E0A0, 0x4A5B70): an object whose box lies entirely
+    // beyond min(view +0x358, far - near) x 1.05 along the view axis isn't collected. The main
+    // view's +0x358 is 100000 (0x475BE0), so only captures (+0x358 = the light's distance) use it.
+    struct DepthCull {
+        f32 distance = 0;  // 0: off
+        core::Vec3 origin, axis;
+    } depthCull;
+
+    std::vector<u32> envSlot;  // per light, this frame: its slot in frameEnvMaps + 1 (0: not drawn)
+    u32 envSlotOf(u32 light) const { return light < envSlot.size() ? envSlot[light] : 0; }
+
+    // The scene's targets at another size, for the captures: swapped with the view's while a
+    // capture draws (encodeScene only uses these).
+    struct SceneTargets {
+        id<MTLTexture> albedo, normal, precomp, lightParams, depth, hdr, copy, smog, shaft, shaftTemp, sceneDepth;
+    } captureTargets;
+    void swapSceneTargets(SceneTargets& t) {
+        std::swap(albedoRT, t.albedo);
+        std::swap(normalRT, t.normal);
+        std::swap(precompRT, t.precomp);
+        std::swap(lightParamsRT, t.lightParams);
+        std::swap(depthRT, t.depth);
+        std::swap(hdrRT, t.hdr);
+        std::swap(copyRT, t.copy);
+        std::swap(smogRT, t.smog);
+        std::swap(shaftRT, t.shaft);
+        std::swap(shaftTempRT, t.shaftTemp);
+        std::swap(sceneDepthRT, t.sceneDepth);
+    }
+
+    // The frame's environment lights (0x4B13C0, 0x4B1980): the view's deferred lights of types 6
+    // to 8, in list order, at most ten. A listed light without a cubemap whose capture is gone
+    // (never drawn, or its pool cube handed to another light since) is captured now. Lights in the
+    // forward list use their cubemap or a capture that's still valid (0x4CEA10).
+    void prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs, FrameStats& stats) {
+        envFrame++;
+        frameEnvMaps.clear();
+        envSlot.assign(lights.size(), 0);
+        envCubeOf.assign(lights.size(), nil);
+        auto captureOf = [&](const EnvLight& e) -> id<MTLTexture> {  // 0x505850
+            if (e.baked) return e.baked;
+            if (e.pool >= 0 && envPool[e.pool].serial == e.serial) return envPool[e.pool].texture;
+            return nil;
+        };
+        // The view's deferred list (0x4A93C0): the lights that reach the view. Its visibility test
+        // isn't traced; the engine tests the light's volume against the frustum.
+        const Frustum frustum(core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view());
+        std::vector<EnvLight*> list, toCapture;
+        for (EnvLight& e : envLights) {
+            if (list.size() == kMaxEnvMaps) break;
+            if (!(lightRenderMask[e.light] & 0x4000)) continue;
+            if (e.light < lightHidden.size() && lightHidden[e.light]) continue;  // its sectors aren't reached (0x47D820)
+            const GpuLight& g = lights[e.light];
+            if (e.reach >= 0 && !frustum.overlaps({g.position[0], g.position[1], g.position[2]}, e.reach)) continue;
+            list.push_back(&e);
+        }
+        // 0x4B1980: the listed lights' captures that are still there are kept (0x4C41B0), the
+        // others are drawn (0x4B13C0)
+        for (EnvLight* e : list) {
+            if (e->baked) continue;
+            if (captureOf(*e)) {
+                envPool[e->pool].lastUsed = envFrame;
+            } else if (envCapture) {
+                toCapture.push_back(e);
+            }
+        }
+        for (const EnvLight& e : envLights) envCubeOf[e.light] = captureOf(e);  // for the captures' forward draws
+        for (EnvLight* e : toCapture) {
+            // 0x4C4310: the pool's least recently used cube (the first of equals)
+            u32 slot = 0;
+            for (u32 k = 1; k < kEnvPoolSize; k++)
+                if (envPool[k].lastUsed < envPool[slot].lastUsed) slot = k;
+            EnvCube& cube = envPool[slot];
+            cube.serial++;
+            cube.lastUsed = envFrame;
+            if (!cube.texture) {
+                MTLTextureDescriptor* d = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                                size:kEnvCaptureSize
+                                                                                           mipmapped:YES];
+                d.mipmapLevelCount = 5;
+                d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                d.storageMode = MTLStorageModePrivate;
+                cube.texture = [device newTextureWithDescriptor:d];
+            }
+            e->pool = i32(slot);
+            e->serial = cube.serial;
+            captureEnvLight(cb, *e, cube.texture, vs, stats);
+        }
+        for (const EnvLight& e : envLights) envCubeOf[e.light] = captureOf(e);
+        for (EnvLight* e : list) {
+            if (!envCubeOf[e->light]) continue;
+            frameEnvMaps.push_back(envCubeOf[e->light]);
+            envSlot[e->light] = u32(frameEnvMaps.size());
+        }
+    }
+
+    // A face of the capture cube (0x4B1170): D3D's cube face axes, right, up and forward.
+    static void envFaceAxes(u32 face, core::Vec3& right, core::Vec3& up, core::Vec3& forward) {
+        static const f32 kAxes[6][3][3] = {
+            {{0, 0, -1}, {0, 1, 0}, {1, 0, 0}},   // +X
+            {{0, 0, 1}, {0, 1, 0}, {-1, 0, 0}},   // -X
+            {{1, 0, 0}, {0, 0, -1}, {0, 1, 0}},   // +Y
+            {{1, 0, 0}, {0, 0, 1}, {0, -1, 0}},   // -Y
+            {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}},    // +Z
+            {{-1, 0, 0}, {0, 1, 0}, {0, 0, -1}},  // -Z
+        };
+        right = {kAxes[face][0][0], kAxes[face][0][1], kAxes[face][0][2]};
+        up = {kAxes[face][1][0], kAxes[face][1][1], kAxes[face][1][2]};
+        forward = {kAxes[face][2][0], kAxes[face][2][1], kAxes[face][2][2]};
+    }
+
+    // lighting/environmentLight.metal EnvFaceUniforms
+    struct EnvFaceUniforms {
+        f32 axisX[4], axisY[4], axisZ[4];
+        f32 filter[4];
+        f32 envColor[4];
+        f32 contSat[4];
+        u32 size[4];
+    };
+
+    // Draws an environment light's cube (0x4B13C0): 0x4B2C90 sets the capture view up, 0x4B2ED0
+    // draws the scene into each face, 0x4B1CC0 blurs the smaller levels and copies them into the
+    // light's pool cube (lighting/environmentLight.metal).
+    void captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target, const ViewSettings& vs,
+                         FrameStats& stats) {
+        const k3d::Light& l = *e.data;
+        if (!envCaptureLevels[0]) {
+            for (u32 m = 0; m < 5; m++) {  // RenderTargetID_EnvLight: A2R10G10B10 (K3D format 0xF, 0x5BAA60)
+                MTLTextureDescriptor* d = [MTLTextureDescriptor textureCubeDescriptorWithPixelFormat:MTLPixelFormatRGB10A2Unorm
+                                                                                                size:kEnvCaptureSize >> m
+                                                                                           mipmapped:NO];
+                d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                d.storageMode = MTLStorageModePrivate;
+                envCaptureLevels[m] = [device newTextureWithDescriptor:d];
+            }
+            const u32 s = kEnvCaptureSize;
+            captureTargets = {makeTarget(kAlbedoFormat, s, s), makeTarget(kNormalFormat, s, s), makeTarget(kPrecompFormat, s, s),
+                              makeTarget(kLightParamsFormat, s, s), makeTarget(MTLPixelFormat(kDepthFormat), s, s),
+                              makeTarget(kHdrFormat, s, s), makeTarget(kHdrFormat, s, s),
+                              makeTarget(MTLPixelFormatRGBA16Float, s, s), makeTarget(MTLPixelFormatRGB10A2Unorm, s / 4, s / 4),
+                              makeTarget(MTLPixelFormatRGBA8Unorm, s / 4, s / 4), makeTarget(MTLPixelFormat(kDepthFormat), s, s)};
+        }
+        // 0x4B2C90: the view's background colour is the light's (+0x24, view +0x290), its object
+        // distance the light's (+0x20, view +0x358), and no environment lights draw in it
+        // (renderer +0x3034 = 0). The projection is 90 degrees, square, between the camera's clip
+        // planes (DAT_00d94460 +0x118 / +0x11C).
+        ViewSettings cvs = vs;
+        for (int i = 0; i < 3; i++) cvs.fillColor[i] = f32((l.env.background >> (8 * i)) & 0xFF) / 255.0f;
+        std::vector<GpuLight> captureLights = lights;
+        for (const EnvLight& other : envLights) captureLights[other.light].misc[2] = 0;
+        swapSceneTargets(captureTargets);
+        const std::vector<const k3d::Light*> noTorch;
+        for (u32 face = 0; face < 6; face++) {
+            core::Vec3 right, up, forward;
+            envFaceAxes(face, right, up, forward);
+            Camera c;
+            c.position = e.capturePosition;
+            c.look = forward;
+            c.up = up;
+            c.fovY = 1.5707964f;
+            depthCull.distance = std::min(l.env.cullDistance, clipFar - clipNear) * 1.05f;
+            depthCull.origin = c.position;
+            depthCull.axis = forward;
+            core::Mat4 vp;
+            encodeScene(cb, c, kEnvCaptureSize, kEnvCaptureSize, cvs, captureLights, noTorch, 0, true, stats, vp);
+            depthCull.distance = 0;
+            MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+            p.colorAttachments[0].texture = envCaptureLevels[0];
+            p.colorAttachments[0].slice = face;
+            p.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            p.colorAttachments[0].storeAction = MTLStoreActionStore;
+            id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "environment capture: face");
+            [enc setRenderPipelineState:envPackPass];
+            [enc setFragmentTexture:hdrRT atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [enc endEncoding];
+        }
+        swapSceneTargets(captureTargets);
+        // 0x4B1CC0: levels 1-4 blurred from the level above, tech_EnvFilter with f4_Offset.x =
+        // 2^level x 0.02 x the light's filter (+0x04); then each level into the pool cube with
+        // tech_EnvCopy (and EnvBlend2/3 along the edges): f4_EnvColor = colour x multiplier (x 4
+        // with the packed light buffer), f4_ContSat = (1 + contrast, -pivot x contrast, 1 + saturation)
+        auto facePass = [&](id<MTLTexture> dst, u32 level, u32 face, id<MTLRenderPipelineState> pipe, id<MTLTexture> src,
+                            EnvFaceUniforms& u, const char* label) {
+            core::Vec3 right, up, forward;
+            envFaceAxes(face, right, up, forward);
+            const core::Vec3 axes[3] = {right, up, forward};
+            f32* dstAxes[3] = {u.axisX, u.axisY, u.axisZ};
+            for (int a = 0; a < 3; a++) dstAxes[a][0] = axes[a].x, dstAxes[a][1] = axes[a].y, dstAxes[a][2] = axes[a].z;
+            u.size[0] = kEnvCaptureSize >> level;
+            MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+            p.colorAttachments[0].texture = dst;
+            p.colorAttachments[0].level = dst == target ? level : 0;
+            p.colorAttachments[0].slice = face;
+            p.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+            p.colorAttachments[0].storeAction = MTLStoreActionStore;
+            id<MTLRenderCommandEncoder> enc = beginPass(cb, p, label);
+            [enc setRenderPipelineState:pipe];
+            [enc setFragmentBytes:&u length:sizeof(u) atIndex:0];
+            [enc setFragmentTexture:src atIndex:0];
+            [enc setFragmentSamplerState:clampSampler atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [enc endEncoding];
+        };
+        for (u32 m = 1; m < 5; m++) {
+            EnvFaceUniforms u{};
+            u.filter[0] = f32(1u << m) * 0.02f * l.env.filter;
+            for (u32 face = 0; face < 6; face++)
+                facePass(envCaptureLevels[m], m, face, envFilterPass, envCaptureLevels[m - 1], u, "environment capture: filter");
+        }
+        EnvFaceUniforms cu{};
+        const core::Vec3 rgb = l.rgb();
+        const f32 scale = l.multiplier * kMaxRgb10a2Range;  // 0x4B1CC0: x 4 when the view packs (+0x268, not +0x3E0)
+        cu.envColor[0] = rgb.x * scale, cu.envColor[1] = rgb.y * scale, cu.envColor[2] = rgb.z * scale, cu.envColor[3] = 1;
+        cu.contSat[0] = l.env.contrast + 1.0f;
+        cu.contSat[1] = -(l.env.contrastPivot * l.env.contrast);
+        cu.contSat[2] = l.env.saturation + 1.0f;
+        for (u32 m = 0; m < 5; m++)
+            for (u32 face = 0; face < 6; face++)
+                facePass(target, m, face, envCopyPass, envCaptureLevels[m], cu, "environment capture: copy");
+        LOG_INFO("renderer: captured the environment of %s (type %u) at %.2f %.2f %.2f", e.name.c_str(), unsigned(l.type),
+                 e.capturePosition.x, e.capturePosition.y, e.capturePosition.z);
     }
 
     FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
@@ -3970,17 +4472,88 @@ struct Renderer::Impl {
         FrameStats stats;
         ensureTargets(w, h);
         updateShadowLevels(cam.position, updateSpinningLights(globalTime));
+        // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
+        // levels as the view picks them, so a change redraws them
+        viewFovY = cam.fovY;
+        if (updateLods(cam.position, viewFovY) || !shadowSfx.empty()) {
+            for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
+            shadowsDirty = true;
+        }
         if (shadowsDirty) renderShadowMaps(cb, stats);
+        const ViewSettings vs = settingsAt(cam.position);
+        // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
+        // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
+        if (vs.camera.far > 0) clipFar = vs.camera.far;
+        clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
+        // The view's sectors first: its light lists hold only the lights of the sectors it reaches
+        // (the environment lights' too)
+        depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
+        updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), false);
+        depthCull.distance = 0;
+        // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
+        // the scene's render 0x47FD00)
+        prepareEnvLights(cb, cam, w, h, vs, stats);
 
+        // This frame's lights: the scene's, with this frame's environment maps, and the viewer torch
+        // appended last
+        std::vector<GpuLight> frameList = lights;
+        for (const EnvLight& e : envLights) frameList[e.light].misc[2] = envSlotOf(e.light);
+        std::vector<const k3d::Light*> torchParts;  // what the torch appends, for the forward list
+        u32 torchIndex = 0;
+        if (auto torch = torchLight(cam)) {
+            if (auto fill = torchFill(cam)) {
+                frameList.push_back(*fill);
+                torchParts.push_back(torchFills[torchMode - 1].get());
+            }
+            frameList.push_back(*torch);
+            torchParts.push_back(torchLights[torchMode - 1].get());
+            torchIndex = u32(frameList.size());  // the torch's index + 1
+        }
+        core::Mat4 vp;
+        // The view's object distance (settings +0xE4 -> view +0x358, 0x480C60), 100000 in every
+        // block the engine reaches: in practice the far plane x 1.05
+        depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
+        SceneRefraction refraction;
+        FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, torchParts, torchIndex, false, stats, vp, &refraction);
+        depthCull.distance = 0;
+        encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
+        if (profiler)
+            profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
+        return stats;
+    }
+
+    // The camera's clip planes (camera +0x118, +0x11C): the settings' camera block (group 0x10),
+    // set every frame in encode. The camera's defaults (0x4A08B0) until the first frame.
+    f32 clipNear = 0.05f, clipFar = 10000.0f;
+
+    // The particles' and mesh particles' K3D_material_Refraction draws of this frame, built with
+    // the scene's particles and drawn by the post chain's refraction effect.
+    struct SceneRefraction {
+        std::vector<DrawItem> meshes;
+        std::vector<ParticleDraw> particles;
+        id<MTLBuffer> particleVertices = nil;
+    };
+
+    // Renders the scene for one view into hdrRT, the lit scene before the post chain: the
+    // G-buffer, the deferred lights, fog and smog, the skies and the transparency list (0x47FD00).
+    // `capture`: an environment light's capture face (no torch, no debug views, the frame's noise
+    // left alone). Returns the frame's constants, which the post chain reads too, and the
+    // refraction draws for it in `refraction` when given.
+    FrameUniforms encodeScene(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs,
+                              const std::vector<GpuLight>& frameLightList, const std::vector<const k3d::Light*>& torchParts,
+                              u32 torchIndex, bool capture, FrameStats& stats, core::Mat4& vp,
+                              SceneRefraction* refraction = nullptr) {
         FrameUniforms fu{};
-        core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), 0.05f, 3000.0f);
-        core::Mat4 vp = proj * cam.view();
+        // Each view picks its own LOD levels (the collection calls the visuals' update), measured
+        // with the camera's field of view (camera +0x84), which a capture doesn't change
+        updateLods(cam.position, viewFovY);
+        core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+        vp = proj * cam.view();
         copyMatrix(vp, fu.viewProj);
         copyMatrix(vp.inverse(), fu.invViewProj);
         fu.cameraPos[0] = cam.position.x;
         fu.cameraPos[1] = cam.position.y;
         fu.cameraPos[2] = cam.position.z;
-        ViewSettings vs = settingsAt(cam.position);
         std::copy(vs.ambient, vs.ambient + 3, fu.ambient);
         std::copy(vs.fillColor, vs.fillColor + 3, fu.fillColor);
         fu.viewport[0] = f32(w);
@@ -3990,37 +4563,28 @@ struct Renderer::Impl {
         fu.exposure[0] = vs.exposure;
         fu.exposure[1] = kLumWhite;
         fu.exposure[2] = toneMap ? 0.0f : 1.0f;
-        fu.counts[1] = debugView;
-        id<MTLBuffer> frameLights = lightBuffer;
-        std::vector<GpuLight> withTorch;
-        std::vector<const k3d::Light*> torchParts;  // what withTorch appends, for the forward list
-        updateSectors(cam, vp);
+        fu.counts[1] = capture ? 0 : debugView;
+        fu.counts[2] = torchIndex;
+        // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
+        // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
+        // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
+        updateSectors(cam, vp, capture);
+        std::vector<GpuLight> sectorLights;
         const bool lightsHidden = std::find(lightHidden.begin(), lightHidden.end(), 1) != lightHidden.end();
-        auto torch = torchLight(cam);
-        if (torch || lightsHidden) {
-            withTorch = lights;
-            // The lights of sectors the view doesn't reach aren't collected: nothing of theirs
-            // is drawn (also kept out of the tiles and the forward list below)
-            for (size_t i = 0; i < lightHidden.size(); i++) {
+        if (lightsHidden) {
+            sectorLights = frameLightList;
+            for (size_t i = 0; i < lightHidden.size() && i < sectorLights.size(); i++) {
                 if (!lightHidden[i]) continue;
-                std::fill(std::begin(withTorch[i].color), std::end(withTorch[i].color), 0.0f);
-                if (withTorch[i].misc[0] == 6) withTorch[i].misc[2] = 0;  // box environment: no map
+                std::fill(std::begin(sectorLights[i].color), std::end(sectorLights[i].color), 0.0f);
+                if (sectorLights[i].misc[0] == 6) sectorLights[i].misc[2] = 0;  // box environment: no map
             }
         }
-        if (torch) {  // viewer torch: appended as the last light
-            if (auto fill = torchFill(cam)) {
-                withTorch.push_back(*fill);
-                torchParts.push_back(torchFills[torchMode - 1].get());
-            }
-            withTorch.push_back(*torch);
-            torchParts.push_back(torchLights[torchMode - 1].get());
-            fu.counts[2] = u32(withTorch.size());  // the torch's index + 1
-        }
-        if (!withTorch.empty()) {
-            frameLights = [device newBufferWithBytes:withTorch.data() length:withTorch.size() * sizeof(GpuLight)
-                                             options:MTLResourceStorageModeShared];
-        }
-        const std::vector<GpuLight>& frameLightList = withTorch.empty() ? lights : withTorch;
+        const std::vector<GpuLight>& drawnLights = lightsHidden ? sectorLights : frameLightList;
+        id<MTLBuffer> frameLights = drawnLights.empty()
+                                        ? lightBuffer
+                                        : [device newBufferWithBytes:drawnLights.data()
+                                                              length:drawnLights.size() * sizeof(GpuLight)
+                                                             options:MTLResourceStorageModeShared];
         if (frameLightList.size() > kMaxCulledLights) {
             LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
         }
@@ -4084,7 +4648,7 @@ struct Renderer::Impl {
             fu.smog[2] = 1;
             fu.smog[3] = smogThicknessScale;
             // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
-            const core::Vec3 f = cam.forward(), p = cam.position + f * (0.05f + 0.01f);
+            const core::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
             fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
             fu.smogNearPlane[3] = -core::dot(f, p);
         }
@@ -4109,7 +4673,7 @@ struct Renderer::Impl {
             fu.chromatic[1] = 1.0f - vs.chromaticAberration * 0.02f;
             fu.chromatic[3] = 1.0f;
         }
-        {
+        if (!capture) {
             // 0x51FFE0: the noise tiles about once per 32 pixels, rescaled and moved each
             // frame from a random table (+0x178 / +0x17C taken as 1). The Y scale mixes width
             // and height exactly as the original does.
@@ -4170,7 +4734,7 @@ struct Renderer::Impl {
             const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
             for (const std::vector<DrawItem>* list : lists) {
                 for (const DrawItem& d : *list) {
-                    if (!sectorVisible(d)) continue;
+                    if (!lodShown(d) || !sectorVisible(d)) continue;
                     const SfxMaterial& m = *d.material->sfx;
                     bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
                     drawIndexed(enc, d, stats);
@@ -4216,10 +4780,10 @@ struct Renderer::Impl {
         [enc setFragmentTexture:shadowMaps atIndex:4];
         [enc setFragmentTexture:lightParamsRT atIndex:5];
         for (u32 i = 0; i < kMaxEnvMaps; i++) {
-            [enc setFragmentTexture:i < envMaps.size() ? envMaps[i] : blackCube atIndex:8 + i];
+            [enc setFragmentTexture:!capture && i < frameEnvMaps.size() ? frameEnvMaps[i] : blackCube atIndex:8 + i];
         }
         for (u32 i = 0; i < kMaxSpotMasks; i++) {
-            [enc setFragmentTexture:i < spotMasks.size() ? spotMasks[i] : white atIndex:16 + i];
+            [enc setFragmentTexture:i < spotMasks.size() ? spotMasks[i] : white atIndex:18 + i];
         }
         [enc setFragmentSamplerState:clampSampler atIndex:2];
         [enc setFragmentSamplerState:sampler atIndex:0];
@@ -4305,7 +4869,7 @@ struct Renderer::Impl {
             sp.colorAttachments[0].texture = smogRT;
             sp.colorAttachments[0].loadAction = MTLLoadActionClear;
             sp.colorAttachments[0].storeAction = MTLStoreActionStore;
-            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -3000.0, 0, 0);  // (0, -far, 0, 0)
+            sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
             enc = beginPass(cb, sp, "smog objects");
             [enc setRenderPipelineState:smogObjectsPass];
             [enc setCullMode:MTLCullModeNone];
@@ -4360,6 +4924,7 @@ struct Renderer::Impl {
             [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
             [enc setFragmentSamplerState:sampler atIndex:0];
             for (const DrawItem& d : skies) {
+                if (!lodShown(d)) continue;
                 if (!sectorVisible(d)) continue;  // skies are items of their sectors like the rest
                 const GpuMaterial& m = *d.material;
                 SkyUniforms su{};
@@ -4381,7 +4946,14 @@ struct Renderer::Impl {
 
         // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
         encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, stats);
+        if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
+        return fu;
+    }
 
+    // The post chain, from the lit scene (hdrRT) to the output.
+    void encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
+                    const ViewSettings& vs, FrameUniforms& fu, const core::Mat4& vp, const SceneRefraction& refraction,
+                    FrameStats& stats) {
         // Tone mapping into the post chain's source
         auto quadPass = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipe, id<MTLTexture> source,
                             const BloomPassUniforms* pass, id<MTLTexture> source2, const char* label) {
@@ -4420,7 +4992,7 @@ struct Renderer::Impl {
         // Refraction (slot 3, pass 1: 0x51F0A0): the perturbation texture, when the settings switch
         // the effect on and a refraction draw is in view
         if ((vs.effects & 0x8) && !noRefraction &&
-            encodeRefraction(cb, fu, frustum, meshRefraction, particleRefraction, particleVertices, stats)) {
+            encodeRefraction(cb, fu, Frustum(vp), refraction.meshes, refraction.particles, refraction.particleVertices, stats)) {
             fu.refraction[0] = 1;
             fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK
         }
@@ -4438,7 +5010,7 @@ struct Renderer::Impl {
             mainPass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
             mainPass.colorAttachments[0].storeAction = MTLStoreActionStore;
         }
-        enc = beginPass(cb, mainPass, "post: main");
+        id<MTLRenderCommandEncoder> enc = beginPass(cb, mainPass, "post: main");
         [enc setRenderPipelineState:chromaticPassOn ? postPassHdr : postPass];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentTexture:source atIndex:0];
@@ -4462,9 +5034,6 @@ struct Renderer::Impl {
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             [enc endEncoding];
         }
-        if (profiler)
-            profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
-        return stats;
     }
 
     bool renderToPng(const Camera& cam, u32 w, u32 h, const std::string& path, u32 frames) {
@@ -4511,9 +5080,24 @@ struct Renderer::Impl {
                          flares[i].position.z, v[i]);
         }
 
+        if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
+        if (std::getenv("ZD_LIST_LODS")) {  // the levels the last frame drew
+            updateLods(cam.position, cam.fovY);
+            for (size_t i = 0; i < lodGroups.size(); i++) {
+                const LodGroup& g = lodGroups[i];
+                LOG_INFO("LOD %zu at %.1f %.1f %.1f: level %u (measure %.2f)", i, g.center.x, g.center.y, g.center.z,
+                         unsigned(g.current), std::max(core::length(g.center - cam.position) - g.halfDiagonal, 0.0f) * cam.fovY);
+            }
+        }
+        return writePng(path, readback.contents, w, h, false);
+    }
+
+    // PNG from 8-bit pixels: BGRA (the colour format) or RGBA.
+    static bool writePng(const std::string& path, void* pixels, u32 w, u32 h, bool rgba) {
         CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-        CGContextRef ctx = CGBitmapContextCreate(readback.contents, w, h, 8, w * 4, cs,
-                                                 CGBitmapInfo(kCGImageAlphaNoneSkipFirst) | CGBitmapInfo(kCGBitmapByteOrder32Little));
+        const CGBitmapInfo info = rgba ? CGBitmapInfo(kCGImageAlphaNoneSkipLast) | CGBitmapInfo(kCGBitmapByteOrder32Big)
+                                       : CGBitmapInfo(kCGImageAlphaNoneSkipFirst) | CGBitmapInfo(kCGBitmapByteOrder32Little);
+        CGContextRef ctx = CGBitmapContextCreate(pixels, w, h, 8, w * 4, cs, info);
         CGImageRef img = CGBitmapContextCreateImage(ctx);
         NSURL* url = [NSURL fileURLWithPath:@(path.c_str())];
         CGImageDestinationRef dest = CGImageDestinationCreateWithURL((__bridge CFURLRef)url, CFSTR("public.png"), 1, nullptr);
@@ -4527,6 +5111,38 @@ struct Renderer::Impl {
         CGContextRelease(ctx);
         CGColorSpaceRelease(cs);
         return ok;
+    }
+
+    // ZD_ENV_DUMP=prefix (debug): each environment light's captured cube as rows of the faces
+    // +X -X +Y -Y +Z -Z, one row per level (enlarged), to <prefix><light index>.png.
+    void dumpEnvCaptures(const std::string& prefix) {
+        const u32 s = kEnvCaptureSize;
+        for (const EnvLight& e : envLights) {
+            if (e.baked || e.pool < 0 || envPool[e.pool].serial != e.serial) continue;
+            std::vector<u8> image(size_t(s) * 6 * s * 5 * 4);
+            for (u32 m = 0; m < 5; m++) {
+                const u32 n = s >> m;
+                id<MTLBuffer> buf = [device newBufferWithLength:size_t(n) * n * 4 * 6 options:MTLResourceStorageModeShared];
+                id<MTLCommandBuffer> cb = [queue commandBuffer];
+                id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+                for (u32 f = 0; f < 6; f++) {
+                    [blit copyFromTexture:envPool[e.pool].texture sourceSlice:f sourceLevel:m sourceOrigin:MTLOriginMake(0, 0, 0)
+                               sourceSize:MTLSizeMake(n, n, 1) toBuffer:buf destinationOffset:size_t(f) * n * n * 4
+                      destinationBytesPerRow:n * 4 destinationBytesPerImage:size_t(n) * n * 4];
+                }
+                [blit endEncoding];
+                [cb commit];
+                [cb waitUntilCompleted];
+                const u8* src = static_cast<const u8*>(buf.contents);
+                for (u32 f = 0; f < 6; f++)
+                    for (u32 y = 0; y < s; y++)
+                        for (u32 x = 0; x < s; x++)
+                            std::memcpy(&image[((size_t(m) * s + y) * s * 6 + f * s + x) * 4],
+                                        src + (size_t(f) * n * n + size_t(y >> m) * n + (x >> m)) * 4, 4);
+            }
+            const std::string path = prefix + std::to_string(e.light) + ".png";
+            if (writePng(path, image.data(), s * 6, s * 5, true)) LOG_INFO("renderer: %s's capture in %s", e.name.c_str(), path.c_str());
+        }
     }
 };
 

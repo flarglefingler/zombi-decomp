@@ -22,15 +22,19 @@ void readRadii(res::Reader& r, Light& l) {
     l.farRadius = r.readF32();
 }
 
-// Environment light data shared by types 6-8 (0x507160).
+// Environment light data shared by types 6-8 (0x507160), in file order.
 void readEnv(res::Reader& r, Light& l) {
-    if (l.version > 0x19) l.textures[0] = r.readU32();  // cubemap .tex
-    l.envParams[0] = r.readF32();
-    l.envOffset = readVec3(r);                          // t_OffsetRendering
-    l.envParams[1] = r.readF32();
-    l.envParams[2] = r.readF32();
+    EnvData& e = l.env;
+    if (l.version > 0x19) e.cubemap = r.readU32();  // +0x28
+    e.twist = r.readF32();                          // +0x00
+    e.offset = readVec3(r);                         // +0x14 t_OffsetRendering
+    e.cullDistance = r.readF32();                   // +0x20
+    e.background = r.readU32();                     // +0x24
     if (l.version > 5) {
-        for (int i = 3; i < 7; i++) l.envParams[i] = r.readF32();
+        e.filter = r.readF32();         // +0x04
+        e.contrast = r.readF32();       // +0x08
+        e.contrastPivot = r.readF32();  // +0x0C
+        e.saturation = r.readF32();     // +0x10
     }
 }
 
@@ -220,7 +224,7 @@ Light parseLight(const res::Resource& resource) {
             break;
         }
         case 10:
-            for (f32& p : l.envParams) p = r.readF32();
+            for (f32& p : l.type10Params) p = r.readF32();
             break;
         default:
             break;  // 12-14: no type data

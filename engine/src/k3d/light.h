@@ -74,6 +74,21 @@ struct ProbeCloud {
     bool sample(core::Vec3 p, f32 out[16]) const;
 };
 
+// The environment lights' data (types 6-8, read by 0x507160 into the type data; offsets are
+// the type data's). Without a cubemap the renderer captures one at run time (0x4B13C0: the
+// capture position, culling distance and background, then the filter and copy parameters).
+struct EnvData {
+    u32 cubemap = 0;           // +0x28: the .tex (0: captured at run time)
+    f32 twist = 0;             // +0x00: the diffuse normal's bend towards the light (f4_LightInfo.z)
+    f32 filter = 0;            // +0x04: blur of the captured levels, x 0.02 x 2^level (tech_EnvFilter)
+    f32 contrast = 0;          // +0x08: f4_ContSat.x = 1 + contrast
+    f32 contrastPivot = 0;     // +0x0C: f4_ContSat.y = -pivot x contrast
+    f32 saturation = 0;        // +0x10: f4_ContSat.z = 1 + saturation
+    core::Vec3 offset;         // +0x14: t_OffsetRendering, the capture position's offset
+    f32 cullDistance = 0;      // +0x20: the capture's object distance (view +0x358)
+    u32 background = 0;        // +0x24: the capture's background colour (view +0x290), bytes R, G, B, A
+};
+
 struct Light {
     ModifierHeader header;
     u32 version = 0;       // low 20 bits of the 0x56xxxxxx marker (35 in shipped data)
@@ -99,8 +114,8 @@ struct Light {
     f32 littleAlpha = 0, bigAlpha = 0;  // spot inner/outer half-angles, radians
     f32 shaft[3] = {};                  // f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity
     core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
-    core::Vec3 envOffset;               // t_OffsetRendering (types 6-8)
-    f32 envParams[7] = {};              // types 6-8 and 10: not named yet
+    EnvData env;                        // types 6-8
+    f32 type10Params[7] = {};           // type 10: not named yet
 
     // Trailing block (0x514C20): influence volume and, for point clouds, the probes.
     u32 influenceVersion = 0;

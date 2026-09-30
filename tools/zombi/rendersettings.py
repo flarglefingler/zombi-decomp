@@ -37,12 +37,15 @@ def read_settings(r):
     if v > 0x14:
         r.skip(16)
     r.u32(); r.skip(12)                                   # 0x489B10
-    cv = r.u32()                                          # 0x489DE0: camera clip planes (group 0x10)
-    s["camera_far"] = r.f32()                             # +0xD4
+    cv = r.u32()                                          # 0x489DE0: the camera block (+0xD4..+0xF8, group 0x10)
+    s["camera_far"] = r.f32()                             # +0xD4: clip planes (0x4B5FB0 -> 0x4A0910)
     if cv > 2: s["camera_near"] = r.f32()                 # +0xD8
-    if cv > 3: r.f32()                                    # +0xDC
-    r.skip(4 + 4 + 1 + 1 + 2 + 4 + 4)
-    if cv >= 2: r.skip(8)
+    if cv > 3: s["camera_dc"] = r.f32()                   # +0xDC -> camera +0x120 (0x4A0C50)
+    s["camera_e0"], s["object_distance"] = r.f32(), r.f32()  # +0xE0, +0xE4 -> view +0x358 (0x476EC0)
+    s["camera_e8"], s["camera_e9"] = r.u8(), r.u8()       # +0xE8, +0xE9
+    r.skip(2)
+    s["camera_ec"], s["camera_f0"] = r.f32(), r.f32()     # +0xEC, +0xF0
+    if cv >= 2: s["camera_f4"], s["camera_f8"] = r.f32(), r.f32()  # +0xF4, +0xF8
     fv = r.u32()                                          # 0x47A650: fog and smog (+0xFC, group 0x4)
     s["fog_flags"], s["fog_color"] = r.u32(), r.u32()     # 1 fog, 0x20 smog; bytes R, G, B, A
     if fv < 4: r.skip(8)

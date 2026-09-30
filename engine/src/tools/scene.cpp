@@ -69,6 +69,14 @@ int main(int argc, char** argv) {
                         l.position.y, l.position.z, l.direction.x, l.direction.y, l.direction.z, c.x, c.y, c.z,
                         L.multiplier, L.nearRadius, L.farRadius, L.littleAlpha, L.bigAlpha, L.normalAttFactor,
                         L.shadowLodDist, L.shaft[0], L.shaft[1], L.shaft[2]);
+            if (L.type >= k3d::LightType::BoxEnv && L.type <= k3d::LightType::InfiniteEnv) {
+                const k3d::EnvData& e = L.env;
+                std::printf("      environment: cubemap %08X (%s), twist %.2f, capture offset %.2f %.2f %.2f distance %.1f "
+                            "background %08X, filter %.3f contrast %.3f pivot %.3f saturation %.3f, render mask %04X\n",
+                            e.cubemap, e.cubemap ? assets.library().nameOf(e.cubemap).c_str() : "captured at run time", e.twist,
+                            e.offset.x, e.offset.y, e.offset.z, e.cullDistance, e.background, e.filter, e.contrast,
+                            e.contrastPivot, e.saturation, L.editableRenderMask);
+            }
         }
     }
     if (scene.settings) {

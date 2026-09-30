@@ -32,4 +32,9 @@ WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::Load
 // origin).
 std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey);
 
+// The kit worlds every level state also loads (MAP_kit.wog, flattened): templates the game
+// clones, and the global render modifiers of _kit_RDP (Culling.rdp: the camera's clip planes)
+// and _kit_PC_character.
+std::vector<u32> kitWorlds(const big::Library& lib);
+
 }  // namespace wor

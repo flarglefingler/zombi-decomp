@@ -21,8 +21,9 @@ struct Scene;
 // Notes: docs/formats/vfx.md.
 namespace vfx {
 
-// One quad corner, as material/particles.metal reads it (the game's 0x20/0x24-byte particle vertices
-// carry the same data: position, UV, colour bytes, the quad normal and the normalised age).
+// One quad corner, as shaders/rabbids/SfxMat.metal FW_vs_Main_Particle reads it (the game's
+// 0x20/0x24-byte particle vertices carry the same data: position, UV, colour bytes, the quad
+// normal and the normalised age).
 struct ParticleVertex {
     f32 position[3];
     f32 uv[2];

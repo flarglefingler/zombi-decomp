@@ -36,6 +36,7 @@ public:
     };
 
     std::shared_ptr<const Mesh> mesh(u32 visualKey);  // follows .lod to its first level
+    std::shared_ptr<const LodSet> lodSet(u32 visualKey);  // nullptr: not a LOD set
     std::shared_ptr<const std::vector<u32>> materialList(u32 key);
     std::shared_ptr<const Material> material(u32 key);
     struct Texture {
@@ -57,6 +58,7 @@ private:
     const big::Library& lib_;
     std::mutex mutex_;
     std::unordered_map<u32, std::shared_ptr<const Mesh>> meshes_;
+    std::unordered_map<u32, std::shared_ptr<const LodSet>> lodSets_;  // nullptr for plain meshes
     std::unordered_map<u32, std::shared_ptr<const std::vector<u32>>> materialLists_;
     std::unordered_map<u32, std::shared_ptr<const Material>> materials_;
     std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
@@ -86,6 +88,15 @@ struct DrawInstance {
     u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
     u32 instanceFlags = 0; // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
     SectorList sectors;    // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
+    // A LOD set with more than one level (.lod): each level's mesh and materials, level 0 being
+    // meshKey / partMaterials. The renderer picks one per frame (0x537810). Empty otherwise.
+    struct LodLevel {
+        u32 meshKey = 0;  // 0: the set has no such level
+        std::vector<u32> partMaterials;
+        std::vector<u8> partNoMaterial;
+    };
+    std::vector<LodLevel> lodLevels;
+    std::shared_ptr<const LodSet> lod;
 };
 
 // A light component placed by its object.
