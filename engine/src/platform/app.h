@@ -14,6 +14,14 @@ struct Input {
     f32 mouseDY = 0;
     f32 scroll = 0;       // wheel delta since last frame
 
+    // For the game, which reads keys by Windows virtual key (the platform maps its key codes;
+    // left and right modifiers set both their own code and the generic one).
+    bool vk[256] = {};
+    u32 mouseButtons = 0;  // bit 0 left, 1 right, 2 middle
+    // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
+    // the window (x right, y down, like the game's IO_MouseMove).
+    f32 rawMouseX = 0, rawMouseY = 0;
+
     bool key(char c) const { return keys[u8(c) & 127]; }
 };
 
@@ -25,6 +33,11 @@ public:
     virtual void render(void* commandBuffer, void* pass, u32 width, u32 height) = 0;
     // Text shown in the window title (e.g. stats); empty keeps the title.
     virtual const char* status() { return ""; }
+    // Esc: true when the app used it (e.g. to leave play mode); otherwise the window closes.
+    virtual bool escape() { return false; }
+    // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
+    // Input::rawMouseX/Y report its movement). Released while the window isn't key.
+    virtual bool wantsMouseCapture() { return false; }
 };
 
 void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime

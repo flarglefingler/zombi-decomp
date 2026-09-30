@@ -19,7 +19,9 @@ add_library(zd_engine STATIC
   src/big/archive.cpp
   src/res/resource.cpp
   src/ai/reflection.cpp
+  src/ai/instance.cpp
   src/dyn/dyn.cpp
+  src/skl/skeleton.cpp
   src/obj/object.cpp
   src/obj/group.cpp
   src/obj/zone.cpp
@@ -50,6 +52,13 @@ add_library(zd_engine STATIC
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
+  src/rabbids/curves.cpp
+  src/rabbids/steering.cpp
+  src/rabbids/human_puppet_fps.cpp
+  src/rabbids/playable_actor.cpp
+  src/rabbids/cam_playable_actor_camera.cpp
+  src/rabbids/player_manager.cpp
+  src/rabbids/input_script.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 
@@ -60,6 +69,8 @@ add_executable(zd_scene src/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
+add_executable(zd_player src/tools/player.cpp)
+target_link_libraries(zd_player PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).

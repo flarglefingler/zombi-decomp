@@ -37,10 +37,9 @@ The actor holds the puppet at `+0xBC` and the puppet the actor at its `+0xBC`; t
 **Per frame** [V chain, I exact order]:
 1. The controller's explore state (`0x100ED280`) reads the move input (`0x100EEBC0`, desired velocity → actor `+0x864`) and the look input (`0x100EFA70`, yaw → `+0x880`, pitch → `+0x894`).
 2. The walk (`0x100F5A50`) or run (`0x100F6020`) behaviour builds a move command; `0x1025B300` turns it into a target.
-3. The puppet (`0x10074AE0`) → steering (`0x1027F580` → `0x10280FE0` → `0x1027FB50`, which pushes the values into the DYN).
+3. The puppet's update (`0x10074AE0`, in the AI pass): the steering (`0x1027F580` → `0x10280FE0`), then `0x1027FAF0` → `0x1027FB50`, which pushes the values into the DYN; the footsteps (`0x10075D60`); then the first-person IK (`0x10079530`), and `SKL_GlobalGet` caches the `CamProp1` matrix (`+0x6D8`) [V: `0x10074AE0` calls them in this order].
 4. The engine's apply pass runs the DYN ([formats/physics.md](formats/physics.md), DYN).
-5. The puppet's "AfterApply" callback runs the first-person IK (`0x10079530`) and caches the `CamProp1` matrix.
-6. The camera update (`0x10195AC0` → `0x10190C40`), then the viewport (`0x102E0A60` field of view, `0x102E0C10` view matrix).
+5. The camera update (`0x10195AC0` → `0x10190C40`), which reads the head frame through `0x10074C50`: that calls `SKL_GlobalGet` again, so the camera gets the object's matrix after the DYN moved it with the bones the IK set. Then the viewport (`0x102E0A60` field of view, `0x102E0C10` view matrix).
 
 ## Movement
 
@@ -52,14 +51,14 @@ W (action 26) sets y = +1, else S (27) sets y = −1; D (29) sets x = +1, else A
 
 ```
 v *= Calib (null: 1); if !canMove: v = 0; else a per-axis deadzone of 0.2
-a  = |angle(v, fwd)| folded to 0..90°;  a' = AxeConvertionFromPadAngle(a)
-v  = rotate(|v|·fwd, a')
+a  = |MTH_VecAngle((|v|, 0, 0), v, Z)|, from the X axis, folded to 0..90°;  a' = AxeConvertionFromPadAngle(a)
+v  = MTH_VecRotate((|v|, 0, 0), ±a')          (unfolded; the stick keeps its quadrant)
 s  = per-axis blend toward v: s += (v − s)·min(1, BlendOnJoyForMove (15)·dt)   (s == 0 snaps)
 mag = |s|; ang = angle(s, fwd)
 run = mag >= 0.8 and s.y > 0.001 and Run (action 2) held and stamina not low and not crouched and CanDo(0x2D)
 if run: mag = 1; strafe = RunStrafeAngleFromPadAngle(|ang|)     (applied if mag > 0.001)
 else:   strafe = StrafeAngleFromPadAngle(|ang|)
-k   = SpeedFactorFromPad(mag) · puppet max speed · (per-frame speed modifiers, ctrl+0x78)
+k   = SpeedFactorFromPad(mag) · puppet max speed (this frame's gait) · (per-frame speed modifiers, ctrl+0x78)
 dir = normalize(world(rotate(fwd, ±strafe) · mag))
 timer (ctrl+0x44) += dt, capped at 1; reset in the air, when not moving, or when dot(vel, dir) < 0
 k  *= SpeedFactorFromStrafe(acos(sight · dir))
@@ -68,12 +67,31 @@ accel scale (puppet+0x514) slews at 4/s toward 0.3 in the air, else 1
 actor+0x864 = dir · k
 ```
 
+- **Conventions** [V]: `MTH_VecAngle(a, b, axis)` (exe `0xB6BCD0`, and the DLL's `0x10300540`) is the signed angle from a to b, positive counter-clockwise about the axis, π/2 for a zero vector. `MTH_VecRotate` (`0xB6C9A0`, and the DLL's `0x10301500`) turns clockwise: its sine term is (perp × axis). The per-axis blend snaps when the stored value is 0, so a key press reaches the full stick on its first frame; on release it decays by min(1, 15·dt) per frame and the pad curve gives exactly 0 below 0.1, after about 8 frames at 60 fps.
+- **The speed modifiers** (ctrl `+0x78`, open question 7) [V]: the hand-to-hand bash behaviour (`0x101001D0`) pushes `hthCoefFromTime_Move(t)` into it, and `hthCoefFromTime_Rotate(t)` into the rotation's list at `+0x68`; the explore state clears both counts at the end of every frame.
 - **Crouched:** the walk behaviour multiplies by `m_Crouch_SpeedFactor` (0.5) while crouched (behaviour `0x46`); crouched always walks, never runs.
 - **Max speed** (`0x1027E370`), by mode: climbing → WALL_CLIMBING, crawling → CRAWLING, aiming → AIMING × the weapon's factor, running → RUN, otherwise NORMAL; × SpeedVariation (1) × scale (1).
-- **Steering** (`0x10280FE0`): the target is one second ahead at speed |v|. The velocity change per frame is clamped to `ACCEL·dt`, or `DECEL·dt` when it opposes the DYN's measured velocity, snapping to 0 instead of overshooting. Without a command the speed decays by `DECEL·dt`.
+- **Steering** (`0x10280FE0`): the target is one second ahead at speed |v|. The velocity change per frame is clamped to `ACCEL·dt`, or `DECEL·dt` when it opposes the DYN's measured velocity, snapping to 0 instead of overshooting. Without a command the speed decays by `DECEL·dt`. In detail [V]:
+
+  ```
+  0x10280C60: v0 = the DYN's speed (DYN_SpeedGet), z dropped (STEERING_ON_Z off); it's also what the
+              puppet reports as its velocity (vt+0xB0: +0x1D4 · +0x1FC), which the move input reads a frame later
+  GoTo:  dv = T.speed − s0;  distAccel = dv²/2A (dv > 0) or distBrake = dv²/2D, with A, D = ACCEL, DECEL × accel scale (+0x210)
+         d = T.pos − pos; need = |d|/dt; dir = d/|d| (or the current direction)
+         if distBrake <= |d| or dir · curDir < −1e-4:
+             s = |d| > distAccel ? (T.speed >= SPEED_ZERO ? T.cruise : min(T.cruise, need)) : T.speed
+             s = min(s, max speed); want = dir·s
+             step = want − v0 limited to A·dt (D·dt when (want − v0)·v0 < 0 and s0 > 0)
+             if the result reverses v0 and the step is shorter than a component of v0: v = 0
+         else (braking): s = max(0, s0 − DECEL·dt) (unscaled), exact speeds in the last frames
+  no command (0x102808F0): s = max(0, s − DECEL·dt);  then 0x10280A50: s = min(s, max speed)
+  ```
+
+  Max speed (`0x1027E370`) is the mode's `STEERING_SPEED_MAX_*` × its `SpeedVariation_*` coefficient (`CruisingSpeedVariation`, `CoeffMin`..`CoeffMax`: 1..1 for every player block) × the scale `+0x214`; the running flag `+0x20E` follows the gait (`+0x2B0`).
 - **Into the DYN** (`0x1027FB50`, every frame): friction (10, 10, 1), friction model 0.1 / 0.1 / 1.0, flags `0x40`, max step 0.3, wall cosine cos 47° (0.681998, overwriting the `.dyn` file's cos 35°), traction = friction × v, speed = (v.x, v.y, the DYN's own z speed), gravity (0, 0, −9.81), ZDM 0 enabled. Near-still on the ground, the z speed is clamped to 0 and MinSpeed set to dt·19.62. Details in [formats/physics.md](formats/physics.md), The player's parameters.
 - **Walking is code-driven** (`DYN_SpeedSet`), not root motion. Root motion (`0x10280320`) runs only when the puppet's flags have `0xE000`, scripted moves such as the vault [I].
-- **Stamina** (`0x100E0870` / `0x100E09F0`): st in 0..1; running drains 0.125/s (Easy 0.12). A drain restarts the refill delay: 2 s, or 0.01 s when low. The refill is 0.2/s. Low at st ≤ 0, cleared at st ≥ 0.15. So about 8 s of sprint, then 2 s and 5 s to refill. The run key is held, not toggled.
+- **Stamina** (`0x100E0870` / `0x100E09F0`): st in 0..1; running drains 0.125/s (Easy 0.12). A drain restarts the refill delay: 2 s, or 0.01 s when low (the low flag as it was before the drain). The refill is 0.2/s. Low at st ≤ 0, cleared at st ≥ 0.15. So about 8 s of sprint, then 2 s and 5 s to refill. The run key is held, not toggled. Only one behaviour refills (`0x100E0870` case 3, from `0x101040D0` in the vtable at `0x1031ACD0`), and the delay counts down only there: the walk (`0x10100CC0`) neither drains nor refills [V]. The engine takes that behaviour to be the idle one (`8`) [I: its enter `0x100F94D0` also handles an interaction target].
+- **Behaviours** (`0x100ED280`) [V]: 9 when in a crouch area's interaction; otherwise, when anything moves (`+0x864`, the yaw `+0x880` or the pitch `+0x894` non-zero), 7 (run) if running (not low, the run flag, `CanDo(0x2D)`) and not crouched, else 6 (walk); otherwise 8 (idle). The run behaviour (`0x101027A0`) ends when stamina is low. The gait switch (`0x100E0780`) sets the running zoom's curve and the puppet's gait.
 - **Other:** U-turn is V (action 32, `Uturn.crv`). Jump (`0x100DD520`, z velocity `m_Jump_ImpulsePowa` 4) has no PC key. Fall damage (`0x100E77D0`): `Collision_GroundPaf.crv` gives 0 below 3.75 m, then 15 → 100 up to 6 m; 6 m and more kills (`m_Fall_ToDeathMinHeight`).
 
 **Constants** (F = `Puppet_HM_First($38D)_1.reflx`, P = `PC_Actor.reflx`, C = the class default `.rflxi`):
@@ -101,11 +119,11 @@ actor+0x864 = dir · k
 | `SpeedFactorFromStrafe` (`A8D0023D`, rad) | 0 → 1, π/4 → 0.942, π/2 → 0.8495, π → 0.775 |
 | `SpeedCoefFromTimerSinceMoved` (`A8D00278`, s) | 0 → 0.6, 0.1 → 0.77, 0.2 → 0.89, 0.3 → 0.97, ≥ 0.4 → 1 |
 | `PadValueFromAngle` (`0E00D1AF`, deg) | 22.5 → 4.6, 45 → 30.9, 67.5 → 76.4, 90 → 90 |
-| `StrafeAngleFromPadAngle` (`A8D0152C`) | near identity |
+| `StrafeAngleFromPadAngle` (`A8D0152C`, rad) | 0 → 0, π/4 → 0.655, 1.032 → 0.927, π/2 → 1.575, π → 3.136 (one Hermite segment; the file carries a spare sample after its sections) |
 | `RunStrafeAngleFromPadAngle` (`A8D004F0`) | 0.39 → 0.26, 0.79 → 0.43, 1.575 → 0.55 rad |
 | `SpeedFactorInWater` (`6D002C81`) | 0 m → 1, 0.75 → 0.7, 1.5 → 0.55 |
 
-So on the keyboard: forward 3.0, pure strafe 2.55, back 2.33, sprint 4.9 m/s. W+D walks about 23° off forward, not 45°, because of the two angle curves: a quirk to keep [V curves, I signs].
+So on the keyboard: forward 3.0, pure strafe 2.55, back 2.33, sprint 4.9 m/s. **W+D walks 53° off forward at 2.77 m/s** (S+D 2.42), not 45° [V code and engine run]: the axis conversion measures the stick's angle from the X (strafe) axis, so 45° becomes 30.9° from X, 59.1° from forward, and `StrafeAngleFromPadAngle`(1.032 rad) gives 0.927 rad. (An earlier reading measured it from forward and got 23°.) A quirk to keep.
 
 ## Camera
 
@@ -129,15 +147,18 @@ viewport: CAM_ViewFocalSet(0, focal); CAM_ViewMatrixSet(viewport, camera)   (exe
   Spine2 = Spine2 · inverse(H_old) · H;  Spine2.T.y −= 0.2·pitch;  Spine2.T.z −= 0.2·(1 − cos pitch)
   ```
 
-  So looking fully down moves the eye 0.27 m forward and 0.16 m down. Yaw turns the body (the actor's matrix about Z), immediately.
+  So looking fully down moves the eye 0.27 m forward and 0.16 m down. Yaw turns the body (the actor's matrix about Z), immediately [I: the sight steering `0x1027E6E0` has accel/speed limits, but the player's turn isn't limited in play].
+
+  In detail [V]: the look input's yaw and pitch are per-frame deltas. The walk and run behaviours turn the body's X and Y axes by the yaw (X' = X cos + Y sin, Y' = Y cos − X sin: counter-clockwise for positive yaw), and build the look target from the current look (vt+`0xFC`, `0x1007A630`: Z turned about X by the clamped pitch, crossed with X), taken into the body's frame, turned about X by the pitch delta, and back to the world with the new axes. `0x1007AEC0` then clamps asin(look.z) into the limits, so the pitch accumulates on the clamped value. The IK's `FUN_103000A0` turns `CamProp1` about the **owner-space** X axis (it expresses the axis in the matrix's frame first) through the camera point; Spine2 follows so that the chain above it is rigid.
+- **Mouse numbers** (checked in the engine): one count turns 0.0034065 rad (0.1952°) at sensitivity 50; moving the mouse right (+x) turns right, moving it away from you (DirectInput −y) looks up.
 - **Mouse look** [V]: `m = IO_MouseMove()` (ABI 591); if not inverted, m.y = −m.y; m *= mouseMul, with `mouseMul = 1.5 · 1.235^((S + 50) / 5)` (integer division; S = sensitivity 5..100 in steps of 5, default 50 → 102.195; `0x1018E8F0`). Then yaw = (padYaw − m.x / 30000)·padS and pitch = (padPitch + m.y / 30000)·padS, with padS = (pad sensitivity − 50)·0.012 + 1 (default 1). That's radians per frame, with **no smoothing, no acceleration and no dt**: 0.0034065 rad (0.195°) per count at the defaults. The rotation tweaks' curves, blends and `rotationRunningCoef` (0.85) act only on the pad part.
 - **Field of view** [V]: `focal = cam+0x34 · m_Focale_Current (1.0) · FOV option (degrees) · π/180` (`0x102E0A60`), clamped to 0.05..2.8 rad (`0x64A190`). The option defaults to **60** (menu 40..60 in steps of 5). The projection (D3DX PerspectiveFovLH) takes it as the **vertical** field of view (`K3D_VerticalCentering` 1): 60° vertical, 91.5° horizontal at 16:9. The engine's default `Camera::fovY` is 1.05 rad (60.16°); the game's is exactly π/3.
 - **Running zoom** (`0x100DCE10`): `cam+0x34` = 1/z, with z moving toward `RunningZoomIn` (1.0 → 1.1 over 0.6 s) at most π per second while running, and back with `RunningZoomOut` (1.1 → 1.0 over 0.3 s). Running FOV ≈ 60 / 1.1 = 54.5°. Aiming doesn't change the FOV.
 - **Near / far:** the settings' camera block, 0.03 / 1500 (as the renderer does already).
 - **Head bob:** none procedural; it comes from the first-person animations (`HumanFPSActionKit.ack`, `A8D000D5`) moving `CamProp1`.
 - **Procedural IK on the camera** [V]:
-  - Run roll (`0x10078E90`): while running, the roll moves toward −sign(yaw speed)·`RunRollEffect_AngleFromRotationSpeed`(|yaw speed|) (0 → 0.043 rad at 3.5 rad/s) at curveMaxY·dt/1.75, about Spine2's forward axis.
-  - Landing (`0x10077E10`): after more than 0.3 s in the air, coef = `Landing_Coef`(max(0, −vz)) (0..7 m/s → 0.1..1), and the hips' z gets `Arms_Landing_Hips(t)·coef` (0 → −0.40 at 0.125 s → +0.04 at 0.375 s → 0 at 0.5 s).
+  - Run roll (`0x10078E90`): while running, the roll moves toward −sign(yaw speed)·`RunRollEffect_AngleFromRotationSpeed`(|yaw speed|) (0 → 0.043 rad at 3.5 rad/s) at curveMaxY·dt/1.75, about Spine2's forward axis (its owner rotation's X' = X cos r − Z sin r, Z' = Z cos r + X sin r). It turns Spine2 before `CamProp1` is read, so the camera rolls with it; the yaw speed is puppet `+0x268`.
+  - Landing (`0x10077E10`): after more than 0.3 s in the air, coef = `Landing_Coef`(max(0, −vz)) (0..7 m/s → 0.1..1), and the hips' z gets `Arms_Landing_Hips(t)·coef` (0 → −0.40 at 0.125 s → +0.04 at 0.375 s → 0 at 0.5 s). The Hips bone is a root, so Spine2 and the camera move with it. `0x10076760` advances t by dt and ends it (t = coef = −1) past the hips curve's length [V].
   - Strafe tilt, rotation lag and the `Arms_*_Camera` curves move only the arms; `0x10076760` restores `CamProp1`. Values (F): rotation max speed 4.5, blend 10, max offset 0.03; strafe max speed 2, blend 6.5, max angle 0.02, max offset 0.
 - **Shakes:** `0x100E31B0` / `0x100E34D0` play `Cam_Shk.ack` (`1B00167F`) actions on the camera: landing uses id 12 (`Pj_Fall`), channel 2, after more than 0.25 s in the air; hits 1–4 and 6, explosions 9 / 10. Which object carries the shake animation is open (`m_EmptyObject` is null).
 
@@ -609,8 +630,8 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 3. **Field of view check.** A retail capture in docs/engine.md matched 48.8°, but the default is 60° vertical: that capture probably used another FOV setting. Needs a capture at a known setting.
 4. **The camera-shake object** (`m_EmptyObject` is null in the instance).
 5. **The vault's timing and motion** are the root motion of `FPS_CLMB_W00_Over` / `W01_1m` (TRL, not decoded).
-6. **Runtime checks:** the exact order of controller, puppet callback, camera and viewport in a frame; the mouse delta's units (DirectInput counts, probably) and the sign of vertical look.
-7. Who fills the speed-modifier list at ctrl `+0x78`; DYN flags `0x40` / `0x200`; whether the headroom cast's result is a distance or a fraction.
+6. **Runtime checks:** the exact order of controller, puppet and camera in a frame (the puppet's update runs the IK itself, Objects above); the mouse delta's units (DirectInput counts, probably). The vertical sign follows the code (away from you looks up).
+7. DYN flags `0x40` / `0x200`; whether the headroom cast's result is a distance or a fraction. (The speed-modifier list is the melee bash's: Movement.) Which behaviour refills the stamina (`0x101040D0`'s, taken as idle); what the move command's target block holds exactly (`0x1025B300` / `0x1025A840`: the engine uses position + v, one second ahead, with speed and cruise speed |v|); whether the player's sight turns at once (taken as yes).
 
 **Flashlight and sounds**
 8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
@@ -619,6 +640,31 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 11. **Unknowns:** instance parameter 10 set on every puppet sound; flag `0x10000` on the spots; the wet-add counter.
 12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
 13. **Torch update order** against the puppet's `SKL_GlobalGet` (one frame of lag or none), and whether the arms and weapon cast into the torch's shadow map.
+
+## What the engine implements
+
+Engine milestone 1, steps 1–6 below (September 2026), in `engine/src/rabbids/` (one file per gamecode class) with `ai/instance` (an object's `.ai` component), `skl/skeleton` (the `.skn` bones) and the platform's input. Every number comes from the reflection data; the code constants are the gamecode's (the ZDM centres of `0x1007B780`, the key table, the IK's 0.2 factors).
+
+- **Data** (`PlayerManager`, `0x102D93A0`'s chain): `Mng_Player.obj`'s AI gives the key table and the model objects `PC_Actor.obj` and `CineCAM_mesh.obj`, whose AIs give `PC_Actor.reflx` and `CineCAM_mesh.reflx`; `MNG_CharactersCycling.obj`'s `m_PlayerPuppetFixedPartFirst` is `Player_Fixed_Part_First.obj`, whose AI and DYN are the live puppet's (`Puppet_HM_First($38D)_1.reflx`, `Puppet_HM_First($38D)_0.dyn`); the skeleton is the Casual survivor template's (`.skl` → `H_M_reg_Skelet.skn`).
+- **Input:** the keyboard table (`m_PadMapping_KeyboardMouse`, 128 slots) through the DLL's slot → virtual-key table (`0x10355000`); the platform maps macOS key codes to Windows virtual keys. Keys to stick, W > S and D > A. The mouse: `IO_MouseMove` counts (macOS mouse deltas while captured), y negated unless inverted, × mouseMul (102.195 at 50), × 3.3333334e-05, × padS. Option defaults 50 / 50 / 60, invert off.
+- **Controller** (`PlayableActor`): the explore state's move input as above (tweak 0, every curve), the look input's mouse part, the behaviour choice (walk / run / idle), the gait switch with the running zoom's curves, the stamina.
+- **Puppet and steering** (`HumanPuppetFPS`, `Steering`): the turn and pitch, `GoTo` / no command / the max-speed clamp, `ApplyToDyn` every frame, the ZDM centres and 10 iterations at spawn; the IK (landing hips, run roll, pitch with the neck shift) on the bind pose.
+- **Camera** (`CAM_PlayableActorCamera`): the head frame, orthonormalised; the focal zoom · `m_Focale_Current` · 60 · 0.017453292, clamped to 0.05..2.8.
+- **Frame** (`PlayerManager::update`): the actor, the puppet (steering, DYN values, IK), `Dyn::apply(dt, matrix, world)` (the collision world is null until the physics lands), the camera. `zd_viewer --play` spawns at `Player_Start_LD` and renders from the camera; dt is TIME's (1/60 on the first frame, at most 0.1666661 s).
+
+Checked with `zd_player` (60 fps, from the spawn; docs/engine.md):
+
+| Check | Result |
+|---|---|
+| W, 2 s | 0.187 m/s on the first frame (the DYN has no ground report yet, so the move input slews the accel scale toward the air's 0.3), then +0.2 per frame (12 m/s²) to 2.39 at 0.2 s, then the start ramp (`SpeedCoefFromTimerSinceMoved` 0.6 → 1, its timer a frame behind the DYN): 2.73 at 0.25 s, 2.99 at 0.4 s, **3.000** from 0.45 s |
+| D / A, S, W+D, S+D, W+Shift | **2.548**, **2.325**, 2.770 (53° off forward), 2.419, **4.900** m/s |
+| Letting go | Shift: 4.9 → 3.0 in one frame (the walk gait's maximum clamps the speed, `0x10280A50`); W: −0.308 per frame (18.5 m/s²), stopped in 10 frames, idle once the blended stick is under 0.1 |
+| Stamina | 1 → 0 in 8.0 s of sprint, then walking; refill starts 2 s into idle, full 5 s later |
+| Mouse | +1 count x: yaw −0.1952°; −1 count y: pitch +0.0034 rad; pitch stops at +1.0 and −1.35 |
+| Eye | feet (−83.720, −5.064, 57.913) + `CamProp1` bind (0.002, 0.054, 1.660) turned by the sight: eye (−83.720, −5.010, 59.573), 1.6596 m up; at −1.35 pitch it moves 0.27 m forward and 0.156 m down |
+| Field of view | 60.000° (π/3 in float); 54.545° after 0.6 s of sprint (zoom 1.1), 56.1° at 0.5 s |
+
+Not implemented yet: the interactions (E: crouch areas, obstacles, ladders), the U-turn (V), jump, water, the pad, the torch as data and its logic (the viewer's temporary torch answers the Torch action), sounds, animations (the eye is the bind pose, no head bob), the option menu and saved bindings. Temporary differences are in [deviations.md](deviations.md).
 
 ## Implementation order (milestone 1)
 
