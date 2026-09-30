@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 
 #include "core/log.h"
 
@@ -620,8 +621,14 @@ void SectorSystem::print() const {
             for (u16 v : s.visible) std::printf(" %u", v);
             std::printf("\n");
         }
-        for (const Sector::Link& l : s.portals)
-            std::printf("           portal %-28s -> %u\n", portals_[l.portal].name.c_str(), l.sector);
+        for (const Sector::Link& l : s.portals) {
+            const Portal& pt = portals_[l.portal];
+            std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);
+            if (std::getenv("ZD_SECTORS_VERTICES")) {  // the portal's polygon
+                for (const core::Vec3& v : pt.vertices) std::printf(" (%.2f %.2f %.2f)", v.x, v.y, v.z);
+            }
+            std::printf("\n");
+        }
     }
 }
 
