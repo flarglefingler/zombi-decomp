@@ -239,7 +239,11 @@ The live DYN is `Puppet_HM_First($38D)_0.dyn` (`38D01FFF`), the fixed part's DYN
 | 1 | (0, 0, 1.40) | 0.35 | `0x4` | head: walls only |
 | 2 | (0, 0, 0.90) | 0.35 | `0x4` | torso: walls only |
 
-So the player is 1.75 m tall, 0.80 m crouched. `0x1007B780` re-sets the three spheres and `DYN_MaxRecSet(10)`; the steering zeroes the gravity until its first apply (`0x102827D0`). The `.zde` files are detection zones (the soft-collision zone is ZDE 11: a sphere r 0.5 at z 0.5), and the `.mtn` capsules are rigid-body bodies that push props, not needed to walk. The collision itself is [formats/physics.md](formats/physics.md), DYN.
+So the player is 1.75 m tall, 0.80 m crouched. Doors push the player with this DYN's ordinary contacts, not the moving-COB carry ([gpe/doors.md](gpe/doors.md) 8). `0x1007B780` re-sets the three spheres and `DYN_MaxRecSet(10)`; the steering zeroes the gravity until its first apply (`0x102827D0`). The `.zde` files are detection zones (the soft-collision zone is ZDE 11: a sphere r 0.5 at z 0.5), and the `.mtn` capsules are rigid-body bodies that push props, not needed to walk. The collision itself is [formats/physics.md](formats/physics.md), DYN.
+
+## Doors
+
+Every door is a `rabbids::Door` whose own AI turns (or slides) its object; the player opens it with E through the door's embedded `rabbids::InteractiveCallback` (an `InteractiveTemplate`): 30° of view, 2.5 m, at a point 0.6 m along the leaf and 1.4 m up, forced by `m_ForceInteractionParams` [V]. The use runs from behaviour `0x35` (the door's callback has `+0x160` set, so the behaviour ends at the use: **no animation, no camera change**), and the door swings **away from the player** (90° in 55 frames at 60 fps; E again closes it in 41). While it moves the callback is disabled. Locked doors refuse with the handle's rattle, or show "Locked Door" when the lock is on the other side; a lock on the player's side offers its own prompt (lockpick, remove bar, key card…). Details, kinds and the implementation plan: [gpe/doors.md](gpe/doors.md).
 
 ## PC controls
 

@@ -441,7 +441,9 @@ Then:
 - **Wall**: +0x40 |= 1; in the pre-pass the position keeps its old height.
 - In the pre-pass the old transform becomes the report's.
 
-**Moving COBs** (the pre-pass, 0x7BAD20): the character's position relative to the COB's old transform is carried to its new one (the offset through the old transform's inverse rotation, 0xB65330, then the new transform). If that is more than 1 mm from where the character is (per axis), the character's old position becomes the carried one and the COB is collided normally: the character is swept from where the COB carried it to where it is. This is how doors push the player.
+**Moving COBs** (the pre-pass, 0x7BAD20): the character's position relative to the COB's old transform is carried to its new one (the offset through the old transform's inverse rotation, 0xB65330, then the new transform). If that is more than 1 mm from where the character is (per axis), the character's old position becomes the carried one and the COB is collided normally: the character is swept from where the COB carried it to where it is.
+
+The COB's old transform is its owner's (0x633B20), which is the **current** transform unless the object has control flag 0x100. No collision object in the game has it in its file (2,027 checked) and the DLL sets it (`OBJ_ControlOldPosSet`) only on the player's objects, so the carry is zero for every COB, doors included [V]. A door moves its object (its AI sets the matrix at apply rank 30) and its COB with it; the next DYN apply meets the leaf where it now is, and a sphere the leaf swept into is pushed out by the ordinary contacts (the embedded 666 case, the report with the smallest move) [I: not run]. The door places an actor whose DYN ran out of iterations beside it when it stops ([../gpe/doors.md](../gpe/doors.md) 8).
 
 ### 2.5 Velocity response (0x7C1B30, JD4 `UpdateLinearSpeedAfterCollision`) [V disassembly]
 
@@ -777,7 +779,7 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 
 ## 9. Suggested implementation order
 
-Done (2026-09-30): 1, 3, 4 (the superset of overlapping boxes), 5's harness in `zd_physics`, 6, and 7's pre-pass carry (COBs don't move yet). Not done: 2, the lift parenting, 8, 9.
+Done (2026-09-30): 1, 3, 4 (the superset of overlapping boxes), 5's harness in `zd_physics`, 6, and 7's pre-pass carry (which no shipped COB triggers, 2.4). Not done: 2, COBs that follow their object, the lift parenting, 8, 9.
 
 The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde`.
 
@@ -806,7 +808,7 @@ The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde
 
    Crouch disables ZDM 1. Read the values from the reflection files, never typed in.
 6. **MaxStep reaper.** Needed for steps and stairs. Reverse 0x6B87A0 first (open question 3).
-7. **Moving COBs.** Doors and lifts: the pre-pass carry, and parenting on a ground report with modifier flag 0x20000.
+7. **Moving COBs.** COB instances that follow their object's matrix (doors: [../gpe/doors.md](../gpe/doors.md), 12), and `MDF_ControlApplySet` on a COB; lifts: parenting on a ground report with modifier flag 0x20000. The pre-pass carry is there but never moves anything with the shipped data (2.4).
 8. **ZDE**: `.zde` loader, and point/box overlap for zone triggers. Scripts need it more than walking does.
 9. **MOTION.**
    - `.mtn` loader;
