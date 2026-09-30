@@ -29,6 +29,7 @@ public:
     // Places the object (feet; X right, Y the sight, Z up) and resets the DYN's spheres
     // (0x1007B780).
     void setMatrix(const core::Mat4& m);
+    void stopDyn() { dyn_.speedSet({0, 0, 0}); }  // (the viewer's teleport)
     const core::Mat4& matrix() const { return matrix_; }
     core::Vec3 position() const { return {matrix_.at(0, 3), matrix_.at(1, 3), matrix_.at(2, 3)}; }
     core::Vec3 sight() const { return {matrix_.at(0, 1), matrix_.at(1, 1), matrix_.at(2, 1)}; }

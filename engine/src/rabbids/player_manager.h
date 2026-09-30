@@ -67,6 +67,9 @@ public:
                                                std::string_view name);
     // Spawns the player with its feet at the matrix's position, facing its sight (Y).
     void spawn(const core::Mat4& start);
+    // Viewer tool, not game behaviour: moves the spawned player to the matrix like spawn() and
+    // stops its DYN (no fall speed carried over).
+    void teleport(const core::Mat4& to);
     bool spawned() const { return spawned_; }
 
     // One frame, with TIME's dt (clamped to 1/6 s by the caller): the actor, the puppet, the DYN's
