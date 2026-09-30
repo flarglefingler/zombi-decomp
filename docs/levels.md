@@ -1,0 +1,43 @@
+# Levels: which world group to load
+
+A level state is a `.wog` world group (format: [formats/world.md](formats/world.md)): the list of worlds the game loads for it. `zd_viewer --wog <name>` loads one (a name, part of a name, or a key). `zd_viewer --list-wogs [text]` lists all 669 of them, or those whose name contains the text, with how many worlds each loads.
+
+**To look at one area on its own, use its `Topo` group**: it loads just that area's worlds (`_LA` art, `_LGT` lights, `_VFX`, `_SND` sound, `_LD` level design, sometimes a `_GEN` or background world), about 5 worlds. That's the same set `--map "/<Area>/MAP_Topo/"` loads, except where the area has DAY and NIGHT versions (`--map` mixes them) or extra worlds `--map` misses (FrontGates' sky dome is in `MBukPaBF_Topo_GEN`, which only the level states load).
+
+The mission groups (`M04M05_FrontSwamptoFrontGates` and so on) are what the game loads while you walk from one area to the next during a mission: the current area, its neighbours and the mission's scripted worlds, 10 to 30 worlds.
+
+## Areas and their Topo groups
+
+| Area | Prefix | Topo groups |
+|---|---|---|
+| Safe House (the room) | `MSafeHouseRo` | `MSafeHouseRo_Topo` |
+| Safe House subway (tube station) | `MSafeHouseSu` | `MSafeHouseSu_Topo`, `_TopoSAS1..3` |
+| Brick Lane Supermarket, outside (the markets) | `MBrkLnSM` | `MBrkLnSM_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1..3`, `_TopoSASS` |
+| Brick Lane Supermarket, inside | `MBrkLnSMin` | `MBrkLnSMin_TopoDAY`, `_TopoNIGHT` |
+| Ravens Flat | `MBrkLnRF` | `MBrkLnRF_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1`, `_TopoSAS2`, `_TopoSASS` |
+| Gas station | `MBrkLnGS` | `MBrkLnGS_TopoDAY`, `_TopoNIGHT` (12 worlds), `_TopoSAS1`, `_TopoSAS2`, `_TopoSASS`, `_TopoSASshelter` |
+| Nursery | `MBrkLnNur`, `MBrkLnNu` | `MBrkLnNur_TopoDAY`, `_TopoNIGHT`, `MBrkLnNu_TopoSAS1`, `_TopoSASS` |
+| St George's Church | `MBrkLnCh` | `MBrkLnCh_TopoNIGHT` |
+| Church catacombs | `MBrkLnChCa` | `MBrkLnChCa_TopoNIGHT` |
+| Church sewer | `MBrkLnChSe` | `MBrkLnChSe_TopoNIGHT`, `_TopoSAS1`, `_TopoSASS` |
+| Buckingham Palace, front gates | `MBukPaBFGa` | `MBukPaBFGa_TopoDAY`, `_TopoNIGHT`, `_TopoSASshelter` |
+| Buckingham, front swamp (and the crypt) | `MBukPaBFS` | `MBukPaBFS_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1`, `_TopoSAS2`, `_TopoSASS` |
+| Buckingham, front underground | `MBukPaBFU` | `MBukPaBFU_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1` |
+| Buckingham Palace (inside) | `MBukPaPa` | `MBukPaPa_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1`, `_TopoSASS` |
+| Buckingham bunker: hub | `MBukPaBH` | `MBukPaBH_TopoDAYNIGHT`, `_TopoSAS1..3`, `_TopoSASshelter` |
+| Buckingham bunker: lab | `MBukPaBL` | `MBukPaBL_TopoDAYNIGHT` |
+| Buckingham bunker: doctor's lab | `MBukPaBDL` | `MBukPaBDL_TopoDAYNIGHT`, `_TopoSASS` |
+| Buckingham bunker: RQ | `MBukPaBRQ` | `MBukPaBRQ_TopoDAYNIGHT` |
+| Tower of London: beach | `MThaToBe` | `MThaToBe_TopoDAY`, `_TopoNIGHT`, `_TopoSAS1` |
+| Tower of London: castle exterior | `MThaToCE` | `MThaToCE_TopoDAY`, `_TopoNIGHT`, `_TopoSASS` |
+| Tower of London: castle interior | `MThaToCI` | `MThaToCI_TopoDAY`, `_TopoNIGHT` |
+| The Nightmare | `MNightmare` | `MNightmare_TopoDAYNIGHT` |
+
+`SAS…` groups are the small transition rooms between areas (French *sas*, an airlock): `SAS1`–`SAS3` and `SASS`, and `SASshelter` for the shelters.
+
+## The other groups
+
+- **Mission transitions**, `M<nn>_<From>to<To>` and `M<nn>_<Area>SAS…`: per mission (M00 Nightmare, M01–M02 Safe House and the supermarket cameras, M03 resist the horde, M04–M05 Buckingham cameras and bunker, M06 first sample, M08 Ravens Flat, M09 find ammo, M10 call for evac, M11 bring fuel, M12 bring antibiotics, M13 save the girl, M14 save your arse, M15 chase the doc, M16 escape home, M17 run to evac).
+- **Mission content for one area**, `<Prefix>_M<nn>_<Mission>` (for example `MBukPaPa_M06_FirstSample`), and the free-roam states after the story, `<Prefix>_Revisit` and `REVISIT_DAY_…` / `REVISIT_NIGHT_…`.
+- **Shared worlds**: `BrickLane_Common…`, `Buckingham_Common…`, `SafeHouse_Common`, `Thames_Common`.
+- **Libraries, not levels**: `_kit_…` (characters, weapons, VFX, the camera rain, sounds), `MAP_kit`, `WOG_To_Bin_…` (build lists), cinematics (`…_RTC_CINE`, `09_Test_Menu_CINE`), `Zombification`, `REBIRTH_Total`.

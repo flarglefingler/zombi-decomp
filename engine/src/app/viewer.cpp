@@ -2,6 +2,7 @@
 //
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
 //             [world key hex...]
+//   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text; docs/levels.md)
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--frames N]
 //             [--time seconds]
 //
@@ -165,6 +166,8 @@ int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
     std::string mapPart, wogArg, screenshot, cameraArg;
+    bool listWogs = false;
+    std::string listFilter;
     u32 frames = 1;
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
     u32 width = 1600, height = 900;
@@ -183,6 +186,10 @@ int main(int argc, char** argv) {
         else if (a == "--worlog") worLog = value();
         else if (a == "--map") mapPart = value();
         else if (a == "--wog") wogArg = value();
+        else if (a == "--list-wogs") {  // optional filter text
+            listWogs = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
+        }
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--camera") cameraArg = value();
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
@@ -208,6 +215,25 @@ int main(int argc, char** argv) {
     }
     big::Library library(dataDir);
     LOG_INFO("%zu archives, %zu keys", library.archiveCount(), library.keyCount());
+    if (listWogs) {
+        // Every level state (.wog), with how many worlds it loads (docs/levels.md explains the names)
+        auto lower = [](std::string s) {
+            for (char& c : s) c = char(std::tolower(u8(c)));
+            return s;
+        };
+        std::vector<std::pair<std::string, u32>> wogs;
+        for (const auto& archive : library.archives())
+            for (const big::Entry& e : archive->entries()) {
+                const std::string name = lower(e.name);
+                if (name.size() > 4 && name.compare(name.size() - 4, 4, ".wog") == 0 &&
+                    (listFilter.empty() || name.find(lower(listFilter)) != std::string::npos))
+                    wogs.push_back({e.name.substr(0, e.name.size() - 4), e.key});
+            }
+        std::sort(wogs.begin(), wogs.end());
+        wogs.erase(std::unique(wogs.begin(), wogs.end()), wogs.end());
+        for (const auto& [name, key] : wogs) std::printf("%-55s %3zu worlds\n", name.c_str(), wor::worldsToLoad(library, key).size());
+        return 0;
+    }
     if (!wogArg.empty()) {
         // A level state (.wog world group), by key or name: the worlds the game loads for it.
         u32 key = 0;
