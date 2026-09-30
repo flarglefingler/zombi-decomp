@@ -25,6 +25,7 @@ HumanPuppetFPS::HumanPuppetFPS(const ai::View& puppet, Curves& curves, dyn::Dyn 
     : dyn_(std::move(dyn)), skeleton_(std::move(skeleton)) {
     Tuning t(puppet, "rabbids::HumanPuppetFPS");
     steering_.load(puppet.structField("m_Steering"), curves);
+    steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     lookUp_ = t.f("m_View_VerticalLookAtMax_Up");
     lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
     runRollCurve_ = curves.get(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
@@ -55,11 +56,13 @@ void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
 }
 
 void HumanPuppetFPS::commandMove(core::Vec3 velocity) {
-    // A relative move (FUN_1025A840 case 2): the target is the velocity one second ahead
+    // The behaviours' relative move (0x1025A360, type 2) and its speed (0x1025A590), resolved by
+    // 0x1025B300 at the actor's position, which is the puppet's before this frame's DYN move
+    // (0x1025A840 case 2: one second ahead; arrival radius +0x20 = 0); speed and cruise |v|
     SteeringTarget t;
     const f32 speed = core::length(velocity);
     t.pos = position() + velocity;
-    t.dir = speed > 0 ? velocity * (1.0f / speed) : sight();
+    t.dir = sight();  // (the turn command replaces it with the new sight, updateLook)
     t.speed = t.cruiseSpeed = speed;
     move_ = t;
 }
@@ -89,9 +92,14 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     const core::Vec3 x2 = y * s + x * c, y2 = y * c - x * s;
     local = rotateCW(local, -pitchCommand_, {1, 0, 0});
     look_ = core::normalize(x2 * local.x + y2 * local.y + z * local.z);
-    // The body faces the new sight at once (the sight steering, FUN_1027E6E0) [I: immediate]
+    // The sight steering (0x1027F1E0 -> 0x1027E6E0) turns the body to the commanded sight at once:
+    // the walk and run behaviours set their sight's immediate byte (command +0x80, target +0x50),
+    // which takes it past the accel and speed limits (+0x168 / +0x16C), with the yaw rate (+0x204,
+    // then +0x268) the angle over dt. The up vector would slerp at 0.5 rad/s toward the target's;
+    // the player's stays Z.
     setColumn(matrix_, 0, x2);
     setColumn(matrix_, 1, y2);
+    if (move_) move_->dir = y2;  // the target's sight
     yawSpeed_ = dt > 0 ? yawCommand_ / dt : 0.0f;
     yawCommand_ = pitchCommand_ = 0;
     // 0x1007AEC0: the view's pitch, clamped
@@ -101,9 +109,29 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     pitch_ = p;
 }
 
-void HumanPuppetFPS::update(f32 dt) {
+void HumanPuppetFPS::update(f32 dt, const cob::World* world) {
+    // 1. The DYN (component 2). With collision it may put back the old transform's rotation (a
+    // contact's matrix is the old transform moved, docs/formats/physics.md 2.4): the old transform
+    // is last frame's end, which already has last frame's turn.
+    dyn_.apply(dt, matrix_, world);
+    // 2. The AI (component 3, vt+0x1C -> 0x10271390): vt+0x160 (0x10272690) the ground timer, then
+    // vt+0x6C (0x1007AEC0) the turn and the pitch, then vt+0x78 (0x1007A8A0) the animation's
+    // action (no animations yet). The timer is the DYN's ground report with a grace time: 0.1 s
+    // while it reports ground, counting down to 0 otherwise. (It also keeps the report's normal
+    // and speed, +0x238 / +0x244, which nothing here reads yet.)
+    if (dyn_.hasGroundReport())
+        groundTimer_ = 0.1f;
+    else
+        groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
     updateLook(dt);
-    // The steering (0x1027F580)
+    // 3. The action kit (component 9); the puppet's init (0x1007B560) hooks
+    // Callback_Action_AfterApply onto it as an after-apply callback (0x2FFFF), which 0x63D530 runs
+    // right after the kit's apply (0x63E7F0)
+    afterApply(dt, world);
+}
+
+void HumanPuppetFPS::afterApply(f32 dt, const cob::World* world) {
+    // 0x10074AE0. The steering (0x1027F580) measures what the DYN did this frame.
     steering_.measure(dyn_);
     if (move_)
         steering_.goTo(*move_, position(), dt);
@@ -112,22 +140,11 @@ void HumanPuppetFPS::update(f32 dt) {
     // (FUN_1027F950 adds pushes such as the soft collision's, FUN_1027F6C0 corrects toward the
     // target's error: neither applies yet)
     if (steering_.mode != Steering::Mode::WallClimbing) steering_.clampToMaxSpeed();
-    // 0x1027FAF0: root motion only with puppet flags 0xE000 (scripted moves), then the DYN
-    steering_.applyToDyn(dyn_, dt);
+    // 0x1027FAF0: root motion only with puppet flags 0xE000 (scripted moves), then the DYN's
+    // values and speed, which it applies next frame
+    steering_.applyToDyn(dyn_, dt, position(), groundTimer_, world);
+    // (0x10075D60, the footsteps: not implemented)
     ik(dt);
-}
-
-void HumanPuppetFPS::applyDyn(f32 dt, const cob::World* world) {
-    // The DYN moves the body and, in several paths (a tiny move, a contact's matrix, exhausted
-    // iterations), puts back the rotation of its old transform, which would undo this frame's turn.
-    // In the game the controlled actor (no DYN) holds the heading and the puppet follows it after
-    // the apply pass; here they share one matrix (deviations.md T6), so the heading is put back
-    // after the apply. The player's spheres all sit on the vertical axis, so the rotation doesn't
-    // change what they collide with.
-    const core::Mat4 before = matrix_;
-    dyn_.apply(dt, matrix_, world);
-    for (int c = 0; c < 3; c++)
-        for (int r = 0; r < 3; r++) matrix_.at(r, c) = before.at(r, c);
 }
 
 void HumanPuppetFPS::ik(f32 dt) {

@@ -99,6 +99,20 @@ public:
     // The instances whose world box overlaps [lo, hi], in the order they were added.
     void query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const;
     size_t triangleCount() const;
+
+    // A ray hit: the point, the triangle's world normal, the fraction of the segment.
+    struct RayHit {
+        core::Vec3 point, normal;
+        f32 fraction = 1;
+        const Instance* cob = nullptr;
+    };
+    // [I] A stand-in for the gamecode's ray against "Physics Main World" (physics::Interface
+    // vt+0x84, 0x7336A0; the cast hit keeps the point at +0x1C and the normal at +0x28): MOTION
+    // isn't implemented, and the level's MOTION bodies are built from the same .geo meshes as its
+    // COBs (DEC_TOPO_Subway_Stairs.mtn and .coi name the same mesh). The nearest triangle, of the
+    // COBs the DYN collides with, whose front the segment origin → origin + delta crosses.
+    // deviations.md T8.
+    bool rayCast(core::Vec3 origin, core::Vec3 delta, RayHit& hit) const;
 };
 
 // Loads the .coi, meshes and material lists of the scene's collision objects. An object is active

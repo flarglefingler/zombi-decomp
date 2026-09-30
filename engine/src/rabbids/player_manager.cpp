@@ -185,10 +185,15 @@ void PlayerManager::update(f32 dt, const RawInput& in, const cob::World* world) 
     c.padSensitivity = options.padSensitivityCoef();
     actor_->easy = options.easy;
 
-    actor_->update(dt, c, *puppet_, *camera_);  // the AI pass: the actor, then its puppet
-    puppet_->update(dt);
-    puppet_->applyDyn(dt, world);               // the apply pass
-    camera_->update(*puppet_);                  // the camera, then the viewport
+    // The object pass (0x601010) runs the objects by apply rank: the actor (PC_Actor.obj, 10), its
+    // puppet (the actor's + 1, 0x10274B00), the camera (50, 0x10190E80). docs/player.md, Objects
+    // and frame order.
+    actor_->update(dt, c, *puppet_, *camera_);
+    puppet_->update(dt, world);
+    camera_->update(*puppet_);  // then the viewport
+    // After the passes, the world's old := current (0x610BE0). The actor's AfterPhysics_CB
+    // (0x1025B140) would move the actor's own matrix onto the puppet's here; they share one.
+    puppet_->frameEnd();
 }
 
 }  // namespace rabbids

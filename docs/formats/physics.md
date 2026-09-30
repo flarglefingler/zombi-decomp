@@ -288,15 +288,15 @@ The script natives take 64-bit integers: each int argument is two dwords.
 The frame is 0x603290. In order:
 
 1. TIME (0x469930): dt = wall-clock delta, clamped to ≤ 0.1666661 s; 1/60 on the first frame.
-2. AI and scripts (0x601010).
-3. **Apply pass (0x601280)**: vt+0x38 on each modifier collected by 0x63D530. For DYN this is 0x74DA20 → **0x7BEC80** (JD4 `DYN::Apply` → `BasicApply`).
+2. **The object pass** (0x601010): the active objects by apply rank (`mu8_ApplyPrio`, 64 ranks), and for each 0x63D530 applies its components in list order: vt+0x38, unless the component has flag 0x800, which queues it for the apply pass instead. The DYN's is 0x74DA20 → **0x7BEC80** (JD4 `DYN::Apply` → `BasicApply`); the AI's runs the gamecode's update; the action kit's (0x805DE0) the animation.
+3. **Apply pass (0x601280)**: vt+0x38 on the components 0x63D530 queued (flag 0x800). Component flags are the file's `mu32_Flags` | 0xA (0x6ECC80), and none of the 8,548 `.dyn`, `.ai` and `.aci` files has 0x800, so the DYN applies in step 2, at its place among the object's components.
 4. Passes 6 and 3.
 5. **Old position := current** (0x610BE0).
 6. **Physics worlds step** (0x647E00).
 
-The apply pass can sub-step: the step length is `SCR_ApplyPassDT` (world+0x4224, default 0) and the step count is capped by `SCR_ApplyPassMaxSteps` (world+0x422C, default 4). Both are read in 0x600630, and **`default.cfg` sets neither**, so DYN runs exactly once per frame with the frame dt.
+The apply pass can sub-step: the step length is `SCR_ApplyPassDT` (world+0x4224, default 0) and the step count is capped by `SCR_ApplyPassMaxSteps` (world+0x422C, default 4). Both are read in 0x600630, and **`default.cfg` sets neither**.
 
-The player object's control flags (0x2400DC3) include 0x100 ("keep old transform", read through 0x633B20). The gamecode's Steering update runs in the AI pass, before the apply pass [I].
+The player object's control flags (0x2400DC3) include 0x100 ("keep old transform", read through 0x633B20; `0x102BC930` turns it on with `OBJ_ControlOldPosSet`). The player's puppet applies its DYN first, then its AI (which turns it), then its action kit, whose callback runs the steering that sets the DYN's speed for the next frame ([player.md](../player.md), Objects and frame order). The turn survives because the old transform (step 5) is taken after it: a ground contact puts the old transform's rotation back (2.4).
 
 ### 2.3 `DYN::BasicApply` (0x7BEC80) [V: decompile, checked against the disassembly]
 
@@ -637,7 +637,7 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 - **Queries used**: ray vs world (vt+0x84) ×40, ray vs body ×4, sphere sweep ×4, capsule sweep ×1 (melee weapon), box sweep ×1, sphere overlap ×5, box overlap ×1.
 - **Form**: `(ctx, world 0, shape, maxHits, params)`. Queries are queued and run by vt+0xFC.
 - **Other methods**: vt+0x1C gets a world; vt+0x2C gets an `.mtn` physics object; vt+0x10C = RagdollMaxCount.
-- **No player ground, ledge or vault probe goes through it.** The player's ground comes from DYN reports.
+- **The player's one probe through it** is the steering's ground snap (`0x10282250`): a 0.5 m ray down from the feet once the puppet has had no DYN ground report for 0.1 s ([player.md](../player.md), Movement). Otherwise the player's ground comes from DYN reports.
 
 ## 6. Constants
 
@@ -1040,7 +1040,7 @@ Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, 
 - Capsule sweep: generic helper `FUN_100685C0` (`[0]` shape, `[1]` params, `[2]` result); the only capsule users are `rabbids::Weapon_Entity_HandToHand` fields `m_CapsuleCast_Radius/Length`, `m_SphereCast_Radius/Size` (registered in `FUN_10068670`) → **melee hit detection, not the player's ground probe**.
 - `rabbids::ObstacleAvoidance::m_StaticGeometryRaycastOffset` (`FUN_1013A940`) → AI.
 - Query masks seen in the DLL: 0x801, 0x800, 0x803, 0x2, 0x1, 0x40000, 0x10000, 0x10801, 0x50801, 0x110800 (default 0x52801). Bit meanings open.
-- No player ground/ledge probe via physics::Interface identified; the player's grounding comes from DYN reports (`DYN_HasGroundReport`, `DYN_ReportGet*`, section 2.7).
+- `FUN_10282250` (the player's steering, the ground snap): ray from the feet, delta (0, 0, −0.5), default params with the puppet ignored, world 0, maxHits 1; the hit's normal (`+0x28`) is taken off the steering's direction. Otherwise the player's grounding comes from DYN reports (`DYN_HasGroundReport`, `DYN_ReportGet*`, section 2.7).
 
 ### A.4. ZDE zones (`.zde`, tag ZDE v7, class 0x13 = 19)
 

@@ -51,8 +51,9 @@ public:
     f32 maxSpeed() const { return steering_.maxSpeed(); }
     // vt+0xB0: the velocity the DYN measured.
     core::Vec3 velocity() const { return steering_.measuredVelocity(); }
-    // vt+0xCC: on the ground (the DYN's ground report).
-    bool onGround() const { return dyn_.hasGroundReport(); }
+    // vt+0x164 (what the actor's vt+0xCC asks): on the ground, or off it for less than the grace
+    // time: the ground timer +0x234 is positive (0x10274000).
+    bool onGround() const { return groundTimer_ > 0.0f; }
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const { return steering_.accelScale; }
     void setAccelScale(f32 s) { steering_.accelScale = s; }
@@ -61,16 +62,26 @@ public:
     f32 waterDepth() const { return 0.0f; }
 
     // --- The frame ---
-    // The puppet's update in the AI pass (0x10074AE0): the look (0x1007AEC0), the steering and
-    // what it pushes into the DYN (0x1027F580, 0x1027FB50), then the IK (0x10079530).
-    void update(f32 dt);
-    // The engine's apply pass: the DYN moves the object (docs/formats/physics.md, 2.2).
-    void applyDyn(f32 dt, const cob::World* world);
+    // The puppet object's turn in the object pass (0x601010 -> 0x63D530: its components apply in
+    // list order, and 0x102BC930 puts the DYN at 2, the AI at 3 and the action kit at 9):
+    // 1. the DYN moves the body with the speed the steering set last frame (0x74DA20 -> 0x7BEC80);
+    // 2. the AI update (vt+0x1C -> vt+0x4C, 0x10271390): the body turns to the commanded sight at
+    //    once and the view's pitch follows the look (0x1007AEC0);
+    // 3. the action kit's Callback_Action_AfterApply (0x10074AE0): the steering, what it pushes
+    //    into the DYN for the next frame (0x1027F580, 0x1027FB50), then the IK (0x10079530).
+    // docs/player.md, Objects and frame order.
+    void update(f32 dt, const cob::World* world);
+    // The end of the frame, after the camera: the world's old := current (0x610BE0), which the
+    // next DYN apply sweeps from. It has the turn, which came after the DYN.
+    void frameEnd() { dyn_.frameEnd(matrix_); }
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (0x10074C50),
     // after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
     core::Mat4 headFrame() const { return matrix_ * headOwner_; }
 
+    f32 groundTimer() const { return groundTimer_; }  // +0x234
+    f32 airTime() const { return airTime_; }  // +0x734
+    f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
@@ -78,7 +89,8 @@ public:
     const dyn::Dyn& dyn() const { return dyn_; }
 
 private:
-    void updateLook(f32 dt);
+    void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
+    void afterApply(f32 dt, const cob::World* world);  // 0x10074AE0
     void ik(f32 dt);
 
     Steering steering_;
@@ -105,6 +117,7 @@ private:
 
     // State
     int gait_ = 0;          // +0x2B0
+    f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
     f32 pitch_ = 0;         // +0x6A0
     f32 yawSpeed_ = 0;      // +0x268
     f32 roll_ = 0;          // +0x738

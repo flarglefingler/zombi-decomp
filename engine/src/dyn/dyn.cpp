@@ -287,8 +287,7 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world) {
                         // 0x74DC30 drops the reports of dying COBs: none die here
                         lastIterations_ = 0;
                         ownerMatrix = o.cur.toMat4();
-                        old_ = o.cur;
-                        owner_ = nullptr;
+                        owner_ = nullptr;  // (the old transform is untouched: frameEnd sets it)
                         return;
                     }
                 }
@@ -356,10 +355,16 @@ void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world) {
             o.cur = reports_[size_t(lastRep)].matrix;
         }
     }
-    o.old = startOld;
+    o.old = startOld;  // 0x62FA10: the old transform is the frame's start again (old_ is untouched)
     ownerMatrix = o.cur.toMat4();
-    old_ = o.cur;  // the world's 0x610BE0 after the apply pass: old := current
     owner_ = nullptr;
+}
+
+void Dyn::frameEnd(const core::Mat4& ownerMatrix) {
+    // The world's 0x610BE0, after every object's update and the apply pass: old := current, with
+    // whatever moved or turned the owner after its DYN applied.
+    old_ = mth::TrMatrix::fromMat4(ownerMatrix);
+    hasOld_ = true;
 }
 
 // 0x7BE260 DYN::Collide: gathers this pass's contacts and takes one.

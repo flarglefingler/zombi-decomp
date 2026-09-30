@@ -1,10 +1,14 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
+//           [--start x,y,z,yawDeg] [--no-collision]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
-// when no world has one), plays the input script (rabbids/input_script.h) at a fixed frame rate
-// and prints the state every N frames: the behaviour, the gait, the speed the DYN moves at, the
-// feet, the eye, the view's yaw and pitch, the stamina and the field of view. For checking the
-// controller's numbers (docs/player.md) without rendering.
+// when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
+// input script (rabbids/input_script.h) at a fixed frame rate and prints the state every N frames:
+// the behaviour, the gait, the speed the DYN moves at, the feet, the eye, the view's yaw and pitch,
+// the stamina, the field of view, the run roll, what the view moved (mv*), and the ground state
+// (gnd: a DYN ground report this frame; gt: the ground timer +0x234; air: the air time +0x734;
+// land: the landing curves' time +0x728, −1 when none). For checking the controller's numbers
+// (docs/player.md) without rendering.
 
 #include <algorithm>
 #include <cmath>
@@ -22,7 +26,7 @@
 int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
-                             "[--fps 60] [--every N]\n");
+                             "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -31,6 +35,8 @@ int main(int argc, char** argv) {
     f32 fps = 60;
     int every = 1;
     bool noCollision = false;
+    bool haveStart = false;
+    f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -55,6 +61,12 @@ int main(int argc, char** argv) {
             fps = f32(std::atof(value().c_str()));
         } else if (a == "--no-collision") {
             noCollision = true;
+        } else if (a == "--start") {
+            if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
+                std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
+                return 2;
+            }
+            haveStart = true;
         } else if (a == "--every") {
             every = std::max(1, std::atoi(value().c_str()));
         } else {
@@ -68,14 +80,36 @@ int main(int argc, char** argv) {
     const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     const bool useCollision = !noCollision;
     rabbids::PlayerManager player(lib);
-    const auto start = rabbids::PlayerManager::findStart(lib, worlds, "Player_Start_LD");
-    if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
-    player.spawn(start.value_or(core::Mat4::identity()));
+    if (haveStart) {
+        // The feet at the point, the sight (Y) at the yaw, Z up
+        const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
+        core::Mat4 m = core::Mat4::identity();
+        const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+        for (int col = 0; col < 3; col++) {
+            m.at(0, col) = axes[col].x;
+            m.at(1, col) = axes[col].y;
+            m.at(2, col) = axes[col].z;
+        }
+        m.at(0, 3) = startX;
+        m.at(1, 3) = startY;
+        m.at(2, 3) = startZ;
+        player.spawn(m);
+    } else {
+        const auto start = rabbids::PlayerManager::findStart(lib, worlds, "Player_Start_LD");
+        if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
+        player.spawn(start.value_or(core::Mat4::identity()));
+    }
 
     const std::vector<rabbids::InputStep> steps = rabbids::loadInputScript(script);
     const f32 dt = 1.0f / fps;
-    std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s\n", "frame", "t", "beh", "gait", "speed",
-                "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch", "stam", "fov", "roll");
+    // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
+    // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
+    // axes, and its direction from the view (mvDeg, positive to the right).
+    std::printf("%6s %7s %3s %4s %7s %8s %8s %8s %8s %8s %8s %8s %7s %7s %6s %6s %7s %7s %7s %7s %7s %3s %6s %6s %6s\n", "frame",
+                "t", "beh", "gait", "speed", "feet.x", "feet.y", "feet.z", "eye.x", "eye.y", "eye.z", "eyeH", "yaw", "pitch",
+                "stam", "fov", "roll", "mv", "mvLat", "mvFwd", "mvDeg", "gnd", "gt", "air", "land");
+    core::Vec3 lastFeet = player.puppet().position();
+    u32 lastFrame = 0;
     auto print = [&](u32 frame) {
         const auto& p = player.puppet();
         const core::Vec3 v = p.dyn().speed();
@@ -83,10 +117,21 @@ int main(int argc, char** argv) {
         const core::Mat4& cam = player.cameraMatrix();
         const core::Vec3 eye{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
         const core::Vec3 s = p.sight();
-        std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f\n", frame,
-                    frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z,
-                    eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
-                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll());
+        const f32 span = dt * f32(frame > lastFrame ? frame - lastFrame : 1);
+        const f32 mx = (feet.x - lastFeet.x) / span, my = (feet.y - lastFeet.y) / span;
+        lastFeet = feet;
+        lastFrame = frame;
+        const f32 lat = mx * cam.at(0, 0) + my * cam.at(1, 0);
+        const f32 fx = cam.at(0, 1), fy = cam.at(1, 1), fl = std::sqrt(fx * fx + fy * fy);
+        const f32 fwd = fl > 0 ? (mx * fx + my * fy) / fl : 0.0f;
+        const f32 mv = std::sqrt(mx * mx + my * my);
+        std::printf("%6u %7.3f %3d %4d %7.4f %8.3f %8.3f %8.3f %8.4f %8.4f %8.4f %8.4f %7.2f %7.4f %6.3f %6.3f %7.4f %7.4f %7.4f "
+                    "%7.4f %7.2f %3d %6.3f %6.3f %6.3f\n",
+                    frame, frame * dt, player.actor().behaviour(), p.gait(), std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y,
+                    feet.z, eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch(),
+                    player.actor().stamina(), player.fovY() * 57.29578f, p.roll(), mv, lat, fwd,
+                    mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f, p.dyn().hasGroundReport() ? 1 : 0, p.groundTimer(),
+                    p.airTime(), p.landingTime());
     };
     u32 frame = 0;
     print(frame);

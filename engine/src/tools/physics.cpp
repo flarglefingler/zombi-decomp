@@ -223,6 +223,7 @@ int main(int argc, char** argv) {
         d.zdmFlagsSet(0, 0, 2);
 
         d.apply(dt, owner, &world);
+        d.frameEnd(owner);  // the world's old := current (0x610BE0)
 
         const core::Vec3 p{owner.at(0, 3), owner.at(1, 3), owner.at(2, 3)};
         const bool show = !quiet || f == 0 || f == frames - 1;

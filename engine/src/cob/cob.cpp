@@ -148,6 +148,46 @@ void World::query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& ou
     }
 }
 
+bool World::rayCast(core::Vec3 origin, core::Vec3 delta, RayHit& hit) const {
+    const core::Vec3 end = origin + delta;
+    const core::Vec3 lo{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)};
+    const core::Vec3 hi{std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)};
+    std::vector<const Instance*> candidates;
+    query(lo, hi, candidates);
+    bool found = false;
+    hit.fraction = 1;
+    for (const Instance* inst : candidates) {
+        // What the DYN collides with (dyn.cpp, collideCandidates)
+        if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || !inst->geometry) continue;
+        const Geometry& g = *inst->geometry;
+        for (size_t e = 0; e < g.elements.size(); e++) {
+            const Geometry::Element& el = g.elements[e];
+            if (el.normals.empty()) continue;
+            for (size_t t = 0; t < el.triangles.size(); t++) {
+                const core::Vec3 n = core::normalize(mth::mulVector(inst->matrix, el.normals[t]));
+                const f32 dn = core::dot(n, delta);
+                if (!(dn < 0.0f)) continue;  // the front only
+                const core::Vec3 a = mth::mulPoint(inst->matrix, g.points[el.triangles[t][0]]);
+                const core::Vec3 b = mth::mulPoint(inst->matrix, g.points[el.triangles[t][1]]);
+                const core::Vec3 c = mth::mulPoint(inst->matrix, g.points[el.triangles[t][2]]);
+                const f32 f = core::dot(n, a - origin) / dn;
+                if (f < 0.0f || f > hit.fraction) continue;
+                const core::Vec3 p = origin + delta * f;
+                // Inside: p on the inner side of each edge
+                if (core::dot(core::cross(b - a, p - a), n) < 0.0f || core::dot(core::cross(c - b, p - b), n) < 0.0f ||
+                    core::dot(core::cross(a - c, p - c), n) < 0.0f)
+                    continue;
+                hit.point = p;
+                hit.normal = n;
+                hit.fraction = f;
+                hit.cob = inst;
+                found = true;
+            }
+        }
+    }
+    return found;
+}
+
 size_t World::triangleCount() const {
     size_t n = 0;
     for (const Instance& i : instances) n += i.geometry ? i.geometry->triangleCount : 0;
