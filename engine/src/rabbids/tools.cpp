@@ -9,6 +9,7 @@
 #include "rabbids/door.h"
 #include "rabbids/hud_active_text.h"
 #include "rabbids/interactive_objects_manager.h"
+#include "rabbids/local_time.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
@@ -104,6 +105,8 @@ public:
         }
         return n;
     }
+
+    void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
 
     i32 zd_CommodesGet(zd_CommodeState* out, i32 max) override {
         const PlayerManager* m = PlayerManager::instance();

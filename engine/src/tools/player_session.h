@@ -49,6 +49,9 @@ public:
     // The kit's managers and the player's objects, once (logs what the player is made of). Throws
     // core::LoadError.
     void createPlayer();
+    // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
+    // reproducible) or -1 for the clock's. Before createPlayer.
+    void setLocalSecond(i32 second) { tools_->zd_LocalSecondSet(second); }
     bool playerCreated() const { return created_; }
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
@@ -139,6 +142,9 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
+    // loads the whole kit worlds; docs/deviations.md T10); how many.
+    size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
     bool kitLoaded_ = false, created_ = false;
 };

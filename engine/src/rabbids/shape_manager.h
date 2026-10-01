@@ -6,12 +6,13 @@
 #include "abi/handles.h"
 #include "reflx/reflection.h"
 
-// rabbids::Shape_Manager (a survivor template's AI, Casual_First_H_M_Reg_Test.reflx; registration
-// 0x1027D410, size 0xF8): the survivor's outfit. It picks the shape its object's table (the TBL
-// modifier, component 7) wears (TBL_SetShape), and shows or hides the outfit's parts by body part
-// (m_Objects). Only what the first-person puppet needs so far is here: the set-up for a new puppet
-// (0x10278FD0's first-person path) and the parts' visibility (0x1027B7F0). docs/player.md, The
-// first-person body.
+// rabbids::Shape_Manager (an outfit template's AI, Casual_First_H_M_Reg_Test.reflx for the
+// survivor, Casual_Third_Z_M_Reg_TEST.reflx and the others for the zombies; hash 0xA06AA55F,
+// registration 0x1027D410, size 0xF8, vtable 0x103475A0): an outfit's look. It picks the shape its
+// object's table (the TBL modifier, component 7) wears (TBL_SetShape) by weight, a variant of it and
+// its skin and textile sets, a head and an accessory (the characters manager's lists, rabbids/
+// enum_list_enum_manager.h), and shows or hides the outfit's parts by body part (m_Objects).
+// docs/player.md, The first-person body; docs/gameplay/zombies.md 7.7.
 namespace rabbids {
 
 class Shape_Manager final : public ai::Model {
@@ -20,32 +21,129 @@ public:
 
     explicit Shape_Manager(const reflx::View& values);
 
-    // 0x10278FD0 (from SetupPuppets 0x100E47B0, after 0x1027B0D0 took the actor's spawn data):
-    // the puppet (+0xAC), its kind (+0xB0: 1 first person, 2 third), then the spawn data's shape
-    // (+0x58) on the puppet's table when the table has that many (TBL_NumShapesGet, TBL_SetShape);
-    // in first person, the parts of body part 2 (the lower body) hidden (0x1027B7F0(2, 0)). [I]
-    // What the third-person path adds (the head linked to Neck, its colours), the shape table's
-    // colours and materials (m_ShapesTab, 0x10278F60) and the material animations of the next
-    // updates (0x1027A4B0) aren't mirrored (docs/deviations.md).
-    void zd_PuppetSetup(zd_OBJ* puppet, i32 shape, i32 puppetType);
+    // vt+0x10 (0x1027C7F0): the puppet (+0xAC) and its kind (+0xB0) cleared, the head's link and
+    // object (+0xBC -1, +0xC0 none), the spawn data's picks (0x1026E790: the shape -1, the head, skin
+    // set, materials and accessory 0, no hat), the accessory's link and object (+0xE8 -1, +0xE4
+    // none), +0xA0..+0xA2 and +0xF1 cleared
+    void zd_Reset() override;
+
+    // The characters manager's (0x102BCAB0): the outfit's family manager id (+0xB4) and outfit id
+    // (+0xB8)
+    void familySet(i32 managerId, i32 outfit) {
+        family_ = managerId;
+        outfit_ = outfit;
+    }
+    // [I] 0x1027B0D0's part (the actor's spawn data, which the save fills): the shape (m_ShapeIdx,
+    // +0x58) the player's survivor wears (docs/deviations.md T19)
+    void shapeIndexSet(i32 shape) { spawn_.shape = shape; }
+
+    // 0x1027B110(shape, variant, head, skin, textile, colours): the picks, with the gamecode's random
+    // numbers (rabbids/random.h): with no head (+0x5C) and a heads' list (m_HeadsListId, +0x30), a
+    // head from it (0x102BD180(1, list); `head` nonzero would take the list's entry instead:
+    // 0x102BD040, not mirrored); the skin set (+0x64) and skin colour (+0x6C) as given; with no
+    // shape (+0x58 −1), one by weight (m_ShapesTab: the only one, or a draw of the random table);
+    // then, with no material picks yet (+0x74, +0x7C, +0x84, +0x8C) and a shape with variants, a
+    // variant (`variant`, or 0x10046D90(0, n) when −1 or past the end, kept at the shape's +0x14),
+    // and for each of its textile variations: a skin set's (enum 0x38D01994) material set
+    // (0x102BD180(2, id) into the variation's +0x18), a textile's (0x38D01995) colour
+    // (0x102BD180(3, id) into +0x1C, kept as the lower body's colour +0x8C when its body parts have
+    // 2, the upper's +0x7C with 4). (The `shape` argument isn't read; `colours`, a colour list for
+    // the textiles, is only ever 0 here.)
+    void picksMake(i32 head, i32 skin, i32 textile, i32 a, i32 b, i32 colours);
+
+    // 0x10278FD0(other, puppet, kind, accessories): the puppet (+0xAC), its kind (+0xB0: 1 first
+    // person, 0 the zombies' third person), the picks when there's no shape yet (0x1027B110(-1, -1,
+    // 0, 0, 0, 0)); then with a puppet and a shape: its table wears the shape (TBL_NumShapesGet,
+    // TBL_SetShape), and the rest only when m_ShapesTab has as many shapes as the table: [I] the
+    // shape's colours and materials (0x10278F60 per variation, 0x10279D90 /
+    // 0x102794E0 with the materials' picks; MATANIM_CreateInstanceAnimSpec) aren't mirrored; then,
+    // without a head object yet (+0xC0) and with a head id (+0x5C) whose object MNG_Heads has
+    // (0x102C7850): in third person the shape's default head (the table's object on Neck with id 1)
+    // stops rendering, the head is copied (+0xC0 its reference), its skin set (+0x64, else
+    // 0x102BD180(2, the head's m_DependancyId)) and, with that skin set (the skin sets' manager),
+    // the head material's colour list's colour (+0x6C, else 0x102BD180(3, …)) picked ([I] their
+    // colours, 0x10279880 and 0x1027A0C0, aren't applied); unless the family is 0x44 (the armored),
+    // with `accessories` and no accessory (+0x94) a pick from the head's accessory list
+    // (0x102BD180(6, m_HeadAccessoryList)), its object (MNG_HeadAccessories) copied and linked to
+    // the table on Head (TBL_LinkCreate, +0xE8; +0xE4 its reference) and rendered; the part of body
+    // part 0x40 (0x1027AE30), when there's one and isn't that accessory, shown half the time without
+    // an accessory (0x10046D90(0, 100) < 50, +0x98) with `accessories`; then the head linked to the
+    // table on Neck (TBL_LinkCreate, +0xBC) and rendered unless in first person. Last, in first
+    // person the lower body's parts hidden (0x1027B7F0(2, 0)).
+    void zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories);
     // 0x1027B7F0: the first of m_Objects whose body part has a bit of `bodyParts` and whose puppet
     // kind is the puppet's (+0xB0): its object on the puppet's table (TBL_ObjGetById with its
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
     void zd_PartsShow(u32 bodyParts, bool show);
 
+    // The picks, for the tools
+    i32 shapeIndex() const { return spawn_.shape; }   // +0x58
+    i32 headId() const { return spawn_.head; }        // +0x5C
+    i32 variantIndex() const;                         // the shape's +0x14
+    i32 accessoryId() const { return spawn_.accessory; }  // +0x94
+    i32 family() const { return family_; }            // +0xB4
+    i32 outfit() const { return outfit_; }            // +0xB8
+    zd_OBJ* headObject() const;                       // +0xC0 resolved
+    zd_OBJ* accessoryObject() const;                  // +0xE4 resolved
+
 private:
-    // rabbids::ObjectDefinition, 0x24 bytes in m_Objects (+0x3C, count +0x40)
+    // rabbids::ObjectDefinition, 0x24 bytes in m_Objects (+0x38: data +0x3C, count +0x40)
     struct ObjectDefinition {
-        i32 bodyPartType = 0;  // +0x00 m_BodyPartType: 2 the lower body, 4 the arms (bits)
-        i32 puppet = 0;        // +0x04 m_ObjectId.m_Puppet: 1 first person, 2 third
+        i32 bodyPartType = 0;  // +0x00 m_BodyPartType: 2 the lower body, 4 the arms, 0x40 ... (bits)
+        i32 puppet = 0;        // +0x04 m_ObjectId.m_Puppet: 1 first person, 0 / 2 third
         i32 id = 0;            // +0x08 m_ObjectId.m_Id: the table link's id
         i32 channel = 0;       // +0x0C m_ObjectId.m_Channel: the bone, 0x1027AB00's index
         bool display = false;  // +0x10 m_ObjectId.m_DisplayObject
     };
+    // rabbids::TextileVariation (0x20 bytes): m_VariationId (+0 its value, +4 its enum key),
+    // m_BodyParts (+8), m_MaterialSetId (+0x18) and m_ColorId (+0x1C), which the picks overwrite
+    struct Variation {
+        i32 id = 0;
+        u32 key = 0;
+        std::vector<i32> bodyParts;
+        i32 materialSet = 0;
+        i32 color = 0;
+    };
+    // rabbids::ShapeData (0x18 bytes in m_ShapesTab, +0x48: data +0x4C, count +0x50): m_Weight +0,
+    // m_VariantsList +4 (rabbids::ShapeVariant, 0x10 bytes: m_VariationTab), m_VariantIndex +0x14
+    struct ShapeData {
+        f32 weight = 0;
+        std::vector<std::vector<Variation>> variants;
+        i32 variantIndex = -1;
+    };
+    // rabbids::Entity_ChoosenSpawnData (+0x58): enums' values
+    struct SpawnData {
+        i32 shape = -1;       // +0x58 m_ShapeIdx
+        i32 head = 0;         // +0x5C m_HeadId
+        i32 skinSet = 0;      // +0x64 m_SkinSet
+        i32 skinColor = 0;    // +0x6C m_SkinColor
+        i32 upBodyMat = 0;    // +0x74 m_UpBodyMat
+        i32 upBodyColor = 0;  // +0x7C m_UpBodyColor
+        i32 lowBodyMat = 0;   // +0x84 m_LowBodyMat
+        i32 lowBodyColor = 0; // +0x8C m_LowBodyColor
+        i32 accessory = 0;    // +0x94 m_AccessoryIdx
+        bool hasHat = false;  // +0x98 m_bHasHat (the part of body part 0x40 shown)
+    };
+
+    // 0x1027A9A0: the first of m_Objects whose body part is `bodyPart` and whose puppet kind is the
+    // puppet's (+0xB0); 0x1027AE30: its object on the table (0x1027ADC0) unless it's the accessory
+    zd_OBJ* partObject(i32 bodyPart) const;
+
+    i32 headsList_ = 0;  // +0x30 m_HeadsListId
     std::vector<ObjectDefinition> objects_;
-    zd_OBJ* puppet_ = nullptr;   // +0xAC
-    i32 puppetType_ = 0;         // +0xB0
+    std::vector<ShapeData> shapes_;
+    SpawnData spawn_;
+    zd_OBJ* puppet_ = nullptr;     // +0xAC
+    i32 puppetType_ = 0;           // +0xB0
+    i32 family_ = 0;               // +0xB4
+    i32 outfit_ = 0;               // +0xB8
+    i64 headLink_ = -1;            // +0xBC
+    zd_OBJRef* head_ = nullptr;    // +0xC0
+    zd_OBJRef* accessory_ = nullptr;  // +0xE4
+    i64 accessoryLink_ = -1;       // +0xE8
+    i32 setupState_ = 0;           // +0xEC: 2 without a puppet or a shape, else 0
+    bool setUp_ = false;           // +0xF0
 };
 
 }  // namespace rabbids

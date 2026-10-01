@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/random.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
 
@@ -102,6 +103,15 @@ void Steering::load(const reflx::View& s) {
     gravity_ = t.v("DYN_GRAVITY");
     forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
     if (t.b("m_bSteering_UseBezier")) LOG_WARN("steering: m_bSteering_UseBezier isn't implemented");
+}
+
+void Steering::initVariations() {
+    // 0x102827D0's table draws
+    SpeedBlock* blocks[5] = {&normal_, &run_, &climbing_, &crawling_, &aiming_};
+    for (SpeedBlock* b : blocks) {
+        b->phase = g_zd_RandomTable.next() * 6.2831855f;
+        b->timer = g_zd_RandomTable.next() * b->period;
+    }
 }
 
 f32 Steering::maxSpeed() const {

@@ -75,6 +75,9 @@ void HumanPuppetFPS::zd_Init() {
     // the COBs and materials marked "player only crossable" (2 and 0x40000000; the Safe House's
     // MC_Home_crossablepart over the shop's counter)
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
+    // (its ten draws of the random table; [I] its DYN's gravity and sphere 0 off, DYN_GravitySet and
+    // DYN_ZDMFlagsSet, aren't mirrored for the player: the steering's push sets both every frame)
+    steering_.initVariations();
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);

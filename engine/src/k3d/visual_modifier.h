@@ -61,6 +61,8 @@ public:
     u32 drawMask() const { return drawMask_; }
     void drawMaskSet(u32 set, u32 clear) { drawMask_ = (drawMask_ | set) & ~clear; }
     bool registered() const { return registered_; }
+    // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
+    bool skinned() const { return skin_ != nullptr; }
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
     // skeleton's matrices as they are now.
     VisualItem item() const;

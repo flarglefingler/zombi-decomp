@@ -20,6 +20,11 @@ void MDF_ControlRenderSet(zd_MDF* modifier, i64 render);          // 653, 0x752B
 i64 MDF_IsApply(zd_MDF* modifier);                                // 661, 0x7536E0: +0xC & 2
 i64 OBJ_IsApply(zd_OBJ* object);                                  // 1096, 0x6CED50: control +0x14 & 0x400
 i64 OBJ_IsDuplicated(zd_OBJ* object);                             // 1097, 0x6CEE10: +0x18 & 0x10000000
+void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on);               // 1068, 0x6CD5D0: control bit 0x100
+void OBJ_ControlSet(zd_OBJ* object, i64 set, i64 clear);          // 1070, 0x6CD790
+zd_OBJRef* OBJ_ObjRefGet(zd_OBJ* object);                         // 1115, 0x6541B0: +0x5C
+void OBJ_MdfMergeById(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id);  // 2250, 0x6CFCD0 -> 0x631C70
+void OBJ_DestroyRequest(zd_OBJ* object);                          // 2414, 0x6CDE20 -> 0x6CDCF0(1)
 i64 OBJ_RenderRankGet(zd_OBJ* object);                            // 1125, 0x6D0D50: +0x25
 void OBJ_RenderRankSet(zd_OBJ* object, i64 rank);                 // 1126, 0x6D0DF0: +0x25
 // 1119 / 1154 / 1061 (0x6D05C0 / 0x6D3180 / 0x6CD120): the initial transform's (zd_OBJ_GetInitTransform,

@@ -11,6 +11,7 @@
 // fixed order. docs/player.md, Interactions.
 namespace rabbids {
 
+class CharactersCyclingManager;
 class InteractiveObjectsManager;
 class SoundManager;
 
@@ -40,8 +41,13 @@ public:
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
 
+    // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
+    CharactersCyclingManager* characters() const { return characters_; }
+    void charactersSet(CharactersCyclingManager* m) { characters_ = m; }
+
 private:
     u32 updates_ = 0;  // +0x34
+    CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     SoundManager* sound_ = nullptr;  // +0x40
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
 };

@@ -101,6 +101,10 @@ public:
     virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
     // The commodes of those doors, at most `max` into `out`; how many.
     virtual i32 zd_CommodesGet(zd_CommodeState* out, i32 max) = 0;
+    // The second of the local time the gamecode reads (the characters manager's reset reseeds its
+    // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
+    // clock's. Before the kit's managers are loaded.
+    virtual void zd_LocalSecondSet(i32 second) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

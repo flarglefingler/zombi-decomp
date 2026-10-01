@@ -241,6 +241,11 @@ add_library(rabbids SHARED
   src/rabbids/actor.cpp
   src/rabbids/actor_detector.cpp
   src/rabbids/puppet.cpp
+  src/rabbids/local_time.cpp
+  src/rabbids/enum_object_manager.cpp
+  src/rabbids/enum_list_enum_manager.cpp
+  src/rabbids/enum_mta_manager.cpp
+  src/rabbids/enum_skin_set_manager.cpp
   src/rabbids/door.cpp
   src/rabbids/door_states.cpp
   src/rabbids/door_blocker.cpp
@@ -266,6 +271,8 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/interactive_callback.cpp src/rabbids/ladder.cpp src/rabbids/behaviour_ladder.cpp
                             src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp
                             src/rabbids/door_blocker.cpp src/rabbids/behaviour_commode.cpp
+                            src/rabbids/enum_object_manager.cpp src/rabbids/enum_list_enum_manager.cpp
+                            src/rabbids/shape_manager.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

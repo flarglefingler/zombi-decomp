@@ -38,4 +38,18 @@ i64 TBL_ShapeObjsGet(zd_MDF* table, zd_OBJ** out, i64 count) {
     return n;
 }
 
+i64 TBL_LinkCreate(zd_MDF* table, i64 channel, zd_OBJ* object) {
+    Modifier* t = obj::modifierOf<Modifier>(table, kComponent);
+    return t && object ? i64(t->linkCreate(u32(channel), *obj::GameObject::from(object))) : -1;
+}
+
+void TBL_LinkDestroy(zd_MDF* table, i64 link) {
+    if (Modifier* t = obj::modifierOf<Modifier>(table, kComponent)) t->linkDestroy(u32(link));
+}
+
+i64 TBL_LinkExists(zd_MDF* table, i64 link) {
+    const Modifier* t = obj::modifierOf<Modifier>(table, kComponent);
+    return t && t->linkExists(u32(link)) ? 1 : 0;
+}
+
 }  // namespace tbl

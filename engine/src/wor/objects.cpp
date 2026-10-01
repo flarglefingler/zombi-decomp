@@ -355,10 +355,18 @@ void Objects::prepare() {
     }
 }
 
+obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
+    refs_.push_back(std::make_unique<obj::ObjectRef>());
+    refs_.back()->object = &o;
+    return refs_.back().get();
+}
+
 void Objects::destroy(obj::GameObject& o) {
     // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
     // pending changes are dropped; the world drops it at the next flush.
     o.destroyed = true;
+    for (const auto& r : refs_)
+        if (r->object == &o) r->object = nullptr;
     o.pendingChanges = 0;
     changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
 }

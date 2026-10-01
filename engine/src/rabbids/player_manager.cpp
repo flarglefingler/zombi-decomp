@@ -137,7 +137,12 @@ bool PlayerManager::createPlayer() {
     // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
     // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
     // [I] The spawn data comes from the save: its shape stands in (docs/deviations.md T19).
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) shapes->zd_PuppetSetup(puppet->object, kSurvivorShape, 1);
+    // (0x10278FD0's other puppet, [I] none, and its accessories flag, the game flags' bit 6, [I] 0:
+    // docs/deviations.md T12)
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) {
+        shapes->shapeIndexSet(kSurvivorShape);
+        shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
+    }
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;
