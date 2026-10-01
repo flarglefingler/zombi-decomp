@@ -84,12 +84,21 @@ void TimelineScripts::runFrame() {
         if (it == clips_.end()) continue;  // gone during the frame
         MovieClip* clip = it->second;
         if (!clip->loaded()) continue;
-        if (StageObject* o = clip->scriptObject()) {
-            QueuedAction a;
-            a.kind = QueuedAction::Kind::Method;
-            a.clip = o;
-            a.name = "onEnterFrame";
-            rt_.queue().push(ActionQueue::kDefault, std::move(a));
+        // enterFrame (0xAE51E0 -> 0xB40BA0, event 2): its onEnterFrame queued if it has one, else
+        // the clip's flag cleared until a script sets one
+        StageObject* o = clip->scriptObject();
+        if (o && clip->enterFrameFlag()) {
+            Value fn;
+            u8 depth = 0;
+            if (o->find(rt_, "onEnterFrame", Value(o), fn, depth, false) && fn.object() && fn.object()->isFunction()) {
+                QueuedAction a;
+                a.kind = QueuedAction::Kind::Method;
+                a.clip = o;
+                a.name = "onEnterFrame";
+                rt_.queue().push(ActionQueue::kDefault, std::move(a));
+            } else {
+                clip->setEnterFrameFlag(false);
+            }
         }
         clip->step();
     }

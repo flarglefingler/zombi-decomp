@@ -37,6 +37,11 @@ public:
     // Enters the first frame: the load event, then frame 0's tags (Flash's first run_frame)
     void firstFrame();
     bool loaded() const { return loaded_; }
+    // FIRe's enterFrame flag (the timeline's +0x88 bit 15): set when the clip is made (0xAE0DF6)
+    // and when a script sets its onEnterFrame (0xAEDF9D), cleared by a frame that finds no handler
+    // (0xAE51E0); only a clip with it gets the enterFrame event
+    bool enterFrameFlag() const { return enterFrameFlag_; }
+    void setEnterFrameFlag(bool f) { enterFrameFlag_ = f; }
 
     // To a frame (0-based, clamped), as gotoAndStop does, without changing whether it plays
     // (Flash's goto, after Ruffle's run_goto): the frames between are stepped through and their
@@ -82,6 +87,7 @@ private:
     u32 frame_ = 0;
     bool playing_ = true;
     bool loaded_ = false;
+    bool enterFrameFlag_ = true;
     std::map<i32, std::unique_ptr<DisplayObject>> children_;
 };
 

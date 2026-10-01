@@ -7,10 +7,11 @@
 
 // The timelines' scripts in a player (docs/formats/fire.md 8.5): every clip's script object (with
 // its symbol's registered class), its constructor and load / unload events queued, its frames'
-// actions queued, its classes' init actions run once; and a frame in Flash 8's order: every clip
-// from the most recently made, its enterFrame (onEnterFrame queued) then its timeline's step,
-// then the queue. [I] The order is Flash 8's as Ruffle (MIT) reproduces it (its AVM1 execution
-// list, core/src/avm1/runtime.rs); FIRe's frame loop (0xAF5A7F) isn't traced that far.
+// actions queued, its classes' init actions run once; and a frame as FIRe runs it (0xAF5620): each
+// timeline's enterFrame (0xAE51E0 -> 0xB40BA0, event 2: onEnterFrame queued) then its next frame
+// (0xAE5E30), then the queued actions (the init list ahead, 0xADF030; 0xB22D00 -> 0xB201F0).
+// [I] The timelines' order, from the most recently made clip, is Flash 8's as Ruffle (MIT)
+// reproduces it (its AVM1 execution list, core/src/avm1/runtime.rs).
 namespace fire::as {
 
 class Runtime;
