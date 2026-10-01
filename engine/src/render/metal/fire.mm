@@ -1,0 +1,306 @@
+// FIRe's render device on Metal: the player's draws over the frame, through
+// shaders/material/G0/basic_Rendering.metal's Fire techniques (docs/formats/fire.md 2.4, 8.2).
+#include "render/metal/fire_pass.h"
+#include "render/metal/renderer_impl.h"
+
+#include <algorithm>
+#include <cstring>
+#include <utility>
+
+#include "core/log.h"
+#include "fire/player.h"
+
+namespace render {
+
+namespace {
+
+u32 vertexSize(fire::VertexFormat f) {  // 0x4BF970
+    switch (f) {
+        case fire::VertexFormat::XY: return 8;
+        case fire::VertexFormat::XYUV: return 16;
+        case fire::VertexFormat::XYColor: return 12;
+        case fire::VertexFormat::XYUVColor: return 20;
+    }
+    return 8;
+}
+
+// FireConst in basic_Rendering.metal
+struct FireConst {
+    f32 wvp[16];
+    f32 uv[16];
+    f32 colorTransformMul[4];
+    f32 colorTransformAdd[4];
+};
+
+// A 2D affine (x' = a x + c y + tx, y' = b x + d y + ty) as a column-major 4x4
+void affine4x4(f32 a, f32 b, f32 c, f32 d, f32 tx, f32 ty, f32 out[16]) {
+    const f32 m[16] = {a, b, 0, 0, c, d, 0, 0, 0, 0, 1, 0, tx, ty, 0, 1};
+    std::memcpy(out, m, sizeof(m));
+}
+
+}  // namespace
+
+FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures)
+    : device_(device), library_(library), textures_(std::move(textures)) {
+    // the depth-stencil descriptors (0x4C1440, 0x4C0240, 0x4BFE90, 0x4BFF40): depth ALWAYS without
+    // writes in screen space, the stencil as the mask chain needs it
+    for (int i = 0; i < 4; i++) {
+        MTLDepthStencilDescriptor* d = [MTLDepthStencilDescriptor new];
+        if (i != kNone) {
+            MTLStencilDescriptor* s = [MTLStencilDescriptor new];
+            s.stencilCompareFunction = i == kReplace ? MTLCompareFunctionAlways : MTLCompareFunctionEqual;
+            s.depthStencilPassOperation = i == kReplace     ? MTLStencilOperationReplace
+                                          : i == kIncrement ? MTLStencilOperationIncrementClamp
+                                                            : MTLStencilOperationKeep;
+            d.frontFaceStencil = s;
+            d.backFaceStencil = s;
+        }
+        stencilStates_[i] = [device_ newDepthStencilStateWithDescriptor:d];
+    }
+    // the default texture a draw without a bitmap samples (0x4BF700: DAT_00d93cb0 + 0x5C) [I: white]
+    MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:1 height:1
+                                                                             mipmapped:NO];
+    white_ = [device_ newTextureWithDescriptor:td];
+    const u8 px[4] = {255, 255, 255, 255};
+    [white_ replaceRegion:MTLRegionMake2D(0, 0, 1, 1) mipmapLevel:0 withBytes:px bytesPerRow:4];
+}
+
+FirePass::~FirePass() = default;
+
+// The sampler table (+0x370, 0x4C1EA0): POINT without mipmaps, or LINEAR with them; clamp or wrap
+// as SetWrap set it
+id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
+    __strong id<MTLSamplerState>& s = samplers_[smooth][repeat];
+    if (!s) {
+        MTLSamplerDescriptor* d = [MTLSamplerDescriptor new];
+        d.minFilter = d.magFilter = smooth ? MTLSamplerMinMagFilterLinear : MTLSamplerMinMagFilterNearest;
+        d.mipFilter = smooth ? MTLSamplerMipFilterLinear : MTLSamplerMipFilterNotMipmapped;
+        d.sAddressMode = d.tAddressMode = repeat ? MTLSamplerAddressModeRepeat : MTLSamplerAddressModeClampToEdge;
+        s = [device_ newSamplerStateWithDescriptor:d];
+    }
+    return s;
+}
+
+// The shader table (obj+0xAC, 0x4C1910): a draw's technique and defines by its vertex format
+// (tech_FireBasicTexUVGen for 0 and 2, tech_FireBasicTex for 1 and 3; the vertex inputs by
+// format), FIRE_USE_TEX | FIRE_USE_COLOR always, FIRE_USE_MULT_ALPHABLEND for the multiply blend
+// (its shader byte 8), TEX_IN_BC4 for a BC4 texture; a mask's draws take no defines and write no
+// colour. And its blend state (+0x3C0, 0x4C1EA0; separate alpha never on).
+id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask) {
+    const bool uvGen = format == fire::VertexFormat::XY || format == fire::VertexFormat::XYColor;
+    const bool uvInput = !uvGen;
+    const bool colorInput = format == fire::VertexFormat::XYColor || format == fire::VertexFormat::XYUVColor;
+    const bool defines = !mask;
+    const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == fire::BlendMode::Multiply;
+    const u32 blend = mask ? 0xFF : u32(s.blend);
+    const u32 key = u32(format) | u32(bc4) << 2 | u32(mask) << 3 | blend << 4;
+    auto it = pipelines_.find(key);
+    if (it != pipelines_.end()) return it->second;
+
+    MTLFunctionConstantValues* cv = [MTLFunctionConstantValues new];
+    [cv setConstantValue:&defines type:MTLDataTypeBool atIndex:0];  // FIRE_USE_TEX
+    [cv setConstantValue:&defines type:MTLDataTypeBool atIndex:1];  // FIRE_USE_COLOR
+    [cv setConstantValue:&uvInput type:MTLDataTypeBool atIndex:2];
+    [cv setConstantValue:&colorInput type:MTLDataTypeBool atIndex:3];
+    [cv setConstantValue:&multiply type:MTLDataTypeBool atIndex:4];
+    [cv setConstantValue:&bc4 type:MTLDataTypeBool atIndex:5];
+    NSError* error = nil;
+    id<MTLFunction> vs = [library_ newFunctionWithName:uvGen ? @"VS_FireBasicTexUVGen" : @"VS_FireBasicTex" constantValues:cv
+                                                 error:&error];
+    id<MTLFunction> fs = vs ? [library_ newFunctionWithName:@"PS_FireBasicTex" constantValues:cv error:&error] : nil;
+    if (!vs || !fs) {
+        LOG_ERROR("fire: shader: %s", error.localizedDescription.UTF8String);
+        return pipelines_[key] = nil;
+    }
+    MTLVertexDescriptor* vd = [MTLVertexDescriptor new];  // the vertex declarations (+0x24C, +0x19C)
+    vd.attributes[0].format = MTLVertexFormatFloat2;
+    vd.attributes[0].offset = 0;
+    vd.attributes[0].bufferIndex = 0;
+    if (uvInput) {
+        vd.attributes[1].format = MTLVertexFormatFloat2;
+        vd.attributes[1].offset = 8;
+        vd.attributes[1].bufferIndex = 0;
+    }
+    if (colorInput) {  // a D3DCOLOR
+        vd.attributes[2].format = MTLVertexFormatUChar4Normalized_BGRA;
+        vd.attributes[2].offset = uvInput ? 16 : 8;
+        vd.attributes[2].bufferIndex = 0;
+    }
+    vd.layouts[0].stride = vertexSize(format);
+    MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+    pd.vertexFunction = vs;
+    pd.fragmentFunction = fs;
+    pd.vertexDescriptor = vd;
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormat(Renderer::kColorFormat);
+    pd.stencilAttachmentPixelFormat = MTLPixelFormatStencil8;
+    auto* c = pd.colorAttachments[0];
+    auto factors = [&](MTLBlendOperation op, MTLBlendFactor src, MTLBlendFactor dst) {
+        c.blendingEnabled = YES;
+        c.rgbBlendOperation = c.alphaBlendOperation = op;
+        c.sourceRGBBlendFactor = c.sourceAlphaBlendFactor = src;
+        c.destinationRGBBlendFactor = c.destinationAlphaBlendFactor = dst;
+    };
+    using B = fire::BlendMode;
+    if (mask) {
+        c.writeMask = MTLColorWriteMaskNone;  // global blend 0x14
+    } else if (s.blend == B::Normal) {
+        factors(MTLBlendOperationAdd, MTLBlendFactorSourceAlpha, MTLBlendFactorOneMinusSourceAlpha);
+    } else if (s.blend == B::Darken) {
+        factors(MTLBlendOperationMin, MTLBlendFactorOne, MTLBlendFactorOne);
+    } else if (s.blend == B::Multiply) {
+        factors(MTLBlendOperationAdd, MTLBlendFactorDestinationColor, MTLBlendFactorZero);
+    } else if (s.blend == B::Lighten) {
+        factors(MTLBlendOperationMax, MTLBlendFactorOne, MTLBlendFactorOne);
+    } else if (s.blend == B::Add) {
+        factors(MTLBlendOperationAdd, MTLBlendFactorSourceAlpha, MTLBlendFactorOne);
+    } else if (s.blend == B::Subtract) {
+        factors(MTLBlendOperationReverseSubtract, MTLBlendFactorSourceAlpha, MTLBlendFactorOne);
+    } else {
+        // the modes without a state of their own fall back on +0x3F8: BLENDFACTOR / ONE with the
+        // factor 0xFFFF7F00 (set in flush), dst + src x (1, 0.5, 0, 1)
+        factors(MTLBlendOperationAdd, MTLBlendFactorBlendColor, MTLBlendFactorOne);
+    }
+    id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
+    if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
+    return pipelines_[key] = p;
+}
+
+void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player) {
+    cb_ = cb;
+    target_ = target;
+    width_ = w;
+    height_ = h;
+    smoothAll_ = (player.flags() & 4) != 0;
+    if (!stencil_ || stencil_.width != w || stencil_.height != h) {
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8 width:w
+                                                                                    height:h mipmapped:NO];
+        d.usage = MTLTextureUsageRenderTarget;
+        d.storageMode = MTLStorageModePrivate;
+        stencil_ = [device_ newTextureWithDescriptor:d];
+    }
+    player.draw(*this);
+    cb_ = nil;
+    target_ = nil;
+}
+
+// The display is the frame's output, the post chain's target (0x4C1620's render size)
+void FirePass::displaySize(u32& width, u32& height) const {
+    width = width_;
+    height = height_;
+}
+
+// BeginDisplay (0x4BF7C0) in screen space: the stencil reference back to 0x7F, no mask. The
+// background fill (0x4BFA10) needs the player's flag 2, which nothing sets (the DLL only clears
+// it, 0x1019F929)
+void FirePass::beginDisplay() {
+    commands_.clear();
+    vertices_.clear();
+    stencilMode_ = kNone;
+    reference_ = 0x7F;
+    clearPending_ = false;
+}
+
+void FirePass::drawTriangles(const fire::DrawState& s, fire::VertexFormat format, const void* vertices, u32 count) {
+    if (!count) return;
+    const size_t bytes = size_t(count) * vertexSize(format);
+    const size_t offset = vertices_.size();
+    vertices_.resize(offset + bytes);
+    std::memcpy(vertices_.data() + offset, vertices, bytes);
+    // a further mask's triangles test the reference NextNestedMask had before it raised it
+    const u8 ref = u8(stencilMode_ == kIncrement ? reference_ - 1 : reference_);
+    commands_.push_back({s, format, offset, count, stencilMode_, ref, std::exchange(clearPending_, false)});
+}
+
+// BeginSubmitMask (0x4C1440): the reference up by one, the stencil cleared on a frame's first mask
+// and when the reference passes 0xFF (back to 0x80); the mask's triangles REPLACE it, colour off
+void FirePass::beginSubmitMask() {
+    if (reference_ == 0x7F || reference_ >= 0xFF) {
+        clearPending_ = true;
+        reference_ = 0x80;
+    } else {
+        reference_++;
+    }
+    stencilMode_ = kReplace;
+}
+
+// NextNestedMask (0x4C0240): a further mask in the chain, EQUAL the reference, INCR, then the
+// reference up by one
+void FirePass::nextNestedMask() {
+    stencilMode_ = kIncrement;
+    reference_++;
+}
+
+// EndSubmitMask (0x4BFE90): what's masked draws where the stencil equals the reference
+void FirePass::endSubmitMask() { stencilMode_ = kTest; }
+
+// DisableMask (0x4BFF40): no stencil
+void FirePass::disableMask() { stencilMode_ = kNone; }
+
+void FirePass::endDisplay() { flush(); }
+
+void FirePass::flush() {
+    if (commands_.empty() || !cb_) return;
+    id<MTLBuffer> vb = [device_ newBufferWithBytes:vertices_.data() length:vertices_.size() options:MTLResourceStorageModeShared];
+    id<MTLRenderCommandEncoder> enc = nil;
+    auto begin = [&](bool clear) {
+        if (enc) [enc endEncoding];
+        MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+        p.colorAttachments[0].texture = target_;
+        p.colorAttachments[0].loadAction = MTLLoadActionLoad;
+        p.colorAttachments[0].storeAction = MTLStoreActionStore;
+        p.stencilAttachment.texture = stencil_;
+        p.stencilAttachment.loadAction = clear ? MTLLoadActionClear : MTLLoadActionLoad;
+        p.stencilAttachment.clearStencil = 0;
+        p.stencilAttachment.storeAction = MTLStoreActionStore;
+        enc = [cb_ renderCommandEncoderWithDescriptor:p];
+        enc.label = @"fire";
+        [enc setCullMode:MTLCullModeNone];                                // CULLMODE NONE (0x4AB820)
+        [enc setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];      // D3DRS_BLENDFACTOR 0xFFFF7F00
+    };
+    begin(true);
+    // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
+    // its half-pixel offset is D3D9's pixel centres, none on Metal)
+    const f32 kx = 2.0f / width_, ky = -2.0f / height_;
+    for (const Command& c : commands_) {
+        if (c.clearStencil) begin(true);
+        const fire::DrawState& s = c.state;
+        const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
+        id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
+        if (!pipe) continue;
+        id<MTLTexture> tex = s.texture ? textures_(s.texture) : white_;
+        if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
+        FireConst k{};
+        const fire::Matrix& m = s.matrix;
+        affine4x4(kx * m.a, ky * m.b, kx * m.c, ky * m.d, kx * m.tx - 1.0f, ky * m.ty + 1.0f, k.wvp);
+        const fire::Matrix& u = s.uvMatrix;
+        affine4x4(u.a, u.b, u.c, u.d, u.tx, u.ty, k.uv);
+        for (int i = 0; i < 4; i++) {
+            k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60
+            k.colorTransformAdd[i] = s.add[i];
+        }
+        [enc setRenderPipelineState:pipe];
+        [enc setDepthStencilState:stencilStates_[c.stencil]];
+        [enc setStencilReferenceValue:c.reference];
+        [enc setVertexBuffer:vb offset:c.offset atIndex:0];
+        [enc setVertexBytes:&k length:sizeof(k) atIndex:1];
+        [enc setFragmentBytes:&k length:sizeof(k) atIndex:1];
+        [enc setFragmentTexture:tex atIndex:0];
+        [enc setFragmentSamplerState:sampler(s.smooth || smoothAll_, s.repeat) atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:c.count];
+    }
+    [enc endEncoding];
+    commands_.clear();
+    vertices_.clear();
+}
+
+// The player over the finished frame: after the post chain and the debug overlays, into its
+// output, as the exe draws its HUD players after 0x4B8BE0's post chain and the cinematic bars
+// (0x47FD00 -> 0x62A6D0)
+void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+    if (!firePass)
+        firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
+                                              [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
+    firePass->encode(cb, output.colorAttachments[0].texture, w, h, *firePlayer);
+}
+
+}  // namespace render

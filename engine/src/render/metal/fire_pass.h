@@ -1,0 +1,78 @@
+#pragma once
+
+// FIRe's render device on Metal (render/metal/fire.mm): what K3D's implementation of FIRe's
+// callbacks does in the exe (vtable 0xC6BC58, 0x4BF600-0x4C3300; docs/formats/fire.md 2.4, 8.2),
+// for the player the renderer draws over its frame (Renderer::setFire). Private to the renderer.
+
+#import <Metal/Metal.h>
+
+#include <functional>
+#include <map>
+#include <vector>
+
+#include "fire/render_device.h"
+
+namespace fire {
+class Player;
+}
+
+namespace render {
+
+class FirePass : public fire::RenderDevice {
+public:
+    // library: shaders/material/G0/basic_Rendering's; textures: a .tex by key, uploaded as stored
+    FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<id<MTLTexture>(u32)> textures);
+    ~FirePass() override;
+
+    // The player's display over the target (the frame's output, w x h), in the command buffer
+    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player);
+
+    // fire::RenderDevice
+    void displaySize(u32& width, u32& height) const override;
+    void beginDisplay() override;
+    void endDisplay() override;
+    void drawTriangles(const fire::DrawState& state, fire::VertexFormat format, const void* vertices, u32 count) override;
+    void beginSubmitMask() override;
+    void nextNestedMask() override;
+    void endSubmitMask() override;
+    void disableMask() override;
+
+private:
+    // The depth-stencil modes: none, a mask's first (ALWAYS, REPLACE), a further mask's (EQUAL,
+    // INCR), the masked draws' (EQUAL, KEEP)
+    enum Stencil : u8 { kNone, kReplace, kIncrement, kTest };
+    struct Command {
+        fire::DrawState state;
+        fire::VertexFormat format;
+        size_t offset;  // into vertices_
+        u32 count;
+        Stencil stencil;
+        u8 reference;
+        bool clearStencil;  // before it (0x5A0460 flag 0x20)
+    };
+    id<MTLRenderPipelineState> pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask);
+    id<MTLSamplerState> sampler(bool smooth, bool repeat);
+    void flush();
+
+    id<MTLDevice> device_;
+    id<MTLLibrary> library_;
+    std::function<id<MTLTexture>(u32)> textures_;
+    std::map<u32, id<MTLRenderPipelineState>> pipelines_;
+    id<MTLSamplerState> samplers_[2][2] = {};
+    id<MTLDepthStencilState> stencilStates_[4] = {};
+    id<MTLTexture> stencil_;
+    id<MTLTexture> white_;  // the default texture (solid fills)
+
+    // the frame's pass and the display being recorded, encoded at EndDisplay
+    id<MTLCommandBuffer> cb_ = nil;
+    id<MTLTexture> target_ = nil;
+    u32 width_ = 0, height_ = 0;
+    bool smoothAll_ = false;  // the player's flag 4: every bitmap smoothed (0x4BF700)
+    std::vector<Command> commands_;
+    std::vector<u8> vertices_;
+    Stencil stencilMode_ = kNone;
+    u32 reference_ = 0x7F;  // +0x304
+    bool clearPending_ = false;
+};
+
+}  // namespace render

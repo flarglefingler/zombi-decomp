@@ -38,7 +38,12 @@
 #include "motion/world.h"
 #include "core/log.h"
 #include "dyn/dyn.h"
+#include "fire/movie.h"
+#include "fire/movie_clip.h"
+#include "fire/movie_element.h"
+#include "fire/player.h"
 #include "k3d/scene.h"
+#include "res/resource.h"
 #include "wor/group.h"
 #include "platform/app.h"
 #include "platform/audio.h"
@@ -97,6 +102,55 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
     if (partial.size() == 1) return partial[0].first;
     for (const auto& [k, n] : partial) LOG_INFO("  candidate %08X %s", k, n.c_str());
     return 0;
+}
+
+// ZD_FIRE=<movie>[:frame] (docs/engine.md, docs/formats/fire.md): a FIRe movie by name or key, its
+// root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
+// ("path:prop=value,...;...", fire/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
+// path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
+// its timelines' own state.
+std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
+    std::string name = spec;
+    u32 frame = 1;
+    if (const size_t colon = spec.rfind(':'); colon != std::string::npos) {
+        name = spec.substr(0, colon);
+        frame = u32(std::max(1, std::atoi(spec.c_str() + colon + 1)));
+    }
+    char* end = nullptr;
+    u32 key = u32(std::strtoul(name.c_str(), &end, 16));
+    if (!(end && *end == 0 && library.find(key))) key = findByName(library, name, ".feu");
+    if (!key) {
+        LOG_ERROR("ZD_FIRE=%s: no such movie", spec.c_str());
+        return nullptr;
+    }
+    try {
+        auto bytes = library.read(key);
+        if (!bytes) throw core::LoadError("not in the archives");
+        std::shared_ptr<const fire::Movie> movie = fire::Movie::fromResource(res::Resource(std::move(*bytes)));
+        auto player = std::make_unique<fire::Player>(movie, library);
+        player->root().gotoFrame(frame - 1);
+        if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
+            for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
+        if (const char* path = std::getenv("ZD_FIRE_SOLO")) {
+            // along the path, every other child hidden
+            fire::MovieClip* clip = &player->root();
+            std::string rest = path;
+            while (clip && !rest.empty()) {
+                const size_t dot = rest.find('.');
+                const std::string part = rest.substr(0, dot);
+                rest = dot == std::string::npos ? "" : rest.substr(dot + 1);
+                fire::DisplayObject* keep = clip->childByName(part);
+                for (const auto& [depth, child] : clip->children()) child->setVisible(child.get() == keep);
+                clip = keep && keep->kind() == fire::DisplayObject::Kind::MovieClip ? static_cast<fire::MovieClip*>(keep) : nullptr;
+            }
+        }
+        if (const char* set = std::getenv("ZD_FIRE_SET")) fire::applyElementSettings(player->root(), set);
+        LOG_INFO("ZD_FIRE: %s (%08X), frame %u", library.nameOf(key).c_str(), key, frame);
+        return player;
+    } catch (const std::exception& e) {
+        LOG_ERROR("ZD_FIRE=%s: %s", spec.c_str(), e.what());
+        return nullptr;
+    }
 }
 
 // The render camera for the player's view: the viewport's, which the gamecode's camera sets from
@@ -224,6 +278,13 @@ public:
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
         if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
+        if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
+    }
+
+    // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
+    void setHud(fire::Player* player, bool plays) {
+        hud_ = player;
+        hudPlays_ = plays;
     }
 
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
@@ -272,6 +333,9 @@ public:
     bool wantsMouseCapture() override { return playing_ && !std::getenv("ZD_NO_MOUSE_CAPTURE"); }
 
 private:
+    fire::Player* hud_ = nullptr;
+    bool hudPlays_ = false;
+
     void updateFreeFly(f32 dt, const platform::Input& in) {
         if (in.mouseDown) {
             camera_.yaw -= in.mouseDX * 0.004f;
@@ -529,6 +593,9 @@ int main(int argc, char** argv) {
     // over the frame (debug.mm)
     cob::World collision = cob::buildWorld(library, scene.collisionObjects);
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
+    std::unique_ptr<fire::Player> hud;
+    if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
+    if (hud) renderer.setFire(hud.get());
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};
@@ -774,5 +841,6 @@ int main(int argc, char** argv) {
     }
 
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
+    viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     return platform::run("ZOMBI viewer", width, height, device, viewer);
 }

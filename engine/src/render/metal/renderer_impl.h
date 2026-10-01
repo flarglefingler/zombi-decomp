@@ -4,6 +4,7 @@
 // helpers its files share (render/metal/*.mm; docs/engine.md, Renderer, lists which file holds what).
 
 #include "render/renderer.h"
+#include "render/metal/fire_pass.h"
 #include "render/metal/gpu_profiler.h"
 
 #import <Metal/Metal.h>
@@ -785,6 +786,7 @@ struct Renderer::Impl {
     std::unordered_map<std::string, id<MTLLibrary>> shaderLibraries;
 
     id<MTLFunction> fn(const char* file, const char* name);
+    id<MTLLibrary> shaderLibrary(const char* file);  // the library of shaders/<file>.metal
     id<MTLComputePipelineState> makeCompute(id<MTLFunction> f);
     id<MTLRenderPipelineState> makePipeline(id<MTLFunction> vs, id<MTLFunction> fs,
                                             std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
@@ -902,6 +904,10 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
     void setCollision(const cob::World* world);
+    // A FIRe player over the frame (fire.mm, Renderer::setFire)
+    fire::Player* firePlayer = nullptr;
+    std::unique_ptr<FirePass> firePass;
+    void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
 

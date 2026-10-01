@@ -4,7 +4,7 @@
 namespace render {
 
 // A shader function: fn("rabbids/basic", "GM_vs_Main") is GM_vs_Main in rabbids/basic.metal.
-id<MTLFunction> Renderer::Impl::fn(const char* file, const char* name) {
+id<MTLLibrary> Renderer::Impl::shaderLibrary(const char* file) {
     auto it = shaderLibraries.find(file);
     if (it == shaderLibraries.end()) {
         NSError* error = nil;
@@ -13,7 +13,11 @@ id<MTLFunction> Renderer::Impl::fn(const char* file, const char* name) {
         if (!lib) throw core::LoadError(core::format("shader library %s: %s", file, error.localizedDescription.UTF8String));
         it = shaderLibraries.emplace(file, lib).first;
     }
-    id<MTLFunction> f = [it->second newFunctionWithName:@(name)];
+    return it->second;
+}
+
+id<MTLFunction> Renderer::Impl::fn(const char* file, const char* name) {
+    id<MTLFunction> f = [shaderLibrary(file) newFunctionWithName:@(name)];
     if (!f) throw core::LoadError(core::format("shader library %s has no function %s", file, name));
     return f;
 }

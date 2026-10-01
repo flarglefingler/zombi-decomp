@@ -142,6 +142,21 @@ add_library(zd_engine STATIC
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
+  src/fire/records.cpp
+  src/fire/shape.cpp
+  src/fire/edit_text.cpp
+  src/fire/place_object.cpp
+  src/fire/movie.cpp
+  src/fire/font.cpp
+  src/fire/manager.cpp
+  src/fire/movie_clip.cpp
+  src/fire/text_field.cpp
+  src/fire/tessellator.cpp
+  src/fire/html_text.cpp
+  src/fire/text_layout.cpp
+  src/fire/draw.cpp
+  src/fire/player.cpp
+  src/fire/movie_element.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 target_link_libraries(zd_engine PUBLIC zd_core)
@@ -259,6 +274,8 @@ add_executable(zd_player src/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
 add_executable(zd_physics src/tools/physics.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
+add_executable(zd_fire src/tools/fire.cpp)
+target_link_libraries(zd_fire PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).
@@ -278,6 +295,7 @@ set(ZD_RENDER_SOURCES
   src/render/metal/view_settings.mm
   src/render/metal/debug.mm
   src/render/metal/gpu_profiler.mm
+  src/render/metal/fire.mm
 )
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"

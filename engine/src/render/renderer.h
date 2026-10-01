@@ -13,6 +13,9 @@ class ParticleWorld;
 namespace cob {
 class World;
 }
+namespace fire {
+class Player;
+}
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
@@ -53,6 +56,10 @@ public:
     // every frame, tinted by what the DYN makes of each face (debug.mm). Without the variable this
     // does nothing. The world must outlive the renderer's use.
     void setCollision(const cob::World* world);
+    // A FIRe player drawn over every frame from now on, after the post chain (render/metal/fire.mm;
+    // docs/formats/fire.md), or none. The player must outlive the renderer's use. Without one the
+    // frame is unchanged.
+    void setFire(fire::Player* player);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
     // after the objects' changes were flushed): from the next frame on, the view collects them
     // like the scene's lights, after them, with their multipliers and flags as they are (the
