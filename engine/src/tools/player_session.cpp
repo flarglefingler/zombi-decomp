@@ -5,6 +5,7 @@
 
 #include "cam/view.h"
 #include "core/log.h"
+#include "ai/instance.h"
 #include "dyn/modifier.h"
 #include "obj/game_object.h"
 #include "obj/object.h"
@@ -46,11 +47,13 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
+    registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
+    tools_->zd_LocalSecondSet(0);
 }
 
 void PlayerSession::createPlayer() {
@@ -79,6 +82,27 @@ void PlayerSession::createPlayer() {
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        // The entity manager (Mng_Entity.obj, in _kit_interne, [I] by name), which the doors'
+        // and the zombies' spawns go through, and the enemy manager (Mng_Enemy.obj), which the
+        // zombies register with: before the level's objects
+        if (!objects_.load(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
+        if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
+        // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
+        // heads and accessories, the colours' and materials' lists, which register with the
+        // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)
+        const char* kits[] = {"_kit_Zombie_Puppet.wor", "_kit_Zombie_Cop_Puppet.wor", "_kit_Zombie_Chav_Puppet.wor",
+                              "_kit_Zombie_Trader_Puppet.wor", "_kit_Zombie_ScotGuard_Puppet.wor",
+                              "_kit_Zombie_Military_Puppet.wor", "_kit_Zombie_BeefEater_Puppet.wor",
+                              "_kit_Zombie_Butler_Puppet.wor", "_kit_Zombie_Cook_Puppet.wor",
+                              "_kit_Zombie_Father_Puppet.wor", "_kit_Zombie_OmegaGuard_Puppet.wor",
+                              "_kit_Zombie_OmegaMedic_Puppet.wor", "_kit_Zombie_RavenOfDee_Puppet.wor",
+                              "_kit_Zombie_Heads.wor", "_kit_Zombie_Accessories.wor",
+                              "_kit_Zombie_Player_Color_Mat_MNG.wor"};
+        size_t managers = 0;
+        for (const char* k : kits)
+            managers += loadKitObjects(k, {"rabbids::EnumObjectManager", "rabbids::EnumListEnumManager",
+                                           "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager"});
+        LOG_INFO("player: %zu of the zombies' kit managers", managers);
         // The level's objects the gamecode runs
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);
@@ -103,6 +127,40 @@ void PlayerSession::createPlayer() {
 }
 
 PlayerSession::~PlayerSession() { snd::nativesSet(nullptr, nullptr); }
+
+size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
+    const big::Library& library = objects_.library();
+    const u32 key = library.keyByName(worldName);
+    if (!key) {
+        LOG_WARN("player: no %s", worldName);
+        return 0;
+    }
+    size_t n = 0;
+    try {
+        const wor::World world = wor::parse(key, res::Resource(readFile(library, key)));
+        for (u32 o : world.objectKeys) {
+            std::optional<ai::Component> c;
+            try {
+                c = ai::findComponent(library, o);
+            } catch (const std::exception&) {
+                continue;
+            }
+            if (!c) continue;
+            bool wanted = false;
+            for (const char* cls : classes) wanted = wanted || c->className == cls;
+            if (wanted && objects_.load(o)) n++;
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("player: %s: %s", worldName, e.what());
+    }
+    return n;
+}
+
+void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
+    const big::Library& library = objects_.library();
+    for (u32 w : worldKeys)
+        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) navModifiers_.push_back(std::move(m));
+}
 
 std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
                                                    std::string_view name) {

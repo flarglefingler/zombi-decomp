@@ -11,6 +11,10 @@
 // modifier, SKL_* the skeleton's).
 struct zd_MDF;
 
+// A reference to an object (OBJ_ObjRefGet, the object's +0x5C): it outlives the object and
+// resolves to null once the object is destroyed (SCR_ObjRefResolve). Opaque.
+struct zd_OBJRef;
+
 // A curve (.crv; k3d::Curve in the engine), which MTH_FloatCurve evaluates.
 struct zd_MTH_tt_Curve;
 

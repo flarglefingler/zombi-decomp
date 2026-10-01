@@ -1,0 +1,81 @@
+#pragma once
+
+#include "abi/lyn_user_manager.h"
+#include "rabbids/base_enemy_puppet.h"
+
+// rabbids::BunnyPuppet (Zombie_Puppet_Fixed_Part_Ref.obj's AI, Fixed_Part_Puppet_AI.reflx; hash
+// 0xC69212B6, size 0xB20, registration 0x1008E5E0, constructor 0x10085A50, vtable 0x10323A38; base
+// rabbids::BaseEnemy_Puppet): a zombie's body, an outfit's copy with the fixed part's modifiers
+// (rabbids::CharactersCyclingManager), its AI first in its list: each frame its AI updates (the
+// ground timer, the steering, the action request), then its action kit applies and its after-apply
+// callback pushes the steering into its DYN, then its DYN applies and its after-apply callback turns
+// the body. docs/gameplay/zombies.md 2.3, 7.
+namespace rabbids {
+
+class GenericActionMap;
+
+class BunnyPuppet final : public BaseEnemy_Puppet {
+public:
+    static constexpr const char* kClassName = "rabbids::BunnyPuppet";
+
+    explicit BunnyPuppet(const reflx::View& values);
+    ~BunnyPuppet() override;
+
+    // vt+0x10 (0x10276570, the Puppet's): the category tree (45 entries) and the category set to 0
+    // (vt+0x120: a walk style drawn), the sounds into the puppet's own list (+0x1C8), the object's
+    // visuals' draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds and rates 0
+    void zd_Reset() override;
+    // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
+    // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60);
+    // [I] vt+0x18C's effects and the anti-penetration bones' lists aren't mirrored
+    void zd_Init() override;
+    // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
+    // the action kit, Callback_AfterDyna_Update on the DYN, Callback_AfterPhysics_Update on the
+    // world's event 1), its user-manager listener (+0xA40, event 0x2000), the sound helper on its
+    // object's sound kits again (0x10039B30: the voice merged after the init). [I] The ragdoll's MTN
+    // and start command (0xE), BeforeDestroy_CB and the Wii U aim scales aren't mirrored.
+    void zd_Start() override;
+    // vt+0x1C (0x10251910): vt+0x48 (0x10086160: the delegate, the sound parameter), vt+0x4C
+    // (0x10086180: the ground timer, the movement step vt+0x6C, the animation step vt+0x78)
+    void zd_Update(f32 dt) override;
+
+    // vt+0x120 (0x100865C0): 13 is 0; a category with children keeps the current one when it's one
+    // of its random children, takes the forced one (+0xACC) for 0 and 27, else draws one of its
+    // random children with the gamecode's generator; else the category as it is
+    void categorySet(i32 c) override;
+
+    // vt+0x144 (0x10086A70 -> 0x100872F0): the zombies' generic-action map (global map 0), filled
+    // once from the kit (576 adds over 42 categories). (The hit-reaction map, +0x94C, waits for the
+    // melee.)
+    static GenericActionMap* genericActionsGet(zd_MDF* kit);
+
+private:
+    // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
+    // 0x2000 (the object pass's end). [I] What it does (0x1007B520's like: the water ray) isn't
+    // mirrored.
+    struct User final : zd_LyNUser {
+        void zd_ObjectPassEnd() override {}
+    };
+    // Callback_AfterAnim_Update (0x100859C0 -> 0x10086720): the steering's 0x1027FAF0 (the root
+    // motion, then the push into the DYN, 0x1027FB50)
+    static void callbackAfterAnim(ai::Model* puppet);
+    // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
+    static void callbackAfterDyna(ai::Model* puppet);
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0). [I] Its anti-penetration, look-at,
+    // effects and water ray aren't mirrored.
+    static void callbackAfterPhysics(ai::Model* puppet);
+    // vt+0x6C (0x1008DA80): (the soft collision's push and the obstacle avoidance: [I] not mirrored,
+    // the steering's package) the compass rose's speed into the steering's maximum (none without a
+    // command), the steering's update (0x1027F580: its variations' ticks, the measure, the command or
+    // the slowing down, the clamp), +0x264 = the measured speed
+    void movementStep(f32 dt);
+    // vt+0x78 (0x1008DA20): the action request (vt+0x134, 0x10273880), then the compass rose ([I] it
+    // plays nothing without a command; the locomotion's package)
+    void animationStep(f32 dt);
+
+    i32 forcedCategory_ = -1;  // +0xACC
+    zd_MDF* zde4_ = nullptr;   // +0xA60
+    User user_;                // +0xA40
+};
+
+}  // namespace rabbids

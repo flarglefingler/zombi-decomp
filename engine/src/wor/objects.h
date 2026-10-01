@@ -113,8 +113,10 @@ public:
     std::vector<k3d::VisualItem> visualItems() const;
 
     // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
-    // world drops it at the next flush.
+    // world drops it at the next flush. Its reference (OBJ_ObjRefGet) resolves to null from now on.
     void destroy(obj::GameObject& o);
+    // A new reference to the object (obj::GameObject::ref), kept for the world's life.
+    obj::ObjectRef* refMake(obj::GameObject& o);
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
@@ -142,6 +144,7 @@ private:
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
+    std::vector<std::unique_ptr<obj::ObjectRef>> refs_;
 };
 
 }  // namespace wor

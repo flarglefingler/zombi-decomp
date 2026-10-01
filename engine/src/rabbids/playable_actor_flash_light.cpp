@@ -78,14 +78,9 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
     // (0x100E2AB0: the HUD's battery event; no HUD yet)
 }
 
-i32 PlayableActor::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
-    // 0x1025C000 -> the puppet's 0x10274DE0
-    return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
-}
-
 bool PlayableActor::thirdPerson() const {
     // 0x100E0700: the puppet has a third-person puppet (vt+0x94(2))
-    return puppet_ && puppet_->puppetOfType(2) != nullptr;
+    return puppet_ && puppet()->puppetOfType(2) != nullptr;
 }
 
 core::Mat4 PlayableActor::flashLightFrame() const {
@@ -93,7 +88,7 @@ core::Mat4 PlayableActor::flashLightFrame() const {
     // it (vt+0x94(0), then vt+0xF4: +0x6D8); without a puppet the camera object's matrix
     // (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera], else the actor's.
     core::Mat4 m;
-    if (puppet_ && puppet_->puppetOfType(0)) return puppet_->puppetOfType(0)->headFrameCached();
+    if (puppet_ && puppet()->puppetOfType(0)) return puppet()->puppetOfType(0)->headFrameCached();
     if (camera_ && camera_->object)
         camera_->object->zd_MatrixGetM44(&m);
     else

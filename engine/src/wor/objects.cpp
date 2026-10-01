@@ -52,13 +52,19 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
     o->sectoExceptions = file.sectoExceptions;
-    // The run-time control flags (0x632250): the file's, with bit 0x20 (render) from 0x10
-    // (rendered from load, 0x6322AC), bit 8 (apply) from 4, and 0x1000 cleared
+    // The run-time control flags (0x632250): the file's, with bit 8 (apply) from 4, bit 0x20
+    // (render) from 0x10 (rendered from load, 0x6322AC), bit 0x40000 (active whatever the sectors)
+    // from 0x20000, and 0x1000 cleared; then the applied bit 0x400 from 8 (0x632BA0: the fathers'
+    // too, which these objects don't have), whatever the file's 0x400 says
     u32 control = file.controlFlags;
+    control = (control & 4) ? (control | 8) : (control & ~8u);
     control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)
                                                    : (control & ~obj::GameObject::kControlRender);
-    control = (control & 4) ? (control | 8) : (control & ~8u);
-    o->control = control & ~0x1000u;
+    control = (control & 0x20000) ? (control | 0x40000) : (control & ~0x40000u);
+    control &= ~0x1000u;
+    control = (control & obj::GameObject::kControlApply) ? (control | obj::GameObject::kControlApplied)
+                                                          : (control & ~obj::GameObject::kControlApplied);
+    o->control = control;
     // Its components, in the file's order (zd_OBJ_Load 0x6E9850 loads each with its class's
     // loader), but the references the file marks unresolved (flag 0x10000000, which 0x6E9850
     // skips: a prefab's editor leftovers, e.g. the commodes' first sound kit). A component that
@@ -328,9 +334,15 @@ void Objects::pass(f32 dt) {
         m->callbacksRun(ai::kCallbackAfterApply);
     }
     std::vector<obj::GameObject*> order;
-    // (a table's shape objects are applied by their table, tbl/modifier.h)
+    // (a table's shape objects are applied by their table, tbl/modifier.h.) An object applies when
+    // it's active (0x602FE0): applied (0x400) and not 0x20000000, and one of its sectors active,
+    // or always with 0x40000 or without sectors. [I] Every sector is taken as active: the
+    // player's raise of the sectors around it (ViD_SectoUpdateApply in 0x100DB340) isn't mirrored
+    // (docs/deviations.md #5).
     for (const auto& o : objects_)
-        if (!o->zd_appliedByOwner && !o->destroyed) order.push_back(o.get());
+        if (!o->zd_appliedByOwner && !o->destroyed && (o->control & obj::GameObject::kControlApplied) &&
+            !(o->control & 0x20000000u))
+            order.push_back(o.get());
     std::stable_sort(order.begin(), order.end(),
                      [](const obj::GameObject* a, const obj::GameObject* b) { return a->applyRank < b->applyRank; });
     for (obj::GameObject* o : order) o->apply(dt);
@@ -355,10 +367,18 @@ void Objects::prepare() {
     }
 }
 
+obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
+    refs_.push_back(std::make_unique<obj::ObjectRef>());
+    refs_.back()->object = &o;
+    return refs_.back().get();
+}
+
 void Objects::destroy(obj::GameObject& o) {
     // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
     // pending changes are dropped; the world drops it at the next flush.
     o.destroyed = true;
+    for (const auto& r : refs_)
+        if (r->object == &o) r->object = nullptr;
     o.pendingChanges = 0;
     changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
 }

@@ -130,6 +130,16 @@ AIFunctionTable build() {
     t.OBJ_IsApply = obj::OBJ_IsApply;
     t.OBJ_IsDuplicated = obj::OBJ_IsDuplicated;
     t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
+    t.OBJ_RenderRankGet = obj::OBJ_RenderRankGet;
+    t.OBJ_ControlOldPosSet = obj::OBJ_ControlOldPosSet;
+    t.OBJ_ControlSet = obj::OBJ_ControlSet;
+    t.OBJ_ObjRefGet = obj::OBJ_ObjRefGet;
+    t.OBJ_MdfMergeById = obj::OBJ_MdfMergeById;
+    t.OBJ_DestroyRequest = obj::OBJ_DestroyRequest;
+    t.SCR_ObjRefResolve = scr::SCR_ObjRefResolve;
+    t.TBL_LinkCreate = tbl::TBL_LinkCreate;
+    t.TBL_LinkDestroy = tbl::TBL_LinkDestroy;
+    t.TBL_LinkExists = tbl::TBL_LinkExists;
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
     t.OBJ_SightGet = obj::OBJ_SightGet;

@@ -2,6 +2,7 @@
 
 #include "dyn/modifier.h"
 #include "obj/game_object.h"
+#include "wor/objects.h"
 
 namespace obj {
 
@@ -78,6 +79,33 @@ i64 OBJ_IsApply(zd_OBJ* object) {
 }
 
 i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
+
+void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on) {
+    // 0x6CD5D0: run-time control bit 0x100 set (0x62E600(1)) or cleared (0x62E600(0)) when it
+    // changes. [I] 0x62E600 (the old transform block made or freed) isn't traced: every object here
+    // keeps an old transform (its DYN's, dyn/dyn.h), so only the bit follows.
+    if (!object) return;
+    GameObject& o = *GameObject::from(object);
+    o.control = on != 0 ? (o.control | 0x100u) : (o.control & ~0x100u);
+}
+
+void OBJ_ControlSet(zd_OBJ* object, i64 set, i64 clear) {
+    if (object) GameObject::from(object)->zd_ControlSet(u32(set), u32(clear));
+}
+
+zd_OBJRef* OBJ_ObjRefGet(zd_OBJ* object) { return object ? GameObject::from(object)->ref() : nullptr; }
+
+void OBJ_MdfMergeById(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id) {
+    if (object) GameObject::from(object)->zd_MdfMerge(from, i32(type), i32(id));
+}
+
+void OBJ_DestroyRequest(zd_OBJ* object) {
+    // 0x6CDCF0(object, 1): destroyed (0x632A60) with its children; the world drops it at the next
+    // flush (wor::Objects::destroy)
+    if (object) GameObject::from(object)->world().destroy(*GameObject::from(object));
+}
+
+i64 OBJ_RenderRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
 
 void OBJ_RenderRankSet(zd_OBJ* object, i64 rank) {
     // (0x6D0DF0 also moves the object in the world's render lists, 0x610740 / 0x610930: not modelled)

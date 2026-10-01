@@ -11,5 +11,8 @@ i64 TBL_NumShapesGet(zd_MDF* table);                                 // 0x73AA40
 zd_OBJ* TBL_ObjGetById(zd_MDF* table, i64 channel, i64 id);          // 0x73AC20 -> 0x6A0D50
 i64 TBL_NumShapeObjsGet(zd_MDF* table);                              // 2693, 0x73A8E0 -> 0x6A0E10
 i64 TBL_ShapeObjsGet(zd_MDF* table, zd_OBJ** out, i64 count);        // 2694, 0x73B0B0 -> 0x6A0EB0
+i64 TBL_LinkCreate(zd_MDF* table, i64 channel, zd_OBJ* object);      // 2344, 0x73A010 -> 0x6A0580
+void TBL_LinkDestroy(zd_MDF* table, i64 link);                       // 2345, 0x73A1D0 -> 0x6A09F0
+i64 TBL_LinkExists(zd_MDF* table, i64 link);                         // 2703, 0x73A380
 
 }  // namespace tbl

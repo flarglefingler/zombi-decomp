@@ -56,7 +56,7 @@ void PlayableActor::walkCommand() {
     moveCommand(c, v);
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);  // vt+0x3C
-    const core::Vec3 look = puppet_ ? puppet_->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
+    const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     c.f50 = 2;
     commandSubmit(c);
@@ -67,7 +67,7 @@ void PlayableActor::runCommand() {
     zd_EntityCommand c;
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);
-    const core::Vec3 look = puppet_ ? puppet_->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
+    const core::Vec3 look = puppet_ ? puppet()->look() : core::Vec3{m.m[4], m.m[5], m.m[6]};
     turnCommand(c, m, look, yaw_, pitch_);
     moveCommand(c, moveVelocity_);
     c.f50 = 2;
@@ -83,7 +83,7 @@ bool PlayableActor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const 
         return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
     };
     if (!near(object->zd_PosGet())) return false;
-    if (puppet_ && !near(puppet_->position())) return false;
+    if (puppet_ && !near(puppet()->position())) return false;
     return true;
 }
 
@@ -112,7 +112,7 @@ bool PlayableActor::facing(core::Vec3 dir, f32 angle) const {
     const core::Vec3 s{m.m[4], m.m[5], m.m[6]};
     if (1.0f - c < std::fabs(1.0f - (s.y * dir.y + s.x * dir.x + s.z * dir.z))) return false;
     if (puppet_) {
-        const core::Vec3 ps = puppet_->sight();
+        const core::Vec3 ps = puppet()->sight();
         if (1.0f - c < std::fabs(1.0f - (ps.y * dir.y + dir.x * ps.x + ps.z * dir.z))) return false;
     }
     return true;
@@ -122,17 +122,16 @@ core::Vec3 PlayableActor::eye() const {
     // vt+0x5C (0x100534E0): the puppet's vt+0xF0, its cached CamProp1 position (+0x708); the
     // object's position without one
     if (!puppet_) return object->zd_PosGet();
-    const core::Mat4& h = puppet_->headFrameCached();
+    const core::Mat4& h = puppet()->headFrameCached();
     return {h.m[12], h.m[13], h.m[14]};
 }
 
-f32 PlayableActor::maxSpeed() const { return puppet_ ? puppet_->maxSpeed() : 0.0f; }
-f32 PlayableActor::speed() const { return puppet_ ? puppet_->animationSpeed() : 0.0f; }
+f32 PlayableActor::maxSpeed() const { return puppet_ ? puppet()->maxSpeed() : 0.0f; }
 
 void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // 0x100EEBC0 (its first argument, 1 from the explore state and state 8: may run). The stick is in
     // the body's frame: x right, y forward.
-    HumanPuppetFPS& puppet = *puppet_;
+    HumanPuppetFPS& puppet = *this->puppet();
     const bool canRun = true;
     const MoveTweakData& tw = tweak_;
     const bool canMove = true;   // FUN_100F38C0

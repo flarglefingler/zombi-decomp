@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
+#include "k3d/visual_modifier.h"
 #include "obj/modifier_header.h"
 #include "skl/modifier.h"
 #include "wor/objects.h"
@@ -158,6 +159,43 @@ void Modifier::stateChange(u32 flags) {
         l.object->sectors = owner()->sectors;
         l.object->stateChange(flags);
     }
+}
+
+u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
+    // 0x6A0580
+    u32 type = 1;
+    if (!o.modifier(skl::kComponent, 0) && skeleton_) {
+        for (const auto& m : o.modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned()) {
+                type = 3;
+                break;
+            }
+    }
+    if (type == 3) {
+        skeleton_->bind(o);  // 0x638050
+        o.stateChange(4);    // 0x63DB30(4)
+    }
+    o.zd_ownerSectors = true;
+    if (owner()) o.sectors = owner()->sectors;
+    const u32 serial = nextSerial_++;
+    links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
+    return serial;
+}
+
+void Modifier::linkDestroy(u32 serial) {
+    // 0x6A09F0
+    for (size_t i = 0; i < links_.size(); i++)
+        if (links_[i].serial == serial) {
+            links_[i].object->zd_ownerSectors = false;
+            links_.erase(links_.begin() + i64(i));
+            return;
+        }
+}
+
+bool Modifier::linkExists(u32 serial) const {
+    for (const Link& l : links_)
+        if (l.serial == serial) return true;
+    return false;
 }
 
 obj::GameObject* Modifier::linkObject(u32 channel, u32 id) const {

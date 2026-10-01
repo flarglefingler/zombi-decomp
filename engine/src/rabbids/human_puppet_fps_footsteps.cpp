@@ -80,7 +80,7 @@ void HumanPuppetFPS::footsteps(f32 dt) {
     spinTime_ = 0;
 }
 
-void HumanPuppetFPS::footstepPlay(i32 type) {
+void Puppet::footstepPlay(i32 type) {
     // Puppet 0x102745D0, the player's branch (the actor's type, +0x54, is 0x15): the object's
     // position (not the feet's bones), and the type's PC_Gen_Sfx item
     core::Vec3 pos = object->zd_PosGet();  // vt+0x18
@@ -100,7 +100,7 @@ void HumanPuppetFPS::footstepPlay(i32 type) {
     surfaceSoundPlay(item, pos, 0);
 }
 
-void HumanPuppetFPS::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
+void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     // Puppet 0x10274760
     i32 m;
     const f32 depth = waterDepth();  // +0x294 (+0x28C: in water)

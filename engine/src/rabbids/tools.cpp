@@ -5,10 +5,15 @@
 
 #include "abi/tools.h"
 #include "rabbids/ai_manager.h"
+#include "rabbids/ai_spawner_template.h"
+#include "rabbids/bunny_actor.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/shape_manager.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
 #include "rabbids/hud_active_text.h"
 #include "rabbids/interactive_objects_manager.h"
+#include "rabbids/local_time.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
@@ -101,6 +106,55 @@ public:
             s.unstickRuns = d->zd_unstick().runs;
             s.unstickFound = d->zd_unstick().found;
             s.unstickPlaced = d->zd_unstick().placed;
+        }
+        return n;
+    }
+
+    void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
+
+    i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        i32 n = 0;
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (n >= max) break;
+            zd_ZombieState& s = out[n++];
+            s = zd_ZombieState{};
+            s.spawner = sp->object;
+            s.applied = ai.OBJ_IsApply(sp->object) != 0;
+            s.status = sp->status();
+            s.timer = sp->timer();
+            s.delay = sp->delay();
+            s.zombieType = sp->tuning().zombieType;
+            const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr;
+            if (!a) continue;
+            s.actor = a->object;
+            s.actorApplies = ai.OBJ_IsApply(a->object) != 0;
+            s.actorRank = i32(ai.OBJ_ApplyRankGet(a->object));
+            s.health = a->health();
+            s.maxHealth = a->maxHealth();
+            s.registered = a->registered();
+            s.speedCategory = a->speedCategory();
+            const Puppet* p = a->puppet();
+            if (!p) continue;
+            s.puppet = p->object;
+            s.puppetApplies = ai.OBJ_IsApply(p->object) != 0;
+            s.puppetRank = i32(ai.OBJ_ApplyRankGet(p->object));
+            s.position = p->position();
+            s.sight = p->sight();
+            s.action = p->actions().action();
+            s.nodeAction = p->actions().kit() ? i32(ai.ACT_NodeActionGet(p->actions().kit(), 0, p->actions().node())) : -1;
+            s.category = p->categoryCurrent();
+            s.groundTimer = p->groundTimer();
+            s.speed = p->animationSpeed();
+            if (const Shape_Manager* m = instanceOf<Shape_Manager>(p->object)) {
+                s.family = m->family();
+                s.outfit = m->outfit();
+                s.shape = m->shapeIndex();
+                s.variant = m->variantIndex();
+                s.head = m->headId();
+                s.accessory = m->accessoryId();
+                s.headObject = m->headObject();
+            }
         }
         return n;
     }

@@ -126,8 +126,7 @@ bool PlayerManager::createPlayer() {
         LOG_ERROR("rabbids::PlayerManager: the puppet has no rabbids::HumanPuppetFPS");
         return false;
     }
-    puppet->setActor(actor);  // 0x10274B00
-    actor->setPuppet(puppet);  // actor +0xBC
+    actor->puppetSet(puppet);  // 0x1025C7C0: actor +0xBC, the puppet's actor (0x10274B00)
     actor->setManager(this);
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328)
     player_.controller = this;
@@ -138,7 +137,12 @@ bool PlayerManager::createPlayer() {
     // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
     // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
     // [I] The spawn data comes from the save: its shape stands in (docs/deviations.md T19).
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) shapes->zd_PuppetSetup(puppet->object, kSurvivorShape, 1);
+    // (0x10278FD0's other puppet, [I] none, and its accessories flag, the game flags' bit 6, [I] 0:
+    // docs/deviations.md T12)
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) {
+        shapes->shapeIndexSet(kSurvivorShape);
+        shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
+    }
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;
@@ -165,6 +169,15 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
     actor_->object->zd_MatrixSetM44(&m);
     actor_->placed();
+    // [I] The game flow's spawn applies the player's objects, which their files leave out of the
+    // object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43: no
+    // control bit 4): the entity manager's duplicate (0x102DC1D0) and the actor's spawn (vt+0x58,
+    // 0x1025C850 -> vt+0x54) aren't traced for the player (docs/deviations.md T10); their apply is
+    // switched on here, their render left as their files have it
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai.OBJ_ControlApplySet(actor_->object, 1);
+    ai.OBJ_ControlApplySet(puppet_->object, 1);
+    ai.OBJ_ControlApplySet(camera_->object, 1);
     camera_->update();
     spawned_ = true;
 }

@@ -1,5 +1,6 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--zombies] [--local-second N]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -27,6 +28,14 @@
 // the eye) with the gamecode's doors setting their binds' open levels, and prints a line whenever a
 // field's layer changes: its state, its area or bind with the two sides, the progression through the
 // bind, the bind's open level and the two sides' bed levels (docs/gpe/doors.md 9.2).
+// --zombies lists the zombie spawners the level loaded (rabbids::AI_Spawner_Template: whether its
+// object applies, its delay, its zombie type), prints a line when a spawner's status changes (the
+// zombie it made: its actor and body, the characters manager's picks, the ranks, the health, the
+// enemy manager's registration) and, on each printed row, each zombie's state (its body's position
+// and sight, the action wanted and the one its node plays, the category, the ground timer, the
+// speed, the health). docs/gameplay/zombies.md.
+// --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
+// its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -79,6 +88,8 @@ int main(int argc, char** argv) {
     bool doors = false;
     bool commodes = false;
     bool fields = false;
+    bool zombies = false;
+    i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -113,6 +124,10 @@ int main(int argc, char** argv) {
             commodes = true;
         } else if (a == "--fields") {
             fields = withSound = true;
+        } else if (a == "--zombies") {
+            zombies = true;
+        } else if (a == "--local-second") {
+            localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--torch") {
@@ -141,6 +156,7 @@ int main(int argc, char** argv) {
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects);
+    player.loadNavigation(worlds);
     // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
     const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
     player.setMotion(&motion);
@@ -156,6 +172,7 @@ int main(int argc, char** argv) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
+    player.setLocalSecond(localSecond);
     player.createPlayer();
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
@@ -371,14 +388,68 @@ int main(int argc, char** argv) {
             lastCommodes.push_back(seen);
         }
     };
+    // --zombies: the spawners as the last frame left them
+    std::vector<zd_ZombieState> lastZombies;
+    auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto zombieRow = [&](u32 f, const zd_ZombieState& z) {
+        // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
+        core::Vec3 neck;
+        if (z.puppet)
+            if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
+                neck = skl->boneTranslation(0x8023796D);
+        std::printf("%6u %7.3f zombie %s st %d at %.4f,%.4f,%.4f sight %.5f,%.5f act %d node %d cat %d gt %.3f spd %.4f "
+                    "hp %.1f neck %.4f,%.4f,%.4f\n",
+                    f, f * dt, objName(z.spawner).c_str(), z.status, z.position.x, z.position.y, z.position.z, z.sight.x,
+                    z.sight.y, z.action, z.nodeAction, z.category, z.groundTimer, z.speed, z.health, neck.x, neck.y, neck.z);
+    };
+    auto zombiesCheck = [&](u32 f) {
+        const std::vector<zd_ZombieState> now = player.zombies();
+        if (lastZombies.empty()) {
+            u32 applied = 0;
+            for (const zd_ZombieState& z : now) {
+                const core::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
+                std::printf("%6u %7.3f spawner %s applies %d delay %.3f type %d at %.3f,%.3f,%.3f\n", f, f * dt,
+                            objName(z.spawner).c_str(), z.applied ? 1 : 0, z.delay, z.zombieType, m.at(0, 3), m.at(1, 3),
+                            m.at(2, 3));
+                applied += z.applied ? 1 : 0;
+            }
+            std::printf("%6u %7.3f spawners %zu, %u applied\n", f, f * dt, now.size(), applied);
+        }
+        for (size_t i = 0; i < now.size(); i++) {
+            const zd_ZombieState& z = now[i];
+            const zd_ZombieState* before = i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
+            const bool appliedChange = before && before->applied != z.applied;
+            if (appliedChange)
+                std::printf("%6u %7.3f spawner %s applies %d\n", f, f * dt, objName(z.spawner).c_str(), z.applied ? 1 : 0);
+            if (before && before->status == z.status) continue;
+            if (!before && z.status == -1) continue;
+            std::printf("%6u %7.3f spawner %s status %d actor %s (%d rank %d) body %s (%d rank %d) family %d outfit %d shape %d "
+                        "variant %d head %d %s accessory %d hp %.1f/%.1f speedcat %d registered %d\n",
+                        f, f * dt, objName(z.spawner).c_str(), z.status, objName(z.actor).c_str(), z.actorApplies ? 1 : 0,
+                        z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
+                        z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
+                        z.speedCategory, z.registered ? 1 : 0);
+            if (z.puppet) {
+                // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
+                std::string mdf;
+                for (const auto& m : obj::GameObject::from(z.puppet)->modifiers()) mdf += core::format("%s%u", mdf.empty() ? "" : " ", m->type());
+                std::printf("%6u %7.3f spawner %s body components %s\n", f, f * dt, objName(z.spawner).c_str(), mdf.c_str());
+            }
+            if (z.status >= 0) zombieRow(f, z);
+        }
+        lastZombies = now;
+    };
     // --fields: each field's layers as the frame's sound update left them; a line on a change
     std::vector<std::string> lastFields;
+    std::vector<zd_OBJ*> bindsSaid;
     auto fieldsCheck = [&](u32 f) {
-        if (f == 1) {
-            // Each door's binds, as its first update found them (D+0x620 / +0x624)
-            for (const zd_DoorState& d : player.doors())
-                std::printf("%6u %7.3f door bind %s L0 %s L1 %s\n", f, f * dt, lib.nameOf(obj::GameObject::from(d.object)->key()).c_str(),
-                            soundWorld->bindName(0, d.fieldBind[0]).c_str(), soundWorld->bindName(1, d.fieldBind[1]).c_str());
+        // Each door's binds, as its first update found them (D+0x620 / +0x624), when it first is
+        // in the doors list (the entity manager spawns the doors over the first frames)
+        for (const zd_DoorState& d : player.doors()) {
+            if (std::find(bindsSaid.begin(), bindsSaid.end(), d.object) != bindsSaid.end()) continue;
+            bindsSaid.push_back(d.object);
+            std::printf("%6u %7.3f door bind %s L0 %s L1 %s\n", f, f * dt, lib.nameOf(obj::GameObject::from(d.object)->key()).c_str(),
+                        soundWorld->bindName(0, d.fieldBind[0]).c_str(), soundWorld->bindName(1, d.fieldBind[1]).c_str());
         }
         const std::vector<snd::SoundWorld::LayerReport> now = soundWorld->report();
         lastFields.resize(now.size());
@@ -399,6 +470,7 @@ int main(int argc, char** argv) {
     };
     u32 frame = 0;
     print(frame);
+    if (zombies) zombiesCheck(frame);
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             player.frame(dt, step.input);
@@ -450,7 +522,13 @@ int main(int argc, char** argv) {
             if (doors) doorsCheck(frame);
             if (commodes) commodesCheck(frame);
             if (soundWorld) fieldsCheck(frame);
-            if (frame % u32(every) == 0) print(frame);
+            if (zombies) zombiesCheck(frame);
+            if (frame % u32(every) == 0) {
+                print(frame);
+                if (zombies)
+                    for (const zd_ZombieState& z : lastZombies)
+                        if (z.status >= 0) zombieRow(frame, z);
+            }
         }
     }
     return 0;

@@ -72,6 +72,32 @@ struct zd_CommodeState {
     bool inUse = false;         // its callback's +0xA0
 };
 
+// A zombie spawner (rabbids::AI_Spawner_Template, docs/gameplay/zombies.md 3.1) and the zombie it
+// made (rabbids::BunnyActor and its rabbids::BunnyPuppet), for zd_player --zombies.
+struct zd_ZombieState {
+    zd_OBJ* spawner = nullptr;
+    bool applied = false;     // the spawner's object applies (its delay counts)
+    i32 status = -1;          // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
+    f32 timer = 0;            // +0x15C (−1 once it tried)
+    f32 delay = 0;            // m_DelaiBeforeActivation
+    i32 zombieType = 0;       // zombi_type's m_ZombieType (0 a family's, else a special)
+    zd_OBJ* actor = nullptr;  // the zombie's actor (Zombie_Actor.obj's copy)
+    zd_OBJ* puppet = nullptr; // its body (an outfit's copy with the fixed part's modifiers)
+    bool actorApplies = false, puppetApplies = false;
+    i32 actorRank = 0, puppetRank = 0;  // OBJ_ApplyRankGet
+    core::Vec3 position, sight;         // the puppet's
+    f32 health = 0, maxHealth = 0;
+    bool registered = false;  // with the enemy manager
+    i32 speedCategory = 0;    // +0x46C
+    i32 action = -1;          // the puppet's wanted action (+0xE8)
+    i32 nodeAction = -1;      // the action its node plays (ACT_NodeActionGet)
+    i32 category = 0;         // the puppet's category (+0x130)
+    f32 groundTimer = 0;      // +0x234
+    f32 speed = 0;            // +0x264
+    i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
+    zd_OBJ* headObject = nullptr;
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -101,6 +127,13 @@ public:
     virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
     // The commodes of those doors, at most `max` into `out`; how many.
     virtual i32 zd_CommodesGet(zd_CommodeState* out, i32 max) = 0;
+    // The second of the local time the gamecode reads (the characters manager's reset reseeds its
+    // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
+    // clock's. Before the kit's managers are loaded.
+    virtual void zd_LocalSecondSet(i32 second) = 0;
+    // The zombie spawners in the order they were made (their objects loaded), at most `max` into
+    // `out`; how many.
+    virtual i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

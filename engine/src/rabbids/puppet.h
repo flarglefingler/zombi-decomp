@@ -1,0 +1,215 @@
+#pragma once
+
+#include <vector>
+
+#include "abi/ai_model.h"
+#include "core/math.h"
+#include "rabbids/puppet_actions.h"
+#include "rabbids/sound_kit_player.h"
+#include "rabbids/steering.h"
+
+// rabbids::Puppet (hash 0x83535F61, size 0x2B0, registration 0x10276CF0, constructor 0x102708B0,
+// vtable 0x10347290; base rabbids::AIBasic): a body an actor drives, the AI of the puppet object
+// (the player's first-person body, rabbids::HumanPuppetFPS; a zombie's, rabbids::BunnyPuppet). It
+// holds the actor it's the puppet of, the target the actor resolved its command into, its object's
+// action kit and the action it plays (puppet_actions.h), the category its generic actions are
+// looked up with, its object's skeleton, DYN and table, the ground timer, its sounds (the sound
+// helper on its object's sound kits, the footsteps' and the animation signals'), and the objects
+// its DYN doesn't collide with. docs/player.md, Objects and frame order; docs/gameplay/zombies.md
+// 7.1.
+namespace rabbids {
+
+class Entity;
+class GenericActionMap;
+
+class Puppet : public ai::Model {
+public:
+    // --- The actor (+0xBC) ---
+    // 0x10274B00: the actor it's the puppet of; the object's apply and render ranks are the
+    // actor's + 1 (OBJ_ApplyRankGet / OBJ_RenderRankGet), so it runs right after the actor's.
+    void setActor(Entity* actor);
+    Entity* entity() const { return actor_; }
+
+    // --- The actions (+0xE4..+0x21C; rabbids/puppet_actions.h) ---
+    PuppetActions& actions() { return actions_; }
+    const PuppetActions& actions() const { return actions_; }
+    // vt+0x128 (Puppet::PlayAction 0x10273710; the first-person puppet's 0x100762D0 arms its idle
+    // variations after it)
+    virtual void playAction(i32 action, bool b1, bool b2, i32 flags) { actions_.play(action, b1, b2, flags); }
+    // vt+0x12C (Puppet::StopAction 0x10273800)
+    void stopAction(i32 action) { actions_.stop(action); }
+    // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
+    // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
+    void playGenericAction(i32 generic, bool b1, bool b2, i32 flags);
+    // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
+    // maps to, −1 without a map
+    i32 genericLookup(i32 generic) const;
+
+    // --- The category (+0x130) and its tree (+0x134) ---
+    // FUN_102720B0: the category is `c`, or one of its ancestors in the tree is
+    bool category(i32 c) const;
+    i32 categoryCurrent() const { return category_; }
+    // vt+0x120 (Puppet 0x10272100: the category set as it is; BunnyPuppet 0x100865C0 picks a
+    // random child, rabbids/bunny_puppet.h)
+    virtual void categorySet(i32 c) { category_ = c; }
+    // vt+0x124 (0x1005E910): 0, the category a placement gives back
+    virtual i32 categoryDefault() const { return 0; }
+
+    // --- The target (+0x68) ---
+    // vt+0x110 (0x10072770 / 0x1005ED30): the target the actor resolved from its command this frame
+    // (0x1025B300, rabbids/entity_command.h)
+    void targetSet(const SteeringTarget& t) { target_ = t; }
+    const SteeringTarget& target() const { return target_; }
+    // vt+0xD8: placed by a target block (the first-person puppet's 0x1007A850, rabbids/
+    // human_puppet_fps.h; BaseEnemy_Puppet's 0x100D0360), Puppet 0x10275080's part first (placeObject)
+    virtual void place(const SteeringTarget& cmd) { placeObject(cmd); }
+    // 0x10275080: the sight and banking (object vt+0x30), the position as a move from the old one
+    // (OBJ_OldPosGet, OBJ_PosSetCut and vt+0x1C), or placed with the block's +0x51 (OBJ_PosSetCut);
+    // the object's MOTION bodies moved (OBJ_MDFGet class 0x44 -> physics vt+0x2C -> vt+0x40: not
+    // mirrored); the target (+0x68) the block
+    void placeObject(const SteeringTarget& cmd);
+    // FUN_10272BF0: the steering follows the target (else it slows down, 0x102808F0): category
+    // 0, 4, 5 or 3, and with a playable actor (vt+0xAC -> vt+0x12C), an action asked for with b1
+    // (+0xF5), or not playing yet and not kept (+0xF6), or one whose animation has signal list 6005
+    // now (the vault's last part); without one, the categories and +0x1F0.
+    bool hasCommand();
+    // vt+0xFC: the look direction (the first-person puppet's 0x10076670: the view's; BaseEnemy_Puppet's
+    // 0x100CF040: its head's horizontal sight)
+    virtual core::Vec3 look() = 0;
+    // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
+    // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
+    virtual bool signalNow(i64 list) const;
+
+    // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
+    zd_MDF* dyn() const { return dyn_; }            // +0x1F8
+    zd_MDF* skeleton() const { return skeleton_; }  // +0x1FC
+    zd_MDF* table() const { return table_; }        // +0x200
+    // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
+    // (0x102724B0)
+    void unColAdd(zd_OBJ* o);
+    void unColRemove(zd_OBJ* o);
+    // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
+    // DYN_ZDMTypeGet gives one)
+    void zdmOff(i64 index);
+    void zdmOn(i64 index);
+    // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
+    // SnapBox1, 0x9BD6CFAB)
+    core::Mat4 boneOrIdentity(u32 hash) const;
+
+    // --- The object ---
+    core::Mat4 matrix() const;
+    core::Vec3 position() const { return object->zd_PosGet(); }
+    core::Vec3 sight() const;
+    core::Vec3 right() const;
+    core::Vec3 up() const;
+
+    // --- The ground timer (+0x234) ---
+    // vt+0x160 (0x10272690): 0.1 s while the DYN reports ground, counting down to 0 otherwise
+    void groundTimerUpdate(f32 dt);
+    f32 groundTimer() const { return groundTimer_; }
+    // vt+0x164 (0x10274000): on the ground, or off it for less than the grace time
+    bool onGround() const { return groundTimer_ > 0.0f; }
+    f32 animationSpeed() const { return speed_; }  // +0x264
+    f32 yawSpeed() const { return yawSpeed_; }      // +0x268
+    f32 pitchSpeed() const { return pitchSpeed_; }  // +0x26C
+
+    // --- The update's delegate (+0x220 its object, +0x228 its function; 0x10090BA0) ---
+    // vt+0x48 (0x10272E20) calls it first in each update while it has a function: the commode's
+    // follow of behaviour 0x4C (0x10106CB0), whose exit clears it (+0x220 = +0x228 = 0)
+    using UpdateDelegate = void (*)(void* object);
+    void updateDelegateSet(void* o, UpdateDelegate fn) {
+        delegateObject_ = o;
+        delegateFn_ = fn;
+    }
+
+    // --- Sounds ---
+    // 0x10274DE0 (what the actor's vt+0x98 reaches): plays bank item `item` of the kit of rank
+    // `kitRank` (0 the effects, PC_Gen_Sfx; 1 the voice) into `list` with the sound helper
+    // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
+    // +0x270. docs/player.md, How the player plays a sound.
+    i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // 0x102745D0: a footstep of that type (0, 1 walk left / right, 4 / 5 scuff, 6 / 7 walk foley,
+    // 8 / 9 run, 10 / 11 run foley) as a PC_Gen_Sfx item on the surface under the object. [I] Only
+    // the player's branch (its actor's type, +0x54, 0x15) is mirrored.
+    void footstepPlay(i32 type);
+    // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
+    // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
+    // add. `position` becomes the hit's.
+    void surfaceSoundPlay(i32 item, core::Vec3& position, i32 kitRank);
+    i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
+    // Hook for the water (not implemented): +0x294 the depth.
+    f32 waterDepth() const { return 0.0f; }
+
+    // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
+    // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that
+    // ended forgotten), then vt+0x7C (nothing for the puppets here).
+    void afterPhysics(f32 dt);
+
+protected:
+    // vt+0x10 (0x10276570): the request's state cleared, the category tree built (45 entries: 8, 9,
+    // 14, 15 random children of 6, 16, 17, 41, 43 its others; 10, 11, 12, 24, 25, 26 random children
+    // of 0, 13, 27, 34, 35 its others; 38, 39, 40 random children of 27; 18..21 random children of 2,
+    // 22, 23, 29..32, 42, 44 its others; 28 a child of 7; each parent marked as having children),
+    // then the category set to 0 (vt+0x120), the sounds into the own list (+0x1C8), the object's
+    // visuals' draw mask bit 0x1000000 cleared (VIS_DrawMaskSet), the ground timer 0.1 s and the
+    // speeds and rates 0. [I] The first-person puppet's reset isn't run (as before the bases): the
+    // player's category tree stays empty and its ground timer 0 at the start.
+    void puppetReset();
+    // The tree's has-children flags (+0x134's +5), for vt+0x120's tests (0x10272110) and its random
+    // children (0x10271E30 with the random flag +4)
+    std::vector<u8> categoryRandom_, categoryHasChildren_;
+    // vt+0x54: the animation's signals (Puppet 0x10271420, puppet_signals.cpp); the first-person
+    // puppet's 0x10074860 adds its lower body's
+    virtual void signals() { signalsPlay(); }
+    // Puppet 0x10271420's sound lists (puppet_signals.cpp): 2000, the sounds, and 1002, the
+    // footsteps
+    void signalsPlay();
+    // 0x10275000: the recorded item's replay (0x10274D00) and the signal sounds' lists that ended
+    // (+0x1D4) stopped and forgotten
+    void signalSoundsForget();
+    // The init's part (0x10275DC0): the object's action kit (+0xE4), the generic-action map
+    // (vt+0x144) and the action tree (vt+0x114), its table (+0x200), the sound helper (0x10039B30,
+    // 0x10039B10) and its DYN (+0x1F8). [I] The first-person puppet takes its skeleton and DYN
+    // itself (0x1007B560), in its own order.
+    void initActions(PuppetActions::GenericMapGet genericMap) { actions_.init(object, genericMap); }
+    // vt+0x48's 0x10272E20: the delegate, when it has a function
+    void delegateRun() {
+        if (delegateFn_) delegateFn_(delegateObject_);
+    }
+
+    Entity* actor_ = nullptr;       // +0xBC
+    SteeringTarget target_;         // +0x68 (vt+0x110)
+    PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
+    // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
+    i32 category_ = 0;
+    std::vector<i32> categoryParents_;
+    zd_MDF* dyn_ = nullptr;         // +0x1F8
+    zd_MDF* skeleton_ = nullptr;    // +0x1FC
+    zd_MDF* table_ = nullptr;       // +0x200: the object's table (OBJ_MDFGet class 7, the init 0x10275DC0)
+    std::vector<zd_OBJ*> unCol_;    // +0x254: the objects the DYN doesn't collide with
+    void* delegateObject_ = nullptr;       // +0x220
+    UpdateDelegate delegateFn_ = nullptr;  // +0x228
+
+    // Sounds (the constructor 0x102708B0 and the init 0x10275DC0)
+    zd_SoundKitPlayer sounds_;          // +0x148
+    zd_SoundInstanceList ownSounds_{{0}, 0};  // +0x1B4 (one slot, 0)
+    bool soundsAlways_ = true;          // +0x1C8: plays into its own list too
+    i32 followMode_ = 0;                // +0x1CC: nonzero, each play follows the object with it
+    bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
+    i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
+    i32 recordedInstance_ = -1;         // +0x1EC
+    zd_SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
+    zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
+    std::vector<zd_SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
+    i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
+
+    // State
+    f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
+    f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
+    f32 yawSpeed_ = 0;      // +0x268
+    f32 pitchSpeed_ = 0;    // +0x26C
+    bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor. [I] Its writer isn't traced
+    int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
+};
+
+}  // namespace rabbids

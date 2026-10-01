@@ -1,14 +1,25 @@
 #pragma once
 
+#include <map>
+#include <vector>
+
 #include "abi/ai_model.h"
+#include "abi/handles.h"
 #include "reflx/reflection.h"
 
-// rabbids::CharactersCyclingManager (MNG_CharactersCycling.obj's AI, in the kit world
-// _kit_fixe; registration 0x102BD9F0, size 0x100): the survivors the player cycles through. Only
-// what the first-person puppet needs is here: m_PlayerPuppetFixedPartFirst, the object whose
-// modifiers make a survivor the player's puppet, and the sound bank object whose sound kits it
-// gets (0x102BC930; docs/player.md, Objects).
+// rabbids::CharactersCyclingManager (MNG_CharactersCycling.obj's AI, in the kit world _kit_interne;
+// hash 0x83AC1D0B, registration 0x102BD9F0, size 0x100, vtable 0x1034BA50): the characters' bodies.
+// It makes the zombies' (0x102BCBE0: a family's random outfit with the zombie fixed part's
+// modifiers, its voice, its actor) and gives the player's puppet its fixed part and sound bank
+// object (0x102BC930; docs/player.md, Objects). The outfit managers and the look's lists register
+// with it (rabbids::EnumObjectManager, rabbids::EnumListEnumManager). Its reset reseeds the
+// gamecode's random generator with the local time's second. docs/gameplay/zombies.md 3.1, 3.2.
 namespace rabbids {
+
+class EnumObjectManager;
+class EnumListEnumManager;
+class EnumMtaManager;
+class EnumSkinSetManager;
 
 class CharactersCyclingManager final : public ai::Model {
 public:
@@ -16,9 +27,15 @@ public:
 
     explicit CharactersCyclingManager(const reflx::View& manager);
     ~CharactersCyclingManager() override;
+    // vt+0x10 (0x102BD840): the heads' and accessories' managers (+0xD8, +0xF0) and the maps (+0xC8,
+    // +0xD0) emptied, the voices' counters (+0xF8, +0xFC) 0, and the gamecode's random generator
+    // (DAT_1035C010) reseeded with the local time's second (0x103019D0: _localtime64's tm_sec)
+    void zd_Reset() override;
+    // vt+0x0C (0x102BD810): the AI manager's +0x8C
     void zd_Init() override;
 
-    // [I] How the gamecode reaches the manager isn't traced: the one in the world.
+    // [I] How the gamecode reaches the manager isn't traced for every caller: the AI manager's
+    // +0x8C when there's one, else the one in the world.
     static CharactersCyclingManager* instance();
 
     // m_PlayerPuppetFixedPartFirst's key (0x102BC930 reads the fixed parts at +0x88 and +0x90).
@@ -29,9 +46,61 @@ public:
     void setSoundBankObject(ai::Model* bank) { soundBankObject_ = bank; }
     ai::Model* soundBankObject() const { return soundBankObject_; }
 
+    // --- The managers' registrations ---
+    // 0x102BC8B0: an EnumObjectManager by its m_MngType: 1 into +0xC8 by its m_MngId (the first of
+    // an id wins), 4 the heads' (+0xD8), 2 the accessories' (+0xF0)
+    void enumObjectManagerAdd(EnumObjectManager* m);
+    // 0x102BC860: an EnumListEnumManager into +0xD0 by its m_MngType (the first of a type wins)
+    void enumListAdd(EnumListEnumManager* m);
+    // 0x102C70D0 / 0x102C8040: the materials' (+0xE0) and skin sets' (+0xE4) managers
+    void mtaManagerSet(EnumMtaManager* m) { mta_ = m; }
+    void skinSetManagerSet(EnumSkinSetManager* m) { skinSets_ = m; }
+    EnumMtaManager* mtaManager() const { return mta_; }
+    EnumSkinSetManager* skinSets() const { return skinSets_; }
+    EnumObjectManager* heads() const { return heads_; }              // +0xD8
+    EnumObjectManager* accessories() const { return accessories_; }  // +0xF0
+    // 0x102BD180(type, list): the list manager of that type picks from `list` (0x102C6850); 0
+    // without one
+    i32 listPick(i32 type, i32 list) const;
+
+    // --- The zombies' bodies (docs/gameplay/zombies.md 3.1) ---
+    // 0x102BCBE0: the body (0x102BCAB0), a copy of the actor template (OBJ_Duplicate), the body
+    // linked to its rabbids::Actor (0x1025C7C0), the body's Shape_Manager's picks (0x1027B110(head,
+    // skin, textile, 0, 0, 0)) and set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when
+    // something is missing
+    zd_OBJ* zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 head, i32 skin,
+                       i32 textile);
+    // 0x102BCAB0: a family of the set (the generator's next value modulo its size), its outfit
+    // manager (+0xC8 by 0x102BCEA0's id), the outfit `outfit` of it (0x102C7850) or a weighted one
+    // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),
+    // the Shape_Manager's family and outfit (+0xB4, +0xB8), the voice (0x102BD720); the body, null
+    // when something is missing
+    zd_OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit);
+    // 0x102BCEA0: a family's outfit manager id (m_MngId)
+    static i32 familyManagerId(i32 family);
+
 private:
-    u32 fixedPartFirst_ = 0;
-    ai::Model* soundBankObject_ = nullptr;
+    // 0x102BD620: the fixed part's modifiers copied into the body (vt+0xA0) by class and id at their
+    // places, OBJ_ControlOldPosSet(1), vt+0xB0
+    static void fixedPartInsert(zd_OBJ* fixedPart, zd_OBJ* body);
+    // 0x102BD720: the voice's bank object (the armored ones at random, else the male or female
+    // ones in turn), its sound kit 0 merged in (OBJ_MdfMergeById), then the fixed part's kit 1 at
+    // 0x10 (vt+0xA0)
+    void voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool male, bool armored);
+
+    u32 fixedPartFirst_ = 0;               // +0x90 m_PlayerPuppetFixedPartFirst
+    u32 zombieFixedPart_ = 0;              // +0x80 m_ZombiePuppetFixedPart
+    std::vector<u32> soundBanks_;          // +0x30 m_SoundBanks
+    std::vector<u32> femaleSoundBanks_;    // +0x40 m_FemaleSoundBanks
+    std::vector<u32> armoredSoundBanks_;   // +0x50 m_ArmoredSoundBanks
+    ai::Model* soundBankObject_ = nullptr; // +0xF4
+    std::map<i32, EnumObjectManager*> outfits_;    // +0xC8
+    std::map<i32, EnumListEnumManager*> lists_;    // +0xD0
+    EnumObjectManager* heads_ = nullptr;           // +0xD8
+    EnumObjectManager* accessories_ = nullptr;     // +0xF0
+    EnumMtaManager* mta_ = nullptr;                // +0xE0
+    EnumSkinSetManager* skinSets_ = nullptr;       // +0xE4
+    i32 maleVoice_ = 0, femaleVoice_ = 0;          // +0xF8, +0xFC
 };
 
 }  // namespace rabbids

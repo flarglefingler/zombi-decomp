@@ -29,8 +29,7 @@ public:
     const std::filesystem::path& path() const { return path_; }
     const std::vector<Entry>& entries() const { return entries_; }
 
-    // Throws core::LoadError, including for data the chunk table doesn't map
-    // (18 archives with header field 0x20 == 2; see bfz.py).
+    // Throws core::LoadError (a file the chunk table doesn't map: none in the shipped data).
     std::vector<u8> read(const Entry& entry) const;
     // Part of a file: `size` bytes from `offset` (clamped to the file). Used to stream sounds
     // from the SndStream archives without unpacking the whole file.
@@ -66,8 +65,9 @@ public:
     };
 
     std::optional<Location> find(u32 key) const;
-    // nullopt if the key isn't in any archive. A few archives' chunk tables don't cover some of
-    // their files (2 textures in the game); those are read from another archive's copy.
+    // nullopt if the key isn't in any archive. A copy that can't be read (a chunk table that
+    // doesn't map it: none in the shipped data since the chained blocks are followed) is read
+    // from another archive's copy.
     std::optional<std::vector<u8>> read(u32 key) const;
     std::string nameOf(u32 key) const;                    // "" if unknown
     // The key of the file with this exact name (case-insensitive, extension included), 0 if none.

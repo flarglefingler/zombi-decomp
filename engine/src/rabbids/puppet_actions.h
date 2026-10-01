@@ -38,7 +38,10 @@ public:
     // generic-action map (vt+0x144, +0x218), the tree (vt+0x114 = 0x10271DE0: ACT_TreeClear, and
     // one action node at the root, +0x110), made the component's current action node
     // (ACT_CurActionNodeSet), and StopAction of +0xE8.
-    void init(zd_OBJ* object, GenericMapGet genericMap);
+    // `firstAction`: the action the tree's node plays from the start (rabbids::BunnyPuppet's
+    // vt+0x114, 0x100864C0: ACT_NodeActionSet(0) after the node; −1 none, the first-person puppet's
+    // 0x10271DE0)
+    void init(zd_OBJ* object, GenericMapGet genericMap, i32 firstAction = -1);
 
     // Puppet::PlayAction (0x10273710): the action (+0xE8), the kit action it resolves to (+0xEC,
     // vt+0x148: a random pick among its variations), a new request (+0xF4), speed 1, the set flags

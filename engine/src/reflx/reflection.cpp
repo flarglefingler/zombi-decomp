@@ -137,6 +137,17 @@ std::optional<u32> View::keyField(std::string_view name) const {
     return f.file->keyAt(f.node->offset, core::readU32(f.node->value.data()));
 }
 
+View View::base(std::string_view className) const {
+    const u32 h = hashName(className);
+    auto direct = [h](const Node* n) {
+        if (!n) return n;
+        for (const Node& c : n->children)
+            if (c.isBaseClass() && c.hash == h) return static_cast<const Node*>(&c);
+        return n;
+    };
+    return View(instance_, direct(instanceNode_), defaults_, direct(defaultsNode_));
+}
+
 View View::structField(std::string_view name) const {
     // A struct field wraps the value's class node: m_Steering { rabbids::Steering { fields } }
     auto unwrap = [](const Node* n) {

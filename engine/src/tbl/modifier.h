@@ -61,6 +61,17 @@ public:
     // TBL_ObjGetById (0x73AC20 -> 0x6A0D50): the object of the first link with that channel and
     // id, null for none.
     obj::GameObject* linkObject(u32 channel, u32 id) const;
+    // TBL_LinkCreate (0x73A010 -> 0x6A0580): `o` linked to the bone of `channel` (its index in the
+    // skeleton, 0x635660) with the identity offset and no id (-1), its +0x18 | 0x100 and its +0x58
+    // {the owner, the skeleton, this table}; a skinned link (3: the object has no skeleton,
+    // 0x633A10(6, 0), and a visual, class 3, with a skin, 0x5255E0(2, 0)) binds it to the skeleton
+    // (0x638050) and hands it 0x63DB30(4), else a rigid one (1); the link's serial (0x6A06F0).
+    // [I] Its sectors are its owner's, as a shape object's (it isn't placed itself).
+    u32 linkCreate(u32 channel, obj::GameObject& o);
+    // TBL_LinkDestroy (0x6A09F0): the link of that serial undone (+0x58 freed, +0x18 & ~0x100); the
+    // object isn't destroyed
+    void linkDestroy(u32 serial);
+    bool linkExists(u32 serial) const;
     // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
     // map's order
     std::vector<obj::GameObject*> shapeObjects() const {

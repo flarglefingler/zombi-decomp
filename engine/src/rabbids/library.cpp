@@ -4,9 +4,18 @@
 #include "abi/library.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/ai_spawner_template.h"
+#include "rabbids/bunny_actor.h"
+#include "rabbids/bunny_puppet.h"
 #include "rabbids/crossable_gen.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
+#include "rabbids/enemy_manager.h"
+#include "rabbids/entity_manager.h"
+#include "rabbids/enum_list_enum_manager.h"
+#include "rabbids/enum_mta_manager.h"
+#include "rabbids/enum_object_manager.h"
+#include "rabbids/enum_skin_set_manager.h"
 #include "rabbids/scanner_pickable.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/ladder.h"
@@ -37,6 +46,7 @@ snk::Interface* g_snk_Interface = nullptr;
 snf::Interface* g_snf_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 core::Rand17 g_zd_Random;
+zd_RandomTable g_zd_RandomTable;
 
 }  // namespace rabbids
 
@@ -58,6 +68,10 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
+    // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
+    // table at 0x1039A568, not used here) and the table filled again
+    g_zd_RandomTable.fill(g_zd_Random);
+    g_zd_RandomTable.fill(g_zd_Random);
 
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20
@@ -78,5 +92,14 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<ScannerPickable>();           // 0x101E1900
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
+    registerClass<EnumObjectManager>();         // 0x102C7B80
+    registerClass<EnumListEnumManager>();       // 0x102C6AA0
+    registerClass<EnumMtaManager>();            // (0x102C71B0)
+    registerClass<EnumSkinSetManager>();        // (0x102C80E0)
+    registerClass<EntityManager>();             // 0x102A7C00
+    registerClass<EnemyManager>();              // 0x10293ED0
+    registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    registerClass<BunnyActor>();                // 0x1009BF30
+    registerClass<BunnyPuppet>();               // 0x1008E5E0
     return 0;
 }

@@ -22,7 +22,7 @@ void PlayableActor::landing(f32 dt) {
     // (0x100E31B0(0xC, 2, −2, 0) [I]: not mirrored), sound global 10 (0xA0) the fall's height
     // (the reference +0x304 less the object's height, at least 0), and item 5 (Land_SWITCH) on the
     // surface. Otherwise the air time counts, up to 3600 s.
-    const HumanPuppetFPS* first = puppet_ ? puppet_->puppetOfType(0) : nullptr;
+    const HumanPuppetFPS* first = puppet_ ? puppet()->puppetOfType(0) : nullptr;
     const bool onGround = first && first->onGround();
     i32 m = -1;
     // (ViD_SectoUpdateApply: the actor's sectors, not mirrored)
@@ -61,8 +61,8 @@ void PlayableActor::fallReferenceUpdate() {
     // becomes the fall's reference while the puppet is on the ground (0x10272740: its ground
     // timer) or its velocity (vt+0x70 -> puppet vt+0xB0) isn't going down
     if (!puppet_) return;
-    const bool onGround = puppet_->onGround();
-    const core::Vec3 v = puppet_->velocity();
+    const bool onGround = puppet()->onGround();
+    const core::Vec3 v = puppet()->velocity();
     if (onGround || !(v.z < 0.0f)) fallReference_ = object->zd_PosGet().z;
 }
 

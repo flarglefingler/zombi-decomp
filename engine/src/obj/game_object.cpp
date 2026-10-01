@@ -144,6 +144,38 @@ void GameObject::stateChange(u32 changes) {
     // (flag 4: the object's bounding volume from its modifiers', vt+0x4C; not needed yet)
 }
 
+void GameObject::zd_ControlSet(u32 set, u32 clear) {
+    // 0x6CD790
+    const u32 before = control;
+    control = (control & ~clear) | set;
+    // 0x632BA0: 0x400 follows 0x8 (no fathers here)
+    control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
+    if ((before & kControlApplied) != (control & kControlApplied))
+        for (const auto& m : modifiers_)
+            if (m->applied()) m->zd_ApplyChanged((control & kControlApplied) != 0, false);
+    // 0x632D10: 0x40 follows 0x20; a change runs 0x63DB30(1)
+    control = (control & kControlRender) ? (control | kControlRendered) : (control & ~kControlRendered);
+    if ((before & kControlRendered) != (control & kControlRendered)) stateChange(1);
+}
+
+void GameObject::zd_MdfMerge(zd_OBJ* from, i32 type, i32 id) {
+    const Modifier* src = from ? GameObject::from(from)->modifierById(u32(type), id) : nullptr;
+    if (!src) return;
+    std::unique_ptr<Modifier> m = src->copy();
+    Modifier* added = m.get();
+    modifierAdd(std::move(m));
+    if (inWorld_) added->enterWorld();
+}
+
+zd_OBJRef* GameObject::ref() {
+    if (!ref_) ref_ = world_.refMake(*this);
+    return reinterpret_cast<zd_OBJRef*>(ref_);
+}
+
+GameObject* GameObject::resolve(zd_OBJRef* ref) {
+    return ref ? reinterpret_cast<ObjectRef*>(ref)->object : nullptr;
+}
+
 void GameObject::zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) {
     // 0x631CF0: a copy of the other object's modifier (0x633930: by class and ID), inserted at `at`
     const Modifier* src = from ? GameObject::from(from)->modifierById(u32(type), id) : nullptr;

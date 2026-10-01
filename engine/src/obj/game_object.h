@@ -21,6 +21,11 @@ class Objects;
 // table's OBJ_* natives (obj/natives.h) and the methods of zd_OBJ (abi/handles.h).
 namespace obj {
 
+// What a zd_OBJRef points at: the object, null once it's destroyed. The world keeps them.
+struct ObjectRef {
+    class GameObject* object = nullptr;
+};
+
 class GameObject final : public zd_OBJ {
 public:
     GameObject(wor::Objects& world, u32 key, bool inWorld) : world_(world), key_(key), inWorld_(inWorld) {}
@@ -93,6 +98,20 @@ public:
     // OBJ_ControlApplySet (0x6CD450): control bit 0x8 set or cleared, then 0x632BA0 when it
     // changed. [I] 0x632BA0 isn't traced: 0x400 follows 0x8 (these objects have no fathers).
     void zd_ControlApplySet(bool apply);
+    // OBJ_ControlSet (0x6CD790): control |= set, &= ~clear; then the applied bit (0x632BA0: 0x400
+    // follows 0x8) and the rendered bit (0x632D10: 0x40 follows 0x20), each handing the change on as
+    // zd_ControlApplySet / zd_ControlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's
+    // 0x63DB30(0x101) aren't mirrored: nothing sets them here.)
+    void zd_ControlSet(u32 set, u32 clear);
+    // OBJ_MdfMergeById (0x631C70): a copy of `from`'s modifier of that class and ID (0x633930) put
+    // among this object's by class order (0x631E40: before the first component whose class sort
+    // key, the class descriptor's +0x18, is greater). [I] The sort keys aren't traced: appended.
+    void zd_MdfMerge(zd_OBJ* from, i32 type, i32 id);
+    // OBJ_ObjRefGet (0x6541B0): the object's reference (+0x5C, made once by 0x606980), which the
+    // world keeps after the object is destroyed (wor::Objects::destroy nulls it)
+    zd_OBJRef* ref();
+    // The reference's object, null once it's destroyed (SCR_ObjRefResolve, 0x606D50)
+    static GameObject* resolve(zd_OBJRef* ref);
     // A table's shape object (tbl/modifier.h, 0x6A0760 sets +0x18 | 0x300): its table applies it
     // (0x69E710), not the object pass. [I] What 0x300 does in the exe isn't traced.
     bool zd_appliedByOwner = false;
@@ -128,6 +147,7 @@ public:
 
 private:
     wor::Objects& world_;
+    ObjectRef* ref_ = nullptr;  // +0x5C
     u32 key_ = 0;
     bool inWorld_ = false;
     std::vector<std::unique_ptr<Modifier>> modifiers_;
