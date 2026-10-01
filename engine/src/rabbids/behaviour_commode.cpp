@@ -214,7 +214,7 @@ void zd_BehaviourCommode::follow() {
     // its action kit's): while the loop plays, the commode's position SnapBox1's (its owner matrix
     // through the puppet's object's) moved by the synchro offset along the puppet's Y, the
     // commode's own height kept; its sight stays. The original reuses the point's world z for its
-    // local z when it computes x and y (a register reused): reproduced (docs/known-bugs.md #37;
+    // local z when it computes x and y (a register reused): reproduced (docs/known-bugs.md #39;
     // nothing with the body upright).
     HumanPuppetFPS& p = *actor_->puppet();
     const i32 act = p.actions().action();
@@ -236,7 +236,7 @@ void zd_BehaviourCommode::follow() {
 i32 zd_BehaviourCommode::pull() {
     // State 1 (0x10101AFC): the destination, aside (+0x424) for a commode in place, else the door's
     // interaction point (0x100F65B0), less the commode's sight (a unit vector taken from a point:
-    // docs/known-bugs.md #38); done when the actor's object passed it across its own X the way the
+    // docs/known-bugs.md #40); done when the actor's object passed it across its own X the way the
     // loop goes (the right loop, 361, moves to its left)
     PlayableActor& a = *actor_;
     HumanPuppetFPS& p = *a.puppet();

@@ -21,7 +21,9 @@
 #include "rabbids/random.h"
 #include "rabbids/shape_manager.h"
 #include "rabbids/slide_area.h"
+#include "rabbids/sound_area_for_manager.h"
 #include "rabbids/sound_bank_object.h"
+#include "rabbids/sound_manager.h"
 
 namespace rabbids {
 
@@ -32,6 +34,7 @@ reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
 LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
+snf::Interface* g_snf_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 core::Rand17 g_zd_Random;
 
@@ -51,6 +54,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
     g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
+    g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
     g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
@@ -72,5 +76,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Door>();                      // 0x10158460
     registerClass<Crossable_Gen>();             // 0x1014CA40
     registerClass<ScannerPickable>();           // 0x101E1900
+    registerClass<SoundManager>();              // 0x102A5BC0
+    registerClass<SoundAreaForManager>();       // 0x102A6020
     return 0;
 }

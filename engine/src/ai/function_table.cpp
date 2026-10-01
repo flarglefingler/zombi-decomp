@@ -132,6 +132,7 @@ AIFunctionTable build() {
     t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
+    t.OBJ_SightGet = obj::OBJ_SightGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     return t;

@@ -1,7 +1,7 @@
 // zd_viewer: flies around ZOMBI levels.
 //
-//   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>]
-//             [world key hex...]
+//   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>
+//             [--all-slots]] [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N]]
@@ -384,6 +384,7 @@ int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg;
+    bool allSlots = false;
     bool listWogs = false;
     std::string listFilter;
     u32 frames = 1;
@@ -409,6 +410,7 @@ int main(int argc, char** argv) {
         else if (a == "--worlog") worLog = value();
         else if (a == "--map") mapPart = value();
         else if (a == "--wog") wogArg = value();
+        else if (a == "--all-slots") allSlots = true;  // the state's later slots too (docs/levels.md, Streaming)
         else if (a == "--list-wogs") {  // optional filter text
             listWogs = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
@@ -504,8 +506,8 @@ int main(int argc, char** argv) {
             LOG_ERROR("--wog \"%s\": no such world group", wogArg.c_str());
             return 2;
         }
-        auto found = wor::worldsToLoad(library, key);
-        LOG_INFO("--wog %s: %zu worlds", library.nameOf(key).c_str(), found.size());
+        auto found = wor::worldsToLoad(library, key, allSlots);
+        LOG_INFO("--wog %s: %zu worlds%s", library.nameOf(key).c_str(), found.size(), allSlots ? " (every slot)" : "");
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
     if (worlds.empty()) {
@@ -769,8 +771,12 @@ int main(int argc, char** argv) {
         snd::System* system = soundSystem.get();
         audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
         if (!audio) LOG_WARN("no audio output: sound is off");
-        // The player's sounds (the torch's On / Off) play in the same system, heard from the camera
-        if (playState.player) playState.player->setSound(system);
+        // The player's sounds (the torch's On / Off) play in the same system, heard from the camera,
+        // and its doors open and close the fields' binds (snf::Interface)
+        if (playState.player) {
+            playState.player->setSound(system);
+            playState.player->setSoundWorld(soundWorld.get());
+        }
     }
 
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);

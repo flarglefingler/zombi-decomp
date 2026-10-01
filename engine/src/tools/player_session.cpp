@@ -44,6 +44,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
     registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
+    registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
@@ -75,6 +76,9 @@ void PlayerSession::createPlayer() {
         // The interactive objects' manager (Mng_InteractiveObjects.obj, in _kit_interne, [I] by
         // name), which the crouch areas and obstacles register with at their init: before them
         if (!objects_.load(requireKey(library, "Mng_InteractiveObjects.obj"))) LOG_WARN("player: no interactive objects' manager");
+        // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
+        // field objects (rabbids::SoundAreaForManager) give their fields to at their init
+        if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
         // The level's objects the gamecode runs
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);

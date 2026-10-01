@@ -118,8 +118,12 @@ void Door::openingEnter() {
     if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->doorOpenedSet();  // 0x1001B0F0: +0xC3
     // (the game managers' +0x44, 0x102893A0(object, 0): none here)
     if (openingType_ == 0 && zone_) {
-        // The enemies (rabbids::BaseEnemy_Puppet, 0x101512F0) in the zone on the swing's side hit
-        // (0x10010780: paf 0x8020, strength 40, kind 6). [I] The zones' queries answer nothing.
+        // The objects whose body zone (class 0x13, ID 13) overlaps the door's zone; those that are
+        // enemies (0x101512F0: their first rabbids::BaseEnemy_Puppet, hash 0xCC47DB34) on the side
+        // the leaf swings into ((enemy − door) · −direction · sight > 0) are hit: 0x1001D380(0), then
+        // 0x10010780(their modifier of rank 0, paf 0x8020, the door's offset, 0, strength 40, the
+        // door, their position 1.2 m up, kind 6). [I] No enemy class exists here: the player's puppet
+        // is found and isn't one, so nothing is hit (docs/gpe/doors.md 11.5, stage 6)
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
         ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
@@ -157,8 +161,11 @@ void Door::openingUpdate(f32 dt) {
             step = angle / time * kDegToRad * dt;
         }
         if (smashing && zone_ && hitEnemies_) {
-            // A bash's hits on the enemies in the zone (0x10049530, 0x10010780 with the door's
-            // m_damageToPlayerOnZombiSmashing). [I] The zones' queries answer nothing.
+            // A burst door's hits (+0x65D: set only when the zombies' blows burst it, not by the
+            // player's bash) on the human puppets whose body zone is in the door's (0x10049530:
+            // their first rabbids::HumanPuppet, hash 0xFF9082F9), 0x10010780 with the door's
+            // m_damageToPlayerOnZombiSmashing, then +0x65D cleared. [I] Unreachable without
+            // zombies (stage 6): the hit (0x10010780, health) isn't mirrored
             ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
             ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
             zd_OBJ* found[8] = {};

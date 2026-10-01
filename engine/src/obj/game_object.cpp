@@ -114,10 +114,18 @@ void GameObject::zd_ControlRenderSet(bool render) {
 }
 
 void GameObject::zd_ControlApplySet(bool apply) {
-    // 0x6CD450 -> 0x632BA0 when bit 8 changes
+    // 0x6CD450 -> 0x632BA0 when bit 8 changes: 0x400 follows it (and the fathers', which these
+    // objects don't have); when 0x400 changes, 0x630A10(0x400, 0) hands each applied modifier
+    // (+0xC & 2) the change (vt+0x9C: the zones', 0x75CA50). ([I] Its event and the modifiers'
+    // vt+0xA4 aren't mirrored.)
     const u32 before = control;
     control = apply ? (control | kControlApply) : (control & ~kControlApply);
-    if (before != control) control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
+    if (before == control) return;
+    control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
+    if ((before & kControlApplied) == (control & kControlApplied)) return;
+    const bool applies = (control & kControlApplied) != 0;
+    for (const auto& m : modifiers_)
+        if (m->applied()) m->zd_ApplyChanged(applies, false);
 }
 
 void GameObject::stateChange(u32 changes) {

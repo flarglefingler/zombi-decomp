@@ -110,6 +110,7 @@ ENTRIES = [
     (1119, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's position (+0x80)", None),
     (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
     (1126, 'void', 'zd_OBJ* object, i64 rank', "mu8_ApplyAlwaysPrio (+0x25), the render rank", None),
+    (1153, 'void', 'zd_OBJ* object, core::Vec3* out', "the transform's sight (+0x50, the block brought up to date first)", None),
     (1154, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's sight (+0x50)", None),
     (1329, 'void', 'i64 filter, i64 a, i64 b, i64 c, i64 d',
      "a filter queued in the world's query context for the next zone or ray query (0x63C7C0)", None),

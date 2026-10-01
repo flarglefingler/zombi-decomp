@@ -20,11 +20,11 @@
 // k3d::ObjectPlacement). The fields and states: docs/gpe/doors.md 3-9. The states' delegates are in
 // door_states.cpp.
 //
-// Stage 1 (docs/gpe/doors.md 12): the ordinary doors. Not mirrored yet, each noted where it would
-// run: the locks' own interactions (rabbids::DoorBlocker), the sound-field door (its sound manager
-// isn't there), the streaming and special gates' answers (they refuse, as the data has none on an
-// ordinary door), the zones' queries (stuck actors, hits), the zombies' damage and shakes, the
-// smashing's duplicate, the save, the HUD's loading icon, the noise stimulus.
+// Stages 1 and 2 (docs/gpe/doors.md 12): the ordinary doors, their sound-field door and their zone's
+// queries. Not mirrored yet, each noted where it would run: the locks' own interactions
+// (rabbids::DoorBlocker), the streaming and special gates' answers (they refuse, as the data has none on an
+// ordinary door), the zombies' damage and shakes, the smashing's duplicate, the save, the HUD's
+// loading icon, the noise stimulus.
 namespace rabbids {
 
 class Crossable_Gen;
@@ -64,6 +64,14 @@ public:
     const InteractiveCallback& callback() const { return *callback_; }
     const std::vector<DoorBlocker>& locks() const { return locks_; }
     i32 lockedMask() const;  // the locks active and on (0x10155610)
+    i32 fieldBind(u32 layer) const { return fieldBind_[layer & 1]; }  // D+0x620 / +0x624
+    // Tools: how many times a stop placed its stuck actors (0x10152730), and the last one's
+    // objects in the zone and actors placed (not the DLL's: deviations.md #7)
+    struct zd_UnstickReport {
+        u32 runs = 0;
+        i32 found = 0, placed = 0;
+    };
+    const zd_UnstickReport& zd_unstick() const { return zd_unstick_; }
 
     // --- What a commode's lock and the player's push read (docs/gpe/commodes.md) ---
     // The initial frame (D+0x5AC the sight, D+0x5B8 the rotation axis, D+0x5C4 X, D+0x5D0 the
@@ -203,7 +211,9 @@ private:
     f32 smashTimer_ = 0;            // +0x604
     f32 direction_ = 1;             // +0x608
     bool moveReset_ = false;        // +0x610 (with +0x60C): the position put back at Moving's enter
-    i32 fieldBind_[2] = {-1, -1};   // +0x620 / +0x624
+    i32 fieldBind_[2] = {-1, -1};   // +0x620 / +0x624: its bind's UID on each layer
+    zd_MDF* field_[2] = {};         // +0x628 / +0x630: the field it was found in, per layer
+    zd_OBJ* fieldHandle_[2] = {};   // +0x62C / +0x634: that field's object (its handle)
     Crossable_Gen* navlink_ = nullptr;     // +0x638
     Crossable_Gen* soundNav_ = nullptr;    // +0x63C
     f32 damage_ = 0, damagePrev_ = 0, damageExtra_ = 0;  // +0x644, +0x648, +0x658
@@ -224,6 +234,7 @@ private:
     i32 state_ = kInit;             // +0x69C
     bool fastClose_ = false;        // +0x6A5
     u32 triedToOpen_ = 0;           // +0x6A8
+    zd_UnstickReport zd_unstick_;   // (tools)
 };
 
 }  // namespace rabbids

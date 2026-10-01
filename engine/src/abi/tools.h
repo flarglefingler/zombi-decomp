@@ -53,6 +53,11 @@ struct zd_DoorState {
     bool enabled = false;   // its callback's +0xA1 (it can be selected)
     i32 locks = 0;          // m_Locks' count
     i32 lockedMask = 0;     // the locks active and on
+    i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
+    // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
+    // stuck actors placed beside the door
+    u32 unstickRuns = 0;
+    i32 unstickFound = 0, unstickPlaced = 0;
 };
 
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player

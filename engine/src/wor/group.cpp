@@ -29,9 +29,9 @@ WorldGroup parseWorldGroup(const res::Resource& resource) {
 
 namespace {
 
-// The slot-0 worlds of a group, nested groups flattened (0x613670, 0x611920), optionally
-// without the kit groups.
-std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits) {
+// The slot-0 worlds of a group (or with `allSlots` every slot's), nested groups flattened
+// (0x613670, 0x611920), optionally without the kit groups.
+std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, bool allSlots = false) {
     std::vector<u32> worlds;
     std::unordered_set<u32> seen;
     std::function<void(u32)> visit = [&](u32 key) {
@@ -45,7 +45,7 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits) {
         }
         WorldGroup g = parseWorldGroup(res::Resource(std::move(*bytes)));
         for (const WorldGroup::Entry& e : g.entries) {
-            if (e.slot != 0) continue;  // queued for later streaming
+            if (e.slot != 0 && !allSlots) continue;  // queued for later streaming
             if (e.group) {
                 visit(e.key);
             } else if (seen.insert(e.key).second) {
@@ -59,7 +59,9 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits) {
 
 }  // namespace
 
-std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey) { return flatten(lib, groupKey, true); }
+std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots) {
+    return flatten(lib, groupKey, true, allSlots);
+}
 
 std::vector<u32> kitWorlds(const big::Library& lib) {
     for (const auto& archive : lib.archives()) {
