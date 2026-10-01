@@ -25,6 +25,9 @@ public:
     virtual void zd_Set(const core::Vec3* origin, const core::Vec3* delta) = 0;
     // vt+0x10: committed into the library's descriptor before the cast.
     virtual void zd_Commit() = 0;
+    // [I] +0x1C, which the DLL reads directly (the finishing blow's sweeps, 0x100FF360): the length
+    // the setter keeps, √(x² + y² + z²) of the delta (0x645E00, 0x478EA0)
+    virtual f32 zd_LengthGet() const = 0;
 
 protected:
     ~zd_Ray() = default;

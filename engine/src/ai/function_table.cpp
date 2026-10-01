@@ -26,6 +26,7 @@ AIFunctionTable build() {
     t.ACT_CurMBMoveGet = act::ACT_CurMBMoveGet;
     t.ACT_CurMBRotGet = act::ACT_CurMBRotGet;
     t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
+    t.ACT_ActionItemBonePosGet = act::ACT_ActionItemBonePosGet;
     t.ACT_NodeActionGet = act::ACT_NodeActionGet;
     t.ACT_NodeActionSet = act::ACT_NodeActionSet;
     t.ACT_NodeActionSpeedSet = act::ACT_NodeActionSpeedSet;
@@ -68,6 +69,8 @@ AIFunctionTable build() {
     t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
     t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;
     t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
+    t.DYN_ZDMLocalPosGet = dyn::DYN_ZDMLocalPosGet;
+    t.DYN_ZDMSizeGet = dyn::DYN_ZDMSizeGet;
     t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
     t.IO_MouseMove = io::IO_MouseMove;

@@ -41,6 +41,7 @@ public:
     const CompassRose& compassRose() const { return compassRose_; }
     const ObstacleAvoidance& obstacleAvoidance() const { return avoidance_; }
     const sharedLib::SoftCol& softCol() const { return softCol_; }
+    sharedLib::SoftCol& softCol() { return softCol_; }  // vt+0xE0
     sharedLib::SoftCol* softColGet() override { return &softCol_; }  // vt+0xE0
     // vt+0xA4 (0x100C0860): the steering's maximum speed
     f32 maxSpeed() { return steering_.maxSpeed(); }
@@ -54,6 +55,8 @@ public:
     // vt+0xF0 (0x1008D630): the head's position, the translation of its matrix cached after the
     // physics (+0x99C)
     core::Vec3 headPosition() const { return {headMatrix_.m[12], headMatrix_.m[13], headMatrix_.m[14]}; }
+    // vt+0xF4 (0x1008D5A0): that matrix (+0x96C), the finishing blow's anchor
+    const core::Mat4& headMatrix() const { return headMatrix_; }
     // 0x100CF140 (BunnyActor's vt+0x17C through it): the obstacle avoidance's two rays both hit
     // (+0x548; with `strict` a DYN wall report whose normal is against the sight, cos < −0.7071,
     // 0x102727A0), or an obstacle nearer than its immediate distance (+0x549; with `strict` the

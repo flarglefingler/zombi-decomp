@@ -145,6 +145,7 @@ public:
     // (0x102724B0)
     void unColAdd(zd_OBJ* o);
     void unColRemove(zd_OBJ* o);
+    const std::vector<zd_OBJ*>& unColObjects() const { return unCol_; }  // +0x250's list
     // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
     // DYN_ZDMTypeGet gives one)
     void zdmOff(i64 index);

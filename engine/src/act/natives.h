@@ -20,6 +20,10 @@ f32 ACT_ItemSpeedGet(zd_MDF* kit, i64 action, i64 item);
 // 2386, 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
 void ACT_NodeMBMoveGet(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);                 // 96
+// 2698 (0x7F67A0): the bone's own channels (0x6E9490 -> 0x6E2C40, as the magic box's) as a
+// matrix, the item's track list sampled at its span's start (0x8368F0) + time; 1, or 0 for an item
+// without a track list (out untouched)
+i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126
 void ACT_NodeActionSpeedSet(zd_MDF* kit, i64 tree, i64 node, f32 speed);                   // 127

@@ -14,15 +14,17 @@
 // controller, the enemy manager's registration and its start behaviour), its frame (vt+0x48: the
 // speed category's draw, the sleeper switch, the rage; the Entity's update and the detector;
 // vt+0x4C: the controller's tick and the behaviours; vt+0x50: the command's resolution), the
-// scripted phases, and what its brain reads of it (rabbids/bunny_controller.h). Its specials (the
-// jammer, the screamer, the spitter, the explosive, the armored), its interactive callbacks, the
-// auto-injector and the sniff pose aren't mirrored (docs/deviations.md T32). docs/gameplay/
-// zombies.md 2, 4.
+// scripted phases, what its brain reads of it (rabbids/bunny_controller.h), its hits and the
+// finishing blow's callback (docs/gameplay/melee.md 5.3, 6). Its specials (the jammer, the screamer,
+// the spitter, the explosive, the armored), its loot and serum callbacks, the auto-injector and the
+// sniff pose aren't mirrored (docs/deviations.md T32, T38). docs/gameplay/zombies.md 2, 4.
 namespace rabbids {
 
 class zd_BunnyController;
 class BaseEnemy_Puppet;
 class zd_BehaviourHitReaction;
+class InteractiveCallback;
+struct zd_Player;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
@@ -84,7 +86,8 @@ public:
     // 0x10098340: a headshot's rage, 1 / m_RageSettings[the speed category − 1].m_HeadshotsToEnrage
     void rageHeadshot();
     // The armour (none in the campaign's zombies): m_Armored (+0x4F8: 1 head, 2 spine, 4 forearms,
-    // 8 legs), m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
+    // 8 legs; the reset clears it and the helmet's damage, the tuning's armoured zombie sets it),
+    // m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
     // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0; [I] Normal)
     u32 armoured() const { return armour_; }
     void armourClear(u32 bits) { armour_ &= ~bits; }
@@ -117,9 +120,11 @@ public:
     };
     const zd_LastHit& zd_lastHit() const { return lastHit_; }
     void zd_HitRecord(const zd_BehaviourHitReaction& b);
-    // m_finishHimCallback (+0x660) offered to the player (its +0xA1). [I] The callback isn't built
-    // yet (the finishing blow's package): false
-    bool finishHimOffered() const { return false; }
+    // --- The finishing blow (bunny_actor_finish_him.cpp; docs/gameplay/melee.md 6) ---
+    // m_finishHimCallback (+0x660, an InteractiveCallback of template type 6) offered to the player
+    // (its +0xA1, the eye-point update's)
+    bool finishHimOffered() const;
+    InteractiveCallback* finishHim() const { return finishHim_.get(); }
 
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
@@ -205,6 +210,18 @@ private:
     void sleeperSet(bool on);
     // 0x10098430: the rage by the speed category, and the run's start at full rage
     void rageUpdate(f32 dt);
+    // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
+    // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
+    // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
+    // (+0x168, 0x10095720), the last test (+0x178, 0x10097AE0), the begin (+0x188, 0x10098AD0), the
+    // use (+0x198, 0x10099080) and the end (+0x1A8, 0x100991A0: the kill)
+    void finishHimReset();
+    void finishHimRefresh();
+    bool finishHimTest(zd_Player* player) const;
+    bool finishHimLastTest(zd_Player* player) const;
+    bool finishHimBegin();
+    void finishHimUse();
+    void finishHimEnd();
 
     // The reflected fields this code reads (0x1009BF30)
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
@@ -257,6 +274,7 @@ private:
     f32 helmetDamage_ = 0;       // +0x4F4 m_Armored_HeadShotDamage
     f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
+    std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
 };
 
 }  // namespace rabbids

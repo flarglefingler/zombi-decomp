@@ -32,7 +32,7 @@ void zd_BunnyController::init() {
     m.stateAdd(4, -1);
     m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
     m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
-    m.stateAdd(8, 4, [this](f32) { unmirroredEnter(8); });  // the finish-him freeze (beh 0x59)
+    m.stateAdd(8, 4, [this](f32) { finishHimEnter(); });    // the finish-him freeze (beh 0x59)
     m.stateAdd(9, 4, [this](f32) { unmirroredEnter(9); });  // the special zombie (E78)
     m.stateAdd(0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
                [this](f32 dt) { activeUpdate(dt); });

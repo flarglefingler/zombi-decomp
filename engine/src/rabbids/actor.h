@@ -62,6 +62,10 @@ public:
     virtual void healthSet(f32 value, bool head, bool notify);
     // 0x1019A350: alive (+0x1B4 > 0)
     bool alive() const { return health_ > 0.0f; }
+    // vt+0x180 (0x10254C40): with m_UseHeadHealth, the head's health above 0 and +0x2C4: its body's
+    // health at 0 but not dead for good (false for the campaign's zombies, m_UseHeadHealth 0)
+    bool reviving() const { return useHeadHealth_ && 0.0f < headHealth_ && revive_; }
+    void reviveSet(bool on) { revive_ = on; }  // +0x2C4
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
     virtual bool dead() const { return healthOf(false) == 0.0f || healthOf(true) == 0.0f; }
 
@@ -218,6 +222,7 @@ protected:
     f32 health_ = 0;                  // +0x1B4 m_Health
     f32 headHealth_ = 0;              // +0x1B8 m_HeadHealth
     bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
+    bool revive_ = false;             // +0x2C4: the zombie's reset sets it, its finishing blow clears it
     f32 maxHealth_ = 0;               // +0x2C0
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
     bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it

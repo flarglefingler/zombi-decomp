@@ -106,6 +106,32 @@ void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out) {
     *out = {m.m[12], m.m[13], m.m[14]};
 }
 
+i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out) {
+    // 0x7F67A0. The span's start (0x8368F0): 0, or with the item's byte +0x10 not 0xFF and the
+    // track list's signals (m_Flags 2), the time of that signal of list 60000. [I] A missing action,
+    // an item past the last, a skeleton without the bone or no skeleton return 0 and leave `out`
+    // as it was (the exe reads past them, or copies an uninitialised matrix).
+    Modifier* k = kitOf(kit);
+    const Action* a = k ? actionOf(*k, action) : nullptr;
+    if (!a || u64(item) >= a->items.size()) return 0;
+    const Item& it = a->items[size_t(item)];
+    if (!it.trlKey || !it.trl) return 0;
+    f32 start = 0.0f;
+    if (it.byte10 != 0xFF && (it.trl->flags() & 2) != 0) {
+        for (const anim::SignalList& l : it.trl->signalLists()) {
+            if (l.id != 60000) continue;
+            if (it.byte10 < l.signals.size()) start = l.signals[it.byte10].time;
+            break;
+        }
+    }
+    if (!it.trl->hasAnimation() || !k->skeletonModifier()) return 0;
+    const skl::Skeleton& s = k->skeletonModifier()->skeleton();
+    const int joint = s.find(u32(bone));
+    if (joint < 0 || !s.edge()) return 0;
+    *out = magicBoxSample(it.trl->animation(), *s.edge(), start + time, u32(joint));
+    return 1;
+}
+
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node) {
     // 0x7FD6B0: the action's number, −1 for none
     const NodeAction* n = actionNodeOf(kit, tree, node);

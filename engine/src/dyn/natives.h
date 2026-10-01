@@ -40,5 +40,11 @@ i64 DYN_ZDMTypeGet(zd_MDF* dyn, i64 zdm);
 // wall-only), −1 past the last
 i64 DYN_ZDMFlagsGet(zd_MDF* dyn, i64 zdm);
 void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);
+// 442 (0x7B60B0 -> 0x74E240): a shape's centre (its record's +4, object space, whatever its type);
+// `out` untouched past the last
+void DYN_ZDMLocalPosGet(zd_MDF* dyn, i64 zdm, core::Vec3* out);
+// 444 (0x7B6430 -> 0x74F680): a shape's size: a sphere's radius, a box's largest side (max − min),
+// an ellipsoid's largest radius; −1 past the last. Not scaled by the object.
+f32 DYN_ZDMSizeGet(zd_MDF* dyn, i64 zdm);
 
 }  // namespace dyn

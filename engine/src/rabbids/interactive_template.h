@@ -87,7 +87,7 @@ public:
     // +0xC8 (0x10106070): the behaviour uses it (locks the user)
     virtual void use(zd_Player* player);
     // +0xCC (0x10106090): the use is over
-    void endUse(bool aborted);
+    virtual void endUse(bool aborted);
     // +0xD0 (0x101614C0): the input, every update while there's a user
     void input(f32 dt);
     // +0xD4 (0x100F6830): selected

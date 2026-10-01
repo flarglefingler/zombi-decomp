@@ -11,6 +11,7 @@
 #include "rabbids/bunny_controller.h"
 #include "rabbids/curves.h"
 #include "rabbids/enemy_manager.h"
+#include "rabbids/interactive_callback.h"
 #include "rabbids/interest_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet.h"
@@ -65,6 +66,7 @@ BunnyActor::BunnyActor(const reflx::View& values)
     keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
     damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
+    finishHim_ = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
 }
 
 BunnyActor::~BunnyActor() = default;
@@ -81,6 +83,13 @@ void BunnyActor::zd_Reset() {
     idleExtra_ = 1.0f;
     firstAttackPunch_ = true;
     inRageRadius_ = false;
+    // The armour's flags and the helmet's damage cleared (+0x4F8, +0x4F4: whatever the data has,
+    // only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored); +0x2C4 set
+    armour_ = 0;
+    helmetDamage_ = 0.0f;
+    reviveSet(true);
+    // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
+    finishHimReset();
     // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280)
     f32 coef = 1.0f;  // [I] Normal: no game flow (Easy +0xAFD: m_Health_EasyCoef; Survivor +0xAFE: m_Health_SurvivorCoef)
     healthSet(maxHealth() * coef, false, true);
@@ -138,15 +147,18 @@ void BunnyActor::zd_Update1(f32 dt) {
         sleeperSet(puppet_->category(6) || puppet_->category(2));  // 0x10098940
         rageUpdate(dt);                                              // 0x10098430
     }
-    // (0x1009A930: the eye point and the MDF +0xE5C's control, [I] not mirrored)
+    // 0x1009A930: the eye point, the finishing blow's callback (its point, its enable); [I] the
+    // loot's callback (+0xE5C, rabbids::AI_InteractiveObjectCallback) isn't mirrored
+    finishHimRefresh();
     // 0x10257C30: the Entity's update, then the detector when the brain asked (+0x3CC)
     actorUpdate(dt);  // 0x10253210: 0x1025B790, the pafs, the death's start
     if (run_) {
         ignoreDecay(dt);       // 0x102592E0
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
-    // (the interactive callbacks' updates, the sniff pose 0x100957C0, the pushed list +0xA64, the
-    // specials' timers: [I] not mirrored)
+    finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
+    // (the second callback +0x8D0, the sniff pose 0x100957C0, the pushed list +0xA64, the specials'
+    // timers: [I] not mirrored)
 }
 
 void BunnyActor::deathStart() {
