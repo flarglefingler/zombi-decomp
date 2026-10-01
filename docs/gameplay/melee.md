@@ -1,6 +1,6 @@
 # Melee: the cricket bat, damage and health
 
-Research for the player's first fight: the cricket bat in hand, the swing and the shove, how a swing finds what it hits, how damage reaches a zombie and how it reacts, the finishing blow, and the player's own health against the zombies' punches and bites. The zombie is [zombies.md](zombies.md); the player's actor, behaviours and sounds are [../player.md](../player.md). Sections:
+Research for the player's first fight: the cricket bat in hand, the swing and the shove, how a swing finds what it hits, how damage reaches a zombie and how it reacts, the finishing blow, and the player's own health against the zombies' punches and bites. The zombie is [zombies.md](zombies.md); the fire-arms (the Browning pistol) are [firearms.md](firearms.md); the player's actor, behaviours and sounds are [../player.md](../player.md). Sections:
 
 1. Summary
 2. The bat
@@ -61,7 +61,7 @@ Curves [V]: `wpn_critcalproba_bat` (distance m → %): 8 at 0, 35 at 1.3–1.6, 
 ### 2.3 Getting it, holding it [V]
 
 - **The pickup** (M01a, `MSafeHouseRo_M01a_ActivateLights_LD`): `PFB_Pick_Weapon_BaseballBat.obj` (`511149EA`) at (−44.438, −9.741, 58.669), a `rabbids::PickableObject` (inventory type 6, template `A9D00266`, an interactive callback: 2.5 m, 30°, text rank 2), next to the tutorial `SEQ_Default_TUTO_BASEBALL` [V data; the pickup code isn't traced].
-- **In hand**: PA vt+`0x1D4` (`0x100E5A00`) is the weapon in hand (`+0xE20` ? the boots `+0xE18` : `+0xDD8` ? it : the inventory's `+0xDC4` entry); the boots are made at the actor's init (`0x100E2BD0`) from `m_Weapon_FrontKick_Template`. **The take-out** (`0x100E6170`): `PA+0xDE0` = the weapon, the puppet's `SetWeapon` (vt+`0x188` = `0x10275AF0`), the kit merge requested (vt+`0x198(1)`), `PlayAction(30 TakeOut)`.
+- **In hand**: PA vt+`0x1D4` (`0x100E5A00`) is the weapon in hand (`+0xE20` ? the boots `+0xE18` : `+0xDD8` ? it : the `+0xDC4` entry of `+0xDB8`, a weapon list only the versus respawn fills; the campaign's inventory is `PA+0xDB0`, [firearms.md](firearms.md) 2.3); the boots are made at the actor's init (`0x100E2BD0`) from `m_Weapon_FrontKick_Template`. **The take-out** (`0x100E6170`): `PA+0xDE0` = the weapon, the puppet's `SetWeapon` (vt+`0x188` = `0x10275AF0`), the kit merge requested (vt+`0x198(1)`), `PlayAction(30 TakeOut)`.
 - **Attach** (`0x10275AF0`): the bone is `m_Weapon_AttachmentBoneIndexes[m_Weapon_AttachType]` of the first-person puppet: [`LeftProp1`, **`RightProp1`** (`0x9820BF06`, a child of `RightHand`), `MagicBox`]; the weapon puppet's object is linked to the puppet's table on it (`TBL_LinkCreate`), and the H2H's own object rides on the puppet object's origin (`OBJ_HieSetFather`).
 - **The kit merge** (the puppet's AI update when `+0x2A8`, `0x10074960`): `ACT_KitMerge(kit, the bat's ACI ID 5 kit, flags 0, 20, 100)`. The native (ABI 95, exe `0x7FBC10` → `0x8062D0`; missing from `abi_map.csv`):
 
