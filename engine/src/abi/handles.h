@@ -18,6 +18,11 @@ struct zd_OBJRef;
 // A curve (.crv; k3d::Curve in the engine), which MTH_FloatCurve evaluates.
 struct zd_MTH_tt_Curve;
 
+// A material list (.mat: a visual's materials by entry), as VIS_MaterialGet gives it and MAT_SubCountGet
+// takes it. Opaque. (A material animation instance, MATANIM_CreateInstanceAnim's, is an i64: the
+// original's pointer as the AI's integer.)
+struct zd_MAT;
+
 // A sound kit's bank (.snk), as snk::Interface gives it (abi/snk_interface.h), and one of its items
 // (a sound set, multi-player... as SLib holds it), as slib::ai gives it (abi/slib_ai.h). SLib's
 // instances are handles (i32, 0 none: an index in the low 9 bits and a check, 0x5C4A50).

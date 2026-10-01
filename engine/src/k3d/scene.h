@@ -15,6 +15,7 @@
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
+#include "k3d/material_anim.h"
 #include "k3d/object_volume.h"
 #include "k3d/texture.h"
 #include "k3d/visibility.h"
@@ -156,6 +157,10 @@ struct VisualItem {
     core::Mat4 skinTransform;    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
     core::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
     std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
+    // Its material animation instances (vi +0xD4, k3d/material_anim.h): a part whose .mat entry has
+    // one draws its layers instead of the material's (0x4EAAA0: the entry clamped to the last, the
+    // first instance registered for it)
+    std::vector<MatAnimDraw> matAnims;
 };
 
 // A lens flare placed by its object.
