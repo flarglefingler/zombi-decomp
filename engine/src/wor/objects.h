@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "big/archive.h"
@@ -58,6 +59,11 @@ public:
     size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
+    // A world's own modifiers (its .mdf list), the AI ones applied at start (header flag 1): their
+    // instances made and initialised (the kit world _kit_interne's rabbids::AIManager, which runs the
+    // gamecode's managers). The object pass applies them before the objects (0x601010 -> 0x6A21D0).
+    // Returns how many it took.
+    size_t loadWorldModifiers(u32 worldKey);
 
     // The object pass (0x601010): every object in the world by apply rank (in the order they
     // came in, within a rank), each applying its modifiers (obj::GameObject::apply); then the
@@ -94,7 +100,9 @@ private:
     lyn::UserManager* users_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
+    std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
+    std::unordered_set<u32> failedComponents_;  // logged once
 };
 
 }  // namespace wor

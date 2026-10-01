@@ -15,7 +15,7 @@ class World;
 // The engine's physics::Interface (abi/physics.h; the exe's object 0x63FB60): the queries the
 // gamecode makes of the physics library. [I] MOTION, the library's world, isn't implemented
 // (docs/formats/motion.md): world 0's rays hit the collision objects the DYNs walk on instead
-// (cob::World::rayCast; docs/deviations.md T8), and a hit's surface (vt+0xC) is read from the
+// (cob::World::rayCast; docs/deviations.md T8), and so do its sphere sweeps (cob::World::sphereCast), and a hit's surface (vt+0xC) is read from the
 // level's static MOTION mesh bodies the same segment crosses (motion::World; T16). Queries run when
 // their context's queries are run (vt+0xFC), as in the exe.
 namespace physics {
@@ -31,15 +31,20 @@ public:
 
     zd_World* zd_WorldGet(i32 index) override;
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
+    zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
+                                       zd_QueryParams* params) override;
     void zd_ResultRelease(zd_Result* result) override;
     zd_Ray* zd_RayNew() override;
     void zd_RayRelease(zd_Ray* ray) override;
+    zd_SphereSweep* zd_SphereSweepNew() override;
+    void zd_SphereSweepRelease(zd_SphereSweep* sweep) override;
     zd_QueryParams* zd_QueryParamsNew() override;
     void zd_QueryParamsRelease(zd_QueryParams* params) override;
     void zd_QueriesRun(i32 context) override;
 
 private:
     struct Ray;
+    struct Sweep;
     struct Params;
     struct Hit;
     struct Result;

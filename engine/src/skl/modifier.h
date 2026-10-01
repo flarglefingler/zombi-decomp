@@ -38,6 +38,12 @@ public:
     // SKL_OwnerSet (0x71A050): the bone's local becomes the matrix against its parent's owner
     // matrix (0x4B0A90, 0x4B0EE0), and the owners are out of date. Unknown bones are ignored.
     void boneSet(u32 boneHash, const core::Mat4& m);
+    // SKL_OwnerTranslationGet (0x71A450): the translation of bone(). Unknown bones: zero.
+    core::Vec3 boneTranslation(u32 boneHash);
+    // SKL_OwnerTranslationSet (0x71A640): the bone's local translation becomes `t` taken into its
+    // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
+    // the owners are out of date. Unknown bones are ignored.
+    void boneTranslationSet(u32 boneHash, core::Vec3 t);
 
 private:
     // 0x638420: the owner matrices from the locals, down the parents.

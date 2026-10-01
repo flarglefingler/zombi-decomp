@@ -23,7 +23,8 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundIdGet)(zd_MDF* kit, i64 list, i64 index);  // 38, exe 0x7F93F0: a crossed sound signal's m_soundId (the bank's item)
     void* zd_unused_39_47[9];
     void (*ACT_CurMBMoveGet)(zd_MDF* kit, core::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
-    void* zd_unused_49_71[23];
+    void (*ACT_CurMBRotGet)(zd_MDF* kit, core::Vec3* out);  // 49, exe 0x7F7880: the current action node's magic-box turn over its last goForward (its +0x50's Y row)
+    void* zd_unused_50_71[22];
     i64 (*ACT_ItemCurGet)(zd_MDF* kit);  // 72, exe 0x7FAF90: the current action node's current item, -1 for none
     void* zd_unused_73_95[23];
     void (*ACT_MBFinalPosGet)(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);  // 96, exe 0x7FBFA0: the magic box's final position of an item that plays a track list; out untouched for a tree item
@@ -33,7 +34,8 @@ struct AIFunctionTable {
     void (*ACT_NodeActionSet)(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);  // 126, exe 0x7FDF60: the action node plays the action, through a transition unless flags has 4 (0x77BE50)
     void (*ACT_NodeActionSpeedSet)(zd_MDF* kit, i64 tree, i64 node, f32 speed);  // 127, exe 0x82F290: the action node's play speed (0 ignored)
     i64 (*ACT_NodeAdd)(zd_MDF* kit, i64 tree, i64 type, i64 parent);  // 128, exe 0x7FE380: a new node of that type (2 action, 3 item, 4 anim, 5 mix...) under parent, the root for 0; the node
-    void* zd_unused_129_152[24];
+    void* zd_unused_129_151[23];
+    f32 (*ACT_NodeRatioGet)(zd_MDF* kit, i64 tree, i64 node);  // 152, exe 0x800A80: the node's ratio (+0x18), -1 without a kit
     void (*ACT_NodeRatioSet)(zd_MDF* kit, i64 tree, i64 node, f32 ratio);  // 153, exe 0x831420: the node's ratio (its vt+0x24)
     void* zd_unused_154_156[3];
     void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
@@ -103,7 +105,10 @@ struct AIFunctionTable {
     zd_MDF* (*OBJ_MDFGetByID)(zd_OBJ* object, i64 type, i64 id);  // 1106, exe 0x754830: the modifier of that type with that ID (its header's mu16_ID, 0x633930), null if none
     void* zd_unused_1107_1120[14];
     void (*OBJ_PosSetCut)(zd_OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
-    void* zd_unused_1122_1516[395];
+    void* zd_unused_1122_1498[377];
+    void (*SKL_OwnerTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
+    void (*SKL_OwnerTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
+    void* zd_unused_1501_1516[16];
     i64 (*SND_InstanceIsPlaying)(i64 instance);  // 1517, exe 0x810400: the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)
     void* zd_unused_1518_1521[4];
     void (*SND_InstanceParamSet)(i64 instance, i64 id, f32 value);  // 1522, exe 0x8109A0: ids 0x6E..0x7D: the instance's parameter id - 0x6E; ids 0x96..0xB5: global parameter id - 0x96 (slib::ai vt+0x88)
@@ -119,7 +124,9 @@ struct AIFunctionTable {
     void (*SKL_GlobalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
     void* zd_unused_1892_1892[1];
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
-    void* zd_unused_1894_1953[60];
+    void* zd_unused_1894_1948[55];
+    void (*OBJ_VecLocalToGlobal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
+    void* zd_unused_1950_1953[4];
     i64 (*ACT_ActionCustomBitGet)(zd_MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
     void* zd_unused_1955_1956[2];
     i64 (*ACT_ActionExists)(zd_MDF* kit, i64 action);  // 1957, exe 0x7F60D0: the kit has that action (0 or 1)
@@ -162,12 +169,14 @@ constexpr size_t kAIFunctionCount = 2727;
 static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIdGet) == 38 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurMBMoveGet) == 48 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurMBRotGet) == 49 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemCurGet) == 72 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_MBFinalPosGet) == 96 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionGet) == 123 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionSet) == 126 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionSpeedSet) == 127 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeAdd) == 128 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeRatioGet) == 152 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
@@ -210,6 +219,8 @@ static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGet) == 1105 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGetByID) == 1106 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
@@ -219,6 +230,7 @@ static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_VecLocalToGlobal) == 1949 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));

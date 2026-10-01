@@ -41,6 +41,19 @@ struct Options {
     f32 padSensitivityCoef() const { return f32((double(padSensitivity) - 50.0) * 0.012 + 1.0); }
 };
 
+class PlayerManager;
+
+// A player: one of the PlayerManager's four slots (+0x10C8 + 8i, "active" +0x10C4 + 8i; its class
+// isn't reflected, its methods are around 0x10199xxx–0x1019Axxx: zd_). What the interactions read
+// of it [V]: +0x18 a state (1: the selection skips it), +0x34 its controller (the input), +0x38 its
+// camera, +0x44 its actor, whose +0x328 points back.
+struct zd_Player {
+    i32 state = 0;                              // +0x18
+    PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
+    CAM_PlayableActorCamera* camera = nullptr;  // +0x38
+    PlayableActor* actor = nullptr;             // +0x44
+};
+
 class PlayerManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::PlayerManager";
@@ -72,6 +85,9 @@ public:
     // The actions' states from the last controlInput().
     bool held(u32 action) const { return action < action::kCount && held_[action]; }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
+    bool released(u32 action) const { return action < action::kCount && !held_[action] && wasHeld_[action]; }
+    // Player slot i (0..3), null when empty: single player has slot 0
+    zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
 
     PlayableActor* actor() const { return actor_; }
     HumanPuppetFPS* puppet() const { return puppet_; }
@@ -88,6 +104,7 @@ private:
     PlayableActor* actor_ = nullptr;
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
+    zd_Player player_;  // slot 0
     bool spawned_ = false;
 };
 

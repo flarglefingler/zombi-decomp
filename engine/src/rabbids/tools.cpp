@@ -1,7 +1,13 @@
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
+#include <cstdio>
+
 #include "abi/tools.h"
+#include "rabbids/ai_manager.h"
+#include "rabbids/crouch_area.h"
+#include "rabbids/hud_active_text.h"
+#include "rabbids/interactive_objects_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
@@ -46,7 +52,7 @@ public:
         if (!m || !m->actor()) return s;
         const PlayableActor& a = *m->actor();
         const HumanPuppetFPS& p = *m->puppet();
-        s.behaviour = a.behaviour();
+        s.behaviour = a.controllerState();
         s.gait = p.gait();
         s.pitch = p.pitch();
         s.stamina = a.stamina();
@@ -64,6 +70,13 @@ public:
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
         s.animSpeed = p.animationSpeed();
+        std::snprintf(s.prompt, sizeof(s.prompt), "%s", zd_HudActiveText().c_str());
+        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects())
+            s.selectedObject = am->interactiveObjects()->selection(0).object;
+        const PlayableActor& actor = *m->actor();
+        if (const InteractiveTemplate* t = actor.currentTemplate()) s.interactionObject = t->object;
+        if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
+        std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
         return s;
     }
 };

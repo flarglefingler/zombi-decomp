@@ -11,11 +11,13 @@
 namespace act {
 
 void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out);                                     // 48
+void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out);                                      // 49
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);                 // 96
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126
 void ACT_NodeActionSpeedSet(zd_MDF* kit, i64 tree, i64 node, f32 speed);                   // 127
 i64 ACT_NodeAdd(zd_MDF* kit, i64 tree, i64 type, i64 parent);                              // 128
+f32 ACT_NodeRatioGet(zd_MDF* kit, i64 tree, i64 node);                                     // 152
 void ACT_NodeRatioSet(zd_MDF* kit, i64 tree, i64 node, f32 ratio);                         // 153
 void ACT_TreeClear(zd_MDF* kit);                                                           // 157
 i64 ACT_TreeGet(zd_MDF* kit, i64 node, i64 item);                                          // 158

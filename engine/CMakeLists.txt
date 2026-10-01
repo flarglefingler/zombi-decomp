@@ -88,6 +88,9 @@ add_library(zd_engine STATIC
   src/skl/natives.cpp
   src/obj/object.cpp
   src/obj/group.cpp
+  src/txt/modifier.cpp
+  src/txt/text_file.cpp
+  src/txt/dialog_sdk.cpp
   src/zde/zone.cpp
   src/zde/modifier.cpp
   src/zde/natives.cpp
@@ -165,8 +168,36 @@ add_library(rabbids SHARED
   src/rabbids/human_puppet_fps_footsteps.cpp
   src/rabbids/puppet_signals.cpp
   src/rabbids/playable_actor_landing.cpp
-  src/rabbids/playable_actor_foley.cpp
   src/rabbids/playable_actor_breath.cpp
+  src/rabbids/playable_actor_explore.cpp
+  src/rabbids/playable_actor_behaviours.cpp
+  src/rabbids/playable_actor_weapon.cpp
+  src/rabbids/player_controller.cpp
+  src/rabbids/state_machine.cpp
+  src/rabbids/behaviour_manager.cpp
+  src/rabbids/behaviour_table.cpp
+  src/rabbids/behaviour_arms.cpp
+  src/rabbids/behaviour_walk.cpp
+  src/rabbids/behaviour_stand_still.cpp
+  src/rabbids/behaviour_run.cpp
+  src/rabbids/behaviour_stamina_refill.cpp
+  src/rabbids/behaviour_after_raise.cpp
+  src/rabbids/behaviour_interaction.cpp
+  src/rabbids/behaviour_crouch_in.cpp
+  src/rabbids/behaviour_crouched.cpp
+  src/rabbids/behaviour_obstacle.cpp
+  src/rabbids/entity_command.cpp
+  src/rabbids/generic_action_map.cpp
+  src/rabbids/human_puppet_fps_generic_actions.cpp
+  src/rabbids/human_puppet_fps_crouch.cpp
+  src/rabbids/playable_actor_interaction.cpp
+  src/rabbids/ai_manager.cpp
+  src/rabbids/interactive_objects_manager.cpp
+  src/rabbids/interactive_template.cpp
+  src/rabbids/crouch_area.cpp
+  src/rabbids/obstacle_low.cpp
+  src/rabbids/string_struct.cpp
+  src/rabbids/hud_active_text.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -176,8 +207,14 @@ set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET 
 # arithmetic (rabbids/matrix.h): no fused multiply-adds
 set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbids/puppet_actions.cpp
                             src/rabbids/gmat_manager.cpp src/rabbids/human_puppet_fps_footsteps.cpp
-                            src/rabbids/playable_actor_landing.cpp src/rabbids/playable_actor_foley.cpp
-                            src/rabbids/playable_actor_breath.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+                            src/rabbids/playable_actor_landing.cpp src/rabbids/behaviour_walk.cpp
+                            src/rabbids/playable_actor_breath.cpp src/rabbids/playable_actor_interaction.cpp
+                            src/rabbids/playable_actor_explore.cpp src/rabbids/entity_command.cpp
+                            src/rabbids/behaviour_crouch_in.cpp src/rabbids/behaviour_obstacle.cpp
+                            src/rabbids/behaviour_stand_still.cpp src/rabbids/human_puppet_fps_crouch.cpp
+                            src/rabbids/interactive_objects_manager.cpp src/rabbids/interactive_template.cpp
+                            src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.

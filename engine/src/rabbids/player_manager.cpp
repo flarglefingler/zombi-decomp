@@ -123,6 +123,11 @@ bool PlayerManager::createPlayer() {
     puppet->setActor(actor);  // 0x10274B00
     actor->setPuppet(puppet);  // actor +0xBC
     actor->setManager(this);
+    // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328)
+    player_.controller = this;
+    player_.camera = camera;
+    player_.actor = actor;
+    actor->setPlayer(&player_);
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;

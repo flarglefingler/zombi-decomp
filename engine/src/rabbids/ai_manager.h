@@ -1,0 +1,43 @@
+#pragma once
+
+#include "abi/ai_model.h"
+#include "reflx/reflection.h"
+
+// rabbids::AIManager (hash 0x07322AFE, size 0xA8, registration 0x102850A0, constructor 0x10284B80,
+// vtable 0x103480A8): the managers' block, the AI of the kit world _kit_interne itself (its .mdf's
+// _kit_interne.ai), not an object's. Its constructor makes it the global DAT_1038D7B4; each manager
+// sets itself in its slot (its vt+0x0C), and its update (vt+0x1C, 0x10284E80), which the world
+// applies before every object (0x601010 -> 0x6A21D0), runs the managers' updates (vt+0x4C) in a
+// fixed order. docs/player.md, Interactions.
+namespace rabbids {
+
+class InteractiveObjectsManager;
+
+class AIManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::AIManager";
+
+    explicit AIManager(const reflx::View& values);
+    ~AIManager() override;
+
+    // DAT_1038D7B4 (the constructor's)
+    static AIManager* instance();
+
+    // vt+0x1C (0x10284E80): +0x34 counts the updates; the managers' vt+0x4C with dt in this order:
+    // +0x38 difficulty, +0x58 entity, +0x44 game, +0x3C level, +0x48 tracking, +0x4C SFX, +0x54
+    // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
+    // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
+    // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the
+    // interactive objects' manager exists here; the slots of the others are empty and skipped.
+    void zd_Update(f32 dt) override;
+
+    // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
+    InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
+    void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
+
+private:
+    u32 updates_ = 0;  // +0x34
+    InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
+};
+
+}  // namespace rabbids

@@ -6,11 +6,58 @@
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
+#include "rabbids/vector.h"
 
 namespace rabbids {
 
 namespace {
 f32 len(core::Vec3 v) { return std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z); }
+
+core::Vec3 unit(core::Vec3 v) {
+    const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (l == 0.0f) return {};
+    const f32 k = 1.0f / l;
+    return {v.x * k, v.y * k, v.z * k};
+}
+
+// An angle brought into −π..π the DLL's way
+f32 wrapAngle(f32 a) {
+    a = a - f32(int(a * 0.15915494f)) * 6.2831855f;
+    if (3.1415927f < std::fabs(a)) a = a - (a < 0.0f ? -1.0f : 1.0f) * 6.2831855f;
+    return a;
+}
+
+// The rotation rows (X, Y, Z) of FUN_102FF9F0(up, sight): Y the sight, Z the up, X = Y × Z
+// (with Y.x + 1 when they're parallel), then Y = Z × X
+void rowsFromUpSight(core::Vec3 up, core::Vec3 sight, core::Vec3 rows[3]) {
+    core::Vec3 y = unit(sight), z = unit(up), x;
+    x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
+        y.x = y.x + 1.0f;
+        x = {y.y * z.z - z.y * y.z, z.x * y.z - z.z * y.x, z.y * y.x - y.y * z.x};
+    }
+    x = unit(x);
+    y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
+    rows[0] = x;
+    rows[1] = y;
+    rows[2] = z;
+}
+
+// FUN_102FF6F0(sight, up): Y the sight, Z the up, X = Y × Z (with Z.y + 1 when they're parallel),
+// then Z = X × Y
+void rowsFromSightUp(core::Vec3 sight, core::Vec3 up, core::Vec3 rows[3]) {
+    core::Vec3 y = unit(sight), z = unit(up), x;
+    x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
+        z.y = z.y + 1.0f;
+        x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    }
+    x = unit(x);
+    z = {y.z * x.y - y.y * x.z, y.x * x.z - y.z * x.x, y.y * x.x - y.x * x.y};
+    rows[0] = x;
+    rows[1] = y;
+    rows[2] = z;
+}
 }  // namespace
 
 void Steering::load(const reflx::View& s) {
@@ -25,6 +72,9 @@ void Steering::load(const reflx::View& s) {
         if (v.f("CoeffMax") != b.coeff)
             LOG_WARN("steering: %s varies (%g..%g); the random variation isn't implemented", variation, b.coeff,
                      v.f("CoeffMax"));
+        // (RotationAngleMaxCurve, +0x10: the target's wobble with a command, 0x10282610)
+        if (s.structField(variation).keyField("RotationAngleMaxCurve").value_or(0))
+            LOG_WARN("steering: %s has a RotationAngleMaxCurve; the wobble (0x10282610) isn't implemented", variation);
         return b;
     };
     normal_ = block("STEERING_SPEED_MAX_NORMAL", "SpeedVariation_Normal");
@@ -38,6 +88,11 @@ void Steering::load(const reflx::View& s) {
     decel_ = t.f("STEERING_DECEL_MAX");
     onZ_ = t.b("STEERING_ON_Z");
     speedZero_ = t.f("STEERING_SPEED_ZERO");
+    sightSpeedCurve_ = curveGet(s.keyField("SightSpeedMaxCurve").value_or(0));
+    sightAccel_ = t.f("SIGHT_ACCEL_MAX");
+    sightDecel_ = t.f("SIGHT_DECEL_MAX");
+    sightSpeedMax_ = t.f("SIGHT_SPEED_MAX");
+    sightImmediate_ = t.b("m_bSight_ForceImmediate");
     frictionGround_ = t.v("Cv_DYNAMIC_FrictionGround");
     minSpeed_ = t.f("Cf_DYNAMIC_MinSpeed");
     minTraction_ = t.f("Cf_DYNAMIC_MinTraction");
@@ -195,14 +250,177 @@ void Steering::snapToGroundApply(zd_OBJ* object) {
     physics.zd_RayRelease(ray);
 }
 
-void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer) {
-    // FUN_1027FB50. "Special" states (wall climbing; puppet flags 0x8000, +0x282, +0x23D) turn
-    // off gravity and the feet sphere.
+f32 Steering::sightSpeedMaxGet(const SteeringTarget& target) const {
+    // FUN_1027E180 (MTH_FloatCurveMarkerSet first: the curve editor's marker)
+    f32 m = sightSpeedMax_;
+    if (sightSpeedCurve_) {
+        const f32 c = g_AIFunctionTable->MTH_FloatCurve(sightSpeedCurve_, speed_);
+        m = (m - c) * target.blend + c;
+    }
+    return sightScale_ * m;
+}
+
+void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit) {
+    // FUN_1027E6E0
+    const f32* r = m.m;
+    const core::Vec3 sight0{r[4], r[5], r[6]}, up0{r[8], r[9], r[10]};
+    f32 w[2] = {rates_[0], rates_[1]};
+    core::Vec3 d = target.dir;
+    // +0x14D: category 3 (wall climbing) keeps the sight's own height and rebuilds the body from
+    // it; categories 4, 2 and 6 slerp the up toward the ground's (FUN_10272740): not the player's
+    bool rebuild = mode == Mode::WallClimbing;
+    if (!rebuild) {
+        // FUN_103013A0: the sight's part along the body's up taken off; the body's sight when
+        // nothing is left
+        const core::Vec3 u = unit(up0);
+        const f32 k = d.y * u.y + d.x * u.x + d.z * u.z;
+        d = {d.x - u.x * k, d.y - u.y * k, d.z - u.z * k};
+        if (std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z) < 0.0001f) d = sight0;
+        const f32 n = 1.0f / std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
+        d = {d.x * n, d.y * n, d.z * n};
+    }
+    // Into the body's frame (FUN_100246B0, its transpose): the yaw and the pitch to turn
+    core::Vec3 l{r[1] * d.y + r[0] * d.x + r[2] * d.z, r[5] * d.y + r[4] * d.x + r[6] * d.z,
+                 r[9] * d.y + r[8] * d.x + r[10] * d.z};
+    const f32 front = d.y * sight0.y + d.x * sight0.x + d.z * sight0.z;
+    const f32 n = 1.0f / std::sqrt(l.x * l.x + l.y * l.y + l.z * l.z);
+    l = {l.x * n, l.y * n, l.z * n};
+    const f32 pitch = wrapAngle(std::asin((front <= 0.0f ? -1.0f : 1.0f) * l.z));
+    const f32 yaw = wrapAngle(f32(std::atan2(double(-l.x), double(l.y))));
+    core::Vec3 out;  // the new sight in the body's frame
+    if (!sightImmediate_ && !target.sightExact) {
+        // Each angle at a rate that accelerates (SIGHT_ACCEL_MAX), brakes (SIGHT_DECEL_MAX) to
+        // stop on the target, up to the maximum (FUN_1027E180)
+        const f32 brakeK = 0.5f / (sightScale_ * sightDecel_);
+        const f32 brake[2] = {w[0] * w[0] * brakeK, w[1] * w[1] * brakeK};
+        const f32 maxW = sightSpeedMaxGet(target), minW = -maxW;
+        const f32 decelStep = sightScale_ * sightDecel_ * dt;
+        const f32 invDt = 1.0f / dt;
+        const f32 accelStep = sightAccel_ * sightScale_ * dt;
+        const f32 angle[2] = {yaw, pitch};
+        f32 turned[2] = {0.0f, 0.0f};
+        for (int i = 0; i < 2; i++) {
+            const f32 wi = w[i];
+            const f32 s = ((std::fabs(wi) <= 0.0001f ? angle[i] : wi) < 0.0f) ? -1.0f : 1.0f;
+            f32 lo = wi - decelStep * s;
+            const f32 hi = accelStep * s + wi;
+            if (std::fabs(lo) <= 0.0001f || hi * lo < 0.0f) lo = 0.0f;
+            f32 loC = minW;
+            if (0.0f <= lo - minW) loC = lo;
+            if (maxW - lo < 0.0f) loC = maxW;
+            f32 hiC = minW;
+            if (0.0f <= hi - minW) hiC = hi;
+            if (maxW - hi < 0.0f) hiC = maxW;
+            const f32 mn = 0.0f <= hiC - loC ? loC : hiC;
+            const f32 mx = 0.0f <= loC - hiC ? loC : hiC;
+            const f32 want = angle[i] * invDt;
+            if (want < mn || mx < want) {
+                w[i] = (std::fabs(angle[i]) < brake[i] || angle[i] * wi < 0.0f) ? loC : hiC;
+                turned[i] = dt * w[i] + turned[i];
+            } else if (0.0001f < std::fabs(want) || loC != 0.0f) {
+                w[i] = want;
+                turned[i] = angle[i];
+            } else {
+                w[i] = 0.0f;
+                turned[i] = angle[i];
+            }
+        }
+        rates_[0] = w[0];
+        rates_[1] = w[1];
+        const f32 sy = std::sin(turned[0]), cy = std::cos(turned[0]), sp = std::sin(turned[1]);
+        const f32 cp = std::sqrt(1.0f - sp * sp);
+        out = {cp * -sy, cp * cy, sp};
+    } else {
+        // At once: the rates the turn takes
+        const f32 invDt = 1.0f / dt;
+        rates_[0] = yaw * invDt;
+        rates_[1] = invDt * pitch;
+        out = l;
+    }
+    // The magic box's turn (custom flag 0x1000; the puppet's +0x282 is 0 for the player [I])
+    if (kit && (bits & 0x1000u)) {
+        core::Vec3 rv;
+        g_AIFunctionTable->ACT_CurMBRotGet(kit, &rv);
+        out = mbTurnBlend_ == 1.0f ? rv : vecSlerp(core::Vec3{0, 1, 0}, rv, mbTurnBlend_, false);
+        rebuild = ((bits >> 15) & 1u) != 0;
+    }
+    mbTurnBlend_ = 1.0f;
+    const core::Vec3 ns{r[0] * out.x + out.y * r[4] + r[8] * out.z, r[5] * out.y + r[1] * out.x + r[9] * out.z,
+                        r[6] * out.y + r[2] * out.x + r[10] * out.z};
+    core::Vec3 rows[3];
+    if (rebuild) {
+        rowsFromSightUp(ns, up0, rows);
+    } else {
+        // The up slerped toward the target's at 0.5 rad/s
+        const core::Vec3 upT = target.up;
+        const f32 lengths = (upT.y * upT.y + upT.x * upT.x + upT.z * upT.z) * (up0.y * up0.y + up0.x * up0.x + up0.z * up0.z);
+        f32 a;
+        if (-lengths < 0.0f) {
+            const f32 c = (upT.y * up0.y + upT.x * up0.x + upT.z * up0.z) / std::sqrt(lengths);
+            a = c < 1.0f ? (-1.0f < c ? std::acos(c) : 3.1415927f) : 0.0f;
+        } else {
+            a = std::acos(0.0f);
+        }
+        if (a - 0.0001f < 0.0f) a = 0.0001f;
+        f32 f = (dt * 0.5f) / a;
+        f = f < 0.0f ? 0.0f : (1.0f - f < 0.0f ? 1.0f : f);
+        rowsFromUpSight(vecSlerp(up0, upT, f, true), ns, rows);
+    }
+    // FUN_10300440: the rotation rows set, the translation kept
+    for (int i = 0; i < 3; i++) {
+        m.m[i * 4 + 0] = rows[i].x;
+        m.m[i * 4 + 1] = rows[i].y;
+        m.m[i * 4 + 2] = rows[i].z;
+        m.m[i * 4 + 3] = 0.0f;
+    }
+    m.m[15] = 1.0f;
+}
+
+void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
+    // FUN_10280320 (after the flags' test; +0x200 keeps the last speed and +0x20D the flags' bit
+    // 0x10000, which nothing here reads). FUN_1027E220: the current speed, velocity and direction
+    // (z dropped unless on Z; (0,1,0) when too small)
+    const f32 speed0 = speed_;
+    core::Vec3 vel = dir_ * speed0;
+    if (!onZ_) vel.z = 0;
+    core::Vec3 dir = dir_;
+    if (!onZ_) dir.z = 0;
+    if (std::fabs(dir.x) <= 0.0001f && std::fabs(dir.y) <= 0.0001f && std::fabs(dir.z) <= 0.0001f)
+        dir = {0, 1, 0};
+    else
+        dir = dir * (1.0f / len(dir));
+    // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238, 1): over dt
+    const core::Vec3 mbv = mb * (1.0f / dt);
+    // Plus the soft collision's push (+0x1EC / +0x1F0; [I] none: the soft collision isn't mirrored)
+    const f32 hx = 0.0f * (1.0f - blend) + mbv.x, hy = 0.0f * (1.0f - blend) + mbv.y;
+    if ((bits & 0x2000u) && (std::fabs(hx) > 0.0001f || std::fabs(hy) > 0.0001f)) {
+        const f32 l = std::sqrt(hx * hx + hy * hy);
+        dir = vecSlerp(core::Vec3{hx / l, hy / l, 0.0f}, dir, blend, true);  // 0x103006B0
+    }
+    f32 speed = speed0;
+    const f32 h = std::sqrt(hx * hx + hy * hy);
+    if (bits & 0x4000u) speed = (speed - h) * blend + h;
+    core::Vec3 out{dir.x * speed, dir.y * speed, vel.z};
+    if (bits & 0x8000u) out.z = mbv.z;
+    speed_ = len(out);
+    if (0.0001f < speed_) dir_ = out * (1.0f / speed_);
+}
+
+void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {
+    // FUN_1027FB50. Two "special" states: the first (category 3, wall climbing; custom flag
+    // 0x8000; the puppet's +0x282; +0x23D) drops the ground snap, the vertical speed kept and the
+    // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's +0x145; +0x1B4)
+    // turns gravity and the feet sphere off. [I] The puppet's +0x282 and +0x145 and the
+    // steering's +0x1B4 are taken as 0 for the player (their writers aren't traced).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const bool special = mode == Mode::WallClimbing;
+    const bool climbing = mode == Mode::WallClimbing;  // FUN_102720B0(3)
+    const bool special1 = climbing || (bits & 0x8000u) != 0 || noGravityFrame;
+    const bool special2 = (bits & 0x800u) != 0 || climbing;
     // The ground snap, once the puppet has been off the ground for its grace time
-    if (snapToGround && !onZ_ && !special && groundTimer <= 0.0f) snapToGroundApply(object);
+    if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;
+    // (With a dead actor, pup +0xBC vt+0xAC -> vt+0x130 false, the wanted speed is 0 and the DYN's
+    // apply is switched off: not mirrored, the player is alive)
     if (forceNoDyn_) return;  // (the kinematic path moves the object itself; not the player's)
     ai.DYN_FrictionSet(dyn, &frictionGround_);
     ai.DYN_FrictionModel_MinSpeedSet(dyn, minSpeed_);
@@ -215,7 +433,7 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer) 
     ai.DYN_FrictionGet(dyn, &k);
     const core::Vec3 traction{k.x * wanted.x, k.y * wanted.y, k.z * wanted.z};
     ai.DYN_TractionSet(dyn, &traction);
-    if (!onZ_ && !special) {
+    if (!onZ_ && !special1) {
         core::Vec3 v;
         ai.DYN_SpeedGet(dyn, &v);
         if (std::fabs(wanted.x) <= minSpeed_ && std::fabs(wanted.y) <= minSpeed_ && std::fabs(wanted.z) <= minSpeed_) {
@@ -228,7 +446,7 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer) 
     ai.DYN_FlagsSet(dyn, 0x200, 0);  // stop on reverse
     ai.DYN_SpeedSet(dyn, &wanted);
     f32 factor = 0.0f;
-    if (!special) {
+    if (!special1) {
         factor = 1.0f;
         if (slopeGravity_ && ai.DYN_HasGroundReport(dyn) != 0) {
             // The ground's slope as a fraction of the steepest floor: ground report 0's triangle
@@ -240,11 +458,11 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer) 
             factor = ai.MTH_FloatCurve(slopeGravity_, slope / (maxFloorAngleDeg_ * 0.017453292f));
         }
     }
-    const core::Vec3 gravity = gravity_ * (special ? 0.0f : factor);
+    const core::Vec3 gravity = gravity_ * (special2 ? 0.0f : factor);
     ai.DYN_GravitySet(dyn, &gravity);
-    // ZDM 0 (the feet) is off in special states
-    ai.DYN_ZDMFlagsSet(dyn, 0, special ? 2 : 0, special ? 0 : 2);
-    // (+0x23E: ZDM 1, the head, is also off in states 7 and 4: the crouch; not implemented)
+    // ZDM 0 (the feet) is off in the second special state
+    ai.DYN_ZDMFlagsSet(dyn, 0, special2 ? 2 : 0, special2 ? 0 : 2);
+    // (+0x23E, ZDM 1 off in categories 7 and 4, is only a rabbids::BunnyPuppet's: 0x102827D0)
 }
 
 }  // namespace rabbids

@@ -14,6 +14,8 @@
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/kit_modifier.h"
+#include "wor/world.h"
+#include "txt/modifier.h"
 #include "zde/modifier.h"
 
 namespace wor {
@@ -54,7 +56,10 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // loader). A component that can't be read is logged and kept empty, so the list stays whole.
     for (const res::Ref& ref : file.refs) {
         auto failed = [&](const std::exception& e) {
-            LOG_WARN("%s: component %s: %s", library_.nameOf(key).c_str(), library_.nameOf(ref.key).c_str(), e.what());
+            // (once per component file: the level's objects share theirs)
+            if (failedComponents_.insert(ref.key).second)
+                LOG_WARN("%s: component %08X %s: %s", library_.nameOf(key).c_str(), ref.key, library_.nameOf(ref.key).c_str(),
+                         e.what());
         };
         switch (ref.role) {
             case skl::kComponent:
@@ -92,6 +97,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case snd::kComponentSoundKit:
                 try {
                     o->modifierAdd(snd::KitModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case txt::kComponent:
+                try {
+                    o->modifierAdd(txt::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -174,7 +187,46 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     return objects_.back().get();
 }
 
+size_t Objects::loadWorldModifiers(u32 worldKey) {
+    size_t n = 0;
+    try {
+        auto bytes = library_.read(worldKey);
+        if (!bytes) throw core::LoadError("not in the archives");
+        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+        for (const res::Ref& ref : world.refs) {
+            auto mdf = library_.read(ref.key);
+            if (!mdf) continue;
+            const res::Resource list(std::move(*mdf));
+            if (list.tag() != "MDF_") continue;
+            for (const res::Ref& m : list.refs()) {
+                auto file = library_.read(m.key);
+                if (!file) continue;
+                const res::Resource r(std::move(*file));
+                if (r.tag() != "AI") continue;
+                // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
+                // run-time flag 2, 0x6A21D0)
+                if (!(obj::readModifierHeader(r).flags & 1)) continue;
+                auto ai = ai::Modifier::load(library_, m.key, worldKey);
+                ai->setId(modifierId(library_, m.key));
+                ai->instantiate(*this);
+                ai->init();
+                worldModifiers_.push_back(std::move(ai));
+                n++;
+            }
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
+    }
+    return n;
+}
+
 void Objects::pass(f32 dt) {
+    // 0x601010: first every world's own modifiers (0x6A21D0: each applied one's apply, then its
+    // after-apply callbacks), then the objects
+    for (const auto& m : worldModifiers_) {
+        m->apply(dt);
+        m->callbacksRun(ai::kCallbackAfterApply);
+    }
     std::vector<obj::GameObject*> order;
     for (const auto& o : objects_) order.push_back(o.get());
     std::stable_sort(order.begin(), order.end(),

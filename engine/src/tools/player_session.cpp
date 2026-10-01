@@ -34,7 +34,7 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 }  // namespace
 
 PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
-    : objects_(library, classes_), engine_(objects_, callbacks_) {
+    : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
     physics_.setCollision(collision);
@@ -44,6 +44,7 @@ PlayerSession::PlayerSession(const big::Library& library, const cob::World* coll
     registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
     registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
+    registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
@@ -60,6 +61,10 @@ void PlayerSession::createPlayer() {
     // survivor), whose AI (rabbids::SoundBankObject) gives the characters manager the object whose
     // sound kits the puppet gets (0x102BDD50, 0x102BC930)
     if (!kitLoaded_) {
+        // The kit world _kit_interne's own AI modifier, rabbids::AIManager (the managers' block,
+        // which runs the interactive objects' manager before the objects), [I] that world's
+        // modifiers alone (its objects: the managers below)
+        if (objects_.loadWorldModifiers(requireKey(library, "_kit_interne.wor")) == 0) LOG_WARN("player: no AI manager");
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
         if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");

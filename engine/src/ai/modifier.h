@@ -7,6 +7,10 @@
 #include "big/archive.h"
 #include "obj/modifier.h"
 
+namespace wor {
+class Objects;
+}
+
 // The AI modifier (component class 69, .ai): an object's gamecode instance. Its .ai names the
 // class and its values (.reflx); in the world, the modifier creates the instance through the
 // gamecode's class registrator (ai/class_registrator.h) with those values over the class
@@ -30,6 +34,9 @@ public:
     Model* model() const override { return model_.get(); }
 
     void enterWorld() override;
+    // The instance, made through the world's class registrator (a world's own AI modifier, which has
+    // no object, is made this way: wor::Objects::loadWorldModifiers).
+    void instantiate(const wor::Objects& world);
     void init() override;
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.

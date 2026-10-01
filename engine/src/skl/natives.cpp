@@ -20,4 +20,15 @@ void SKL_OwnerSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneSet(u32(joint), *matrix);
 }
 
+void SKL_OwnerTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x71A450: the owner matrix's translation (0x637F50); an unknown bone gives a global vector
+    // (DAT_00DB932C), [I] taken as zero
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = s ? s->boneTranslation(u32(joint)) : core::Vec3{};
+}
+
+void SKL_OwnerTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneTranslationSet(u32(joint), *t);
+}
+
 }  // namespace skl

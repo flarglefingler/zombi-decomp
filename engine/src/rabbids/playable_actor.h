@@ -1,23 +1,33 @@
 #pragma once
 
+#include <memory>
+#include <string>
 #include <vector>
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
+#include "rabbids/behaviour_manager.h"
+#include "rabbids/entity_command.h"
+#include "rabbids/player_controller.h"
 #include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0): the player.
-// Its controller's explore state reads the move and look input and picks a behaviour (walk, run,
-// idle) that commands the first-person puppet; it also keeps the stamina and drives the camera's
-// running zoom. docs/player.md, Movement and Camera.
+// Each frame (0x10251910) its vt+0x48 resets its move command and starts the arms' behaviour, its
+// vt+0x4C runs its controller (the machine that picks walk, run, idle or the crouch-in from the
+// input) and then its behaviours, which command the first-person puppet, and its vt+0x50 resolves
+// the command into the puppet's target. It also keeps the stamina, the torch and the running
+// zoom. docs/player.md, Movement, Behaviours, Camera.
 namespace rabbids {
 
 class HumanPuppetFPS;
 class CAM_PlayableActorCamera;
 class PlayerManager;
+class InteractiveTemplate;
+class CrouchArea;
+struct zd_Player;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
 struct MoveTweakData {
@@ -47,23 +57,19 @@ class PlayableActor final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::PlayableActor";
 
-    // The behaviours the explore state picks (FUN_100144F0).
-    enum Behaviour { Walk = 6, Run = 7, Idle = 8, Interaction = 9 };
-
     explicit PlayableActor(const reflx::View& actor);
     // vt+0xB4 (0x100E11A0) takes the torch's listener out of the user manager. [I] When the
     // engine calls vt+0xB4 isn't traced; here it's the instance's end.
     ~PlayableActor() override;
 
-    // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the rest of the init isn't mirrored.
+    // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the behaviour manager's mask (vt+0x104,
+    // 0x100E00A0: 0xBF); the rest of the init isn't mirrored.
     void zd_Init() override;
     // vt+0x18 (0x100E7280): the base's (rabbids::Entity 0x10256290 -> 0x1025CA20: AfterPhysics_CB
     // hooked on the world's event 1), then its listener (+0x378) registered with the user manager
     // for the end of the object pass (event 0x2000), where the torch updates.
     void zd_Start() override;
-    // vt+0x1C (rank 10, before its puppet): vt+0x48 (0x100DB340: the landing, then the base's
-    // update 0x10253210 with the fall's reference height), then the controller reads the input
-    // through the PlayerManager's key table and the explore state runs.
+    // vt+0x1C (0x10251910, rank 10, before its puppet): vt+0x48, vt+0x4C, vt+0x50.
     void zd_Update(f32 dt) override;
 
     // rabbids::Entity's AfterPhysics_CB (0x1025AD50 -> 0x1025B8B0 -> vt+0xC0 = 0x1025B140, the
@@ -81,10 +87,94 @@ public:
     HumanPuppetFPS* puppet() const { return puppet_; }
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void setManager(PlayerManager* manager) { manager_ = manager; }
+    // +0x328: its player (the PlayerManager's slot), which the interactions pass around
+    void setPlayer(zd_Player* player) { player_ = player; }
+    zd_Player* player() const { return player_; }
 
-    // One frame of the explore state (0x100ED280) and its behaviour, then the running zoom
-    // (0x100DCE10). `easy`: the Easy difficulty's stamina values.
-    void update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppet, CAM_PlayableActorCamera& camera);
+    // --- The behaviours (playable_actor_behaviours.cpp; docs/player.md, Behaviours) ---
+    const zd_BehaviourManager& behaviours() const { return behaviours_; }  // +0x320
+    bool canDo(i32 id, bool force) const { return behaviours_.canDo(id, force); }  // 0x10255190
+    bool isRunning(i32 id) const { return behaviours_.isRunning(id); }             // 0x1025DA10
+    // 0x10253F60: `b` started, not resumable (its actor set, vt+0x30); deleted, `h` null, without a
+    // table slot
+    void startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b);
+    // 0x10253DA0: a behaviour of `id` started resumable. The caller's object goes through its
+    // serialize into a fresh one from the table's factory (none of the player's carry data that
+    // way), so it's made from the table here.
+    void startResumable(zd_BehaviourHandle& h, i32 id);
+    // 0x1025B880: a behaviour's command merged into the actor's (+0xC0)
+    void commandSubmit(const zd_EntityCommand& c) { command_.merge(c); }
+    // The controller's leaf state (tools)
+    i32 controllerState() const { return controller_.machine().leaf(); }
+
+    // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
+    // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
+    void moveInput(f32 dt, const ControlInput& in);
+    // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch)
+    void lookInput(const ControlInput& in);
+    // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
+    void walkCommand();
+    // 0x100F6020: the run's command
+    void runCommand();
+    // 0x100E0780: the gait (the running zoom's curve follows it)
+    void setGait(int gait);
+    // 0x100E0870: 0 running, 1 hand-to-hand bash, 2 push-back, 3 refill
+    void updateStamina(int kind, f32 dt);
+    // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
+    // what's along `up` left out
+    bool reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const;
+    // 0x102564B0: reached `cur` (vt+0xE8), on a path from `prev` to `next`: also when there's no
+    // way in, or the actor is already past `cur`
+    bool reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core::Vec3 up, f32 tolerance) const;
+    // vt+0xEC (0x102566B0): the actor's and the puppet's sights within `angle` of `dir`
+    bool facing(core::Vec3 dir, f32 angle) const;
+    // vt+0x5C (0x100534E0): the eye, the puppet's cached CamProp1 position (vt+0xF0)
+    core::Vec3 eye() const;
+    // vt+0x64: the puppet's maximum speed (vt+0xA4); vt+0x6C: its speed (+0x264)
+    f32 maxSpeed() const;
+    f32 speed() const;
+
+    // --- The weapon (playable_actor_weapon.cpp; no weapon yet: only the actions) ---
+    // 0x100E5A40: lowered (49 Weapon_TakeIn, 52 Weapon_StandToCrouch in a crouch area) at `speed`
+    void lowerWeapon(f32 speed);
+    // 0x100E5870: raised (30 Weapon_TakeOut); with `wait`, behaviour 0x48 started
+    void raiseWeapon(bool wait);
+    // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
+    // lowered (or never)
+    bool lowerPending() const;
+    bool lowering() const;
+    bool loweredOrNone() const;
+
+    // --- The interactions (playable_actor_interaction.cpp; docs/player.md, Interactions) ---
+    // 0x100E0190: the use of a template starts the actor's interaction behaviour for its type (2 the
+    // crouch area's 0x34, 4 the obstacle's 0x4B), and the template is the current one (+0xE40)
+    void startInteraction(InteractiveTemplate* t);
+    // 0x100E00D0: the current template (+0xE40) while its behaviour (+0xE44) hasn't ended, else none
+    // (the handle forgotten)
+    InteractiveTemplate* currentInteraction();
+    // 0x100DD070: the interaction manager may select for the actor: no DRC app 7 up, behaviours 0x3D
+    // and 0x43 not running, interactions allowed (+0xF60), no current interaction
+    bool canSelectInteraction();
+    // vt+0x134 (0x100E0680): in a crouch area's interaction (+0xC90)
+    bool inCrouchArea() const { return crouchArea_ != nullptr; }
+    // 0x100DD6C0 / 0x100DD6E0: +0xC90 and +0xC98 set to the area / cleared
+    void crouchAreaSet(CrouchArea* area) { crouchArea_ = crouchAreaIn_ = area; }
+    void crouchAreaClear() { crouchArea_ = crouchAreaIn_ = nullptr; }
+    void crouchAreaInSet(CrouchArea* area) { crouchAreaIn_ = area; }
+    CrouchArea* crouchArea() const { return crouchArea_; }      // +0xC90
+    CrouchArea* crouchAreaIn() const { return crouchAreaIn_; }  // +0xC98: the area whose volume the player is in
+    const InteractiveTemplate* currentTemplate() const { return currentTemplate_; }  // +0xE40 as it is
+    void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
+    // +0xC70: the landing's reactions (shake, sound, the puppet's landing IK); the vault and the
+    // ladder turn them off, the next landing turns them back on
+    bool landingReactions() const { return landingReactions_; }
+    void landingReactionsSet(bool on) { landingReactions_ = on; }
+    // +0xDE8: the reasons the weapon can't be used (4 crouched)
+    u32& weaponDisabled() { return weaponDisabled_; }
+    // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle (no pad: nothing)
+    void rumbleClimbObstacle() {}
+    // 0x1019A350: alive (+0x1B4 > 0; [I] the health isn't mirrored: alive)
+    bool alive() const { return true; }
 
     bool easy = false;
 
@@ -92,9 +182,13 @@ public:
     core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
     f32 yawInput() const { return yaw_; }                        // +0x880
     f32 pitchInput() const { return pitch_; }                    // +0x894
-    bool runRequested() const { return run_; }
+    bool runRequested() const { return run_; }                   // the run key this frame
+    bool uturnRequested() const { return uturn_; }
     f32 stamina() const { return stamina_; }                     // +0xC34
     bool staminaLow() const { return staminaLow_; }              // +0xC30
+    f32 crouchSpeedFactor() const { return crouchSpeedFactor_; }  // +0x8E4 m_Crouch_SpeedFactor
+    f32 firstMoveSpeed() const { return firstMoveSpeed_; }       // +0x8A4 m_FoleyWalkFirstMoveSpeed
+    f32 firstMoveTime() const { return firstMoveTime_; }         // +0x8A8 m_FoleyWalkFirstMoveTime
     // The breath's instance list (+0xC38: the run or recovery breath) and the wall bump's latch
     // (+0xC50), for the tools
     const zd_SoundInstanceList& breathSounds() const { return breath_; }
@@ -102,10 +196,7 @@ public:
     f32 fallReference() const { return fallReference_; }         // +0x304
     bool inAir() const { return inAir_; }                        // +0xC68
     f32 landingAirTime() const { return airTime_; }              // +0xC6C
-    int behaviour() const { return behaviour_; }
     f32 timerSinceMoved() const { return timerSinceMoved_; }     // controller +0x44
-    // Hooks for the interactions (E: crouch areas, obstacles), not implemented
-    bool uturnRequested() const { return uturn_; }
 
     // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
@@ -136,25 +227,17 @@ private:
     bool thirdPerson() const;                               // 0x100E0700
     core::Mat4 flashLightFrame() const;                     // the frame the torch follows
 
-    void moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet);  // 0x100EEBC0
-    void lookInput(const ControlInput& in);                                           // 0x100EFA70
-    void setGait(int gait, HumanPuppetFPS& puppet);                                    // 0x100E0780
-    void rushActionPlay(HumanPuppetFPS& puppet);          // the run behaviour's start's request (0x100F7FD0)
-    void locomotionActionStandIn(HumanPuppetFPS& puppet); // [I] 38 walking, 39 otherwise (deviations.md T15)
-    void updateStamina(int kind, f32 dt);                                               // 0x100E0870
-    void applyStamina(f32 delta);                                                       // 0x100E09F0
+    void applyStamina(f32 delta);                           // 0x100E09F0
     // playable_actor_breath.cpp: 0x100E0D60, from vt+0x48 after the Entity's update: the run and
     // recovery breaths with the stamina as their instance parameter 5, and the voice of running
     // into a wall
     void breathe();
     void runCollision();
-    void updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera);                   // 0x100DCE10
-    // The walk behaviour: its start (0x100F7DF0) arms the first-move foley,
-    // its update (0x10100CC0, after the move) plays it, its stop (0x100F9930) stops the crouched
-    // breath
-    void walkStart();
-    void walkFirstMove(f32 dt, HumanPuppetFPS& puppet);
-    void walkStop();
+    void updateRunningZoom(f32 dt);                         // vt+0x204 (0x100DCE10)
+    // playable_actor_behaviours.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
+    void armsStart();
+    // vt+0x50's 0x102531D0 -> 0x1025B300: the command resolved into the puppet's target
+    void commandResolve();
     // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
@@ -171,6 +254,20 @@ private:
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
     PlayerManager* manager_ = nullptr;
+    zd_Player* player_ = nullptr;   // +0x328
+    // The behaviours, the controller, the command
+    zd_EntityCommand command_;              // +0xC0
+    zd_BehaviourManager behaviours_;        // +0x320
+    zd_PlayerController controller_{*this};  // +0x2F0
+    ControlInput input_;                    // this frame's (the controller's reads)
+    // The interactions
+    InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
+    zd_BehaviourHandle interaction_;       // +0xE44: its behaviour
+    CrouchArea* crouchArea_ = nullptr;     // +0xC90
+    CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
+    bool interactionsAllowed_ = true;      // +0xF60
+    u32 weaponDisabled_ = 0;               // +0xDE8
+    i32 weaponState_ = 0;                  // +0xE0C: 4 once lowered (0x100E62B0)
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
@@ -181,7 +278,6 @@ private:
     core::Vec3 moveVelocity_;       // +0x864
     f32 yaw_ = 0, pitch_ = 0;       // +0x880, +0x894
     bool run_ = false, uturn_ = false;
-    int behaviour_ = Idle;
     f32 stamina_ = 1;               // +0xC34
     bool staminaLow_ = false;       // +0xC30
     f32 refillDelay_ = 0;           // +0xC54: time left before the refill
@@ -189,11 +285,9 @@ private:
     // and the wall bump's latch (+0xC50: bumped, until the DYN has no wall report)
     zd_SoundInstanceList breath_;
     bool wallBumped_ = false;
-    // The first-move foley (the walk behaviour's +8 and +0xC; m_FoleyWalkFirstMoveSpeed +0x8A4,
-    // m_FoleyWalkFirstMoveTime +0x8A8)
+    // The walk's first-move foley's tuning (m_FoleyWalkFirstMoveSpeed +0x8A4,
+    // m_FoleyWalkFirstMoveTime +0x8A8; the walk behaviour keeps its clock)
     f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;
-    f32 walkFirstMoveTimer_ = -1;   // −1: armed
-    zd_SoundInstanceList crouchBreath_{{-1}, -1};
     // The landing (0x100DB340) and the Entity's fall reference (0x10253210) and follow (0x1025B140)
     f32 fallReference_ = 0;          // +0x304: the object's height when last on the ground or rising
     bool inAir_ = false;             // +0xC68

@@ -18,6 +18,7 @@
 #include "physics/queries.h"
 #include "snd/slib_ai.h"
 #include "snd/snk_interface.h"
+#include "txt/dialog_sdk.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -102,6 +103,7 @@ private:
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
+    txt::DialogSdk texts_;
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
     ai::InterfaceRegistry registry_;

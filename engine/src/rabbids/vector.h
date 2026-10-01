@@ -18,6 +18,27 @@ inline f32 vecAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
     return core::dot(core::cross(a, b), axis) < 0.0f ? -angle : angle;
 }
 
+// The unsigned angle between a and b (rad), FUN_1006EA50: p = |b|²·|a|² (b's first); when −p < 0,
+// c = dot / √p, 0 from c ≥ 1, π from c ≤ −1, else acos(c); a zero vector gives acos(0) = π/2.
+inline f32 vecAngleUnsigned(core::Vec3 a, core::Vec3 b) {
+    const f32 p = core::dot(b, b) * core::dot(a, a);
+    if (!(-p < 0.0f)) return std::acos(0.0f);
+    const f32 c = core::dot(a, b) / std::sqrt(p);
+    if (1.0f <= c) return 0.0f;
+    if (c <= -1.0f) return 3.1415927f;
+    return std::acos(c);
+}
+
+// FUN_10300F50: the point projected onto the line through a and b: u = (b − a)/|b − a| (0 for a
+// zero length), t = ((e.y − a.y)·u.y + (e.x − a.x)·u.x) + (e.z − a.z)·u.z, a + u·t.
+inline core::Vec3 projectOnLine(core::Vec3 e, core::Vec3 a, core::Vec3 b) {
+    const core::Vec3 v = b - a;
+    const f32 len = std::sqrt(core::dot(v, v));
+    const core::Vec3 u = len == 0.0f ? core::Vec3{} : v * (1.0f / len);
+    const f32 t = ((e.y - a.y) * u.y + (e.x - a.x) * u.x) + (e.z - a.z) * u.z;
+    return a + u * t;
+}
+
 // v rotated about the axis by `angle`, clockwise (the sine term is (perp × axis)): MTH_VecRotate
 // (ABI 830, exe 0xB6C9A0) and the DLL's FUN_10301500. A counter-clockwise turn by θ is
 // rotateCW(v, -θ, axis).
@@ -27,6 +48,64 @@ inline core::Vec3 rotateCW(core::Vec3 v, f32 angle, core::Vec3 axis) {
     const core::Vec3 perp = v - para;
     const core::Vec3 unit = axisLen2 == 0.0f ? core::Vec3{} : axis * (1.0f / std::sqrt(axisLen2));
     return perp * std::cos(angle) + core::cross(perp, unit) * std::sin(angle) + para;
+}
+
+// FUN_103006B0: `from` turned toward `to` by t of the angle between them, about from × to (a
+// quaternion's matrix, FUN_102FF480), its length the lerp of theirs; t clamped to 0..1 with
+// `clamp` (the length's lerp always clamps). A zero `from` gives `to` at t of its length; a zero
+// `to`, `from`. Opposite vectors turn about (0, from.z, −from.y), or (−from.z, 0, from.x) when that
+// is near zero.
+inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
+    if (clamp) t = t < 0.0f ? 0.0f : (1.0f < t ? 1.0f : t);
+    auto isNull = [](core::Vec3 v, f32 e) { return std::fabs(v.x) <= e && std::fabs(v.y) <= e && std::fabs(v.z) <= e; };
+    core::Vec3 r;
+    if (isNull(from, 1e-07f) && !isNull(to, 1e-07f)) {
+        r = to;
+    } else if (isNull(to, 1e-07f)) {
+        r = from;
+    } else {
+        const core::Vec3 c{to.z * from.y - to.y * from.z, from.z * to.x - from.x * to.z, from.x * to.y - from.y * to.x};
+        core::Vec3 axis = c;
+        bool parallel = false;
+        if (!isNull(c, 1e-05f)) {
+        } else if (0.0f < to.y * from.y + from.x * to.x + from.z * to.z) {
+            r = from;  // the same direction
+            parallel = true;
+        } else if (std::fabs(from.z) <= 0.001f && std::fabs(from.y) <= 0.001f) {
+            axis = {-from.z, 0.0f, from.x};
+        } else {
+            axis = {0.0f, from.z, -from.y};
+        }
+        if (!parallel) {
+            const f32 al = std::sqrt(axis.z * axis.z + (axis.y * axis.y + axis.x * axis.x));
+            const core::Vec3 n = al == 0.0f ? core::Vec3{} : axis * (1.0f / al);
+            const f32 lengths = (to.y * to.y + to.x * to.x + to.z * to.z) * (from.x * from.x + from.y * from.y + from.z * from.z);
+            f32 d = -lengths < 0.0f ? (to.y * from.y + from.x * to.x + from.z * to.z) / std::sqrt(lengths) : 0.0f;
+            d = d < -1.0f ? -1.0f : (1.0f < d ? 1.0f : d);
+            f32 angle = std::acos(d);
+            if (c.y * n.y + c.x * n.x + c.z * n.z < 0.0f) angle = -angle;
+            // FUN_102FF480: the quaternion (n sin(a/2), cos(a/2))'s matrix, from as a row times it
+            const f32 h = angle * t * 0.5f;
+            const f32 sn = std::sin(h), w = std::cos(h);
+            const f32 x = n.x * sn, y = n.y * sn, z = n.z;
+            const f32 z2 = z * sn * 2.0f, y2 = y * 2.0f, xw = x * 2.0f * w, xx = x * 2.0f * x, zz = z2 * z * sn;
+            const f32 m0 = 1.0f - (zz + y2 * y), m1 = y2 * x + z2 * w, m2 = z2 * x - y2 * w;
+            const f32 m4 = y2 * x - z2 * w, m5 = 1.0f - (zz + xx), m6 = z2 * y + xw;
+            const f32 m8 = z2 * x + y2 * w, m9 = z2 * y - xw, m10 = 1.0f - (y2 * y + xx);
+            r = {from.x * m0 + from.y * m4 + from.z * m8, from.x * m1 + from.y * m5 + from.z * m9,
+                 from.x * m2 + from.y * m6 + from.z * m10};
+        }
+    }
+    // The length: |from| to |to| by t (clamped)
+    if (isNull(r, 1e-07f)) return {};
+    const f32 lf = std::sqrt(from.y * from.y + from.x * from.x + from.z * from.z);
+    const f32 lt = std::sqrt(to.x * to.x + to.y * to.y + to.z * to.z);
+    const f32 tc = t < 0.0f ? 0.0f : (1.0f < t ? 1.0f : t);
+    const f32 len = (lt - lf) * tc + lf;
+    const f32 rl = std::sqrt(r.y * r.y + r.x * r.x + r.z * r.z);
+    if (rl == 0.0f) return {};
+    const f32 inv = 1.0f / rl;
+    return {inv * r.x * len, inv * r.y * len, inv * r.z * len};
 }
 
 }  // namespace rabbids

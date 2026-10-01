@@ -16,6 +16,7 @@ zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 ->
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
 i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00
 void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position);   // 0x6D0730
+void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3CA0
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier);                           // 0x753D60: +0x20
 
 // A modifier's parameters: the key the modifier's class answers is param | index << 16.

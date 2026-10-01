@@ -1,0 +1,57 @@
+// rabbids::PlayableActor's interactions (docs/player.md, Interactions): the start of a template's
+// use, the current interaction, whether the manager may select for the actor.
+
+#include "rabbids/behaviour_interaction.h"
+#include "rabbids/behaviour_obstacle.h"
+#include "rabbids/interactive_template.h"
+#include "rabbids/obstacle_low.h"
+#include "rabbids/playable_actor.h"
+
+namespace rabbids {
+
+void PlayableActor::startInteraction(InteractiveTemplate* t) {
+    // 0x100E0190: by the template's type (+0x30). The behaviour started directly, its handle kept
+    // (+0xE44), the template the current one (+0xE40)
+    if (!t) return;
+    zd_BehaviourHandle h;
+    switch (t->type()) {
+        case 4: {
+            // An ObstacleLow: behaviour 0x4B (0x100D8650) on the object's AI instance of that
+            // class (0x100D8F60, the template itself here)
+            auto* o = static_cast<ObstacleLow*>(t);
+            startDirect(h, std::make_unique<zd_BehaviourObstacle>(o));
+            break;
+        }
+        case 1:  // the ladders (0x44 or 0x34): not mirrored
+        case 3:
+        case 5:
+        case 6:
+        case 7:
+        case 8:  // other templates (not mirrored)
+            break;
+        default:
+            // A crouch area's type 2 and the others: 0x34 (0x35 with the template's vt+0xE8), the
+            // template set on it (0x100E27C0)
+            if (!t->interaction35()) startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+            break;
+    }
+    interaction_.assign(h.record());  // 0x100942F0
+    currentTemplate_ = t;
+}
+
+InteractiveTemplate* PlayableActor::currentInteraction() {
+    // 0x100E00D0: the template while its behaviour hasn't ended for good (0x100DC160 ->
+    // 0x1025D6A0); else the handle let go, none (+0xE40 stays)
+    if (!interaction_.null() && !interaction_.endedForGood()) return currentTemplate_;
+    interaction_.release();
+    return nullptr;
+}
+
+bool PlayableActor::canSelectInteraction() {
+    // 0x100DD070 (no DRC app 7: no DRC; behaviours 0x3D and 0x43 aren't mirrored)
+    if (isRunning(0x3D) || isRunning(0x43)) return false;
+    if (!interactionsAllowed_) return false;
+    return currentInteraction() == nullptr;
+}
+
+}  // namespace rabbids

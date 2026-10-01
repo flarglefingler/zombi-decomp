@@ -31,6 +31,17 @@ i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type) {
     return object ? i64(GameObject::from(object)->modifierCount(u32(u16(type)))) : 0;
 }
 
+void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) {
+    // 0x6D3CA0: the matrix brought up to date first when its flag 0x8000000 is set (0x62F340, [I]
+    // this object's matrix is always current), then 0x479230 on it: the vector through the
+    // rotation rows, scale included, without the translation
+    if (!object) return;
+    const f32* m = GameObject::from(object)->matrix.m;
+    const core::Vec3 p = *v;
+    *out = {m[4] * p.y + p.x * m[0] + m[8] * p.z, m[1] * p.x + m[5] * p.y + m[9] * p.z,
+            m[2] * p.x + m[6] * p.y + m[10] * p.z};
+}
+
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
     const Modifier* m = Modifier::from(modifier);
     return m ? m->owner() : nullptr;

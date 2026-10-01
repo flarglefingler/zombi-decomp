@@ -18,6 +18,7 @@
 // Movement, Camera, Collision shape.
 namespace rabbids {
 
+class GenericActionMap;
 class PlayableActor;
 
 class HumanPuppetFPS final : public ai::Model {
@@ -70,6 +71,30 @@ public:
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags);
+    // vt+0x12C (0x10072350 -> Puppet::StopAction 0x10273800).
+    void stopAction(i32 action) { actions_.stop(action); }
+    // vt+0x140 (Puppet 0x10273790): plays the kit action its generic-action map gives `generic`
+    // (human_puppet_fps_generic_actions.cpp).
+    void playGenericAction(i32 generic, bool b1, bool b2, i32 flags);
+    // vt+0x144 (0x10074D10): the first-person puppets' generic-action map (global map 9), filled
+    // once from the kit.
+    static GenericActionMap* genericActionsGet(zd_MDF* kit);
+    // FUN_102720B0: the puppet's category (+0x130) is `c`, or inherits it through +0x138. [I] The
+    // player's category is 0 (no SetState, vt+0x120, on the player's path) and inherits nothing.
+    bool category(i32 c) const { return category_ == c; }
+    // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
+    // maps to, −1 without a map
+    i32 genericLookup(i32 generic) const;
+
+    // --- What the interactions change (0x10272350, 0x102724B0, 0x102723F0, 0x10272520) ---
+    // An object the DYN doesn't collide with (DYN_UnColAdd, kept in +0x254) / again
+    void unColAdd(zd_OBJ* o);
+    void unColRemove(zd_OBJ* o);
+    // A DYN sphere off (flag 2 set) / on
+    void zdmOff(i64 index);
+    void zdmOn(i64 index);
+    // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
+    void steeringNoGravityFrame() { steering_.noGravityFrame = true; }
     // The actions (+0xE4..+0x21C): the requested action (+0xE8) and its end callback.
     PuppetActions& actions() { return actions_; }
     const PuppetActions& actions() const { return actions_; }
@@ -82,15 +107,23 @@ public:
     core::Vec3 position() const { return object->zd_PosGet(); }
     core::Vec3 sight() const;
     core::Vec3 right() const;
+    core::Vec3 up() const;
 
-    // --- What the actor's behaviours command (the move command, FUN_1025A360 / 1025A590 /
-    // 1025A4C0 / 1025B880; the walk and run behaviours 0x100F5A50 / 0x100F6020) ---
-    // Walk toward `velocity` (a target one second ahead at its speed).
-    void commandMove(core::Vec3 velocity);
-    // No move (FUN_1025A5D0, or no behaviour command): the steering slows down.
-    void commandStop();
-    // Turn the body by `yaw` (rad, counter-clockwise) and the view by `pitch` (rad, up) this frame.
-    void commandTurn(f32 yaw, f32 pitch);
+    // vt+0x110 (0x10072770): the target the actor resolved from its command this frame
+    // (0x1025B300, rabbids/entity_command.h): where the steering goes (with a command, 0x10272BF0),
+    // which way the sight steering turns the body, the look the view's pitch follows.
+    void targetSet(const SteeringTarget& t) { target_ = t; }
+    const SteeringTarget& target() const { return target_; }
+    // vt+0xFC (0x10076670): the look direction (+0x6A8), rebuilt from the pitch when it changed
+    // (0x1007A630: up pitched about the body's X, crossed with X).
+    core::Vec3 look();
+    // FUN_10272BF0: the steering follows the target (else it slows down, 0x102808F0): category
+    // 0, 4, 5 or 3, and with an actor, an action asked for with b1 (+0xF5), or not playing yet and
+    // not kept (+0xF6), or one whose animation has signal list 6005 now (the vault's last part).
+    bool hasCommand();
+    // vt+0x64 (0x10071CC0): the current action's animations crossed signals of `list` this frame
+    // (ACT_CurNumSignalsGet > 0).
+    bool signalNow(i64 list) const;
 
     // vt+0x1A0 / +0x1A4: the gait, 1 running (+0x2B0); the steering's maximum speed follows it.
     void setGait(int gait);
@@ -105,9 +138,29 @@ public:
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
     f32 accelScale() const { return steering_.accelScale; }
     void setAccelScale(f32 s) { steering_.accelScale = s; }
-    // Hooks, for the crouch and water (not implemented): +0x6D0 crouch requested, +0x294 depth.
-    bool crouched() const { return false; }
+    // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
+
+    // --- The crouch (human_puppet_fps_crouch.cpp; docs/player.md, Crouch) ---
+    // vt+0x168 (0x10075CD0): crouch (+0x6D0), the headroom flags cleared (+0x6D2, +0x6D3).
+    void requestCrouch() {
+        crouchRequested_ = true;
+        canStand_ = false;
+        standTest_ = false;
+    }
+    // vt+0x16C (0x10075D50): stand up (+0x6D0 = 0), which the IK applies when there's headroom.
+    void requestStand() { crouchRequested_ = false; }
+    // vt+0x170 (0x10075D40): the IK tests the headroom every frame while crouched (+0x6D3).
+    void standTestRequest() { standTest_ = true; }
+    // vt+0x174 (0x10075CF0): the last headroom test passed (+0x6D2).
+    bool canStand() const { return canStand_; }
+    // vt+0x1C8 (0x1007A5C0) / vt+0x1CC: the view mode (+0x6C4; 2 while an interaction's action has
+    // signal list 1009), whose change blends the IK's pitch over `time` s (+0x6C8, +0x6CC).
+    void viewModeSet(i32 mode, f32 time);
+    i32 viewMode() const { return viewMode_; }
+    bool crouchRequested() const { return crouchRequested_; }  // +0x6D0
+    bool crouchApplied() const { return crouchApplied_; }      // +0x6D1
+    f32 crouchTime() const { return crouchT_; }                // +0x72C
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
@@ -128,6 +181,7 @@ public:
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     f32 yawSpeed() const { return yawSpeed_; }  // +0x268
+    f32 pitchSpeed() const { return pitchSpeed_; }  // +0x26C
     f32 animationSpeed() const { return speed_; }  // +0x264
     const Steering& steering() const { return steering_; }
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
@@ -138,9 +192,21 @@ private:
     // IK (0x10079530).
     static void callbackActionAfterApply(ai::Model* puppet);
     void afterApply(f32 dt);
-    void updateLook(f32 dt);   // the AI update's turn and pitch (0x1007AEC0)
+    void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
     void ik(f32 dt);
+    // human_puppet_fps_crouch.cpp: 0x10077E10's crouch part (the switch and the headroom test,
+    // the ZDMs, the hips curves), added to `hips`
+    void crouchUpdate(core::Vec3& hips);
+    // 0x10076760's crouch part: the arms' (Spine2's) offset by the camera curves, then the clock
+    void crouchClock(f32 dt, core::Vec3& armsOffset);
+    // The headroom test (0x10077E10, 0x10062230 / 0x10064DA0): a 0.35 m sphere swept from 0.4 m to
+    // the head's centre over the feet, against what query mask 2 sees: blocked when it hits before
+    // 0.9 of the way
+    bool headroomBlocked();
+    // FUN_10075D00: the procedural crouch's hips and arms apply (no signal list 6009, no custom
+    // flag 0x40, not action 267 GRAB_CROUCH_ESCAPE)
+    bool crouchAllowed() const;
     // Puppet 0x10271420's sound lists (puppet_signals.cpp): 2000, the sounds, and 1002, the
     // footsteps
     void signalsPlay();
@@ -167,11 +233,34 @@ private:
     f32 foleyDelay_ = 0;                       // m_Footsteps_FolleyDelay (+0x578)
     u8 scuffFrequency_ = 0;                    // m_SpinningTopFootsteps_ScuffFrequency (+0x57C)
     zd_MTH_tt_Curve* spinDelayCurve_ = nullptr;  // m_SpinningTopFootsteps_DelayToPlayFSFromRotationSpeed (+0x580)
+    // The crouch's curves, X / Y / Z each (+0x5A8, +0x5C0, +0x5D8, +0x5F0)
+    zd_MTH_tt_Curve* upCamera_[3] = {};    // m_IK_CrouchingUp_CameraCurve
+    zd_MTH_tt_Curve* downCamera_[3] = {};  // m_IK_CrouchingDown_CameraCurve
+    zd_MTH_tt_Curve* upHips_[3] = {};      // m_IK_CrouchingUp_HipsCurve
+    zd_MTH_tt_Curve* downHips_[3] = {};    // m_IK_CrouchingDown_HipsCurve
 
-    // Commands
-    std::optional<SteeringTarget> move_;
-    core::Vec3 look_;       // the commanded look direction (+0x8C), world space
-    f32 yawCommand_ = 0, pitchCommand_ = 0;
+    // The target (+0x68, vt+0x110) and the look (+0x6A8, dirty +0x6A4)
+    SteeringTarget target_;
+    core::Vec3 look_{0, 1, 0};
+    bool lookDirty_ = true;
+    // The category (+0x130) and its parents (+0x134), for the generic actions
+    i32 category_ = 0;
+    std::vector<i32> categoryParents_;
+    std::vector<zd_OBJ*> unCol_;  // +0x254: the objects the DYN doesn't collide with
+
+    // The DYN's spheres (0x1007B780): head +0x7E8.., torso +0x7FC.., feet +0x810..
+    struct Zdm {
+        i64 index = 0;
+        f32 radius = 0;
+        core::Vec3 centre;
+    };
+    Zdm head_{1, 0.35f, {0, 0, 1.4f}}, torso_{2, 0.35f, {0, 0, 0.9f}}, feet_{0, 0.4f, {0, 0, 0.4f}};
+    // The crouch (+0x6D0..+0x6D3, +0x72C; the constructor 0x10073C30: applied 0, can stand 1)
+    bool crouchRequested_ = false;  // +0x6D0
+    bool crouchApplied_ = false;    // +0x6D1
+    bool canStand_ = true;          // +0x6D2
+    bool standTest_ = false;        // +0x6D3
+    f32 crouchT_ = 0;               // +0x72C
 
     // Sounds (the base's constructor 0x102708B0 and init 0x10275DC0)
     zd_SoundKitPlayer sounds_;          // +0x148
@@ -201,6 +290,10 @@ private:
     f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
     f32 pitch_ = 0;         // +0x6A0
     f32 yawSpeed_ = 0;      // +0x268
+    f32 pitchSpeed_ = 0;    // +0x26C
+    i32 viewMode_ = 0;      // +0x6C4
+    f32 viewModeTime_ = 0;  // +0x6C8
+    f32 viewBlend_ = 0;     // +0x6CC
     f32 roll_ = 0;          // +0x738
     f32 landT_ = -1;        // +0x728: the landing curves' time, -1 when not landing
     f32 landCoef_ = -1;     // +0x730: the fall speed, then Landing_Coef of it

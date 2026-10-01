@@ -2,7 +2,11 @@
 // keeps (rabbids/interfaces.h).
 
 #include "abi/library.h"
+#include "rabbids/ai_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/crouch_area.h"
+#include "rabbids/interactive_objects_manager.h"
+#include "rabbids/obstacle_low.h"
 #include "rabbids/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/gmat_manager.h"
@@ -22,6 +26,7 @@ reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
 LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
+TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 core::Rand17 g_zd_Random;
 
 }  // namespace rabbids
@@ -40,6 +45,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
     g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
+    g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
 
@@ -50,5 +56,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0
+    registerClass<AIManager>();                 // 0x102850A0
+    registerClass<InteractiveObjectsManager>(); // 0x102B69D0
+    registerClass<CrouchArea>();                // 0x10179DC0
+    registerClass<ObstacleLow>();               // 0x1016B360
     return 0;
 }

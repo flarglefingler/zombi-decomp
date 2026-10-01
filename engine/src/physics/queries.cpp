@@ -1,10 +1,12 @@
 #include "physics/queries.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "cob/cob.h"
 #include "motion/collision_group.h"
 #include "motion/world.h"
+#include "obj/game_object.h"
 
 // The worlds are tags: world 0 is the one the rays can hit.
 struct physics::zd_World {
@@ -26,18 +28,32 @@ struct Queries::Ray final : zd_Ray {
     core::Vec3 origin, delta;
 };
 
+struct Queries::Sweep final : zd_SphereSweep {
+    void zd_Set(f32 r, const core::Vec3* o, const core::Vec3* d) override {
+        radius = r;
+        origin = *o;
+        delta = *d;
+    }
+    void zd_Commit() override {}
+    f32 radius = 0;
+    core::Vec3 origin, delta;
+};
+
 struct Queries::Params final : zd_QueryParams {
     void zd_Commit() override {}
-    // (the objects' bodies are MOTION's; the collision objects rays hit here belong to none, nor do
-    // the level's static bodies the surfaces come from)
-    void zd_IgnoreObject(zd_OBJ* object) override { ignored.push_back(object); }
-    std::vector<zd_OBJ*> ignored;
+    // [I] The objects' bodies are MOTION's; the collision objects the casts hit here stand in for
+    // them, so an ignored object's collision objects are left out (by its key)
+    void zd_IgnoreObject(zd_OBJ* object) override {
+        if (object) ignored.push_back(obj::GameObject::from(object)->key());
+    }
+    void zd_QueryMaskSet(u32 low, u32 high) override { mask = u64(low) | (u64(high) << 32); }
+    std::vector<u32> ignored;
     u64 mask = motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
 };
 
 struct Queries::Hit final : zd_CastHit {
     // [I] The surface of the MOTION stand-in's hit on the same segment (motion/world.h), 0 when it
-    // hits nothing; the object: the level's objects aren't run-time objects, so none.
+    // hits nothing; the object: the level's collision objects aren't run-time objects, so none.
     u32 zd_MaterialGet() const override { return material; }
     zd_OBJ* zd_ObjectGet() const override { return nullptr; }
     u32 material = 0;
@@ -55,8 +71,10 @@ struct Queries::Cast {
     i32 context = 0;
     zd_World* world = nullptr;
     core::Vec3 origin, delta;
+    f32 radius = -1;  // a sphere sweep's; −1 for a ray
     i32 maxHits = 0;
     u64 mask = 0;
+    std::vector<u32> ignored;
     Result* result = nullptr;
 };
 
@@ -68,8 +86,19 @@ zd_World* Queries::zd_WorldGet(i32 index) { return index >= 0 && index < 2 ? &g_
 zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) {
     auto* result = new Result;
     const Ray& r = *static_cast<Ray*>(ray);
-    const u64 mask = params ? static_cast<Params*>(params)->mask : motion::kDefaultQueryMask;
-    queued_.push_back({context, world, r.origin, r.delta, maxHits, mask, result});
+    const Params* p = static_cast<Params*>(params);
+    queued_.push_back({context, world, r.origin, r.delta, -1.0f, maxHits, p ? p->mask : motion::kDefaultQueryMask,
+                       p ? p->ignored : std::vector<u32>{}, result});
+    return result;
+}
+
+zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
+                                            zd_QueryParams* params) {
+    auto* result = new Result;
+    const Sweep& s = *static_cast<Sweep*>(sweep);
+    const Params* p = static_cast<Params*>(params);
+    queued_.push_back({context, world, s.origin, s.delta, s.radius, maxHits, p ? p->mask : motion::kDefaultQueryMask,
+                       p ? p->ignored : std::vector<u32>{}, result});
     return result;
 }
 
@@ -77,12 +106,18 @@ void Queries::zd_QueriesRun(i32 context) {
     for (const Cast& c : queued_) {
         if (c.context != context || !c.world || c.world->index != 0 || !collision_ || c.maxHits < 1) continue;
         cob::World::RayHit hit;
-        if (!collision_->rayCast(c.origin, c.delta, hit)) continue;
+        if (c.radius < 0.0f) {
+            if (!collision_->rayCast(c.origin, c.delta, hit, &c.ignored)) continue;
+        } else {
+            // [I] The sweep's mask isn't tested: the stand-in's collision objects answer every mask
+            if (!collision_->sphereCast(c.origin, c.delta, c.radius, hit, &c.ignored)) continue;
+        }
         Hit h;
         h.position = hit.point;
         h.normal = hit.normal;
+        h.distance = hit.fraction * std::sqrt(core::dot(c.delta, c.delta));
         motion::World::Hit m;
-        if (motion_ && motion_->rayCast(c.origin, c.delta, c.mask, m)) h.material = m.soundMaterial;
+        if (c.radius < 0.0f && motion_ && motion_->rayCast(c.origin, c.delta, c.mask, m)) h.material = m.soundMaterial;
         c.result->hits.push_back(h);
     }
     std::erase_if(queued_, [&](const Cast& c) { return c.context == context; });
@@ -95,6 +130,8 @@ void Queries::zd_ResultRelease(zd_Result* result) {
 
 zd_Ray* Queries::zd_RayNew() { return new Ray; }
 void Queries::zd_RayRelease(zd_Ray* ray) { delete static_cast<Ray*>(ray); }
+zd_SphereSweep* Queries::zd_SphereSweepNew() { return new Sweep; }
+void Queries::zd_SphereSweepRelease(zd_SphereSweep* sweep) { delete static_cast<Sweep*>(sweep); }
 zd_QueryParams* Queries::zd_QueryParamsNew() { return new Params; }
 void Queries::zd_QueryParamsRelease(zd_QueryParams* params) { delete static_cast<Params*>(params); }
 

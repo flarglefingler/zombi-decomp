@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "rabbids/generic_action_map.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
 
@@ -23,10 +24,12 @@ f32 ratio(f32 x, f32 a, f32 b) {
 
 }  // namespace
 
-void PuppetActions::init(zd_OBJ* object) {
+void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap) {
     // 0x10275DC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     kit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
+    // vt+0x144: the generic-action map
+    if (genericMap) genericMap_ = genericMap(kit_);
     // vt+0x114 (0x10271DE0)
     if (kit_) {
         ai.ACT_TreeClear(kit_);
@@ -157,6 +160,37 @@ void PuppetActions::request(f32 dt, zd_OBJ* object) {
     }
 }
 
+bool PuppetActions::genericBegin(u32 generic, i32 category, const std::vector<i32>& parents, i32* action) {
+    // 0x10273790
+    if (!genericMap_) return false;
+    kitAction_ = genericMap_->lookup(generic, category, parents, &genericPick_);
+    variationPick_ = false;
+    *action = kitAction_;
+    return true;
+}
+
+f32 PuppetActions::nodeRatio(i32 action) const {
+    // 0x10273260
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (action != -1) {
+        const i64 current = ai.ACT_NodeActionGet(kit_, 0, node_);
+        if (i64(pick(action)) != current) return 0.0f;
+    }
+    return ai.ACT_NodeRatioGet(kit_, 0, node_);
+}
+
+core::Vec3 PuppetActions::mbMove(zd_OBJ* object) {
+    // 0x10271FE0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (ai.ACT_NodeActionGet(kit_, 0, node_) != -1 && ai.ACT_NodeActionIsFinished(kit_, 0, node_) == 0)
+        ai.ACT_CurMBMoveGet(kit_, &mbMove_);
+    else if (!b2_)
+        mbMove_ = {};
+    core::Vec3 out;
+    ai.OBJ_VecLocalToGlobal(object, &mbMove_, &out);
+    return out;
+}
+
 u32 PuppetActions::customFlags() const {
     // 0x10271EC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -234,8 +268,13 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
             values.push_back(p);
             break;
         }
-        // (211 Crouch_Move weighs the speed against the maximum × the actor's +0x8E4: not
-        // mirrored, the crouch isn't implemented)
+        case 211: {  // Crouch_Move: the speed against the maximum × the actor's m_Crouch_SpeedFactor
+            // (+0x8E4, through pup +0xBC vt+0xAC -> vt+0x12C)
+            const f32 p = ratio(in.speed, 0.2f, in.maxSpeed * in.crouchSpeedFactor);
+            values.push_back(1.0f - p);
+            values.push_back(p);
+            break;
+        }
         default: break;
     }
     const i64 tree = ai.ACT_TreeGet(kit_, node_, 0);

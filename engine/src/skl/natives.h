@@ -12,5 +12,7 @@ namespace skl {
 void SKL_OwnerGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
 void SKL_GlobalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
 void SKL_OwnerSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);
+void SKL_OwnerTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);       // 1499
+void SKL_OwnerTranslationSet(zd_MDF* skeleton, i64 joint, const core::Vec3* t);   // 1500
 
 }  // namespace skl

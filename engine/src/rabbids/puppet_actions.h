@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "abi/handles.h"
 #include "core/math.h"
 
@@ -10,6 +12,8 @@
 // natives of the AI function table.
 namespace rabbids {
 
+class GenericActionMap;
+
 // What 0x1007A8A0 weighs the tree of the current action with.
 struct PuppetAnimationInputs {
     f32 speed = 0;       // puppet +0x264: the speed the steering measured (+0x500, copied in the after-apply)
@@ -17,6 +21,7 @@ struct PuppetAnimationInputs {
     f32 stamina = 1;     // the actor's +0xC34 (actor vt+0xAC -> vt+0x12C -> +0xC34)
     zd_MTH_tt_Curve* restCurve = nullptr;  // +0x688, m_Animation_StaminaBlendFilter_Resting
     zd_MTH_tt_Curve* runCurve = nullptr;   // +0x680, m_Animation_StaminaBlendFilter_Running
+    f32 crouchSpeedFactor = 0.5f;  // the actor's +0x8E4, m_Crouch_SpeedFactor (211's weights)
 };
 
 class PuppetActions {
@@ -26,10 +31,14 @@ public:
     // was asked for. Setting one (0x1025BC10) replaces the last.
     using EndCallback = void (*)(void* context, i32 action, i32 reason);
 
+    // The puppet kind's generic-action map (vt+0x144), given the kit to fill it with.
+    using GenericMapGet = GenericActionMap* (*)(zd_MDF* kit);
+
     // Puppet init's part (0x10275DC0): the object's action kit (+0xE4, OBJ_MDFGet class 15), the
-    // tree (vt+0x114 = 0x10271DE0: ACT_TreeClear, and one action node at the root, +0x110), made
-    // the component's current action node (ACT_CurActionNodeSet), and StopAction of +0xE8.
-    void init(zd_OBJ* object);
+    // generic-action map (vt+0x144, +0x218), the tree (vt+0x114 = 0x10271DE0: ACT_TreeClear, and
+    // one action node at the root, +0x110), made the component's current action node
+    // (ACT_CurActionNodeSet), and StopAction of +0xE8.
+    void init(zd_OBJ* object, GenericMapGet genericMap);
 
     // Puppet::PlayAction (0x10273710): the action (+0xE8), the kit action it resolves to (+0xEC,
     // vt+0x148: a random pick among its variations), a new request (+0xF4), speed 1, the set flags
@@ -40,6 +49,49 @@ public:
     void stop(i32 action);
     // 0x1025BC10's part: the end callback of the action asked for.
     void endCallbackSet(void* context, EndCallback fn);
+    // 0x1025BCA0: the end callback forgotten, not called.
+    void endCallbackClear() {
+        endContext_ = nullptr;
+        endFn_ = nullptr;
+    }
+    // vt+0x130 (0x10072300 -> 0x10273580): no action, its end callback forgotten (not called).
+    void cancel() {
+        action_ = kitAction_ = -1;
+        endCallbackClear();
+        b2_ = false;
+        timer_ = -1.0f;
+    }
+    // 0x102735D0: the play speed (+0xFC) when `action` is the wanted one.
+    void speedSet(i32 action, f32 speed) {
+        if (action_ == action) speed_ = speed;
+    }
+
+    // --- PlayGenericAction (0x10273790), with the puppet's PlayAction (vt+0x128) between ---
+    // Its first part: with a map (+0x218), the kit action of `generic` for the category (+0xEC,
+    // the map's pick kept at +0xF0) and no variation pick for the PlayAction that follows (+0x108
+    // = 0); the action, −1 for none. False without a map (nothing is played).
+    bool genericBegin(u32 generic, i32 category, const std::vector<i32>& parents, i32* action);
+    // Its end: the generic action asked for (+0x21C) and the variation pick back on.
+    void genericEnd(i32 generic) {
+        generic_ = generic;
+        variationPick_ = true;
+    }
+    // 0x102734D0: `generic` isn't the generic action asked for any more (+0x21C), or the wanted
+    // action isn't playing (zd_NotPlaying).
+    bool genericDone(i32 generic) const { return generic_ != generic || zd_NotPlaying(action_); }
+
+    // 0x10273500: a PlayAction of `action` waits for the next request (+0xF4) and resolves to the
+    // kit action asked for (+0xEC; vt+0x148, which steps the gamecode's random numbers when the
+    // action has variations to pick from).
+    bool pending(i32 action) const { return requested_ && pick(action) == kitAction_; }
+    // 0x10273260: the node's ratio (ACT_NodeRatioGet); with an action other than −1, 0 unless the
+    // node plays what it resolves to (vt+0x148).
+    f32 nodeRatio(i32 action) const;
+
+    // vt+0x11C (0x10271FE0): the node's magic-box move this frame (ACT_CurMBMoveGet into +0x118)
+    // while it plays an action it hasn't finished; else +0x118 kept with +0xF6, zeroed without;
+    // returned through the object's axes (OBJ_VecLocalToGlobal).
+    core::Vec3 mbMove(zd_OBJ* object);
 
     // vt+0x134 (0x10273880, from 0x102751A0): the action on the node when it isn't the one wanted
     // (ACT_NodeActionSet, and the magic box's end ACT_MBFinalPosGet), its speed
@@ -61,6 +113,10 @@ public:
 
     i32 action() const { return action_; }        // +0xE8
     i32 kitAction() const { return kitAction_; }  // +0xEC
+    bool b1() const { return b1_; }               // +0xF5: the steering keeps following the command (0x10272BF0)
+    bool b2() const { return b2_; }               // +0xF6: the action's custom flags (and magic box) outlast its end
+    i32 generic() const { return generic_; }      // +0x21C
+    GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     zd_MDF* kit() const { return kit_; }          // +0xE4
     i64 node() const { return node_; }            // +0x110
 
@@ -72,13 +128,17 @@ private:
     i32 action_ = -1;              // +0xE8
     i32 kitAction_ = -1;           // +0xEC
     bool requested_ = false;       // +0xF4: a PlayAction to set on the node
-    bool b1_ = false, b2_ = false; // +0xF5, +0xF6 (the variations', not mirrored)
+    bool b1_ = false;              // +0xF5 (read by the behaviours' command test, 0x10272BF0)
+    bool b2_ = false;              // +0xF6
     f32 timer_ = -1;               // +0xF8: counts down to a StopAction at 0; −1 none
     f32 speed_ = 1;                // +0xFC
     f32 ratio_ = -1;               // +0x100: a ratio to set, −1 none
     i32 flags_ = 0;                // +0x104: ACT_NodeActionSet's flags
     bool variationPick_ = true;    // +0x108
     i64 node_ = i64(u32(-1));      // +0x110 / +0x114
+    core::Vec3 mbMove_;            // +0x118: the magic box's last move (vt+0x11C)
+    i32 genericPick_ = 0;          // +0xF0: the generic map's last pick
+    GenericActionMap* genericMap_ = nullptr;  // +0x218
     core::Vec3 mbFinal_;           // +0x124: the magic box's end in the world's axes (root motion)
     void* endContext_ = nullptr;   // +0x208
     EndCallback endFn_ = nullptr;  // +0x210

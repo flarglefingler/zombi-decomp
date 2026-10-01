@@ -18,11 +18,13 @@ namespace {
 AIFunctionTable build() {
     AIFunctionTable t{};  // every slot null
     t.ACT_CurMBMoveGet = act::ACT_CurMBMoveGet;
+    t.ACT_CurMBRotGet = act::ACT_CurMBRotGet;
     t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
     t.ACT_NodeActionGet = act::ACT_NodeActionGet;
     t.ACT_NodeActionSet = act::ACT_NodeActionSet;
     t.ACT_NodeActionSpeedSet = act::ACT_NodeActionSpeedSet;
     t.ACT_NodeAdd = act::ACT_NodeAdd;
+    t.ACT_NodeRatioGet = act::ACT_NodeRatioGet;
     t.ACT_NodeRatioSet = act::ACT_NodeRatioSet;
     t.ACT_TreeClear = act::ACT_TreeClear;
     t.ACT_TreeGet = act::ACT_TreeGet;
@@ -65,6 +67,7 @@ AIFunctionTable build() {
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;
     t.SND_Play = snd::SND_Play;
@@ -73,6 +76,8 @@ AIFunctionTable build() {
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
+    t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;
+    t.SKL_OwnerTranslationSet = skl::SKL_OwnerTranslationSet;
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
     t.ACT_ActionExists = act::ACT_ActionExists;
     t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;

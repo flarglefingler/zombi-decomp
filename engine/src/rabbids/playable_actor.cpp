@@ -13,10 +13,6 @@
 
 namespace rabbids {
 
-namespace {
-constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
-}
-
 PlayableActor::PlayableActor(const reflx::View& actor) {
     Tuning t(actor, kClassName);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
@@ -96,8 +92,11 @@ PlayableActor::~PlayableActor() {
 
 void PlayableActor::zd_Init() {
     // 0x100E72C0 (after the base's, 0x102562C0): the torch; its other fields (the health, the
-    // actor's own sound helper) aren't mirrored
+    // actor's own sound helper) aren't mirrored. The behaviour table and the manager's channel
+    // mask, 0xBF (vt+0x104 = 0x100E00A0 -> 0x1025DE10; [I] where vt+0x104 is called isn't
+    // traced: here, before any behaviour starts)
     flashLightCreate();
+    behaviours_.maskSet(0xBF);
 }
 
 void PlayableActor::zd_Start() {
@@ -111,17 +110,29 @@ void PlayableActor::zd_Start() {
         g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
 }
 
+
 void PlayableActor::zd_Update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
-    // vt+0x48 (0x100DB340): the landing, then the base's update (0x10253210) with the fall's
-    // reference height, then the breath (0x100E0D60). (Its heartbeat and fall damage, which need
-    // the health, its sectors and the rest aren't mirrored yet.)
+    // 0x10251910: vt+0x48, vt+0x4C, vt+0x50.
+    // vt+0x48 (0x100DB340): the landing (its heartbeat and sector update aren't mirrored), the
+    // Entity's update (0x10253210: the move command reset, 0x1025B790 -> 0x10259F00, then the fall's
+    // reference; its damage, death and reactions aren't mirrored), the breath (0x100E0D60), the
+    // running zoom (vt+0x204), then the arms' behaviour
     landing(dt);
+    command_.reset();
     fallReferenceUpdate();
     breathe();
-    const ControlInput in = manager_->controlInput();
+    updateRunningZoom(dt);
+    armsStart();
+    // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
+    // table), then the behaviours
+    input_ = manager_->controlInput();
     easy = manager_->options.easy;
-    update(dt, in, *puppet_, *camera_);
+    controller_.update(dt, input_);
+    behaviours_.update(dt);
+    // vt+0x50 (0x100DB2E0): ... 0x102531D0 -> 0x1025B300, the command resolved into the puppet's
+    // target
+    commandResolve();
 }
 
 void PlayableActor::callbackAfterPhysics(ai::Model* actor) {
@@ -160,218 +171,9 @@ void PlayableActor::placed() {
     fallReference_ = object->zd_PosGet().z;
 }
 
-void PlayableActor::update(f32 dt, const ControlInput& in, HumanPuppetFPS& puppet, CAM_PlayableActorCamera& camera) {
-    // The explore state (0x100ED280)
-    moveInput(dt, in, true, puppet);
-    // (a U-turn request starts behaviour 0x2F: not implemented)
-    lookInput(in);
-    // Running needs stamina and CanDo(0x2D) (always, outside scripted restrictions)
-    const bool running = !staminaLow_ && run_;
-    const bool crouched = puppet.crouched();
-    // (+0xC90 set while crouched in a crouch area picks the interaction behaviour, 9)
-    const bool moving = std::fabs(moveVelocity_.x) > 1e-7f || std::fabs(moveVelocity_.y) > 1e-7f ||
-                        std::fabs(moveVelocity_.z) > 1e-7f || std::fabs(yaw_) > 1e-7f || std::fabs(pitch_) > 1e-7f;
-    const int next = moving ? (running && !crouched ? Run : Walk) : Idle;
-    if (next != behaviour_) {
-        // The old behaviour stops and the new one starts. The run behaviour sets the running gait
-        // on entry, the others the walking one
-        if (behaviour_ == Walk) walkStop();
-        setGait(next == Run ? 1 : 0, puppet);
-        behaviour_ = next;
-        if (next == Run) rushActionPlay(puppet);
-        if (next == Walk) walkStart();
-    }
-    locomotionActionStandIn(puppet);
-    speedModifiers_.clear();  // (the explore state clears the per-frame lists, ctrl +0x7C / +0x6C)
 
-    // The behaviour's update
-    switch (behaviour_) {
-        case Run:  // FUN_101027A0
-            if (puppet.gait() == 1 && !staminaLow_) {
-                // FUN_100F6020: the move and the turn
-                if (moveVelocity_.x == 0 && moveVelocity_.y == 0 && moveVelocity_.z == 0)
-                    puppet.commandStop();
-                else
-                    puppet.commandMove(moveVelocity_);
-                puppet.commandTurn(yaw_, pitch_);
-                updateStamina(0, dt);
-            }
-            break;
-        case Walk: {  // FUN_10100CC0 -> FUN_100F5A50 (no stamina)
-            core::Vec3 v = moveVelocity_;
-            if (crouched) v = v * crouchSpeedFactor_;
-            if (v.x == 0 && v.y == 0 && v.z == 0)
-                puppet.commandStop();
-            else
-                puppet.commandMove(v);
-            puppet.commandTurn(yaw_, pitch_);
-            walkFirstMove(dt, puppet);
-            break;
-        }
-        default:  // Idle: no move command
-            puppet.commandStop();
-            break;
-    }
-    // Behaviour 0x3C, the stamina refill (vtable 0x1031ACEC, update 0x101040D0: updateStamina(3)),
-    // runs alongside whichever behaviour above whenever CanDo(0x3C) (0x100ED53F..0x100ED5A8), so
-    // stamina refills while walking and idle alike, once the delay a running frame resets has
-    // passed. CanDo is always true outside scripted restrictions.
-    updateStamina(3, dt);
-    updateRunningZoom(dt, camera);
-}
-
-void PlayableActor::rushActionPlay(HumanPuppetFPS& puppet) {
-    // The run behaviour's start (0x100F7FD0) asks the puppet for generic action 0x2002E through the
-    // actor (0x1025BF90 -> puppet vt+0x140), which its map turns into 44 Weapon_Rush_Begin
-    // (0x10074D10), with an end callback (0x1025BC10) that asks for 0x2002F, 53 Weapon_Rush_Cycle,
-    // when 44 finishes (0x100FA880, reason 0). [I] The kit actions are asked for directly (the
-    // generic map, 0x100D14C0, isn't mirrored); the arguments of the first request aren't traced.
-    puppet.playAction(44, false, false, 0);
-    puppet.actions().endCallbackSet(&puppet, [](void* context, i32, i32 reason) {
-        if (reason == 0) static_cast<HumanPuppetFPS*>(context)->playAction(53, true, false, 0);
-    });
-}
-
-void PlayableActor::locomotionActionStandIn(HumanPuppetFPS& puppet) {
-    // [I] Stand-in (docs/deviations.md T15): what asks for 38 Weapon_Move while walking and 39
-    // Weapon_Wait_WithBreathless while standing isn't traced (docs/formats/animation.md 5.4). Here
-    // 38 while the walk behaviour commands a move (a move input, +0x864), 39 otherwise (standing,
-    // or only turning or looking, which the explore state also gives the walk behaviour), when it
-    // isn't the puppet's action already (a PlayAction of the playing action would set it again,
-    // 0x10273880). Running plays the run behaviour's (above).
-    if (behaviour_ == Run) return;
-    const bool moving = moveVelocity_.x != 0 || moveVelocity_.y != 0 || moveVelocity_.z != 0;
-    const i32 want = behaviour_ == Walk && moving ? 38 : 39;
-    if (puppet.actions().action() != want) puppet.playAction(want, false, false, 0);
-}
-
-void PlayableActor::moveInput(f32 dt, const ControlInput& in, bool canRun, HumanPuppetFPS& puppet) {
-    // 0x100EEBC0. The stick is in the body's frame: x right, y forward.
-    const MoveTweakData& tw = tweak_;
-    const bool canMove = true;   // FUN_100F38C0
-    const bool blocked = false;  // FUN_100EC380: no running (and no U-turn) while set
-    const bool runAllowed = canRun && !blocked;
-    rawStick_ = {};
-    core::Vec3 v = in.stick;  // (the calibration curve's factor, FUN_100E3290: 1 without one)
-    if (!canMove) {
-        v = {};
-    } else {
-        rawStick_ = v;
-        if (std::fabs(v.x) < 0.2f) v.x = 0;
-        if (std::fabs(v.y) < 0.2f) v.y = 0;
-    }
-    // The stick's angle from the X axis, folded into 0..90°, through the axis conversion curve
-    // (it pulls the stick toward the nearest axis), unfolded
-    const f32 len0 = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-    const core::Vec3 ref{len0, 0, 0};
-    const f32 angle = vecAngle(ref, v, kZ) * 57.295776f;
-    const f32 absAngle = std::fabs(angle);
-    f32 a = absAngle;
-    if (90.0f < absAngle) a = 180.0f - absAngle;
-    a = evalCurve(tw.axeConvertionFromPadAngle, a, 0.0f);
-    if (90.0f < absAngle) a = 180.0f - a;
-    v = rotateCW(ref, (0.0f <= angle ? 1.0f : -1.0f) * a * -0.017453292f, kZ);
-    // Each axis blends toward the input at BlendOnJoyForMove per second (a zero blend snaps)
-    const f32 blend = std::fmin(1.0f, tw.blendOnJoyForMove * dt);
-    blendX_ = blendX_ == 0.0f ? v.x : (v.x - blendX_) * blend + blendX_;
-    blendY_ = blendY_ == 0.0f ? v.y : (v.y - blendY_) * blend + blendY_;
-    v.x = blendX_;
-    v.y = blendY_;
-    f32 mag = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-    const f32 maxSpeed = puppet.maxSpeed();
-    uturn_ = false;
-    const f32 fromForward = vecAngle(v, kY, kZ);  // positive when the stick is right of forward
-    // Running: a full stick, pushed forward, with the run action held
-    run_ = false;
-    if (0.8f <= mag && tw.runYmaxValue < blendY_) run_ = in.run;
-    // (U-turn: FUN_10273F60 and the U-turn action, unless blocked; not implemented)
-    f32 strafe = 0;
-    if (!runAllowed || !run_) {
-        run_ = false;
-        strafe = evalCurve(tw.strafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
-    } else {
-        f32 minPad = tw.runMinPadInputToConsiderStrafing;
-        if (minPad == 0.0f) minPad = 0.1f;
-        if (minPad < mag) {
-            strafe = evalCurve(tw.runStrafeAngleFromPadAngle, std::fabs(fromForward), 0.0f);
-            if (strafe < -0.3f) {
-                strafe = 0;
-                uturn_ = true;
-            }
-        }
-        mag = 1.0f;
-    }
-    f32 k = evalCurve(tw.speedCoefFromPad, mag, mag) * maxSpeed;
-    const core::Vec3 local = rotateCW(kY, (fromForward < 0.0f ? -1.0f : 1.0f) * strafe, kZ) * mag;
-    f32 mods = 1.0f;
-    for (f32 m : speedModifiers_) mods *= m;
-    mods *= k;
-    // The body's velocity (vt+0x70) and whether it's on the ground (vt+0xCC)
-    core::Vec3 vel = puppet.velocity();
-    vel.z = 0;
-    const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
-    const bool inAir = !puppet.onGround();
-    core::Vec3 dir;
-    if (1e-7f < std::fabs(local.x) || 1e-7f < std::fabs(local.y) || 1e-7f < std::fabs(local.z)) {
-        const core::Vec3 x = puppet.right(), y = puppet.sight();
-        const core::Vec3 w = x * local.x + y * local.y;
-        dir = w * (1.0f / std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z));
-    }
-    // The time since the body started moving this way, up to 1 s
-    if (inAir || std::fabs(hSpeed) <= 1e-7f || core::dot(vel, dir) < 0.0f) {
-        timerSinceMoved_ = 0;
-    } else {
-        timerSinceMoved_ += dt;
-        if (1.0f - timerSinceMoved_ < 0.0f) timerSinceMoved_ = 1.0f;
-    }
-    // The angle between the sight (horizontal) and the direction
-    core::Vec3 sight = puppet.sight();
-    sight.z = 0;
-    if (std::fabs(sight.x) <= 1e-7f && std::fabs(sight.y) <= 1e-7f) sight = dir;
-    const f32 lengths = core::dot(sight, sight) * core::dot(dir, dir);
-    f32 strafeAngle;
-    if (-lengths < 0.0f) {
-        const f32 c = core::dot(sight, dir) / std::sqrt(lengths);
-        strafeAngle = c < 1.0f ? (-1.0f < c ? std::acos(c) : 3.1415927f) : 0.0f;
-    } else {
-        strafeAngle = std::acos(0.0f);
-    }
-    f32 f = evalCurve(tw.speedFactorFromStrafeAngle, strafeAngle, 1.0f) * mods;
-    const f32 depth = puppet.waterDepth();
-    if (depth <= 0.0f) {
-        if (inAir)
-            f *= tw.speedFactorInAir != 0.0f ? tw.speedFactorInAir : 1.0f;
-        else
-            f *= evalCurve(tw.speedCoefFromTimerSinceMoved, timerSinceMoved_, 1.0f);
-    } else {
-        f *= evalCurve(tw.speedFactorInWater, depth, 1.0f);
-    }
-    // The steering's acceleration scale slews at 4/s toward 0.3 in the air
-    f32 target = 1.0f;
-    if (inAir) {
-        target = tw.frictionCoefInAir != 0.0f ? tw.frictionCoefInAir : 1.0f;
-    } else if (f < 0.01f) {
-        target = tw.frictionCoefStoppingOnGround != 0.0f ? tw.frictionCoefStoppingOnGround : 1.0f;
-    }
-    const f32 current = puppet.accelScale();
-    const f32 diff = target - current;
-    if (1e-7f < std::fabs(diff)) {
-        f32 step = std::fabs(diff);
-        if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
-        puppet.setAccelScale(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
-    }
-    moveVelocity_ = dir * f;
-}
-
-void PlayableActor::lookInput(const ControlInput& in) {
-    // 0x100EFA70, the mouse part (the pad's part, with its tweak curves, blends and
-    // rotationRunningCoef, isn't implemented: no pad). Radians per frame, no smoothing, no dt.
-    const f32 padS = in.padSensitivity;
-    yaw_ = (in.padLook.x - in.mouse.x * 3.3333334e-05f) * padS;
-    pitch_ = (in.mouse.y * 3.3333334e-05f + in.padLook.y) * padS;
-}
-
-void PlayableActor::setGait(int gait, HumanPuppetFPS& puppet) {
+void PlayableActor::setGait(int gait) {
+    HumanPuppetFPS& puppet = *puppet_;
     // 0x100E0780: the running zoom's curve follows the gait
     if (gait == 1) {
         if (puppet.gait() != 1 && zoomIn_ != zoomCurve_) {
@@ -440,7 +242,8 @@ void PlayableActor::applyStamina(f32 delta) {
     g_slib_ai->zd_SwitchSet(nullptr, kStaminaSwitch, band);
 }
 
-void PlayableActor::updateRunningZoom(f32 dt, CAM_PlayableActorCamera& camera) {
+void PlayableActor::updateRunningZoom(f32 dt) {
+    CAM_PlayableActorCamera& camera = *camera_;
     // 0x100DCE10: the camera's zoom (cam +0x34 = 1/z) follows the curve at most π per second
     const f32 z = 1.0f / camera.zoom;
     f32 target = 1.0f;

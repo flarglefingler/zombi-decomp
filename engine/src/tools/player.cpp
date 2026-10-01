@@ -41,6 +41,7 @@
 #include "act/node_item.h"
 #include "cob/cob.h"
 #include "motion/world.h"
+#include "obj/game_object.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "skl/modifier.h"
@@ -67,6 +68,7 @@ int main(int argc, char** argv) {
     bool withSound = false;
     bool breath = false;
     bool anim = false;
+    bool interact = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -95,6 +97,8 @@ int main(int argc, char** argv) {
             noCollision = true;
         } else if (a == "--anim") {
             anim = true;
+        } else if (a == "--interact") {
+            interact = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--sound") {
@@ -224,6 +228,13 @@ int main(int argc, char** argv) {
                             branches.empty() ? "-" : branches.c_str());
             }
         }
+        if (interact) {
+            // The interactions: the prompt, player 0's selection, the actor's current interaction and
+            // crouch area, the interaction behaviours running
+            auto name = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+            std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s]\n", "", p.prompt, name(p.selectedObject).c_str(),
+                        name(p.interactionObject).c_str(), name(p.crouchAreaObject).c_str(), p.behaviours);
+        }
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
             // breath instance's voices: level (mB, with the user inserts' part) and wave
@@ -256,6 +267,7 @@ int main(int argc, char** argv) {
     i32 breathItem = -1, breathInstance = 0;
     bool breathPlaying = false;
     std::string breathSet;
+    std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
     u32 frame = 0;
     print(frame);
     for (const tools::InputStep& step : steps) {
@@ -292,6 +304,14 @@ int main(int argc, char** argv) {
                     breathInstance = p.breathInstance;
                     breathPlaying = on;
                 }
+            }
+            if (interact) {
+                // A line whenever the prompt or the behaviours change
+                const zd_PlayerState p = player.state();
+                const std::string now = std::string(p.prompt) + "|" + p.behaviours;
+                if (now != lastInteract)
+                    std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
+                lastInteract = now;
             }
             if (frame % u32(every) == 0) print(frame);
         }

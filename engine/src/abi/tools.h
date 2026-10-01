@@ -9,7 +9,7 @@
 
 // The player's gamecode state, for zd_player's table and the viewer's title.
 struct zd_PlayerState {
-    i32 behaviour = 0;       // the actor's behaviour (6 walk, 7 run, 8 idle)
+    i32 behaviour = 0;       // the actor controller's leaf state (0xD / 0xE idle, 0xF walk, 0x10 run, 0x11 crouch-in, 8 locked)
     i32 gait = 0;            // the puppet's gait (+0x2B0, 1 running)
     f32 pitch = 0;           // the puppet's view pitch (+0x6A0, rad)
     f32 stamina = 0;         // the actor's stamina (+0xC34, 0..1)
@@ -32,6 +32,14 @@ struct zd_PlayerState {
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
     f32 animSpeed = 0;           // the speed its weights use (+0x264)
+    // The interactions (docs/player.md, Interactions): the prompt the HUD would show (UTF-8, empty
+    // for none), the object of player 0's selection (0 none) and of the actor's current
+    // interaction (+0xE40), the actor's crouch area (+0xC90) and the interaction behaviours running
+    char prompt[64] = {};
+    zd_OBJ* selectedObject = nullptr;
+    zd_OBJ* interactionObject = nullptr;
+    zd_OBJ* crouchAreaObject = nullptr;
+    char behaviours[64] = {};
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

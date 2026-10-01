@@ -1,0 +1,175 @@
+#include "rabbids/player_controller.h"
+
+#include <cmath>
+
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/playable_actor.h"
+
+namespace rabbids {
+
+namespace {
+// The machine's states (0x100EC890)
+enum : i32 {
+    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
+    kIdleStopped = 0xE, kWalk = 0xF, kRun = 0x10, kCrouchIn = 0x11,
+};
+// The explore's events (FUN_100144F0)
+enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 };
+}  // namespace
+
+zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
+    // 0x100EC890: the states, root first (a parent's first child its default), then the
+    // transitions in the order they're added (the order a state tries them). [I] States 9 (the
+    // actor's +0x1010 mode, behaviour 0x19) and 0xA (the fall, behaviour 0x29) and their transitions
+    // aren't mirrored: neither behaviour is.
+    auto exit = [this](f32) { subStateExit(); };
+    machine_.stateAdd(kRoot, -1);
+    machine_.stateAdd(kNoPad, kRoot);
+    machine_.stateAdd(kLadder, kRoot, {}, exit);  // (its enter takes 0x44's handle; no ladder yet)
+    machine_.stateAdd(kLocked, kRoot, {}, {}, [this](f32 dt) { lockedUpdate(dt); });
+    machine_.stateAdd(kExplore, kRoot, {}, [this](f32) { exploreExit(); }, [this](f32 dt) { exploreUpdate(dt); });
+    machine_.stateAdd(kIdle, kExplore);
+    machine_.stateAdd(kIdleSlowing, kIdle);
+    machine_.stateAdd(kIdleStopped, kIdle, [this](f32) { idleStoppedEnter(); });
+    machine_.stateAdd(kWalk, kExplore, [this](f32) { walkState(); }, exit, [this](f32) { walkState(); });
+    machine_.stateAdd(kRun, kExplore, {}, exit, [this](f32) { runState(); });
+    machine_.stateAdd(kCrouchIn, kExplore, {}, exit, [this](f32) { crouchInState(); });
+
+    // 0x100ED930 / 0x100ED900: the player has a pad (its +0x34) and an actor. [I] The player's slot
+    // always does once made.
+    auto hasPad = [this] { return actor_.player() != nullptr; };
+    auto ladder = [this] { return actor_.isRunning(0x44); };  // 0x100ED970
+    // 0x100ED8C0 / 0x100ED890: neither the walk nor the U-turn may start (forced): a behaviour of
+    // priority 4 or more (5 for the U-turn) is pending or running
+    auto locomotion = [this] { return actor_.canDo(0x18, true) || actor_.canDo(0x2F, true); };
+    constexpr i32 kTick = zd_StateMachine::kTick;
+    machine_.transitionAdd(kRoot, kNoPad, kTick, [hasPad] { return !hasPad(); });
+    machine_.transitionAdd(kNoPad, kExplore, kTick, hasPad);
+    machine_.transitionAdd(kExplore, kLadder, kTick, ladder);
+    machine_.transitionAdd(kLocked, kLadder, kTick, ladder);
+    machine_.transitionAdd(kLadder, kExplore, kTick, [ladder] { return !ladder(); });
+    machine_.transitionAdd(kExplore, kLocked, kTick, [locomotion] { return !locomotion(); });
+    machine_.transitionAdd(kLocked, kExplore, kTick, locomotion);
+    machine_.transitionAdd(kExplore, kIdle, kEventIdle);
+    machine_.transitionAdd(kExplore, kWalk, kEventWalk);
+    machine_.transitionAdd(kExplore, kCrouchIn, kEventCrouchIn);
+    machine_.transitionAdd(kExplore, kRun, kEventRun);
+    machine_.transitionAdd(kIdleSlowing, kIdleStopped, kTick, [this] { return stopped(); });
+    // 0x10014660: started (leaf 6, the first child of the root)
+    machine_.start();
+}
+
+void zd_PlayerController::update(f32 dt, const ControlInput& in) {
+    // 0x100F4380
+    in_ = &in;
+    machine_.tick(dt);  // 0x10014800
+}
+
+void zd_PlayerController::subStateExit() {
+    // 0x100EDAE0: the handle released (the behaviour keeps running)
+    handle_.release();
+}
+
+void zd_PlayerController::exploreExit() {
+    // 0x100ED260: the actor's vt+0x78(1.0), the steering's acceleration scale (pup vt+0xBC)
+    if (HumanPuppetFPS* p = actor_.puppet()) p->setAccelScale(1.0f);
+}
+
+bool zd_PlayerController::stopped() const {
+    // 0x100ED7E0: the speed (vt+0x6C), the yaw rate (pup vt+0xD0) and the pitch rate (+0x26C) at
+    // most 1e-4
+    const HumanPuppetFPS* p = actor_.puppet();
+    if (!(std::fabs(actor_.speed()) <= 0.0001f)) return false;
+    if (!(std::fabs(p ? p->yawSpeed() : 0.0f) <= 0.0001f)) return false;
+    return std::fabs(p ? p->pitchSpeed() : 0.0f) <= 0.0001f;
+}
+
+void zd_PlayerController::exploreUpdate(f32 dt) {
+    // 0x100ED280. (0x100EEA80, the controller's own key bindings' callbacks, and the HUD's
+    // 0x102DBCF0 aren't mirrored.)
+    actor_.moveInput(dt, *in_);  // 0x100EEBC0 (the tick event's dt)
+    // The U-turn, once per request when it may: behaviour 0x2F (resumable) isn't mirrored (no
+    // factory: dropped)
+    if (actor_.uturnRequested()) {
+        if (!uturnLatch_ && actor_.canDo(0x2F, false)) {
+            zd_BehaviourHandle h;
+            actor_.startResumable(h, 0x2F);
+            uturnLatch_ = true;
+        }
+    } else {
+        uturnLatch_ = false;
+    }
+    actor_.lookInput(*in_);  // 0x100EFA70
+    const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
+    // (0x22 isn't mirrored: never running; the pad's run button, +0x1F0, no pad)
+    const bool noRun = actor_.isRunning(0x22) && !runLatch_;
+    const bool crouched = actor_.isRunning(0x46);
+    // (deep water, FUN_10273F60, and the aim, 0x100DC4B0: neither here)
+    const bool deepWater = false, aiming = false;
+    i32 ev;
+    if (actor_.inCrouchArea() && !crouched) {
+        ev = kEventCrouchIn;
+    } else {
+        const core::Vec3 v = actor_.moveVelocity();
+        const bool moving = 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z) ||
+                            1e-07f < std::fabs(actor_.yawInput()) || 1e-07f < std::fabs(actor_.pitchInput());
+        if (moving)
+            ev = (!noRun && run && !crouched && !deepWater && !aiming) ? kEventRun : kEventWalk;
+        else
+            ev = kEventIdle;
+    }
+    machine_.dispatch(ev);
+    // The stamina's refill, whenever it may (the run blocks it)
+    if (actor_.canDo(0x3C, false)) {
+        zd_BehaviourHandle h;
+        actor_.startResumable(h, 0x3C);
+    }
+    // (+0xC18.. the input copied for the actor; 0x100F1A90, the explore's actions: the weapon,
+    // the push... not mirrored)
+}
+
+void zd_PlayerController::idleStoppedEnter() {
+    // 0x100EE540: (the explore's actions, 0x100F1A90) then stand-still 0x1B started, without CanDo
+    zd_BehaviourHandle h;
+    actor_.startResumable(h, 0x1B);
+}
+
+void zd_PlayerController::walkState() {
+    // 0x100EE020: the walk (re)started when there's none or it ended
+    if (!handle_.null() && !handle_.ended()) return;
+    if (actor_.canDo(0x18, true)) actor_.startResumable(handle_, 0x18);
+}
+
+void zd_PlayerController::runState() {
+    // 0x100EE100: the run (re)started when there's none, or it ended other than done (a run that
+    // ran out of stamina isn't restarted while the state holds)
+    if (!handle_.null()) {
+        if (!handle_.ended()) return;
+        if (handle_.succeeded()) return;
+    }
+    if (actor_.canDo(0x2D, true)) {
+        actor_.startResumable(handle_, 0x2D);
+        runLatch_ = false;
+    }
+}
+
+void zd_PlayerController::crouchInState() {
+    // 0x100ED620: CrouchIn (0x100EB6A0) the same way
+    if (!handle_.null()) {
+        if (!handle_.ended()) return;
+        if (handle_.succeeded()) return;
+    }
+    if (actor_.canDo(0x45, true)) actor_.startResumable(handle_, 0x45);
+}
+
+void zd_PlayerController::lockedUpdate(f32 dt) {
+    // 0x100EE2B0: while the puppet follows a command (0x10272BF0), the move and the look input as
+    // in the explore; else only the pad's raw input (+0x174 / +0x180), the actor's left as they were
+    HumanPuppetFPS* p = actor_.puppet();
+    if (p && p->hasCommand()) {
+        actor_.moveInput(dt, *in_);
+        actor_.lookInput(*in_);
+    }
+}
+
+}  // namespace rabbids

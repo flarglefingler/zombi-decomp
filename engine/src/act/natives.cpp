@@ -50,6 +50,15 @@ void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out) {
     *out = {m.m[12], m.m[13], m.m[14]};
 }
 
+void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out) {
+    // 0x7F7880: the current action node's magic-box turn, the Y row of its +0x50 (where the turn
+    // takes the object's forward axis). [I] Nothing written without a node, as ACT_CurMBMoveGet.
+    Modifier* k = kitOf(kit);
+    if (!k || !k->currentNode) return;
+    const core::Mat4& m = k->currentNode->mb;
+    *out = {m.m[4], m.m[5], m.m[6]};
+}
+
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out) {
     // 0x7FBFA0: for an item that plays a track list, the magic box's (the bone 0x9D9EEAFF) position
     // at the end of its animation (the track list's duration, not the item's range; 0x6E9490 ->
@@ -99,6 +108,14 @@ i64 ACT_NodeAdd(zd_MDF* kit, i64 tree, i64 type, i64 parent) {
     }
     Node* n = t->nodeAdd(u32(type), p);
     return n ? i64(reinterpret_cast<uintptr_t>(n)) : 0;
+}
+
+f32 ACT_NodeRatioGet(zd_MDF* kit, i64 tree, i64 node) {
+    // 0x800A80: the node's +0x18, −1 without a kit. [I] A node that isn't the tree's reads −1 (the
+    // exe dereferences it)
+    Modifier* k = kitOf(kit);
+    const Node* n = k ? nodeOf(treeOf(*k, tree), node) : nullptr;
+    return n ? n->ratio : -1.0f;
 }
 
 void ACT_NodeRatioSet(zd_MDF* kit, i64 tree, i64 node, f32 ratio) {

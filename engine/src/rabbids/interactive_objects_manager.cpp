@@ -1,0 +1,355 @@
+#include "rabbids/interactive_objects_manager.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "rabbids/ai_manager.h"
+#include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/curves.h"
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/interactive_template.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/playable_actor.h"
+#include "rabbids/player_manager.h"
+#include "rabbids/tuning.h"
+#include "rabbids/vector.h"
+
+namespace rabbids {
+
+namespace {
+
+constexpr f32 kRadToDeg = 57.295776f;  // 0x10321958
+constexpr core::Vec3 kZ{0, 0, 1};      // DAT_1035C0E8
+
+core::Vec3 column(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+
+// FUN_10006C80 / FUN_100110E0: a if b − a >= 0 else b; a if a − b >= 0 else b
+f32 minOf(f32 a, f32 b) { return 0.0f <= b - a ? a : b; }
+f32 maxOf(f32 a, f32 b) { return 0.0f <= a - b ? a : b; }
+
+core::Vec3 normalized(core::Vec3 v) {
+    const f32 len = std::sqrt(core::dot(v, v));
+    return len == 0.0f ? v : v * (1.0f / len);
+}
+
+f32 curveAt(zd_MTH_tt_Curve* curve, f32 x) {
+    // MTH_FloatCurve (no null check in the DLL; [I] a missing curve reads 0)
+    return curve ? g_AIFunctionTable->MTH_FloatCurve(curve, x) : 0.0f;
+}
+
+}  // namespace
+
+InteractiveObjectsManager::InteractiveObjectsManager(const reflx::View& values) {
+    Tuning t(values, kClassName);
+    coefAngle_ = curveGet(t.key("m_CurveCoef_Angle"));
+    coefDistance_ = curveGet(t.key("m_CurveCoef_Distance"));
+    coefAllowedAngle_ = curveGet(t.key("m_CurveCoef_AllowedAngle"));
+}
+
+InteractiveObjectsManager::~InteractiveObjectsManager() {
+    // 0x102B4DA0 -> 0x102B4C80: out of the AIManager
+    if (AIManager* m = AIManager::instance(); m && m->interactiveObjects() == this) m->interactiveObjectsSet(nullptr);
+}
+
+void InteractiveObjectsManager::zd_Init() {
+    // vt+0x0C (0x102B66E0): the AIManager's +0x7C; the selections and the template list emptied
+    if (AIManager* m = AIManager::instance()) m->interactiveObjectsSet(this);
+    for (Candidate& c : selections_) c = Candidate{};
+    templates_.clear();
+}
+
+void InteractiveObjectsManager::registerTemplate(InteractiveTemplate* t) { templates_.push_back(t); }
+
+void InteractiveObjectsManager::unregisterTemplate(InteractiveTemplate* t, bool alsoSelections) {
+    // 0x102B5520
+    for (size_t i = 0; i < templates_.size();) {
+        if (templates_[i] != t) {
+            i++;
+            continue;
+        }
+        if (!alsoSelections && t) t->select(false, nullptr);  // vt+0x54(0, 0)
+        templates_.erase(templates_.begin() + i);
+    }
+    if (alsoSelections)
+        for (Candidate& c : selections_) std::erase(c.templates, t);
+}
+
+bool InteractiveObjectsManager::registered(const InteractiveTemplate* t) const {
+    return std::find(templates_.begin(), templates_.end(), t) != templates_.end();
+}
+
+std::vector<InteractiveTemplate*> InteractiveObjectsManager::templatesOfType(u32 type) const {
+    std::vector<InteractiveTemplate*> out;
+    for (InteractiveTemplate* t : templates_)
+        if (t && t->type() == type) out.push_back(t);
+    return out;
+}
+
+InteractiveTemplate* InteractiveObjectsManager::firstBusy(int p) const {
+    // 0x102B5430: the first template of the selection whose vt+0xE0 is above −1
+    for (InteractiveTemplate* u : selections_[size_t(p)].templates)
+        if (u && -1.0f < u->busyValue()) return u;
+    return nullptr;
+}
+
+void InteractiveObjectsManager::update(f32) {
+    // 0x102B5630
+    if (templates_.empty()) return;
+    // 0x102DB580: the PlayerManager's slots with a player, in order
+    playerCount_ = 0;
+    if (PlayerManager* pm = PlayerManager::instance())
+        for (int i = 0; i < 4 && playerCount_ < 4; i++)
+            if (zd_Player* pl = pm->slot(i)) players_[size_t(playerCount_++)] = pl;
+    for (int p = 0; p < playerCount_; p++) {
+        zd_Player* player = players_[size_t(p)];
+        if (!player || player->state == 1) continue;  // the selection left as it is
+        std::vector<Candidate> cands;
+        PlayableActor* actor = player->actor;  // (+0x44 -> vt+0x12C returns the actor itself)
+        if (actor && actor->canSelectInteraction()) {  // 0x100DD070
+            // The player's point: the eye (the camera's view object) projected onto the actor's
+            // vertical axis through its position (0x10300F50)
+            core::Vec3 P{};
+            core::Mat4 am;
+            actor->object->zd_MatrixGetM44(&am);
+            if (!player->camera) {
+                P = actor->object->zd_PosGet();  // FUN_1019A150
+            } else {
+                const core::Vec3 E = player->camera->object->zd_PosGet();
+                const core::Vec3 A = actor->object->zd_PosGet();
+                const core::Vec3 Z = column(am, 2);
+                P = projectOnLine(E, A, A + Z);
+            }
+            for (size_t ti = 0; ti < templates_.size(); ti++) {
+                InteractiveTemplate* t = templates_[ti];
+                if (!t || !t->enabled()) continue;
+                if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 0x10)) continue;
+                t->refresh(player);
+                if (!t->canInteract(player)) continue;
+                // (Custom bit 2 with a ScannerPickable not in state 4 or 5 is skipped, 0x101E0570:
+                // there's no ScannerPickable here, so such a template stays a candidate [I])
+                const f32 r = t->range();
+                const core::Vec3 T = t->point();
+                const bool force = t->forced();
+                const f32 d2 = ((T.y - P.y) * (T.y - P.y) + (T.x - P.x) * (T.x - P.x)) + (T.z - P.z) * (T.z - P.z);
+                const f32 r2 = r * r;
+                if (!(r2 >= d2) && !force) continue;
+                const core::Vec3 dir = t->direction();
+                const core::Vec3 a{dir.x, dir.y, 0}, b{P.x - T.x, P.y - T.y, 0};
+                const f32 ang = vecAngleUnsigned(a, b) * kRadToDeg;
+                if (!(t->angle() * 0.5f >= ang) && !force) continue;
+                core::Vec3 D{T.x - P.x, T.y - P.y, T.z - P.z};
+                if (!player->camera) continue;
+                core::Mat4 vm;
+                player->camera->object->zd_MatrixGetM44(&vm);
+                const core::Vec3 S = column(vm, 1);  // the view object's sight
+                // The aim box (vt+0x74): the target moves to the box's point nearest half a metre
+                // along the sight
+                core::Vec3 lo, hi;
+                if (t->aimBox(&lo, &hi) && std::fabs(a.z) <= 1e-7f) {
+                    // 0x102FF6F0: Y the direction, Z up, X = Y × Z
+                    const core::Vec3 Y = normalized(a);
+                    core::Vec3 Zf = normalized(kZ);
+                    core::Vec3 X = core::cross(Y, Zf);
+                    if (std::fabs(X.x) <= 1e-7f && std::fabs(X.y) <= 1e-7f && std::fabs(X.z) <= 1e-7f) {
+                        Zf.y += 1.0f;
+                        X = core::cross(Y, Zf);
+                    }
+                    X = normalized(X);
+                    Zf = core::cross(X, Y);
+                    core::Vec3 L = (P + S * 0.5f) - T;
+                    L = {core::dot(L, X), core::dot(L, Y), core::dot(L, Zf)};
+                    if (t->aimBoxShrinks()) {
+                        f32 k = d2 / r2;
+                        if (1.0f - k < 0.0f) k = 1.0f;
+                        const f32 s = 1.0f - k;
+                        lo = lo * s;
+                        hi = hi * s;
+                    }
+                    const core::Vec3 mn{minOf(lo.x, hi.x), minOf(lo.y, hi.y), minOf(lo.z, hi.z)};
+                    const core::Vec3 mx{maxOf(lo.x, hi.x), maxOf(lo.y, hi.y), maxOf(lo.z, hi.z)};
+                    L = {maxOf(L.x, mn.x), maxOf(L.y, mn.y), maxOf(L.z, mn.z)};
+                    L = {minOf(L.x, mx.x), minOf(L.y, mx.y), minOf(L.z, mx.z)};
+                    const core::Vec3 W{(Y.x * L.y + X.x * L.x) + Zf.x * L.z, (Y.y * L.y + X.y * L.x) + Zf.y * L.z,
+                                       (Y.z * L.y + X.z * L.x) + Zf.z * L.z};
+                    D = (W + T) - P;
+                }
+                // The sight: the allowed yaw, then the pitch once turned onto D's heading; or one angle
+                f32 sAng = 0;
+                const f32 hA = t->allowedAngle(), vA = t->allowedVerticalAngle();
+                if (0.0f < vA) {
+                    const f32 yaw = vecAngle({S.x, S.y, 0}, {D.x, D.y, 0}, kZ);
+                    bool ok = false;
+                    if (!(hA < std::fabs(yaw) * kRadToDeg)) {
+                        const core::Vec3 R = rotateCW(S, -yaw, kZ);  // 0x103016D0
+                        const f32 pitch = vecAngleUnsigned(R, D) * kRadToDeg;
+                        if (!(vA < pitch)) {
+                            sAng = vecAngleUnsigned(S, D) * kRadToDeg;
+                            ok = true;
+                        }
+                    }
+                    if (!ok && !force) continue;
+                } else {
+                    sAng = vecAngleUnsigned(S, D) * kRadToDeg;
+                    if (!(hA >= sAng) && !force) continue;
+                }
+                // The line of sight (0x1003C1C0 .. 0x1003C1F0): a ray from P along D in world 0, one
+                // hit, query mask 1, the player's body, the template's exclusions and its own object
+                // ignored; a hit hides it
+                bool visible = true;
+                if (t->lineOfSight()) {
+                    physics::Interface& phys = *g_physics_Interface;
+                    physics::zd_Ray* ray = phys.zd_RayNew();
+                    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
+                    ray->zd_Set(&P, &D);
+                    if (HumanPuppetFPS* puppet = actor->puppet())
+                        if (const HumanPuppetFPS* fp = puppet->puppetOfType(0)) params->zd_IgnoreObject(fp->object);
+                    for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->zd_IgnoreObject(t->ignored(i));
+                    params->zd_QueryMaskSet(1, 0);
+                    physics::zd_World* world = phys.zd_WorldGet(0);  // 0x1003CAA0
+                    ray->zd_Commit();
+                    params->zd_Commit();
+                    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);
+                    phys.zd_QueriesRun(0);
+                    visible = !result || result->zd_CountGet() == 0;
+                    if (result) phys.zd_ResultRelease(result);
+                    phys.zd_QueryParamsRelease(params);
+                    phys.zd_RayRelease(ray);
+                }
+                if (!t->object) continue;
+                if (!(visible || force)) continue;
+                if (!t->acceptFinal(player)) continue;
+                // Into the candidates: the templates of one object at one point (0.01) are one
+                bool isNew = true;
+                for (Candidate& e : cands) {
+                    if (e.object != t->object) continue;
+                    bool same = true;
+                    for (InteractiveTemplate* u : e.templates) {
+                        const core::Vec3 Tt = t->point(), Tu = u->point();
+                        if (std::fabs(Tu.x - Tt.x) > 0.01f || std::fabs(Tu.y - Tt.y) > 0.01f || std::fabs(Tu.z - Tt.z) > 0.01f)
+                            same = false;
+                    }
+                    if (same) {
+                        e.templates.push_back(t);
+                        isNew = false;
+                    }
+                }
+                if (cands.empty() || isNew) {
+                    Candidate e;  // 0x102B4C30
+                    e.distance = std::sqrt(d2);
+                    e.angle = sAng;
+                    e.range = r;
+                    e.allowed = hA;
+                    e.templates.push_back(t);
+                    e.object = t->object;
+                    cands.push_back(e);
+                }
+            }
+        }
+        if (cands.empty()) {
+            noCandidate(p);
+        } else {
+            int best = -1;
+            f32 bestScore = 0.0f;
+            for (size_t i = 0; i < cands.size(); i++) {
+                const Candidate& e = cands[i];
+                const f32 angR = 0.0f < e.allowed ? e.angle / e.allowed : 1.0f;
+                const f32 distR = 0.0f < e.range ? e.distance / e.range : 1.0f;
+                const f32 cA = curveAt(coefAngle_, angR);
+                const f32 cAA = curveAt(coefAllowedAngle_, e.allowed);
+                const f32 c1 = cAA * cA;
+                const f32 cD = curveAt(coefDistance_, distR);
+                const f32 score = cD + c1;
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = int(i);
+                }
+            }
+            if (best != -1) pick(cands[size_t(best)], p);
+            for (InteractiveTemplate* u : selections_[size_t(p)].templates)
+                if (u) u->select(true, player);  // every frame
+        }
+    }
+}
+
+void InteractiveObjectsManager::pick(const Candidate& e, int p) {
+    // 0x102B4E10 (the player looked up by the PlayerManager's slot p: the compacted index of the
+    // update stands for it, the same in single player)
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* pl = pm ? pm->slot(p) : nullptr;
+    if (!pl || !pl->actor) return;  // FUN_1019A350
+    Candidate& cur = selections_[size_t(p)];
+    if (cur.templates == e.templates) {
+        cur.angle = e.angle;
+        cur.distance = e.distance;
+        cur.allowed = e.allowed;
+        cur.range = e.range;
+        if (promptShown_) {
+            InteractiveTemplate* busy = firstBusy(p);
+            if (!busy_) {
+                if (busy) {
+                    busy_ = true;
+                    for (InteractiveTemplate* u : cur.templates)
+                        if (u != busy) {
+                            u->promptShow(false);
+                            u->promptSecondary(false);
+                        }
+                }
+            } else if (!busy) {
+                promptShown_ = busy_ = false;
+                for (InteractiveTemplate* u : cur.templates) {
+                    if (!promptShown_) {
+                        u->promptShow(true);
+                        u->promptSecondary(false);
+                        promptShown_ = true;
+                    } else {
+                        u->promptSecondary(true);
+                    }
+                }
+            }
+        }
+        return;
+    }
+    // A new selection
+    if (cur.object)
+        for (InteractiveTemplate* u : cur.templates) {
+            u->promptShow(false);
+            u->promptSecondary(false);
+            u->select(false, nullptr);
+        }
+    cur = e;  // 0x102B50C0
+    promptShown_ = false;
+    busy_ = firstBusy(p) != nullptr;
+    for (InteractiveTemplate* u : cur.templates) {
+        if (!promptShown_) {
+            u->select(true, players_[size_t(p)]);
+            if (!busy_) {
+                u->promptShow(true);
+                u->promptSecondary(false);
+            }
+            promptShown_ = true;
+        } else if (!busy_) {
+            u->select(true, players_[size_t(p)]);
+            u->promptSecondary(true);
+        }
+    }
+}
+
+void InteractiveObjectsManager::noCandidate(int p) {
+    // 0x102B5170
+    Candidate& cur = selections_[size_t(p)];
+    if (cur.object) {
+        busy_ = firstBusy(p) != nullptr;
+        for (InteractiveTemplate* u : cur.templates) {
+            if (!u) continue;
+            if (!busy_) {
+                u->promptShow(false);
+                u->promptSecondary(false);
+            }
+            u->select(false, nullptr);
+        }
+    }
+    cur = Candidate{};
+    promptShown_ = busy_ = false;  // (u16 +0x110)
+}
+
+}  // namespace rabbids

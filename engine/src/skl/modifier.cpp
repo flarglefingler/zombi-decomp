@@ -81,4 +81,32 @@ void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
     ownersValid_ = false;
 }
 
+core::Vec3 Modifier::boneTranslation(u32 boneHash) {
+    const core::Mat4 m = bone(boneHash);
+    return {m.m[12], m.m[13], m.m[14]};
+}
+
+void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
+    // 0x71A640
+    const int b = skeleton_.find(boneHash);
+    if (b < 0) return;
+    const i32 parent = skeleton_.parents()[size_t(b)];
+    core::Vec3 local = t;
+    if (parent >= 0) {
+        if (!ownersValid_) ownersUpdate();
+        // 0x48D030: the point through the parent's inverse (row vectors)
+        const core::Mat4 inv = mth::invertAffine(owners_[size_t(parent)]);
+        const f32* r = inv.m;
+        local = {r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
+                 r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
+    }
+    // 0x71A890: the local's translation; the owners out of date (+0x64 = 0; +0x65 = 1, [I] read by
+    // the job, not mirrored)
+    core::Mat4& l = locals_[size_t(b)];
+    l.m[12] = local.x;
+    l.m[13] = local.y;
+    l.m[14] = local.z;
+    ownersValid_ = false;
+}
+
 }  // namespace skl

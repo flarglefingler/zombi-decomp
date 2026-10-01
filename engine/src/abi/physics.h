@@ -30,6 +30,19 @@ protected:
     ~zd_Ray() = default;
 };
 
+// A sphere sweep's shape (made by vt+0xC4, released by vt+0xC8).
+class zd_SphereSweep {
+public:
+    // vt+8 (0x645F20): a sphere of `radius` from `origin` along `delta` (kept as a unit direction
+    // and a length).
+    virtual void zd_Set(f32 radius, const core::Vec3* origin, const core::Vec3* delta) = 0;
+    // vt+0x10: committed into the library's descriptor before the cast.
+    virtual void zd_Commit() = 0;
+
+protected:
+    ~zd_SphereSweep() = default;
+};
+
 // A query's filter (vtable 0xC94A20; default query mask 0x52801).
 class zd_QueryParams {
 public:
@@ -37,6 +50,9 @@ public:
     virtual void zd_Commit() = 0;
     // vt+0xC (0x732740): ignores the object's bodies (its class-0x44 modifiers).
     virtual void zd_IgnoreObject(zd_OBJ* object) = 0;
+    // [I] The DLL writes the query mask's two dwords at +0x10 / +0x14 directly (the interaction
+    // manager's line of sight: 1, 0; the crouch's headroom sweep: 2, 0); this is that write.
+    virtual void zd_QueryMaskSet(u32 low, u32 high) = 0;
 
 protected:
     ~zd_QueryParams() = default;
@@ -55,6 +71,8 @@ public:
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28
+    f32 distance = 0;     // +0x34: how far along the cast the hit is (m; the gamecode adds it times the
+                          // sweep's unit direction to its origin)
 
 protected:
     ~zd_CastHit() = default;
@@ -77,9 +95,14 @@ public:
     // with room for `maxHits` hits.
     virtual zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits,
                                        zd_QueryParams* params) = 0;
+    // vt+0x8C: a sphere sweep against a world, queued like the rays (the crouch's headroom test).
+    virtual zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
+                                               zd_QueryParams* params) = 0;
     virtual void zd_ResultRelease(zd_Result* result) = 0;         // vt+0xB8
     virtual zd_Ray* zd_RayNew() = 0;                               // vt+0xBC (0x6441A0)
     virtual void zd_RayRelease(zd_Ray* ray) = 0;                   // vt+0xC0
+    virtual zd_SphereSweep* zd_SphereSweepNew() = 0;               // vt+0xC4
+    virtual void zd_SphereSweepRelease(zd_SphereSweep* sweep) = 0; // vt+0xC8
     virtual zd_QueryParams* zd_QueryParamsNew() = 0;               // vt+0xF4 (0x643FA0)
     virtual void zd_QueryParamsRelease(zd_QueryParams* params) = 0;  // vt+0xF8
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.

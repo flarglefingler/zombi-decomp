@@ -1,0 +1,47 @@
+#pragma once
+
+#include "rabbids/behaviour_manager.h"
+#include "rabbids/state_machine.h"
+
+// The PlayableActor's controller (the actor's +0x2F0, 0x1F8 bytes, vtable 0x1032AEEC; made by the
+// actor's vt+0x100 = 0x100DD600, built by 0x100EB9C0 / 0x100EC890; base rabbids::Controller): its
+// machine (+0x1B4) picks the player's locomotion. In the explore state (0xB) its update reads the
+// move and look input and dispatches an event: 6 walk (state 0xF starts behaviour 0x18), 7 run
+// (0x10 starts 0x2D), 8 idle (0xC, then 0xE starts 0x1B once stopped), 9 into a crouch area (0x11
+// starts CrouchIn 0x45). Any behaviour that refuses the walk and the U-turn (the interactions, prio
+// 5) sends it to state 8, which only reads the input. docs/player.md, The controller.
+namespace rabbids {
+
+class PlayableActor;
+struct ControlInput;
+
+class zd_PlayerController {
+public:
+    explicit zd_PlayerController(PlayableActor& actor);
+
+    // vt+4 (0x100F4380): the machine's tick (0x10014800); (the cursor's recentring 0x10004500 and
+    // the HUD's quick-select bookkeeping 0x100EBD30 aren't mirrored)
+    void update(f32 dt, const ControlInput& in);
+
+    const zd_StateMachine& machine() const { return machine_; }
+
+private:
+    void exploreUpdate(f32 dt);    // 0xB's update (0x100ED280)
+    void exploreExit();            // 0x100ED260
+    void idleStoppedEnter();       // 0xE's enter (0x100EE540)
+    void walkState();              // 0xF's enter and update (0x100EE020)
+    void runState();               // 0x10's update (0x100EE100)
+    void crouchInState();          // 0x11's update (0x100ED620)
+    void lockedUpdate(f32 dt);     // 8's update (0x100EE2B0)
+    void subStateExit();           // 0x100EDAE0: the handle released
+    bool stopped() const;          // 0x100ED7E0
+
+    PlayableActor& actor_;          // +4
+    zd_StateMachine machine_;       // +0x1B4
+    zd_BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
+    bool uturnLatch_ = false;       // +0x1AC
+    bool runLatch_ = false;         // +0x1F0: the pad's run button (no pad: stays 0)
+    const ControlInput* in_ = nullptr;  // this frame's input
+};
+
+}  // namespace rabbids

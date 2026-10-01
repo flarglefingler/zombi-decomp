@@ -20,8 +20,11 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey,
 std::unique_ptr<obj::Modifier> Modifier::copy() const { return std::make_unique<Modifier>(*this); }
 
 void Modifier::enterWorld() {
+    if (owner()) instantiate(owner()->world());
+}
+
+void Modifier::instantiate(const wor::Objects& world) {
     if (model_ || component_.className.empty()) return;
-    const wor::Objects& world = owner()->world();
     const reflx::zd_CreateFn create = world.classes().find(component_.className);
     if (!create) return;
     Model* m = nullptr;
