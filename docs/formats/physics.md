@@ -1,6 +1,6 @@
 # Physics and collision (COB, DYN, ZDE; MOTION)
 
-How ZOMBI collides and moves things, researched for engine milestone 1 (walking the Safe House). The rigid-body engine (MOTION) has its own page, [motion.md](motion.md); the player controller that drives DYN, the torch and the player's sounds are in [../player.md](../player.md). The appendix at the end has the collision queries (ray natives, `physics::Interface`), the full game-material tables and the ZDE zones in more detail.
+How ZOMBI collides and moves things, researched for engine milestone 1 (walking the Safe House). The rigid-body engine (MOTION) has its own pages, [motion.md](motion.md) (the format, the engine's layer, the ragdolls, the plan) and [motion_library.md](motion_library.md) (its in-house library); the player controller that drives DYN, the torch and the player's sounds are in [../player.md](../player.md). The appendix at the end has the collision queries (ray natives, `physics::Interface`), the full game-material tables and the ZDE zones in more detail.
 
 **Conventions**
 - **[V]** means checked against code, bytes or data. **[I]** means inferred.
@@ -586,19 +586,20 @@ Each body carries sleep velocities 0.5, damping, mass or density (stored in unit
 - **Worlds**: world 0 "Physics Main World" holds the `.mtn` bodies; world 1 "Physics Zde World" holds the `.zde` zones. Gravity is **(0, 0, −20)**.
 - **Step**: dt = min(frame dt, 1/15) [V 0x645620]. Mode 0: Main does **2 equal substeps**, Zde 1 [V 0x7317A0].
 - **Pipeline** (0x877990):
-  - broadphase: dynamic AABB tree (0x8E2610);
+  - broadphase: a k-d tree (0x8E2610, "Dynamic tree multi-threaded broad phase");
   - narrow phase: an 8×8 algorithm table, with no mesh–mesh pairs;
-  - solver: an island manager builds jobs, with 8 iterations by default [I].
-- **Frame flow**:
+  - solver: islands, each a sequential-impulse solve with **8 velocity iterations** and no position iterations; sleeping after 0.5 s under 0.5 m/s and 0.5 rad/s ([motion_library.md](motion_library.md)).
+- **Frame flow** (after the old-transform pass, before event 1):
   - before the substeps, keyframed bodies are driven to their object or bone targets (0x741220);
-  - after them, bodies write their transforms back to the objects (0x741D70) and ragdoll bodies write bone matrices (0x740E40).
+  - after them, bodies write their transforms back to the objects, or ragdoll bodies to their bones' local matrices (0x741D70; 0x740E40 puts the bones between two bodies back to their bind pose) ([motion.md](motion.md) 3, 4.3).
 
 ### 4.3 Collision groups
 There is a 20 × 20 group matrix (0x6460A0, table 0xDA7838).
 - Level-art meshes are **group 7**: only projectiles (group 18) hit them.
 - **Props** (groups 1 and 12) rest on the COL proxies (group 0, e.g. `DEC_MAP_SafeHouse_MC_Home`'s `.mtn`).
 - The **player's capsule** (r 0.5, half-length 0.5, z 0–2 m, group 3) collides only with projectiles.
-- The player's **repulsive zone** (capsule r 0.5 hl 0.75, group 16, strength 30 in `Puppet_HM_First.mtn`) is what pushes props (groups 1, 4, 12).
+- The player's **repulsive zone** (capsule r 0.5 hl 0.75, group 16, strength 30 in `Puppet_HM_First.mtn`) is what pushes props (groups 1, 4, 12); the zombies have one too (strength 1.5).
+- A ragdoll's bodies are in **group 5** while keyframed (projectiles only) and **group 4** once physical (the LD surfaces, props), swapped by the keyframed switch (0x7A0320) [V; [motion.md](motion.md) 3].
 
 ### 4.4 In the Safe House
 All in ADD10603:
@@ -607,8 +608,8 @@ All in ADD10603:
 - 1 door zone.
 
 ### 4.5 Ragdolls
-- A ragdoll is a multi-body `.mtn`, e.g. `Zombie_puppet_skeleton.mtn`: 11 bone-linked capsules, 6 spherical joints + 4 hinges, 12–15 effectors.
-- `RagdollMaxCount` defaults to 5 (option `RagdollMaxCount:N`). The gamecode enemy manager enforces the cap.
+- A ragdoll is a multi-body `.mtn`; the zombies' is `Fixed_Part_skeleton.mtn` (`38D02628`, the fixed part's second MTN): 11 bone-linked bodies, 6 spherical joints + 4 hinges, 15 effectors, which the gamecode's commands 0x32–0x3E (effector ids 50–62) switch between keyframed, powered and limp ([motion.md](motion.md) 5).
+- `RagdollMaxCount` defaults to 5 (option `RagdollMaxCount:N`). The gamecode enemy manager enforces the cap on the awake ragdolls.
 - `.tbl` / `.shp` are outfit tables, not physics.
 
 ## 5. The ABI: what the gamecode calls
@@ -642,7 +643,7 @@ DLL global 0x1039A0B8, exe vtable 0xC94840, 545 references [V: appendix A.3].
 - **Form**: `(ctx, world 0, shape, maxHits, params)`. Queries are queued and run by vt+0xFC.
 - **Other methods**: vt+0x1C gets a world; vt+0x2C gets an `.mtn` physics object; vt+0x10C = RagdollMaxCount.
 - **The player's probes through it**: the steering's ground snap (`0x10282250`): a 0.5 m ray down from the feet once the puppet has had no DYN ground report for 0.1 s ([player.md](../player.md), Movement); and the GMatManager's ground ray (`0x102A9050`), which reads the surface under the footsteps and the landing (the hit's vt+0xC, [motion.md](motion.md) 3.1; [player.md](../player.md), Footsteps). Otherwise the player's ground comes from DYN reports.
-- **The default mask** 0x52801 selects the MOTION shapes by their collision group's query flags ([motion.md](motion.md) 3.1): the level art's render meshes (group 7), not the LD collision surfaces (group 0) [I: the library's test]. The COB meshes the DYN walks on aren't in these worlds at all.
+- **The default mask** 0x52801 selects the MOTION shapes by their collision group's query flags ([motion.md](motion.md) 3.1): the level art's render meshes (group 7), not the LD collision surfaces (group 0) [V: the library's test, [motion_library.md](motion_library.md) 9.2]. The COB meshes the DYN walks on aren't in these worlds at all.
 
 ## 6. Constants
 
@@ -773,8 +774,8 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 5. **The rest of the Steering layer**: wanted velocity, accel/decel, crouch state numbers 4 and 7. This belongs to the movement research.
 6. **Frame order.** That the Steering AI update runs before the apply pass is inferred from the pass order in 0x603290, not traced to the exact AI tick.
 7. **Mesh flags.** The meanings of the `.geo` element flags 0x80 / 0x20 (per-triangle bytes) and of the 18 bytes per triangle the PC loader skips.
-8. **Library query masks**: the bit names (default 0x52801) and how they match `m_queriesFlags`. Needed only for gamecode queries.
-9. **Body type 2 and move modes** in the MOTION library; the solver iteration count (8?) and the sleep thresholds (0.5 s, 0.5, 0.5).
+8. ~~**Library query masks**: how they match `m_queriesFlags`~~: traced ([motion_library.md](motion_library.md) 9.2: any-mask, all-mask, the materials' masks); the bits' names are still open.
+9. ~~**Body type 2 and move modes**; the solver iteration count and the sleep thresholds~~: traced (keyframed at creation, move modes 0–3, 8 velocity iterations, sleeping 0.5 s / 0.5 / 0.5: [motion.md](motion.md) 1c, 4.3; [motion_library.md](motion_library.md) 2.2, 6).
 10. **Sector activity for collision.** 0x602FE0 counts an object in sectors as active only when one of its sectors is (sector +0x244, and the world's +0x8B58 overrides). What sets it (the camera's sectors, `ViD_SectoUpdateApply` scripts) isn't traced; the engine counts every object as active.
 11. **The report's turn** (0x7BBF60's other branch): a shape off the object's Z axis turns the object about the contact before the first ground contact. Not traced (no shipped `.dyn` needs it).
 12. ~~The reaper parameters' initial values.~~ The globals are reset (0x63D1E0) by 0x607920 at start-up, and after every `RAY_ReaperCast`, `RAY_MeshReaperCast` and DYN use [V: its callers], so the rules the DYN doesn't set have their reset values.
@@ -812,14 +813,7 @@ The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde
 6. **MaxStep reaper.** Needed for steps and stairs. Reverse 0x6B87A0 first (open question 3).
 7. **Moving COBs.** ~~COB instances that follow their object's matrix, and `MDF_ControlApplySet` on a COB~~ done for the level objects the engine's world runs (the doors: [../gpe/doors.md](../gpe/doors.md), 12; `cob/modifier.h`). Left: lifts, parenting on a ground report with modifier flag 0x20000. The pre-pass carry is there but never moves anything with the shipped data (2.4).
 8. **ZDE**: `.zde` loader, and point/box overlap for zone triggers. Scripts need it more than walking does.
-9. **MOTION.**
-   - `.mtn` loader;
-   - static group-0 meshes plus the three Safe House props;
-   - gravity −20, 2 substeps of min(dt, 1/15);
-   - the group matrix;
-   - the player's repulsive-zone capsule to push props.
-
-   Choose between our own solver and a small library that matches the island/sleep behaviour; the library is in-house and its solver is only outlined. Ragdolls last.
+9. **MOTION**: the library is traced ([motion_library.md](motion_library.md)), so it's reimplemented, not replaced by another; the staged plan, ragdolls first, is [motion.md](motion.md) 11.
 
 ## 10. Verified in the engine
 
@@ -995,7 +989,9 @@ Registered by `FUN_00609010` (name `0xC8FD70`), object `FUN_0063FB60` (vtable **
 | off | impl | meaning |
 |---|---|---|
 | +0x1C | `0x645820` | world(i): 0 "Physics Main World", 1 "Physics Zde World" (DLL: 52× world 0, never 1 found) |
-| +0x2C | `0x645300` | `mdf+0x40` = physics object of a `.mtn` (class 0x44) modifier |
+| +0x2C | `0x645300` | `mdf+0x40` = physics object of a `.mtn` (class 0x44) modifier (its entity and bodies: [motion.md](motion.md) 4.1, 4.2) |
+| +0x5C | `0x643C40`→`0x72B1E0` | a point-to-point joint (world, body, body, anchor A, anchor B): the hung zombie's rope ([motion.md](motion.md) 6); the other slots +0xC … +0x7C, +0x100 … +0x124: [motion.md](motion.md) 4.9 |
+| +0x70 | `0x6445E0` | delete an object (the rope) |
 | +0x78 | `0x643CD0`→`0x72BAC0` | create physics material (name, friction, restitution, queriesFlags) |
 | +0x80 / +0x84 | `0x733560` / **`0x7336A0`** | **ray** vs one body / vs world |
 | +0x88 / +0x8C | `0x7337F0` / `0x733930` | **sphere sweep** vs body / world |
@@ -1028,14 +1024,14 @@ Shape wrappers (vt+8 setter, vt+0xC alt setter, vt+0x10 commit into an embedded 
 | capsule overlap `0xC949F8` | (vec, vec, f, f) | 2 |
 | box overlap `0xC94A0C` | (matrix, vec halfExtents) | 1 |
 
-Query params object (`0xC94A20`): `+0x10` query mask (default **0x52801**), `+0x14`, `+0x18`, `+0x1C`, `+0x20` (−1), `+0x24`, ignore list; vt+0xC(OBJ) adds every class-0x44 modifier's body of that object to the ignore list (`FUN_00732740`); vt+8 commit builds the 10-dword library filter at `+0x48` {mask, +0x14, +0x18, +0x1C, +0x20, +0x24, ignoreCount, ignoreArray, +0x08, …} (`FUN_00733D30`). Default filter when none given: `DAT_00D42790` = {−1, −1, 0, 0, −1, 0…}. How the library matches the mask against bodies/materials (`queriesFlags`, all 0xFFFFFFFF in the GML) is not traced [open].
+Query params object (`0xC94A20`): `+0x10` query mask (default **0x52801**), `+0x14`, `+0x18`, `+0x1C`, `+0x20` (−1), `+0x24`, ignore list; vt+0xC(OBJ) adds every class-0x44 modifier's body of that object to the ignore list (`FUN_00732740`); vt+8 commit builds the 10-dword library filter at `+0x48` {mask, +0x14, +0x18, +0x1C, +0x20, +0x24, ignoreCount, ignoreArray, +0x08, …} (`FUN_00733D30`). Default filter when none given: `DAT_00D42790` = {−1, −1, 0, 0, −1, 0…}. The library keeps a shape when `(queryFlags & +0x10) != 0` and `(queryFlags & +0x18) == +0x18` (u64 any- and all-masks) and its material's `queriesFlags` (all 0xFFFFFFFF in the GML) pass +0x20 / +0x24 likewise; the ignore list holds library entities, a whole `.mtn` each [V: [motion_library.md](motion_library.md) 9].
 
 Call form: `iface->vt[q](ctx, world, shape, maxHits, params)`. `ctx` = query context 0..n (`DAT_00DB5910 + ctx*0xA24`), `maxHits` = result capacity (`record+0x50 & 0x7FFFFFFF` sizes the hit arrays in `FUN_008D7AD0`) [V code; DLL passes 1 for rays (0 for the zombies' lines of sight), 0x10/0x20/0x32 for overlaps].
 
 #### A.3.2 Library pipeline [V entry points, I on deeper semantics]
-`0x7336A0` → `FUN_0087E790` (world cast; `FUN_0087E910` for the body variant) dispatches on shape type (0 `0x87DCB0`, 1 `0x87D6D0`, 2 `0x87D810`, 3 `0x87DA70`, 4 ray `0x87D990`), each queuing a 0x80-B record (`FUN_0087D4D0`/`FUN_0087CC00`) in the context's cast queue and returning a handle `(serial | ctx<<12 | 0x200)<<16 | index`. Overlaps go through `FUN_00881160` (world) / `FUN_008812B0` (body). `iface+0xFC(ctx)` runs the 9 per-context queues (`FUN_008D2760`: casts `FUN_008D1AE0`, others `0x8D1D60 0x8D15E0 0x8D10E0 0x8D24E0 0x8D2260 0x8D1FE0 0x8D1860 0x8D1360`) as parallel jobs (`FUN_0088AB60` with worker `FUN_008E1330` → `FUN_008D60E0` → world query `FUN_008DAA20` → broadphase / narrowphase), then the result wrapper (`FUN_00732100`, vtable `0xCA23B8`) copies hits out: casts `FUN_0087EAB0` (0x38-B hits → wrapper `0xCA23D8`), overlaps `FUN_00881400` (0x5C-B → `0xCA23F8`). Dynamic tree (`FUN_008E2610`, vtable `0xCB2900`; 0x40-B nodes, AABB descent e.g. `FUN_009132D0`) — traversal/narrowphase not decoded.
+`0x7336A0` → `FUN_0087E790` (world cast; `FUN_0087E910` for the body variant) dispatches on shape type (0 `0x87DCB0`, 1 `0x87D6D0`, 2 `0x87D810`, 3 `0x87DA70`, 4 ray `0x87D990`), each queuing a 0x80-B record (`FUN_0087D4D0`/`FUN_0087CC00`) in the context's cast queue and returning a handle `(serial | ctx<<12 | 0x200)<<16 | index`. Overlaps go through `FUN_00881160` (world) / `FUN_008812B0` (body). `iface+0xFC(ctx)` runs the 9 per-context queues (`FUN_008D2760`: casts `FUN_008D1AE0`, others `0x8D1D60 0x8D15E0 0x8D10E0 0x8D24E0 0x8D2260 0x8D1FE0 0x8D1860 0x8D1360`) as parallel jobs (`FUN_0088AB60` with worker `FUN_008E1330` → `FUN_008D60E0` → world query `FUN_008DAA20` → broadphase / narrowphase), then the result wrapper (`FUN_00732100`, vtable `0xCA23B8`) copies hits out: casts `FUN_0087EAB0` (0x38-B hits → wrapper `0xCA23D8`), overlaps `FUN_00881400` (0x5C-B → `0xCA23F8`). The broadphase (`FUN_008E2610`, vtable `0xCB2900`) is a k-d tree of 0x40-byte nodes; its traversal, the narrowphase and the casts' algorithms are [motion_library.md](motion_library.md) 8 and 9.
 
-Result API: `vt+0x10` whether the cast hit, `vt+0x14` count, `vt+0x18/+0x1C(i)` hit. The zombies' lines of sight (`0x10258600`, [../gameplay/zombies.md](../gameplay/zombies.md) 5.3) cast with maxHits 0 and read only `vt+0x10`; the engine's stand-in runs such a cast and records only that it hit [I: what the library does with a capacity of 0 isn't traced, deviations.md T40 (12)]. Cast hit (`FUN_007348A0`): `+4` body, `+8` shape, `+0xC` owner handle, `+0x10` sub-index (−1), `+0x14` triangle/key (−1), `+0x18` material, `+0x1C` vec3 position, `+0x28` vec3 normal, `+0x34` f32 (fraction/distance [I]). Hit methods: `+0x14` → owner **OBJ** (`body->vt[4]()+0x20`), `+0x18` body object, `+0x0C` material value (`FUN_00645540`: for mesh shapes (type 5) the triangle's material slot in the body's material list → `+0x20`), `+0x08` triangle material index (`FUN_00645760`).
+Result API: `vt+0x10` whether the cast hit, `vt+0x14` count, `vt+0x18/+0x1C(i)` hit. The zombies' lines of sight (`0x10258600`, [../gameplay/zombies.md](../gameplay/zombies.md) 5.3) cast with maxHits 0 and read only `vt+0x10`; in the library a capacity of 0 is an "any hit" test that stops at the first hit found and keeps no record [V: [motion_library.md](motion_library.md) 9.2], and the engine's stand-in records only that it hit (deviations.md T40 (12)). The hits are sorted by distance, an equal distance before the ones already kept. Cast hit (`FUN_007348A0`): `+4` the engine's entity (its vt+4 the `.mtn` modifier), `+8` the engine's body wrapper, `+0xC` the engine's shape wrapper, `+0x10` the shape's index, `+0x14` the triangle (original index) or a hull's face (−1 for primitives), `+0x18` the material's +0x10, `+0x1C` vec3 position, `+0x28` vec3 normal, `+0x34` f32 the distance in metres along the cast [V]. Hit methods: `+0x14` → owner **OBJ** (`body->vt[4]()+0x20`), `+0x18` body object, `+0x0C` material value (`FUN_00645540`: for mesh shapes (type 5) the triangle's material slot in the body's material list → `+0x20`), `+0x08` triangle material index (`FUN_00645760`).
 
 **In the engine** (`physics/queries.cpp`, `physics/capsule_cast.cpp`): vt+`0x10C` answers 0 (no ragdoll: MOTION isn't simulated, deviations.md T38), the entity's effector command (vt+`0x48`, the zombies' ragdoll, [../gameplay/melee.md](../gameplay/melee.md) 5.3) does nothing and a body's matrix (vt+`0x7C`) is its bone's [I]; rays (vt+`0x84`; a ray's length, `+0x1C`, √ of the delta's squared length as `0x645E00` keeps it, which the finishing blow's sweeps read directly: `zd_Ray::zd_LengthGet` [I]), sphere sweeps (vt+`0x8C`) and capsule sweeps (vt+`0x94`, the shape vt+`0xCC` / `0xD0` with the setter vt+`0xC`: axis, radius, half-length, centre, unit direction, length, in the order the melee tests push them [I]) queue in their context and run at vt+`0xFC`. A capsule sweep answers, nearest first and at most the cast's count, with each collision object's (T8) nearest triangle contact and each run-time object's bone-linked MOTION body shapes (capsules and spheres of `m_linkedEntityType` 1, at the bone the body names, whose query flags share a bit with the mask): the first contact of the moving capsule, by golden-section search and bisection on the distance (deviations.md T37). A hit gives its object, its body's kind (`m_linkedEntityType` & 3: zd_CastHit's body kind), its body's index (the part), its shape and its material (the shape's sound id).
 
@@ -1044,7 +1040,7 @@ Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, 
 - `FUN_1003C2E0` (projectile): ray from `pos − 0.6·dir`, delta `2·dir`, mask 0x50801, ignore shooter; world 0, maxHits 1; hit OBJ → its `.mtn` body → impulse `vt+0x34`.
 - `FUN_10040A00` (vertical probe of some entity, not the player controller): two rays in ctx 2 (`up` = `DAT_1035C0E8`): from `pos+15·up`, delta `−30·up`, mask **0x40000**; and from `pos+0.25·up`, delta `−0.5·up`, mask **1**; compares the first hit's `vt+0xC()` value with 0x12/0x13/0x14, records the hit position (`hit+0x1C`) and plays one of two sound keys (0x4B9000AC / 0x4BD038BC).
 - `FUN_10045570`: ray (vt+0xC form) from a stored origin/dir/length, mask default; stores hit pos/normal/material and bone node (body sub-index, shape index).
-- `FUN_1001F0B0` (explosion): sphere overlap (centre, radius), maxHits 0x32, default mask; impulse with linear falloff on non-fixed bodies. `FUN_10064B00`, `FUN_10070E70` (maxHits 0x20), `FUN_100244C0`, `FUN_100407A0`: other sphere overlaps.
+- `FUN_1001F0B0` (not the explosions: `sharedLib::TriggerExec`'s `Exec_AddSphereImpulse`, a script exec): sphere overlap (centre, radius), maxHits 0x32, default mask; impulse with linear falloff on non-fixed bodies. The explosions' is `FUN_100407A0` (`Effect_Explosion`: mask 0x110800, 0x10 hits, central impulses × (1 − 0.3·d/R); [motion.md](motion.md) 6). `FUN_10064B00`, `FUN_10070E70` (maxHits 0x20), `FUN_100244C0`: other sphere overlaps.
 - Capsule sweep: generic helper `FUN_100685C0` (`[0]` shape, `[1]` params, `[2]` result); the only capsule users are `rabbids::Weapon_Entity_HandToHand` fields `m_CapsuleCast_Radius/Length`, `m_SphereCast_Radius/Size` (registered in `FUN_10068670`) → **melee hit detection, not the player's ground probe**.
 - `rabbids::ObstacleAvoidance::m_StaticGeometryRaycastOffset` (`FUN_1013A940`) → AI.
 - Query masks seen in the DLL: 0x801, 0x800, 0x803, 0x2, 0x1, 0x40000, 0x10000, 0x10801, 0x50801, 0x110800 (default 0x52801). Bit meanings open.
@@ -1101,10 +1097,10 @@ Exe: `zd_COB_Construct 0x6B3C40`, `zd_COB_Create 0x6B9FF0`, `zd_COB_Load 0x74CF4
 DLL: `g_physics_Interface 0x1039A0B8` (already so named), `rabbids_Query_CapsuleCastRun 0x100685C0`, `rabbids_Projectile_ImpactRay 0x1003C2E0`, `rabbids_Explosion_ApplyImpulses 0x1001F0B0`, `rabbids_IsPosInOwnZdes 0x10033AC0`.
 
 ### A.7. Open questions
-1. Library filter semantics: how the 10-dword filter (mask 0x52801 etc.) is tested against bodies and against the per-material `queriesFlags`; names of mask bits.
+1. ~~Library filter semantics~~: traced ([motion_library.md](motion_library.md) 9.2). Left: the names of the mask bits.
 2. Second filter context `world+0x6FAC` read by the COB/gmat filters: who fills it (async rays?).
 3. `obj+0x14` bit 0x400 meaning (required by COB rays; set on all objects checked).
 4. COB crossable bit 0x2 and COB type 1 in practice (no shipped data uses type 1).
-5. Library narrowphase (mesh-shape triangle test, sweep algorithms) and dynamic-tree traversal not decoded; `FUN_008DAA20` → shape-caster `vt+0x40`.
+5. ~~Library narrowphase, sweeps and the tree's traversal~~: traced ([motion_library.md](motion_library.md) 8, 9). Left: the capsule ray (`0x8EE890`).
 6. `RAY_Async*` execution site; `RAY_*Reaper*` (`FUN_006B7A40`) semantics.
 7. Where gamecode maps `GMat_Sound` soundId to footstep/impact SFX (`rabbids::GMatManager`, `SFX_MaterialSetup`).

@@ -88,6 +88,21 @@ ENTRIES = [
     (586, 'i64', 'i64 buttonMask', 'the mouse button went up since the last frame', None),
     (589, 'i64', 'i64 buttonMask', 'the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)', None),
     (591, 'void', 'core::Vec3* move', "the mouse's move since the last frame, in counts (x right, y down)", None),
+    (620, 'i64', 'zd_MDF* visual, i64 sub',
+     "the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one "
+     "(0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it", None),
+    (621, 'f32', 'i64 inst, i64 level, i64 param',
+     "a layer's float parameter (0x499C30: the class's vt+0x68; SplashRabbids 0x1C the clock, 0x1D the threshold, 0x1E the "
+     "opacity), -1 without an instance", None),
+    (622, 'i64', 'i64 inst, i64 level, i64 param',
+     "a layer's integer parameter (0x499D00: 0x10000001 active, 0x10000002 the layer count, else the class's vt+0x78), "
+     "-1 without an instance", None),
+    (625, 'void', 'i64 inst, i64 level, i64 param, f32 value',
+     "a layer's (-1: every layer's) float parameter, through the render list (command 4, 0x4997B0)", None),
+    (628, 'void', 'i64 inst, i32 level, i64 param, i32 value',
+     "0x10000001: a layer (-1: every layer) on or off, else the class's integer parameter, through the render list "
+     "(command 7, 0x499850)", None),
+    (649, 'i64', 'zd_MAT* mat', "how many entries the .mat has (+0xA)", None),
     (652, 'void', 'zd_MDF* modifier, i64 apply', "the modifier's apply flag 2 set or cleared (its vt+0x9C on a change)", None),
     (653, 'void', 'zd_MDF* modifier, i64 render',
      "the modifier's render flag 8 set or cleared (its vt+0xA0 on a change while its object renders)", '0x00752be0'),
@@ -173,6 +188,8 @@ ENTRIES = [
     (1616, 'f32', '', 'the game clock, seconds (DAT_00D93A58: + dt each frame)', None),
     (1617, 'f32', '', "the frame's dt (DAT_00D93A64)", None),
     (1693, 'void', 'zd_MDF* visual, i64 set, i64 clear', "the visual instance's draw mask (vi +0x18) |= set, &= ~clear", None),
+    (1758, 'zd_MAT*', 'zd_MDF* visual', "the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)",
+     '0x007db960'),
     (1829, 'i64', 'zd_MDF* zde', "the zone's custom bits (+0x38)", '0x007e1490'),
     (1830, 'void', 'zd_MDF* zde, i64 set, i64 clear', "the zone's custom bits |= set, then &= ~clear", None),
     (1833, 'void', 'zd_MDF* zde, core::Vec3* out', "the zone's box max, from its centre (0x75D150; a sphere's: its radius, 0, 0)",
@@ -247,6 +264,9 @@ ENTRIES = [
     (2698, 'i64', 'zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out',
      "the bone's own transform (its channels, by hash) in the item's track list at `time` past its start; 1 for a "
      "track-list item, 0 otherwise", None),
+    (2699, 'i64', 'zd_MDF* visual, i64 sub, i64 level',
+     "the group (+0x14) of level `level` of the instance the .mat entry `sub` would have (0x4D2610: the .mta's layers, then "
+     "its libraries'), 0 for none", '0x007d5880'),
     (2701, 'i64', 'zd_MDF* kit, i64 list, i64 index',
      "a crossed sound signal stops when it's left (m_flags & 2)", None),
     (2702, 'i64', 'zd_MDF* kit, i64 list, i64 index',
@@ -254,6 +274,8 @@ ENTRIES = [
     (2703, 'i64', 'zd_MDF* table, i64 link', 'the link exists', None),
     (2711, 'i64', 'zd_MDF* kit, i64 tree, i64 key', 'the tree has that variable (0 or 1)', None),
     (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
+    (2720, 'i64', 'zd_MDF* visual, i64 inst, i64 level', "the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last",
+     None),
 ]
 
 

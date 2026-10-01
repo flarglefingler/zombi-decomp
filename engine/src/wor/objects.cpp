@@ -522,6 +522,7 @@ std::vector<vfx::ParticleItem> Objects::particleItems() const {
 }
 
 void Objects::renderUpdate(f32 dt) {
+    matAnimCommands_.run();
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->zd_RenderUpdate(dt);

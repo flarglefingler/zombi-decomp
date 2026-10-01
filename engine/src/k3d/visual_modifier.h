@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "big/archive.h"
+#include "k3d/material_anim.h"
 #include "k3d/scene.h"
 #include "obj/modifier.h"
 
@@ -25,7 +26,9 @@ public:
     // volume: its visual's bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70).
     VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
                    const RenderMesh::Volume& volume);
-    // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin. Throws core::LoadError.
+    ~VisualModifier() override;
+    // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin, elements' materials and
+    // .mat. Throws core::LoadError.
     static std::unique_ptr<VisualModifier> load(const big::Library& library, u32 viiKey, u32 objectKey);
     // A copy has the visual instance, not the registration or the binding.
     std::unique_ptr<obj::Modifier> copy() const override;
@@ -68,8 +71,25 @@ public:
     // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
     bool skinned() const { return skin_ != nullptr; }
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
-    // skeleton's matrices as they are now.
+    // skeleton's matrices as they are now, and its material animation instances.
     VisualItem item() const;
+
+    // Material animations (k3d/material_anim.h; k3d/visual_modifier_mat_anim.cpp). The instances live
+    // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were
+    // registered); the run-time materials and the render list are its object's world's (wor::Objects).
+    // The .mat its parts' materials come from: the .vii's (vi +0x94), else its visual's (+0x98's +0x14);
+    // VIS_MaterialGet (0x7DB960). Null without one.
+    const std::vector<u32>* materialList() const;
+    // MATANIM_CreateInstanceAnim (0x4D0B30): when an element of the visual takes entry `sub`, the
+    // instance registered for it, else a new one (0x4EB000) whose registration goes through the render
+    // list (command 1, 0x4D1180), so until the next render a second call makes another. Null without.
+    MatAnimInstance* matAnimCreate(u32 sub);
+    // MATANIM_CustomBitsGet (0x4D2610): the group of level `level` of entry `sub`'s instance-to-be
+    i32 matAnimCustomBits(u32 sub, i64 level) const;
+    // The render collection's part (0x529FF0 -> 0x52A470): the update of each element's instance (the
+    // first registered for its entry, 0x4EAAA0), once a frame. [I] Every registered item's, where the
+    // render updates those its views collect (docs/deviations.md).
+    void zd_RenderUpdate(f32 dt) override;
 
 private:
     // 0x63EDD0: for a skinned visual (its visual's first level has a Skin, 0x5255E0 type 2) of an
@@ -101,6 +121,14 @@ private:
         skl::Modifier* skeleton = nullptr;  // +0x58 (its matrix buffer), +0x5C (its inverse bind poses)
     };
     std::unique_ptr<Binding> binding_;
+    // The visual's elements' .mat entries (element +4) and its .mat (the first level of a .lod)
+    std::vector<u16> elementMaterials_;
+    u32 visualMaterialKey_ = 0;
+    // vi +0xD4
+    std::vector<std::pair<std::shared_ptr<MatAnimInstance>, u32>> matAnims_;
+    zd_MatAnimCommands* commands_ = nullptr;  // the world's render list, once an instance was made
+    Assets* assets() const;                   // the world's run-time assets (null without an owner)
+    MatAnimInstance* matAnimFind(u32 sub) const;  // 0x4EB170: the first registered for the entry
 };
 
 }  // namespace k3d

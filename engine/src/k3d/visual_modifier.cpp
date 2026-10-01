@@ -1,9 +1,11 @@
 #include "k3d/visual_modifier.h"
 
 #include <algorithm>
+#include <cstring>
 #include <utility>
 
 #include "core/log.h"
+#include "k3d/material_anim_commands.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 
@@ -19,6 +21,10 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
     drawMask_ = vi_ ? vi_->drawMask : 0;
 }
 
+VisualModifier::~VisualModifier() {
+    if (commands_) commands_->forget(this);  // its instances' registrations still in the render list
+}
+
 std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library, u32 viiKey, u32 objectKey) {
     auto read = [&](u32 key) {
         auto bytes = library.read(key);
@@ -31,23 +37,46 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
     // and its bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70)
     std::shared_ptr<const Skin> skin;
     RenderMesh::Volume volume;
+    std::vector<u16> elementMaterials;
+    u32 materialKey = 0;
     if (vi->visualKey) {
-        Visual v = parseVisual(read(vi->visualKey));
-        if (v.type == VisualType::Lod) v = parseVisual(read(v.lod.levels[0]));
+        res::Resource resource = read(vi->visualKey);
+        Visual v = parseVisual(resource);
+        if (v.type == VisualType::Lod) {
+            resource = read(v.lod.levels[0]);
+            v = parseVisual(resource);
+        }
         if (v.type == VisualType::Mesh) {
             skin = v.mesh.skin;
             volume = meshVolume(v.mesh);
+            // The elements' .mat entries (element +4), which MATANIM_CreateInstanceAnim looks among
+            // (0x4D0B30: the geometry's +0x68 / +0x6C), and the mesh's .mat (the visual's +0x14: the
+            // reference that is a MAT_, as k3d::Assets::mesh finds it). [I] A .lod's: its first level's
+            for (const Element& e : v.mesh.elements) elementMaterials.push_back(e.materialId);
+            for (const res::Ref& ref : resource.refs()) {
+                auto bytes = library.read(ref.key);
+                if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {
+                    materialKey = ref.key;
+                    break;
+                }
+            }
         }
     }
-    return std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin), volume);
+    auto m = std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin), volume);
+    m->elementMaterials_ = std::move(elementMaterials);
+    m->visualMaterialKey_ = materialKey;
+    return m;
 }
 
 std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
-    // (the copy's instance has the visual's volume, as the loader's)
+    // (the copy's instance has the visual's volume, as the loader's; [I] and no material animation
+    // instances: the copy's render instance is a new one, 0x4D0790)
     auto m = std::make_unique<VisualModifier>(fileKey(), objectKey(), vi_, skin_, storedVolume_);
     m->setId(id());
     m->matrix_ = matrix_;
     m->dynamicState_ = dynamicState_;
+    m->elementMaterials_ = elementMaterials_;
+    m->visualMaterialKey_ = visualMaterialKey_;
     return m;
 }
 
@@ -169,6 +198,8 @@ VisualItem VisualModifier::item() const {
         // vt+0x34, 0x51A490): from the skeleton's matrices as they are
         paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->owners(), it.palette);
     }
+    // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
+    for (const auto& [inst, sub] : matAnims_) it.matAnims.push_back(inst->draw(sub));
     return it;
 }
 

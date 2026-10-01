@@ -484,6 +484,9 @@ struct DrawItem {
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
     f32 maxZ = 1;
+    // A run-time object's layer of a material animation instance (k3d/material_anim.h): its
+    // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
+    const k3d::MatAnimDraw::Layer* matAnim = nullptr;
     // A scene instance's visual and meshes, for the level objects the engine's world runs, whose
     // draws follow them (setObjectPlacements, scene.mm): its .vii, this draw's mesh, its instance's
     // first mesh (where the SH were sampled), whether it takes SH from the probe cloud (a dynamic
@@ -856,9 +859,11 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
+    std::vector<DrawItem> itemBlend;  // their forward SplashRabbids layers (a material animation instance's)
     size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
     bool itemDepthRange = false;   // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
+    id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
     id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;
