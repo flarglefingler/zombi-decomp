@@ -1,0 +1,86 @@
+// Object (ASnative 101; the bootstrap's
+// "6watch,6unwatch,6addProperty,valueOf,toString,hasOwnProperty,6isPrototypeOf,6isPropertyEnumerable",
+// toLocaleString in script, Object.registerClass = ASnative(101, 8)). Ruffle's object.rs (MIT)
+// read for the edge cases.
+#include "fire/as/builtins/builtins.h"
+#include "fire/as/function.h"
+#include "fire/as/runtime.h"
+
+namespace fire::as {
+
+void installObjectClass(Runtime& rt, Object* global) {
+    Runtime::Classes& c = rt.classes();
+    Object* proto = c.objectProto;
+    // new Object(): the new object; Object(v): v as an object, a new one for undefined / null
+    NativeFunction* ctor = rt.makeNative(
+        [](Runtime& rt, const Value&, Args args) -> Value {
+            Object* o = arg(args, 0).isNullish() ? rt.makeObject() : rt.toObject(arg(args, 0));
+            return Value(o);
+        },
+        [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, proto);
+    c.object = ctor;
+    global->define("Object", Value(static_cast<Object*>(ctor)), kDontEnum);
+
+    rt.defineMethod(proto, "valueOf", [](Runtime& rt, const Value& thisVal, Args) -> Value {
+        return thisVal.isObject() ? thisVal : Value(rt.toObject(thisVal));
+    });
+    rt.defineMethod(proto, "toString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
+        Object* o = thisVal.object();
+        return Value(o && o->isFunction() ? "[type Function]" : "[object Object]");
+    });
+    rt.defineMethod(proto, "toLocaleString", [](Runtime& rt, const Value& thisVal, Args) -> Value {
+        Object* o = rt.toObject(thisVal);
+        return o ? o->callMethod(rt, "toString", {}) : Value();
+    });
+    rt.defineMethod(proto, "hasOwnProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+        Object* o = rt.toObject(thisVal);
+        if (!o || args.empty()) return Value(false);
+        return Value(o->hasOwn(rt.toString(args[0])));
+    });
+    rt.defineMethod(proto, "isPropertyEnumerable", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+        Object* o = rt.toObject(thisVal);
+        if (!o || args.empty()) return Value(false);
+        const Property* p = o->properties().find(rt.toString(args[0]));
+        return Value(p && p->enumerable());
+    });
+    rt.defineMethod(proto, "isPrototypeOf", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+        Object* o = thisVal.object();
+        Object* other = arg(args, 0).object();
+        if (!o || !other) return Value(false);
+        for (Object* p = other->proto().object(); p; p = p->proto().object())
+            if (p == o) return Value(true);
+        return Value(false);
+    });
+    // addProperty(name, getter, setter): a virtual property; a null setter makes it read-only
+    rt.defineMethod(proto, "addProperty", [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+        Object* o = thisVal.object();
+        if (!o || args.empty()) return Value(false);
+        const std::string name = rt.toString(args[0]);
+        Function* getter = arg(args, 1).object() ? arg(args, 1).object()->asFunction() : nullptr;
+        if (name.empty() || !arg(args, 1).isObject()) return Value(false);
+        const Value& setterVal = arg(args, 2);
+        if (setterVal.isObject()) {
+            o->defineVirtual(name, getter, setterVal.object()->asFunction(), 0);
+        } else if (setterVal.isNull()) {
+            o->defineVirtual(name, getter, nullptr, kReadOnly);
+        } else {
+            return Value(false);
+        }
+        return Value(true);
+    });
+    // [I] watch / unwatch: no movie watches a property
+    rt.defineMethod(proto, "watch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
+    rt.defineMethod(proto, "unwatch", [](Runtime& rt, const Value&, Args) -> Value { return Value(false); });
+
+    // Object.registerClass(symbol, constructor): the clips of that symbol made from now on get
+    // the class's prototype and run its constructor
+    rt.defineMethod(ctor, "registerClass", [](Runtime& rt, const Value&, Args args) -> Value {
+        if (args.size() < 2) return Value(false);
+        const Value& ctorVal = args[1];
+        if (!ctorVal.isNullish() && !(ctorVal.object() && ctorVal.object()->isFunction())) return Value(false);
+        rt.registerClass(rt.toString(args[0]), ctorVal);
+        return Value(true);
+    });
+}
+
+}  // namespace fire::as

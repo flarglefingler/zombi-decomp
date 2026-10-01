@@ -181,9 +181,12 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 }
                 break;
             }
-            case 59:  // DoInitAction: u16 sprite id, the code
-                initActions_.push_back({TagReader(t.data).u16_(), t.data.subspan(2)});
+            case 59: {  // DoInitAction: u16 sprite id, the code (0xAE4670)
+                const u16 spriteId = TagReader(t.data).u16_();
+                initActions_.push_back({spriteId, t.data.subspan(2)});
+                sprite.frames.back().push_back(DoInitAction{spriteId, t.data.subspan(2)});
                 break;
+            }
             case 9:  // SetBackgroundColor (0xADF860)
                 background_ = TagReader(t.data).rgb();
                 break;

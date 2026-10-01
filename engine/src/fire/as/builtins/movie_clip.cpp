@@ -1,0 +1,299 @@
+// MovieClip (the bootstrap's MovieClip.prototype: ASnative 900's "attachMovie,swapDepths,
+// localToGlobal,globalToLocal,hitTest,getBounds,getBytesTotal,getBytesLoaded,6attachAudio,
+// 6attachVideo,6getDepth,6setMask,play,stop,nextFrame,prevFrame,gotoAndPlay,gotoAndStop,
+// duplicateMovieClip,removeMovieClip,startDrag,stopDrag,7getNextHighestDepth,7getInstanceAtDepth,
+// getSWFVersion,8attachBitmap", 901's createEmptyMovieClip and the drawing API, useHandCursor and
+// enabled true; getURL, loadMovie, unloadMovie, loadVariables in script). After Ruffle's
+// globals/movie_clip.rs (MIT) for the depths and gotos.
+#include "fire/as/builtins/movie_clip_methods.h"
+
+#include <cctype>
+#include <cmath>
+#include <cstdlib>
+
+#include "fire/as/builtins/builtins.h"
+#include "fire/as/conversions.h"
+#include "fire/as/function.h"
+#include "fire/as/runtime.h"
+#include "fire/as/stage_object.h"
+#include "fire/as/timeline_scripts.h"
+#include "fire/movie.h"
+#include "fire/movie_clip.h"
+#include "fire/text_field.h"
+
+namespace fire::as {
+
+namespace {
+
+// 2^31 - 16777220: the deepest a script can place (Ruffle's AVM_MAX_DEPTH)
+constexpr i32 kMaxDepth = 2130706428;
+// What removeMovieClip can remove below (Ruffle's AVM_MAX_REMOVE_DEPTH)
+constexpr i32 kMaxRemoveDepth = 2130706416;
+
+const SpriteDef& emptySprite() {
+    static const SpriteDef def = [] {
+        SpriteDef d;
+        d.frameCount = 1;
+        d.frames.resize(1);
+        return d;
+    }();
+    return def;
+}
+
+MovieClip* clipOf(const Value& thisVal) {
+    Object* o = thisVal.object();
+    return o && o->cls() == Object::Class::Stage ? static_cast<StageObject*>(o)->clip() : nullptr;
+}
+
+DisplayObject* displayOf(const Value& v) {
+    Object* o = v.object();
+    return o && o->cls() == Object::Class::Stage ? static_cast<StageObject*>(o)->display() : nullptr;
+}
+
+// A clip a script made: named, at its depth, then its first frame, the init object and its
+// class's constructor at once
+MovieClip* attach(Runtime& rt, MovieClip& parent, std::unique_ptr<DisplayObject> obj, const std::string& name, i32 depth, Object* init) {
+    obj->setName(name);
+    obj->setPlacedByScript(true);
+    DisplayObject* d = parent.addChild(std::move(obj), depth);
+    if (ScriptHost* host = parent.host()) host->created(*d);
+    if (d->kind() != DisplayObject::Kind::MovieClip) return nullptr;
+    MovieClip* clip = static_cast<MovieClip*>(d);
+    if (auto* scripts = dynamic_cast<TimelineScripts*>(parent.host()))
+        scripts->constructByScript(*clip, init);
+    else
+        clip->firstFrame();
+    return clip;
+}
+
+// A goto's string as a frame number (Rust's f64 parse in Ruffle's goto_frame): the whole string
+// a decimal number, else NaN
+f64 frameNumberOf(const std::string& s) {
+    if (s.empty() || std::isspace(u8(s[0]))) return NAN;
+    char* end = nullptr;
+    const f64 v = std::strtod(s.c_str(), &end);
+    return end && *end == 0 ? v : NAN;
+}
+
+using ClipFn = Value (*)(Runtime& rt, MovieClip& clip, Args args);
+
+// A MovieClip method: `this` a clip, else undefined
+void clipMethod(Runtime& rt, Object* proto, const char* name, ClipFn fn) {
+    rt.defineMethod(proto, name, [fn](Runtime& rt, const Value& thisVal, Args args) -> Value {
+        MovieClip* clip = clipOf(thisVal);
+        return clip ? fn(rt, *clip, args) : Value();
+    });
+}
+
+}  // namespace
+
+void gotoFrameNumber(Runtime& rt, MovieClip& clip, i32 frame1) {
+    if (frame1 <= 0) return;
+    clip.gotoFrame(u32(frame1 - 1));
+}
+
+void gotoLabel(Runtime& rt, MovieClip& clip, const std::string& label) {
+    if (!clip.gotoLabel(label) && rt.traceLevel() >= 2) rt.error("goto: no frame labelled '%s'", label.c_str());
+}
+
+void gotoFrameValue(Runtime& rt, MovieClip& clip, const Value& frame, bool play, u16 sceneBias) {
+    if (play)
+        clip.play();
+    else
+        clip.stop();
+    i32 target = 0;
+    if (frame.isNumber() && frame.number() == std::trunc(frame.number())) {
+        target = rt.toInt32(frame);
+    } else {
+        const std::string s = rt.toString(frame);
+        if (s.find_first_of(":.") != std::string::npos && !s.empty() && !std::isdigit(u8(s[0])))
+            rt.error("goto: frame paths ('%s') aren't supported", s.c_str());
+        const f64 n = frameNumberOf(s);
+        if (!std::isnan(n)) {
+            target = as::toInt32(n);
+        } else if (auto f = clip.labelFrame(s)) {
+            target = i32(*f) + 1;
+        } else {
+            return;
+        }
+    }
+    target = target - 1 + i32(sceneBias) + 1;
+    if (target > 0) clip.gotoFrame(u32(target - 1));
+}
+
+void nextFrame(Runtime& rt, MovieClip& clip) {
+    clip.stop();
+    if (clip.currentFrame() + 1 < clip.frameCount()) clip.gotoFrame(clip.currentFrame() + 1);
+}
+
+void prevFrame(Runtime& rt, MovieClip& clip) {
+    clip.stop();
+    if (clip.currentFrame() > 0) clip.gotoFrame(clip.currentFrame() - 1);
+}
+
+// Ruffle's clone_sprite: the same character (an empty clip for a script-made one), its transform,
+// colour transform and clip depth, at the depth in the same parent
+MovieClip* duplicateClip(Runtime& rt, DisplayObject& source, const std::string& name, i32 asDepth) {
+    MovieClip* parent = source.parent();
+    if (!parent) return nullptr;
+    const i32 depth = asDepth + kScriptDepthOffset;
+    if (depth < 0 || depth > kMaxDepth) return nullptr;
+    std::unique_ptr<DisplayObject> obj;
+    if (source.characterId() != 0)
+        obj = parent->instantiate(source.characterId());
+    else if (source.kind() == DisplayObject::Kind::MovieClip)
+        obj = std::make_unique<MovieClip>(source.movie(), 0, emptySprite(), parent->host());
+    if (!obj) return nullptr;
+    obj->setMatrix(source.matrix());
+    obj->setColorTransform(source.colorTransform());
+    obj->setClipDepth(source.clipDepth());
+    obj->setVisible(source.visible());
+    return attach(rt, *parent, std::move(obj), name, depth, nullptr);
+}
+
+void removeClip(Runtime& rt, DisplayObject& d) {
+    MovieClip* parent = d.parent();
+    if (!parent) return;
+    if (d.depth() < kScriptDepthOffset || d.depth() >= kMaxRemoveDepth) return;
+    parent->removeChild(d.depth());
+}
+
+void installMovieClipClass(Runtime& rt, Object* global) {
+    Runtime::Classes& c = rt.classes();
+    Object* proto = rt.makeObject();
+    c.movieClipProto = proto;
+    // `MovieClip` is an empty function in the bootstrap (a clip isn't made with new)
+    NativeFunction* ctor = rt.makeNative(nullptr, nullptr, proto);
+    global->define("MovieClip", Value(static_cast<Object*>(ctor)), kDontEnum);
+    proto->define("useHandCursor", Value(true));
+    proto->define("enabled", Value(true));
+
+    clipMethod(rt, proto, "play", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        clip.play();
+        return Value();
+    });
+    clipMethod(rt, proto, "stop", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        clip.stop();
+        return Value();
+    });
+    clipMethod(rt, proto, "nextFrame", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        nextFrame(rt, clip);
+        return Value();
+    });
+    clipMethod(rt, proto, "prevFrame", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        prevFrame(rt, clip);
+        return Value();
+    });
+    clipMethod(rt, proto, "gotoAndStop", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        gotoFrameValue(rt, clip, arg(args, 0), false, 0);
+        return Value();
+    });
+    clipMethod(rt, proto, "gotoAndPlay", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        gotoFrameValue(rt, clip, arg(args, 0), true, 0);
+        return Value();
+    });
+    clipMethod(rt, proto, "getDepth", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        return Value(clip.depth() - kScriptDepthOffset);
+    });
+    clipMethod(rt, proto, "getNextHighestDepth", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        return Value(std::max(clip.highestDepth() - (kScriptDepthOffset - 1), 0));
+    });
+    clipMethod(rt, proto, "getInstanceAtDepth", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        if (args.empty()) return Value();
+        DisplayObject* child = clip.childAt(rt.toInt32(args[0]) + kScriptDepthOffset);
+        if (!child) return Value();
+        if (child->kind() != DisplayObject::Kind::MovieClip && child->kind() != DisplayObject::Kind::TextField)
+            return Value(static_cast<Object*>(rt.objectFor(clip)));
+        return Value(static_cast<Object*>(rt.objectFor(*child)));
+    });
+    clipMethod(rt, proto, "getSWFVersion", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        return Value(i32(clip.movie().version()));
+    });
+    // [I] the movie's size for both: a FIRe movie is in memory whole
+    clipMethod(rt, proto, "getBytesLoaded", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        return Value(f64(clip.movie().byteSize()));
+    });
+    clipMethod(rt, proto, "getBytesTotal", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        return Value(f64(clip.movie().byteSize()));
+    });
+    clipMethod(rt, proto, "attachMovie", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        if (args.size() < 3) return Value();
+        const std::string symbol = rt.toString(args[0]), name = rt.toString(args[1]);
+        const i32 depth = rt.toInt32(args[2]) + kScriptDepthOffset;
+        if (depth < 0 || depth > kMaxDepth) return Value();
+        auto id = clip.movie().exported(symbol);
+        if (!id) {
+            rt.error("attachMovie: no symbol '%s'", symbol.c_str());
+            return Value();
+        }
+        std::unique_ptr<DisplayObject> obj = clip.instantiate(*id);
+        if (!obj) return Value();
+        MovieClip* made = attach(rt, clip, std::move(obj), name, depth, arg(args, 3).object());
+        return made ? Value(static_cast<Object*>(rt.objectFor(*made))) : Value();
+    });
+    clipMethod(rt, proto, "createEmptyMovieClip", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        if (args.size() < 2) return Value();
+        const std::string name = rt.toString(args[0]);
+        const i32 depth = rt.toInt32(args[1]) + kScriptDepthOffset;
+        auto obj = std::make_unique<MovieClip>(clip.movie(), 0, emptySprite(), clip.host());
+        MovieClip* made = attach(rt, clip, std::move(obj), name, depth, nullptr);
+        return made ? Value(static_cast<Object*>(rt.objectFor(*made))) : Value();
+    });
+    clipMethod(rt, proto, "duplicateMovieClip", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        if (args.size() < 2) return Value();
+        MovieClip* made = duplicateClip(rt, clip, rt.toString(args[0]), rt.toInt32(args[1]));
+        if (made && arg(args, 2).object()) {
+            Object* init = args[2].object();
+            StageObject* o = rt.objectFor(*made);
+            std::vector<std::string> keys = init->keys(rt);
+            for (size_t i = keys.size(); i-- > 0;) o->set(rt, keys[i], init->get(rt, keys[i]));
+        }
+        return made ? Value(static_cast<Object*>(rt.objectFor(*made))) : Value();
+    });
+    rt.defineMethod(proto, "removeMovieClip", [](Runtime& rt, const Value& thisVal, Args) -> Value {
+        if (DisplayObject* d = displayOf(thisVal)) removeClip(rt, *d);
+        return Value();
+    });
+    // swapDepths(depth or clip): moves the clip, taking the other's place
+    clipMethod(rt, proto, "swapDepths", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        MovieClip* parent = clip.parent();
+        if (!parent || args.empty()) return Value();
+        i32 depth;
+        if (args[0].isNumber()) {
+            depth = as::toInt32(args[0].number()) + kScriptDepthOffset;
+        } else {
+            DisplayObject* other = displayOf(args[0]);
+            if (!other) {
+                const std::string path = rt.toString(args[0]);
+                other = parent->childByName(path);
+            }
+            if (!other || other->parent() != parent) return Value();
+            depth = other->depth();
+        }
+        if (depth < 0 || depth > kMaxDepth || depth == clip.depth()) return Value();
+        parent->moveChild(clip.depth(), depth);
+        clip.setPlacedByScript(true);
+        return Value();
+    });
+    // setMask(clip): [I] a script mask isn't drawn (one use, in HUD_MENU); kept as a property
+    clipMethod(rt, proto, "setMask", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
+        if (args.empty()) return Value();
+        rt.objectFor(clip)->define("__zd_mask", args[0], kDontEnum);
+        rt.error("setMask: script masks aren't drawn");
+        return Value(true);
+    });
+    for (const char* name : {"startDrag", "stopDrag", "attachAudio", "attachVideo"})
+        rt.defineMethod(proto, name, [](Runtime&, const Value&, Args) -> Value { return Value(); });
+    // what no movie calls
+    for (const char* name : {"localToGlobal", "globalToLocal", "hitTest", "getBounds", "attachBitmap", "beginFill", "beginGradientFill",
+                             "moveTo", "lineTo", "curveTo", "lineStyle", "endFill", "clear", "createTextField", "getURL",
+                             "loadMovie", "unloadMovie", "loadVariables"}) {
+        const std::string n = name;
+        rt.defineMethod(proto, name, [n](Runtime& rt, const Value&, Args) -> Value {
+            rt.error("MovieClip.%s isn't implemented", n.c_str());
+            return Value();
+        });
+    }
+}
+
+}  // namespace fire::as

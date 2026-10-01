@@ -1,0 +1,38 @@
+#include "fire/as/builtins/builtins.h"
+
+#include "fire/as/extended_events.h"
+#include "fire/as/runtime.h"
+
+namespace fire::as {
+
+void installBuiltins(Runtime& rt) {
+    Runtime::Classes& c = rt.classes();
+    // Object and Function first: every other object's prototypes
+    c.objectProto = rt.heap().make<Object>();
+    c.functionProto = rt.heap().make<Object>(Value(c.objectProto));
+    Object* global = rt.heap().make<Object>(Value(c.objectProto));
+    rt.setGlobal(global);
+
+    installObjectClass(rt, global);
+    installFunctionClass(rt, global);
+    installArrayClass(rt, global);
+    installBooleanClass(rt, global);
+    installStringClass(rt, global);
+    installNumberClass(rt, global);
+    installMovieClipClass(rt, global);
+    installAsBroadcaster(rt, global);
+    installGlobalFunctions(rt, global);
+    installMath(rt, global);
+    installTextFieldClass(rt, global);
+    installTextFormatClass(rt, global);
+    installErrorClasses(rt, global);
+    installColorClass(rt, global);
+    installSoundClass(rt, global);
+    rt.extendedEvents().install(rt, global);
+    installFireGlobals(rt, global);
+
+    // 0xAF9170, after the bootstrap: every property of _global DontEnum
+    for (auto& [name, p] : global->properties().entries()) p.attributes |= kDontEnum;
+}
+
+}  // namespace fire::as
