@@ -47,6 +47,9 @@ public:
     i32 leaf() const { return active_.empty() ? -1 : active_.back(); }
     // 0x10013B30: started, and the current (leaf) state is `id`
     bool currentIs(i32 id) const { return started_ && leaf() == id; }
+    // The event being processed: what the enter, exit and update delegates and the actions get
+    // with their dt in the DLL (the event object; the punch state's enter reads its id, 0x100B8640)
+    i32 event() const { return event_; }
     // The active states, root first (tools)
     const std::vector<i32>& activeStates() const { return active_; }
 
@@ -80,6 +83,7 @@ private:
     bool started_ = false;       // +0x24
     bool busy_ = false;          // +0x25
     bool transitioned_ = false;  // the machine's +0x14
+    i32 event_ = 0;              // the event being processed
 };
 
 }  // namespace rabbids

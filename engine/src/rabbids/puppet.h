@@ -57,6 +57,9 @@ public:
     // 0x102731E0: an action's length (ACT_ActionDurationGet of the kit action it resolves to,
     // vt+0x148, every item), 0 without a kit or the action
     f32 actionDuration(i32 action) const;
+    // 0x10273050: the bone `hash`'s own transform in the kit action's item at `time`
+    // (ACT_ActionItemBonePosGet on the kit, +0xE4; the action as given, not resolved)
+    void actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const;
     // 0x10272F90: the kit has the action (with `withItems`, and items); true without a kit
     bool hasAction(i32 action, bool withItems) const;
 
@@ -145,7 +148,7 @@ public:
     // (0x102724B0)
     void unColAdd(zd_OBJ* o);
     void unColRemove(zd_OBJ* o);
-    const std::vector<zd_OBJ*>& unColObjects() const { return unCol_; }  // +0x250's list
+    const std::vector<zd_OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
     // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
     // DYN_ZDMTypeGet gives one)
     void zdmOff(i64 index);
@@ -167,6 +170,14 @@ public:
     f32 groundTimer() const { return groundTimer_; }
     // vt+0x164 (0x10274000): on the ground, or off it for less than the grace time
     bool onGround() const { return groundTimer_ > 0.0f; }
+    // 0x10272740: on the ground (the timer above 0), with the last ground report's triangle normal
+    // and speed (+0x238, +0x244); the outputs untouched otherwise
+    bool groundContact(core::Vec3& normal, core::Vec3& speed) const {
+        if (!(groundTimer_ > 0.0f)) return false;
+        normal = groundNormal_;
+        speed = groundSpeed_;
+        return true;
+    }
     f32 animationSpeed() const { return speed_; }  // +0x264
     f32 yawSpeed() const { return yawSpeed_; }      // +0x268
     f32 pitchSpeed() const { return pitchSpeed_; }  // +0x26C
@@ -320,6 +331,8 @@ protected:
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)
+    core::Vec3 groundNormal_;  // +0x238: the ground report's triangle normal (DYN_ReportGetV field 1)
+    core::Vec3 groundSpeed_;   // +0x244: its speed (field 4)
     f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C

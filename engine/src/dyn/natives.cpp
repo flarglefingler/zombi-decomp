@@ -139,36 +139,34 @@ i64 DYN_ZDMFlagsGet(zd_MDF* m, i64 zdm) {
     return i64(d->zdm(size_t(zdm)).flags);
 }
 
-void DYN_ZDMLocalPosGet(zd_MDF* m, i64 zdm, core::Vec3* out) {
-    // 0x7B60B0 -> 0x74E240 (the index unsigned against the count +0x2A4): the record's +4 for
-    // the three types. [I] Nothing without a DYN too.
+void DYN_ZDMLocalPosGet(zd_MDF* m, i64 zdm, core::Vec3* center) {
+    // 0x7B60B0 -> 0x74E240: the shape's centre (object space) for its three types; out untouched
+    // past the last
     Dyn* d = of(m);
-    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) *out = d->zdm(size_t(zdm)).center;
+    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) *center = d->zdm(size_t(zdm)).center;
 }
 
 f32 DYN_ZDMSizeGet(zd_MDF* m, i64 zdm) {
-    // 0x7B6430 -> 0x74F680. A box: its sides (max − min) and the largest kept by "a − b ≥ 0"
-    // steps; an ellipsoid: its radii the same way (y first, then x, then z). [I] −1 without a DYN.
+    // 0x7B6430 -> 0x74F680: a sphere's radius, a box's largest extent (max − min), an ellipsoid's
+    // largest radius; −1 past the last
     Dyn* d = of(m);
     if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1.0f;
     const Zdm& z = d->zdm(size_t(zdm));
     switch (z.type) {
-        case Zdm::Sphere:
-            return z.radius;
+        case Zdm::Sphere: return z.radius;
         case Zdm::Box: {
-            const f32 a = z.max.x - z.min.x;
-            f32 b = z.max.y - z.min.y;
-            f32 c = z.max.z - z.min.z;
-            if (0.0f <= a - b) b = a;
-            if (0.0f <= b - c) c = b;
-            return c;
+            const f32 ex = z.max.x - z.min.x;
+            f32 ey = z.max.y - z.min.y;
+            f32 ez = z.max.z - z.min.z;
+            if (0.0f <= ex - ey) ey = ex;
+            if (0.0f <= ey - ez) ez = ey;
+            return ez;
         }
         case Zdm::Ellipsoid: {
-            f32 b = z.radii.y;
-            f32 c = z.radii.z;
-            if (0.0f <= z.radii.x - b) b = z.radii.x;
-            if (0.0f <= b - c) c = b;
-            return c;
+            f32 ry = z.radii.y, rz = z.radii.z;
+            if (0.0f <= z.radii.x - ry) ry = z.radii.x;
+            if (0.0f <= ry - rz) rz = ry;
+            return rz;
         }
     }
     return -1.0f;

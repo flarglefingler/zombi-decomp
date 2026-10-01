@@ -17,6 +17,7 @@
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
+#include "rabbids/behaviour_paired_player.h"
 #include "rabbids/behaviour_slide.h"
 #include "rabbids/behaviour_run.h"
 #include "rabbids/behaviour_stamina_refill.h"
@@ -63,7 +64,7 @@ constexpr Entry kEntries[] = {
     {0x34, 5, 0x13, 0x32, &make<zd_BehaviourInteraction>},
     {0x35, 5, 0x01, 0x00, &make<zd_BehaviourInteraction35>},  // a door's use
     {0x3C, 0, 0x81, 0x80, &make<zd_BehaviourStaminaRefill>},
-    {0x3D, 5, 0x12, 0x12, nullptr},
+    {0x3D, 5, 0x12, 0x12, &make<zd_BehaviourPairedPlayer>},  // the paired action (0x1000DAC0)
     {0x3F, 3, 0x41, 0xC0, &make<zd_BehaviourMeleeAttack>},  // the melee swing (0x100EB890)
     {0x43, 4, 0x31, 0x32, nullptr},
     {0x44, 5, 0x13, 0x32, &make<zd_BehaviourLadder>},  // the ladder

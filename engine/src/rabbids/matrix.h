@@ -167,33 +167,33 @@ inline core::Mat4 matrixSlerp(const core::Mat4& from, const core::Mat4& to, f32 
     return matrixFromQuat(quatSlerp(quatFromMatrix(from), quatFromMatrix(to), t));
 }
 
-// 0x10012790 (thiscall, out may be a): a then b, the rows through b's (out row i = a's row i times
-// b's 3×3, its translation a's through b's plus b's), out's fourth column (0, 0, 0, 1).
-inline core::Mat4 matrixMul(const core::Mat4& A, const core::Mat4& B) {
+// 0x10012790 (thiscall on the result): a then b in the DLL's rows: a's axes through b's 3x3, a's
+// translation through it plus b's; the bottom row (0, 0, 0, 1). Safe when the result is a or b.
+inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
     const f32* a = A.m;
     const f32* b = B.m;
     core::Mat4 r;
     f32* o = r.m;
-    o[13] = a[12] * b[1] + a[13] * b[5] + b[9] * a[14] + b[13];
-    o[14] = b[2] * a[12] + b[6] * a[13] + a[14] * b[10] + b[14];
-    o[12] = a[12] * b[0] + b[4] * a[13] + a[14] * b[8] + b[12];
-    o[5] = a[4] * b[1] + a[5] * b[5] + a[6] * b[9];
-    o[8] = a[8] * b[0] + a[9] * b[4] + a[10] * b[8];
-    o[1] = a[0] * b[1] + a[1] * b[5] + a[2] * b[9];
-    o[2] = a[0] * b[2] + a[1] * b[6] + a[2] * b[10];
-    o[4] = a[4] * b[0] + a[5] * b[4] + a[6] * b[8];
-    o[0] = a[0] * b[0] + a[1] * b[4] + a[2] * b[8];
-    o[6] = a[4] * b[2] + a[5] * b[6] + a[6] * b[10];
-    o[9] = a[8] * b[1] + a[9] * b[5] + a[10] * b[9];
-    o[10] = a[8] * b[2] + a[9] * b[6] + a[10] * b[10];
-    o[11] = o[7] = o[3] = 0.0f;
+    o[13] = ((a[12] * b[1] + a[13] * b[5]) + b[9] * a[14]) + b[13];
+    o[14] = ((b[2] * a[12] + b[6] * a[13]) + a[14] * b[10]) + b[14];
+    o[12] = ((a[12] * b[0] + b[4] * a[13]) + a[14] * b[8]) + b[12];
+    o[5] = (a[4] * b[1] + a[5] * b[5]) + a[6] * b[9];
+    o[8] = (a[8] * b[0] + a[9] * b[4]) + a[10] * b[8];
+    o[1] = (a[0] * b[1] + a[1] * b[5]) + a[2] * b[9];
+    o[2] = (a[0] * b[2] + a[1] * b[6]) + a[2] * b[10];
+    o[4] = (a[4] * b[0] + a[5] * b[4]) + a[6] * b[8];
+    o[0] = (a[0] * b[0] + a[1] * b[4]) + a[2] * b[8];
+    o[6] = (a[4] * b[2] + a[5] * b[6]) + a[6] * b[10];
+    o[9] = (a[8] * b[1] + a[9] * b[5]) + a[10] * b[9];
+    o[10] = (a[8] * b[2] + a[9] * b[6]) + a[10] * b[10];
+    o[3] = o[7] = o[11] = 0.0f;
     o[15] = 1.0f;
     return r;
 }
 
-// 0x100246B0: the inverse of a rigid frame, its 3×3 transposed and the translation taken back
-// through it
-inline core::Mat4 matrixRigidInverse(const core::Mat4& M) {
+// 0x100246B0 (thiscall: into `this`): the inverse of a rigid frame, its 3x3 transposed and the
+// translation −T taken back through it
+inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
     const f32* m = M.m;
     core::Mat4 r;
     f32* o = r.m;
@@ -209,103 +209,106 @@ inline core::Mat4 matrixRigidInverse(const core::Mat4& M) {
     const f32 tx = -m[12], ty = -m[13], tz = -m[14];
     o[11] = o[7] = o[3] = 0.0f;
     o[15] = 1.0f;
-    o[12] = o[0] * tx + ty * m[1] + m[2] * tz;
-    o[13] = o[1] * tx + ty * o[5] + m[6] * tz;
-    o[14] = o[6] * ty + tx * o[2] + o[10] * tz;
+    o[12] = (o[0] * tx + ty * m[1]) + m[2] * tz;
+    o[13] = (o[1] * tx + ty * o[5]) + m[6] * tz;
+    o[14] = (o[6] * ty + tx * o[2]) + o[10] * tz;
     return r;
 }
 
-// 0x1005F560 (thiscall: into `this`): the inverse of an affine frame, its 3×3 by cofactors over the
-// determinant (with a determinant of exactly 0, the identity's), the translation taken back
-// through it
-inline core::Mat4 matrixInverse(const core::Mat4& M) {
+// 0x1005F560: the inverse of an affine matrix: its 3x3 by cofactors over the determinant (the
+// identity when it's 0), the translation −T through it
+inline core::Mat4 inverseRows(const core::Mat4& M) {
     const f32* m = M.m;
-    const f32 m4 = m[4];
-    f32 c10 = m[6] * m[8] - m4 * m[10];
-    f32 c00 = m[5] * m[10] - m[9] * m[6];
-    f32 c20 = m[9] * m4 - m[5] * m[8];
-    const f32 det = m[0] * c00 + m[1] * c10 + m[2] * c20;
-    f32 c01, c02, c11, c12, c21, c22;
-    if (det == 0.0f) {
-        c11 = 1.0f;
-        c00 = 1.0f;
-        c20 = 0.0f;
-        c12 = 0.0f;
-        c10 = 0.0f;
-        c02 = 0.0f;
-        c01 = 0.0f;
-        c21 = 0.0f;
-        c22 = 1.0f;
-    } else {
-        const f32 f = 1.0f / det;
-        c00 = c00 * f;
-        c20 = c20 * f;
-        c01 = (m[2] * m[9] - m[1] * m[10]) * f;
-        c10 = c10 * f;
-        c02 = (m[1] * m[6] - m[2] * m[5]) * f;
-        c12 = (m[2] * m4 - m[0] * m[6]) * f;
-        c21 = (m[1] * m[8] - m[0] * m[9]) * f;
-        c22 = (m[0] * m[5] - m[1] * m4) * f;
-        c11 = (m[0] * m[10] - m[2] * m[8]) * f;
+    const f32 c01 = m[6] * m[8] - m[4] * m[10];
+    const f32 c00 = m[5] * m[10] - m[9] * m[6];
+    const f32 c02 = m[9] * m[4] - m[5] * m[8];
+    const f32 det = (m[0] * c00 + m[1] * c01) + m[2] * c02;
+    f32 r00 = 1, r01 = 0, r02 = 0, r10 = 0, r11 = 1, r12 = 0, r20 = 0, r21 = 0, r22 = 1;
+    if (det != 0.0f) {
+        const f32 inv = 1.0f / det;
+        r01 = (m[2] * m[9] - m[1] * m[10]) * inv;
+        r00 = c00 * inv;
+        r20 = c02 * inv;
+        r10 = c01 * inv;
+        r02 = (m[1] * m[6] - m[2] * m[5]) * inv;
+        r11 = (m[0] * m[10] - m[2] * m[8]) * inv;
+        r12 = (m[2] * m[4] - m[0] * m[6]) * inv;
+        r21 = (m[1] * m[8] - m[0] * m[9]) * inv;
+        r22 = (m[0] * m[5] - m[1] * m[4]) * inv;
     }
-    const f32 ty = -m[13], tx = -m[12], tz = -m[14];
+    const f32 ny = -m[13], nx = -m[12], nz = -m[14];
     core::Mat4 r;
     f32* o = r.m;
-    o[12] = ty * c10 + tx * c00 + c20 * tz;
-    o[13] = ty * c11 + tx * c01 + c21 * tz;
-    o[14] = ty * c12 + tx * c02 + c22 * tz;
-    o[0] = c00;
-    o[1] = c01;
-    o[2] = c02;
-    o[4] = c10;
-    o[5] = c11;
-    o[6] = c12;
-    o[8] = c20;
-    o[9] = c21;
-    o[10] = c22;
-    o[11] = o[7] = o[3] = 0.0f;
+    o[0] = r00, o[1] = r01, o[2] = r02, o[3] = 0.0f;
+    o[4] = r10, o[5] = r11, o[6] = r12, o[7] = 0.0f;
+    o[8] = r20, o[9] = r21, o[10] = r22, o[11] = 0.0f;
+    o[12] = (ny * r10 + nx * r00) + r20 * nz;
+    o[13] = (ny * r11 + nx * r01) + r21 * nz;
+    o[14] = (ny * r12 + nx * r02) + r22 * nz;
     o[15] = 1.0f;
     return r;
 }
 
-// 0x102FF480: the rotation by `angle` about the unit `axis` (its quaternion's matrix: sinf, cosf of
-// the half angle), no translation
-inline core::Mat4 matrixRotation(core::Vec3 axis, f32 angle) {
-    const f32 half = angle * 0.5f;
-    const f32 s = std::sin(half);
-    const f32 X = axis.x * s, Y = axis.y * s, Z = axis.z * s;
-    const f32 c = std::cos(half);
-    const f32 Z2 = Z * 2.0f, X2 = X * 2.0f, Y2 = Y * 2.0f;
-    const f32 X2c = X2 * c, X2X = X2 * X, Y2c = Y2 * c, Z2c = Z2 * c, Y2Y = Y2 * Y;
-    const f32 Z2Y = Z2 * Y, Z2Z = Z2 * Z, Y2X = Y2 * X, Z2X = Z2 * X;
+// 0x102FF480: the rotation of `angle` about the unit `axis`, through its half-angle quaternion
+inline core::Mat4 axisRotation(core::Vec3 axis, f32 angle) {
+    const f32 h = angle * 0.5f;
+    const f32 s = std::sin(h);
+    const f32 qx = axis.x * s, qy = axis.y * s, qz = axis.z * s;
+    const f32 w = std::cos(h);
+    const f32 z2 = qz * 2.0f, x2 = qx * 2.0f, y2 = qy * 2.0f;
+    const f32 xw2 = x2 * w, xx2 = x2 * qx, yw2 = y2 * w, zw2 = z2 * w, yy2 = y2 * qy;
+    const f32 yz2 = z2 * qy, zz2 = z2 * qz, xy2 = y2 * qx, xz2 = z2 * qx;
     core::Mat4 r;
     f32* o = r.m;
-    o[11] = o[7] = o[3] = 0.0f;
+    o[0] = 1.0f - (zz2 + yy2);
+    o[1] = xy2 + zw2;
+    o[2] = xz2 - yw2;
+    o[3] = 0.0f;
+    o[4] = xy2 - zw2;
+    o[5] = 1.0f - (zz2 + xx2);
+    o[6] = yz2 + xw2;
+    o[7] = 0.0f;
+    o[8] = xz2 + yw2;
+    o[9] = yz2 - xw2;
+    o[10] = 1.0f - (yy2 + xx2);
+    o[11] = 0.0f;
+    o[12] = o[13] = o[14] = 0.0f;
     o[15] = 1.0f;
-    o[0] = 1.0f - (Z2Z + Y2Y);
-    o[1] = Y2X + Z2c;
-    o[4] = Y2X - Z2c;
-    o[2] = Z2X - Y2c;
-    o[8] = Z2X + Y2c;
-    o[5] = 1.0f - (Z2Z + X2X);
-    o[6] = Z2Y + X2c;
-    o[9] = Z2Y - X2c;
-    o[10] = 1.0f - (Y2Y + X2X);
-    o[14] = o[13] = o[12] = 0.0f;
     return r;
 }
 
-// 0x102FF610: the rotation by `angle` about the unit `axis` through the point `p` (0x102FF480's,
-// its translation p − p·R)
-inline core::Mat4 matrixRotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
-    core::Mat4 r = matrixRotation(axis, angle);
+// 0x102FF610: the same rotation about the line through `p`
+inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
+    core::Mat4 r = axisRotation(axis, angle);
     f32* o = r.m;
     o[12] = ((p.x - o[0] * p.x) - o[4] * p.y) - o[8] * p.z;
     o[13] = ((p.y - o[1] * p.x) - o[5] * p.y) - o[9] * p.z;
-    o[11] = o[7] = o[3] = 0.0f;
-    o[15] = 1.0f;
     o[14] = ((p.z - o[2] * p.x) - o[6] * p.y) - o[10] * p.z;
     return r;
+}
+
+// 0x10300540: the angle from a to b (acos of their cosine, 0 for a null one, kept to −1..1),
+// negative when a × b points against `axis`
+inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {
+    const f32 lb = (b.x * b.x + b.y * b.y) + b.z * b.z;
+    const f32 la = (a.x * a.x + a.y * a.y) + a.z * a.z;
+    const f32 d = lb * la;
+    f32 c = (a.x * b.x + a.y * b.y) + a.z * b.z;
+    if (!(-d < 0.0f))
+        c = 0.0f;
+    else
+        c = c / std::sqrt(d);
+    f32 k = -1.0f;
+    if (0.0f <= c - -1.0f) k = c;
+    if (1.0f - c < 0.0f) k = 1.0f;
+    const f32 cx = a.y * b.z - a.z * b.y, cy = a.z * b.x - a.x * b.z, cz = a.x * b.y - a.y * b.x;
+    const f32 angle = std::acos(k);
+    return (axis.y * cy + axis.x * cx) + axis.z * cz < 0.0f ? -angle : angle;
+}
+
+// 0x10049040: every component of a − b within eps
+inline bool near3(core::Vec3 a, core::Vec3 b, f32 eps) {
+    return std::fabs(a.x - b.x) <= eps && std::fabs(a.y - b.y) <= eps && std::fabs(a.z - b.z) <= eps;
 }
 
 }  // namespace rabbids

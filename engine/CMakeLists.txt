@@ -322,15 +322,21 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_hit.cpp
   src/rabbids/behaviour_hit_reaction.cpp
   src/rabbids/behaviour_hit_reaction_ragdoll.cpp
-  src/rabbids/behaviour_not_upright.cpp
   src/rabbids/hit_action_map.cpp
-  src/rabbids/behaviour_play_generic.cpp
   src/rabbids/behaviour_finish_him_freeze.cpp
   src/rabbids/behaviour_finish_him.cpp
   src/rabbids/bunny_controller_finish_him.cpp
   src/rabbids/bunny_actor_finish_him.cpp
   src/rabbids/behaviour_player_hit.cpp
   src/rabbids/behaviour_death.cpp
+  src/rabbids/behaviour_prepare_attack.cpp
+  src/rabbids/behaviour_punch.cpp
+  src/rabbids/behaviour_wait_upright.cpp
+  src/rabbids/behaviour_grab.cpp
+  src/rabbids/behaviour_paired_action.cpp
+  src/rabbids/behaviour_paired_bunny.cpp
+  src/rabbids/behaviour_paired_player.cpp
+  src/rabbids/playable_actor_attacked.cpp
   src/rabbids/playable_actor_health.cpp
   src/rabbids/bunny_actor_damage.cpp
   src/rabbids/attack_type.cpp
@@ -376,7 +382,6 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_chase.cpp
   src/rabbids/behaviour_move_and_play.cpp
   src/rabbids/behaviour_scripted_move.cpp
-  src/rabbids/behaviour_death.cpp
   src/rabbids/actor_detector_perception.cpp
   src/rabbids/interest_manager.cpp
   src/rabbids/playable_actor_stimuli.cpp
@@ -410,6 +415,9 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_move_and_play.cpp src/rabbids/behaviour_scripted_move.cpp
                             src/rabbids/behaviour_generic_action.cpp src/rabbids/actor_detector_perception.cpp
                             src/rabbids/interest_manager.cpp src/rabbids/playable_actor_stimuli.cpp
+                            src/rabbids/behaviour_prepare_attack.cpp src/rabbids/behaviour_punch.cpp
+                            src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
+                            src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

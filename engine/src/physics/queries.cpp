@@ -27,10 +27,11 @@ zd_World g_worlds[2] = {{0}, {1}};  // "Physics Main World", "Physics Zde World"
 
 struct Queries::Ray final : zd_Ray {
     void zd_Set(const core::Vec3* o, const core::Vec3* d) override {
-        // 0x645E00: the origin, the length (+0x1C) and the unit direction
+        // 0x645E00: the origin, the length (+0x1C: the square root of 0x478EA0's squared length)
+        // and the unit direction; the delta is kept whole here
         origin = *o;
         delta = *d;
-        length = std::sqrt(d->x * d->x + d->y * d->y + d->z * d->z);  // 0x478EA0
+        length = std::sqrt((d->x * d->x + d->y * d->y) + d->z * d->z);
     }
     void zd_Commit() override {}
     f32 zd_LengthGet() const override { return length; }

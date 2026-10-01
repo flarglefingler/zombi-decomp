@@ -35,6 +35,10 @@ public:
     // dropped below 0.8). [I] SKL_GlobalSightGet isn't implemented: the object's sight.
     core::Vec3 look() override { return sight(); }
 
+    // vt+0xD8 (0x100D0360): placed by a target block: the Puppet's (0x10275080), then the
+    // steering's reset to it (0x10282410: its speeds and directions, the DYN pushed)
+    void place(const SteeringTarget& cmd) override;
+
     const Steering& steering() const { return steering_; }
     // vt+0xD4 (0x1008D6F0): the steering, which the path following's turn writes
     Steering& steeringMutable() { return steering_; }
@@ -67,7 +71,7 @@ public:
     // 0x100CEEF0: the hit map's (+0x94C, rabbids/hit_action_map.h) generic action for the key,
     // 0x80000 without one
     i32 hitGeneric(const zd_HitKey& key) const;
-    // 0x100CEF30 (the not-upright wait's enter, rabbids/behaviour_not_upright.h): lying (category
+    // 0x100CEF30 (the not-upright wait's enter, rabbids/behaviour_wait_upright.h): lying (category
     // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.7071:
     // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
     // (vt+0x124 is 4)

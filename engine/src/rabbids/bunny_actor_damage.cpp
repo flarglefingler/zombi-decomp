@@ -33,8 +33,9 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     // (category 6) keeps a player attacker's object reference (+0x410: the perception's, [I] not
     // kept); the immunities of the specials' parts (+0xD26 armour, +0xE94 the jammer's bones, a
     // pushed zombie's with +0xA64) don't apply to this one. Then the ActorDetector's 0x10258810: the
-    // dispatch (0x10255510) and the detector's learning ([I] not mirrored)
+    // dispatch (0x10255510) and the detector's learning
     pafDispatch(paf);
+    attackerLearn(paf);
 }
 
 std::unique_ptr<zd_Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
@@ -159,7 +160,7 @@ i32 BunnyActor::meleeComboCategory() const {
 void BunnyActor::rageHeadshot() {
     // 0x10098340: the speed category's settings (− 1, at least 0)
     const i32 i = speedCategory_ - 1 < 0 ? 0 : speedCategory_ - 1;
-    const f32 n = headshotsToEnrage_[i];  // +0xC58 + i × 0x14
+    const f32 n = rageSettings_[i].headshotsToEnrage;  // +0xC58 + i × 0x14
     if (0.0f < n) rage_ = 1.0f / n + rage_;  // +0xE40
 }
 

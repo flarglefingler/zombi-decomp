@@ -68,6 +68,10 @@ public:
     void speedSet(i32 action, f32 speed) {
         if (action_ == action) speed_ = speed;
     }
+    // 0x102735F0: the play speed (+0xFC) when `generic` is the generic action asked for (+0x21C)
+    void genericSpeedSet(i32 generic, f32 speed) {
+        if (generic_ == generic) speed_ = speed;
+    }
     f32 speed() const { return speed_; }  // +0xFC
     // 0x10273610: a ratio for the node to take at the next request (+0x100)
     void ratioSet(f32 ratio) { ratio_ = ratio; }

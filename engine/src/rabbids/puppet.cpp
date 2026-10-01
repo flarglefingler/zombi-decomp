@@ -183,13 +183,18 @@ core::Mat4 Puppet::boneOrIdentity(u32 hash) const {
 
 void Puppet::groundTimerUpdate(f32 dt) {
     // vt+0x160 (0x10272690): the ground timer, the DYN's ground report with a grace time: 0.1 s
-    // while it reports ground, counting down to 0 otherwise. (It also keeps the report's normal
-    // and speed, +0x238 / +0x244, which nothing here reads yet.) Without a DYN (a weapon's puppet):
-    // 0.1 s.
-    if (!dyn_ || g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0)
+    // while it reports ground, with the report's triangle normal and speed (+0x238 / +0x244, the
+    // paired actions' alignment reads them), counting down to 0 otherwise. Without a DYN (a
+    // weapon's puppet): 0.1 s.
+    if (!dyn_ || g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0) {
         groundTimer_ = 0.1f;
-    else
+        if (dyn_) {
+            g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 2, 1, &groundNormal_);
+            g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 2, 4, &groundSpeed_);
+        }
+    } else {
         groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
+    }
 }
 
 i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
@@ -227,6 +232,11 @@ void Puppet::afterPhysics(f32) {
     // vt+0x80 (0x10275160): vt+0x54 (the signals), 0x10275000, vt+0x7C (0x1019F8A0: nothing)
     signals();
     signalSoundsForget();
+}
+
+void Puppet::actionBone(u32 hash, i32 action, i32 item, f32 time, core::Mat4& out) const {
+    // 0x10273050
+    if (zd_MDF* kit = actions_.kit()) g_AIFunctionTable->ACT_ActionItemBonePosGet(kit, action, item, time, i64(hash), &out);
 }
 
 f32 Puppet::actionDuration(i32 action) const {

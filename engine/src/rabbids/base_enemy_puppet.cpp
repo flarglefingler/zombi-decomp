@@ -150,4 +150,10 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     }
 }
 
+void BaseEnemy_Puppet::place(const SteeringTarget& cmd) {
+    // 0x100D0360
+    placeObject(cmd);
+    steering_.reset(cmd, dyn_, g_AIFunctionTable->TIME_GetDT(), object, groundTimer_, customFlags());  // 0x10282410
+}
+
 }  // namespace rabbids

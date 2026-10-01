@@ -80,9 +80,9 @@ struct AIFunctionTable {
     i64 (*DYN_ZDMFlagsGet)(zd_MDF* dyn, i64 zdm);  // 439, exe 0x7B5AE0: a shape's flags (byte 1 of its record), -1 past the last
     void (*DYN_ZDMFlagsSet)(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
     void* zd_unused_441_441[1];
-    void (*DYN_ZDMLocalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* out);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
+    void (*DYN_ZDMLocalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
     void (*DYN_ZDMLocalPosSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
-    f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size (a sphere's radius, a box's largest side, an ellipsoid's largest radius), -1 past the last
+    f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
     void* zd_unused_445_446[2];
     i64 (*DYN_ZDMTypeGet)(zd_MDF* dyn, i64 zdm);  // 447, exe 0x7B69D0: the ZDM's shape type (byte 0 of its 0x28-byte record), -1 past the last
     void* zd_unused_448_581[134];
@@ -263,7 +263,7 @@ struct AIFunctionTable {
     i64 (*ACT_NodeActionIsTransition)(zd_MDF* kit, i64 tree, i64 node);  // 2695, exe 0x7FDAE0: the action node plays a transition action (+0xAA)
     i64 (*ACT_NodeActionNextGet)(zd_MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
     void* zd_unused_2697_2697[1];
-    i64 (*ACT_ActionItemBonePosGet)(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);  // 2698, exe 0x7F67A0: the bone's own channels as a matrix, the item's animation at its span's start + time; 0 for an item without a track list
+    i64 (*ACT_ActionItemBonePosGet)(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);  // 2698, exe 0x7F67A0: the bone's own transform (its channels, by hash) in the item's track list at `time` past its start; 1 for a track-list item, 0 otherwise
     void* zd_unused_2699_2700[2];
     i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)

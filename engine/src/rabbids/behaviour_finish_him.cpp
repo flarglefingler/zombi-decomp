@@ -11,7 +11,6 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/playable_actor.h"
-#include "rabbids/vector.h"
 
 #pragma clang fp contract(off)
 
@@ -73,7 +72,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     core::Vec3 anchor = translation(zp->headMatrix());
     const core::Mat4 Z = zp->matrix();  // vt+0x3C
     const f32 dx = anchor.x - Z.m[12], dy = anchor.y - Z.m[13], dz = anchor.z - Z.m[14];
-    const core::Mat4 Zi = matrixRigidInverse(Z);
+    const core::Mat4 Zi = rigidInverseRows(Z);
     const f32 lx = (Zi.m[4] * dy + Zi.m[0] * dx) + Zi.m[8] * dz;
     const f32 ly = (Zi.m[5] * dy + Zi.m[1] * dx) + Zi.m[9] * dz;
     const f32 lz = 0.0f;
@@ -102,16 +101,16 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     const core::Mat4 P = pp->matrix();  // vt+0x3C
     core::Mat4 B;
     ai.ACT_ActionItemBonePosGet(pp->actions().kit(), action, 0, time, i64(kSnapBox1), &B);
-    B = matrixMul(B, P);
-    const core::Mat4 R = matrixMul(P, matrixInverse(B));
+    B = mulRows(B, P);
+    const core::Mat4 R = mulRows(P, inverseRows(B));
     const core::Vec3 toBone{B.m[12] - P.m[12], B.m[13] - P.m[13], 0.0f};
     const core::Vec3 toAnchor{anchor.x - P.m[12], anchor.y - P.m[13], 0.0f};
-    const f32 angle = vecAngle(toBone, toAnchor, kUp);
-    B = matrixMul(B, matrixRotationAbout(translation(P), kUp, angle));
+    const f32 angle = signedAngle(toBone, toAnchor, kUp);
+    B = mulRows(B, rotationAbout(translation(P), kUp, angle));
     B.m[12] = anchor.x;
     B.m[13] = anchor.y;
     B.m[14] = anchor.z;
-    core::Mat4 T = matrixMul(R, B);
+    core::Mat4 T = mulRows(R, B);
 
     // The pull: k = (3.33 × ratio)², at most 1 (a third of the action brings it to 1); the
     // position lerped by max(6 dt, k) within 0..1, the rotation slerped by max(8 dt, k)
@@ -149,7 +148,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
             e.ray = phys.zd_RayNew();
         }
         zd_MDF* dyn = pp->dyn();  // +0x1F8
-        const std::vector<zd_OBJ*> ignored = pp->unColObjects();  // (0x10043FF0: a copy)
+        const std::vector<zd_OBJ*> ignored = pp->unColList();  // (0x10043FF0: a copy)
         f32 sizes[3];
         for (i64 i = 0; i < 3; i++) {
             sizes[i] = -1.0f;

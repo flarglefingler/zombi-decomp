@@ -25,8 +25,10 @@ public:
     virtual void zd_Set(const core::Vec3* origin, const core::Vec3* delta) = 0;
     // vt+0x10: committed into the library's descriptor before the cast.
     virtual void zd_Commit() = 0;
-    // [I] +0x1C, which the DLL reads directly (the finishing blow's sweeps, 0x100FF360): the length
-    // the setter keeps, √(x² + y² + z²) of the delta (0x645E00, 0x478EA0)
+    // [I] The DLL reads the ray's +0x1C directly (the paired action's placement, 0x101061E0; the
+    // finishing blow's sweeps, 0x100FF360): its
+    // length, which vt+8 sets to the square root of the delta's squared length (0x478EA0); this is
+    // that read.
     virtual f32 zd_LengthGet() const = 0;
 
 protected:
