@@ -155,6 +155,12 @@ public:
         out.resize(size_t(tools_->zd_StimuliGet(out.data(), i32(out.size()))));
         return out;
     }
+    // The fire-arms' presses and shots since the last call (zd_player --melee)
+    std::vector<zd_ShotInfo> shots() const {
+        std::vector<zd_ShotInfo> out(64);
+        out.resize(size_t(tools_->zd_ShotsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The pafs the gamecode sent since the last call (zd_player --melee)
     std::vector<zd_PafInfo> pafs() const {
         std::vector<zd_PafInfo> out(256);

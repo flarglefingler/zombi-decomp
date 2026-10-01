@@ -3,16 +3,23 @@
 #include "rabbids/behaviour.h"
 #include "rabbids/weapon_hits.h"
 
-// A shot of the actor's weapon in hand: the gamecode's common base of the player's fire-arm shot
-// (behaviour 0x20, vtable 0x1031A2AC) and melee swing (0x3F): its init (0x1025EBF0: the attack,
-// the hits found at the press, the action, PlayAction's b2), its enter (0x1025E4C0: the actor's
-// shot, vt+0x1D8, unless the weapon waits for its animation's shot signal; the action played),
-// its update (0x1025E900: done once the action has played) and its stop (0x1025E690: the
-// weapon's shot ended, vt+0x158; aborted, the action stopped). docs/gameplay/melee.md 3.3.
+// A shot of the actor's weapon in hand: the player's fire-arm shot, behaviour 0x20 (vtable
+// 0x1031A2AC, made by 0x100EB5A0; prio 4, channels 0x41, blocked 0x40), whose functions are the
+// gamecode's common base of the melee swing (0x3F) too: its init (0x1025EBF0: the attack, the hits
+// found at the press, the action, PlayAction's b2), its enter (0x1025E4C0: the actor's shot,
+// vt+0x1D8, unless the weapon waits for its animation's shot signal; the action played), its
+// update (0x1025E900: a hand-to-hand weapon's done once the action has played, a fire-arm's once
+// the weapon's shot is over), its stop (0x1025E690: the weapon's shot ended, vt+0x158; aborted, the
+// action stopped) and its vt+0x34 (0x1025E470: the actor's vt+0x1F8, whether the next shot may
+// follow). docs/gameplay/melee.md 3.3, docs/gameplay/firearms.md 3.3.
 namespace rabbids {
 
 class zd_BehaviourShoot : public zd_Behaviour {
 public:
+    i32 id() const override { return 0x20; }
+    // vt+0x34 (0x1025E470 -> the actor's vt+0x1F8, 0x10255E70): no weapon in hand, or its
+    // vt+0x134 (chainReady): the weapon controller's chain of a shot into the next (0x100F1A90)
+    bool chainable() const;
     // 0x1025EBF0 (the hits list assigned, 0x1025E360)
     void init(i32 attack, const zd_WeaponHits& hits, i32 action, bool b2);
     // 0x1025E4C0

@@ -275,6 +275,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_manager.cpp
   src/rabbids/behaviour_table.cpp
   src/rabbids/behaviour_arms.cpp
+  src/rabbids/behaviour_arms_aim.cpp
   src/rabbids/behaviour_walk.cpp
   src/rabbids/behaviour_stand_still.cpp
   src/rabbids/behaviour_run.cpp
@@ -328,6 +329,7 @@ add_library(rabbids SHARED
   src/rabbids/weapon_entity.cpp
   src/rabbids/weapon_entity_hand_to_hand.cpp
   src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
+  src/rabbids/weapon_entity_press_hits.cpp
   src/rabbids/weapon_puppet.cpp
   src/rabbids/behaviour_aim.cpp
   src/rabbids/behaviour_shoot.cpp

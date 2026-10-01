@@ -15,12 +15,13 @@ namespace rabbids {
 class Entity;
 
 // An environment hit (0x20 bytes, 0x10050700 -> 0x1005A450, a hit's +0x1C list): the surface's
-// material, where, the normal, 1
+// material (0xFF for a bullet's miss), where, the normal, and its order: how many objects a
+// bullet's ray met before it (0x100576E0; 1 for a miss and for the melee hits)
 struct zd_HitEnvironment {
     u8 material = 0;      // +0
     core::Vec3 position;  // +4
     core::Vec3 normal;    // +0x10
-    i32 f1C = 0;          // +0x1C
+    i32 order = 0;        // +0x1C
 };
 
 // A hit (0x28 bytes, 0x1004EF00): the entity hit (its handle, 0x1025C750; the null handle for the
@@ -32,16 +33,24 @@ struct zd_WeaponHit {
 };
 using zd_WeaponHits = std::vector<zd_WeaponHit>;
 
+// 0x1001AF10, else 0x10140E70's +0xBC: the entity a hit's object is, or whose puppet it is
+// (weapon_entity_press_hits.cpp)
+Entity* zd_HitEntity(zd_OBJ* object);
+
 // A paf record (0x50 bytes, 0x1004ED10): the entity (resolved; none for the environment), the
-// body part, where (the body part's position, 0x1025C0A0, or the environment's), how far from the
-// weapon's object, and the environment's normal and material
+// material (an environment's, its byte sign-extended: −1 for a bullet's miss; a body part's), the
+// body part, where (the body part's position plus its offset, 0x1025C0A0, or the environment's),
+// how far from the weapon's object, the normal, and the order (+0x48: the environment's +0x1C, the
+// body part's +0x20: how many objects a bullet's ray met before it). [I] +0x4C, a reference the
+// body parts' records take from their entity (+0x1C's vt+0x14), has no reader found: not kept
 struct zd_WeaponPafRecord {
     Entity* entity = nullptr;  // +0
     zd_PafBodyPart part;       // +8
     core::Vec3 position;       // +0x2C
     f32 distance = 0;          // +0x38
     core::Vec3 normal;         // +0x3C
-    u32 material = 0;          // +4 (an environment's)
+    u32 material = 0;          // +4
+    i32 order = 0;             // +0x48
 };
 
 }  // namespace rabbids

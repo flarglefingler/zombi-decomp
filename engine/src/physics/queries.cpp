@@ -354,6 +354,20 @@ void Queries::bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi,
     h.shape = reinterpret_cast<uintptr_t>(&o) ^ (uintptr_t(mi + 1) << 20) ^ (uintptr_t(bi) << 8) ^ si;
 }
 
+zd_OBJ* Queries::levelObjectOf(const cob::Instance& inst) {
+    if (!objects_) return nullptr;
+    if (inst.zd_followsObject)
+        for (const auto& up : objects_->all())
+            if (up->zd_level && !up->destroyed && up->key() == inst.objectKey) return up.get();
+    std::unique_ptr<obj::GameObject>& o = levelObjects_[&inst];
+    if (!o) {
+        o = std::make_unique<obj::GameObject>(*objects_, inst.objectKey, false);
+        o->matrix = inst.matrix.toMat4();
+        o->initMatrix = o->matrix;
+    }
+    return o.get();
+}
+
 void Queries::rayCast(const Cast& c) {
     // [I] The library's ray (0x7336A0) isn't reimplemented: a stand-in with the hits nearest first,
     // at most maxHits (docs/deviations.md T8, T16, T37):
@@ -366,7 +380,7 @@ void Queries::rayCast(const Cast& c) {
     //   0 and 13 never answer an interaction's mask 1; docs/gpe/commodes.md). Of instances crossed
     //   at the same distance, the last in the world's order first. Each hit's surface and game
     //   material are the MOTION stand-in's first crossing (T16) on the segment from the previous
-    //   COB hit (from the origin for the first); a level object isn't a run-time object: no object
+    //   COB hit (from the origin for the first); its object the level object's (levelObjectOf)
     if (collision_) {
         std::vector<u32> ignored = c.ignored;
         if (motion_)
@@ -386,6 +400,7 @@ void Queries::rayCast(const Cast& c) {
             h.position = r.point;
             h.normal = r.normal;
             h.distance = r.fraction * length;
+            h.object = levelObjectOf(*r.cob);
             motion::World::Hit m;
             if (motion_ && motion_->rayCast(c.origin + c.delta * from, c.delta * (1.0f - from), c.mask, m)) {
                 h.material = m.soundMaterial;

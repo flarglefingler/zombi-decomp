@@ -141,19 +141,6 @@ bool Weapon_Entity_HandToHand::shotHits(zd_WeaponHits& hits) {
     return pushHits(hits);
 }
 
-f32 Weapon_Entity_HandToHand::critical(core::Vec3 pos) const {
-    // 0x10053AA0
-    if (!headShotProba_) return 0.0f;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const core::Vec3 o{aim_.m[12], aim_.m[13], aim_.m[14]};
-    const f32 dx = pos.x - o.x, dy = pos.y - o.y, dz = pos.z - o.z;
-    const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz);
-    const f32 percent = ai.MTH_FloatCurve(headShotProba_, d);
-    if (!(d <= ai.MTH_FloatCurveMaxXGet(headShotProba_))) return 0.0f;
-    const f32 r = g_zd_RandomTable.next() * 100.0f;
-    if ((0.0f < r && r <= percent) || weaponType_ == 4) return 99999.9f;  // 0x47C34FF3
-    return 0.0f;
-}
 
 bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     // 0x10065AF0: the paf's origin (+0x554): the entity's object's position, 1.2 m along its banking
@@ -186,7 +173,10 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
             part.flags = u16((part.flags & 7) | 0x30);
             // Unless a special zombie (0x10054120: its +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC,
             // +0xD24; [I] the specials aren't mirrored, docs/deviations.md T32): the critical
-            damage = critical(record.position) + damage;
+            // (0x10053AA0) into a bonus of 0 added
+            f32 bonus = 0.0f;
+            critical(record.position, &bonus);
+            damage = bonus + damage;
         }
     } else if (zombie && (part.flags & 0xFFF8) == 0x30) {
         part.flags = u16(part.flags & 7);

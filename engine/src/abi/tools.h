@@ -58,6 +58,9 @@ struct zd_PlayerState {
     u32 kickShots = 0, kickEntitiesHit = 0;
     bool aiming = false;
     f32 actionSpeed = 0;  // the puppet's action's play speed (+0xFC)
+    // A fire-arm in use (m_ComputePafOnShoot: the Browning): its clip (+0x4B4) and capacity (+0x4B0)
+    bool weaponFireArm = false;
+    i32 weaponClip = 0, weaponClipCapacity = 0;
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
@@ -72,6 +75,30 @@ struct zd_StimulusInfo {
     i32 type = 0;
     f32 timer = 0, radius = 0;
     i32 priority = 0;
+};
+
+// A fire-arm's press and its shot (docs/gameplay/firearms.md 4.2), for zd_player --melee: the
+// press's hits (its aim ray, cone, draws and bullet ray), then the shooting enter's paf records.
+struct zd_ShotRecordInfo {
+    zd_OBJ* entity = nullptr;  // the entity's object (none: the environment)
+    i32 kind = 0, part = -1;   // a body part's (its flags' bits 1-2 and from 3), −1 an environment's
+    bool one = false;          // its flags' bit 0 (a body part's)
+    i32 material = 0;          // (an environment's sign-extended)
+    core::Vec3 position;       // the hit (an environment's), the offset from its body (a press's body
+                               // part), the body's position plus it (a shot's record)
+    core::Vec3 normal;
+    i32 order = 0;
+    f32 distance = 0;          // a shot's record's, from the weapon's object
+};
+struct zd_ShotInfo {
+    zd_OBJ* weapon = nullptr;
+    bool shot = false;  // false: the press; true: its shot's records
+    core::Vec3 origin, aim, aimPoint, dir;
+    f32 angle = 0, tilt = 0, roll = 0;
+    i32 rayHits = 0;
+    f32 criticalBonus = 0;
+    i32 count = 0;
+    zd_ShotRecordInfo records[8];
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
@@ -223,6 +250,8 @@ public:
     virtual bool zd_PlayerWeaponGive(u32 entityKey) = 0;
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
+    // The fire-arms' presses and shots since the last call, at most `max`; how many.
+    virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
     // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
     // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
     // state's enter (0x1019F280: the HUD's players on, the HUD's start); every frame before the

@@ -2,10 +2,36 @@
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/tuning.h"
 
 namespace rabbids {
 
-SoundManager::SoundManager(const reflx::View&) {}
+SoundManager::SoundManager(const reflx::View& values) {
+    weaponSwitchVarId_ = i32(Tuning(values, kClassName).u("m_Sound_WeaponSwitch_VarId"));
+}
+
+i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
+    // 0x102A46C0 (its +0x30 read as a byte)
+    switch (weaponSwitchVarId_ & 0xFF) {
+        case 1: return 1;
+        case 2: return 2;
+        case 3: return 3;
+        case 6: {
+            // The first field (skipping those whose object is gone) whose layer-1 area at the point
+            // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). [I] vt+0x24 isn't
+            // mirrored (docs/deviations.md T42 (3)): no field gives an area, the UID stays −1, class 0
+            (void)point;
+            return areaClass(-1);
+        }
+        default: return 0;
+    }
+}
+
+i32 SoundManager::areaClass(i32 uid) {
+    // 0x102A4B90: the tens of the UID (as unsigned), 0 past 59
+    const u32 u = u32(uid);
+    return u < 60 ? i32(u / 10) : 0;
+}
 
 SoundManager::~SoundManager() {
     if (AIManager* m = AIManager::instance(); m && m->sound() == this) m->soundSet(nullptr);

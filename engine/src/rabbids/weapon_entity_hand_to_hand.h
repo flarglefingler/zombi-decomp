@@ -46,6 +46,11 @@ public:
     f32 actionSpeed(i32 action, f32 ratio, f32 strain) override;
     // vt+0x120 (0x100DF6B0): itself
     Weapon_Entity* handToHand() override { return this; }
+    // vt+0x144 (0x10066100): the hits at the press. [I] Not mirrored: neither the bat nor the push
+    // computes its pafs at the press (m_ComputePafOnShoot 0)
+    void pressHits(i32 index, zd_WeaponHits& hits) override { (void)index, (void)hits; }
+    // vt+0x134 (0x10065A80): false (a swing never chains)
+    bool chainReady() const override { return false; }
     // vt+0x148 (0x100676D0): the primary attack's capsule along the bat (0x10066970), the push's
     // capsule from the zone (0x100676F0)
     bool shotHits(zd_WeaponHits& hits) override;
@@ -78,10 +83,6 @@ private:
     // 0x10066970, 0x100676F0
     bool capsuleHits(zd_WeaponHits& hits);
     bool pushHits(zd_WeaponHits& hits);
-    // 0x10053AA0: the critical: within m_HeadShot_Proba's last x of the aim's origin (+0x544), a
-    // draw of the gamecode's random table (×100) at most the curve's percentage (or weapon type 4):
-    // 99999.9 added
-    f32 critical(core::Vec3 pos) const;
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
     // puppet, the holder's puppet and the entity's puppet; clear when it hits nothing

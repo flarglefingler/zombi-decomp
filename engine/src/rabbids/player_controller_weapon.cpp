@@ -1,19 +1,22 @@
 // zd_PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
-// the stopped state's enter): the swing (aim held and the attack pressed: behaviour 0x3F), the push
-// (the attack's push action without the aim: behaviour 0x2B) and the aim (behaviours 0x32 / 0x33),
-// each press kept 0.3 s while it can't start. docs/gameplay/melee.md 3.1.
+// the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
+// 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
+// the push (the attack's push action without the aim: behaviour 0x2B) and the aim (behaviours 0x32
+// / 0x33), each press kept 0.3 s while it can't start. docs/gameplay/melee.md 3.1,
+// docs/gameplay/firearms.md 3.1.
 //
 // [I] Not mirrored: the Wii U pad's (DRC) parts (its aim application, actions 0x10A..0x10C), the
-// fire-arms' paths (behaviour 0x20, the continuous fire, the reload's and the shotguns'), the game
-// flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its enabled masks (taken as
-// enabled), the game flow's sequence check (0x10288D60), and the actions after the aim's (the
-// weapon switch, the scope, the reload). docs/deviations.md T37.
+// fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
+// shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
+// enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
+// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T42.
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/behaviour_aim.h"
 #include "rabbids/behaviour_aim_end.h"
 #include "rabbids/behaviour_melee_attack.h"
 #include "rabbids/behaviour_push.h"
+#include "rabbids/behaviour_shoot.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interactive_objects_manager.h"
@@ -88,22 +91,43 @@ void zd_PlayerController::weaponControl(f32 dt) {
     }
     if (!attacking) attackTime_ = -1.0f;
 
-    // --- The swing ---
-    // The last swing's handle forgotten once it ended (0x100A14D0). (A running swing that may chain,
-    // vt+0x34 -> PA vt+0x1F8 -> the weapon's vt+0x134, never does with a hand-to-hand weapon.)
-    if (!swing_.null() && swing_.ended()) swing_.release();
+    // --- The swing or the shot ---
+    // The last shot's handle (+0x88) forgotten once it ended (0x100A14D0); else the chain: the
+    // behaviour it holds, 0x3F with a hand-to-hand weapon or 0x20 with a fire-arm, may be followed
+    // (its vt+0x34 -> PA vt+0x1F8 -> the weapon's vt+0x134; never with a hand-to-hand weapon)
+    bool chain = false;  // local_8
+    if (!swing_.null()) {
+        if (swing_.ended()) {
+            swing_.release();
+        } else if (const zd_BehaviourRecord* r = swing_.record(); r && r->behaviour) {
+            const auto* shot = dynamic_cast<const zd_BehaviourShoot*>(r->behaviour.get());
+            if (shot && shot->id() == (h2h ? 0x3F : 0x20) && shot->chainable()) chain = true;
+        }
+    }
     if (fire && !(p && p->zd_InDeepWater())) {
         fire = false;
         if (h2h) {
             if (swing_.null() && a.canDo(0x3F, false)) fire = true;
+        } else {
+            if (swing_.null() && a.canDo(0x20, false)) fire = true;
+            // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
+            // and resumed: [I] not mirrored, docs/deviations.md T42)
         }
-        // (A fire-arm: behaviour 0x20, the grabs' 0x21 escape: [I] not mirrored)
-        if (fire) {
+        // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
+        if (chain || fire) {
             const bool shooting = a.isRunning(0x20);
             const bool blocked = p && p->signalNow(0x1777);  // list 6007
             if (!shooting && !blocked && w) {
-                zd_WeaponHits hits;
-                if (w->computePafOnShoot()) w->pressHits(0, hits);  // vt+0x144 ([I] not mirrored)
+                zd_WeaponHits hits;  // (room for 10)
+                if (w->computePafOnShoot()) {
+                    // The holder moving (+0x5C8: vt+0x6C > 1e-7), the automatic precision's x
+                    // (+0x5E0: the first-person puppet's recoil gauge at the last shot, +0x768, or
+                    // half the current one, +0x764: [I] the recoil isn't mirrored, 0), the hits
+                    // (vt+0x144)
+                    w->movingSet(1e-07f < a.speed());
+                    w->automaticPrecisionSet(0.0f);
+                    w->pressHits(0, hits);
+                }
                 // 0x100E5C30(0): the weapon in hand's action for the attack (vt+0x118), 40 for −1,
                 // 41 with an empty clip
                 i32 action = -1;
@@ -117,6 +141,18 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     auto b = std::make_unique<zd_BehaviourMeleeAttack>();  // 0x100EB890
                     b->init(0, hits, action, b2);                           // 0x1025EBF0
                     a.startResumable(swing_, std::move(b));                 // 0x10253DA0
+                } else {
+                    // (+0x1F4, the ammunition, 0x100533B0: read only for weapon types 0xB, 0xC,
+                    // 0x13, 0x14, not kept.) The automatic re-fire armed with a round (0x10072470,
+                    // 0x100542C0): behaviour 0x5F started directly ([I] not mirrored: types 2, 0x11,
+                    // 0x12 only); else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
+                    // +0x88. Then PA vt+0x12C -> 0x100E22D0: +0xBC0 / +0xBC2 cleared ([I] their
+                    // reader, 0x100DD0E0's latch on signal list 6012, isn't mirrored)
+                    if (!(w->autoRefireReady() && !w->clipEmpty())) {
+                        auto b = std::make_unique<zd_BehaviourShoot>();
+                        b->init(0, hits, action, b2);            // 0x1025EBF0
+                        a.startResumable(swing_, std::move(b));  // 0x10253DA0
+                    }
                 }
                 attackPress_ = -1.0f;
                 pushPress_ = -1.0f;

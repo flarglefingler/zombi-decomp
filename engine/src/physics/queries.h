@@ -9,6 +9,7 @@
 
 namespace cob {
 class World;
+struct Instance;
 }
 namespace motion {
 class Modifier;
@@ -42,8 +43,9 @@ public:
     // from (null: none, every surface 0).
     void setCollision(const cob::World* world) { collision_ = world; }
     void setMotion(const motion::World* world) { motion_ = world; }
-    // The run-time objects whose MOTION bodies the capsule sweeps hit (null: none)
-    void setObjects(const wor::Objects* objects) { objects_ = objects; }
+    // The run-time objects whose MOTION bodies the rays and capsule sweeps hit (null: none); the
+    // world a ray's level hits' stand-in objects belong to
+    void setObjects(wor::Objects* objects) { objects_ = objects; }
 
     zd_World* zd_WorldGet(i32 index) override;
     // vt+0x2C: [I] MOTION isn't simulated: a run-time MOTION component's (motion::Modifier) bodies,
@@ -90,9 +92,15 @@ private:
     void bodyShapesEach(const Cast& c, const BodyShapeFn& fn) const;
     // A body hit's object, kind, part, sound id and game material, and the shape it tells apart
     static void bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s);
+    // [I] The object a ray's hit on a collision object gives (vt+0x14), standing in for the level
+    // object whose MOTION body the library would hit: the run-time object the instance follows
+    // (a door's), else a stand-in of the instance's object (its key and matrix, no components),
+    // made once, which nothing applies or draws (docs/deviations.md T16)
+    zd_OBJ* levelObjectOf(const cob::Instance& instance);
+    std::map<const cob::Instance*, std::unique_ptr<obj::GameObject>> levelObjects_;
     const cob::World* collision_ = nullptr;
     const motion::World* motion_ = nullptr;
-    const wor::Objects* objects_ = nullptr;
+    wor::Objects* objects_ = nullptr;
     std::vector<Cast> queued_;
 };
 

@@ -17,7 +17,9 @@ namespace rabbids {
 
 // A hit's body-part record (0x24 bytes, made by 0x10050600; the paf's +0x38 list): the flags
 // (bit 0 set; bits 1-2 the hit body's kind, its body vt+0xC; from bit 3 the body part, the hit
-// shape's vt+8), a position, the hit's normal, the surface's material and a count (1).
+// shape's vt+8), a position, the hit's normal, the surface's material and a count: 1 for the
+// melee hits; for a bullet's, the order of the object along its ray (0x100576E0: 0 for the first
+// object met), which its paf record keeps (+0x48).
 struct zd_PafBodyPart {
     u16 flags = 0;        // +0
     core::Vec3 position;  // +4

@@ -43,14 +43,6 @@ void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::V
     y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
 }
 
-// 0x1001AF10, else 0x10140E70's puppet's actor: the entity an object is (or whose puppet it is)
-Entity* entityOf(zd_OBJ* o) {
-    if (!o) return nullptr;
-    if (Entity* e = instanceOf<Entity>(o)) return e;
-    if (Puppet* p = instanceOf<Puppet>(o)) return p->entity();
-    return nullptr;
-}
-
 // vt+0xD0 with the melee types (6, 0x15, 0x16): every class here answers true (0x10201320)
 bool hittableByMelee(const Entity& e) { return e.zd_HittableBy(6) && e.zd_HittableBy(0x15) && e.zd_HittableBy(0x16); }
 
@@ -145,7 +137,7 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 const u8 kind = h->zd_BodyKindGet(), part = h->zd_ShapePartGet();
                 const u32 material = h->zd_MaterialGet();
                 zd_OBJ* o = h->zd_ObjectGet();
-                Entity* e = entityOf(o);
+                Entity* e = zd_HitEntity(o);
                 if (!e || !hittableByMelee(*e)) {
                     if (destructible(o)) continue;  // (its paf: 100 of damage, [I] none here)
                     if (!wallAllowed_) continue;
@@ -256,7 +248,7 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         shapes.push_back(h->zd_ShapeGet());
         const u8 kind = h->zd_BodyKindGet(), part = h->zd_ShapePartGet();
         const u32 material = h->zd_MaterialGet();
-        Entity* e = entityOf(h->zd_ObjectGet());
+        Entity* e = zd_HitEntity(h->zd_ObjectGet());
         if (!e || !e->zd_HittableBy(9)) {
             if (!wallAllowed_) continue;
             // The first wall: its environment record; (its body's impulse, m_Effect_PafImpulse along

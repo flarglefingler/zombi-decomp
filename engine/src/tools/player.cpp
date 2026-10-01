@@ -44,7 +44,9 @@
 // the heartbeat list's item and the behaviours, a line per paf the gamecode sends (its target,
 // type, damage, impulse, position, direction, weapon type, body part, normal, material, sender)
 // and, with --zombies, a line per zombie row with its hits (the damage, bone, headshot and combo
-// grade of the last). --paf type,damage,period (implies --melee) sends the player a paf of that
+// grade of the last); with a fire-arm in use, a line per row with its clip, and for each press its
+// aim ray, cone, draws and bullet ray with its hit records, and for each shot its paf records
+// (docs/gameplay/firearms.md 4). --paf type,damage,period (implies --melee) sends the player a paf of that
 // type and damage every period seconds, from no sender: a test switch, not the game's. --give NAME
 // gives the player the weapon entity NAME (e.g. WPN_BaseballBat_Entity) at the spawn, selected and
 // taken out: a tools' stand-in for the pickup (docs/deviations.md 7).
@@ -405,6 +407,8 @@ int main(int argc, char** argv) {
                         "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
                         ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                         p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
+            // A fire-arm in use: its clip
+            if (p.weaponFireArm) std::printf("%6s gun clip %d/%d\n", "", p.weaponClip, p.weaponClipCapacity);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
@@ -620,6 +624,25 @@ int main(int argc, char** argv) {
                         f, f * dt, s.sweepAxis.x, s.sweepAxis.y, s.sweepAxis.z, s.sweepRadius, s.sweepHalfLength, s.sweepCentre.x,
                         s.sweepCentre.y, s.sweepCentre.z, s.sweepDirection.x, s.sweepDirection.y, s.sweepDirection.z,
                         s.sweepLength, s.sweepHits);
+        // A fire-arm's presses (the aim ray, the cone and its two draws, the bullet's direction and
+        // its ray's hits, the critical's bonus) with their hits, and its shots' paf records
+        for (const zd_ShotInfo& sh : player.shots()) {
+            if (!sh.shot)
+                std::printf("%6u %7.3f press from %.4f,%.4f,%.4f view %.5f,%.5f,%.5f aim point %.4f,%.4f,%.4f cone %.3f deg "
+                            "draws %.5f %.5f dir %.5f,%.5f,%.5f ray hits %d critical %.1f\n",
+                            f, f * dt, sh.origin.x, sh.origin.y, sh.origin.z, sh.aim.x, sh.aim.y, sh.aim.z, sh.aimPoint.x,
+                            sh.aimPoint.y, sh.aimPoint.z, sh.angle, sh.tilt, sh.roll, sh.dir.x, sh.dir.y, sh.dir.z, sh.rayHits,
+                            sh.criticalBonus);
+            for (i32 k = 0; k < sh.count; k++) {
+                const zd_ShotRecordInfo& r = sh.records[k];
+                std::printf("%6u %7.3f %s %s kind %d part %d one %d mat %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f order %d",
+                            f, f * dt, sh.shot ? "shot record" : "press hit", objName(r.entity).c_str(), r.kind, r.part,
+                            r.one ? 1 : 0, r.material, r.position.x, r.position.y, r.position.z, r.normal.x, r.normal.y,
+                            r.normal.z, r.order);
+                if (sh.shot) std::printf(" dist %.4f", r.distance);
+                std::printf("\n");
+            }
+        }
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d (the interest manager "
                         "isn't mirrored: logged)\n",

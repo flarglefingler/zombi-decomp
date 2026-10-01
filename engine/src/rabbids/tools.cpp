@@ -123,7 +123,49 @@ public:
         };
         weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
         weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots, s.weaponEntitiesHit);
+        if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
+            s.weaponFireArm = true;
+            s.weaponClip = w->clip();
+            s.weaponClipCapacity = w->clipCapacity();
+        }
         return s;
+    }
+    i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Weapon_Entity::zd_Press& p : Weapon_Entity::zd_PressesTake()) {
+            if (n >= max) break;
+            zd_ShotInfo& i = out[n++];
+            i = zd_ShotInfo{};
+            i.weapon = p.weapon ? p.weapon->object : nullptr;
+            i.shot = p.shot;
+            i.origin = p.origin;
+            i.aim = p.aim;
+            i.aimPoint = p.aimPoint;
+            i.dir = p.dir;
+            i.angle = p.angle;
+            i.tilt = p.tilt;
+            i.roll = p.roll;
+            i.rayHits = p.rayHits;
+            i.criticalBonus = p.criticalBonus;
+            auto add = [&](const zd_ShotRecordInfo& r) {
+                if (i.count < i32(std::size(i.records))) i.records[i.count++] = r;
+            };
+            if (!p.shot) {
+                for (const zd_WeaponHit& h : p.hits) {
+                    const Entity* e = h.entity.get();
+                    for (const zd_HitEnvironment& env : h.environment)
+                        add({nullptr, 0, -1, false, i32(i8(env.material)), env.position, env.normal, env.order, 0});
+                    for (const zd_PafBodyPart& bp : h.parts)
+                        add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material), bp.position,
+                             bp.normal, bp.count, 0});
+                }
+            } else {
+                for (const zd_WeaponPafRecord& r : p.records)
+                    add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0, r.entity ? r.part.part() : -1,
+                         r.entity && (r.part.flags & 1) != 0, i32(r.material), r.position, r.normal, r.order, r.distance});
+            }
+        }
+        return n;
     }
     bool zd_PlayerWeaponGive(u32 entityKey) override {
         PlayerManager* m = PlayerManager::instance();
