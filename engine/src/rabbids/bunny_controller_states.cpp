@@ -1,6 +1,10 @@
 #include <cmath>
 
 #include "core/log.h"
+#include "rabbids/playable_actor.h"
+#include "rabbids/behaviour_punch.h"
+#include "rabbids/behaviour_wait_upright.h"
+#include "rabbids/behaviour_prepare_attack.h"
 #include "rabbids/base_enemy_puppet.h"
 #include "rabbids/behaviour_chase.h"
 #include "rabbids/behaviour_generic_action.h"
@@ -697,8 +701,8 @@ void zd_BunnyController::sleeperUpdate() {
 }
 
 void zd_BunnyController::notUprightEnter() {
-    // 0x100B6E10: facing the target (sight and look) or the point; beh 0x31 (the generic for the
-    // puppet's stance, 0x100CEF30). [I] Behaviour 0x31 isn't mirrored: its start is dropped
+    // 0x100B6E10: facing the target (sight and look) or the point; behaviour 0x31 with the generic
+    // 0x10000, which its enter turns into the puppet's get-up (0x100CEF30)
     commandStay();
     if (Entity* t = zd_EntityOfRef(target_); t && targetable(t)) {
         command_.sight.entity(t);
@@ -707,7 +711,9 @@ void zd_BunnyController::notUprightEnter() {
         command_.sight.face(point_);
         command_.look.face(point_);
     }
-    start(genericAction(0x31, 0x10000, command_, false, true, 0.0f));
+    auto b = std::make_unique<zd_BehaviourWaitUpright>();
+    b->configure(0x10000, -1, command_, false, true, 0.0f);
+    start(std::move(b));
 }
 
 void zd_BunnyController::notUprightUpdate() {
@@ -715,20 +721,197 @@ void zd_BunnyController::notUprightUpdate() {
     if (!handle_.null() && handle_.succeeded()) machine_.dispatch(0x19);
 }
 
-// --- The attack's first step: the hook ---
+// --- The attacks: prepare punch (0x1A), punch (0x1B), prepare grab (0x13), grab (0x14) ---
+
+namespace {
+PlayableActor* playableOf(Entity* e) {
+    // the entity's vt+0xAC, then its vt+0x12C: the playable actor, null for another
+    return e ? dynamic_cast<PlayableActor*>(e->zd_PlayableGet()) : nullptr;
+}
+}  // namespace
+
+bool zd_BunnyController::slotHeld(bool grabber) const {
+    // 0x100B2300 (grabber, C+0x157) / 0x100B2420 (puncher, C+0x158): the slot taken, and the live
+    // target's player slot (+0xE50 / +0xE54) holding this zombie
+    if (!(grabber ? grabberHeld_ : puncherHeld_)) return false;
+    PlayableActor* pa = playableOf(target(true));
+    if (!pa) return false;
+    return (grabber ? pa->grabber() : pa->puncher()) == actor_.object;
+}
+
+void zd_BunnyController::slotSet(bool grabber, bool on) {
+    // 0x100B2AC0 (grabber) / 0x100B2BB0 (puncher): with a live player target, the slot taken (this
+    // zombie in its +0xE50 / +0xE54) or, when it holds this zombie, given back; without one, the
+    // flag cleared
+    bool& held = grabber ? grabberHeld_ : puncherHeld_;
+    PlayableActor* pa = playableOf(target(true));
+    if (!pa) {
+        held = false;
+        return;
+    }
+    held = on;
+    if (on) {
+        if (grabber)
+            pa->grabberSet(actor_.object);  // 0x1000B810
+        else
+            pa->puncherSet(actor_.object);
+        return;
+    }
+    if ((grabber ? pa->grabber() : pa->puncher()) != actor_.object) return;
+    if (grabber)
+        pa->grabberSet(nullptr);
+    else
+        pa->puncherSet(nullptr);
+}
 
 void zd_BunnyController::preparePunchEnter() {
-    // 0x100B8350: the player's puncher (C+0x158, PA+0xE54), behaviour 0x4D (the prepare class,
-    // generic 0x2000006, the avoid window), which displaces the chase (both of priority 3 on
-    // channel 1). [I] Not mirrored yet (package 9): the hook kills the chase for good in its place
-    // (no behaviour holds the channels to keep it from resuming) and the zombie stops here
-    handleKill(true);
+    // 0x100B8350: the puncher slot taken when the target is a live player; behaviour 0x4D (the
+    // prepare class, generic 0x2000006) with the punch's dodge settings (the types 2 and 5 without a
+    // distance, 100; 1 and 6 without an angle, 180; 4 neither), started resumable
+    slotSet(false, true);
+    Entity* t = target(true);
+    const BunnyActor::zd_Avoid& av = actor_.avoidPunch();
+    f32 distance = av.distance, angle = av.angle;
+    switch (av.type) {
+        case 2:
+        case 5: distance = 100.0f; break;
+        case 4: distance = 100.0f; angle = 180.0f; break;
+        case 1:
+        case 6: angle = 180.0f; break;
+        default: break;
+    }
+    auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x4D);  // (the table's 0x4D, else a fresh one)
+    b->configure(t, 0x2000006, 0, av.type, av.window, av.qteStart, distance, angle, av.height, av.debug);
+    start(std::move(b));
+}
+
+void zd_BunnyController::preparePunchUpdate() {
+    // 0x100B5620: once the prepare ended: connected and still the puncher, on to the punch (event
+    // 0x1B); else the puncher slot given back, and aborted, interrupted (0x13), otherwise the
+    // punch that misses (0x1C)
+    if (handle_.null() || !handle_.ended()) return;
+    if (handle_.succeeded() && slotHeld(false)) {
+        handle_.release();
+        machine_.dispatch(0x1B);
+        return;
+    }
+    slotSet(false, false);
+    if (handle_.aborted()) {
+        machine_.dispatch(0x13);
+        return;
+    }
+    handle_.release();
+    machine_.dispatch(0x1C);
+}
+
+void zd_BunnyController::punchEnter() {
+    // 0x100B8640 (its event: 0x1B connected, 0x1C missed): the puncher slot by it; the damage, a
+    // jammer's m_JammerDamageFirstattack_Punch or 0x10096730's; behaviour 0x4E (generic 0x20001A)
+    const bool connected = machine_.event() == 0x1B;
+    slotSet(false, connected);
+    Entity* t = target(true);
+    const f32 damage = actor_.jammer() ? actor_.jammerPunchDamage() : actor_.punchDamage();
+    auto b = std::make_unique<zd_BehaviourPunch>();  // (the table's 0x4E, else a fresh one)
+    b->configure(t, 0x20001A, damage, connected);
+    start(std::move(b));
+}
+
+void zd_BunnyController::punchUpdate() {
+    // 0x100B5740: the punch over: the hub (0x19), the grab's cool-down flag (+0xE58) cleared; a
+    // jammer's lethal punch (+0xD2D): its handle killed, on to the grab (0x14)
+    if (!handle_.null() && handle_.ended()) {
+        handle_.release();
+        machine_.dispatch(0x19);
+        actor_.grabCoolDownOverSet(false);
+        return;
+    }
+    if (actor_.lethalPunch()) {
+        if (!handle_.null()) handleKill(true);  // 0x10097990
+        actor_.lethalPunchSet(false);
+        handle_.release();
+        machine_.dispatch(0x14);
+    }
+}
+
+void zd_BunnyController::punchExit() {
+    // 0x100B68D0: the puncher slot given back, the first attack done (+0xD2C)
+    slotSet(false, false);
+    actor_.firstAttackClear();
 }
 
 void zd_BunnyController::prepareGrabEnter() {
-    // 0x100B8030: the player's grabber (C+0x157, PA+0xE50), behaviour 0x3B (generic 0x2000001),
-    // which displaces the chase. [I] Not mirrored yet (package 9 and stage 3): as the punch's hook
-    handleKill(true);
+    // 0x100B8030: the grabber slot taken when the target is a live player; armed (C+0x78); the
+    // variant 3 (and the dodge's type 1) when the player is on a ladder (vt+0x138), 2 in a crouch
+    // area (vt+0x134), else 0; the types' distance and angle as the punch's; behaviour 0x3B
+    // (generic 0x2000001), started resumable
+    slotSet(true, true);
+    Entity* t = target(true);
+    armed_ = true;
+    const BunnyActor::zd_Avoid& av = actor_.avoidGrab();
+    i32 type = av.type, variant = 0;
+    f32 distance = av.distance, angle = av.angle;
+    if (PlayableActor* pa = playableOf(t)) {
+        if (pa->ladder()) {
+            variant = 3;
+            type = 1;
+        } else if (pa->inCrouchArea()) {
+            variant = 2;
+        }
+    }
+    switch (type) {
+        case 2:
+        case 5: distance = 100.0f; break;
+        case 4: distance = 100.0f; angle = 180.0f; break;
+        case 1:
+        case 6: angle = 180.0f; break;
+        default: break;
+    }
+    auto b = std::make_unique<zd_BehaviourPrepareAttack>(0x3B);
+    b->configure(t, 0x2000001, variant, type, av.window, av.qteStart, distance, angle, av.height, av.debug);
+    start(std::move(b));
+}
+
+void zd_BunnyController::prepareGrabUpdate() {
+    // 0x100B54F0: once the prepare ended: connected and still the grabber, on to the grab (0x15,
+    // whose action starts behaviour 0x39); else the grabber slot given back and, the cool-down over
+    // (+0xE58), the hub (0x19, the flag cleared), otherwise idle (8)
+    if (handle_.null() || !handle_.ended()) return;
+    if (handle_.succeeded() && slotHeld(true)) {
+        handle_.release();
+        machine_.dispatch(0x15);
+        return;
+    }
+    slotSet(true, false);
+    handle_.release();
+    if (actor_.grabCoolDownOver()) {
+        machine_.dispatch(0x19);
+        actor_.grabCoolDownOverSet(false);
+        return;
+    }
+    machine_.dispatch(8);
+}
+
+void zd_BunnyController::grabEnter() {
+    // 0x100B7C60: the grabber slot taken when the target is a live player (its behaviour comes from
+    // the transition's action)
+    slotSet(true, true);
+}
+
+void zd_BunnyController::grabUpdate() {
+    // 0x100B5380: the grab over: the hub (0x19, the cool-down flag cleared) when +0xE58, else idle (8)
+    if (handle_.null() || !handle_.ended()) return;
+    handle_.release();
+    if (actor_.grabCoolDownOver()) {
+        machine_.dispatch(0x19);
+        actor_.grabCoolDownOverSet(false);
+        return;
+    }
+    machine_.dispatch(8);
+}
+
+void zd_BunnyController::grabExit() {
+    // 0x100B68C0: the grabber slot given back
+    slotSet(true, false);
 }
 
 void zd_BunnyController::unmirroredEnter(i32 state) {

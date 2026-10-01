@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "rabbids/actor.h"
+#include "rabbids/paf.h"
 
 // rabbids::ActorDetector (hash 0xB2130377, size 0x468, registration 0x102594A0, constructor
 // 0x102579E0, vtable 0x10345F80; base rabbids::Actor): an actor that perceives, the zombie's base
@@ -114,6 +115,11 @@ public:
         u32 flags = 0;
     };
     const Slot& slot(i32 i) const { return slots_[i]; }
+    // 0x10258810's part after the paf's dispatch: with no target (0x102583B0), a living player who
+    // sent it is detected at once (its slot: flag 8, the timer 0, the distance: the horizontal one
+    // with the zombie's own height instead of the difference, docs/known-bugs.md #48); with one, a
+    // sender that isn't a player becomes the attacker (+0x410)
+    void attackerLearn(const zd_Paf& paf);
 
 protected:
     // 0x10258AA0: the valid players' slots detected (`detect`) or forgotten

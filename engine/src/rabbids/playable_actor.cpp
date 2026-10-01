@@ -16,6 +16,7 @@ namespace rabbids {
 PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
     Tuning t(actor, kClassName);
     stimuliLoad(actor);
+    attackedLoad(actor);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
@@ -157,7 +158,8 @@ void PlayableActor::zd_Update(f32 dt) {
     weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);
     noiseUpdate();  // 0x100DC590 ([I] after the running zoom here; the steps between aren't mirrored)
-    // The invincibility's timer (+0xE64) counted down
+    // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
+    sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key

@@ -266,4 +266,25 @@ void ActorDetector::perceptionUpdate(f32 dt) {
     if (perceived_ != 0) roamValid_ = false;
 }
 
+void ActorDetector::attackerLearn(const zd_Paf& paf) {
+    // 0x10258810 after 0x10255510
+#pragma clang fp contract(off)
+    Entity* sender = paf.sender.get();  // 0x1025C1C0
+    if (!hasTarget(true)) {
+        // a rabbids::Actor (0xF3DCCF95) with a player record (+0x328), alive (0x1019A350): its slot
+        // (the record's +0x1C; [I] slot 0, the single player)
+        auto* pa = dynamic_cast<PlayableActor*>(sender);
+        if (!pa || !pa->player() || !pa->alive()) return;
+        const core::Vec3 pp = pa->object->zd_PosGet();  // 0x1019A150
+        const core::Vec3 zp = object->zd_PosGet();
+        Slot& s = slots_[0];
+        s.flags = (s.flags & ~4u) | 8u;
+        s.timer = 0.0f;
+        const f32 z = -zp.z;
+        s.distance = std::sqrt((pp.y - zp.y) * (pp.y - zp.y) + (pp.x - zp.x) * (pp.x - zp.x) + z * z);
+        return;
+    }
+    if (sender && sender->type() != 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(sender->object);
+}
+
 }  // namespace rabbids
