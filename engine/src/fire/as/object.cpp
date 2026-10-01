@@ -5,6 +5,7 @@
 
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
+#include "fire/as/stage_object.h"
 
 namespace fire::as {
 
@@ -112,11 +113,15 @@ bool Object::find(Runtime& rt, const std::string& name, const Value& thisVal, Va
 // Ruffle's Object::set and ScriptObject::set_local (MIT): a virtual setter on the prototype chain
 // takes the value when the object has no such property of its own; otherwise the object's own
 // members (a clip's display properties, an array's length), then its own property, unless it's
-// read-only
+// read-only. A clip's display property comes first [V: FIRe's SetMember, 0xB1F7F0, sets a name
+// 0xAF7FC0 finds in the display properties' table on a clip (0xAFDFB0) before the ordinary
+// properties (0xAEDB20)]: the movies' hud.common.FireDPDId puts a virtual _fireDPSId on its
+// prototype, and the ids its clips are given reach the host (0xC3A150) all the same
 void Object::set(Runtime& rt, const std::string& name, const Value& value) {
     if (name.empty()) return;
     const Value thisVal(this);
-    if (!hasOwn(name)) {
+    const bool displayProperty = cls() == Class::Stage && static_cast<StageObject*>(this)->display() && isDisplayProperty(name);
+    if (!hasOwn(name) && !displayProperty) {
         for (Object* o = this; o; o = o->proto().object()) {
             const Property* p = o->props_.find(name);
             if (p && p->isVirtual) {
