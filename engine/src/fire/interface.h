@@ -50,14 +50,24 @@ public:
     // Tools: every event call as it's made (zd_player --hud), with whether the movie took it
     using EventLog = std::function<void(u32 player, const std::string& name, const std::vector<std::string>& args, bool sent)>;
     void setEventLog(EventLog log) { eventLog_ = std::move(log); }
+    // Tools: every movie element property set as it's made (zd_player --hud): the player, the
+    // element's _fireDPSId name, the property (x/y, xscale/yscale, width/height, rotation, visible,
+    // alpha, text, frame, label), its value and whether FIRe took it
+    using ElementLog = std::function<void(u32 player, const std::string& element, const std::string& property,
+                                          const std::string& value, bool taken)>;
+    void setElementLog(ElementLog log) { elementLog_ = std::move(log); }
 
 private:
     // 0x6E5350: the fscommand2's arguments to every listener
     void fsCommand(u16 player, const std::vector<std::string>& args);
 
+    // The tools' log of a setter's call
+    bool logged(u32 player, i32 element, const char* property, const std::string& value, bool taken);
+
     Manager& manager_;
     std::array<FIRe::zd_Listener*, 8> listeners_{};  // +4...+0x20
     EventLog eventLog_;
+    ElementLog elementLog_;
 };
 
 }  // namespace fire

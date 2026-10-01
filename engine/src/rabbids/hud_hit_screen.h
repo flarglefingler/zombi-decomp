@@ -20,6 +20,10 @@ public:
     void update();
     // 0x1012C740: its movie element made
     void elementCreate();
+    // 0x1012C690: the alpha the next updates send
+    void alphaSet(f32 a) { alpha_ = a; }
+    // 0x1012C6B0: shown or not (bit 1)
+    void visibleSet(bool v) { bits_ = (bits_ & ~1u) | (v ? 1u : 0u); }
 
 private:
     u32 player_ = 0;     // +0x00

@@ -147,6 +147,13 @@ const ShapeMesh& Player::mesh(const Shape& shape, f32 quarterPixelsPerTwip) {
     return it->second;
 }
 
+const Shape& Player::morphShape(const MorphShape& morph, u16 ratio) {
+    auto& byRatio = morphs_[&morph];
+    auto it = byRatio.find(ratio);
+    if (it == byRatio.end()) it = byRatio.emplace(ratio, morph.at(ratio)).first;
+    return it->second;
+}
+
 const TextLayout& Player::layout(const TextField& field) {
     CachedLayout& c = layouts_[field.serial()];
     c.drawn = displays_;

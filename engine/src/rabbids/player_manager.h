@@ -48,7 +48,9 @@ class PlayerManager;
 // isn't reflected, its methods are around 0x10199xxx–0x1019Axxx: zd_). What the interactions read
 // of it [V]: +0x18 a state (1: the selection skips it), +0x34 its controller (the input), +0x38 its
 // camera, +0x44 its actor, whose +0x328 points back; the HUD its +0x30, its controller's device
-// type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C).
+// type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C); the
+// weapons' holstered state its +0x48, the local players made before it (0x102D92C0 passes the
+// manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player).
 struct zd_Player {
     i32 state = 0;                              // +0x18
     i32 pad = 0;                                // +0x2C
@@ -56,6 +58,7 @@ struct zd_Player {
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
     CAM_PlayableActorCamera* camera = nullptr;  // +0x38
     PlayableActor* actor = nullptr;             // +0x44
+    i32 localIndex = 0;                         // +0x48
 };
 
 class PlayerManager final : public ai::Model {
@@ -101,6 +104,11 @@ public:
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+    // +0x11E8 (of DAT_103952F4, the manager 0x102D75F0 makes): the HUD's flags, 2 from the start;
+    // the player's death clears 2 and sets 4, which the controller's next update turns into the
+    // d-pad inventory's reset (0x100EBD30); the inventory's changes set 2 | 4 ([I] no inventory)
+    u32 hudFlags() const { return hudFlags_; }
+    void hudFlagsSet(u32 f) { hudFlags_ = f; }
 
     // --- the controller's input map, which the manager stands in for ([I] docs/deviations.md T10)
     // +0x2C54: the device type that picks the pad table of the HUD's icons (0x1012F200): the game's
@@ -156,6 +164,7 @@ private:
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
     zd_Player player_;  // slot 0
+    u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     std::vector<Door*> doors_;  // +0x1118
 };

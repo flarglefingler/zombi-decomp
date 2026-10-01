@@ -44,6 +44,20 @@ void zd_HudElement::sizeSet(f32 width, f32 height) {
     changed_ = true;
 }
 
+void zd_HudElement::visibleSet(bool visible) {
+    // 0x10098A80
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    const bool shown = fire && fire->isMovieElementVisible(player_, element_);  // vt+0x90
+    if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible) flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
+}
+
+void zd_HudElement::alphaSetIfChanged(f32 alpha) {
+    // 0x100E2420
+    if (g_AIFunctionTable->MTH_FloatNullEpsilon(alpha_ - alpha) != 0) return;
+    flags_ |= 0x80;
+    alpha_ = alpha;
+}
+
 void zd_HudElement::update(f32) {
     // 0x10125740: while the element is valid (vt+0x8C) and its player active (vt+0x24)
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;

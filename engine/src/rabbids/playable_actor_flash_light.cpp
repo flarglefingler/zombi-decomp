@@ -75,7 +75,7 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
     }
     drainWhileOff_ = drain;  // +0xECD
     displayFlashLight_ = on;
-    // (0x100E2AB0: the HUD's battery event; no HUD yet)
+    batteryDisplay();  // 0x100E2AB0: displayBatteryEvent, the gauge up for 8 s
 }
 
 bool PlayableActor::thirdPerson() const {
@@ -247,7 +247,9 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * f);
             }
         }
-        // (FUN_10024CB0, FUN_10302270, FUN_100E2650: the HUD's battery gauge; no HUD yet)
+        // (FUN_10024CB0, FUN_10302270, FUN_100E2650: the battery, rounded, into the GamePad's
+        // application 0xC's item 0x1F7 or 0x1F6, 0x101FA410: [I] the GamePad's applications aren't
+        // mirrored. The TV's gauge is the HUD update's, playable_actor_hud.cpp)
     }
 
     // The Torch action (PA+0x328 -> +0x34): on at the press; while on, a press waits: released
@@ -269,7 +271,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
         }
     } else if (togglePending_ && pressTime_ + highBeamToggleHoldTime_ < ai.TIME_Get()) {
         flashLightSetBeam(!highBeam_);
-        // (0x100E2AB0: the HUD's battery event)
+        batteryDisplay();  // 0x100E2AB0
         togglePending_ = false;
     }
 }

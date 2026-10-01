@@ -1,5 +1,7 @@
 #include "fire/interface.h"
 
+#include <cstdio>
+
 #include "fire/as/action_queue.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
@@ -116,59 +118,82 @@ bool set(const Target& t, const char* property, as::Value value) {
     return as::setDisplayProperty(*t.rt, *t.object, property, value);
 }
 
+// The tools' log: a value as text
+std::string num(f32 v) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%g", f64(v));
+    return b;
+}
+
+}  // namespace
+
+bool Interface::logged(u32 player, i32 element, const char* property, const std::string& value, bool taken) {
+    if (elementLog_) {
+        Manager::PlayerSlot* p = manager_.player(player);
+        std::string name = "#" + std::to_string(element);
+        if (p && element >= 0 && size_t(element) < p->elements.size()) name = p->elements[size_t(element)].name;
+        elementLog_(player, name, property, value, taken);
+    }
+    return taken;
+}
+
+namespace {
+
+bool posXY(const Target& t, f32 x, f32 y) {
+    if (!t.object) return false;
+    return set(t, "_x", as::Value(f64(x))) && set(t, "_y", as::Value(f64(y)));
+}
+
 }  // namespace
 
 // 0x6E4F10 -> 0x70DCE0 -> 0xAB46F0: property 0x1A, both coordinates
 bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
-    const Target t = target(manager_, player, element);
-    if (!t.object) return false;
-    return set(t, "_x", as::Value(f64(x))) && set(t, "_y", as::Value(f64(y)));
+    return logged(player, element, "x,y", num(x) + "," + num(y), posXY(target(manager_, player, element), x, y));
 }
 
 // 0x6E4FD0 -> 0x70DD50 -> 0xAB49B0: property 0x1B, both scales x 100
 bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
     const Target t = target(manager_, player, element);
-    if (!t.object) return false;
-    return set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+    const bool ok = t.object && set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+    return logged(player, element, "scale", num(x) + "," + num(y), ok);
 }
 
 // 0x6E5030 -> 0x70DD90 -> 0xAB4B90: property 0x1C, the width and the height
 bool Interface::movieElementSetSize(u32 player, i32 element, f32 width, f32 height) {
     const Target t = target(manager_, player, element);
-    if (!t.object) return false;
-    return set(t, "_width", as::Value(f64(width))) && set(t, "_height", as::Value(f64(height)));
+    const bool ok = t.object && set(t, "_width", as::Value(f64(width))) && set(t, "_height", as::Value(f64(height)));
+    return logged(player, element, "size", num(width) + "," + num(height), ok);
 }
 
 // 0x6E4F70: radians x 57.295776 -> 0x70DD20 -> 0xAB4910: property 10
 bool Interface::movieElementSetRotation(u32 player, i32 element, f32 radians) {
     const Target t = target(manager_, player, element);
-    if (!t.object) return false;
-    return set(t, "_rotation", as::Value(f64(radians * 57.295776f)));
+    const bool ok = t.object && set(t, "_rotation", as::Value(f64(radians * 57.295776f)));
+    return logged(player, element, "rotation", num(radians), ok);
 }
 
 // 0x6E5230 -> 0x70DE00 -> 0xAB4E80: property 7
 bool Interface::movieElementSetVisible(u32 player, i32 element, bool visible) {
     const Target t = target(manager_, player, element);
-    if (!t.object) return false;
-    return set(t, "_visible", as::Value(visible ? 1.0 : 0.0));
+    const bool ok = t.object && set(t, "_visible", as::Value(visible ? 1.0 : 0.0));
+    return logged(player, element, "visible", visible ? "1" : "0", ok);
 }
 
 // 0x6E4EB0 -> 0x70DCB0 -> 0xAB4200: refused (0xFFFFFFF4) outside 0..1, else property 6 x 100
 bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
     const Target t = target(manager_, player, element);
-    if (!t.object) return false;
     const f64 a = f64(alpha);
-    if (!(a <= 1.0 && a >= 0.0)) return false;
-    return set(t, "_alpha", as::Value(a * 100.0));
+    const bool ok = t.object && a <= 1.0 && a >= 0.0 && set(t, "_alpha", as::Value(a * 100.0));
+    return logged(player, element, "alpha", num(alpha), ok);
 }
 
 // 0x6E51E0 -> 0x70DDD0 -> 0xAB4C30 -> 0xAC0D90. [I] A text field's htmlText (0xAD4E50 isn't
 // read); nothing for another object
 bool Interface::movieElementSetText(u32 player, i32 element, const char* text) {
     const Target t = target(manager_, player, element);
-    if (!t.object || t.object->kind() != DisplayObject::Kind::TextField) return false;
-    static_cast<TextField*>(t.object)->setHtmlText(text ? text : "");
-    return true;
+    const bool ok = t.object && t.object->kind() == DisplayObject::Kind::TextField;
+    if (ok) static_cast<TextField*>(t.object)->setHtmlText(text ? text : "");
+    return logged(player, element, "text", text ? text : "", ok);
 }
 
 namespace {
@@ -189,7 +214,9 @@ bool gotoFrame(const Target& t, i32 frame, bool play) {
 }  // namespace
 
 bool Interface::movieElementGotoFrame(u32 player, i32 element, i32 frame, bool play) {
-    return gotoFrame(target(manager_, player, element), frame, play);  // 0x6E4DD0 -> 0x70D3C0 -> 0xAB4030
+    // 0x6E4DD0 -> 0x70D3C0 -> 0xAB4030
+    const bool ok = gotoFrame(target(manager_, player, element), frame, play);
+    return logged(player, element, "frame", std::to_string(frame) + (play ? " play" : ""), ok);
 }
 
 // 0x6E4E40 -> 0x70D3F0 -> 0xAB40C0 -> 0xAD4340. [I] The label's frame, then as a frame
@@ -197,7 +224,7 @@ bool Interface::movieElementGotoFrameLabel(u32 player, i32 element, const char* 
     const Target t = target(manager_, player, element);
     if (!t.object || t.object->kind() != DisplayObject::Kind::MovieClip) return false;
     const std::optional<u32> f = static_cast<MovieClip*>(t.object)->labelFrame(label ? label : "");
-    return f && gotoFrame(t, i32(*f + 1), play);
+    return logged(player, element, "label", label ? label : "", f && gotoFrame(t, i32(*f + 1), play));
 }
 
 bool Interface::isMovieElementValid(u32 player, i32 element) {

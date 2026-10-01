@@ -172,6 +172,10 @@ public:
     void setFireEventLog(fire::Interface::EventLog log) {
         if (fireInterface_) fireInterface_->setEventLog(std::move(log));
     }
+    // Tools: every movie element property the gamecode sets (zd_player --hud)
+    void setFireElementLog(fire::Interface::ElementLog log) {
+        if (fireInterface_) fireInterface_->setElementLog(std::move(log));
+    }
     // getTimer from the engine's clock, so an offline run repeats (docs/deviations.md T33)
     void fireUseEngineClock(bool on) {
         if (fire_) fire_->useEngineClock(on);

@@ -69,6 +69,11 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
     shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
     footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
+    // The HUD's (playable_actor_hud.cpp)
+    aimingCrosshairActivate_ = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
+    hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
+    ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
+    healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
@@ -154,6 +159,13 @@ void PlayableActor::zd_Update(f32 dt) {
     actorUpdate(dt);
     fallReferenceUpdate();
     breathe();
+    // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
+    // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit
+    // and faded through their material animation: [I] not mirrored), the hit screen (0x100DFFD0),
+    // the vomit screen's time (+0xD78, and +0x32C with the HUD: [I] not mirrored, no paf carries
+    // it here), the HUD's gauges (0x100E4220)
+    hitScreenUpdate(dt);
+    hudUpdate(dt);
     weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);
     noiseUpdate();  // 0x100DC590 ([I] after the running zoom here; the steps between aren't mirrored)

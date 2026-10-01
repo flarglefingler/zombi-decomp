@@ -431,7 +431,7 @@ else:
     (Glitch sound when f crosses 0.01, gated by PA+0xECC, which is only ever written 0: dead)
 active beam: MDF_Setf(spot, 1, base·f); MDF_Setf(fill1st, 1, firstPerson ? base·f : 0);
              MDF_Setf(fill3rd, 1, thirdPerson ? base·f : 0)
-HUD battery gauge: FUN_100E2650(round(battery))
+the GamePad's inventory item: FUN_100E2650(round(battery)) (the TV's gauge is the actor's HUD update, 0x100E4220)
 ```
 
 **Curves** are evaluated with `MTH_FloatCurve` (ABI 746); their length comes from `MTH_FloatCurveMaxXGet` (748).
@@ -457,7 +457,7 @@ HUD battery gauge: FUN_100E2650(round(battery))
 - `Exec_ResetPlayerHealthAndFlashLight` (`0x10021F30`) refills health and the battery.
 - `m_flashLight_BatterieMinToOrange` (25) has no reader in the DLL: it's HUD-only or unused.
 
-**The HUD gauge** shows `1 − battery / 99` while the battery is at or below MinToBlink. Otherwise it shows for 8 s after a toggle.
+**The HUD gauge** ([formats/fire.md](formats/fire.md) 7.5) shows `1 − battery / 99` (`setBatteryEvent`, every frame while it's up) while the battery is at or below MinToBlink. Otherwise it shows for 8 s after a switch (on, off, the beam: `displayBatteryEvent` with the state, `0x100E2AB0`), fading over the last second.
 
 The high-beam first-person fill uses the third-person fill's base (`+0xE74` instead of `+0xE78`); known-bugs.md #21.
 
@@ -500,14 +500,14 @@ The player's other stimuli are the interest manager's ([gameplay/zombies.md](gam
 
 ### In the engine
 
-All of the above but the HUD and the zombie stimulus (the Glitch sound is dead code, kept as such). The gamecode (`rabbids/playable_actor_flash_light.cpp`) does what `0x100E72C0`, `0x100E36F0`, `0x100E2470`, `0x100E2550` and `0x10022F90` do, through the table (`OBJ_Duplicate`, `OBJ_MDFGet`, `MDF_Getf`, `MDF_Setf`, `MDF_Seti`, `MTH_FloatCurve`, `MTH_FloatCurveMaxXGet`, `TIME_Get`, `TIME_GetDT`) and the torch object's vt+`0x3C` / +`0x40` / +`0x74`; its placement uses the DLL's matrix and quaternion helpers in their operation order (`rabbids/matrix.h`). The engine's side:
+All of the above but the zombie stimulus (the Glitch sound is dead code, kept as such); the HUD's gauge is the actor's HUD part ([formats/fire.md](formats/fire.md) 7.5, `rabbids/playable_actor_hud.cpp`). The gamecode (`rabbids/playable_actor_flash_light.cpp`) does what `0x100E72C0`, `0x100E36F0`, `0x100E2470`, `0x100E2550` and `0x10022F90` do, through the table (`OBJ_Duplicate`, `OBJ_MDFGet`, `MDF_Getf`, `MDF_Setf`, `MDF_Seti`, `MTH_FloatCurve`, `MTH_FloatCurveMaxXGet`, `TIME_Get`, `TIME_GetDT`) and the torch object's vt+`0x3C` / +`0x40` / +`0x74`; its placement uses the DLL's matrix and quaternion helpers in their operation order (`rabbids/matrix.h`). The engine's side:
 - **The listener:** the user manager (`lyn::UserManager`) calls the actor's at the end of the object pass (`wor::Objects::pass`). The actor registers it in its vt+`0x18` (`ai::Model::zd_Start`), which the AI modifier calls on its first apply (`0x702FA0`).
 - **The lights:** the torch's seven components are light modifiers (`k3d::LightModifier`, class 9) with their own copies of the `.lig`; `MDF_*` set their multiplier and enabled bit. The object's render bit (vt+`0x74`) registers their items (`0x63DB30` → `0x759340` → `0x63F550`), and its matrix (vt+`0x40`) reaches them when the object's changes are flushed before the frame renders (`0x610AE0`). The renderer collects the registered items every frame like the level's lights, with the same luminance test, shadow maps (level 2, 1024², the cookie through the shadow mask), forward list and sectors ([formats/lighting.md](formats/lighting.md), Lights of run-time objects).
 - **Checks** (`zd_player --torch`, 60 fps, from the spawn): on and low beam at the start (the items appear after the first frame: low spot 0.9, first-person fill 0.32, specular 0.5, the rest 0); the battery drains 0.15/s. F held from frame 31 switches to the high beam on frame 47, the first whose clock is past the press + 0.25 s; that frame every beam is dark (SetBeam zeroes the old beam after the update lit it; the new one is lit by the next update), then spot 1.2, first-person fill 0.42 (the third-person fill's base, known-bugs.md #21), 0.275/s. A tap released on frame 131 switches it off: lit that frame, dark from 132 but the specular light (0.5). The battery refills from frame 192 at 1.333/s up to 99, and a press on frame 221 switches it on at once (lit from 222). On the high beam from 99 it reaches MinToBlink (10) after 324 s, flickers with `c_flashlight_blinking_batterie.crv` (f 0.52–1), switches itself off at 0 after 360 s, and refills from 1 s later. `tools/regress.sh` keeps both runs (`player_torch`, `player_torch_battery`) and a render of the high beam on a pillar (`safehouse_torch`).
 
 - **The sounds:** `SetOn` plays item 41 (Off) or 40 (On) through the actor's vt+`0x98` (`PlayableActor::playSound`) into a list of its own, and the puppet plays it with its sound helper (`rabbids::zd_SoundKitPlayer`, How the player plays a sound) on the kits it got from the survivor's sound bank object. The engine's `slib::ai`, `snk::Interface` and `SND_*` natives play them in the sound system (`snd::SlibAi`, `snd::SnkInterface`, `snd/natives.cpp`). `zd_player --torch --sound` prints them: the Off on frame 131 (the tap's release) and the On on frame 221 (the press), both `Gpe_Flashlight_*.set` at −6 dB on bus 11; in the viewer they play live.
 
-Still missing: the HUD's battery gauge and events, the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, the third-person values (the player has no third-person puppet), and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
+Still missing: the GamePad's inventory item (`0x100E2650`), the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, the third-person values (the player has no third-person puppet), and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
 
 ## Sounds
 

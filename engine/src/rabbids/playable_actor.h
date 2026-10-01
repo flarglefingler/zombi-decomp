@@ -92,9 +92,9 @@ public:
     // vt+0x160 (0x100E16D0): a paf on the player: unless its type is 0x101, or the first-person
     // puppet ignores pafs (0x10273FC0); alive: the hit behaviour (8 in first person, 0x57 for types
     // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
-    // (0x100E26C0). [I] Its HUD and camera parts aren't mirrored: the hit indicator (0x100DF6C0),
-    // the hit and vomit screens (+0xD74, +0xD78: m_HitScreen_Duration), the camera's shake by the
-    // paf's direction (0x100E31B0: its CAM_PlayableActorCamera effect) and type 0x200's +0xF80
+    // (0x100E26C0); the hit screen's time (+0xD74, m_HitScreen_Duration). [I] Not mirrored: the
+    // hit indicator (0x100DF6C0), the vomit screen (+0xD78), the camera's shake by the paf's
+    // direction (0x100E31B0: its CAM_PlayableActorCamera effect) and type 0x200's +0xF80
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
     void hitAction(const zd_Paf&, zd_HitReaction& r) override {
@@ -112,6 +112,16 @@ public:
     void deathStart() override;
     // 0x1019AF50: the table's death (behaviour 2)
     std::unique_ptr<zd_Behaviour> deathBehaviour() override;
+
+    // --- The HUD's gauges and hit screen (playable_actor_hud.cpp; docs/formats/fire.md 7.5) ---
+    // For the tools: the hit screen's time left (+0xD74), the health the bar last showed (+0xDA0)
+    // and its time left (+0xDA4), the battery gauge's time left (+0xEA8) and whether it's held up
+    // (+0xEAC)
+    f32 hitScreenTimer() const { return hitScreenTimer_; }
+    f32 healthBarHealth() const { return healthShown_; }
+    f32 healthBarTimer() const { return healthBarTimer_; }
+    f32 batteryGaugeTimer() const { return batteryTimer_; }
+    bool batteryGaugeHeld() const { return batteryHeld_; }
     // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools
     const zd_SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
     // The first-person puppet (+0xBC, rabbids::Entity's), the camera (+0xBC4) and the manager
@@ -175,7 +185,8 @@ public:
     // 0x100DC4B0: the aim asked for (action 7 held, a weapon in hand, not in a crouch area or deep
     // water)
     bool aimWanted() const;
-    // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it
+    // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it, the HUD's crosshair
+    // hidden (unless m_Aiming_CrosshairActivate)
     void aimSet(bool on);
     bool aiming() const { return aiming_; }  // vt+0x1CC (0x100E7BE0)
     // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
@@ -261,6 +272,7 @@ public:
     f32 yawInput() const { return yaw_; }                        // +0x880
     f32 pitchInput() const { return pitch_; }                    // +0x894
     bool runRequested() const { return run_; }                   // the run key this frame
+    const ControlInput& input() const { return input_; }         // this frame's input (its move stick)
     bool uturnRequested() const { return uturn_; }
     f32 stamina() const { return stamina_; }                     // +0xC34
     bool staminaLow() const { return staminaLow_; }              // +0xC30
@@ -336,6 +348,16 @@ private:
     // 0x100E77D0: the damage of a fall from that height (m_Fall_DamageFromHeight, 0 below 0). [I]
     // The game flow's flags (DAT_10379DEC +0x40's protections, +0x106C's at least 1) are taken as 0
     f32 fallDamageOf(f32 height) const;
+    // playable_actor_hud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
+    // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
+    void hitScreenUpdate(f32 dt);   // 0x100DFFD0
+    void hudUpdate(f32 dt);         // 0x100E4220: the health bar, the battery gauge, the ammunition's
+    void batteryDisplay();          // 0x100E2AB0: displayBatteryEvent with the torch's state, the gauge up for 8 s
+    void ammoUpdate();              // 0x100E20C0: the ammunition gauge of the weapon in use
+    void ammoDisplay();             // 0x100E2860: displayAmmoEvent for the weapon in use
+    void hudDeath();                // 0x100DD790's HUD part
+    bool gamePlayerAlive() const;   // 0x1019A350 on +0x328: its actor (+0x44) alive
+    void crosshairHide();           // 0x100DC1F0's: the HUD's current crosshair hidden
 
     MoveTweakData tweak_;
     f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
@@ -383,7 +405,7 @@ private:
     Weapon_Entity* weaponSelected_ = nullptr;  // +0xDD8
     std::vector<Weapon_Entity*> inventory_;    // +0xDB8 (count +0xDBC; [I] the inventory isn't mirrored: empty)
     i32 inventoryIndex_ = -1;                  // +0xDC4
-    bool weaponReEquipped_ = false;  // +0xE0A
+    bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
     bool emptyClip_ = false;         // +0xDEF
     bool aiming_ = false;            // +0xCAD
     f32 invincibility_ = 0;          // +0xE64
@@ -459,6 +481,25 @@ private:
     f32 glitchLast_ = 0;                         // +0xF54: the factor the last Glitch check saw
     f32 flashLightFactor_ = 0;                   // (the update's local, kept for the tools)
     FlashLightUser flashLightUser_;              // +0x378
+
+    // --- The HUD (playable_actor_hud.cpp). Tuning (0x100E88A0):
+    bool aimingCrosshairActivate_ = false;       // +0x8C4 m_Aiming_CrosshairActivate (0: the aim hides it)
+    f32 hitScreenDuration_ = 0;                  // +0x900 m_HitScreen_Duration (2)
+    f32 ammoLowPercentage_ = 0;                  // +0xBAC m_ammoIndicator_lowPercentage (0.25)
+    f32 healthBarLowPercentage_ = 0;             // +0xBB0 m_healthbar_lowPercentage (0.999)
+    // State (the constructor 0x100D92A0 sets +0xD74, +0xDA0, +0xE00, +0xE08 / +0xE09, +0xE0A,
+    // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
+    // allocator's memory, taken as 0)
+    f32 hitScreenTimer_ = 0;     // +0xD74
+    f32 healthShown_ = 0;        // +0xDA0: the health at the bar's last change
+    f32 healthBarTimer_ = 0;     // +0xDA4: up for 8 s from a change, fading over the last second
+    bool healthBarHeld_ = false; // +0xDA9: held up last frame (the GamePad's, or the health under the low mark)
+    f32 ammoRatio_ = -1;         // +0xE00: the clip's ratio last sent
+    f32 ammoTimer_ = 0;          // +0xE04
+    bool ammoLow_ = false;       // +0xE08
+    bool ammoGamePad_ = false;   // +0xE09: last frame's GamePad state
+    f32 batteryTimer_ = 0;       // +0xEA8
+    bool batteryHeld_ = false;   // +0xEAC: held up (low, the drain while off, or the GamePad's)
 };
 
 }  // namespace rabbids

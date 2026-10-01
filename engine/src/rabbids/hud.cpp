@@ -6,6 +6,7 @@
 #include "rabbids/hud_hit_screen.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player_manager.h"
+#include "rabbids/string_format.h"
 
 namespace rabbids {
 
@@ -20,7 +21,7 @@ std::string number(i32 v) { return std::to_string(v); }
 
 void event(u32 player, const char* name, std::initializer_list<std::string> args) {
     if (!g_FIRe_FIRe_Interface) return;
-    const char* argv[8] = {};
+    const char* argv[10] = {};
     u16 n = 0;
     for (const std::string& a : args) argv[n++] = a.c_str();
     g_FIRe_FIRe_Interface->zd_EventCall(player, name, n, argv);
@@ -133,6 +134,29 @@ void zd_Hud::update(f32 dt) {
     }
     // (+0xC4 / +0xC8 >= 0: the logs' lines and fades, when lines were added; +0xD8, the GamePad's
     // HUD's updates: not here)
+}
+
+void zd_Hud::weaponDisplay(u8 shown) {
+    // 0x1012EFE0
+    event(firePlayer_, "displayWeaponEvent", {zd_FormatW(8, 7, "%d", i32(shown))});
+}
+
+void zd_Hud::dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i) {
+    // 0x1012EB30
+    event(firePlayer_, "displayDpadInventoryEvent",
+          {zd_FormatW(8, 7, "%d", a), zd_FormatW(8, 7, "%d", f), zd_FormatW(8, 7, "%d", g), zd_FormatW(8, 7, "%d", h),
+           zd_FormatW(8, 7, "%d", i), zd_FormatW(0x20, 0x1F, "%.2d", b), zd_FormatW(0x20, 0x1F, "%.2d", c),
+           zd_FormatW(0x20, 0x1F, "%.2d", d), zd_FormatW(0x20, 0x1F, "%.2d", e)});
+}
+
+void zd_Hud::hitScreenAlphaSet(f32 a) {
+    // 0x1012FCB0
+    if (hitScreen_) hitScreen_->alphaSet(a);
+}
+
+void zd_Hud::hitScreenVisibleSet(bool v) {
+    // 0x1012FCD0
+    if (hitScreen_) hitScreen_->visibleSet(v);
 }
 
 bool zd_Hud::isDrc() const {
