@@ -305,18 +305,25 @@ void HumanPuppetFPS::ik(f32 dt) {
     // CamProp1. It also advances the landing time, below.)
 
     // The view's pitch: Spine2 turns so that CamProp1 turns about owner X through the camera
-    // point (FUN_103000A0), then Spine2 slides forward and down, carrying the camera
+    // point (FUN_103000A0 on CamProp1, then Spine2 = Spine2 x CamProp1^-1 x the turned CamProp1),
+    // then Spine2 slides forward and down; set into the skeleton (SKL_OwnerSet(Spine2)), it
+    // carries the arms, the head and CamProp1 under it, where the camera reads it. [I] The
+    // inverse is core::Mat4's (the DLL's FUN_1005F560 is an affine one by cofactors) and the
+    // products' arithmetic order isn't the DLL's; the landing's hips and the run roll, which the
+    // game sets into the skeleton before (SKL_OwnerTranslationSet(Hips) in 0x10077E10,
+    // SKL_OwnerRotationSet(Spine2) in 0x10078E90), reach it only through this set, so the bones
+    // below Spine2 don't take the hips' move (docs/deviations.md T20).
     const f32 p = pitch_;  // (× the crouch transition's blend, 1 outside it)
     const f32 c = std::cos(p), s = std::sin(p);
+    const core::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
     for (int axis = 0; axis < 3; axis++) {
         const core::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
-    cam.at(1, 3) -= p * 0.2f;
-    cam.at(2, 3) -= (1.0f - c) * 0.2f;
-    // CamProp1 into the skeleton (SKL_OwnerSet), where the camera reads it. [I] Spine2's own set
-    // isn't mirrored: nothing reads it until the arms are drawn.
-    ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
+    spine = cam * spineInCam;
+    spine.at(1, 3) -= p * 0.2f;
+    spine.at(2, 3) -= (1.0f - c) * 0.2f;
+    ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
 
     // 0x10076760: the landing curves' clock
     if (0.0f <= landT_) {
