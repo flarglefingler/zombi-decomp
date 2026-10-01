@@ -83,7 +83,7 @@ actor+0x864 = dir · k
 
 - **Conventions** [V]: `MTH_VecAngle(a, b, axis)` (exe `0xB6BCD0`, and the DLL's `0x10300540`) is the signed angle from a to b, positive counter-clockwise about the axis, π/2 for a zero vector. `MTH_VecRotate` (`0xB6C9A0`, and the DLL's `0x10301500`) turns clockwise: its sine term is (perp × axis). The per-axis blend snaps when the stored value is 0, so a key press reaches the full stick on its first frame; on release it decays by min(1, 15·dt) per frame and the pad curve gives exactly 0 below 0.1, after about 8 frames at 60 fps.
 - **"In the air"** [V] is the actor's vt+`0xCC` → the puppet's vt+`0x164` (`0x10274000`): the ground timer `+0x234` is 0. The puppet's AI update sets it to 0.1 whenever the DYN has a ground report and counts it down by dt otherwise (`0x10272690`, which also keeps the report's normal and speed at `+0x238` / `+0x244`). So a contact lost for less than 0.1 s changes nothing here: no 0.95, no timer reset, no slew toward the air's 0.3. (The footsteps read the same timer; the landing IK doesn't, see Camera.)
-- **The speed modifiers** (ctrl `+0x78`, open question 7) [V]: the hand-to-hand bash behaviour (`0x101001D0`) pushes `hthCoefFromTime_Move(t)` into it, and `hthCoefFromTime_Rotate(t)` into the rotation's list at `+0x68`; the explore state clears both counts at the end of every frame.
+- **The speed modifiers** (ctrl `+0x78`) [V]: the push (the shove, behaviour `0x2B`, update `0x101001D0`; not the bat's swing, `0x3F`: [gameplay/melee.md](gameplay/melee.md) 3) pushes `hthCoefFromTime_Move(t)` into it, and `hthCoefFromTime_Rotate(t)` into the rotation's list at `+0x68`; the explore state clears both counts at the end of every frame.
 - **Crouched:** the walk behaviour multiplies by `m_Crouch_SpeedFactor` (0.5) while crouched (behaviour `0x46`); crouched always walks, never runs.
 - **Max speed** (`0x1027E370`), by mode: climbing → WALL_CLIMBING, crawling → CRAWLING, aiming → AIMING × the weapon's factor, running → RUN, otherwise NORMAL; × SpeedVariation (1) × scale (1).
 - **Steering** (`0x10280FE0`, in the puppet's AfterApply, after its DYN applied): the target is one second ahead of the puppet's position before this frame's DYN move, at speed |v| [V]: the walk and run behaviours give a relative move (`0x1025A360`, type 2) and its speed (`0x1025A590`); `0x1025B300` resolves it at the actor's position (`0x1025A840`: T.pos = position + v, arrival radius `+0x20` = 0) and takes T.speed = T.cruise = |v|. The velocity change per frame is clamped to `ACCEL·dt`, or `DECEL·dt` when it opposes the DYN's measured velocity, snapping to 0 instead of overshooting. Without a command the speed decays by `DECEL·dt`. In detail [V]:
@@ -486,15 +486,15 @@ Both spots take the regular spot shadow path ([formats/lighting.md](formats/ligh
 - **Not VSM:** flag `0x400000` isn't set.
 - **Casters:** not the first-person arms: their draw mask (`0x000E4335`) lacks `0x400000`. The lower body's (`0x004E4235`) has it, but it's hidden in first person unless an animation shows it ([formats/visual.md](formats/visual.md#the-first-person-body)). The weapons' aren't checked.
 
-### Zombie stimulus (for later) [V]
+### Zombie stimulus [V]
 
-`rabbids::ActorDetector` has `m_detectFlashLight` = 1 and `m_detectFlashLight_Radius` = 50. The test is `0x10257F20`, called from `0x10258C60`. A zombie detects the torch when all of these hold:
-- it's within the radius;
+The test is `0x10257F20`, called from the zombie's detector update `0x10258C60` ([gameplay/zombies.md](gameplay/zombies.md) 5.4). A zombie detects the torch when all of these hold:
+- the horizontal distance between the zombie's and the player's objects is below `m_detectFlashLight_Radius` (9 m for the zombie, 50 by the class; `m_detectFlashLight` is never read);
 - the torch is lit (`0x10180670` reads the high spot's multiplier, so only the high beam counts);
-- the direction to it is within 0.2618 rad (15°) of the torch's axis;
-- a ray from the torch to the zombie, ignoring the player's puppets, is clear.
+- the direction from the light to the zombie's **head** (its puppet's cached Head translation) is within 0.2618 rad (15°) of the torch's axis (`0x10300CD0`);
+- a ray from the light (default query mask `0x52801`), ignoring the zombie's puppet and the player's puppets 1 and 2, hits nothing.
 
-Spawner templates also carry `m_Stimulus_FlashLight`.
+The spawner's `m_Stimulus_FlashLight` gives the zombie the capacity bit `0x2` it needs.
 
 ### In the engine
 
@@ -641,24 +641,26 @@ else:       vt+0x98(item, +0xC38, no switch, kit 1)          // not restarted wh
 - **The recovery breath** (`ONO_RUN_BREATREC_SRVM*.smp` → `ONO_RUN_BREATREC_NORM_SRVM1.set`): mode 6 over 4 files (STOP and LOOP takes), loop region 0..0 once; no user insert on parameter 5. It replaces the run breath on the frame after the stamina empties, restarts whenever it ends while low, and once the low flag clears plays on while it plays.
 - **Running into a wall** (the running branch): once per contact, when the first-person puppet's DYN (vt+0x94(0), `+0x1F8`) had a wall report in its last apply (`DYN_HasWallReport`), the newest wall report's normal (`DYN_ReportGetV`(dyn, 0, 1, 0)) · its object's sight (vt+0x2C) is below −0.95 and its point (field 3) is more than 0.3 m above its object's position (vt+0x18): voice item 1 (`ONO_RUN_COLLISION_SRVM*.smp`) into a local tracked list (`0x1000D3F0(0, 0)`), and the latch `+0xC50` is set. A running frame without a wall report clears it, and so does the refill branch.
 
-**Normal or panic.** Every voice ("ONO") multi-player switches on **MC_State** (variable 7, global): 0 Normal, 1 Stress (the panic sets). The enemy manager (`FUN_10292D70`) sets it on every update: Stress while a zombie in state 1 or 2 (aware or attacking) is within its radius, else Normal. The same function sets:
-- global 1: the distance to that zombie; 100 when none, easing back after 3 s. The Safe House buzz's `VolZmbDist` insert reads it.
-- globals 2 and 3: how many enemies are registered, and how many are threatening;
-- switch 9 (Weapon_Level) from the player's weapon.
+**Normal or panic.** Every voice ("ONO") multi-player switches on **MC_State** (variable 7, global): 0 Normal, 1 Stress (the panic sets). The enemy manager (`0x10292D70`, every frame before the objects) sets it on every update: Stress while a registered zombie that is aware (state 1: it has detected a player, perceives a stimulus from an entity, or a last known position) or attacking (state 2: it holds the player's grabber or puncher slot) is within **`ms_StressMusicZombieDistance` (30 m, 3D)** of player 0, else Normal (`m_AggressiveRadius` / `m_NormalRadius` aren't this radius). The same function sets [gameplay/zombies.md](gameplay/zombies.md) 5.9:
+- global 1 (`0x97`): the distance to the nearest such zombie within 2 m of height; when there's none it isn't written for 3 s, then eases toward 100 at k = clamp(0.8·dt) per frame. The Safe House buzz's `VolZmbDist` insert reads it.
+- globals 2 and 3 (`0x98`, `0x99`): how many enemies are registered alive, and how many are threatening;
+- switch 9 (Weapon_Level): player 0's level (0–4) with the weapon in hand, from the game manager's curve.
 
-While `PA+0xCC4` is set, voice item 4 (`ONO_ISANXIOUS`) plays into `+0xCB0` (`0x100DB340`, which then clears the flag; otherwise it stops that list). An enemy sets it when it attacks within `m_Stimuli_EnemyAttackFeedbackDistance` of the player (`0x100B2DA0`, from `0x100B3160`).
+While `PA+0xCC4` is set, voice item 4 (`ONO_ISANXIOUS`) plays into `+0xCB0` (`0x100DB340`, which then clears the flag; otherwise it stops that list). A zombie's engage decision (`0x100B3160` → `0x100B2DA0`) sets it on every frame it chases within `m_Stimuli_EnemyAttackFeedbackDistance` (30 m, the class default) of the player.
 
 **In the engine** (`rabbids/playable_actor_breath.cpp`, `playable_actor.cpp`): the breath, the wall bump and the Stamina switch as above. Nothing sets MC_State yet (no enemy manager), so it reads its first value, 0 Normal, which is also what the manager sets with no enemies (deviations.md T18); the anxious voice, the rumble and the game flags aren't mirrored (T18).
 
 ### Heartbeat [V]
 
 At the start of `0x100DB340` (the actor's vt+0x48), every frame, on the list `+0xD2C` (its item at `+0xD3C`):
-- health (the Entity's `+0x1B4`, `0x10255200`) ≤ 0, or health / max (`+0x2C0`, `0x10255240`) ≥ 0.2: the list is stopped when it holds an item;
+- health (`rabbids::Actor::m_Health`, `+0x1B4`, `0x10255200`) ≤ 0, or health / max (`+0x2C0`, `0x10255240`) ≥ 0.2: the list is stopped when it holds an item;
 - otherwise, when the list's item is < 0 (never played, or stopped since): item 34 (`MC_Fol_HeartBeat_NoMoreLife`, the effects kit) into it. The list keeps the item after the sound ends, so it starts once per stretch below 20 %.
 
 Its multi-player plays the set and the scene mix `Smx_NoMoreLife_HeartBeat.smx`, a mix snapshot. The set's time insert fades it: 0 dB until 4.9 s, −5.9 dB at 10 s.
 
-**Not implemented:** it needs the Entity's health (`+0x1B4`, its maximum `+0x2C0`; where they're set isn't traced) and what lowers it. Without zombies that's the fall damage (`0x100E77D0`: `Collision_GroundPaf.crv` of the fall's height, 0 below 3.75 m; applied through `0x10010780` by `0x100DB340` on each frame on the ground, between the landing and the Entity's update, which then resets the fall's reference) and scripts. The sound side (item 34 and its snapshot) plays in `zd_sound --kit` ([formats/sound.md](formats/sound.md), The engine's implementation).
+**Health** [V]: `+0x1B4` is `rabbids::Actor::m_Health` (registration `0x10256C30`), `+0x2C0` its maximum (not a reflected field). The player's init (`0x100E72C0`) sets the maximum to `m_HealthMax_Story` (**100** in `PC_Actor.reflx`; the class has 200) and the health to it; health 0 is death (behaviour 2). So the heartbeat starts **below 20**. What lowers it: a zombie's punch (20 × the difficulty's coefficient), its bite (110), the fall damage, scripts ([gameplay/melee.md](gameplay/melee.md) 7).
+
+**Not implemented:** it needs the actor's health and what lowers it ([gameplay/melee.md](gameplay/melee.md) 10, stage 1). Without zombies that's the fall damage (`0x100E77D0`: `Collision_GroundPaf.crv` of the fall's height, 0 below 3.75 m; applied through `0x10010780` by `0x100DB340` on each frame on the ground, between the landing and the Entity's update, which then resets the fall's reference) and scripts. The sound side (item 34 and its snapshot) plays in `zd_sound --kit` ([formats/sound.md](formats/sound.md), The engine's implementation).
 
 ### Safe House resources
 
@@ -775,7 +777,7 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 4. **The camera-shake object** (`m_EmptyObject` is null in the instance).
 5. ~~**The vault's timing and motion.**~~ Answered: the root motion (the `MagicBox` bone) of `FPS_CLMB_W00_Over` (1.71 m forward, 1.30 m up at the middle, 1.333 s) / `FPS_CLMB_W01_1m` (1.62 m forward, 1.03 m up, 1.0 s) ([formats/animation.md](formats/animation.md) 3.7), which the steering turns into the DYN's velocity (`0x10280320`; Vault and ladders, Root motion). Left: whether the game's player also lands on the Safe House sofa's seat (Vault and ladders, In the engine), which needs a capture.
 6. **Runtime checks:** the mouse delta's units (DirectInput counts, probably). The vertical sign follows the code (away from you looks up). (The frame order is traced: Objects and frame order.)
-7. DYN flags `0x40` / `0x200`; whether a cast hit's `+0x34` is a distance or a fraction (the headroom test compares it with 0.9 × the sweep's length, which is 1.0 m for the player, so the two agree there). (The speed-modifier list is the melee bash's: Movement. The move command's target and the immediate turn are answered: Movement, Steering, and Camera, Pitch.)
+7. DYN flags `0x40` / `0x200`; whether a cast hit's `+0x34` is a distance or a fraction (the headroom test compares it with 0.9 × the sweep's length, which is 1.0 m for the player, so the two agree there). (The speed-modifier list is the push's: Movement. The move command's target and the immediate turn are answered: Movement, Steering, and Camera, Pitch.)
 
 **Flashlight and sounds**
 8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
@@ -853,4 +855,4 @@ Physics has its own order in [formats/physics.md](formats/physics.md) (COB data 
 10. ~~**The `snd` additions** (bank items, switch variables, instance parameters, pitch, mix snapshots), then the torch's on/off sounds.~~ Done: the gamecode's sound helper, the puppet's kits and the torch's On / Off (Flashlight, In the engine).
 11. ~~**Footsteps** (speed-timed, alternation, foley; the surface from a down-ray, global 11 = speed), then landing, jump and crouch sounds (global 10 = fall height) and the first-move foley.~~ Done (the crouch's with step 7: enter `0x100F70D0`, item 74 and voice 14; exit `0x100F92D0`, item 74) but the jump sounds, whose trigger isn't implemented (item 10 in `0x100DD520`, item 5 without a Material in `0x100DD480`), and the fall's voice (24, `0x100F79D0`) and U-turn (77, `0x100F8410`); plus the animation's sound signals (Sounds).
 12. ~~**Stamina and breathing** (MC_State Normal until there are zombies)~~ Done, with the wall bump's voice (Stamina and breathing; MC_State: deviations.md T18). The heartbeat and its mix snapshot wait for health (Heartbeat: the Entity's health and the fall damage).
-13. **With zombies (later):** the enemy manager's globals, Stress (MC_State), the anxious voice (`+0xCC4`), and the torch stimulus.
+13. **With zombies (later):** the enemy manager's globals, Stress (MC_State), the anxious voice (`+0xCC4`), the torch stimulus, health and the heartbeat: [gameplay/zombies.md](gameplay/zombies.md) 10 and [gameplay/melee.md](gameplay/melee.md) 10.
