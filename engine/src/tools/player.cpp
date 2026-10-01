@@ -737,8 +737,9 @@ int main(int argc, char** argv) {
                                 e.to ? " at once" : "");
                     break;
                 case zd_GoreEvent::kImpact:
-                    // (an impact's copy is spawned before the impact's line: name it now)
-                    if (e.object && e.templateKey && !effectIds.count(e.object)) effectIds[e.object] = ++effectCount;
+                    // (an impact's copy is spawned before the impact's line: name it now; a new number
+                    // even when the address is an earlier object's, which needn't have said it went)
+                    if (e.object && e.templateKey) effectIds[e.object] = ++effectCount;
                     std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
                                 "count %d\n",
                                 f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
