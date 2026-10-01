@@ -50,10 +50,12 @@ private:
     void setReg(u8 index, Value v);
 
     // Variables by name or path ("a.b.c", "/a/b:c", "_root", "_parent", "this")
-    Value getVariable(const std::string& path);
+    // `holder`: the object the variable was found on (CallFunction's `this`), null for `this`, a
+    // slash path or nothing found
+    Value getVariable(const std::string& path, Object** holder = nullptr);
     void setVariable(const std::string& path, const Value& value);
     void defineLocal(const std::string& name, const Value& value);
-    Value resolve(const std::string& name);
+    Value resolve(const std::string& name, Object** holder = nullptr);
     // A path from `start` to an object (Ruffle's resolve_target_path)
     Object* resolveTargetPath(Object* start, std::string path, bool firstElement, bool handleThis);
     // A display object from a value: a clip object, or a path from `start`

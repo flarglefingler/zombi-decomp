@@ -289,29 +289,34 @@ DisplayObject* Activation::targetDisplayObject(DisplayObject* start, const Value
     return o && o->cls() == Object::Class::Stage ? static_cast<StageObject*>(o)->display() : nullptr;
 }
 
-Value Activation::resolve(const std::string& name) {
+Value Activation::resolve(const std::string& name, Object** holder) {
+    if (holder) *holder = nullptr;
     if (name == "this") return this_;
     Object* removedFallback = objectOf(rt_, targetOrRoot()).object();
-    return scope_->resolve(rt_, name, nullptr, removedFallback);
+    return scope_->resolve(rt_, name, holder, removedFallback);
 }
 
-// Ruffle's get_variable: "path.var" / "path:var" resolved from each scope's object; a slash path
-// to a clip; else a name through the scope chain
-Value Activation::getVariable(const std::string& path) {
+// Ruffle's get_variable (MIT): "path.var" / "path:var" resolved from each scope's object; a slash
+// path to a clip; else a name through the scope chain
+Value Activation::getVariable(const std::string& path, Object** holder) {
+    if (holder) *holder = nullptr;
     const size_t sep = path.find_last_of(":.");
     if (sep != std::string::npos) {
         const std::string objPath = path.substr(0, sep), var = path.substr(sep + 1);
         if (objPath.empty()) return Value();
         for (Scope* s = scope_; s; s = s->parent())
             if (Object* o = resolveTargetPath(s->object(), objPath, true, true))
-                if (o->has(rt_, var)) return o->get(rt_, var);
+                if (o->has(rt_, var)) {
+                    if (holder) *holder = o;
+                    return o->get(rt_, var);
+                }
         return Value();
     }
     if (path.find('/') != std::string::npos) {
         for (Scope* s = scope_; s; s = s->parent())
             if (Object* o = resolveTargetPath(s->object(), path, false, false)) return Value(o);
     }
-    return resolve(path);
+    return resolve(path, holder);
 }
 
 void Activation::setVariable(const std::string& path, const Value& value) {
@@ -939,8 +944,11 @@ Value Activation::run(std::span<const u8> code) {
                 const std::string name = rt_.toString(pop());
                 const u32 n = u32(std::max(0, rt_.toInt32(pop())));
                 const std::vector<Value> args = popArgs(n);
-                const Value fn = getVariable(name);
-                push(callValue(fn, objectOf(rt_, targetOrRoot()), args, 0, name));
+                // `this` is the object the function was found on (a scope's), else the target
+                // clip (Ruffle's call_with_default_this)
+                Object* holder = nullptr;
+                const Value fn = getVariable(name, &holder);
+                push(callValue(fn, holder ? Value(holder) : objectOf(rt_, targetOrRoot()), args, 0, name));
                 if (baseClipGone()) return Value();
                 break;
             }
