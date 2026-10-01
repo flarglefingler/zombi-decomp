@@ -81,6 +81,11 @@ void PlayerSession::createPlayer() {
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        // The entity manager (Mng_Entity.obj, in _kit_interne, [I] by name), which the doors'
+        // and the zombies' spawns go through, and the enemy manager (Mng_Enemy.obj), which the
+        // zombies register with: before the level's objects
+        if (!objects_.load(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
+        if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)

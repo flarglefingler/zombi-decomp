@@ -126,6 +126,12 @@ public:
         out.resize(size_t(tools_->zd_CommodesGet(out.data(), i32(out.size()))));
         return out;
     }
+    // The zombie spawners and their zombies, for zd_player --zombies.
+    std::vector<zd_ZombieState> zombies() const {
+        std::vector<zd_ZombieState> out(2048);
+        out.resize(size_t(tools_->zd_ZombiesGet(out.data(), i32(out.size()))));
+        return out;
+    }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
 
 private:

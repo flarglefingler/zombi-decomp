@@ -4,9 +4,13 @@
 #include "abi/library.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/ai_spawner_template.h"
+#include "rabbids/bunny_actor.h"
 #include "rabbids/crossable_gen.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
+#include "rabbids/enemy_manager.h"
+#include "rabbids/entity_manager.h"
 #include "rabbids/enum_list_enum_manager.h"
 #include "rabbids/enum_mta_manager.h"
 #include "rabbids/enum_object_manager.h"
@@ -91,5 +95,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnumListEnumManager>();       // 0x102C6AA0
     registerClass<EnumMtaManager>();            // (0x102C71B0)
     registerClass<EnumSkinSetManager>();        // (0x102C80E0)
+    registerClass<EntityManager>();             // 0x102A7C00
+    registerClass<EnemyManager>();              // 0x10293ED0
+    registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    registerClass<BunnyActor>();                // 0x1009BF30
     return 0;
 }

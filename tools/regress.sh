@@ -90,6 +90,7 @@ TEXTS=(
   "player_commode_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
   "player_door_field|zd_player --wog M01M02_SafeHouseRoomSASS --start -76.6,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --doors --fields"
   "player_door_bash|zd_player --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
+  "zombie_spawn|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3,5,56.1,0 --input 300~. --every 60 --zombies"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

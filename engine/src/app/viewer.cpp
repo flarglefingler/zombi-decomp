@@ -4,7 +4,7 @@
 //             [--all-slots]] [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
-//             [--play [--play-input script] [--play-shots N]]
+//             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]] [--local-second N]
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -14,7 +14,8 @@
 // Play mode (--play, or Enter): the player (the gamecode library, librabbids.dylib, run through
 // tools/player_session.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
 // Shift to run, F the torch: on at the press, a hold switches the beam, a tap while on turns it
-// off) and mouse look; Esc leaves it.
+// off) and mouse look; Esc leaves it. --local-second N: the local time's second the gamecode
+// reads (the zombies' looks; 0 by default, -1 the clock's: tools/player_session.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -460,6 +461,7 @@ int main(int argc, char** argv) {
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
+    i32 localSecond = 0;    // --local-second N (zd_player's)
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -491,6 +493,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-input") playInput = value();
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
+        else if (a == "--local-second") localSecond = std::atoi(value().c_str());
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
             return 2;
@@ -641,6 +644,7 @@ int main(int argc, char** argv) {
     const motion::World motion = motion::buildWorld(library, scene.motionObjects);
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
+        playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects);
         playState.player->setMotion(&motion);

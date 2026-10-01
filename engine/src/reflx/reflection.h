@@ -75,6 +75,12 @@ public:
 
     // A struct field (the node wraps the value's class node, which this unwraps).
     View structField(std::string_view name) const;
+    // The base class of that name: the node's direct base-class child with the name's hash (in the
+    // instance and in the defaults), or this node where there's none. [I] The engine's loader applies
+    // a .reflx by the registered class's chain, so a stale base node (Zombie_Actor.reflx keeps an old
+    // rabbids::Actor under rabbids::BunnyActor besides its rabbids::ActorDetector) is skipped: a class
+    // reads its bases' fields through this.
+    View base(std::string_view className) const;
     // An array's length, and one element of an array of structs (the instance's element over
     // the defaults' element with the same index [I: the merge isn't traced]).
     size_t arraySize(std::string_view name) const;

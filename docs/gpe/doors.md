@@ -412,7 +412,7 @@ Engine (the stand-ins: [../deviations.md](../deviations.md) T22, T26):
 6. **Interfaces**: `physics::Interface` vt+`0x2C` (`zd_EntityGet`) returns no entity.
 
 Gamecode (`engine/src/rabbids`; the stand-ins: [../deviations.md](../deviations.md) T27):
-7. `rabbids::Entity` (`entity.h/.cpp`): reset `0x1025CE00` (the apply and render ranks), init `0x1025CAA0` (out of the world, then spawned at once [I]; the sound helper at `+0x78` on the object's kits), start `0x1025CA20` (`AfterPhysics_CB`), the update split (`0x10251910` → vt+`0x48` / `0x4C` / `0x50`), its own part (`0x1025B790`).
+7. `rabbids::Entity` (`entity.h/.cpp`): reset `0x1025CE00` (the apply and render ranks), init `0x1025CAA0` (out of the world, then spawned by the entity manager on one of its next updates, `rabbids::EntityManager`, [../gameplay/zombies.md](../gameplay/zombies.md) 3.2; the sound helper at `+0x78` on the object's kits), start `0x1025CA20` (`AfterPhysics_CB`), the update split (`0x10251910` → vt+`0x48` / `0x4C` / `0x50`), its own part (`0x1025B790`).
 8. The state machine (`state_machine.h/.cpp`, the controller's): its reset (`0x100147A0`), the leaf test (`0x10013B30`) and the post that queues while it runs (`0x100144C0`), besides the dispatch (`0x100144F0`) and the update (`0x10014800`).
 9. `rabbids::InteractiveCallback`: the setters the door's init uses, the initial frame (`0x1015E270`, `0x102FF6F0`) and the `m_Position` through it without `m_InteractivePositionUpdate`, the begin check (`+0x188`) and the use (`+0x198`), the use that ends the interaction (`+0x160` → behaviour `0x35`: prio 5, channel `0x01`, blocks nothing; the actor's `StartInteraction`), the prompt's refresh (`0x1015E020`) and a timed text (`0x1015DF70`).
 10. `rabbids::DoorBlocker` (`door_blocker.h/.cpp`): the fields, active, on, the sides, the switch-off (section 11.1); no interaction [I].
@@ -459,7 +459,7 @@ Checks (`zd_player --doors` prints each stop's zone query, `--fields` the sound 
 | The bash | `player_door_bash`: running at the bedroom door, E on frames 59–60 while it's selected (from frame 53, 2.5 m): Opening on frame 60 with the smash motion (`0x80`, 3° a frame: π rad/s), item 3 (`GPE_Door_Metal_Reg_Classic_Open_Start`), Open_Stop on 89, Opened on 90 (30 frames). It hadn't been triggered before only because E had been pressed out of range (2.6 m): the selection works while running |
 | Unchanged | every render identical; every `zd_player` table identical but the load's count of objects that run (the field objects: 128 → 129 in the Safe House room state, 190 → 192 in its subway state, 129 → 132 in the supermarket's) and, with `--doors`, the stops' zone lines |
 
-Left for later: the HUD's prompt and texts (now the tools' stand-in, T23); the entity manager's spawn queue; the level objects' own visual items and lights (T26); the sound manager's zones fade (global parameter 0); the exact progressions of the bind shapes (vt+8; [../formats/sound.md](../formats/sound.md), Not exact yet).
+Left for later: the HUD's prompt and texts (now the tools' stand-in, T23); the level objects' own visual items and lights (T26); the sound manager's zones fade (global parameter 0); the exact progressions of the bind shapes (vt+8; [../formats/sound.md](../formats/sound.md), Not exact yet).
 
 ### Stage 3: MOTION
 The kinematic body and the door zone (props pushed, shots stopped), when MOTION lands.

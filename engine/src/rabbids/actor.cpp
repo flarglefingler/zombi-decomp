@@ -6,7 +6,7 @@
 
 namespace rabbids {
 
-Actor::Actor(const reflx::View& values, const char* className) : Entity(values, className) {
+Actor::Actor(const reflx::View& values, const char* className) : Entity(values.base("rabbids::Entity"), className) {
     // 0x10256C10: the reflected fields this code reads
     health_ = values.f32Field("m_Health").value_or(0.0f);
     headHealth_ = values.f32Field("m_HeadHealth").value_or(0.0f);

@@ -169,6 +169,15 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
     actor_->object->zd_MatrixSetM44(&m);
     actor_->placed();
+    // [I] The game flow's spawn applies the player's objects, which their files leave out of the
+    // object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43: no
+    // control bit 4): the entity manager's duplicate (0x102DC1D0) and the actor's spawn (vt+0x58,
+    // 0x1025C850 -> vt+0x54) aren't traced for the player (docs/deviations.md T10); their apply is
+    // switched on here, their render left as their files have it
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai.OBJ_ControlApplySet(actor_->object, 1);
+    ai.OBJ_ControlApplySet(puppet_->object, 1);
+    ai.OBJ_ControlApplySet(camera_->object, 1);
     camera_->update();
     spawned_ = true;
 }

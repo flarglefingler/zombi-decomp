@@ -124,6 +124,9 @@ protected:
 private:
     // AfterPhysics_CB, hooked on the world's event 1 by the start
     static void callbackAfterPhysics(ai::Model* entity);
+    // 0x1025C2F0, the init's request's callback (on the entity itself): spawned where its object is,
+    // applied and rendered (vt+0x58 with 0x101)
+    static void spawnCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);
 
     u32 puppetKey_ = 0;      // +0x4C m_aiPuppetObject (an object reference)
     i32 type_ = -1;          // +0x54 m_type

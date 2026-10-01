@@ -1,5 +1,6 @@
 #include "rabbids/entity.h"
 
+#include "rabbids/entity_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet.h"
 
@@ -34,12 +35,19 @@ void Entity::zd_Init() {
         // Out of the world until it's spawned: not applied, rendered unless it's a copy (vt+0x54)
         controlSet(false, ai.OBJ_IsDuplicated(object) == 0);
         // The entity manager (the AI manager's +0x58, rabbids::EntityManager) queues its spawn
-        // (0x102A70E0 with the callback 0x1025C2F0), which places it where it is, applied and
-        // rendered (vt+0x58 with 0x101). [I] There's no entity manager yet: the spawn runs at once
-        // (docs/deviations.md T27).
-        spawn(object->zd_PosGet(), object->zd_SightGet(), true, true);
+        // (0x102A70E0: itself, once, with the callback 0x1025C2F0), which places it where it is,
+        // applied and rendered, on the manager's next update. (Without a manager, or on a network's
+        // client, 0x102D5830: none.)
+        if (EntityManager* m = EntityManager::instance()) m->request(this, false, 1, this, &spawnCallback, 0, false);
     }
     sounds_.init(object);  // +0x78 (0x10039B30)
+}
+
+void Entity::spawnCallback(ai::Model* owner, Entity*, Entity*, i32) {
+    // 0x1025C2F0: the object's position and sight (vt+0x18, +0x2C), then (no network replica, +0x18)
+    // vt+0x58 with apply and render
+    Entity& e = *static_cast<Entity*>(owner);
+    e.spawn(e.object->zd_PosGet(), e.object->zd_SightGet(), true, true);
 }
 
 void Entity::zd_Start() {

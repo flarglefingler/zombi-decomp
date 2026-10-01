@@ -2,7 +2,8 @@
 
 namespace rabbids {
 
-ActorDetector::ActorDetector(const reflx::View& values, const char* className) : Actor(values, className) {
+ActorDetector::ActorDetector(const reflx::View& values, const char* className)
+    : Actor(values.base("rabbids::Actor"), className) {
     // 0x102579E0: the reflected fields (0x102594A0)
     detectorType_ = values.i32Field("m_DetectorType").value_or(0);
     detectionDistance_ = values.f32Field("m_detectionDistance").value_or(0.0f);
