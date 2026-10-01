@@ -1,0 +1,312 @@
+# Melee: the cricket bat, damage and health
+
+Research for the player's first fight: the cricket bat in hand, the swing and the shove, how a swing finds what it hits, how damage reaches a zombie and how it reacts, the finishing blow, and the player's own health against the zombies' punches and bites. The zombie is [zombies.md](zombies.md); the player's actor, behaviours and sounds are [../player.md](../player.md). Sections:
+
+1. Summary
+2. The bat
+3. Input and behaviours
+4. Hit detection
+5. Damage
+6. The finishing blow
+7. The player's health
+8. Sounds and effects
+9. What the engine has and lacks
+10. Implementation plan
+11. Open questions
+
+**Conventions** as [zombies.md](zombies.md): `0x10…` the DLL, others the exe; [V] / [I]; `PA+0x…` the player's actor (`rabbids::PlayableActor`), `H2H` = `rabbids::Weapon_Entity_HandToHand`, `WE` = `rabbids::Weapon_Entity`. The player's values are `PC_Actor.reflx` (`A8D00068`) over `rabbids_PlayableActor.rflxi`; the bat's `WPN_BaseballBat_Entity.reflx` (`A9D00267`) over `rabbids_Weapon_Entity_HandToHand.rflxi` (`46D02625`).
+
+## 1. Summary
+
+- **The bat** is `WPN_BaseballBat_Entity.obj` (the cricket bat: its textures are `M01_CricketBat*`): a hand-to-hand weapon entity with a first-person puppet hung on the `RightProp1` bone; in hand, its kit `HumanFPSActionKit_Melee.ack` replaces the arms' actions 20–100 (`ACT_KitMerge`). The story doesn't start with it: it's a pickup in the Safe House (`PFB_Pick_Weapon_BaseballBat`, M01a) [V data].
+- **On PC, the swing is aim + attack**: hold the right mouse (aim: the bat raised) and left-click; left-click alone is the shove (the push), which uses a separate "front kick" weapon [V code; confirmed in retail by the user, 2026-10-01: left click without aiming shoves, with any melee weapon, any gun or none; right click readies a melee weapon or aims a gun, and left click then strikes or fires].
+- **The swing** (behaviour `0x3F`) plays action 40 (`Strike_Loose`, 1.267 s; a downward strike at a zombie on the ground when looking down), drains stamina at 0.13/s, and its speed follows the stamina. Hits are tested only while the animation's signal list **1001** is live (0.333–0.533 s): a **capsule swept along the bat** (radius 0.2, from the tip 1.2 m along it) between last frame's pose and this one, at most two entities per swing, each needing a clear line of sight.
+- **Damage**: a flat **65** per hit (the bat's paf always marks the head, but its type suppresses the headshot multiplier), so a 350-health zombie takes six; a critical roll by distance (8 % at 0 m, 35 % at 1.3–1.6 m) adds 99,999.9 and kills at once. The paf is queued in the zombie's Entity and starts its hit reaction (behaviour 7) or its death (8); a combo meter grades the reactions (65 is a medium hit; the fourth quick hit knocks it down).
+- **The player** has **100** health; a zombie's punch takes 20 (× 0.625 Easy, × 1.5 Survivor), its bite 110. The player's hit is behaviour 8 (generic `0x80000`, action 80 `Weapon_Hit`), the heartbeat starts below 20, death at 0.
+
+## 2. The bat
+
+### 2.1 Objects (`_kit_PC_weapons.wor`, `F6000AAC`) [V data]
+
+| Object | Key | AI | Components |
+|---|---|---|---|
+| `WPN_BaseballBat_Entity.obj` | `A9D00266` | H2H (`A9D00267`) | ZDE `A9D00265` (the swing's zone, 4.1); ACI `_FPS` ID 5 → **`HumanFPSActionKit_Melee.ack`** (`5AD048E5`); ACI `_TPS` ID 6 |
+| `WPN_BaseballBat_Puppet_First.obj` | `A9D00262` | `rabbids::Weapon_Puppet` | skeleton, sound kit, four visual instances (one shown: the offline variant `A9D0026B`), ACI → `WEAPON_MELEE_01_BaseBallBat.ack`, a particle system |
+| `WPN_Boots01_Entity.obj` | `A8D00176` | H2H (`A8D0017E`) | the "front kick" weapon the shove uses (ZDE `A8D00182`) |
+
+The nailed bat and the shovel are the same class. The melee kit (named "Pickaxe", a leftover): 30 `TakeOut`, 32 `FinishHim`, 38 `Weapon_Baseball_Move`, 39 `Wait_WithBreathless`, **40 `RightShoot`**, **41 `RightShootBlank`**, 44 / 53 rush, **46 `Push`**, 47 `NeutreToAim`, 48 `AimToNeutre`, 49 `TakeIn`, 51 `TakeOutToAim`, 52 `StandToCrouch`, **55 `IronSight_Shoot_2`**, 56 `ShootBlank_2`, 57–60, 65 / 66 variations, 70 / 71 water, **80 `Hit`** [V].
+
+### 2.2 Values [V]
+
+H2H (`0x10068670`, hash `0x8DC4D4DC`, size `0x798`, constructor `0x10065740`, vtable `0x10321068`; base `WE` `0x1005AD70`, size `0x6C0`); an attack is a `rabbids::AttackType` (`0x1004D5C0`: `m_Charging_Duration` +`0x14`, `m_Damage_CoefByDistance` +`0x1C`, `m_Damage_Normal` +`0x24`, `m_PhysicsImpulse` +`0x30`).
+
+| Value | Bat | Boots | Class |
+|---|---|---|---|
+| `m_Attack_Primary`: damage / impulse | **65** / 20 | 0 / **65** | 40 / 20 |
+| `m_Attack_Push` (H2H `+0x6F8`): damage / impulse | 50 / 20 (unused) | 0 / 20 | |
+| `m_Projectile_Type` (the paf's type) | **`0x100032`** | **`0x8000`** | 0 |
+| `m_WeaponType` / `m_Weapon_AttachType` | **6** / **1** | 9 / 2 | |
+| `m_CapsuleCast_Radius` / `_Length` | **0.2 / 0.6** | 0.1 / 0.5 | 0.1 / 0.5 |
+| `m_SphereCast_Radius` / `_Size`, `m_Paf_MaxTargets` | 0.25 / 1.6, 1 | 0.25 / 1.6, 10 | |
+| `m_Strain_AnimSpeedRatioCurve` (2), `m_Strain_AnimStaminaFactorCurve` | `Strain_AnimSpeedRatio_Default` / `_Vertical`, `Strain_AnimStamina_Factor` | | |
+| `m_Footkick_AnimSpeedRatioCurve` | `PushBack_AnimSpeedRatio_Baseball` | | |
+| `m_HeadShot_Proba` | **`wpn_critcalproba_bat`** | | |
+| `m_ComputePafOnShoot`, clip | 0, −1 (never empty) | 1 | |
+| `m_ListStimulus_AtShoot` | noise 2 s, radius 10 ([zombies.md](zombies.md) 5.8) | | |
+| `m_Rumble_Paf` | priority 2, 1.0, 0.3 s | | |
+
+Curves [V]: `wpn_critcalproba_bat` (distance m → %): 8 at 0, 35 at 1.3–1.6, 8 at 3 (0.75 m → 15.8 %, 1.5 m → 37.9 %); `Strain_AnimSpeedRatio_Default` (the action's ratio → speed): 0 → 0.9, 0.106 → 0.59, 0.172 → 0.506, 0.236 → 1.23, 0.41 → 1.23, 0.489 → 0.99, 0.786 → 0.857, 1 → 1.146; `Strain_AnimStamina_Factor` (1 − stamina → factor): 0 → 0.45, 0.167 → 0.72, 1 → 1; `PushBack_AnimSpeedRatio_Baseball`: 0 → 1, 0.35 → 0.997, 0.44 → 0.694, 0.6 → 0.470, 0.85 → 0.903, 1 → 0.997.
+
+### 2.3 Getting it, holding it [V]
+
+- **The pickup** (M01a, `MSafeHouseRo_M01a_ActivateLights_LD`): `PFB_Pick_Weapon_BaseballBat.obj` (`511149EA`) at (−44.438, −9.741, 58.669), a `rabbids::PickableObject` (inventory type 6, template `A9D00266`, an interactive callback: 2.5 m, 30°, text rank 2), next to the tutorial `SEQ_Default_TUTO_BASEBALL` [V data; the pickup code isn't traced].
+- **In hand**: PA vt+`0x1D4` (`0x100E5A00`) is the weapon in hand (`+0xE20` ? the boots `+0xE18` : `+0xDD8` ? it : the inventory's `+0xDC4` entry); the boots are made at the actor's init (`0x100E2BD0`) from `m_Weapon_FrontKick_Template`. **The take-out** (`0x100E6170`): `PA+0xDE0` = the weapon, the puppet's `SetWeapon` (vt+`0x188` = `0x10275AF0`), the kit merge requested (vt+`0x198(1)`), `PlayAction(30 TakeOut)`.
+- **Attach** (`0x10275AF0`): the bone is `m_Weapon_AttachmentBoneIndexes[m_Weapon_AttachType]` of the first-person puppet: [`LeftProp1`, **`RightProp1`** (`0x9820BF06`, a child of `RightHand`), `MagicBox`]; the weapon puppet's object is linked to the puppet's table on it (`TBL_LinkCreate`), and the H2H's own object rides on the puppet object's origin (`OBJ_HieSetFather`).
+- **The kit merge** (the puppet's AI update when `+0x2A8`, `0x10074960`): `ACT_KitMerge(kit, the bat's ACI ID 5 kit, flags 0, 20, 100)`. The native (ABI 95, exe `0x7FBC10` → `0x8062D0`; missing from `abi_map.csv`):
+
+  ```
+  for i in from .. min(to, 999):
+      if (!(flags & 1) or dest[i] == 0) and (!(flags & 2) or src[i] != 0):
+          release dest[i]; dest[i] = src[i] (null included); addref
+  notify the kit's listeners
+  ```
+
+  So with flags 0 **every slot 20–100 is replaced**, and the slots the melee kit doesn't define (21–29, 34–36, 61–64, 67–69, 72–79, 81–100) are empty while the bat is in hand [V]. Correction for [../formats/animation.md](../formats/animation.md) 5.1, which had it untraced.
+
+## 3. Input and behaviours
+
+### 3.1 The weapon controller (`0x100F1A90`, at the end of the explore state's update) [V]
+
+The input object (actor `+0x328` → `+0x34`) has, per action, an enabled mask and a condition object (`0x103194D0`: vt+`0x1C` held, vt+`0x20` just changed).
+
+- **Swing** (action 6): only while **action 7 (aim) is held**; a press is buffered for 0.3 s (`TIME_Elapsed(+0x8C, 0.3)`); then, with the H2H in use and `CanDo(0x3F)`: the action = the weapon's vt+`0x118(0)` (`0x10065F00`: **40**, or **55** when the puppet's pitch is below −0.5 and the bat's zone holds a zombie that isn't standing); behaviour **`0x3F`** started resumably; the push locked out for 0.35 s (`+0x5C` = −1.35, counting to −1).
+- **Push** (action 9): only **without** aim, outside the lock-out, not while crouched; buffered 0.3 s; `CanDo(0x2B)` → the boots armed (vt+`0x14C`), behaviour **`0x2B`** started resumably.
+- **Aim** with the bat is behaviour `0x32` (prio 3, channels `0x31`): 47 `NeutreToAim` / 51 `TakeOutToAim`.
+
+On PC the left mouse carries actions 6, 9, 267, 22 and 4 (`Mng_Player.reflx`'s slot), the right mouse 7 and 266: **right mouse held + left click swings; left click alone shoves** [V code; I that the enabled masks mean "enabled"]. Every test of actions 6, 7 and 9 requires the input object's page (`+0x250`) to be 0; the page-1 actions (266 aim, 267 attack, 268, 269) are read only when the weapon in use has `m_DRC_HaveAimApplication` (`WE+0x286`) and the GamePad's application 7 runs (`0x102ABD10`): the Wii U GamePad's aiming screen, not the PC's [V `0x100F1AD9`..`0x100F1EED`, `0x100F1FD9`..`0x100F2083`].
+
+### 3.2 The behaviours (the player's table `0x1000CF80`) [V]
+
+| Id | Prio, ch, bl | Enter / update / stop / exit | What |
+|---|---|---|---|
+| `0x3F` | 3, `0x41`, `0xC0` | `0x100F8B60` / **`0x10105B70`** / `0x1025E690` | the swing (on the generic shoot behaviour `0x1025E4C0` / `0x1025E900`) |
+| `0x2B` | 4, `0x11`, `0x90` | `0x100F7B50` / **`0x101001D0`** / `0x1000E700` / `0x100F97A0` | the push |
+| `0x32` | 3, `0x31`, `0x30` | `0x100F6AD0` / `0x100FA8F0` / `0x100F8C10` | aim (raise the bat) |
+| `0x53` | 5, `0x13`, `0x32` | `0x100F7A40` / `0x100FF360` / — / `0x100F96D0` | the finishing blow |
+| 8 | 5, 4, 4 | `0x100F7240` / `0x10261D10` | **the player hit** (first person) |
+| 2 | 5, 1, 1 | `0x10262980` / `0x10262D80` / — / `0x10262D00` | death |
+
+Correction for [../player.md](../player.md) (Movement, the speed modifiers): `0x101001D0` is the **push**'s update, not the bat's. Only the push pushes `hthCoefFromTime_Move` / `_Rotate` (`PadControl_HandtoHandAttack_DisplacementCoefFromTime.crv`: 1 at 0, 0.40 at 0.35–0.45 s, back to 1 at 1.2 s) into the move and rotation lists; the swing doesn't.
+
+### 3.3 The swing, behaviour `0x3F` [V]
+
+```
+enter 0x100F8B60:
+    the shoot base: the action (+0x1C); "shot done" = !m_SignalAnimation_HaveShootSignal (1 for the bat):
+        the weapon's Shoot (vt+0x1D8 → WE vt+0x154 0x10051190: the attack, its position and direction, event 10)
+    PlayAction(+0x1C, b1 = 1, b2); speed 1
+    +0x28 = the weapon's hit count (+0x58C); PA+0xE64 = max(PA+0xE64, m_TimeMeleeAttack_Invicibility 0.5)
+    +0x2C = 1 − stamina
+update 0x10105B70(dt):
+    done once the action has played (0x1025BE80)
+    speed = the H2H's vt+0x11C (0x10068270): C = Strain[0] (40, 41) or Strain[1] (55, 56);
+            F(1 − st) · (C(ratio) − 1) + 1, F = m_Strain_AnimStaminaFactorCurve      → the action's speed
+    stamina − m_Stamina_DecreaseSpeedWhenHandToHandBash (0.13/s; Easy 0.11) · dt      (0x100E0870 case 2)
+    if the action is 40 / 55 / 57 / 59 and a hit landed since the enter (+0x28 < +0x58C):
+        switch to the "Win" action (41 / 56 / …) at the same point (ratio × length(a) / length(a + 1))
+    else, once, when this shot hit an entity: voice item 47 ONO_EFF_KICKBAT
+```
+
+At full stamina the swing plays at 0.80–1.10× (F = 0.45), exhausted 0.51–1.23×. The actions [V track lists, 30 Hz]:
+
+| Action | Animation | Length | Hit window (list 1001) | Sounds (list 2000) |
+|---|---|---|---|---|
+| 40 `RightShoot` | `FPS_FGH_M01_Strike_Loose` | 1.267 s | **0.333–0.533 s** | 0: `PC_Fol_Short_Low` (81); 0.267: `Wea_Mel_Bat_MoveX_Strike` (`PC_Weapon` 82) |
+| 41 `RightShootBlank` | `Strike_Win` | 1.267 s | none | |
+| 55 `IronSight_Shoot_2` | `Strike_Front_Loose` (downward) | 1.4 s | **0.533–0.767 s** | `Strong_Short` (89), 82 at 0.4 |
+| 56 | `Strike_Front_Win` | 1.4 s | none | |
+| 46 `Push` | `FPS_FGH_M01_Push` | 1.233 s | **0.233–0.5 s** | `Strong_Medium` (90), `PC_Fol_Push_Rd` (80) at 0.133 |
+| 32 `FinishHim`, 57 | `Strike_Combo_Finish` | 1.4 s | none | Hold (80), Strike (82), `Wea_Imp_Bat_Zmb_Gen_Head_Explo` (84) at 0.533, voice 47 at 0.567 |
+| 80 `Hit` | `FPS_HIT_M01` | 1.0 s | | |
+
+40 and 41 have a transition into 46 over 8 frames: a push can cut the swing's recovery.
+
+### 3.4 The push, behaviour `0x2B` [V]
+
+```
+enter 0x100F7B50: PA+0xE64 = max(…, m_TimePushBack_Invicibility 0.5); action 46 (212 in a crouch area); PlayAction
+update 0x101001D0:
+    state 0: wait for the boots' shooting state → 1
+    state 1: the first frame list 1001 is live (P+0x144): the boots' Shoot with m_Attack_Push from its aim matrix
+             (the camera's), the hits list handed to the boots; then, once, voice 46 ONO_EFF_PUSHBACK when it hit
+    state 2: done when 46 has played (1 when it hit, else 2)
+    every frame: speed = (C(ratio) − 1)(1 − st) + 1 (C = the bat's m_Footkick_AnimSpeedRatioCurve);
+                 the move and rotation lists += hthCoefFromTime_Move / _Rotate(time);
+                 stamina − m_Stamina_DecreaseSpeedWhenPushBack (0.1/s) · dt
+```
+
+## 4. Hit detection
+
+### 4.1 The weapon's machine (`WE+0x480`, built by `0x100514A0`) [V]
+
+States: 6, 7, 8, 9 (ready), `0xE`, 10 (shoot), **`0xB` charging** (counts to `m_Charging_Duration`, 0 for the bat, then event `0xC`), **`0xC` shooting** (enter vt+`0xE4`, update vt+`0xE8`, exit vt+`0xEC`), `0xD` reload. `Shoot` (WE vt+`0x154` `0x10051190`) takes the attack (H2H vt+`0x110`: 1 → `m_Attack_Push`, else the primary) and sends event 10 → `0xB` → `0xC`. The H2H's shooting enter (`0x100660D0`) clears the shot's hit count (`+0x788`) and allows one wall impact and one "miss" stimulus. The shooting update (`0x10055320`) collects this frame's hits (vt+`0x148`), runs the **paf** (vt+`0x10C`, 5.1) for each entity not hit yet this shot, counts the shot's hits (`+0x58C` += 1 on the first, which the swing reads) and the rumble; it ends with the puppet's action. When the weapon's AI updates relative to the player isn't traced [I: its own object's apply].
+
+### 4.2 The bat's swept capsule (`0x100676D0` → `0x10066970`, attack 0) [V]
+
+While the player puppet's **signal list 1001** is live (`ACT_CurNumSignalsGet(0x3E9)` > 0):
+
+```
+M = the weapon puppet object's matrix (on RightProp1): rows X, Y, Z (along the bat), T; P = last frame's
+L = m_CapsuleCast_Length 0.6, r = m_CapsuleCast_Radius 0.2
+no turn since last frame (|Zprev × Z| <= 1e-7): no test
+tip = T + Z·2L; tipPrev = Tprev + Zprev·2L                       // 1.2 m along the bat
+d = normalize(tip − tipPrev), dist = |tip − tipPrev|; f = normalize((T + Tprev)/2 − tipPrev)
+frame F (0x102FF9F0): Z = d, Y = f (orthogonalised), X = Y × Z
+capsule (physics::Interface vt+0xCC, set with vt+0xC): axis F.Y, radius r, half-length L, centred at tipPrev + F.Y·L,
+        swept along d over dist; params (vt+0xF4) with the weapon puppet and the player's puppets 1, 2 ignored
+vt+0x94 (capsule sweep vs world 0), at most 4 hits, the default query mask 0x52801; vt+0xFC(0)
+for each hit (one per shape):
+    behind the player (dot(hit − player, sight) < 0): skip
+    no entity on the hit's object: once per swing a wall impact (its material, the impulse to its rigid body)
+    an entity, fewer than 2 this swing, not hit yet: a ray from 1.5 m above it (or its own point) to the player's
+        point (mask 0x801, the weapon puppet, the player's puppet and its own ignored) must be clear → a record
+        {entity, its body part (the hit shape's index), material, normal}
+keep M for the next frame
+```
+
+So the swing sweeps the bat's outer half between frames, hits at most **two** zombies and one wall, and `m_Paf_MaxTargets` doesn't apply (only the sphere sweep reads it).
+
+The bat's **zone** (`A9D00265`, a box on the player's feet frame: x ±0.7, y −0.5..2.25, z −0.5..1.5) only chooses the downward strike (55) [V].
+
+### 4.3 The push's sweep (`0x100676F0`, attack 1) [V]
+
+While the boots' list 1001 is live: a capsule from the boots' zone (`A8D00182`: radius = half its height (0.167), half-length = half its width (0.23), from its back face, pitched by the view clamped to ±0.4 rad), swept 1.41 m forward, at most 5 hits, no two-entity cap, a line of sight from 1.5 m above each; the environment takes `m_Effect_PafImpulse` (15) [V; the 90° turn's axis I].
+
+### 4.4 What a hit records [V]
+
+A hit list entry (`0x28` bytes): the entity, body-part records (`0x24` bytes: flags = 1 | kind << 1 | body part << 3, position, material, normal), environment records. `rabbids::HitEntry` is not this: it's an effect table's entry (`CharacterVFX::m_Hit_SFXTemplates`). The body part → bone table (`0x102668E0`): 0 Spine, 1 RightLeg, 2 LeftLeg, 3 LeftLeg, 4 RightLeg, 5 Spine, **6 Head**, 7 / 8 LeftForeArm, 9 / 10 RightForeArm; the paf's bone is the most frequent among the kind-1 records (Spine by default) [V; I that the indices are the ragdoll bodies'].
+
+## 5. Damage
+
+### 5.1 The bat's paf (H2H vt+`0x10C` `0x10065AF0`, per new entity) [V]
+
+```
+no entity: once per shot a stimulus at the hit (0x1028E1F0); return
+mdf = the target's rank-0 modifier (its puppet's object, or its object)
+dmg = attack.m_Damage_Normal (× m_Damage_CoefByDistance(|hit − P|) when set)
+the primary attack on a zombie: the record's body part = 6 (Head), always
+    not a special zombie: d = |hit − the camera|; d <= 3 and rand × 100 <= wpn_critcalproba_bat(d)  →  dmg += 99999.9
+the push on the head: the body part cleared
+0x10010780(mdf, type = m_Projectile_Type, dir = the player's sight [I], dmg, impulse = Attack_Primary.m_PhysicsImpulse,
+           sender = the player, pos = the hit, m_WeaponType, record)
+```
+
+### 5.2 The paf message and its delivery [V]
+
+`0x10010780` builds a `0x58`-byte message (`0x10010500`): +0 the target modifier, **+4 the type**, +8 the direction, **+0x14 the damage**, +0x18 the impulse, +0x1C the position, +0x28 the weapon type, +0x34 the sender, +0x38 the body-part records; and calls every listener of that modifier (`DAT_1035C364`). An Actor listens on its puppet's rank-0 modifier with `Callback_Paf` (`0x102529E0` → `0x102542A0`), which queues it (vt+`0x110` `0x10254000`: pafs of the same type in one frame merge, damage and impulse summed, direction and position averaged by damage). The Entity update (`0x10253210`, the actor's vt+`0x48`) sorts the queue and, per paf: the direction normalised (else −sight), damage × `m_DamageCoefFromDotDir`(dot(−dir, sight)) when set (none for zombies), then **vt+`0x160`(paf)**; it also counts down the combo and no-animation timers.
+
+### 5.3 The zombie's side [V]
+
+`BunnyActor` vt+`0x160` (`0x10097F20`): the special types' immunities, the detector learns the attacker (`0x10258810`: detected at once when it had no target), then the Actor's dispatch by type (`0x10255510`): `0x1000` → behaviour `0xF`; `0x80000` → killed; **`0x100`, `0x8000`, `0x2000`, `0x100000`, `0x20000`, `0x10000` → vt+`0x120`** (the bat's `0x100032` and the boots' `0x8000` both); … vt+`0x120` (`0x10095BF0` → Actor `0x10254630`): with the puppet standing (not in categories 7, 2 or 3) and its action without flag 8: health ≤ 0 → behaviour **8** (the death reaction), else behaviour **7** (the hit reaction; enter `0x10260650`, update `0x10261E20`); otherwise 8, or 9 when the puppet is ragdolled (`0x10276530`). They're priority 5 and abort the brain's behaviour ([zombies.md](zombies.md) 4.3); the Entity's own death (behaviour 2) follows from health 0 ([zombies.md](zombies.md) 4.4).
+
+**The hit's enter** (`0x10260650`):
+
+```
+bone = Spine; a zombie hit by anything but a push (0x8000): bone = the records' (0x102668E0)
+headshot = bone == Head; leg = a leg bone and standing; armour by the zombie's flags
+headshot, no armour: unless type & 0x100000: damage × m_Damage_HeadshotMultiplier (3); rage += 1/headshots
+armour: damage × m_Armored_ArmorFactor
+apply (0x1025FDE0); level = the combo meter (below)
+a leg hit that isn't a knock-down: random > m_DamageHitLegFallProbability (0.5) → the leg falls [I: the sense]
+a melee weapon (types 6, 0x15, 0x16) on a standing zombie: health / max < m_Melee_HitCombo_PercentLife[0] (0.3)
+     → stance category 0x23, < [1] (0.5) → 0x22 (puppet vt+0x120)
+the reaction: actor vt+0x140 (0x10096850) → a generic action, a sound; the impulse and ragdoll (0x10267A00), blood
+```
+
+So the bat's hits are flat 65s: the head is marked but type `0x100000` skips the multiplier.
+
+**Apply** (`0x1025FDE0`): the attacker's damage statistic; a damage power-up's boost; type bit `0x800000` kills outright; else `health = max(0, health − damage)` (the head's health with a headshot and `m_UseHeadHealth`) through vt+`0xE0`; killed → vt+`0x15C`(type); statistics and achievements.
+
+**The combo meter** (`0x10254900`; Actor fields `+0x1D4`.., run time `+0x35C` timer, `+0x360` no-animation timer, `+0x364` count, `+0x368` level):
+
+```
+level = 3 if dead or dmg > m_DamageCombo_HeavyHitThreshold (120), 2 if > Medium (50), else 1
+animate &= dead or the no-animation timer is 0
+current < level: count = 1, current = level, animate
+elif animate: count += 1; past LightHitNumber (3) → 2; past Medium (2) → 3; past Heavy (1) → "down" (dead flag), 0
+timers by level: combo LightHitTimer / Medium / Heavy (1 / 1.5 / 2 s); with animate the no-animation timer
+     0.2 / 0.3 / 0.5 s
+```
+
+With the bat (65: medium) a second hit within 1.5 s stays medium, the third is heavy, a fourth within 2 s overflows into the "down" flag (the knock-down [I]). Zombie values (`Zombie_Actor.reflx`): thresholds 10 / **50** / **120**, counts 3 / 2 / 1, timers 1 / 1.5 / 2 s, no-animation 0.2 / 0.3 / 0.5 s, leg fall 0.5, headshot × 3, `m_DeathDuration` 6, `m_AutoDeathTimer` 3.
+
+**The reactions** (`0x10096850`; F = the attacker in front, `dot(paf dir, zombie sight) < 0` [I]): a melee hit on a standing zombie → generic **`0x8002E`** (front) / **`0x80045`** (back); armour → `0x80052` / `0x80053`; the push → `0x80025` / `0x80026` (other push types `0x80028`…`0x8002B`); a ragdolled zombie → `0x80025` / `0x80026`; a zombie on the ground: dead `0x100020`, else level > 1 ? `0x80043` : `0x80030`; deaths through `0x100CEEF0`(level, dead, bone, F, leg). Sounds on the zombie's kit: headshot `0x53` (melee) / `0x50`; dead `0x28`; alive `0x14`; pushed `0x33`. The generic ids map to the zombie kit's hit, combo and death actions ([zombies.md](zombies.md) 7.4).
+
+## 6. The finishing blow [V]
+
+`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill itself isn't traced [I].
+
+## 7. The player's health
+
+### 7.1 Values [V]
+
+- `+0x1B4` is **`rabbids::Actor::m_Health`** (registration `0x10256C30`; `+0x1B8` `m_HeadHealth`, `+0x1BC` `m_UseHeadHealth`), `+0x2C0` its maximum (`+0x2BC` the head's), not a reflected field. Corrections for [../player.md](../player.md), Heartbeat.
+- The player's init (vt+`0x14` `0x100E72C0`): max = `m_HealthMax_Story` (`+0x37C`; `m_HealthMax_RTS` in the RTS mode): **100** in `PC_Actor.reflx` (class 200); health = max.
+- Set health (vt+`0xE0` `0x10255280` for players): not below the current value in a protected state (`0x101242B0`) [I], at least 1 with a global flag (`[DAT_10379E8C]+0x106C`, a cheat [I]), the hurt feedback (`0x102558A0`), never below 0.
+- Dead (PA vt+`0x114` `0x100E2810`): health 0. The Actor update then starts behaviour 2 (death).
+- `PA+0xE64` (set to 0.5 s by the swing and the push, counted down in `0x100DB340`) is **never read**: no invincibility [V by absence].
+
+### 7.2 What hurts the player [V]
+
+| Source | Damage | Path |
+|---|---|---|
+| A zombie's punch | `m_DamageFirstattack_Punch` **20** × 0.625 (Easy) / × 1.5 (Survivor; class 1.375) | the punch behaviour `0x4E`'s hit, paf type `0x1008001` |
+| A zombie's bite | health − `m_DamageFirstattack` **110** (lethal at 100) | the grab (`0x100A4570`); a lethal grab end sets 0 (`0x100A3440`) |
+| A fall | `Collision_GroundPaf.crv`: 0 below 3.75 m, 25 at 4, 75 at 5, ≥ 100 at 6 m | `0x100E77D0` ([../player.md](../player.md)) |
+
+PA vt+`0x160` (`0x100E16D0`): unless the type is ignored, alive → behaviour **8** (first person; 7 with a third-person puppet, `0x57` for types `0x8020` / `0x1000`) with the paf (`0x100E26C0`), started directly; a hit indicator (`0x100DF6C0`, 2 s); the hit screen (`m_HitScreen_Duration` 2 s); a camera shake by direction (`0x100E31B0`: 2 from the front, 1 from behind, 3 / 4 the sides). Behaviour 8's enter (`0x100F7240`): the damage applied (`0x1025FDE0`); alive: generic **`0x80000` → 80 `Weapon_Hit`** (1 s) and the voice: 30 `ONO_ISHIT_GEN` (29 explosions, 39 burns, 40 blinding), or 35 `ONO_DIE` when it killed.
+
+### 7.3 The heartbeat
+
+With health and its maximum in place, the heartbeat of [../player.md](../player.md) (Heartbeat: below 20 % of the maximum, item 34 and its scene mix) runs as traced: below **20** health. Nothing else is missing for it.
+
+## 8. Sounds and effects [V names; the effects' path I]
+
+- **Swing**: `PC_Weapon.snk` 82 `Wea_Mel_Bat_MoveX_Strike` (the animation's signal), 80 `_Hold`, 81 `_Release`; 84 `Wea_Imp_Bat_Zmb_Gen_Head_Explo` in the combo finish.
+- **Voice** (kit 1): 46 `ONO_EFF_PUSHBACK`, 47 `ONO_EFF_KICKBAT`, 48 `ONO_EFF_PRE_KICKBAT`, 45 `ONO_FINISHINGM`, 30 `ONO_ISHIT_GEN`, 31 `ONO_ISBITTEN`, 35 `ONO_DIE`, 54 `ONO_ISGRAB`, 55–57 the struggle.
+- **Effects**: `VFX_Blood_Zombies_CricketBat`, `VFX_Impact_CricketBat_{Concrete,Glass,Metal,Mud,Water,Wood}`, the bat puppet's particles (`CricketBat_{Heavy,Light}_{Hand,Weapon}_1.pam`), chosen through `rabbids::SFXManager` (`m_MeleeSFX`) and the zombie's `CharacterVFX::m_Hit_SFXTemplates`.
+- **The noise**: each swing emits a 10 m, 2 s hearing stimulus ([zombies.md](zombies.md) 5.8).
+
+## 9. What the engine has and lacks
+
+**Has**: the player's behaviours and their scheduling, `PlayAction` and the per-frame request, signals (list 1001 reaches `P+0x144` once the puppet's `0x10271420` reads it), `ACT_CurNumSignalsGet`, the IK, the tables (`TBL_*` for the outfit), sound kits, `physics::Interface` rays and sphere sweeps.
+
+**Lacks**:
+
+| Area | Missing |
+|---|---|
+| Gamecode | `rabbids::Weapon_Entity` / `Weapon_Entity_HandToHand` / `Weapon_Puppet` (their machine, Shoot, the capsule and push sweeps, the paf), the weapon controller (`0x100F1A90`: aim, swing, push, buffers), behaviours `0x3F`, `0x2B`, `0x32`, `0x53`, 8, 2, the take-out with `SetWeapon` and the kit merge, the paf message and its listeners (`0x10010780`, `Callback_Paf`), the Actor's damage queue, dispatch, apply, combo meter, hit and death behaviours, the health fields and `SetHealth` |
+| Engine | `ACT_KitMerge` (95, `0x8062D0`) and `ACT_KitMergeAllByRank`; `TBL_LinkCreate` / `Destroy`; `OBJ_HieSetFather` / `ResetFather`, `OBJ_RejoinAndOrient`; `physics::Interface` capsule shapes (vt+`0xCC`) and sweeps (vt+`0x94`) against the zombies' MOTION capsules (their body parts) as well as the COBs; the weapon puppet's skinned visual on the bone |
+| Input | action 7 (aim) on the right mouse and the actions' "changed" test (`0x10001840` / `0x10001960`: just pressed or just released, through `IO_MouseButtonJustPressed` 585 / `JustReleased` 586 and `IO_KeyboardKeyJustPressed` 582 / `JustReleased` 583 [I: by their names; the tests aren't read]); `TIME_Elapsed` 1613 for the 0.3 s buffers |
+
+## 10. Implementation plan
+
+Stage 1 goes with [zombies.md](zombies.md)'s stage 1 (its packages 9 and 10); sized for agents, each with its check:
+
+1. **Health and hits on the player**: `Actor::m_Health` / max (the bases of [zombies.md](zombies.md) 10.1), the player's init (100), `SetHealth`, the paf message (`0x10010780`) and `Callback_Paf` with the queue and the Entity update's dispatch, PA vt+`0x160`, behaviour 8 (generic `0x80000` → 80 `Weapon_Hit`, the voices), behaviour 2 (death: health 0; the camera and the respawn later), the heartbeat. Retires the heartbeat part of T18. Check: a scripted paf of 20 every 2 s: health 80, 60, 40, 20; the heartbeat from health 19.x; `Weapon_Hit` plays; death at 0.
+2. **The bat in hand**: the H2H and `Weapon_Puppet` objects from `_kit_PC_weapons`, the take-out (`SetWeapon`: `TBL_LinkCreate` on `RightProp1`, the entity's father), `ACT_KitMerge` (flags 0, 20..100, the empty slots), the arms' `Weapon_Baseball_Move` and idle; given at the spawn as a stand-in for the pickup (a temporary difference). Check: the kit's slots after the merge (21–29… empty); a render with the bat in the right hand.
+3. **Aim and swing**: the weapon controller's swing and push paths, behaviours `0x32`, `0x3F`, `0x2B`, the weapon's machine (charging 0, shooting), the strain and push speed curves, the stamina drains, the "Win" switch, the voices 46 / 47, the 0.3 s buffer and the 0.35 s push lock-out. Check: right + left at full stamina: 40 from the next frame, its speed curve per frame (0.9 → …), 1.267 s scaled; stamina −0.13/s; left alone: 46.
+4. **The sweep and the paf**: the capsule shape and sweep in `physics::Interface` (vt+`0xCC`, +`0x94`), against the COBs and the zombie's capsules (`Fixed_Part_capsule_6.mtn` as a stand-in for its MOTION bodies until MOTION exists), the two-entity cap, the line of sight, the records; the paf (65, head marked, the critical roll with the DLL's random table). Check: a swing at a zombie 1 m in front hits once in the 0.333–0.533 s window; behind the player nothing.
+5. **The zombie's reactions and death** ([zombies.md](zombies.md) package 10): the queue, dispatch, hit enter, apply, combo meter, the generic reactions `0x8002E` / `0x80045`, the death behaviours. Check: six hits kill (350 − 6 × 65 < 0), the reactions' levels per the meter.
+
+Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs), the push's effect on zombies, the pickup (`PickableObject`), the effects and blood, the grab's struggle, the player's death camera and the zombified respawn, the other melee weapons.
+
+## 11. Open questions
+
+1. **The PC controls** — answered: the swing needs action 7 (aim) held: right mouse + left click; left click alone pushes (traced in `0x100F1FD9`..`0x100F2083`, confirmed in retail by the user: the shove works with any weapon or none; with a gun, right click aims and left click fires). Still open: whether the enabled masks mean "enabled" or "active this frame".
+2. When the weapon's AI updates relative to the player puppet's signal read (the capsule test needs list 1001 that frame).
+3. The capsule setter's argument order (vt+`0xC`), and how the physics library's mask `0x52801` treats the zombies' bodies.
+4. The body-part index ↔ the zombie's MOTION bodies.
+5. The finishing blow's kill; the player's death camera and the zombified respawn (`PlayerZombieSpawner`).
+6. The knock-down (the combo's overflow) and the stance categories `0x22` / `0x23`, against the zombie animation set.
+7. The bat's pickup (`rabbids::PickableObject`) and the inventory.

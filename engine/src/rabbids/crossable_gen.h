@@ -32,7 +32,9 @@ public:
     // 0x1014BA40: the link's flags (+0x102 with bit 8 when +0x104 holds an object; to the navigation
     // interface on a change, not mirrored)
     void flagsSet(u16 flags) { flags_ = flags; }
-    // 0x1014C760: m_NavLink_Enable's run-time copy (+0x34)
+    // 0x1014C760 writes +0x34 and calls vt+0x58. [I] The class registration names +0x34
+    // m_NavLink_IsUniDirectional and puts m_NavLink_Enable at +0x4E (docs/gameplay/zombies.md);
+    // which field the door's calls mean is to be re-checked with the navigation links (zombies stage)
     void enableSet(bool on) { enable_ = on; }
     i32 type() const { return type_; }
 
