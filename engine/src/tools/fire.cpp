@@ -46,7 +46,7 @@
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/font.h"
-#include "fire/manager.h"
+#include "fire/manager_file.h"
 #include "fire/movie.h"
 #include "fire/movie_clip.h"
 #include "fire/movie_element.h"

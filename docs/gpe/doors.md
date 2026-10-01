@@ -459,7 +459,7 @@ Checks (`zd_player --doors` prints each stop's zone query, `--fields` the sound 
 | The bash | `player_door_bash`: running at the bedroom door, E on frames 59–60 while it's selected (from frame 53, 2.5 m): Opening on frame 60 with the smash motion (`0x80`, 3° a frame: π rad/s), item 3 (`GPE_Door_Metal_Reg_Classic_Open_Start`), Open_Stop on 89, Opened on 90 (30 frames). It hadn't been triggered before only because E had been pressed out of range (2.6 m): the selection works while running |
 | Unchanged | every render identical; every `zd_player` table identical but the load's count of objects that run (the field objects: 128 → 129 in the Safe House room state, 190 → 192 in its subway state, 129 → 132 in the supermarket's) and, with `--doors`, the stops' zone lines |
 
-Left for later: the HUD's prompt and texts (now the tools' stand-in, T23); the level objects' own visual items and lights (T26); the sound manager's zones fade (global parameter 0); the exact progressions of the bind shapes (vt+8; [../formats/sound.md](../formats/sound.md), Not exact yet).
+Left for later: the level objects' own visual items and lights (T26); the sound manager's zones fade (global parameter 0); the exact progressions of the bind shapes (vt+8; [../formats/sound.md](../formats/sound.md), Not exact yet).
 
 ### Stage 3: MOTION
 The kinematic body and the door zone (props pushed, shots stopped), when MOTION lands.

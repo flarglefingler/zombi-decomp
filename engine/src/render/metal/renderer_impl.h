@@ -912,8 +912,8 @@ struct Renderer::Impl {
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
     void encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     bool makeCollisionPipeline();
-    // A FIRe player over the frame (fire.mm, Renderer::setFire)
-    fire::Player* firePlayer = nullptr;
+    // The FIRe players over the frame, in order (fire.mm, Renderer::setFire)
+    std::vector<fire::Player*> firePlayers;
     std::unique_ptr<FirePass> firePass;
     void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);

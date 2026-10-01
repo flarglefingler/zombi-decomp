@@ -40,6 +40,14 @@ struct Player::Host : as::Host {
         return as::Value(-1);
     }
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
+    as::Value localize(as::Runtime& rt, as::Args args) override {
+        if (!player.localize_) return as::Value();
+        std::vector<std::string> strings;
+        for (const as::Value& a : args) strings.push_back(rt.toString(a));
+        const std::optional<std::string> text = player.localize_(strings);
+        return text ? as::Value(*text) : as::Value();
+    }
+    void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     Player& player;
 };
 

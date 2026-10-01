@@ -72,6 +72,7 @@ add_library(zd_engine STATIC
   src/mth/matrix.cpp
   src/mth/matrix_interp.cpp
   src/mth/wml.cpp
+  src/mth/float.cpp
   src/mth/float_curve.cpp
   src/cob/gmat.cpp
   src/cob/cob.cpp
@@ -168,7 +169,10 @@ add_library(zd_engine STATIC
   src/fire/place_object.cpp
   src/fire/movie.cpp
   src/fire/font.cpp
+  src/fire/manager_file.cpp
   src/fire/manager.cpp
+  src/fire/dps_registry.cpp
+  src/fire/interface.cpp
   src/fire/display_object.cpp
   src/fire/movie_clip.cpp
   src/fire/text_field.cpp
@@ -249,6 +253,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/player_manager.cpp
+  src/rabbids/player_manager_keys.cpp
   src/rabbids/characters_cycling_manager.cpp
   src/rabbids/sound_bank_object.cpp
   src/rabbids/sound_kit_player.cpp
@@ -291,7 +296,13 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_ladder.cpp
   src/rabbids/behaviour_commode.cpp
   src/rabbids/string_struct.cpp
-  src/rabbids/hud_active_text.cpp
+  src/rabbids/hud.cpp
+  src/rabbids/hud_element.cpp
+  src/rabbids/hud_crosshair.cpp
+  src/rabbids/hud_hit_screen.cpp
+  src/rabbids/game_manager.cpp
+  src/rabbids/game_flow.cpp
+  src/rabbids/fire_manager.cpp
   src/rabbids/shape_manager.cpp
   src/rabbids/human_puppet_fps_lower_body.cpp
   src/rabbids/entity.cpp

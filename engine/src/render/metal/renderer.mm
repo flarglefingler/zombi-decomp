@@ -234,7 +234,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
     if (collisionMode) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (navMode) encodeNavMesh(cb, output, cam, w, h);          // ZD_SHOW_NAVMESH (debug.mm)
-    if (firePlayer) encodeFire(cb, output, w, h);               // the HUD (fire.mm)
+    if (!firePlayers.empty()) encodeFire(cb, output, w, h);     // the HUD (fire.mm)
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
@@ -833,7 +833,7 @@ void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector
     impl_->setNavMesh(meshes, path);
 }
 
-void Renderer::setFire(fire::Player* player) { impl_->firePlayer = player; }
+void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
 

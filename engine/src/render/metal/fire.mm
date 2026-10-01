@@ -293,14 +293,14 @@ void FirePass::flush() {
     vertices_.clear();
 }
 
-// The player over the finished frame: after the post chain and the debug overlays, into its
-// output, as the exe draws its HUD players after 0x4B8BE0's post chain and the cinematic bars
-// (0x47FD00 -> 0x62A6D0)
+// The players over the finished frame, one display each in order: after the post chain and the
+// debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
+// and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
                                               [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
-    firePass->encode(cb, output.colorAttachments[0].texture, w, h, *firePlayer);
+    for (fire::Player* p : firePlayers) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p);
 }
 
 }  // namespace render

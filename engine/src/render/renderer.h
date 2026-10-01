@@ -65,10 +65,10 @@ public:
     // and `path` (a path's points) in red (debug.mm). Without the variable this does nothing. The
     // manager must outlive the renderer's use.
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
-    // A FIRe player drawn over every frame from now on, after the post chain (render/metal/fire.mm;
-    // docs/formats/fire.md), or none. The player must outlive the renderer's use. Without one the
-    // frame is unchanged.
-    void setFire(fire::Player* player);
+    // The FIRe players drawn over every frame from now on, in order, after the post chain
+    // (render/metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
+    // players must outlive the renderer's use. Without one the frame is unchanged.
+    void setFire(std::vector<fire::Player*> players);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
     // after the objects' changes were flushed): from the next frame on, the view collects them
     // like the scene's lights, after them, with their multipliers and flags as they are (the

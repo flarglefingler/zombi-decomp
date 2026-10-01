@@ -2,10 +2,12 @@
 
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "fire/dps_registry.h"
 #include "fire/font.h"
 #include "fire/movie.h"
 #include "fire/movie_clip.h"
@@ -23,7 +25,7 @@ class TimelineScripts;
 // A player: a movie instance on a stage, the unit the gamecode addresses (docs/formats/fire.md
 // 2.3). It holds the movie's root clip and, when it runs scripts, the movie's ActionScript
 // runtime (stage 3), advances it at the movie's frame rate and draws it through a render device.
-// The manager's ten players and the interface come with stage 4.
+// The manager (fire/manager.h) runs the .fir's ten; the interface (fire/interface.h) reaches them.
 namespace fire {
 
 class RenderDevice;
@@ -62,6 +64,13 @@ public:
     // host (stage 4: the HUD's gamecode watches "ClearCross"); FIRe answers -1 to "Send"
     using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
     void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
+    // Localizer.getText's texts (0xB10030 -> the host, 0xB079D0): the host's handler, which gets
+    // the arguments as strings and answers the text (nullopt: undefined)
+    using LocalizeHandler = std::function<std::optional<std::string>(const std::vector<std::string>& args)>;
+    void setLocalizeHandler(LocalizeHandler h) { localize_ = std::move(h); }
+    // FIRe's registry of the display objects by _fireDPSId (fire/dps_registry.h): the movie
+    // elements' entries
+    DpsRegistry& dps() { return dps_; }
     // getTimer's clock: FIRe's is the wall clock since the movie loaded (0xB21639); the engine's dt
     // summed instead makes a run repeatable (zd_fire, the regression's renders)
     void useEngineClock(bool on) { engineClock_ = on; }
@@ -87,6 +96,7 @@ private:
     std::unique_ptr<Host> host_;
     std::unique_ptr<as::Runtime> runtime_;
     std::unique_ptr<as::TimelineScripts> scripts_;
+    DpsRegistry dps_;                  // before the root: its objects leave it as they go
     std::unique_ptr<MovieClip> root_;  // after the runtime: the display list goes first
     u32 flags_ = 0x137;
     u64 clockUs_ = 0;  // the dt summed (0xABFC30)
@@ -96,6 +106,7 @@ private:
     u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded
     size_t heapAfterCollect_ = 0;
     FsCommand2Handler fscommand2_;
+    LocalizeHandler localize_;
     std::unordered_map<const Shape*, std::unordered_map<i32, ShapeMesh>> meshes_;  // by the scale's exponent
     struct CachedLayout {
         u32 revision = ~0u;

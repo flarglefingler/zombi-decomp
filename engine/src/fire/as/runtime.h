@@ -47,6 +47,9 @@ public:
     virtual const TextLayout& layout(const TextField& field) = 0;
     // Localizer.getText(id, args...): the host's text (0xB10030), undefined for none
     virtual Value localize(Runtime& rt, Args args) { return Value(); }
+    // _fireDPSId set to a string (0xAFDFB0 case 0x18 -> 0xC3A150): the object registered under it
+    // with the player (fire/dps_registry.h)
+    virtual void dpsRegister(const std::string& name, DisplayObject& d) {}
 };
 
 class Runtime {

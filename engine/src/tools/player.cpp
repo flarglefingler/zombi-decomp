@@ -36,6 +36,9 @@
 // speed, the health). docs/gameplay/zombies.md.
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
+// --hud prints every event the gamecode sends FIRe's movies, as it's sent ("frame time hud player
+// name(arguments)", "no movie" when the player has none): the key names and the platform at the
+// start, the HUD's active text (docs/formats/fire.md 7).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -85,6 +88,7 @@ int main(int argc, char** argv) {
     bool breath = false;
     bool anim = false;
     bool interact = false;
+    bool hud = false;
     bool doors = false;
     bool commodes = false;
     bool fields = false;
@@ -130,6 +134,8 @@ int main(int argc, char** argv) {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
             interact = true;
+        } else if (a == "--hud") {
+            hud = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--sound") {
@@ -173,6 +179,17 @@ int main(int argc, char** argv) {
         player.setSoundWorld(soundWorld.get());
     }
     player.setLocalSecond(localSecond);
+    // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
+    player.fireUseEngineClock(true);
+    const f32 dt = 1.0f / fps;
+    u32 hudFrame = 0;  // the frame being run (0: the start)
+    if (hud)
+        player.setFireEventLog([&](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
+            std::string list;
+            for (const std::string& x : args) list += (list.empty() ? "\"" : ", \"") + x + "\"";
+            std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
+                        sent ? "" : " no movie");
+        });
     player.createPlayer();
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
@@ -195,7 +212,6 @@ int main(int argc, char** argv) {
     }
 
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
-    const f32 dt = 1.0f / fps;
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
     // axes, and its direction from the view (mvDeg, positive to the right).
@@ -473,6 +489,7 @@ int main(int argc, char** argv) {
     if (zombies) zombiesCheck(frame);
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
+            hudFrame = frame + 1;
             player.frame(dt, step.input);
             frame++;
             if (sound) {

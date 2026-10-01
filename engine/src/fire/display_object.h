@@ -14,6 +14,7 @@ class StageObject;
 // (TextField, text_field.h); morph shapes are kept and not drawn (stage 5).
 namespace fire {
 
+class DpsRegistry;
 class Movie;
 struct Shape;
 class MovieClip;
@@ -95,10 +96,13 @@ public:
     as::StageObject* scriptObject() const { return scriptObject_; }
     void setScriptObject(as::StageObject* o) { scriptObject_ = o; }
 
-    // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): a name the player registers the object under
-    // with its host (0xC3A150) [I: what the host does with it isn't traced]
+    // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): the name the player registers the object under
+    // (0xC3A150, fire/dps_registry.h), whose entry the interface's movie elements reach it through
     const std::string& fireDPSId() const { return fireDPSId_; }
     void setFireDPSId(const std::string& id) { fireDPSId_ = id; }
+    // The registry holding it (set and cleared by DpsRegistry; the object leaves it when destroyed)
+    void dpsLink(DpsRegistry* r) { dpsRegistry_ = r; }
+    void dpsUnlink() { dpsRegistry_ = nullptr; }
 
     // The display list's own time step (a clip's timeline; nothing for the others)
     virtual void advance() {}
@@ -125,6 +129,7 @@ private:
     ScaleRotation scaleRotation_;
     as::StageObject* scriptObject_ = nullptr;
     std::string fireDPSId_;
+    DpsRegistry* dpsRegistry_ = nullptr;
 };
 
 // A shape (DefineShape 1-4) on a display list.

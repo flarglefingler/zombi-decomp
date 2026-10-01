@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "rabbids/hud_active_text.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
@@ -44,11 +44,11 @@ void CrouchArea::zd_Reset() {
 }
 
 void CrouchArea::promptShow(bool show) {
-    // 0x101799D0 (the icon, 0x1012F200 for the action's glyph, isn't kept: hud_active_text.h)
+    // 0x101799D0: its text (0x10010D10, none: nothing) to the HUD with its icon
     if (!user()) return;
     const std::string text = text_.text();
     if (text.empty()) return;
-    zd_HudActiveTextSet(show, text);
+    zd_PromptToHud(*this, show, text);
 }
 
 bool CrouchArea::canInteract(zd_Player* player) {

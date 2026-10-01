@@ -3,11 +3,13 @@
 #include <cmath>
 
 #include "fire/as/stage_object.h"
+#include "fire/dps_registry.h"
 
 namespace fire {
 
 DisplayObject::~DisplayObject() {
     if (scriptObject_) scriptObject_->detach();
+    if (dpsRegistry_) dpsRegistry_->forget(*this);
 }
 
 // Ruffle's cache_scale_rotation (core/src/display_object.rs, MIT): the x axis' length and angle,

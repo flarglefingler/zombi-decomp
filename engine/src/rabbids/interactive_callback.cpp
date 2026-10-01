@@ -3,10 +3,12 @@
 #include <cmath>
 
 #include "rabbids/ai_manager.h"
-#include "rabbids/hud_active_text.h"
+#include "rabbids/game_manager.h"
+#include "rabbids/hud.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
+#include "rabbids/player_manager.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
 
@@ -79,16 +81,17 @@ void InteractiveCallback::update(f32 dt) {
     position_ = {basePosition_.x + g.x, basePosition_.y + g.y, basePosition_.z + g.z};
     // The base direction turned by m_Direction about Z (FUN_10301500, DAT_1035C0E8)
     direction_ = rotateCW(baseDirection_, directionDeg_ * 0.017453292f, core::Vec3{0, 0, 1});
-    // A timed text's end: hidden from the HUD (0x1012F9B0 / 0x1012E530 for the user it was shown
-    // to), the text it replaced back, the prompt shown again with it when it was showing. [I] Player
-    // 0's actor's vt+0x12C and 0x100E6330 after it aren't mirrored (docs/deviations.md T24).
+    // A timed text's end: for the user it was shown to, the HUD's message hidden when its slots
+    // are empty (0x1012F9B0, then 0x1012E530(0, "", 10)), the text it replaced back, the prompt
+    // shown again with it when it was showing. [I] Player 0's actor's vt+0x12C and 0x100E6330
+    // after it aren't mirrored (docs/deviations.md T24).
     if (-1.0f < timer_) {
         timer_ = timer_ - dt;
         if (timer_ <= 0.0f) {
             const bool showing = displayed_ || displayed2_;
             timer_ = -1.0f;
             if (timedUser_) {
-                zd_HudActiveTextSet(false, "");
+                if (zd_Hud* hud = zd_GameHud(); hud && hud->activeTextEmpty()) hud->activeTextSet(false, "", 10);
                 timedUser_ = nullptr;
             }
             text_ = savedText_;  // 0x10098A10(+0x258)
@@ -146,14 +149,22 @@ void InteractiveCallback::use(zd_Player* player) {
 }
 
 void InteractiveCallback::promptShow(bool show) {
-    // 0x1015DB70 (its filter delegate, +0x1C0: none). Not when forced (m_ForceInteraction); shown
-    // once (+0x158) when it has a text and its object renders (OBJ_IsRender) or has custom bit 2.
-    // (The HUD's quick-select page, 0x10010C50, and the button's glyph aren't kept: hud_active_text.h)
-    if (!user() || force_) return;
+    // 0x1015DB70 (its filter delegate, +0x1C0: none). Not when forced (m_ForceInteraction), nor
+    // without the HUD; the icon of its action (vt+0x98 with its press mode, vt+0x94) for the
+    // user's device type (0x1012F200). Hidden: from the HUD when it was shown (+0x158). Shown once
+    // when it has a text and its object renders (OBJ_IsRender) or has custom bit 2, with icon 10
+    // (no button) when its text entry's +0x3C is 1 (0x10010C50 -> TeXTs::DialogSDK vt+0x3C).
+    // [I] That entry field isn't read (the .txd's layout is read off the data, docs/deviations.md
+    // T34): the icon's path is taken
+    zd_Hud* hud = zd_GameHud();
+    if (!user() || force_ || !hud) return;
+    const i32 type = user()->controller ? user()->controller->inputType() : 0;
+    const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
+    if (icon == -1) return;
     if (!show) {
         if (displayed_) {
             displayed_ = false;
-            zd_HudActiveTextSet(false, "");
+            hud->activeTextSet(false, "", icon);
         }
         return;
     }
@@ -162,7 +173,7 @@ void InteractiveCallback::promptShow(bool show) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (object && ai.OBJ_IsRender(object) == 0 && (ai.OBJ_CustomBitsGet(object) & 2) == 0) return;
     displayed_ = true;
-    zd_HudActiveTextSet(true, text);
+    hud->activeTextSet(true, text, icon);
 }
 
 }  // namespace rabbids
