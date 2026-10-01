@@ -2,10 +2,18 @@
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/tuning.h"
 
 namespace rabbids {
 
-SoundManager::SoundManager(const reflx::View&) {}
+SoundManager::SoundManager(const reflx::View& values) {
+    const Tuning t(values, kClassName);
+    const char* objects[kImpactCount] = {"m_Sound_ImpactBullet", "m_Sound_ImpactMelee", "m_Sound_ImpactTurret",
+                                         "m_Sound_ImpactBoot", "m_Sound_ImpactArrow"};
+    for (int i = 0; i < kImpactCount; i++) impactObjects_[i] = t.key(objects[i]);
+    countTrameLimitation_ = t.i("m_Sound_CountTrameLimitation");
+    limitationPlayInCountTrame_ = t.i("m_Sound_LimitationPlayInCountTrameLimitation");
+}
 
 SoundManager::~SoundManager() {
     if (AIManager* m = AIManager::instance(); m && m->sound() == this) m->soundSet(nullptr);
@@ -15,6 +23,34 @@ void SoundManager::zd_Init() {
     // 0x102A5770 (the managers' block has no null check)
     if (AIManager* m = AIManager::instance()) m->soundSet(this);
     fields_.clear();
+    // 0x102A4C00's impacts
+    for (int i = 0; i < kImpactCount; i++) {
+        zd_OBJ* o = impactObjects_[i] ? g_ai_EngineInterface->zd_ObjectGet(impactObjects_[i]) : nullptr;
+        if (!o) continue;
+        impactSounds_[i].init(o);         // 0x10039B30
+        impactLists_[i] = {{-1}, -1};     // 0x10039B10
+    }
+}
+
+void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType) {
+    // 0x102A4F10
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (impactBlocked_ && frameCounter_ < countTrameLimitation_ - 1) return;
+    impactTime_ = ai.TIME_GetDT() + impactTime_;
+    if (limitationPlayInCountTrame_ == -1 || impactTime_ / ai.TIME_GetDT() <= f32(limitationPlayInCountTrame_) ||
+        lastMaterial_ < material) {
+        lastMaterial_ = material;
+        Impact k = kBullet;
+        switch (weaponType) {
+            case 4: k = kArrow; break;
+            case 6: case 8: case 0x15: case 0x16: k = kMelee; break;
+            case 9: k = kBoot; break;
+            case 10: k = kTurret; break;
+            default: break;
+        }
+        impactSounds_[k].play(impactLists_[k], 0, object, 0, false, 0xFFFFFFFF, 4, material, 0);
+    }
+    if (f32(limitationPlayInCountTrame_) <= impactTime_ / ai.TIME_GetDT()) impactBlocked_ = true;
 }
 
 void SoundManager::fieldAdd(zd_MDF* field, zd_OBJ* object) {
@@ -34,9 +70,19 @@ void SoundManager::fieldRemove(zd_MDF* field) {
         }
 }
 
-void SoundManager::update(f32) {
-    // 0x102A51A0. (The play limits' counters, +0x68 / +0x6C / +0x70, and the sound zones' fade with
-    // global parameter 0: not mirrored, [I] above.)
+void SoundManager::update(f32 dt) {
+    // 0x102A51A0: the impacts' play limits
+    if (dt <= impactTime_) {
+        impactTime_ = 0;
+        lastMaterial_ = -1;
+    }
+    if (frameCounter_ < countTrameLimitation_) {
+        frameCounter_++;
+    } else {
+        frameCounter_ = 0;
+        impactBlocked_ = false;
+    }
+    // (The sound zones' fade with global parameter 0: not mirrored, [I] above.)
     // 0x102A5370: the first field whose layer 1 has a current bind (snf::Interface vt+0x10) gives
     // its progression (vt+0x18) to +0x84 and to global parameter 16 (slib::ai +0x88, id 0xA6); with
     // none, +0x84 is 0 and the parameter is left as it was. (The debug display of the bind and its

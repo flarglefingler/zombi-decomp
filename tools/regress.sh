@@ -76,6 +76,7 @@ RENDERS=(
   "subway_grab||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5,55.5,-90 --play-input 452~."
   "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
   "subway_zombie_puffs||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 6.5,-1.5,55.5,124 --play-input 115~.;10~.~0,8"
+  "bat_concrete_mark||--wog M01M02_SafeHouseRoomSASS --play --play-start -83.7,-4.9,57.93,185 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;20~.~8,-4;20~."
   "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-paf 0x1008001,20,1 --play-input 90~."
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
 )
@@ -121,6 +122,7 @@ TEXTS=(
   "zombie_grab|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
   "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
+  "bat_concrete_impacts|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
   "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
   "player_paf_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
   "player_battery_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"

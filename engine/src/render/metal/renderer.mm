@@ -525,6 +525,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc endEncoding];
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
+    // The texture projectors, after the CrackDirt decals (texture_projection.mm)
+    encodeTextureProjection(cb, fu, vp, stats);
 
     // Lighting
     cullLights(cb, frameLightList, cam, proj, w, h);
@@ -855,6 +857,9 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
 void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
+void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
+    impl_->setTextureProjectors(projectors);
+}
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }

@@ -16,6 +16,7 @@
 #include "fire/manager.h"
 #include "io/input.h"
 #include "k3d/scene.h"
+#include "k3d/texture_projector_manager.h"
 #include "lyn/user_manager.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
@@ -100,7 +101,13 @@ public:
     // The engine's world (tools: zd_player --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
-    void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
+    void setSectors(const k3d::SectorSystem* sectors) {
+        objects_.setSectors(sectors);
+        projectors_.setSectors(sectors);
+    }
+    // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
+    // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
+    std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
@@ -205,6 +212,7 @@ private:
     snd::SnfInterface snf_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
+    k3d::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
     wor::WorldCallbacks callbacks_;

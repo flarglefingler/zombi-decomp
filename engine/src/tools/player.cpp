@@ -672,6 +672,30 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f gore fx%u destroyed\n", f, f * dt, id());
                     effectIds.erase(e.object);
                     break;
+                case zd_GoreEvent::kProjector:
+                    std::printf("%6u %7.3f gore fx%u projector %d %s size %.4f roll %.4f near %.3f far %.3f alpha %.3f origin "
+                                "%.4f,%.4f,%.4f dir %.4f,%.4f,%.4f\n",
+                                f, f * dt, id(), e.projector, lib.nameOf(e.templateKey).c_str(), e.size, e.roll, e.nearPlane,
+                                e.farPlane, e.alpha, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
+                    break;
+                case zd_GoreEvent::kProjectorAlpha:
+                    std::printf("%6u %7.3f gore fx%u projector %d alpha %.4f\n", f, f * dt, id(), e.projector, e.alpha);
+                    break;
+                case zd_GoreEvent::kProjectorRelease:
+                    std::printf("%6u %7.3f gore fx%u projector %d released%s\n", f, f * dt, id(), e.projector,
+                                e.to ? " at once" : "");
+                    break;
+                case zd_GoreEvent::kImpact:
+                    // (an impact's copy is spawned before the impact's line: name it now)
+                    if (e.object && e.templateKey && !effectIds.count(e.object)) effectIds[e.object] = ++effectCount;
+                    std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
+                                "count %d\n",
+                                f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
+                                e.weaponType, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z, e.count);
+                    break;
+                case zd_GoreEvent::kRetire:
+                    std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
+                    break;
                 default: break;
             }
         }

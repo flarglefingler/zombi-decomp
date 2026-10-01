@@ -51,6 +51,8 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
+    // The texture projectors' manager, registered under the name "Interface" (0x609110)
+    registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
     // FireGlobalMng.fir ([I] by name: the FIR modifier's load isn't traced, docs/deviations.md
     // T35), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
@@ -97,6 +99,9 @@ void PlayerSession::createPlayer() {
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        // The SFX manager (Mng_SFX.obj, in _kit_interne, [I] by name): the impacts' effects on the
+        // environment (docs/gameplay/gore.md 6.2)
+        if (!objects_.load(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");
         // The entity manager (Mng_Entity.obj, in _kit_interne, [I] by name), which the doors'
         // and the zombies' spawns go through, and the enemy manager (Mng_Enemy.obj), which the
         // zombies register with: before the level's objects
@@ -226,6 +231,7 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
 void PlayerSession::frame(f32 dt, const io::Input& input) {
     if (!spawned()) return;
     time_::frame(dt);
+    projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);
     // The game flow's in-game update (0x1019EFF0: the HUD's), [I] before the object pass (the
     // universe's AI, which runs it, is applied with the worlds' AIs, 0x6A21D0)

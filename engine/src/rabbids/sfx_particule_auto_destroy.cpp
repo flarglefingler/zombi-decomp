@@ -1,9 +1,13 @@
 #include "rabbids/sfx_particule_auto_destroy.h"
 
 #include <algorithm>
+#include <cmath>
 
+#include "rabbids/ai_manager.h"
 #include "rabbids/gore_log.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/random.h"
+#include "rabbids/sfx_manager.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -11,7 +15,6 @@ namespace rabbids {
 namespace {
 
 constexpr i64 kParticles = 10;  // the PAR modifier's component class
-constexpr i64 kAi = 0x45;
 
 // BeforeDestroy_CB (0x1011F6E0): the projector released at once
 void beforeDestroy(ai::Model* model) {
@@ -55,7 +58,7 @@ void SFX_ParticuleAutoDestroy::zd_Start() {
         const i32 item = sfxType_ == 100 ? 0x1E : sfxType_ == 0x65 ? 0x1F : 0;
         sounds_.play(startSound_, item, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
     }
-    // (m_ProjectedTexture's texture set: the projector, docs/gameplay/gore.md 6.1; package 2)
+    if (projected_.texture) projectorMake();
     if (systems_.empty() && projector_ < 0) {
         stateSet(kEnding);
     } else {
@@ -96,17 +99,31 @@ void SFX_ParticuleAutoDestroy::update(f32 dt) {
         }
     }
     if (state_ == kDecaying) {
-        // (An impact's decay, m_DestroyAfterLife 0, waits for the SFX manager's retirement while its
-        // m_DecalImpact_DestroyAfterMaxDisplay is set: docs/gameplay/gore.md 6.2, with the manager)
-        if (timer_ == 0.0f) {
+        // An impact's (m_DestroyAfterLife 0) decay waits, while the SFX manager (the AI manager's
+        // +0x4C) has m_DecalImpact_DestroyAfterMaxDisplay set, until the manager retires it (+0x65):
+        // held at its start meanwhile
+        const SFXManager* sfx = !destroyAfterLife_ ? SFXManager::instance() : nullptr;
+        const bool hold = sfx && sfx->decalImpactDestroyAfterMaxDisplay();
+        if (hold && !retired_) {
+            timer_ = std::max(decayTime_, 0.0f);
+        } else if (timer_ == 0.0f) {
             stateSet(kEnding);
         } else if (projector_ >= 0) {
-            // (the projector's alpha, Interface vt+0x28(handle, timer / decay): with the projector)
+            // the projector's alpha (Interface vt+0x28)
+            const f32 alpha = timer_ / decayTime_;
+            g_Interface->zd_AlphaSet(projector_, alpha);
+            zd_GoreEvent e;  // (tools)
+            e.kind = zd_GoreEvent::kProjectorAlpha;
+            e.object = object;
+            e.projector = projector_;
+            e.alpha = alpha;
+            zd_GoreLogAdd(e);
         }
     }
     if (state_ == kEnding) {
         if (projector_ >= 0) {
-            // (Interface vt+0x10(handle, 0), package 2)
+            g_Interface->zd_Release(projector_, 0);  // vt+0x10(handle, 0)
+            projectorLog(0);
             projector_ = -1;
         }
         const bool destroyed = ai.OBJ_IsDuplicated(object) != 0;
@@ -150,8 +167,64 @@ void SFX_ParticuleAutoDestroy::subFxActiveSet(bool on) {
 }
 
 void SFX_ParticuleAutoDestroy::projectorRelease() {
-    // 0x1011FDC0 (Interface vt+0x10(handle, 1), package 2)
-    if (projector_ >= 0) projector_ = -1;
+    // 0x1011FDC0
+    if (projector_ < 0) return;
+    g_Interface->zd_Release(projector_, 1);  // vt+0x10(handle, 1)
+    projectorLog(1);
+    projector_ = -1;
+}
+
+void SFX_ParticuleAutoDestroy::projectorMake() {
+    // 0x1011FF80's projector (docs/gameplay/gore.md 6.1). The size: one draw of the generator
+    // (DAT_1035C010) between m_scaleMin and m_scaleMax, the full width and height
+    const f32 size = f32(i32(g_zd_Random.step())) * (projected_.scaleMax - projected_.scaleMin) * 7.629453e-06f +
+                     projected_.scaleMin;
+    zd_TextureProjectorDesc d;  // 0x1011F710 (the exe's 0x523560)
+    d.texture = projected_.texture;
+    const core::Vec3 off = projected_.offsetLocal;
+    const f32 len = std::sqrt(off.x * off.x + off.y * off.y + off.z * off.z);  // |m_offsetLocal|
+    const core::Vec3 p = object->zd_PosGet();  // vt+0x18
+    core::Vec3 origin;
+    if (1e-07f < std::fabs(direction_.x) || 1e-07f < std::fabs(direction_.y) || 1e-07f < std::fabs(direction_.z)) {
+        // A direction kept from before (+0xD4): the origin also raised by the length on z
+        origin = {p.x - direction_.x * len, p.y - direction_.y * len, (p.z + len) - direction_.z * len};
+    } else {
+        // −(the object's Z axis, vt+0x34), kept (+0xD4)
+        const core::Vec3 z = object->zd_BankingGet();
+        direction_ = {-z.x, -z.y, -z.z};
+        origin = {p.x - direction_.x * len, p.y - direction_.y * len, p.z - direction_.z * len};
+    }
+    d.origin = origin;
+    d.direction = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
+    d.width = size;
+    d.height = size;
+    // The roll: a second draw, × 2π / 131071 (4.793727e-05) − π
+    d.roll = f32(i32(g_zd_Random.step())) * 4.793727e-05f - 3.1415927f;
+    d.nearPlane = 0.05f;  // 0x3D4CCCCD
+    d.farPlane = off.z * 2.0f + projected_.zDepth;
+    projector_ = g_Interface->zd_Create(&d);  // vt+0xC
+    zd_GoreEvent e;  // (tools)
+    e.kind = zd_GoreEvent::kProjector;
+    e.object = object;
+    e.projector = projector_;
+    e.position = d.origin;
+    e.axisZ = d.direction;
+    e.size = size;
+    e.roll = d.roll;
+    e.nearPlane = d.nearPlane;
+    e.farPlane = d.farPlane;
+    e.alpha = d.alpha;
+    e.templateKey = d.texture;
+    zd_GoreLogAdd(e);
+}
+
+void SFX_ParticuleAutoDestroy::projectorLog(i32 now) const {
+    zd_GoreEvent e;
+    e.kind = zd_GoreEvent::kProjectorRelease;
+    e.object = object;
+    e.projector = projector_;
+    e.to = now;
+    zd_GoreLogAdd(e);
 }
 
 void SFX_ParticuleAutoDestroy::stateSet(State s) {

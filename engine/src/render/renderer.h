@@ -17,6 +17,9 @@ class World;
 namespace fire {
 class Player;
 }
+namespace k3d {
+struct TextureProjector;
+}
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
@@ -85,6 +88,10 @@ public:
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
     // renderer's use (until the next call).
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
+    // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
+    // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
+    // CrackDirt decals (render/metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
+    void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
     // objects' changes were flushed: from the next frame on, the scene's draws of each take its
     // matrix (their culling spheres, the SH of a dynamic object and a LOD set's box with it), its

@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "k3d/texture_projector.h"
 #include "vfx/particles.h"
 
 namespace render {
@@ -870,6 +871,16 @@ struct Renderer::Impl {
     // depth range over the viewport `w` x `h`.
     void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w, u32 h);
     void encodeGBufferDepth(id<MTLCommandBuffer> cb);
+
+    // The texture projectors (texture_projection.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
+    // setTextureProjectors' copy, painted into the albedo and the light parameters after the
+    // CrackDirt decals, before the lights
+    std::vector<k3d::TextureProjector> textureProjectors;
+    id<MTLRenderPipelineState> textureProjectionPass;
+    id<MTLSamplerState> textureProjectionSampler;  // sampler state 8: bilinear, address 4
+    void setupTextureProjection();
+    void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
+    void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, FrameStats& stats);
 
     void buildShaftMesh();
     void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);

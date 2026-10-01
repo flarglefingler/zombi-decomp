@@ -11,6 +11,7 @@
 #include "abi/snf_interface.h"
 #include "abi/snk_interface.h"
 #include "abi/texts.h"
+#include "abi/texture_projector.h"
 
 // The engine's interfaces as the gamecode keeps them: rabbids_Library_start (rabbids/library.cpp)
 // asks the registry for each by name and fills these, the DLL's globals (named as
@@ -29,5 +30,6 @@ extern snf::Interface* g_snf_Interface;                                      // 
 extern TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface;                        // (named by tools/ghidra)
 extern navigation::Interface* g_navigation_Interface;                        // 0x1039A0BC
 extern FIRe::FIRe_Interface* g_FIRe_FIRe_Interface;                          // 0x10397C80
+extern K3D_TextureProjectorManager* g_Interface;                             // 0x1039A0B4 ("Interface")
 
 }  // namespace rabbids

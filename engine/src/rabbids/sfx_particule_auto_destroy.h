@@ -30,7 +30,7 @@ public:
     void zd_Init() override;
     // vt+0x18 (0x1011FF80): its object's particle systems listed (OBJ_MdfCountGetByType 10,
     // OBJ_MDFGet), the start's sound played (m_SfxType 100: item 0x1E, 101: 0x1F, any other but -1:
-    // 0) on its object, its projector when it has a texture (none yet, package 2), then state 4
+    // 0) on its object, its projector when it has a texture (projectorMake), then state 4
     // with the timer m_TimeToStart (at least 0), or 1 with neither systems nor a projector; the
     // sound helper initialised on the object's kits (0x10039B30) after the play (known-bugs.md #62:
     // the play finds no kit)
@@ -54,6 +54,11 @@ public:
 private:
     // 0x1011FB40
     void update(f32 dt);
+    // 0x1011FF80's projector: its description from m_ProjectedTexture and the object (two draws of
+    // the generator: the size, then the roll), made through the projectors' manager (g_Interface
+    // vt+0xC), its handle kept (+0xE8)
+    void projectorMake();
+    void projectorLog(i32 now) const;  // (tools: the release recorded)
     // (tools: every state change recorded for zd_player --gore, rabbids/gore_log.h)
     void stateSet(State s);
 

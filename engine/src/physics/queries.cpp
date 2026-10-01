@@ -297,6 +297,17 @@ void Queries::capsuleCast(const Cast& c) {
             h.normal = core::dot(d, d) > 0.0f ? core::normalize(d) : bestNormal;
             h.distance = distanceOf(best.time);
             h.shape = reinterpret_cast<uintptr_t>(inst);
+            // [I] The physics world's static meshes, which the COBs stand in for here, can lie a few
+            // centimetres off them (the Safe House's concrete pillar's face 4.6 cm in front of its
+            // COB's): the contact is moved along its normal onto the MOTION mesh triangle a ray
+            // finds there (10 cm either side, the cast's mask), whose surface's sound id it takes
+            // (vt+0xC: the triangle's .geo element's in the body's .mat); its distance is kept.
+            // Without one, sound id 0 (docs/deviations.md T37 (1))
+            motion::World::Hit m;
+            if (motion_ && motion_->rayCast(h.position + h.normal * 0.1f, h.normal * -0.2f, c.mask, m)) {
+                h.position = m.point;
+                h.material = m.soundMaterial;
+            }
             out.push_back(h);
         }
     }

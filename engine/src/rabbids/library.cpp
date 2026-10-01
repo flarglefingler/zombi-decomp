@@ -31,6 +31,7 @@
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
 #include "rabbids/random.h"
+#include "rabbids/sfx_manager.h"
 #include "rabbids/sfx_particule_auto_destroy.h"
 #include "rabbids/shape_manager.h"
 #include "rabbids/slide_area.h"
@@ -54,6 +55,7 @@ snf::Interface* g_snf_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 navigation::Interface* g_navigation_Interface = nullptr;
 FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
+K3D_TextureProjectorManager* g_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -78,6 +80,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // 0x1000C584
     g_navigation_Interface = static_cast<navigation::Interface*>(registry.zd_InterfaceGet("navigation::Interface"));
     g_FIRe_FIRe_Interface = static_cast<FIRe::FIRe_Interface*>(registry.zd_InterfaceGet("FIRe::FIRe_Interface"));
+    // 0x1000C601: the texture projectors' manager (the exe's K3D_TextureProjectorManager)
+    g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.zd_InterfaceGet("Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -120,5 +124,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
+    registerClass<SFXManager>();                // 0x1028F060
     return 0;
 }
