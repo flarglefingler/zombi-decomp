@@ -40,6 +40,14 @@ i32 modifierId(const big::Library& library, u32 key) {
 
 Objects::~Objects() = default;
 
+void Objects::clear() {
+    changed_.clear();
+    level_.clear();
+    objects_.clear();
+    worldModifiers_.clear();
+    models_.clear();
+}
+
 std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     auto bytes = library_.read(key);
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));

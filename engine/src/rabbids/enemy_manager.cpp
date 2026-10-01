@@ -1,10 +1,127 @@
 #include "rabbids/enemy_manager.h"
 
+#include "rabbids/actor_detector.h"
 #include "rabbids/ai_manager.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/player_manager.h"
 
 namespace rabbids {
 
-EnemyManager::EnemyManager(const reflx::View&) {}
+void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const {
+    // 0x10291D10
+#pragma clang fp contract(off)
+    out.clear();
+    const f32 r2 = range * range;
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (!a) continue;
+        const core::Vec3 p = a->object->zd_PosGet();
+        if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
+    }
+}
+
+Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
+    // 0x10291FC0 (vt+0x10C: the registered zombies' 0x1000B910 is false, so `any` changes nothing)
+#pragma clang fp contract(off)
+    Entity* best = nullptr;
+    f32 bestD2 = 3.402822e+38f;
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (!a) continue;
+        const core::Vec3 p = a->object->zd_PosGet();
+        const f32 d2 = (position.y - p.y) * (position.y - p.y) + (position.x - p.x) * (position.x - p.x);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = a;
+        }
+    }
+    *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
+    return best;
+}
+
+EnemyManager::EnemyManager(const reflx::View& values) {
+    // 0x10293E60 (0x10293ED0's field this code reads)
+    stressDistance_ = values.f32Field("ms_StressMusicZombieDistance").value_or(30.0f);
+}
+
+void EnemyManager::update(f32 dt) {
+    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the zones list (+0x13C:
+    // empty, so nobody is in a zone, +0x310), the cadavers' list and its sort, the many-enemies
+    // latch (+0x128), the debug texts; the weapon level (switch 9) is 0: the player's weapon
+    // (+0xDE0) isn't read here
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    core::Vec3 pp{};
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* p0 = pm ? pm->slot(0) : nullptr;
+    const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
+    if (players) pp = p0->actor->object->zd_PosGet();
+    maxState_ = 0;
+    f32 nearest = 100.0f;
+    i32 threats = 0;
+    for (auto it = alive_.begin(); it != alive_.end();) {
+        Enemy& e = *it;
+        e.state = 3;
+        zd_OBJ* o = e.ref ? ai.SCR_ObjRefResolve(e.ref) : nullptr;
+        if (!o) {
+            if (typeCounts_[9] > 0) typeCounts_[9]--;
+            it = alive_.erase(it);
+            continue;
+        }
+        e.position = o->zd_PosGet();
+        Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
+        if (m && m->alive()) {  // (vt+0x180, the jammer's 0x10098320: [I] false)
+            auto* det = dynamic_cast<ActorDetector*>(m);
+            e.state = (!det || det->hasTarget(true) || det->perceived() == 0x2000) ? 1 : 0;
+            // 0x10097A00: attacking while the controller holds the player's grab slot (+0x157):
+            // [I] the prepare grab isn't mirrored, never
+        }
+        if (tracked_ && m && m->object == tracked_) trackedState_ = e.state;
+        if (e.state == 3) {
+            if (typeCounts_[9] > 0) typeCounts_[9]--;
+            dead_.push_back(e);
+            it = alive_.erase(it);
+            continue;
+        }
+        // (+0xE2C m_removeFromMusicSystem: the tuning's, 0 for the subway's spawners)
+        const f32 x = e.position.x - pp.x, y = e.position.y - pp.y, z = e.position.z - pp.z;
+        const f32 d = std::sqrt(y * y + x * x + z * z);
+        if (stressDistance_ <= d) {
+            if (m && m->object == tracked_) {
+                tracked_ = nullptr;
+                trackedState_ = 0;
+            }
+        } else if (e.state == 1 || e.state == 2) {
+            tracked_ = m ? m->object : nullptr;
+            maxState_ = maxState_ < e.state ? e.state : maxState_;  // MTH_IntMax
+            threats++;
+            if (d < nearest && std::fabs(e.position.z - pp.z) <= 2.0f) nearest = d;
+        }
+        ++it;
+    }
+    threats_ = threats;
+    calm_ = maxState_ == 0 ? calm_ + dt : 0.0f;
+    // Global 1 (0x97): the nearest threat, eased back to 100 after 3 s without one
+    if (nearest < 100.0f) {
+        g_slib_ai->zd_InstanceParamSet(0, 0x97, nearest);
+        sinceThreat_ = 0.0f;
+        eased_ = nearest;
+    } else {
+        sinceThreat_ = sinceThreat_ + dt;
+        if (3.0f <= sinceThreat_) {
+            f32 k = 0.8f * dt;
+            k = k < 0.0f ? 0.0f : (1.0f < k ? 1.0f : k);
+            eased_ = eased_ + (100.0f - eased_) * k;
+            g_slib_ai->zd_InstanceParamSet(0, 0x97, eased_);
+        }
+    }
+    g_slib_ai->zd_InstanceParamSet(0, 0x98, f32(alive_.size()));  // global 2: the alive registered
+    g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
+    g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
+    g_slib_ai->zd_SwitchSet(nullptr, 9, 0);                       // Weapon_Level ([I] above)
+}
 
 EnemyManager::~EnemyManager() {
     if (AIManager* m = AIManager::instance(); m && m->enemies() == this) m->enemiesSet(nullptr);
@@ -22,7 +139,8 @@ EnemyManager* EnemyManager::instance() {
 void EnemyManager::registerEnemy(zd_OBJ* object, i32 type, bool playerZombie) {
     // 0x10291350
     if (!object || type == -1) return;
-    alive_.push_back({object, object->zd_PosGet(), 1});  // 0x10293DE0
+    alive_.push_back({object, g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 0), object->zd_PosGet(), 1,
+                      g_AIFunctionTable->OBJ_ObjRefGet(object)});  // 0x10293DE0
     if (!playerZombie && type >= 0 && type < 32) typeCounts_[type]++;
     registrations_++;
 }

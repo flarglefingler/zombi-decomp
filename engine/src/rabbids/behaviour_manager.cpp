@@ -53,18 +53,9 @@ zd_BehaviourManager::~zd_BehaviourManager() {
     }
 }
 
-i32 zd_BehaviourManager::priorityOf(const zd_BehaviourRecord& r) {
-    const zd_BehaviourSlot* s = zd_BehaviourSlotGet(r.behaviour->id());  // vt+0x24
-    return s ? s->priority : 0;
-}
-u32 zd_BehaviourManager::channelsOf(const zd_BehaviourRecord& r) {
-    const zd_BehaviourSlot* s = zd_BehaviourSlotGet(r.behaviour->id());  // vt+0x28
-    return s ? s->channels : 0;
-}
-u32 zd_BehaviourManager::blockedOf(const zd_BehaviourRecord& r) {
-    const zd_BehaviourSlot* s = zd_BehaviourSlotGet(r.behaviour->id());  // vt+0x2C
-    return s ? s->blocked : 0;
-}
+i32 zd_BehaviourManager::priorityOf(const zd_BehaviourRecord& r) { return r.behaviour->priority(); }  // vt+0x24
+u32 zd_BehaviourManager::channelsOf(const zd_BehaviourRecord& r) { return r.behaviour->channels(); }  // vt+0x28
+u32 zd_BehaviourManager::blockedOf(const zd_BehaviourRecord& r) { return r.behaviour->blocked(); }    // vt+0x2C
 
 bool zd_BehaviourManager::conflict(u32 ch, u32 bl, const zd_BehaviourRecord& r) {
     return (channelsOf(r) & bl) != 0 || (blockedOf(r) & ch) != 0;
@@ -84,13 +75,6 @@ void zd_BehaviourManager::kill(u32 channels) {
     for (List* l : {&pending_, &running_})
         for (zd_BehaviourRecord* r : *l)
             if (channelsOf(*r) & channels) r->flags |= zd_BehaviourRecord::kKill;
-}
-
-bool zd_BehaviourManager::canDo(i32 id, bool force) const {
-    // 0x10255190: false without a slot
-    const zd_BehaviourSlot* s = zd_BehaviourSlotGet(id);
-    if (!s) return false;
-    return canDo(s->priority, s->channels, s->blocked, force);
 }
 
 bool zd_BehaviourManager::canDo(i32 priority, u32 channels, u32 blocked, bool force) const {

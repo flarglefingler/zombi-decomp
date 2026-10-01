@@ -31,8 +31,8 @@ void zd_BehaviourCrouchIn::enter(bool) {
     a.playSound(74, foley, -1, -1, 0);
     a.playSound(14, voice, -1, -1, 1);
     timer_ = 0.0f;
-    // (the puppet's soft collision excludes the custom bits 2 | 4, vt+0xE0 -> 0x100130C0: no soft
-    // collision here)
+    // The puppet's soft collision excludes the custom bits 2 | 4 (vt+0xE0 -> 0x100130C0)
+    if (p) p->softCol().excludedSet(6, 0);
 }
 
 i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
@@ -131,7 +131,8 @@ i32 zd_BehaviourCrouchIn::stop(i32 reason) {
         a.crouchAreaClear();  // 0x100DD6E0
         if (reason == kFailed) a.raiseWeapon(true);
     }
-    // (the soft collision's excluded bits 6 cleared) then exit (nothing)
+    // The soft collision's excluded bits 6 cleared, then exit (nothing)
+    if (p) p->softCol().excludedSet(0, 6);
     exit(reason == kAborted);
     return reason;
 }

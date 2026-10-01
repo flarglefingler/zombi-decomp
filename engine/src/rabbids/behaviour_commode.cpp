@@ -51,14 +51,14 @@ bool zd_BehaviourCommode::right() const {
 
 void zd_BehaviourCommode::enter(bool) {
     // 0x100F7E80: the weapon lowered (0x100E5A40 at 1.0), the commode's sound kit (OBJ_MDFGet class
-    // 0x16), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0) -> 0x100130C0: no soft
-    // collision here)
+    // 0x16), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0) -> 0x100130C0)
     PlayableActor& a = *actor_;
     state_ = 0;
     a.lowerWeapon(1.0f);
     kit_ = nullptr;
     loopSound_ = 0;
     if (zd_OBJ* c = commode()) kit_ = g_AIFunctionTable->OBJ_MDFGet(c, 0x16, 0);
+    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(6, 0);
 }
 
 i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
@@ -281,7 +281,7 @@ i32 zd_BehaviourCommode::leave() {
 void zd_BehaviourCommode::exit(bool aborted) {
     // 0x100F9E30: an aborted push's loop sound stopped; the follow unhooked (+0x220 = +0x228 = 0);
     // the commode in the puppet's collision again (0x102724B0); the weapon raised (0x100E5870(1));
-    // the use over (vt+0xCC); the soft collision's bits back (vt+0xE0(0, 6): not mirrored)
+    // the use over (vt+0xCC); the soft collision's bits back (vt+0xE0(0, 6))
     PlayableActor& a = *actor_;
     HumanPuppetFPS* p = a.puppet();
     if (aborted && loopSound_) {
@@ -294,6 +294,7 @@ void zd_BehaviourCommode::exit(bool aborted) {
     }
     a.raiseWeapon(true);
     if (callback_) callback_->endUse(aborted);
+    if (p) p->softCol().excludedSet(0, 6);
 }
 
 }  // namespace rabbids

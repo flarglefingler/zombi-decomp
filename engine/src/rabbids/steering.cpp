@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/puppet.h"
 #include "rabbids/random.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
@@ -68,8 +69,8 @@ void Steering::load(const reflx::View& s) {
         b.max = t.f(max);
         // CruisingSpeedVariation (0x34 bytes, registration near 0x10282D02): the coefficient is
         // re-rolled between CoeffMin and CoeffMax every TimerMin..TimerMax s (FUN_102824B0), 1 from
-        // the constructor (0x10282C30). Every player block has 1 and 1. (RotationAngleMaxCurve, +0x10,
-        // the target's wobble with a command, 0x10282610: [I] not mirrored, the zombies' steering)
+        // the constructor (0x10282C30). Every player block has 1 and 1. RotationAngleMaxCurve (+0x10)
+        // drives the target's wobble with a command (0x10282610, the zombies' blocks only)
         Tuning v(s.structField(variation), variation);
         b.timerMin = v.f("TimerMin");
         b.timerMax = v.f("TimerMax");
@@ -77,6 +78,7 @@ void Steering::load(const reflx::View& s) {
         b.coeffMax = v.f("CoeffMax");
         b.periodMin = v.f("RotationPeriodMin");
         b.periodMax = v.f("RotationPeriodMax");
+        b.angleCurve = curveGet(s.structField(variation).keyField("RotationAngleMaxCurve").value_or(0));
         return b;
     };
     normal_ = block("STEERING_SPEED_MAX_NORMAL", "SpeedVariation_Normal");
@@ -103,12 +105,201 @@ void Steering::load(const reflx::View& s) {
     slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
     gravity_ = t.v("DYN_GRAVITY");
     forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
-    // (the zombies' steering has it: said once, not for each zombie)
-    static bool bezierSaid = false;
-    if (t.b("m_bSteering_UseBezier") && !bezierSaid) {
-        LOG_WARN("steering: m_bSteering_UseBezier isn't implemented");
-        bezierSaid = true;
+    useBezier_ = t.b("m_bSteering_UseBezier");
+    bezierCurrent_ = curveGet(s.keyField("m_BezierTangentCurrentPointCurve").value_or(0));
+    bezierDestination_ = curveGet(s.keyField("m_BezierTangentDestinationPointCurve").value_or(0));
+    forwardSpeedCurve_ = curveGet(s.keyField("m_ForwardSpeedCurve").value_or(0));
+    strafeSpeedCurve_ = curveGet(s.keyField("m_StrafeSpeedCurve").value_or(0));
+    successDistance_ = t.f("STEERING_SUCCESS_DISTANCE");
+    correctionCoeff_ = t.f("ERROR_CORRECTION_COEFF");
+    correctionSpeedMin_ = t.f("ERROR_CORRECTION_SPEED_MIN");
+}
+
+Steering::SpeedBlock& Steering::block() {
+    // FUN_1027E010
+    if (puppet_ && puppet_->category(3)) return climbing_;
+    if (puppet_ && puppet_->category(4)) return crawling_;
+    if (puppet_ && puppet_->category(5)) return aiming_;
+    return running ? run_ : normal_;
+}
+
+core::Vec3 Steering::facing() const {
+    // FUN_1027E070: the object's sight (vt+0x2C)
+#pragma clang fp contract(off)
+    core::Vec3 s = puppet_->object->zd_SightGet();
+    if (puppet_->category(3)) return s;
+    if (!onZ_) s.z = 0.0f;
+    if (std::fabs(s.x) <= 0.0001f && std::fabs(s.y) <= 0.0001f && std::fabs(s.z) <= 0.0001f) return {0, 1, 0};
+    const f32 k = 1.0f / std::sqrt(s.y * s.y + s.x * s.x + s.z * s.z);
+    return {k * s.x, k * s.y, k * s.z};
+}
+
+void Steering::maxSpeedSet(f32 s) {
+    // FUN_1027E570
+    if (puppet_ && puppet_->category(3)) {
+        climbing_.max = s;
+    } else if (puppet_ && puppet_->category(4)) {
+        crawling_.max = s;
+    } else if (puppet_ && puppet_->category(5)) {
+        aiming_.max = s;
+    } else if (running) {
+        run_.max = s;
+    } else {
+        normal_.max = s;
     }
+}
+
+void Steering::update(f32 dt, core::Vec3 push, f32 avoid) {
+    // FUN_1027F580
+    tickVariations(dt);
+    measure(dt);
+    if (puppet_->hasCommand()) {
+        wobble(avoid);
+        goTo(puppet_->targetMutable(), puppet_->position(), dt);  // (category 3 would take 0x10281FF0)
+    } else {
+        noCommand(dt);
+    }
+    pushAdd(push);
+    if (!puppet_->category(3)) clampToMaxSpeed();
+    errorCorrection(dt);
+}
+
+void Steering::afterAnim(f32 dt) {
+    // FUN_1027FAF0: the root motion unless +0x21C (never set here), then 0x102806F0 (nothing: the
+    // puppet's +0x282 is never set), then 0x1027FB50
+    const u32 bits = puppet_->customFlags();  // vt+0x118
+    const f32 blend = puppet_->hasCommand() ? puppet_->target().blend : 0.0f;
+    rootMotion(dt, bits, blend, [&] { return puppet_->mbMove(); });
+    applyToDyn(dyn_, dt, puppet_->object, puppet_->groundTimer(), puppet_->customFlags());
+}
+
+void Steering::wobble(f32 avoid) {
+    // FUN_10282610: only with the block's RotationAngleMaxCurve (the zombies' normal and run blocks)
+#pragma clang fp contract(off)
+    const SpeedBlock& b = block();
+    if (!b.angleCurve) return;
+    SteeringTarget& t = puppet_->targetMutable();
+    const core::Vec3 p = puppet_->position();
+    core::Vec3 d{t.pos.x - p.x, t.pos.y - p.y, t.pos.z - p.z};
+    const f32 m = maxSpeed();
+    const f32 len = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
+    // (MTH_FloatCurveMarkerSet with the debug display, +0x1A4 == 1: the curve editor's marker only)
+    const f32 c = g_AIFunctionTable->MTH_FloatCurve(b.angleCurve, len / m);
+    const f32 a = c * b.sine * (1.0f / std::sqrt(m)) + avoid;
+    d = rotateCW(d, a, {0, 0, 1});  // 0x10301500 (DAT_1035C0E8)
+    const core::Vec3 p2 = puppet_->position();
+    t.pos = {p2.x + d.x, p2.y + d.y, p2.z + d.z};
+    t.dir = rotateCW(t.dir, a, {0, 0, 1});
+}
+
+void Steering::bezier(SteeringTarget& t, core::Vec3 pos, f32 dt, f32 dist, core::Vec3& dirTo) {
+    // FUN_10280FE0's branch (0x1028131D..0x10281826), when dist > 0.3 × the maximum speed
+#pragma clang fp contract(off)
+    // The start tangent: the body's sight (0x1027E070), or the move's direction while disturbed
+    core::Vec3 face = facing();
+    core::Vec3 start = face;
+    if (0.0f < disturbance_) {
+        start = dir_;
+        if (!onZ_) start.z = 0.0f;
+        if (std::fabs(start.x) <= 0.0001f && std::fabs(start.y) <= 0.0001f && std::fabs(start.z) <= 0.0001f) {
+            start = {0, 1, 0};
+        } else {
+            const f32 k = 1.0f / std::sqrt(start.y * start.y + start.x * start.x + start.z * start.z);
+            start = {k * start.x, k * start.y, k * start.z};
+        }
+    }
+    core::Vec3 p0 = pos, sight = t.dir, p3 = t.pos;
+    if (!onZ_) {
+        p0.z = 0.0f;
+        start.z = 0.0f;
+        sight.z = 0.0f;
+        p3.z = 0.0f;
+    }
+    // The tangents' lengths: min(dist / 2, 2) unless their curves (of the distance) say; the start's
+    // times m_ForwardSpeedCurve(dot(the way to the target, the body's sight)), 0 while disturbed
+    f32 tc = dist * 0.5f;
+    if (2.0f - tc < 0.0f) tc = 2.0f;
+    f32 td = tc;
+    if (bezierCurrent_) tc = g_AIFunctionTable->MTH_FloatCurve(bezierCurrent_, dist);
+    if (forwardSpeedCurve_) {
+        const f32 dot = dirTo.y * face.y + dirTo.x * face.x + face.z * dirTo.z;
+        tc = g_AIFunctionTable->MTH_FloatCurve(forwardSpeedCurve_, dot) * tc;
+    }
+    if (0.0f < disturbance_) tc = 0.0f;
+    if (bezierDestination_) td = g_AIFunctionTable->MTH_FloatCurve(bezierDestination_, dist);
+    const core::Vec3 p1{p0.x + start.x * tc, p0.y + start.y * tc, start.z * tc + p0.z};
+    const core::Vec3 p2{p3.x - sight.x * td, p3.y - sight.y * td, p3.z - td * sight.z};
+    // 0x10011120 (de Casteljau) at t = the maximum speed × dt / dist: the point and the tangent
+    const f32 u = maxSpeed() * dt / dist;
+    core::Vec3 tangent;
+    if (u <= 0.0f) {
+        tangent = {p1.x - p0.x, p1.y - p0.y, p1.z - p0.z};
+    } else if (1.0f <= u) {
+        tangent = {p3.x - p2.x, p3.y - p2.y, p3.z - p2.z};
+    } else {
+        auto lerp = [u](f32 a, f32 b) { return (b - a) * u + a; };
+        const core::Vec3 a{lerp(p0.x, p1.x), lerp(p0.y, p1.y), lerp(p0.z, p1.z)};
+        const core::Vec3 b{lerp(p1.x, p2.x), lerp(p1.y, p2.y), lerp(p1.z, p2.z)};
+        const core::Vec3 ab{lerp(a.x, b.x), lerp(a.y, b.y), lerp(a.z, b.z)};
+        const core::Vec3 c{lerp(p2.x, p3.x), lerp(p2.y, p3.y), lerp(p2.z, p3.z)};
+        const core::Vec3 bc{lerp(b.x, c.x), lerp(b.y, c.y), lerp(b.z, c.z)};
+        tangent = {bc.x - ab.x, bc.y - ab.y, bc.z - ab.z};
+    }
+    if (0.0001f < std::fabs(tangent.x) || 0.0001f < std::fabs(tangent.y) || 0.0001f < std::fabs(tangent.z)) {
+        const f32 k = 1.0f / std::sqrt(tangent.y * tangent.y + tangent.x * tangent.x + tangent.z * tangent.z);
+        dirTo = {tangent.x * k, tangent.y * k, tangent.z * k};
+        t.dir = dirTo;  // the target's sight (+0xC): the body turns along the curve
+    }
+    // (the debug display, +0x1A4 == 1, draws the curve)
+}
+
+void Steering::pushAdd(core::Vec3 push) {
+    // FUN_1027F950: +0x22D = not climbing and no custom flag 0x800; then the push kept (+0x1EC) and
+    // added to the velocity, or zeroed
+#pragma clang fp contract(off)
+    const u32 bits = puppet_->customFlags();  // vt+0x118
+    if (puppet_->category(3) || (bits & 0x800u)) {
+        push_ = {};
+        return;
+    }
+    push_ = push;
+    const f32 s = speed_;
+    const f32 x = push_.x + dir_.x * s, y = push_.y + dir_.y * s, z = push_.z + dir_.z * s;
+    speed_ = std::sqrt(y * y + x * x + z * z);
+    if (0.0001f < speed_) {
+        const f32 k = 1.0f / std::sqrt(x * x + y * y + z * z);
+        dir_ = {x * k, y * k, z * k};
+    }
+}
+
+void Steering::errorCorrection(f32 dt) {
+    // FUN_1027F6C0: toward the target's error (+0x30, the actor's offset from where the puppet was;
+    // its z dropped unless STEERING_ON_Z) at max(ERROR_CORRECTION_COEFF × the speed,
+    // ERROR_CORRECTION_SPEED_MIN), at most the error over dt; the puppet's +0xC0 the move it makes
+    // this frame, which the actor's follow takes off (0x1025B140)
+#pragma clang fp contract(off)
+    const SteeringTarget& t = puppet_->target();
+    const f32 ex = t.delta.x, ey = t.delta.y, ez = onZ_ ? t.delta.z : 0.0f;
+    const f32 len = std::sqrt(ex * ex + ey * ey + ez * ez);
+    correction_ = {};
+    core::Vec3 move{};
+    if (0.0001f < std::fabs(len)) {
+        f32 c = correctionCoeff_ * speed_;
+        if (c - correctionSpeedMin_ < 0.0f) c = correctionSpeedMin_;
+        f32 k = len / dt;
+        if (c - len / dt < 0.0f) k = c;
+        k = k / len;
+        correction_ = {k * ex, k * ey, k * ez};
+        const f32 s = speed_;
+        const f32 y = dir_.y * s + correction_.y, x = correction_.x + s * dir_.x, z = correction_.z + dir_.z * s;
+        speed_ = std::sqrt(y * y + x * x + z * z);
+        if (0.0001f < speed_) {
+            const f32 n = 1.0f / std::sqrt(x * x + y * y + z * z);
+            dir_ = {x * n, y * n, z * n};
+        }
+        move = {correction_.x * dt, dt * correction_.y, correction_.z * dt};
+    }
+    puppet_->steeringCorrectionSet(move);
 }
 
 void Steering::tickVariations(f32 dt) {
@@ -156,26 +347,44 @@ f32 Steering::maxSpeed() const {
     return b->coeff * m * scale;
 }
 
-void Steering::measure(zd_MDF* dyn) {
+void Steering::measure(f32 dt) {
     // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one (+0x1A9) or a
     // control bit moves the object itself (+0x1AC).
     core::Vec3 v;
-    if (forceNoDyn_ || controlBits != 0)
+    const bool dynOn = !forceNoDyn_ && controlBits == 0;
+    if (!dynOn)
         v = dir_ * speed_;
     else
-        g_AIFunctionTable->DYN_SpeedGet(dyn, &v);
+        g_AIFunctionTable->DYN_SpeedGet(dyn_, &v);
     const f32 m = len(v);
     measuredSpeed_ = m;  // +0x1FC / +0x1D4: what the puppet reports as its velocity (vt+0xB0)
     if (0.0001f < m) measuredDir_ = v * (1.0f / m);
-    // (+0x230, a timer while the steering and the DYN disagree or a wall stops the puppet, is
-    // only read by the Bezier path; the error-correction velocity +0x1E0 is zero without a
-    // target error.)
     if (!onZ_) v.z = 0;
+    {
+        // The disturbance timer (+0x230): 0.5 s while pushed, off the commanded speed (+0x1F8) by
+        // more than 0.05, or against a wall; else it counts down, and after a root motion with the
+        // custom flag 0x10000 (+0x20D) the velocity is the steering's direction at the speed it had
+        // before (+0x200), not the DYN's
+#pragma clang fp contract(off)
+        const f32 horizontal = std::sqrt(v.z * v.z + (v.x * v.x + v.y * v.y));
+        const bool calm = !(0.0001f < std::fabs(push_.x) || 0.0001f < std::fabs(push_.y) || 0.0001f < std::fabs(push_.z)) &&
+                          std::fabs(horizontal - speed_) <= 0.05f;
+        const bool wall = dynOn && g_AIFunctionTable->DYN_HasWallReport(dyn_) != 0;
+        if (!calm || wall) {
+            disturbance_ = 0.5f;
+        } else {
+            if (rootMotionBit16_) v = {dir_.x * speedBeforeRootMotion_, dir_.y * speedBeforeRootMotion_, dir_.z * speedBeforeRootMotion_};
+            const f32 t = disturbance_ - dt;
+            disturbance_ = -t < 0.0f ? t : 0.0f;
+        }
+        // The last error correction (+0x1E0) taken off
+        v = {v.x - correction_.x, v.y - correction_.y, v.z - correction_.z};
+    }
     speed_ = len(v);
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
 }
 
-void Steering::goTo(const SteeringTarget& target, core::Vec3 pos, f32 dt) {
+void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
     // FUN_1027E220: the current velocity, speed and direction
     const f32 s0 = speed_;
     core::Vec3 v0 = dir_ * s0;
@@ -201,8 +410,9 @@ void Steering::goTo(const SteeringTarget& target, core::Vec3 pos, f32 dt) {
     const f32 invDt = 1.0f / dt;
     const f32 needSpeed = std::sqrt(invDt * d.y * invDt * d.y + invDt * d.x * invDt * d.x + invDt * d.z * invDt * d.z);
     const f32 dist = len(d);
-    const core::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
-    // (m_bSteering_UseBezier bends dirTo; off for the player)
+    core::Vec3 dirTo = 0.0001f < dist ? d * (1.0f / dist) : curDir;
+    // m_bSteering_UseBezier (off for the player) bends dirTo beyond 0.3 × the maximum speed
+    if (useBezier_ && maxSpeed() * 0.3f < dist) bezier(target, pos, dt, dist, dirTo);
 
     core::Vec3 nv;
     if (distBrake <= dist || core::dot(dirTo, curDir) < -0.0001f) {
@@ -253,11 +463,17 @@ void Steering::noCommand(f32 dt) {
 }
 
 void Steering::clampToMaxSpeed() {
-    // FUN_10280A50 (m_ForwardSpeedCurve, null for the player, would scale the maximum by the
-    // direction's dot with the sight)
+    // FUN_10280A50: the maximum times m_StrafeSpeedCurve (+0x144; null for the player) of the
+    // direction's dot with the body's sight (0x1027E070)
     f32 s = speed_;
     if (0.0001f < std::fabs(s)) {
-        const f32 m = maxSpeed();
+        f32 m = maxSpeed();
+        if (strafeSpeedCurve_) {
+#pragma clang fp contract(off)
+            const core::Vec3 f = facing();
+            const f32 dot = dir_.y * f.y + f.x * dir_.x + dir_.z * f.z;
+            m = g_AIFunctionTable->MTH_FloatCurve(strafeSpeedCurve_, dot) * m;
+        }
         if (m - s < 0.0f) s = m;
     }
     const core::Vec3 v = dir_ * s;
@@ -428,10 +644,13 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
         dir = {0, 1, 0};
     else
         dir = dir * (1.0f / len(dir));
-    // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238, 1): over dt
-    const core::Vec3 mbv = mb * (1.0f / dt);
-    // Plus the soft collision's push (+0x1EC / +0x1F0; [I] none: the soft collision isn't mirrored)
-    const f32 hx = 0.0f * (1.0f - blend) + mbv.x, hy = 0.0f * (1.0f - blend) + mbv.y;
+    // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238): over dt; the
+    // time scale back to 1
+    const f32 k = mbTimeScale_ / dt;
+    const core::Vec3 mbv = mb * k;
+    mbTimeScale_ = 1.0f;
+    // Plus the soft collision's push (+0x1EC / +0x1F0) the steering's own share keeps
+    const f32 hx = push_.x * (1.0f - blend) + mbv.x, hy = push_.y * (1.0f - blend) + mbv.y;
     if ((bits & 0x2000u) && (std::fabs(hx) > 0.0001f || std::fabs(hy) > 0.0001f)) {
         const f32 l = std::sqrt(hx * hx + hy * hy);
         dir = vecSlerp(core::Vec3{hx / l, hy / l, 0.0f}, dir, blend, true);  // 0x103006B0

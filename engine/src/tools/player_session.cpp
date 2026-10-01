@@ -102,6 +102,8 @@ void PlayerSession::createPlayer() {
         // zombies register with: before the level's objects
         if (!objects_.load(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
         if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
+        // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
+        if (!objects_.load(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
         // The game manager (Mng_Game.obj, in _kit_interne, [I] by name), whose attach makes the
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
@@ -147,7 +149,12 @@ void PlayerSession::createPlayer() {
     created_ = true;
 }
 
-PlayerSession::~PlayerSession() { snd::nativesSet(nullptr, nullptr); }
+PlayerSession::~PlayerSession() {
+    // The objects (and the gamecode's instances on them) go first: their destructors release what
+    // they hold of the interfaces declared after them (the paths, the rays)
+    objects_.clear();
+    snd::nativesSet(nullptr, nullptr);
+}
 
 size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
     const big::Library& library = objects_.library();
@@ -231,6 +238,10 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();
+    // [I] The queries the gamecode queued in the asynchronous context 1 (the zombies' obstacle
+    // avoidance rays, read on the next frame: 0x1026FAE0) run at the physics step; what runs them in
+    // the exe (its worker, 0x87EA90) isn't traced
+    physics_.zd_QueriesRun(1);
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
     objects_.flush();

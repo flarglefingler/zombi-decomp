@@ -31,6 +31,13 @@ public:
     const Zone& zone() const { return zone_; }
     u8 flags() const { return flags_; }          // +0x34
     u32 customBits() const { return customBits_; }  // +0x38
+    // ZDE_CustomBitsSet (0x809440): +0x38 |= set, then &= ~clear
+    void customBitsSet(u32 set, u32 clear) { customBits_ = (customBits_ | set) & ~clear; }
+    // ZDE_LayerSet (0x80A1C0): +0x30, then 0x75E5D0 (the body moved to the layer in its world).
+    // [I] The Zde world's stand-in pairs every layer (zde/world.h): the layer is only kept.
+    void layerSet(u8 layer) { zone_.layer = layer; }
+    // ZDE_GlobalPosGet (0x809F00 -> 0x75CFA0): the shape's centre in the world
+    core::Vec3 globalPos() const;
     // 0x75CA50: the object's apply switched on or off
     void controlApply(bool on) { flags_ = on ? u8(flags_ | 8) : u8(flags_ & ~8); }
     // vt+0x9C (0x75CA50): with `flag`, only while the object applies (0x400); without, unless its

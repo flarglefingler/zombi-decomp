@@ -79,26 +79,32 @@ constexpr Entry kEntries[] = {
     {0x5B, 5, 0x13, 0x32, nullptr}, {0x5E, 4, 0x31, 0x32, nullptr}, {0x5F, 4, 0x41, 0x40, nullptr},
 };
 
-const std::array<zd_BehaviourSlot, 0x60>& table() {
-    static const std::array<zd_BehaviourSlot, 0x60> t = [] {
-        std::array<zd_BehaviourSlot, 0x60> a{};
-        for (const Entry& e : kEntries) a[size_t(e.id)] = {e.factory, e.priority, e.channels, e.blocked, true};
-        return a;
-    }();
-    return t;
-}
-
 }  // namespace
 
-const zd_BehaviourSlot* zd_BehaviourSlotGet(i32 id) {
-    if (id < 0 || size_t(id) >= table().size()) return nullptr;
-    const zd_BehaviourSlot& s = table()[size_t(id)];
+void zd_BehaviourTable::add(i32 id, Factory factory, i32 priority, u32 channels, u32 blocked) {
+    // 0x1025D380
+    if (id < 0 || size_t(id) >= slots_.size()) return;
+    slots_[size_t(id)] = {factory, priority, channels, blocked, true};
+}
+
+const zd_BehaviourSlot* zd_BehaviourTable::slot(i32 id) const {
+    if (id < 0 || size_t(id) >= slots_.size()) return nullptr;
+    const zd_BehaviourSlot& s = slots_[size_t(id)];
     return s.registered ? &s : nullptr;
 }
 
-std::unique_ptr<zd_Behaviour> zd_BehaviourCreate(i32 id) {
-    const zd_BehaviourSlot* s = zd_BehaviourSlotGet(id);
+std::unique_ptr<zd_Behaviour> zd_BehaviourTable::create(i32 id) const {
+    const zd_BehaviourSlot* s = slot(id);
     return s && s->factory ? s->factory() : nullptr;
+}
+
+const zd_BehaviourTable& zd_PlayerBehaviourTable() {
+    static const zd_BehaviourTable t = [] {
+        zd_BehaviourTable table(0x60);
+        for (const Entry& e : kEntries) table.add(e.id, e.factory, e.priority, e.channels, e.blocked);
+        return table;
+    }();
+    return t;
 }
 
 }  // namespace rabbids

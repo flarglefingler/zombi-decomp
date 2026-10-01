@@ -47,6 +47,17 @@ public:
     bool ended() const { return record_ && (record_->flags & 7u) == zd_BehaviourRecord::kEnded; }
     // 0x1025D620: its update returned 1 (flags & 0x70 == 0x10)
     bool succeeded() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kSucceeded; }
+    // 0x1025D5E0: it failed (flags & 0x70 == 0x20)
+    bool failed() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kFailed; }
+    // 0x1025D5A0: it was aborted (flags & 0x70 == 0x40)
+    bool aborted() const { return record_ && (record_->flags & 0x70u) == zd_BehaviourRecord::kAborted; }
+    // 0x1025DC70 (through 0x10097990): the behaviour killed (0x200), with `clearResumable` not to be
+    // resumed (0x800 cleared); nothing on the null record
+    void kill(bool clearResumable) {
+        if (!record_) return;
+        if (clearResumable) record_->flags &= ~u32(zd_BehaviourRecord::kResumable);
+        record_->flags |= zd_BehaviourRecord::kKill;
+    }
     // 0x1025D6A0: ended, and not aborted to resume
     bool endedForGood() const {
         if (!ended()) return false;
@@ -69,10 +80,9 @@ public:
     u32 mask() const { return mask_; }
     // 0x1025DB70: the pending and running behaviours using one of the channels killed (0x200)
     void kill(u32 channels);
-    // 0x10255190 -> 0x1025DA60: a behaviour of `id` (its table slot) may start: its channels are in
-    // the mask, and every conflicting pending or running one has a lower priority (or the same,
-    // with `force`), every conflicting suspended resumable one a lower one
-    bool canDo(i32 id, bool force) const;
+    // 0x1025DA60 (from the actor's CanDo, 0x10255190, with a slot of its table): a behaviour may
+    // start: its channels are in the mask, and every conflicting pending or running one has a lower
+    // priority (or the same, with `force`), every conflicting suspended resumable one a lower one
     bool canDo(i32 priority, u32 channels, u32 blocked, bool force) const;
     // 0x1025DA10: a behaviour of `id` is pending, running or suspended
     bool isRunning(i32 id) const;

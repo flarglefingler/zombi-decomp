@@ -28,6 +28,8 @@ struct SteeringTarget {
     bool f51 = false;          // +0x51
 };
 
+class Puppet;
+
 class Steering {
 public:
     // The puppet's movement states that change the maximum speed (FUN_102720B0 3, 4, 5).
@@ -35,6 +37,35 @@ public:
 
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
     void load(const reflx::View& steering);
+    // 0x102827D0's links: the puppet (+0x1B0, whose object, categories, command test, custom flags
+    // and target the update reads; its +0xC0 the error correction writes) and its DYN (+0x1BC)
+    void bind(Puppet* puppet, zd_MDF* dyn) {
+        puppet_ = puppet;
+        dyn_ = dyn;
+    }
+
+    // --- The update (FUN_1027F580: the player's after-apply 0x10074AE0, a zombie body's movement
+    // step 0x1008DA80) ---
+    // The speed variations' ticks (0x102824B0), the measure (0x10280C60), with a command (0x10272BF0)
+    // the wobble (0x10282610) and the GoTo (0x10280FE0; [I] climbing's 0x10281FF0 isn't mirrored:
+    // the GoTo), else the slowing down (0x102808F0); the push (0x1027F950: the soft collision's,
+    // `push`, already times the maximum speed); the clamp unless climbing (0x10280A50); the error
+    // correction (0x1027F6C0). `avoid`: the obstacle avoidance's yaw, which reaches the steering only
+    // through the wobble. The target is the puppet's (+0x1C4 -> its +0x68): the wobble and the Bezier
+    // write its position and sight.
+    void update(f32 dt, core::Vec3 push, f32 avoid);
+    // FUN_1027FAF0 (the puppet's after-anim callback for a zombie, its after-apply for the player):
+    // the root motion unless +0x21C, then 0x102806F0 (the fully ragdolled puppet's ground ray: [I]
+    // never, +0x282 is never set), then the push into the DYN (0x1027FB50)
+    void afterAnim(f32 dt);
+    // FUN_1027E570: the current mode's STEERING_SPEED_MAX_* set (the compass rose's track-list speed):
+    // climbing, crawling, aiming by the category, else RUN when running, else NORMAL
+    void maxSpeedSet(f32 s);
+    // +0x230: the disturbance timer (0.5 s whenever pushed, off the commanded speed or against a
+    // wall), which drops the Bezier's start tangent
+    f32 disturbance() const { return disturbance_; }
+    // +0x1EC: the push the last update added
+    core::Vec3 push() const { return push_; }
     // 0x102827D0's draws (the steering's init, from the puppet's): each speed block's variation
     // (CruisingSpeedVariation) gets its sine's phase (+0x30, the random table's next x 2 pi) and its
     // current timer (+0x20, the next x its period, +0x2C: 10 from the constructor 0x10282C30), in
@@ -46,14 +77,17 @@ public:
     // steps each time one's timer runs out (rabbids/random.h)
     void tickVariations(f32 dt);
 
-    // --- The update (FUN_1027F580, from the puppet's update 0x10074AE0) ---
-    // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included).
-    void measure(zd_MDF* dyn);
-    // FUN_10280FE0: accelerate toward the target (the object at `pos`).
-    void goTo(const SteeringTarget& target, core::Vec3 pos, f32 dt);
+    // --- The update's parts (FUN_1027F580, update() above) ---
+    // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included), the
+    // disturbance timer, the last error correction taken off.
+    void measure(f32 dt);
+    // FUN_10280FE0: accelerate toward the target (the object at `pos`); with m_bSteering_UseBezier
+    // along a cubic curve, the target's sight set to its tangent.
+    void goTo(SteeringTarget& target, core::Vec3 pos, f32 dt);
     // FUN_102808F0: no command, the speed decays by DECEL·dt.
     void noCommand(f32 dt);
-    // FUN_10280A50: the speed clamped to maxSpeed().
+    // FUN_10280A50: the speed clamped to maxSpeed() (× m_StrafeSpeedCurve of the direction's dot with
+    // the body's sight, when there's one).
     void clampToMaxSpeed();
     // FUN_10280320 (from 0x1027FAF0, after the clamp): the root motion. With the puppet's custom
     // flags (`bits`, its vt+0x118) 0x2000 the magic box's move (`mbMove()`, its vt+0x11C: this
@@ -62,6 +96,8 @@ public:
     // (0x10272BF0 with a command; 0 without), which keeps that share of the steering's own.
     template <typename MbMove>
     void rootMotion(f32 dt, u32 bits, f32 blend, MbMove mbMove) {
+        speedBeforeRootMotion_ = speed_;            // +0x200
+        rootMotionBit16_ = ((bits >> 16) & 1u) != 0;  // +0x20D
         if ((bits & 0xE000u) == 0) return;
         rootMotionApply(dt, bits, blend, mbMove());
     }
@@ -97,7 +133,17 @@ public:
     // +0x1FC, that velocity's length (the puppet's +0x264 copies it, puppet +0x500).
     f32 measuredSpeed() const { return measuredSpeed_; }
 
-    // Set by the puppet's gait (vt+0x1A0; 1 = run): the maximum speed is RUN's.
+    // +0x234: the magic box's turn's share for the next sight steering (1 after it); the path
+    // following's turn on the spot (0x100A8A60) sets it
+    void mbTurnBlendSet(f32 k) { mbTurnBlend_ = k; }
+    // +0x238: the magic box's move's time scale for the next root motion (1 after it); the path
+    // following's turn on the spot sets it to its distance share (0x100A8A60)
+    void mbTimeScaleSet(f32 k) { mbTimeScale_ = k; }
+    // +0x1B4: gravity and the feet sphere off (the scripted move's exit clears it, 0x100ADC50)
+    void noGravityHoldSet(bool on) { noGravityHold_ = on; }
+
+    // Set by the puppet's gait (vt+0x1A0; 1 = run; the path following's +0x19C for the zombies):
+    // the maximum speed is RUN's.
     bool running = false;   // +0x20E
     f32 accelScale = 1;     // +0x210: the move input slews it to 0.3 in the air (puppet vt+0xBC)
     f32 scale = 1;          // +0x214
@@ -116,6 +162,7 @@ private:
         f32 max = 0;
         f32 timerMin = 0, timerMax = 0;    // +0x00 / +0x04 TimerMin / TimerMax
         f32 coeffMin = 1, coeffMax = 1;    // +0x08 / +0x0C CoeffMin / CoeffMax
+        zd_MTH_tt_Curve* angleCurve = nullptr;  // +0x10 RotationAngleMaxCurve: the wobble's (0x10282610)
         f32 periodMin = 0, periodMax = 0;  // +0x18 / +0x1C RotationPeriodMin / RotationPeriodMax
         f32 coeff = 1;   // the variation's current coefficient (+0x24); CoeffMin..CoeffMax
         f32 timer = 0;   // +0x20 CurrentTimer
@@ -139,12 +186,44 @@ private:
     bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN (+0x1A9)
     bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
     bool sightImmediate_ = false;           // m_bSight_ForceImmediate (+0x1AA)
+    bool useBezier_ = false;                // m_bSteering_UseBezier (+0x1AB)
+    zd_MTH_tt_Curve* bezierCurrent_ = nullptr;      // m_BezierTangentCurrentPointCurve (+0x12C)
+    zd_MTH_tt_Curve* bezierDestination_ = nullptr;  // m_BezierTangentDestinationPointCurve (+0x134)
+    zd_MTH_tt_Curve* forwardSpeedCurve_ = nullptr;  // m_ForwardSpeedCurve (+0x13C)
+    zd_MTH_tt_Curve* strafeSpeedCurve_ = nullptr;   // m_StrafeSpeedCurve (+0x144)
+    f32 successDistance_ = 0;               // STEERING_SUCCESS_DISTANCE (+0x154)
+    f32 correctionCoeff_ = 0;               // ERROR_CORRECTION_COEFF (+0x158)
+    f32 correctionSpeedMin_ = 0;            // ERROR_CORRECTION_SPEED_MIN (+0x15C)
 
     // FUN_10282250: the ground snap
     void snapToGroundApply(zd_OBJ* object);
     void rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb);
     // FUN_1027E180: the sight's maximum turn rate
     f32 sightSpeedMaxGet(const SteeringTarget& target) const;
+    // FUN_1027E010: the current mode's speed block (climbing, crawling, aiming by the puppet's
+    // category, else run or normal by +0x20E)
+    SpeedBlock& block();
+    // FUN_1027E070: the puppet object's sight, its z dropped (unless STEERING_ON_Z) and normalised
+    // ((0, 1, 0) when too small); the raw sight while climbing
+    core::Vec3 facing() const;
+    // FUN_10282610: the target's position and sight turned about Z
+    void wobble(f32 avoid);
+    // FUN_10280FE0's Bezier branch: the direction the GoTo takes (`dirTo`, its distance `dist`
+    // unchanged), the target's sight set to it
+    void bezier(SteeringTarget& target, core::Vec3 pos, f32 dt, f32 dist, core::Vec3& dirTo);
+    // FUN_1027F950
+    void pushAdd(core::Vec3 push);
+    // FUN_1027F6C0
+    void errorCorrection(f32 dt);
+
+    Puppet* puppet_ = nullptr;          // +0x1B0
+    zd_MDF* dyn_ = nullptr;             // +0x1BC
+    f32 disturbance_ = 0;               // +0x230
+    core::Vec3 push_;                   // +0x1EC
+    core::Vec3 correction_;             // +0x1E0: the error correction's velocity
+    f32 speedBeforeRootMotion_ = 0;     // +0x200
+    bool rootMotionBit16_ = false;      // +0x20D: the custom flags' bit 0x10000 at the last root motion
+    // (+0x20C, the GoTo's "SUCCESS", has no reader: not kept)
 
     core::Vec3 dir_{0, 1, 0};  // +0x1C8, unit
     f32 speed_ = 0;            // +0x1F8
@@ -153,6 +232,7 @@ private:
     f32 rates_[2] = {0, 0};    // +0x204 / +0x208: the sight's yaw and pitch rates
     f32 sightScale_ = 1;       // +0x218 (1 from the constructor; [I] no writer for the player)
     f32 mbTurnBlend_ = 1;      // +0x234: the magic box's turn's share (1 each frame)
+    f32 mbTimeScale_ = 1;      // +0x238: the magic box's move's time scale (1 each frame)
 };
 
 }  // namespace rabbids

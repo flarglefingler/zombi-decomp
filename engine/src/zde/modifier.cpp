@@ -27,6 +27,11 @@ void Modifier::zd_ApplyChanged(bool applies, bool flag) {
     controlApply(applies);
 }
 
+core::Vec3 Modifier::globalPos() const {
+    // 0x75CFA0 (then the zone's vt+0x64, [I] its effect isn't traced: the position is the result)
+    return owner() ? zone_.worldCenter(owner()->matrix) : core::Vec3{};
+}
+
 bool Modifier::overlapPos(core::Vec3 point) const {
     return active() && owner() && zone_.contains(owner()->matrix, point);
 }

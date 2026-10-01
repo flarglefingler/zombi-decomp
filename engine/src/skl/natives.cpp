@@ -25,6 +25,19 @@ void SKL_OwnerSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneSet(u32(joint), *matrix);
 }
 
+void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x716A30: a known bone's world matrix's translation (0x6379F0), else the owner object's
+    // position (its transform's +0x80)
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    if (!s) return;
+    if (s->skeleton().find(u32(joint)) == -1) {
+        *out = s->owner()->zd_PosGet();
+        return;
+    }
+    const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
+    *out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
+}
+
 void SKL_OwnerTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
     // 0x71A450: the owner matrix's translation (0x637F50); an unknown bone gives a global vector
     // (DAT_00DB932C), [I] taken as zero

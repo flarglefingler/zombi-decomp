@@ -104,6 +104,9 @@ protected:
 // A cast's result (vtable 0xCA23D8), filled when its context's queries run.
 class zd_Result {
 public:
+    // vt+0x10: the cast hit something. [I] A cast with room for no hit (maxHits 0, the zombies'
+    // lines of sight) answers only this.
+    virtual bool zd_HasHit() const = 0;
     virtual i32 zd_CountGet() const = 0;              // vt+0x14
     virtual const zd_CastHit* zd_HitGet(i32 i) const = 0;  // vt+0x18
 

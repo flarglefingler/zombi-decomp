@@ -152,14 +152,7 @@ public:
     void setGait(int gait);
     // 0x100E0870: 0 running, 1 push-back (the shove), 2 hand-to-hand bash (the swing), 3 refill
     void updateStamina(int kind, f32 dt);
-    // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
-    // what's along `up` left out
-    bool reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const;
-    // 0x102564B0: reached `cur` (vt+0xE8), on a path from `prev` to `next`: also when there's no
-    // way in, or the actor is already past `cur`
-    bool reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core::Vec3 up, f32 tolerance) const;
-    // vt+0xEC (0x102566B0): the actor's and the puppet's sights within `angle` of `dir`
-    bool facing(core::Vec3 dir, f32 angle) const;
+
     // vt+0x5C (0x100534E0): the eye, the puppet's cached CamProp1 position (vt+0xF0)
     core::Vec3 eye() const override;
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
@@ -295,6 +288,8 @@ public:
     f32 timerSinceMoved() const { return timerSinceMoved_; }     // controller +0x44
 
     // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
+    zd_OBJ* flashLightObject() const;                          // +0xE68: the torch's object
+    bool flashLightHighLit() const;                            // 0x10180670: the high beam lit
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
@@ -316,6 +311,15 @@ private:
         PlayableActor* actor = nullptr;
         void zd_ObjectPassEnd() override;
     };
+
+    // --- The stimuli for the zombies (playable_actor_stimuli.cpp) ---
+    void stimuliLoad(const reflx::View& actor);
+    void activated() override;  // vt+0xB8 (0x100E1020)
+    void noiseUpdate();         // 0x100DC590
+    f32 smellDistance_ = 0;        // +0x8C8 m_Stimuli_SmellDistance
+    f32 smellNemesisDistance_ = 0; // +0x8CC m_Stimuli_SmellNemesisDistance
+    f32 audioDistanceOnRun_ = 0;   // +0x8D0 m_Stimuli_AudioDistanceOnRun
+    f32 noise_ = 0;                // +0xE48: the noise's radius
 
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0

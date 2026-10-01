@@ -88,6 +88,28 @@ bool Zone::contains(const core::Mat4& objectWorld, core::Vec3 point) const {
     return false;
 }
 
+core::Vec3 Zone::worldCenter(const core::Mat4& objectWorld) const {
+    // 0x75CFA0: 0x75D090 (the centre, (0, 0, 0) without a shape), through 0x75CEA0's matrix (the
+    // object's, scaled unless flag 1: 0x479230), plus its translation (0x498AD0)
+    if (shape >= 4) return {};
+    const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
+    if (t.scaled() && !(flags & 1)) return mth::mulPoint(t, center);
+    return core::Vec3{t.t.x + center.x * t.r[0] + center.y * t.r[4] + center.z * t.r[8],
+                      t.t.y + center.x * t.r[1] + center.y * t.r[5] + center.z * t.r[9],
+                      t.t.z + center.x * t.r[2] + center.y * t.r[6] + center.z * t.r[10]};
+}
+
+f32 Zone::size() const {
+    // 0x75D390: a sphere's radius; a box's largest of (max − min)'s components
+    if (shape == 0) return radius;
+    if (shape >= 4) return 0.0f;
+    f32 a = max.x - min.x, b = max.y - min.y;
+    const f32 c = max.z - min.z;
+    if (0.0f <= a - b) b = a;
+    if (0.0f <= b - c) return b;
+    return c;
+}
+
 void Zone::worldBox(const core::Mat4& objectWorld, core::Vec3& lo, core::Vec3& hi) const {
     const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
     const bool scale = t.scaled() && !(flags & 1);

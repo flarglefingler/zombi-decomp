@@ -7,6 +7,7 @@
 
 #include "abi/physics.h"
 #include "rabbids/curves.h"
+#include "rabbids/interest_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/tuning.h"
@@ -65,14 +66,15 @@ std::vector<Weapon_Entity::zd_Stimulus>& stimuliEmitted() {
     return s;
 }
 
-// 0x10295490: a stimulus posted to the interest manager (InterestManager's emit: the position, the
-// timer, the radius, the priority and the pathfinding radius, its type, the emitting object).
-// [I] The interest manager isn't mirrored (docs/deviations.md T37): the call is kept and logged
-// for the tools
+// 0x10295490 (from 0x10055ED6): a stimulus posted to the interest manager at the weapon object's
+// position: its timer as the life, its radius, its pathfinding radius, its priority, following
+// (1) no emitter, its type, for everyone; also logged for the tools
 void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
     Weapon_Entity::zd_Stimulus e = s;
     e.position = position;
     stimuliEmitted().push_back(e);
+    if (InterestManager* im = InterestManager::instance())
+        im->emit(position, s.timer, s.radius, s.pathfindRadius, s.priority, true, nullptr, u32(s.type), nullptr);
 }
 
 }  // namespace

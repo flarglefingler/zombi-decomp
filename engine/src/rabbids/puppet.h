@@ -18,6 +18,10 @@
 // helper on its object's sound kits, the footsteps' and the animation signals'), and the objects
 // its DYN doesn't collide with. docs/player.md, Objects and frame order; docs/gameplay/zombies.md
 // 7.1.
+namespace sharedLib {
+class SoftCol;
+}
+
 namespace rabbids {
 
 class Entity;
@@ -95,6 +99,18 @@ public:
     // (0x1025B300, rabbids/entity_command.h)
     void targetSet(const SteeringTarget& t) { target_ = t; }
     const SteeringTarget& target() const { return target_; }
+    // The block the steering points at (+0x1C4 -> +0x68), which its wobble and Bezier write
+    SteeringTarget& targetMutable() { return target_; }
+    // +0xC0: the move the steering's error correction made this frame (0x1027F6C0), which the
+    // actor's follow takes off (0x1025B140)
+    void steeringCorrectionSet(core::Vec3 move) { steeringCorrection_ = move; }
+    core::Vec3 steeringCorrection() const { return steeringCorrection_; }
+    // vt+0x118: the custom flags the steering reads (the Puppet's 0x10271EC0, the current item's;
+    // BunnyPuppet's 0x10086540 adds 0x16000 with a command)
+    virtual u32 customFlags() const { return actions_.customFlags(); }
+    // vt+0x11C: the magic box's move this frame in the world's axes (the Puppet's 0x10271FE0;
+    // BunnyPuppet's 0x10086590 takes the compass rose's with a command)
+    virtual core::Vec3 mbMove() { return actions_.mbMove(object); }
     // vt+0xD8: placed by a target block (the first-person puppet's 0x1007A850, rabbids/
     // human_puppet_fps.h; BaseEnemy_Puppet's 0x100D0360), Puppet 0x10275080's part first (placeObject)
     virtual void place(const SteeringTarget& cmd) { placeObject(cmd); }
@@ -111,6 +127,12 @@ public:
     // vt+0xFC: the look direction (the first-person puppet's 0x10076670: the view's; BaseEnemy_Puppet's
     // 0x100CF040: its head's horizontal sight)
     virtual core::Vec3 look() = 0;
+    // vt+0xB0: its velocity (BunnyPuppet's 0x1008D710: the steering's measured one). [I] The other
+    // puppets' aren't mirrored: zero.
+    virtual core::Vec3 steeringVelocity() const { return {}; }
+    // +0x1F0: what 0x10272BF0 answers for a puppet without a playable actor, set by the path
+    // following (0x100A7970: whether its link action is over, 0 when it stops)
+    void commandedSet(bool on) { commanded_ = on; }
     // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
     // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
     virtual bool signalNow(i64 list) const;
@@ -163,10 +185,20 @@ public:
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // +0x1B4: the puppet's own list (what 0x10274E90 plays the brain's voices into, 0x10274FF0
+    // stops)
+    zd_SoundInstanceList& ownSounds() { return ownSounds_; }
+    // vt+0xE0: its soft collision (the first-person puppet's +0x548, an enemy's +0x508); none for the
+    // others
+    virtual sharedLib::SoftCol* softColGet() { return nullptr; }
+
     // 0x102745D0: a footstep of that type (0, 1 walk left / right, 4 / 5 scuff, 6 / 7 walk foley,
-    // 8 / 9 run, 10 / 11 run foley) as a PC_Gen_Sfx item on the surface under the object. [I] Only
-    // the player's branch (its actor's type, +0x54, 0x15) is mirrored.
+    // 8 / 9 run, 10 / 11 run foley): the player's a PC_Gen_Sfx item on the surface under the object;
+    // another actor's (the zombies') the walk, crawl or scuff item of its kit 0 at the foot's bone.
     void footstepPlay(i32 type);
+    // The footsteps' visual effect fields (rabbids::Puppet's m_Footstep_Normal_SFXTemplate +0x48,
+    // m_Footstep_Water_SFXTemplate +0x50, m_Footstep_ProbabilityCurve +0x60; null for the player)
+    void footstepEffectLoad(const reflx::View& puppet);
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.
@@ -223,6 +255,7 @@ protected:
 
     Entity* actor_ = nullptr;       // +0xBC
     SteeringTarget target_;         // +0x68 (vt+0x110)
+    core::Vec3 steeringCorrection_;  // +0xC0
     PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;
@@ -246,6 +279,9 @@ protected:
     zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's
     std::vector<zd_SoundInstanceList> signalSounds_;  // +0x1D0: the stop-on-out signals' sounds
     i32 lastMaterial_ = -1;             // +0x1F4: the surface the footsteps last read
+    u32 footstepNormal_ = 0;            // +0x48 m_Footstep_Normal_SFXTemplate
+    u32 footstepWater_ = 0;             // +0x50 m_Footstep_Water_SFXTemplate
+    zd_MTH_tt_Curve* footstepCurve_ = nullptr;  // +0x60 m_Footstep_ProbabilityCurve
 
     // State
     f32 groundTimer_ = 0;   // +0x234: 0.1 s while the DYN reports ground, then counts down (0x10272690)

@@ -1,5 +1,7 @@
 #include "rabbids/actor.h"
 
+#include <cmath>
+
 #include "rabbids/behaviour_table.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
@@ -8,11 +10,15 @@
 
 namespace rabbids {
 
-Actor::Actor(const reflx::View& values, const char* className) : Entity(values.base("rabbids::Entity"), className) {
+Actor::Actor(const reflx::View& values, const char* className)
+    : Entity(values.base("rabbids::Entity"), className), table_(&zd_PlayerBehaviourTable()) {
     // 0x10256C10: the reflected fields this code reads
     health_ = values.f32Field("m_Health").value_or(0.0f);
     headHealth_ = values.f32Field("m_HeadHealth").value_or(0.0f);
     useHeadHealth_ = values.boolField("m_UseHeadHealth").value_or(false);
+    pathFindRecomputeCoef_ = curveGet(values.keyField("m_PathFindRecomputeCoef").value_or(0));
+    pathFindLayer_ = values.i32Field("m_PathFindLayer").value_or(0);
+    alwaysLookingAtTarget_ = values.boolField("m_IsAlwaysLookingAtTarget").value_or(false);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
     damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
     const char* level[3] = {"Light", "Medium", "Heavy"};
@@ -23,6 +29,26 @@ Actor::Actor(const reflx::View& values, const char* className) : Entity(values.b
         comboTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitTimer").value_or(0.0f);
         comboNoAnimTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitNoAnimTimer").value_or(0.0f);
     }
+}
+
+u32 Actor::pathLinkTypes() const {
+    // 0x10255110
+    u32 r = 0;
+    for (u32 t : pathLinkTypes_) r |= t;
+    return r;
+}
+
+u8 Actor::pathAreaMask() const {
+    // 0x102550E0
+    u8 r = 0;
+    for (u8 m : pathAreaMasks_) r |= m;
+    return r;
+}
+
+core::Vec3 Actor::velocity() const {
+    // 0x10053A50 -> the puppet's vt+0xB0 (BunnyPuppet's 0x1008D710: the steering's measured
+    // velocity, +0x1D4 × +0x1FC)
+    return puppet_ ? puppet_->steeringVelocity() : core::Vec3{};
 }
 
 void Actor::actorReset() {
@@ -53,6 +79,39 @@ void Actor::healthSet(f32 value, bool head, bool notify) {
     h = value < 0.0f ? 0.0f : value;
 }
 
+void Actor::behavioursInit(const zd_BehaviourTable& table, u32 mask) {
+    // 0x100E00A0 / 0x10097960: +0x324 = the table, then 0x1025DE10(mask)
+    table_ = &table;
+    behaviours_.maskSet(mask);
+}
+
+bool Actor::canDo(i32 id, bool force) const {
+    // 0x10255190
+    const zd_BehaviourSlot* s = table_->slot(id);
+    if (!s) return false;
+    return behaviours_.canDo(s->priority, s->channels, s->blocked, force);
+}
+
+namespace {
+const zd_BehaviourSlot* slotOf(const zd_Behaviour& b) {
+    const Actor* a = b.owner();
+    return (a ? a->behaviourTable() : zd_PlayerBehaviourTable()).slot(b.id());
+}
+}  // namespace
+
+i32 zd_Behaviour::priority() const {
+    const zd_BehaviourSlot* s = slotOf(*this);
+    return s ? s->priority : 0;
+}
+u32 zd_Behaviour::channels() const {
+    const zd_BehaviourSlot* s = slotOf(*this);
+    return s ? s->channels : 0;
+}
+u32 zd_Behaviour::blocked() const {
+    const zd_BehaviourSlot* s = slotOf(*this);
+    return s ? s->blocked : 0;
+}
+
 void zd_Behaviour::actorSet(Actor* actor) {
     // 0x10262460
     owner_ = actor;
@@ -61,7 +120,7 @@ void zd_Behaviour::actorSet(Actor* actor) {
 
 void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
     // 0x10253F60
-    if (!b || !zd_BehaviourSlotGet(b->id())) {
+    if (!b || !table_->slot(b->id())) {
         h.release();  // (the behaviour deleted)
         return;
     }
@@ -72,7 +131,7 @@ void Actor::startDirect(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) 
 void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
     // 0x10253DA0. (Its gate, +0x18's vt+8, and the rewrite of the request by +0x18's vt+0x48: [I]
     // +0x18 is null here.) The table's factory makes the behaviour that's scheduled.
-    std::unique_ptr<zd_Behaviour> b = zd_BehaviourSlotGet(id) ? zd_BehaviourCreate(id) : nullptr;
+    std::unique_ptr<zd_Behaviour> b = table_->slot(id) ? table_->create(id) : nullptr;
     if (!b) {
         h.release();
         return;
@@ -82,14 +141,58 @@ void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
 }
 
 void Actor::startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
-    // 0x10253DA0 with a made object: dropped without a table slot. [I] Its serialize into the
-    // factory's fresh object isn't mirrored: the object itself is scheduled
-    if (!b || !zd_BehaviourSlotGet(b->id())) {
+    // 0x10253DA0 (the gate and rewrite through +0x18: [I] +0x18 is null here)
+    const zd_BehaviourSlot* s = b ? table_->slot(b->id()) : nullptr;
+    if (!s || !s->factory) {
         h.release();
         return;
     }
     b->actorSet(this);
     behaviours_.schedule(h, std::move(b), true);
+}
+
+bool Actor::reached(core::Vec3 pos, core::Vec3 up, f32 tolerance) const {
+    // vt+0xE8 (0x10256320): the actor object's position, then the puppet's
+    auto near = [&](core::Vec3 p) {
+        const core::Vec3 d{pos.x - p.x, pos.y - p.y, pos.z - p.z};
+        const f32 k = up.x * d.x + up.y * d.y + up.z * d.z;
+        const f32 a = d.x - up.x * k, b = d.y - up.y * k, c = d.z - up.z * k;
+        return !(tolerance * tolerance < std::fabs(b * b + a * a + c * c));
+    };
+    if (!near(object->zd_PosGet())) return false;
+    if (puppet_ && !near(puppet_->position())) return false;
+    return true;
+}
+
+bool Actor::reachedOnPath(core::Vec3 prev, core::Vec3 cur, core::Vec3 next, core::Vec3 up, f32 tolerance) const {
+    // 0x102564B0
+    const core::Vec3 a{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
+    const core::Vec3 b{next.x - cur.x, next.y - cur.y, next.z - cur.z};
+    if (std::fabs(a.x) <= 0.0001f && std::fabs(a.y) <= 0.0001f && std::fabs(a.z) <= 0.0001f) return true;
+    bool r = reached(cur, up, tolerance);
+    if (!r && (0.0001f < std::fabs(b.x) || 0.0001f < std::fabs(b.y) || 0.0001f < std::fabs(b.z))) {
+        // Past `cur`: the actor's side of the plane through it, normal to the path's mean direction
+        const f32 ia = 1.0f / std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
+        const f32 ib = 1.0f / std::sqrt(b.y * b.y + b.x * b.x + b.z * b.z);
+        const core::Vec3 p = object->zd_PosGet();
+        r = 0.0f <= (p.y - cur.y) * (ib * b.y + ia * a.y) + (p.x - cur.x) * (ib * b.x + ia * a.x) +
+                        (p.z - cur.z) * (ib * b.z + ia * a.z);
+    }
+    return r;
+}
+
+bool Actor::facing(core::Vec3 dir, f32 angle) const {
+    // vt+0xEC (0x102566B0): the actor object's sight, then the puppet's
+    const f32 c = std::cos(angle);
+    core::Mat4 m;
+    object->zd_MatrixGetM44(&m);
+    const core::Vec3 s{m.m[4], m.m[5], m.m[6]};
+    if (1.0f - c < std::fabs(1.0f - (s.y * dir.y + s.x * dir.x + s.z * dir.z))) return false;
+    if (puppet_) {
+        const core::Vec3 ps = puppet_->sight();
+        if (1.0f - c < std::fabs(1.0f - (ps.y * dir.y + dir.x * ps.x + ps.z * dir.z))) return false;
+    }
+    return true;
 }
 
 void Actor::puppetPlace(bool full, bool still, bool cut) {

@@ -52,6 +52,9 @@ public:
     // what keeps theirs up to date in the exe isn't traced. (Flag 4's box around the shape
     // objects' volumes, +0x68, isn't computed: deviations.md T34.)
     void stateChange(u32 flags) override;
+    // vt+0xA0 (0x69E920, its object's render bit changed: 0x630B40): vt+0x40(1), then each shape
+    // link's object's rendered bit recomputed (0x632D10), which follows this table's owner's
+    void zd_RenderChanged(bool render) override;
     // 0x6A0BA0: the bone hash of the first link whose object is `object` (+0x54), 0xFF for none
     u32 zd_LinkChannel(const obj::GameObject& object) const override;
     skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C

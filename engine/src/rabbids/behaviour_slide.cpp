@@ -22,12 +22,13 @@ f32 moveToward0(f32 to, f32 maxStep) {
 
 void zd_BehaviourSlide::enter(bool) {
     // 0x100F8230: the weapon lowered (0x100E5A40 at 1.5: 49), the look kept (the puppet's vt+0xFC,
-    // the object's sight without one), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0):
-    // no soft collision here), the walk-in
+    // the object's sight without one), the soft collision's excluded bits 6 (puppet vt+0xE0(6, 0)),
+    // the walk-in
     PlayableActor& a = *actor_;
     a.lowerWeapon(1.5f);
     if (HumanPuppetFPS* p = a.puppet()) {
         lookStart_ = p->look();
+        p->softCol().excludedSet(6, 0);
     } else {
         core::Mat4 m;
         a.object->zd_MatrixGetM44(&m);
@@ -164,6 +165,7 @@ void zd_BehaviourSlide::exit(bool aborted) {
     area_->endUse(aborted);
     if (HumanPuppetFPS* p = a.puppet()) p->zdmOn(1);
     a.raiseWeapon(true);
+    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(0, 6);
 }
 
 }  // namespace rabbids

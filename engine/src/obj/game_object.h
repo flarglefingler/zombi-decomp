@@ -93,6 +93,10 @@ public:
     // object pass and a table's apply test, 0x63D530)
     static constexpr u32 kControlApply = 0x8, kControlApplied = 0x400;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
+    // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
+    // lists or the sectors, and it renders, and shows its lights and visuals, only while its table's
+    // owner does (0x632D10, 0x63DB30)
+    static constexpr u32 kFlagTableShape = 0x200;
     u32 control = 0;
     u32 flags = 0;
     // OBJ_ControlApplySet (0x6CD450): control bit 0x8 set or cleared, then 0x632BA0 when it
@@ -123,7 +127,8 @@ public:
     // (OBJ_Duplicate, 0x633320) starts without it. A skinned visual of such an object takes its
     // volume in its bone's space (k3d/visual_modifier.h, 0x63EDD0), which reads the owner.
     struct TableLink {
-        GameObject* owner = nullptr;  // +0x58[0]
+        GameObject* owner = nullptr;     // +0x58[0]
+        Modifier* skeleton = nullptr;    // +0x58[1]: the table's skeleton modifier (its +0x3C)
     };
     std::optional<TableLink> zd_tableLink;
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
@@ -138,6 +143,14 @@ public:
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
     // modifier gets the flags (vt+0x40).
     void stateChange(u32 changes);
+    // 0x632D10: the rendered bit (control 0x40) from the asked one (0x20) and, for a table's shape
+    // object (kFlagTableShape), up its owners while they're shape objects: each owner rendered
+    // (0x40) and, when it's linked itself, its link's skeleton modifier rendered (+0x58[1]'s +0xC &
+    // 8). A change runs 0x630B40: 0x63DB30(1), then each rendered modifier's vt+0xA0 (the visuals
+    // register again, a table hands the change on to its shape objects). [I] The hierarchy
+    // fathers' part (+0x60: the father rendered) and 0x630B40's list cleanup when hidden
+    // (0x606DA0(3)) aren't mirrored.
+    void zd_RenderedUpdate();
     // Change flags waiting for the flush (+0x6C, 0x62F3F0 / 0x610AE0); the world queues the object.
     u32 pendingChanges = 0;
     // Every change flag but 0x80, which an object's initialisation queues for the flush (0x632250:

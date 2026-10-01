@@ -14,6 +14,19 @@ i64 ZDE_OverlapBvPos(zd_MDF* zde, const core::Vec3* position);
 // queued, then cleared, 0x63C8C0), at most `max` into `out`; how many. [I] The pairs are the
 // overlapping boxes of the zones' bodies (zde/world.h, docs/deviations.md T26).
 i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max);
+// 2404, 0x80A7F0 -> 0x7752E0 (its modifiers' flag): the same pairs, the zone modifiers rather than
+// their objects (each once), then the filters cleared
+i64 ZDE_OverlapSnPBvBvGetAllMdf(zd_MDF* zde, zd_MDF** out, i64 max);
+// 1838, 0x809F00 -> 0x75CFA0: the zone's centre in the world (its object's matrix applied)
+void ZDE_GlobalPosGet(zd_MDF* zde, core::Vec3* out);
+// 1842, 0x80AEE0 -> 0x75D390: a sphere's radius, a box's largest extent (unscaled)
+f32 ZDE_SizeGet(zd_MDF* zde);
+// 1829, 0x7E1490 (the same code as NET_GetNodeCount's: +0x38): the zone's custom bits
+i64 ZDE_CustomBitsGet(zd_MDF* zde);
+// 1830, 0x809440: the custom bits |= set, then &= ~clear
+void ZDE_CustomBitsSet(zd_MDF* zde, i64 set, i64 clear);
+// 1845, 0x80A1C0: the zone's layer (+0x30), its body moved to it (0x75E5D0)
+void ZDE_LayerSet(zd_MDF* zde, i64 layer);
 // The zone's shape in its object's space: its centre (1839, 0x80A300), and a box's min and max from
 // the centre (1834 / 1833, 0x809DC0 / 0x809C80; a sphere's: its radius, 0, 0)
 void ZDE_LocalPosGet(zd_MDF* zde, core::Vec3* out);

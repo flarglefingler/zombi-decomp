@@ -26,6 +26,7 @@ void zd_BehaviourObstacle::enter(bool) {
     if (HumanPuppetFPS* p = a.puppet()) {
         sightStart_ = p->sight();
         lookStart_ = p->look();
+        p->softCol().excludedSet(6, 0);  // vt+0xE0 -> 0x100130C0
     }
     moveBlend_ = 0.0f;
     state_ = 0;
@@ -189,6 +190,7 @@ void zd_BehaviourObstacle::exit(bool aborted) {
     }
     a.raiseWeapon(true);
     a.landingReactionsSet(false);
+    if (p) p->softCol().excludedSet(0, 6);  // vt+0xE0 -> 0x100130C0
 }
 
 }  // namespace rabbids

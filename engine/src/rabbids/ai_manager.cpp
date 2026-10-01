@@ -1,8 +1,10 @@
 #include "rabbids/ai_manager.h"
 
+#include "rabbids/enemy_manager.h"
 #include "rabbids/entity_manager.h"
 #include "rabbids/game_manager.h"
 #include "rabbids/interactive_objects_manager.h"
+#include "rabbids/interest_manager.h"
 #include "rabbids/sound_manager.h"
 
 namespace rabbids {
@@ -27,7 +29,8 @@ void AIManager::zd_Update(f32 dt) {
     updates_++;
     if (entities_) entities_->update(dt);  // +0x58
     if (game_) game_->update(dt);          // +0x44
-    // (+0x54, the enemy manager's update 0x10292D70, isn't mirrored yet: docs/gameplay/zombies.md 5.9)
+    if (enemies_) enemies_->update(dt);    // +0x54 (0x10292D70)
+    if (interest_) interest_->update(dt);  // +0x50 (0x10296070)
     if (sound_) sound_->update(dt);  // +0x40 (after 0x1029FF80)
     if (interactiveObjects_) interactiveObjects_->update(dt);
 }

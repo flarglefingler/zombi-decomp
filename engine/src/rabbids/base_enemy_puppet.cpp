@@ -1,6 +1,7 @@
 #include "rabbids/base_enemy_puppet.h"
 
 #include "rabbids/interfaces.h"
+#include "rabbids/vector.h"
 
 namespace rabbids {
 
@@ -11,6 +12,43 @@ constexpr i32 kNeck = i32(0x8023796Du);
 
 BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) {
     steering_.load(values.structField("m_Steering"));
+    softCol_.load(values.structField("m_SoftCol"));
+    avoidance_.load(values.structField("m_ObstacleAvoidance"));
+    headBone_ = values.structField("m_CharacterVFX").u32Field("m_BoneId_Head").value_or(0);
+    footstepEffectLoad(values.base("rabbids::Puppet"));
+}
+
+bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {
+    // 0x100CF140
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    bool w = walls && avoidance_.bothRaysHit();  // +0x548
+    if (w && strict) {
+        // 0x102727A0: the first wall report's normal (field 0; its field 4 read too)
+        w = false;
+        if (dyn_ && ai.DYN_HasWallReport(dyn_)) {
+            core::Vec3 n, field4;
+            ai.DYN_ReportGetV(dyn_, 0, 1, 0, &n);
+            ai.DYN_ReportGetV(dyn_, 0, 1, 4, &field4);
+            const core::Vec3 s = object->zd_SightGet();
+            w = s.y * n.y + s.x * n.x + s.z * n.z < -0.70710677f;
+        }
+    }
+    bool a = actors && avoidance_.actorNear();  // +0x549
+    if (a && strict) a = softCol_.pushed();      // +0x524
+    return w || a;
+}
+
+void BaseEnemy_Puppet::headMatricesCache() {
+    // 0x100867A0's part (after the physics): +0x96C and +0x9AC
+    if (headBone_ == 0) {
+        object->zd_MatrixGetM44(&headMatrix_);  // vt+0x3C
+        object->zd_MatrixGetM44(&spineMatrix_);
+        return;
+    }
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai.SKL_GlobalGet(skeleton_, i64(headBone_), &headMatrix_);
+    ai.SKL_GlobalGet(skeleton_, 0x530EC1CB, &spineMatrix_);
 }
 
 bool BaseEnemy_Puppet::speedCategorySet(i32 c) {
@@ -31,6 +69,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     recordedItem_ = recordedInstance_ = -1;
     table_ = ai.OBJ_MDFGet(object, kTable, 0);
     actions_.init(object, genericMap, firstAction);
+    compassRose_.init(this);  // (vt+0x114, 0x100864C0: between the node's add and its first action)
     sounds_.init(object);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     // 0x100D0490's own part: the sounds follow Neck (+0x1CC), the look-at's state and caches reset
@@ -38,6 +77,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     // The steering's init (0x102827D0): the puppet's DYN (+0x1BC) handed to the puppet's vt+0xB8
     // (0x1005EB50: nothing for the enemies), its gravity 0 and sphere 0 off; a rabbids::BunnyPuppet's
     // (+0x23E: the class test, hash 0xC69212B6) sphere 1 off too; the variations' ten draws
+    steering_.bind(this, dyn_);
     steering_.initVariations();
     if (dyn_) {
         const core::Vec3 zero{};
@@ -45,6 +85,10 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
         ai.DYN_ZDMFlagsSet(dyn_, 0, 2, 0);
         if (bunny) ai.DYN_ZDMFlagsSet(dyn_, 1, 2, 0);
     }
+    // (CharacterVFX's init, 0x1026B410: [I] not mirrored), the obstacle avoidance's (0x1026FE80) and
+    // the soft collision's (0x100130E0 with its reflected bits and curve)
+    avoidance_.init(this);
+    softCol_.init(object);
 }
 
 void BaseEnemy_Puppet::afterDyna(f32 dt) {
@@ -57,6 +101,21 @@ void BaseEnemy_Puppet::afterDyna(f32 dt) {
     object->zd_MatrixSetM44(&m);
     yawSpeed_ = steering_.yawRate();
     steering_.frameEnd();  // 0x10280C20
+    // The pending sight (+0xD4, the move-and-play's: set with the banking, vt+0x34 / vt+0x30) and
+    // turn (+0xE0, the path following's turn on the spot: the sight turned about the up,
+    // 0x10301500, then vt+0x30)
+    if (pendingSight_.x != 0.0f || pendingSight_.y != 0.0f || pendingSight_.z != 0.0f) {
+        const core::Vec3 up = object->zd_BankingGet();
+        object->zd_SightBankingSet(&pendingSight_, &up);
+        pendingSight_ = {};
+    }
+    if (pendingTurn_ != 0.0f) {
+        const core::Vec3 s = object->zd_SightGet();  // vt+0x2C
+        const core::Vec3 up = object->zd_BankingGet();  // vt+0x34
+        const core::Vec3 turned = rotateCW(s, pendingTurn_, up);
+        object->zd_SightBankingSet(&turned, &up);
+        pendingTurn_ = 0.0f;
+    }
 }
 
 }  // namespace rabbids

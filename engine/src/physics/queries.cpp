@@ -135,7 +135,9 @@ zd_Entity* Queries::zd_EntityGet(zd_MDF* m) {
 }
 
 struct Queries::Result final : zd_Result {
+    bool zd_HasHit() const override { return hit; }
     i32 zd_CountGet() const override { return i32(hits.size()); }
+    bool hit = false;
     const zd_CastHit* zd_HitGet(i32 i) const override {
         return i >= 0 && size_t(i) < hits.size() ? &hits[size_t(i)] : nullptr;
     }
@@ -334,9 +336,9 @@ void Queries::capsuleCast(const Cast& c) {
 
 void Queries::zd_QueriesRun(i32 context) {
     for (const Cast& c : queued_) {
-        if (c.context != context || !c.world || c.world->index != 0 || c.maxHits < 1) continue;
+        if (c.context != context || !c.world || c.world->index != 0 || c.maxHits < 0) continue;
         if (c.capsule) {
-            capsuleCast(c);
+            if (c.maxHits >= 1) capsuleCast(c);
             continue;
         }
         if (!collision_) continue;
@@ -359,6 +361,8 @@ void Queries::zd_QueriesRun(i32 context) {
             // [I] The sweep's mask isn't tested: the stand-in's collision objects answer every mask
             if (!collision_->sphereCast(c.origin, c.delta, c.radius, hit, &c.ignored)) continue;
         }
+        c.result->hit = true;
+        if (c.maxHits < 1) continue;  // (room for no hit: whether it hit only)
         Hit h;
         h.position = hit.point;
         h.normal = hit.normal;

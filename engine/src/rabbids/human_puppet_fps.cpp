@@ -34,6 +34,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
+    softCol_.load(puppet.structField("m_SoftCol"));
     lookUp_ = t.f("m_View_VerticalLookAtMax_Up");
     lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
     runRollCurve_ = curveGet(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
@@ -79,7 +80,11 @@ void HumanPuppetFPS::zd_Init() {
     if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
     // (its ten draws of the random table; [I] its DYN's gravity and sphere 0 off, DYN_GravitySet and
     // DYN_ZDMFlagsSet, aren't mirrored for the player: the steering's push sets both every frame)
+    steering_.bind(this, dyn_);
     steering_.initVariations();
+    // 0x1007B5E8: the soft collision (0x100130E0 with its reflected bits 2 and curve): the zone of
+    // ID 11 the zombies' zones push against
+    softCol_.init(object);
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);
@@ -296,25 +301,21 @@ void HumanPuppetFPS::callbackActionAfterApply(ai::Model* puppet) {
 }
 
 void HumanPuppetFPS::afterApply(f32 dt) {
-    // 0x10074AE0: the steering (0x1027F580; its five speed variations, 0x102824B0, keep their
-    // fixed coefficient) measures what the DYN did this frame, then follows the target while the
-    // puppet has a command (0x10272BF0; 0x10282610's wobble is off for the player's blocks), or
-    // slows down
-    steering_.tickVariations(dt);
-    steering_.measure(dyn_);
-    if (hasCommand())
-        steering_.goTo(target_, position(), dt);  // (category 3 would take 0x10281FF0)
-    else
-        steering_.noCommand(dt);
-    // (FUN_1027F950 adds pushes such as the soft collision's, FUN_1027F6C0 corrects toward the
-    // target's error: neither applies yet)
-    if (!category(3)) steering_.clampToMaxSpeed();
+    // 0x10074AE0: the soft collision's push (0x10012C60, 0x10012D00) times the maximum speed
+    // (vt+0xA4); then the steering (0x1027F580; its five speed variations, 0x102824B0, keep their
+    // fixed coefficient) measures what the DYN did this frame, follows the target while the puppet
+    // has a command (0x10272BF0; 0x10282610's wobble is off for the player's blocks), or slows down,
+    // adds the push, clamps and corrects toward the target's error
+    core::Vec3 push{};
+    if (softCol_.applied()) {
+        const core::Vec3 p = softCol_.compute(1.0f);
+        const f32 m = maxSpeed();
+        push = {p.x * m, p.y * m, p.z * m};
+    }
+    steering_.update(dt, push, 0.0f);
     // 0x1027FAF0: the root motion (unless +0x21C), then the DYN's values and speed, which it
     // applies next frame; 0x10280C20 clears the per-frame states
-    const u32 bits = actions_.customFlags();  // vt+0x118
-    const f32 blend = hasCommand() ? target_.blend : 0.0f;
-    steering_.rootMotion(dt, bits, blend, [&] { return actions_.mbMove(object); });
-    steering_.applyToDyn(dyn_, dt, object, groundTimer_, bits);
+    steering_.afterAnim(dt);
     steering_.frameEnd();
     // +0x264, the speed the next frame's animation weights use: the steering's measured speed
     // (+0x500, 0x10074BF2)

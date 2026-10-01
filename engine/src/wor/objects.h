@@ -121,6 +121,9 @@ public:
     void destroy(obj::GameObject& o);
     // A new reference to the object (obj::GameObject::ref), kept for the world's life.
     obj::ObjectRef* refMake(obj::GameObject& o);
+    // The world's end: its objects, models and world modifiers destroyed (their modifiers' and
+    // gamecode instances' destructors run while the engine's interfaces still exist)
+    void clear();
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);

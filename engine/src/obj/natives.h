@@ -20,6 +20,10 @@ void MDF_ControlRenderSet(zd_MDF* modifier, i64 render);          // 653, 0x752B
 i64 MDF_IsApply(zd_MDF* modifier);                                // 661, 0x7536E0: +0xC & 2
 i64 OBJ_IsApply(zd_OBJ* object);                                  // 1096, 0x6CED50: control +0x14 & 0x400
 i64 OBJ_IsDuplicated(zd_OBJ* object);                             // 1097, 0x6CEE10: +0x18 & 0x10000000
+i64 OBJ_IsDying(zd_OBJ* object);                                  // 1098, 0x6CEED0: +0x18 & 2 (destroyed)
+// 1118 (0x6D0510): the transform's position (+0x80, after 0x62F340 when the block is out of date),
+// as zd_OBJ::zd_PosGet (vt+0x18) reads it
+void OBJ_PosGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on);               // 1068, 0x6CD5D0: control bit 0x100
 void OBJ_ControlSet(zd_OBJ* object, i64 set, i64 clear);          // 1070, 0x6CD790
 zd_OBJRef* OBJ_ObjRefGet(zd_OBJ* object);                         // 1115, 0x6541B0: +0x5C
@@ -36,6 +40,7 @@ void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_SightGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out);
 i64 MDF_GetType(zd_MDF* modifier);                                // 655, 0x752EC0: +0x10, the component class
+i64 MDF_IDGet(zd_MDF* modifier);                                  // 659, 0x7534A0: +0x14, its header's mu16_ID
 i64 OBJ_MdfCountGet(zd_OBJ* object);                              // 1110, 0x6CF9C0: +0x2C
 zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank);               // 1109, 0x6CF800: +0x28[rank], null past the end
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0

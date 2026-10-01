@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "rabbids/actor.h"
+#include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_table.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
@@ -104,8 +105,8 @@ void Actor::actorUpdate(f32 dt) {
         // yet and allowed (0x1025DA60 forced): started directly (0x1019AF50), then vt+0x1C4
         // (nothing for the player)
         if (dead()) {
-            if (const zd_BehaviourSlot* s = zd_BehaviourSlotGet(2);
-                s && (s->channels & behaviours_.mask()) == s->channels && !isRunning(2) &&
+            if (const zd_BehaviourSlot* s = table_->slot(2);
+                s && s->factory && (s->channels & behaviours_.mask()) == s->channels && !isRunning(2) &&
                 behaviours_.canDo(s->priority, s->channels, s->blocked, true))
                 if (std::unique_ptr<zd_Behaviour> b = deathBehaviour()) {
                     zd_BehaviourHandle h;
@@ -170,10 +171,10 @@ std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf&) {
 }
 
 std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {
-    // 0x1019AF50: the table's behaviour 2, else the default death (0x58 bytes, vtable 0x1031A388).
-    // [I] Only the player's table is mirrored (rabbids/behaviour_table.h); the others' deaths are
-    // the next package's
-    return nullptr;
+    // 0x1019AF50: the table's behaviour 2 (the actor's table, +0x324: the zombies' and the
+    // player's both have one, 0x1000D9D0), else the default death (0x58 bytes, vtable 0x1031A388)
+    if (const zd_BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
+    return std::make_unique<zd_BehaviourDeath>();
 }
 
 i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {

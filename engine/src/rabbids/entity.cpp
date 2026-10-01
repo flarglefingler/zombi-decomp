@@ -123,16 +123,20 @@ void Entity::entityUpdate(f32) {
     // 0x1025B790. 0x1025B980: active while the object and the AI modifier apply; a change calls
     // vt+0xB8 / vt+0xBC (nothing for the doors). Then the move command's reset (0x10259F00). (The
     // puppet's distance check, vt+0xB0 beyond 0.5 m, isn't mirrored.)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const bool active = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
-    if (active != active_) {
-        active_ = active;
-        if (active)
-            activated();  // vt+0xB8
-        else
-            deactivated();  // vt+0xBC
-    }
+    activeUpdate();
     command_.reset();
+}
+
+void Entity::activeUpdate() {
+    // 0x1025B980
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const bool a = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    if (active_ == a) return;
+    active_ = a;
+    if (a)
+        activated();
+    else
+        deactivated();
 }
 
 void Entity::puppetSet(Puppet* puppet) {
@@ -211,12 +215,12 @@ void Entity::afterPhysics(f32 dt) {
         object->zd_SightBankingSet(&sight, &banking);
     }
     // Mode 0: the entity moves by what the puppet moved since the last follow, less the steering's
-    // correction (+0xC0: [I] zero here, the steering's correction toward the target's error,
-    // 0x1027F6C0, isn't applied), and takes the puppet's sight (vt+0xE8 -> its object's vt+0x2C)
-    // and banking (vt+0xEC -> vt+0x34).
+    // error correction (+0xC0, 0x1027F6C0), and takes the puppet's sight (vt+0xE8 -> its object's
+    // vt+0x2C) and banking (vt+0xEC -> vt+0x34).
     if (followMode_ == 0 && puppet_) {
         const core::Vec3 p = puppet_->position();
-        const core::Vec3 d{p.x - lastPuppetPos_.x, p.y - lastPuppetPos_.y, p.z - lastPuppetPos_.z};
+        const core::Vec3 c = puppet_->steeringCorrection();
+        const core::Vec3 d{(p.x - lastPuppetPos_.x) - c.x, (p.y - lastPuppetPos_.y) - c.y, (p.z - lastPuppetPos_.z) - c.z};
         const core::Vec3 a = object->zd_PosGet();
         const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
         object->zd_PosSet(&to);  // vt+0x1C
@@ -225,9 +229,9 @@ void Entity::afterPhysics(f32 dt) {
         const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
         object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
     }
-    // (+0x18's check isn't mirrored.) Without a puppet in mode 0 the position is kept at +0x68
-    // (and its sector at +0x64, 0x1009FB80: not kept), for the AI's perception
-    if (followMode_ == 0 && !puppet_) position_ = object->zd_PosGet();
+    // (+0x18's check, a network replica's, isn't mirrored: none.) In mode 0 the position is kept at
+    // +0x68 (and its sector at +0x64 the first time, 0x1009FB80: not kept), for the AI's perception
+    if (followMode_ == 0) position_ = object->zd_PosGet();
     if (puppet_) {
         lastPuppetPos_ = puppet_->position();  // +0x188
         puppet_->afterPhysics(dt);             // vt+0x80

@@ -72,6 +72,13 @@ i64 MDF_GetType(zd_MDF* modifier) {
     return m ? i64(m->type()) : 0;
 }
 
+i64 MDF_IDGet(zd_MDF* modifier) {
+    // 0x7534A0: movzx +0x14, cdq. [I] A file without an ID (−1 here) reads 0xFFFF as the exe's
+    // u16 would; 0 for a null modifier.
+    const Modifier* m = Modifier::from(modifier);
+    return m ? i64(u16(m->id())) : 0;
+}
+
 i64 OBJ_MdfCountGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
 
 zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
@@ -81,10 +88,16 @@ zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
 }
 
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
-    // 0x752A30: the modifier's flag 2 set or cleared (its vt+0x9C, which a change calls when the
-    // modifier or its object is applied, does nothing for the engine's modifiers; a COB's flag is
-    // the one the DYN tests, cob/modifier.h)
-    if (Modifier* m = Modifier::from(modifier)) m->appliedSet(apply != 0);
+    // 0x752A30: the modifier's flag 2 set or cleared (a COB's is the one the DYN tests,
+    // cob/modifier.h); on a change while its object applies (+0x14 & 0x400), its vt+0x9C with the
+    // new state (a zone's body leaves or enters the Zde world, zde/modifier.h; nothing for the
+    // others). [I] The modifier's own +0xC bit 0x40, the other condition, isn't modelled
+    Modifier* m = Modifier::from(modifier);
+    if (!m) return;
+    const bool before = m->applied();
+    m->appliedSet(apply != 0);
+    if (before != m->applied() && m->owner() && (m->owner()->control & GameObject::kControlApplied))
+        m->zd_ApplyChanged(m->applied(), false);
 }
 
 void MDF_ControlRenderSet(zd_MDF* modifier, i64 render) {
@@ -108,6 +121,14 @@ i64 OBJ_IsApply(zd_OBJ* object) {
 }
 
 i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
+
+i64 OBJ_IsDying(zd_OBJ* object) { return object && GameObject::from(object)->destroyed ? 1 : 0; }
+
+void OBJ_PosGet(zd_OBJ* object, core::Vec3* out) {
+    // [I] The engine's matrix is always up to date (T26 (3))
+    if (!object || !out) return;
+    *out = object->zd_PosGet();
+}
 
 void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on) {
     // 0x6CD5D0: run-time control bit 0x100 set (0x62E600(1)) or cleared (0x62E600(0)) when it

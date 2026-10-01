@@ -2,7 +2,20 @@
 
 #include <cmath>
 
+#include "rabbids/entity.h"
+#include "rabbids/interfaces.h"
+
 namespace rabbids {
+
+Entity* zd_EntityOfRef(zd_OBJRef* ref) {
+    // 0x10259AE0: SCR_ObjRefResolve, OBJ_MDFGet(object, 0x45, 0), ai::EngineInterface vt+0x2C
+    if (!ref) return nullptr;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* o = ai.SCR_ObjRefResolve(ref);
+    if (!o) return nullptr;
+    zd_MDF* m = ai.OBJ_MDFGet(o, 0x45, 0);
+    return m ? dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+}
 
 namespace {
 bool nonNull(core::Vec3 v) { return 1e-07f < std::fabs(v.x) || 1e-07f < std::fabs(v.y) || 1e-07f < std::fabs(v.z); }
@@ -40,6 +53,7 @@ void mergeOrientation(zd_CommandOrientation& to, const zd_CommandOrientation& fr
             to.type = 2;
             to.point = from.point;
             break;
+        case 3: to.entity(zd_EntityOfRef(from.entityRef)); break;  // 0x10259C10, 0x1025A4E0
         default: break;
     }
     to.up = from.up;
@@ -63,7 +77,13 @@ void zd_CommandSpeed::resolve(f32 maxSpeed) {
     }
 }
 
-void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback) {
+void zd_CommandOrientation::entity(const Entity* e) {
+    // 0x1025A4E0
+    type = 3;
+    entityRef = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
+}
+
+void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool look) {
     // 0x1025A630
     switch (type) {
         case -1:
@@ -83,8 +103,48 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback) {
             type = 1;
             return;
         }
+        case 3: {
+            // The entity's object's position (a sight) or its eye (a look, vt+0x5C); without it
+            // (1, 0, 0) (DAT_1035C0D0), normalised (the default when zero)
+            core::Vec3 d{1, 0, 0};
+            if (const Entity* e = zd_EntityOfRef(entityRef)) {
+                const core::Vec3 p = look ? e->eye() : e->object->zd_PosGet();
+                d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
+            }
+            const f32 l2 = d.y * d.y + d.x * d.x + d.z * d.z;
+            if (std::fabs(l2) <= 1e-07f) {
+                dir = fallback;
+            } else {
+                const f32 n = 1.0f / std::sqrt(l2);
+                dir = {n * d.x, n * d.y, n * d.z};
+            }
+            type = 1;
+            return;
+        }
         default: return;
     }
+}
+
+void zd_EntityCommand::goToEntity(const Entity* e, f32 radius) {
+    // 0x1025A380
+    targetType = 3;
+    entityRef = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
+    entityRadius = radius;
+}
+
+core::Vec3 zd_EntityCommand::targetPosition() const {
+    // 0x10259B90
+    if (targetType == 1) return targetPos;
+    if (targetType == 3)
+        if (const Entity* e = targetEntity()) return e->object->zd_PosGet();
+    return {};
+}
+
+void zd_EntityCommand::resolve(core::Vec3 pos, core::Vec3 sightDefault, core::Vec3 eye, core::Vec3 lookDefault, f32 maxSpeed) {
+    // 0x1025A5E0
+    resolveTarget(pos, maxSpeed);
+    sight.resolve(pos, sightDefault, false);
+    look.resolve(eye, lookDefault, true);
 }
 
 void zd_EntityCommand::merge(const zd_EntityCommand& c) {
@@ -103,6 +163,7 @@ void zd_EntityCommand::merge(const zd_EntityCommand& c) {
             targetType = 2;
             move = c.move;
             break;
+        case 3: goToEntity(c.targetEntity(), c.entityRadius); break;  // 0x100A09A0, 0x1025A380
         default: break;
     }
     if (c.f50 != -1) f50 = c.f50;
@@ -135,6 +196,14 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetSpeed.value = 0;
             targetSpeed.type = 1;
             break;
+        case 3:
+            // An entity: its object's position (zero when gone), its radius, arriving at 0
+            targetPos = targetPosition();
+            targetRadius = entityRadius;
+            targetType = 1;
+            targetSpeed.value = 0;
+            targetSpeed.type = 1;
+            break;
         default: break;
     }
     if (f50 == -1) f50 = 0;
@@ -148,7 +217,7 @@ SteeringTarget zd_EntityCommandResolve(const zd_EntityCommand& command, const zd
     zd_EntityCommand c = command;
     c.resolveTarget(ctx.position, ctx.maxSpeed);
     c.sight.resolve(ctx.position, ctx.sight);
-    c.look.resolve(ctx.eye, ctx.look);
+    c.look.resolve(ctx.eye, ctx.look, true);
     SteeringTarget t;  // 0x100909D0's defaults
     // The target, unless the puppet is already within its radius
     const core::Vec3 d{ctx.puppetPos.x - c.targetPos.x, ctx.puppetPos.y - c.targetPos.y, ctx.puppetPos.z - c.targetPos.z};

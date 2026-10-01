@@ -7,7 +7,10 @@
 #include "abi/tools.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/ai_spawner_template.h"
+#include "rabbids/base_enemy_puppet.h"
+#include "rabbids/behaviour_path_move.h"
 #include "rabbids/bunny_actor.h"
+#include "rabbids/bunny_controller.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/shape_manager.h"
 #include "rabbids/crouch_area.h"
@@ -221,6 +224,33 @@ public:
             s.maxHealth = a->maxHealth();
             s.registered = a->registered();
             s.speedCategory = a->speedCategory();
+            if (const zd_BunnyController* c = a->controller()) {
+                s.brainState = c->machine().leaf();
+                if (const zd_BehaviourRecord* r = c->handle().record()) {
+                    s.behaviour = r->behaviour ? r->behaviour->id() : -1;
+                    s.behaviourFlags = r->flags;
+                    if (auto* pm = dynamic_cast<const zd_BehaviourPathMove*>(r->behaviour.get())) {
+                        s.pathOutcome = pm->outcome();
+                        s.pathCrossing = pm->crossingState();
+                        s.waypoint = pm->waypoint();
+                    }
+                }
+                if (const Entity* t = c->target(false)) s.target = t->object;
+                s.pointValid = c->pointValid();
+                s.point = c->point();
+                s.pointStimulus = c->pointStimulus();
+                s.phase = c->phase();
+            }
+            const std::string bt = a->behaviours().text();
+            std::snprintf(s.behaviours, sizeof s.behaviours, "%s", bt.c_str());
+            s.perceived = a->perceived();
+            s.slotFlags = a->slot(0).flags;
+            s.slotTimer = a->slot(0).timer;
+            s.detectorRun = a->detectorRun();
+            if (const Entity* b = a->bestTarget(true, true)) s.bestTarget = b->object;
+            s.rage = a->rage();
+            s.maxSpeed = a->maxSpeed();
+            if (const BaseEnemy_Puppet* bp = a->body()) s.puppetSpeedCategory = bp->speedCategory();
             s.hits = a->zd_lastHit().count;
             s.lastHitBone = a->zd_lastHit().bone;
             s.lastHitDamage = a->zd_lastHit().damage;

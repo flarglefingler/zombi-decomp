@@ -18,8 +18,8 @@ void zd_StateMachine::stateAdd(i32 id, i32 parent, Delegate enter, Delegate exit
         states_[parent].children.push_back(id);
 }
 
-void zd_StateMachine::transitionAdd(i32 from, i32 to, i32 event, Guard guard) {
-    states_[from].transitions.push_back({event, to, std::move(guard)});
+void zd_StateMachine::transitionAdd(i32 from, i32 to, i32 event, Guard guard, Delegate action) {
+    states_[from].transitions.push_back({event, to, std::move(guard), std::move(action)});
 }
 
 bool zd_StateMachine::active(i32 id) const { return std::find(active_.begin(), active_.end(), id) != active_.end(); }
@@ -36,10 +36,13 @@ void zd_StateMachine::start() {
     }
 }
 
-bool zd_StateMachine::perform(i32 to, f32 dt) {
-    // 0x10013890. A target that is the leaf or one of its active ancestors: nothing (the next
-    // transition is tried)
-    if (active(to)) return false;
+bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
+    // 0x10013890. A target that is the leaf or one of its active ancestors: its action only (the
+    // next transition is tried)
+    if (active(to)) {
+        if (action) action(dt);
+        return false;
+    }
     // The common ancestor: the deepest active state above the target
     std::vector<i32> path;  // the target and its parents, the target first
     for (i32 s = to; s >= 0; s = states_[s].parent) path.push_back(s);
@@ -56,6 +59,8 @@ bool zd_StateMachine::perform(i32 to, f32 dt) {
         active_.pop_back();
         if (states_[s].exit) states_[s].exit(dt);
     }
+    // The action (0x100136F0)
+    if (action) action(dt);
     // Enters from below the ancestor down to the target, then its default children
     std::vector<i32> down;
     for (i32 s : path) {
@@ -80,7 +85,7 @@ void zd_StateMachine::process(i32 event, f32 dt) {
         for (const State::Transition& t : states_[s].transitions) {
             if (t.event != event) continue;
             if (t.guard && !t.guard()) continue;
-            if (perform(t.to, dt)) return;
+            if (perform(t.to, dt, t.action)) return;
         }
     }
 }

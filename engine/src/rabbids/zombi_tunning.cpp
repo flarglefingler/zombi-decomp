@@ -13,6 +13,7 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.ragdoll = v.boolField("m_Ragdoll").value_or(false);
     t.scriptedPhase = v.i32Field("m_ScriptedPhase").value_or(0);
     t.scriptedPhases = v.arraySize("m_SciptedPhasesList");
+    t.scriptedPhaseMode = v.i32Field("m_ScriptedPhaseMode").value_or(0);
     t.omniscient = v.i32Field("Omniscient").value_or(0);
     t.perceptionCapacity = v.u32Field("m_PerceptionCapacity").value_or(0);
     t.stimulusVision = v.boolField("m_Stimulus_vision").value_or(true);

@@ -127,6 +127,7 @@ public:
     bool b1() const { return b1_; }               // +0xF5: the steering keeps following the command (0x10272BF0)
     bool b2() const { return b2_; }               // +0xF6: the action's custom flags (and magic box) outlast its end
     i32 generic() const { return generic_; }      // +0x21C
+    f32 timer() const { return timer_; }          // +0xF8
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     zd_MDF* kit() const { return kit_; }          // +0xE4
     i64 node() const { return node_; }            // +0x110

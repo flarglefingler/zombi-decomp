@@ -118,10 +118,14 @@ protected:
     // 0x1025B790: the Entity's own update (its active state, 0x1025B980; the command's reset,
     // 0x10259F00; the puppet's follow check), which a class's vt+0x48 calls first
     void entityUpdate(f32 dt);
+    // 0x1025B980: active while the object and the AI modifier apply; becoming active calls vt+0xB8,
+    // inactive vt+0xBC
+    void activeUpdate();
     // vt+0xC4: the apply and render rank the reset sets (the door's 0x100A09B0: 30)
     virtual i32 rank() const = 0;
     // vt+0xB8 / vt+0xBC: the entity became active / inactive (0x1025B980; nothing for the doors:
-    // 0x100543A0 / 0x101FFEF0; the actors' 0x102553C0 / 0x10255420)
+    // 0x100543A0 / 0x101FFEF0; the actors' 0x102553C0 / 0x10255420; the player's 0x100E1020: its
+    // stimuli)
     virtual void activated() {}
     virtual void deactivated() {}
     // 0x1025C910: the puppet placed at the entity: a target block (0x100909D0) with the entity's
