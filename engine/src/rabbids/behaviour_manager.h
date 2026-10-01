@@ -67,6 +67,8 @@ public:
     // behaviours using a channel that's taken out are killed
     void maskSet(u32 mask);
     u32 mask() const { return mask_; }
+    // 0x1025DB70: the pending and running behaviours using one of the channels killed (0x200)
+    void kill(u32 channels);
     // 0x10255190 -> 0x1025DA60: a behaviour of `id` (its table slot) may start: its channels are in
     // the mask, and every conflicting pending or running one has a lower priority (or the same,
     // with `force`), every conflicting suspended resumable one a lower one

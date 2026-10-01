@@ -75,9 +75,15 @@ void zd_BehaviourManager::maskSet(u32 mask) {
     const u32 removed = mask_ & ~mask;
     mask_ = mask;
     if (removed == 0) return;
+    kill(removed);
+}
+
+void zd_BehaviourManager::kill(u32 channels) {
+    // 0x1025DB70: the pending (+4) and running (+0xC) records whose behaviour's channels (vt+0x28)
+    // share one (through a handle the loop takes on each and lets go: no lasting change)
     for (List* l : {&pending_, &running_})
         for (zd_BehaviourRecord* r : *l)
-            if (channelsOf(*r) & removed) r->flags |= zd_BehaviourRecord::kKill;
+            if (channelsOf(*r) & channels) r->flags |= zd_BehaviourRecord::kKill;
 }
 
 bool zd_BehaviourManager::canDo(i32 id, bool force) const {

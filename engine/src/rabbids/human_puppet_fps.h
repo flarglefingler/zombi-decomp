@@ -38,8 +38,9 @@ public:
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
-    // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, the turn and the pitch, then the
-    // animation's action and weights (vt+0x78).
+    // vt+0x1C (0x10251910): vt+0x48 (0x10071BE0: the update's delegate), then vt+0x4C
+    // (0x10271390): the ground timer, the turn and the pitch, then the animation's action and
+    // weights (vt+0x78).
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (0x10074860 ->
     // 0x10071D10 -> Puppet 0x10271420: the animation's sound signals played; puppet_signals.cpp),
@@ -68,6 +69,7 @@ public:
     // 0x10274B00: the actor it's the puppet of (+0xBC); the object runs right after the actor's
     // (its apply rank is the actor's + 1).
     void setActor(PlayableActor* actor);
+    PlayableActor* actor() const { return actor_; }  // +0xBC
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags);
@@ -82,6 +84,13 @@ public:
     // FUN_102720B0: the puppet's category (+0x130) is `c`, or inherits it through +0x138. [I] The
     // player's category is 0 (no SetState, vt+0x120, on the player's path) and inherits nothing.
     bool category(i32 c) const { return category_ == c; }
+    // vt+0x120 (0x10272100): the category (+0x130) set; vt+0x124 (0x1005E910): 0, the one a placement
+    // gives back
+    void categorySet(i32 c) { category_ = c; }
+    i32 categoryDefault() const { return 0; }
+    // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
+    // they are (the look isn't marked to be rebuilt)
+    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch);
     // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
     // maps to, −1 without a map
     i32 genericLookup(i32 generic) const;
@@ -104,6 +113,15 @@ public:
     // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
     // SnapBox1, 0x9BD6CFAB)
     core::Mat4 boneOrIdentity(u32 hash) const;
+    // 0x10090BA0: the update's delegate (+0x220 its object, +0x228 its function, +0x22C the
+    // object's this-adjustment), which vt+0x48 (0x10071BE0 -> 0x10272E20) calls first in each update
+    // while it has a function: the commode's follow of behaviour 0x4C (0x10106CB0), whose exit clears
+    // it (+0x220 = +0x228 = 0)
+    using UpdateDelegate = void (*)(void* object);
+    void updateDelegateSet(void* o, UpdateDelegate fn) {
+        delegateObject_ = o;
+        delegateFn_ = fn;
+    }
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
     // table (0x10275430). The weapon's raising sets it, the lowering's end clears it: with the
@@ -271,6 +289,8 @@ private:
     i32 category_ = 0;
     std::vector<i32> categoryParents_;
     std::vector<zd_OBJ*> unCol_;  // +0x254: the objects the DYN doesn't collide with
+    void* delegateObject_ = nullptr;        // +0x220
+    UpdateDelegate delegateFn_ = nullptr;   // +0x228
 
     // The DYN's spheres (0x1007B780): head +0x7E8.., torso +0x7FC.., feet +0x810..
     struct Zdm {

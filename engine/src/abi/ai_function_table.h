@@ -135,7 +135,8 @@ struct AIFunctionTable {
     void (*OBJ_PosSetCut)(zd_OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
     void* zd_unused_1122_1125[4];
     void (*OBJ_RenderRankSet)(zd_OBJ* object, i64 rank);  // 1126, exe 0x6D0DF0: mu8_ApplyAlwaysPrio (+0x25), the render rank
-    void* zd_unused_1127_1153[27];
+    void* zd_unused_1127_1152[26];
+    void (*OBJ_SightGet)(zd_OBJ* object, core::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
     void (*OBJ_SightInitGet)(zd_OBJ* object, core::Vec3* out);  // 1154, exe 0x6D3180: the initial transform's sight (+0x50)
     void* zd_unused_1155_1328[174];
     void (*SCR_AddFilter)(i64 filter, i64 a, i64 b, i64 c, i64 d);  // 1329, exe 0x667E20: a filter queued in the world's query context for the next zone or ray query (0x63C7C0)
@@ -166,7 +167,8 @@ struct AIFunctionTable {
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
     void* zd_unused_1894_1948[55];
     void (*OBJ_VecLocalToGlobal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
-    void* zd_unused_1950_1953[4];
+    void (*OBJ_VecGlobalToLocal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1950, exe 0x6D3AB0: a vector into the object's axes: through its rotation transposed (0x478360), without its translation
+    void* zd_unused_1951_1953[3];
     i64 (*ACT_ActionCustomBitGet)(zd_MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
     void* zd_unused_1955_1956[2];
     i64 (*ACT_ActionExists)(zd_MDF* kit, i64 action);  // 1957, exe 0x7F60D0: the kit has that action (0 or 1)
@@ -284,6 +286,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_OldPosGet) == 1116 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosInitGet) == 1119 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RenderRankSet) == 1126 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_AddFilter) == 1329 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
@@ -301,6 +304,7 @@ static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecLocalToGlobal) == 1949 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_VecGlobalToLocal) == 1950 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));

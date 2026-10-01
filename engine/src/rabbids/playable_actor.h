@@ -81,6 +81,12 @@ public:
     // position kept (+0x188, what the next AfterPhysics_CB moves the actor by) and the fall's
     // reference height (+0x304) at the actor's.
     void placed();
+    // 0x1025C8C0 (rabbids::Entity's, through this actor's virtuals): the actor placed at `position`,
+    // its sight and banking set (object vt+0x1C, vt+0x30); with a puppet, vt+0xB0 (0x10255A20) with
+    // `full`, `still` and `cut`: the puppet at the actor (0x1025C910) and, with `full`, its
+    // behaviours of channel 2 killed (0x1025DB70), then placed(); then vt+0x60 (0x100E1670) with
+    // `look`. A door places an actor stuck in it this way (docs/gpe/doors.md 8.2).
+    void placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look, bool cut);
 
     // The first-person puppet (+0xBC), the camera (+0xBC4) and the manager whose bindings the
     // controller reads, set when the player is made (PlayerManager).

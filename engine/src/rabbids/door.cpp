@@ -7,9 +7,11 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/crossable_gen.h"
 #include "rabbids/curves.h"
+#include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
+#include "rabbids/sound_manager.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
 
@@ -196,6 +198,8 @@ void Door::zd_Reset() {
     navlink_ = aiOf<Crossable_Gen>(object);
     flags_ = (flags_ & ~kFlagFieldDoorOpen) | kFlagFieldDoorUnknown;
     fieldBind_[0] = fieldBind_[1] = -1;
+    field_[0] = field_[1] = nullptr;  // (+0x628..+0x634, the handles released)
+    fieldHandle_[0] = fieldHandle_[1] = nullptr;
     // The sound navigation: the AI modifier of ID 6, if it's a rabbids::Crossable_Gen
     soundNav_ = nullptr;
     if (zd_MDF* m = ai.OBJ_MDFGetByID(object, 0x45, 6)) {
@@ -357,11 +361,13 @@ void Door::zd_Update1(f32 dt) {
             if (l.type() == 5) commodeHere = lockSideHere(l);
             else if (l.type() == 6) barHere = lockSideHere(l);
         }
-        // Each lock's update (vt+0x48: [I] not mirrored, its interaction) and whether its prompt is
-        // offered: active and not used up; a commode's also while on; the others only while the door
-        // is closed, a barricade's not with a commode or a bar on this side
+        // Each lock's update (vt+0x48, 0x1016C0C0: [I] a commode's only, the others' interactions
+        // aren't mirrored) and whether its prompt is offered: active and not used up; a commode's
+        // also while on; the others only while the door is closed, a barricade's not with a commode
+        // or a bar on this side
         bool commodeOn = false;
         for (DoorBlocker& l : locks_) {
+            l.update(dt);
             bool offered = l.active() && !(l.useOneTime() && l.usedOnce());
             if (l.type() == 5) {
                 if (l.active()) commodeOn = commodeOn || l.on();
@@ -403,10 +409,18 @@ void Door::zd_Update1(f32 dt) {
 }
 
 void Door::zd_Update3(f32) {
-    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: [I] its callback's,
-    // not mirrored), flag 0x400
+    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: [I] a commode's
+    // only), flag 0x400
     callbackEnable();
+    for (DoorBlocker& l : locks_) l.lateUpdate();
     flags_ |= kFlagLate;
+}
+
+DoorBlocker* Door::commode() {
+    // 0x100DF3C0
+    for (DoorBlocker& l : locks_)
+        if (l.type() == 5) return &l;
+    return nullptr;
 }
 
 void Door::callbackEnable() {
@@ -517,18 +531,42 @@ void Door::smash(bool stimulus, bool hit) {
 }
 
 void Door::unstick() {
-    // 0x10152730: the objects in the zone (SCR_AddFilter, ZDE_OverlapSnPBvBvGetAllObj, at most 8)
-    // whose puppet's DYN ran out of iterations are placed beside the door, on their side
+    // 0x10152730: the objects whose zone of ID 13 (the puppets' body zone, Puppet_HM_First_1.zde)
+    // overlaps the door's zone (SCR_AddFilter: class 0x13, ID 0xD; ZDE_OverlapSnPBvBvGetAllObj, at
+    // most 8), whose puppet's DYN ran out of iterations in its last apply, are placed beside the
+    // door, on their side
     if (!zone_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
     zd_OBJ* found[8] = {};
     const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+    zd_unstick_.runs++;
+    zd_unstick_.found = i32(n);
+    zd_unstick_.placed = 0;
     for (i64 i = 0; i < n; i++) {
-        // ([I] the zones' queries answer nothing yet: 0x10140E70's puppet, DYN_FlagsGet & 0x10000000
-        // and its actor's placement 0x1025C8C0 aren't reached; docs/deviations.md T26)
-        (void)found[i];
+        // 0x10140E70: the object's first rabbids::Puppet (class hash 0x83535F61). [I] The player's
+        // first-person puppet is the gamecode's only Puppet here
+        HumanPuppetFPS* puppet = aiOf<HumanPuppetFPS>(found[i]);
+        if (!puppet) continue;
+        zd_MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
+        if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
+        // Beside the door: 0.6 m along its leaf (X) and 0.8 m out on the puppet's side of its sight
+        core::Vec3 s = object->zd_SightGet();  // vt+0x2C
+        const core::Vec3 pp = puppet->object->zd_PosGet(), dp = object->zd_PosGet();
+        if ((pp.x - dp.x) * s.x + (pp.y - dp.y) * s.y + (pp.z - dp.z) * s.z < 0.0f) s = {-s.x, -s.y, -s.z};
+        s = {s.x * 0.8f, s.y * 0.8f, s.z * 0.8f};  // 0x1031AFE0
+        const core::Vec3 x = object->zd_XAxisGet();  // vt+0x24
+        const core::Vec3 a{x.x * 0.6f, x.y * 0.6f, x.z * 0.6f};  // 0x1031E214
+        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
+        // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
+        // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
+        if (PlayableActor* actor = puppet->actor()) {
+            const core::Vec3 sight = puppet->object->zd_SightGet();
+            actor->placeAt(to, sight, {0.0f, 0.0f, 1.0f}, true, false, true, true);
+            zd_unstick_.placed++;
+        }
     }
 }
 
@@ -665,13 +703,36 @@ void Door::navigationUpdate(f32 dt) {
 }
 
 void Door::fieldDoorUpdate(bool open) {
-    // 0x10156F50: on a change of the open state, or while the door's bind isn't found (0x8000), the
-    // sound fields of the sound manager (the AI manager's +0x40, its list +0x74) are searched for
-    // the door's bind on each layer (snf::Interface vt+0x28 at the door's position + 0.5 z), and
-    // the binds' open levels set (vt+0x1C). [I] There's no sound manager yet: no field, no bind
-    // (the search finds nothing, flag 0x8000 stays; docs/deviations.md T27, docs/gpe/doors.md stage 2).
+    // 0x10156F50: on a change of the open state, or while the door's bind isn't found (0x8000)
     const bool was = (flags_ & kFlagFieldDoorOpen) != 0;
     if (was == open && !(flags_ & kFlagFieldDoorUnknown)) return;
+    if (flags_ & kFlagFieldDoorUnknown) {
+        // Every field of the sound manager (the AI manager's +0x40, its list +0x74, no null checks:
+        // [I] a session without it searches nothing) whose object is still there: the bind of each
+        // layer at the door's position 0.5 m up (snf::Interface vt+0x28, a box 1 m higher). The
+        // bind of each search is kept, found or not, so a field after the door's in the list
+        // takes it back to −1 (docs/known-bugs.md #37); a found one keeps its field and clears 0x8000.
+        AIManager* m = AIManager::instance();
+        if (SoundManager* sm = m ? m->sound() : nullptr) {
+            for (const SoundManager::Field& f : sm->fields()) {
+                if (!f.object || !f.field) continue;
+                core::Vec3 p = object->zd_PosGet();  // vt+0x18
+                p.z = p.z + 0.5f;
+                for (u32 layer = 0; layer < 2; layer++) {
+                    const i32 bind = g_snf_Interface->zd_BindFind(f.field, layer, &p, 1.0f);
+                    fieldBind_[layer] = bind;
+                    if (bind == -1) continue;
+                    flags_ &= ~kFlagFieldDoorUnknown;
+                    field_[layer] = f.field;
+                    fieldHandle_[layer] = f.object;
+                }
+            }
+        }
+    }
+    // The open level of each layer's bind: 1 open, 0 shut (vt+0x1C), while its field's object is there
+    for (u32 layer = 0; layer < 2; layer++)
+        if (fieldBind_[layer] != -1 && fieldHandle_[layer])
+            g_snf_Interface->zd_BindOpenSet(field_[layer], layer, fieldBind_[layer], open ? 1.0f : 0.0f);
     flags_ = open ? (flags_ | kFlagFieldDoorOpen) : (flags_ & ~kFlagFieldDoorOpen);
 }
 

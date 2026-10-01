@@ -55,6 +55,13 @@ public:
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
     // a visual registers its item or takes it out (k3d/visual_modifier.h); the others ignore it.
     virtual void zd_RenderChanged(bool render) { (void)render; }
+    // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
+    // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50). [I] The
+    // others' (the COB's 0x6B9830) aren't mirrored.
+    virtual void zd_ApplyChanged(bool applies, bool flag) {
+        (void)applies;
+        (void)flag;
+    }
     // The object it's on is in the world (loaded or copied there, or it was inserted into such
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}

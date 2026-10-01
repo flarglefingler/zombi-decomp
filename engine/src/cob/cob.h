@@ -87,6 +87,8 @@ struct Instance {
     mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
     bool active = true;       // 0x602FE0 (see World)
+    // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
+    bool zd_followsObject = false;
     core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
 };
 

@@ -43,6 +43,11 @@ public:
     // A model object by file name: the survivor template, which the save picks in the game
     // (docs/deviations.md T3).
     virtual zd_OBJ* zd_ObjectGetByName(const char* name) = 0;
+    // A level object a reference names, as the world runs it: the object the level placed with
+    // that key (taken into the world when it's first named, wor::Objects::levelObject), else the
+    // model (zd_ObjectGet). The original's references all name the world's objects; the model
+    // stand-in above stays for the rest (docs/deviations.md T9, T22).
+    virtual zd_OBJ* zd_LevelObjectGet(u32 key) = 0;
 
 protected:
     ~EngineInterface() = default;

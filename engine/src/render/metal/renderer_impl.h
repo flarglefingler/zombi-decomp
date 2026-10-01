@@ -487,7 +487,8 @@ struct DrawItem {
     // draws follow them (setObjectPlacements, scene.mm): its .vii, this draw's mesh, its instance's
     // first mesh (where the SH were sampled), whether it takes SH from the probe cloud (a dynamic
     // object without a lightmap), and whether its visual is out of the visibility manager
-    // (MDF_ControlRenderSet: in no view, like an item of no reached sector)
+    // (MDF_ControlRenderSet, or its object not rendered from load: k3d::Scene::hiddenInstances; in
+    // no view, like an item of no reached sector)
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
     bool hidden = false;

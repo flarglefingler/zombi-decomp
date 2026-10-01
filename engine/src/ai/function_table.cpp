@@ -87,6 +87,7 @@ AIFunctionTable build() {
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.OBJ_VecGlobalToLocal = obj::OBJ_VecGlobalToLocal;
     t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;
@@ -131,6 +132,7 @@ AIFunctionTable build() {
     t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
+    t.OBJ_SightGet = obj::OBJ_SightGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     return t;

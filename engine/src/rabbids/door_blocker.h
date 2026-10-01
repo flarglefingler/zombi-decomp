@@ -1,7 +1,11 @@
 #pragma once
 
+#include <memory>
+
 #include "abi/handles.h"
 #include "core/math.h"
+#include "rabbids/interactive_callback.h"
+#include "rabbids/string_struct.h"
 #include "reflx/reflection.h"
 
 // rabbids::DoorBlocker (hash 0x649C41A8, size 0x448, registration 0x1016E730, constructor
@@ -10,10 +14,15 @@
 // ordinary use reads is mirrored: whether a lock is active (0x1016CFE0) and on (m_IsOn), so blocks
 // the door (0x10155680), the barricade rule the door's init applies, the side tests against its
 // visual (the door's 0x101529D0 / 0x10155760) and the switch-off of an opening door (0x1016D5A0,
-// 0x1016DE80). [I] Its own interaction (its m_LockUnlockCallback, its init 0x1016E250, its update
-// 0x1016C0C0 and late update 0x1016E060, its texts and trigger lists) isn't: its callback is never
-// registered, so a lock is never offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
+// 0x1016DE80). The commode (type 5, docs/gpe/commodes.md) runs whole: its callback (Q, "PUSH"),
+// the shelf it places in front of the door or aside (its update 0x1016C0C0, its late update
+// 0x1016E060) and the switch once the player's push (behaviour 0x4C) is over. [I] The other types'
+// own interactions (their callbacks, their parts of the update, texts and trigger lists) aren't:
+// their callbacks are built but never updated, so never registered nor offered (docs/gpe/doors.md
+// 11, stage 4; docs/deviations.md T27).
 namespace rabbids {
+
+class Door;
 
 class DoorBlocker {
 public:
@@ -22,11 +31,21 @@ public:
 
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
     void objectSet(zd_OBJ* door) { door_ = door; }
-    // vt+0x10 (0x1016E250). [I] Its interaction's set-up isn't mirrored: the run-time flags it
-    // clears (+0x3E5, +0x430, +0x43C / +0x43D) are cleared.
+    // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
+    // delegates and text; the run-time flags cleared, the commode's placement asked for (+0x3E4).
+    // [I] A barricade's or bar's visual set-up (types 4, 6) and the DRC hack's timer aren't.
     void init();
+    // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
+    // commode placed when asked (+0x3E4), and the switch once its use is over. [I] Only a commode's
+    // (type 5); the others return at once (stage 4).
+    void update(f32 dt);
+    // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
+    // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] Only a
+    // commode's.
+    void lateUpdate();
 
-    // 0x1016CFE0: type 0 never; type 5 when enabled and +0x430 is clear; the others when enabled
+    // 0x1016CFE0: type 0 never; type 5 when enabled and not restored moved (+0x430); the others
+    // when enabled
     bool active() const;
     bool on() const { return on_; }               // +0x34 m_IsOn
     i32 type() const { return lockType_; }        // +0x54 m_LockType
@@ -44,27 +63,84 @@ public:
 
     // 0x1016D5A0: its visual's object (m_Visual.m_Blocker) no longer applied nor rendered
     void visualOff();
-    // 0x1016DE80: m_IsOn; switched off, +0x3E5 set. [I] The texts it takes (m_Text_Lock /
-    // m_Text_Unlock into its callback) and the trigger lists it runs (trig_exec_*) aren't mirrored.
+    // 0x1016DE80: m_IsOn; switched on, the callback's text m_Text_Unlock (and trig_exec_lock run),
+    // switched off, +0x3E5 and m_Text_Lock (and trig_exec_unlock run); the visual placed again at
+    // the next update (+0x3E4). [I] The trigger lists aren't run (the trigger system isn't there).
     void onSet(bool on);
 
-    // m_Visual.m_Blocker (+0x38): the bar, plank or padlock object, null for none. [I] Resolved
-    // through ai::EngineInterface's stand-in, which gives the model object (docs/deviations.md T9).
+    // m_Visual.m_Blocker (+0x38): the bar, plank, padlock or commode object, null for none; the
+    // level's object, which the world runs (ai::EngineInterface's zd_LevelObjectGet stand-in,
+    // docs/deviations.md T9, T22).
     zd_OBJ* blocker() const;
+    // m_Visual.m_DestroyedBlocker (+0x4C): the broken commode shown in its place (+0x430)
+    zd_OBJ* destroyedBlocker() const;
+    // +0x3D8: the door's object (0x100F6650)
+    zd_OBJ* doorObject() const { return door_; }
     // +0x1C, the lock's own object as an AIBasic: none for a door's lock (nothing sets it)
     zd_OBJ* object() const { return nullptr; }
 
+    // --- The commode (type 5), for the player's push (behaviour 0x4C) ---
+    InteractiveCallback& callback() { return *callback_; }  // +0x108 m_LockUnlockCallback
+    const InteractiveCallback& callback() const { return *callback_; }
+    i32 commodeSide() const { return commodeSide_; }             // +0x5C m_CommodeSide
+    f32 commodeDistance() const { return commodeDistance_; }     // +0x60 m_CommodeDistance
+    f32 commodeSynchroOffset() const { return synchroOffset_; }  // +0x64 m_CommodeSynchroOffset
+    // +0x418 / +0x424: the commode's place in front of the door and aside, as the last placement
+    // computed them
+    const core::Vec3& onPosition() const { return onPosition_; }
+    const core::Vec3& offPosition() const { return offPosition_; }
+    // What the push's end writes (0x10101A60, state 2): used (+0x3E1) and succeeded (+0x3D5), so
+    // the update switches it once the use is over
+    void pushDone() {
+        used_ = true;
+        succeeded_ = true;
+    }
+
 private:
+    // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
+    // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
+    bool beginCheck(zd_Player* player);
+    // 0x1016E110: the switch after a use that succeeded (a commode's: onSet(!on)). [I] The other
+    // types' consequences (the door opened, the barricade's planks, the card locks) aren't.
+    void useEnd(bool succeeded);
+    // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
+    void commodePlace();
+
     i32 enable_ = 0;            // +0x30 m_IsEnable
     bool on_ = false;           // +0x34 m_IsOn
     u32 blockerKey_ = 0;        // +0x38 m_Visual.m_Blocker
+    core::Vec3 visualPosition_; // +0x40 m_Visual.m_Position
+    u32 destroyedKey_ = 0;      // +0x4C m_Visual.m_DestroyedBlocker
     i32 lockType_ = 0;          // +0x54 m_LockType
+    i32 commodeSide_ = 0;       // +0x5C m_CommodeSide
+    f32 commodeDistance_ = 0;   // +0x60 m_CommodeDistance
+    f32 synchroOffset_ = 0;     // +0x64 m_CommodeSynchroOffset
     bool useOneTime_ = false;   // +0xFC m_UseOneTime
+    // +0x108 m_LockUnlockCallback (its delegates point at this lock: the door's m_Locks isn't
+    // resized after its constructor)
+    std::unique_ptr<InteractiveCallback> callback_;
+    StringStruct textLock_;     // +0x378 m_Text_Lock
+    StringStruct textUnlock_;   // +0x3A0 m_Text_Unlock
     zd_OBJ* door_ = nullptr;    // +0x3D8
     bool offered_ = false;      // +0x3D4
+    bool succeeded_ = false;    // +0x3D5: the last use succeeded
+    bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)
+    bool f3E3_ = false;         // +0x3E3
+    bool placePending_ = true;  // +0x3E4: the visual placed at the next update
     bool usedOnce_ = false;     // +0x3E5
-    bool commodeMoved_ = false; // +0x430 (a type 5's commode pushed away: not active)
+    bool initialOn_ = false;    // +0x3E6: m_IsOn at init
+    i32 animToPlay_ = 0;        // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
+    core::Vec3 onPosition_;     // +0x418
+    core::Vec3 offPosition_;    // +0x424
+    // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
+    // 0x1016D600: not active, its m_DestroyedBlocker shown in its place). No save here: never set.
+    bool restoredMoved_ = false;
+    Door* door() const;         // +0x434: the door's AI (0x100A6800 on +0x3D8)
+    u32 tries_ = 0;             // +0x444: 2 at a begin, counting down by the updates
     bool hackArmed_ = false, hackDone_ = false;  // +0x43C, +0x43D
+    mutable zd_OBJ* blocker_ = nullptr;    // m_Visual.m_Blocker's object, once resolved
+    mutable zd_OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's
+    mutable bool blockerResolved_ = false, destroyedResolved_ = false;
 };
 
 }  // namespace rabbids

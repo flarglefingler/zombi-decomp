@@ -17,6 +17,7 @@
 #include "lyn/user_manager.h"
 #include "physics/queries.h"
 #include "snd/slib_ai.h"
+#include "snd/snf_interface.h"
 #include "snd/snk_interface.h"
 #include "txt/dialog_sdk.h"
 #include "wor/objects.h"
@@ -90,14 +91,22 @@ public:
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
     // whose class the gamecode implements into the world, after the kit's managers
-    // (wor::Objects::loadLevel; the crouch areas and obstacles).
-    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects) { levelObjects_ = objects; }
+    // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
+    // placed (k3d::Scene::placedObjects), which the world takes in when the gamecode names one
+    // (wor::Objects::levelObject: a door lock's commode).
+    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr) {
+        levelObjects_ = objects;
+        objects_.setPlaced(placed);
+    }
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
     void setSound(snd::System* system);
+    // The sound world whose fields the gamecode's doors open and close (snf::Interface); null: no
+    // field (the doors find no bind). The caller updates it after each frame.
+    void setSoundWorld(snd::SoundWorld* world) { snf_.setWorld(world); }
     // Tools: the sound instances the gamecode started since the last call.
     std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
@@ -106,6 +115,12 @@ public:
     std::vector<zd_DoorState> doors() const {
         std::vector<zd_DoorState> out(256);
         out.resize(size_t(tools_->zd_DoorsGet(out.data(), i32(out.size()))));
+        return out;
+    }
+    // The doors' commodes, for zd_player --commodes.
+    std::vector<zd_CommodeState> commodes() const {
+        std::vector<zd_CommodeState> out(64);
+        out.resize(size_t(tools_->zd_CommodesGet(out.data(), i32(out.size()))));
         return out;
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
@@ -117,6 +132,7 @@ private:
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
+    snd::SnfInterface snf_;
     txt::DialogSdk texts_;
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;

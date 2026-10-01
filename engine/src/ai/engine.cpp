@@ -34,6 +34,8 @@ zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
 
 zd_OBJ* Engine::zd_ObjectGet(u32 key) { return key ? objects_.model(key) : nullptr; }
 
+zd_OBJ* Engine::zd_LevelObjectGet(u32 key) { return key ? objects_.levelObject(key) : nullptr; }
+
 zd_OBJ* Engine::zd_ObjectGetByName(const char* name) {
     const u32 key = objects_.library().keyByName(name);
     if (!key) {

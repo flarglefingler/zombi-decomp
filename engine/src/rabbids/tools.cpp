@@ -96,7 +96,31 @@ public:
             s.enabled = d->callback().enabled();
             s.locks = i32(d->locks().size());
             s.lockedMask = d->lockedMask();
+            s.fieldBind[0] = d->fieldBind(0);
+            s.fieldBind[1] = d->fieldBind(1);
+            s.unstickRuns = d->zd_unstick().runs;
+            s.unstickFound = d->zd_unstick().found;
+            s.unstickPlaced = d->zd_unstick().placed;
         }
+        return n;
+    }
+
+    i32 zd_CommodesGet(zd_CommodeState* out, i32 max) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m) return 0;
+        i32 n = 0;
+        for (const Door* d : m->doors())
+            for (const DoorBlocker& l : d->locks()) {
+                if (l.type() != 5 || n >= max) continue;
+                zd_CommodeState& s = out[n++];
+                s.door = d->object;
+                s.commode = l.blocker();
+                s.on = l.on();
+                s.active = l.active();
+                s.offered = l.offered();
+                s.enabled = l.callback().enabled();
+                s.inUse = l.callback().inUse();
+            }
         return n;
     }
 };

@@ -1,0 +1,35 @@
+#pragma once
+
+#include <cstddef>
+#include <vector>
+
+#include "abi/handles.h"
+
+// "Physics Zde World" (the physics library's world 1) as the zones' queries need it: the run-time
+// zones whose body is in it, and the overlap pairs its sweep-and-prune keeps between their bodies
+// (the reference's pairs at +0x6C, count +0x70, that 0x7752E0 walks). [I] The physics library isn't
+// implemented: the world is the list of the zone modifiers in the engine's world, a body is in it
+// while its zone is active (0x75E3B0's rule), and two bodies are paired while their world boxes
+// overlap (the sweep-and-prune's boxes, [I] the bodies' bounding boxes, inclusive), in the zones'
+// order. The COBs' and DYNs' references, which share the sweep-and-prune in the exe, aren't in it.
+namespace zde {
+
+class Modifier;
+
+class World {
+public:
+    // A zone modifier in the engine's world (its enterWorld) / gone
+    static void add(Modifier* zone);
+    static void remove(Modifier* zone);
+
+    // 0x7752E0 (ZDE_OverlapSnPBvBvGetAllObj's, without the point test or the modifiers' list): the
+    // objects whose bodies `zone`'s body is paired with, each once, at most `max` (none when the
+    // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
+    // deviations.md #5) that passes the world's object and modifier filters (wor/query_filters.h)
+    static size_t overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max);
+
+private:
+    static std::vector<Modifier*>& zones();
+};
+
+}  // namespace zde

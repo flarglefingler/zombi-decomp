@@ -32,6 +32,10 @@ struct Zone {
     // body sits at the object's matrix, scaled by it unless flag 1 is set; the library's test is
     // taken as inclusive.
     bool contains(const core::Mat4& objectWorld, core::Vec3 point) const;
+    // The body's world bounding box, with the same placement as `contains` (the sweep-and-prune's
+    // box, [I]): the box's corners, or the sphere (its radius by the largest scale), through the
+    // object's matrix.
+    void worldBox(const core::Mat4& objectWorld, core::Vec3& min, core::Vec3& max) const;
 };
 
 // Reads a .zde (0x80B220). Throws core::LoadError.

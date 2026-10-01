@@ -99,6 +99,7 @@ add_library(zd_engine STATIC
   src/zde/zone.cpp
   src/zde/modifier.cpp
   src/zde/natives.cpp
+  src/zde/world.cpp
   src/scr/natives.cpp
   src/obj/modifier.cpp
   src/obj/modifier_header.cpp
@@ -109,6 +110,7 @@ add_library(zd_engine STATIC
   src/wor/group.cpp
   src/wor/objects.cpp
   src/wor/world_callbacks.cpp
+  src/wor/query_filters.cpp
   src/k3d/texture.cpp
   src/k3d/material.cpp
   src/k3d/visual.cpp
@@ -134,10 +136,12 @@ add_library(zd_engine STATIC
   src/snd/system.cpp
   src/snd/kit.cpp
   src/snd/field.cpp
+  src/snd/bind_shape.cpp
   src/snd/world.cpp
   src/snd/kit_modifier.cpp
   src/snd/slib_ai.cpp
   src/snd/snk_interface.cpp
+  src/snd/snf_interface.cpp
   src/snd/natives.cpp
   src/vfx/par.cpp
   src/vfx/pam.cpp
@@ -171,8 +175,8 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/act/magic_box.cpp src/mth/matrix.cpp
                             src/mth/matrix_interp.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the skin palette (0x5199A0, k3d/skin.h).
-set_source_files_properties(src/k3d/skin.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
+set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
@@ -228,6 +232,7 @@ add_library(rabbids SHARED
   src/rabbids/interactive_callback.cpp
   src/rabbids/ladder.cpp
   src/rabbids/behaviour_ladder.cpp
+  src/rabbids/behaviour_commode.cpp
   src/rabbids/string_struct.cpp
   src/rabbids/hud_active_text.cpp
   src/rabbids/shape_manager.cpp
@@ -236,6 +241,8 @@ add_library(rabbids SHARED
   src/rabbids/door.cpp
   src/rabbids/door_states.cpp
   src/rabbids/door_blocker.cpp
+  src/rabbids/sound_manager.cpp
+  src/rabbids/sound_area_for_manager.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -255,6 +262,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp
                             src/rabbids/interactive_callback.cpp src/rabbids/ladder.cpp src/rabbids/behaviour_ladder.cpp
                             src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp
+                            src/rabbids/door_blocker.cpp src/rabbids/behaviour_commode.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

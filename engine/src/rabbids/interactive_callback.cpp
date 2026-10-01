@@ -6,40 +6,12 @@
 #include "rabbids/hud_active_text.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/matrix.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
 
 namespace rabbids {
 
-namespace {
-// 0x102FF6F0: the rows X, Y, Z of a frame from a sight and a banking: Y and Z normalised (zero when
-// null), X = Y × Z (Z.y + 1 first when that's within 1e-7 of zero) normalised, then Z = X × Y
-void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) {
-    auto unit = [](core::Vec3 v) {
-        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
-        if (l == 0.0f) return core::Vec3{};
-        const f32 inv = 1.0f / l;
-        return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
-    };
-    core::Vec3 y = unit(sight), z = unit(banking);
-    core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
-    if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
-        z.y = z.y + 1.0f;
-        x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
-    }
-    const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
-    if (l == 0.0f) {
-        x = {};
-    } else {
-        const f32 inv = 1.0f / l;
-        x = {inv * x.x, inv * x.y, inv * x.z};
-    }
-    z = {y.z * x.y - y.y * x.z, y.x * x.z - y.z * x.x, y.y * x.x - y.x * x.y};
-    rows[0] = x;
-    rows[1] = y;
-    rows[2] = z;
-}
-}  // namespace
 
 InteractiveCallback::InteractiveCallback(const reflx::View& values)
     : InteractiveTemplate(values, kClassName), text_(values, "m_Text") {

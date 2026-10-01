@@ -107,7 +107,19 @@ void Queries::zd_QueriesRun(i32 context) {
         if (c.context != context || !c.world || c.world->index != 0 || !collision_ || c.maxHits < 1) continue;
         cob::World::RayHit hit;
         if (c.radius < 0.0f) {
-            if (!collision_->rayCast(c.origin, c.delta, hit, &c.ignored)) continue;
+            // [I] A ray against the COBs stands in for one against MOTION's bodies (T8), whose query
+            // flags pick what it sees: the COB of a level object that moves (a door's commode,
+            // linked to its run-time object) is passed when the object's MOTION mesh shapes are
+            // known and none answers the ray's mask (the commodes' groups 0 and 13 never answer an
+            // interaction's mask 1; docs/gpe/commodes.md)
+            std::vector<u32> ignored = c.ignored;
+            if (motion_)
+                for (const cob::Instance& i : collision_->instances) {
+                    u64 flags = 0;
+                    if (i.zd_followsObject && motion_->objectQueryFlags(i.objectKey, flags) && !(flags & c.mask))
+                        ignored.push_back(i.objectKey);
+                }
+            if (!collision_->rayCast(c.origin, c.delta, hit, &ignored)) continue;
         } else {
             // [I] The sweep's mask isn't tested: the stand-in's collision objects answer every mask
             if (!collision_->sphereCast(c.origin, c.delta, c.radius, hit, &c.ignored)) continue;

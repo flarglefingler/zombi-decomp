@@ -7,7 +7,7 @@
 // rotation, visibility, alpha, text, frame. The gamecode reaches them with stage 4; the debug
 // path (ZD_FIRE_SET) uses them now. [I] Their units are Flash's script properties' (_x and _y in
 // stage pixels, _xscale and _yscale in percent, _rotation in degrees, _alpha 0-100, htmlText);
-// the exe's conversions aren't traced (docs/deviations.md T28).
+// the exe's conversions aren't traced (docs/deviations.md T30).
 namespace fire {
 
 class MovieClip;

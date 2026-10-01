@@ -26,7 +26,7 @@ struct ShapeMesh {
 // forward differencing (0xB3FDF0), k the least with 4^k >= max |P0 - 2C + P2| x 0.3536 over the
 // tolerance, a quarter pixel at that scale, at most 14. [I] The sweep is the engine's own (the
 // same trapezoids, in floats, not the exe's integer quarter pixels), and so is the stroke, one
-// quad per flattened segment (FIRe's isn't traced): docs/deviations.md T28.
+// quad per flattened segment (FIRe's isn't traced): docs/deviations.md T30.
 ShapeMesh tessellate(const Shape& shape, f32 quarterPixelsPerTwip);
 
 }  // namespace fire

@@ -16,11 +16,15 @@ class Modifier final : public obj::Modifier {
 public:
     Modifier(Zone zone, u32 fileKey, u32 objectKey)
         : obj::Modifier(kComponent, fileKey, objectKey), zone_(zone), flags_(zone.flags), customBits_(zone.designFlags) {}
+    Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {}
+    ~Modifier() override;
     // Loads the .zde. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 zdeKey, u32 objectKey);
 
-    // In the world: 0x75CA50 with its object's apply state (control flag 8). [I] That the load
-    // calls it with the object's apply bit isn't traced; the zones' files carry flag 8 already.
+    // In the world: 0x75CA50 with its object's apply state, and its body in the Zde world
+    // (zde/world.h). The object's init (0x632250) recomputes 0x400 from 0x8 (0x632BA0) and hands
+    // the change to the modifiers (0x630A10 -> vt+0x9C); [I] the engine's objects keep their file's
+    // 0x400 (T20 (4)): the zone takes that bit as the change would have handed it.
     void enterWorld() override;
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
@@ -29,6 +33,10 @@ public:
     u32 customBits() const { return customBits_; }  // +0x38
     // 0x75CA50: the object's apply switched on or off
     void controlApply(bool on) { flags_ = on ? u8(flags_ | 8) : u8(flags_ & ~8); }
+    // vt+0x9C (0x75CA50): with `flag`, only while the object applies (0x400); without, unless its
+    // run-time flags (+0x18) have 0x10000: flag 8 follows `applies` (its body in or out of the Zde
+    // world, 0x75E3B0)
+    void zd_ApplyChanged(bool applies, bool flag) override;
     // 0x775DE0: its body is in its world (0x75E3B0's rule)
     bool active() const { return !(flags_ & 2) && (flags_ & 8) && !zone_.affectsNavmesh; }
     // ZDE_OverlapBvPos (0x80A610 -> 0x775D90): active, and the point inside the body (vt+0x94)

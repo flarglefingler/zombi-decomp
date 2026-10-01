@@ -97,6 +97,12 @@ void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out) {
     *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
 }
 
+void OBJ_SightGet(zd_OBJ* object, core::Vec3* out) {
+    // [I] The matrix's Y axis (T26 (3)); the engine's matrix is always up to date
+    if (!object || !out) return;
+    *out = object->zd_SightGet();
+}
+
 void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
     if (!object || !out) return;
     const core::Mat4& m = GameObject::from(object)->initTransform();
@@ -129,6 +135,18 @@ void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) 
     const core::Vec3 p = *v;
     *out = {m[4] * p.y + p.x * m[0] + m[8] * p.z, m[1] * p.x + m[5] * p.y + m[9] * p.z,
             m[2] * p.x + m[6] * p.y + m[10] * p.z};
+}
+
+void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) {
+    // 0x6D3AB0: the matrix brought up to date first (0x62F340, as above), then its inverse as a
+    // rigid one (0x478360: the rotation transposed) and 0x479230 on it: the vector through the
+    // rotation's columns, without the translation (scale ignored)
+#pragma clang fp contract(off)  // (the exe's SSE products and sums, each rounded)
+    if (!object) return;
+    const f32* m = GameObject::from(object)->matrix.m;
+    const core::Vec3 p = *v;
+    *out = {m[1] * p.y + p.x * m[0] + m[2] * p.z, m[4] * p.x + m[5] * p.y + m[6] * p.z,
+            m[8] * p.x + m[9] * p.y + m[10] * p.z};
 }
 
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {

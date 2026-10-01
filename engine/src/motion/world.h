@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "core/math.h"
@@ -34,6 +35,13 @@ public:
     // bodies the library's filter keeps and how it orders hits aren't traced.
     bool rayCast(core::Vec3 origin, core::Vec3 delta, u64 mask, Hit& hit) const;
     size_t shapeCount() const { return shapes_.size(); }
+    // The query flags of the object's mesh shapes here, or'ed (whether it has any)
+    bool objectQueryFlags(u32 objectKey, u64& flags) const {
+        auto it = objectFlags_.find(objectKey);
+        if (it == objectFlags_.end()) return false;
+        flags = it->second;
+        return true;
+    }
 
 private:
     friend World buildWorld(const big::Library&, const std::vector<k3d::SceneMotionObject>&);
@@ -54,6 +62,7 @@ private:
         std::shared_ptr<const std::vector<u32>> sounds;  // the .mat's materials' sound ids, by slot (0 empty)
     };
     std::vector<MeshShape> shapes_;
+    std::unordered_map<u32, u64> objectFlags_;  // each object's shapes' query flags, or'ed
 };
 
 // Reads the objects' MOTION components, their bodies' mesh shapes and the materials' sound ids;

@@ -60,8 +60,11 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     control = (control & 4) ? (control | 8) : (control & ~8u);
     o->control = control & ~0x1000u;
     // Its components, in the file's order (zd_OBJ_Load 0x6E9850 loads each with its class's
-    // loader). A component that can't be read is logged and kept empty, so the list stays whole.
+    // loader), but the references the file marks unresolved (flag 0x10000000, which 0x6E9850
+    // skips: a prefab's editor leftovers, e.g. the commodes' first sound kit). A component that
+    // can't be read is logged and kept empty, so the list stays whole.
     for (const res::Ref& ref : file.refs) {
+        if (!ref.resolvedByLoader()) continue;
         auto failed = [&](const std::exception& e) {
             // (once per component file: the level's objects share theirs)
             if (failedComponents_.insert(ref.key).second)
@@ -209,35 +212,56 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
             continue;
         }
         if (!registered) continue;
-        std::unique_ptr<obj::GameObject> read;
-        try {
-            read = this->read(so.objectKey, true);
-        } catch (const std::exception& e) {
-            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
-            continue;
-        }
-        // Before it enters the world (its instances' reset and init read it): its volume, which
-        // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
-        // object and .coi), its visuals the scene's draws
-        obj::GameObject* o = enter(std::move(read), &so.transform, [&](obj::GameObject& g) {
-            g.volume = so.volume;
-            g.zd_level = true;
-            for (const auto& m : g.modifiers()) {
-                if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
-                    for (cob::Instance& i : collision_->instances)
-                        if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
-                            c->link(&i);
-                            break;
-                        }
-                }
-                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
-            }
-        });
-        if (!o) continue;
-        level_.push_back(o);
+        // (already in the world when an object taken in before named it, levelObject)
+        bool in = false;
+        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        if (in) continue;
+        if (!takeIn(so)) continue;
         n++;
     }
     return n;
+}
+
+obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+    std::unique_ptr<obj::GameObject> read;
+    try {
+        read = this->read(so.objectKey, true);
+    } catch (const std::exception& e) {
+        LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+        return nullptr;
+    }
+    // Before it enters the world (its instances' reset and init read it): its volume, which
+    // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
+    // object and .coi), its visuals the scene's draws
+    obj::GameObject* o = enter(std::move(read), &so.transform, [&](obj::GameObject& g) {
+        g.volume = so.volume;
+        g.zd_level = true;
+        for (const auto& m : g.modifiers()) {
+            if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
+                for (cob::Instance& i : collision_->instances)
+                    if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
+                        c->link(&i);
+                        break;
+                    }
+            }
+            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
+        }
+    });
+    if (o) level_.push_back(o);
+    return o;
+}
+
+obj::GameObject* Objects::levelObject(u32 key) {
+    if (!key) return nullptr;
+    for (obj::GameObject* o : level_)
+        if (o->key() == key && !o->destroyed) return o;
+    if (placed_) {
+        if (placedIndex_.empty())
+            for (size_t i = 0; i < placed_->size(); i++) placedIndex_.emplace((*placed_)[i].objectKey, i);
+        if (auto it = placedIndex_.find(key); it != placedIndex_.end())
+            if (obj::GameObject* o = takeIn((*placed_)[it->second])) return o;
+    }
+    return model(key);
 }
 
 std::vector<k3d::ObjectPlacement> Objects::placements() const {

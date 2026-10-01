@@ -13,7 +13,10 @@ std::unique_ptr<obj::Modifier> Modifier::copy() const {
 
 void Modifier::link(Instance* instance) {
     instance_ = instance;
-    if (instance_) obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
+    if (instance_) {
+        instance_->zd_followsObject = true;
+        obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
+    }
 }
 
 void Modifier::appliedSet(bool on) {

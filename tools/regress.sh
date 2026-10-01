@@ -59,6 +59,7 @@ RENDERS=(
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontGates --fov 60 --camera -89.8,-46.2,-3.6,309,25"
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
+  "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
 )
 
@@ -84,6 +85,11 @@ TEXTS=(
   "player_door_back|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.3,11.156,57.922,180 --input 30~.;2~E;90~. --every 30 --doors --interact --sound"
   "player_door_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;120~.;48~W;30~.;2~E;80~. --every 4 --doors --interact"
   "player_door_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 30 --doors --interact --sound"
+  "player_commode|zd_player --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
+  "player_commode_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -63.75,8.4,57.924,-90 --input 30~.;2~E;70~.;36~A;20~.;2~Q;250~. --every 30 --commodes --doors --interact --sound"
+  "player_commode_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
+  "player_door_field|zd_player --wog M01M02_SafeHouseRoomSASS --start -76.6,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --doors --fields"
+  "player_door_bash|zd_player --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

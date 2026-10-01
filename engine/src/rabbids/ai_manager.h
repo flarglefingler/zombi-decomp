@@ -12,6 +12,7 @@
 namespace rabbids {
 
 class InteractiveObjectsManager;
+class SoundManager;
 
 class AIManager final : public ai::Model {
 public:
@@ -27,9 +28,13 @@ public:
     // +0x38 difficulty, +0x58 entity, +0x44 game, +0x3C level, +0x48 tracking, +0x4C SFX, +0x54
     // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
     // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
-    // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the
-    // interactive objects' manager exists here; the slots of the others are empty and skipped.
+    // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the sound
+    // and interactive objects' managers exist here; the slots of the others are empty and skipped.
     void zd_Update(f32 dt) override;
+
+    // +0x40, set by the manager's attach (its vt+0x0C, 0x102A5770)
+    SoundManager* sound() const { return sound_; }
+    void soundSet(SoundManager* m) { sound_ = m; }
 
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
@@ -37,6 +42,7 @@ public:
 
 private:
     u32 updates_ = 0;  // +0x34
+    SoundManager* sound_ = nullptr;  // +0x40
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
 };
 
