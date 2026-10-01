@@ -11,6 +11,7 @@
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/player_controller.h"
 #include "rabbids/sound_kit_player.h"
+#include "rabbids/weapon_hits.h"
 #include "reflx/reflection.h"
 
 // rabbids::PlayableActor (PC_Actor.obj's AI, size 0x1038, registration 0x100E88A0; base
@@ -27,6 +28,7 @@ class PlayerManager;
 class InteractiveTemplate;
 class CrouchArea;
 class Ladder;
+class Weapon_Entity;
 struct zd_Player;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
@@ -116,7 +118,9 @@ public:
     // whose bindings the controller reads, set when the player is made (PlayerManager).
     HumanPuppetFPS* puppet() const { return static_cast<HumanPuppetFPS*>(puppet_); }
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
+    CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
+    PlayerManager* manager() const { return manager_; }
     // +0x328: its player (the PlayerManager's slot), which the interactions pass around
     void setPlayer(zd_Player* player) { player_ = player; }
     zd_Player* player() const { return player_; }
@@ -151,13 +155,62 @@ public:
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
     f32 maxSpeed() const override;
 
-    // --- The weapon (playable_actor_weapon.cpp; no weapon yet: only the actions) ---
-    // 0x100E5A40: lowered (49 Weapon_TakeIn, 52 Weapon_StandToCrouch in a crouch area) at `speed`
+    // --- The weapons (playable_actor_weapon.cpp; docs/gameplay/melee.md 2.3, 3) ---
+    // 0x100E2BD0's part: the front kick's weapon (m_Weapon_FrontKick_Template's copy, +0xE10 /
+    // +0xE18), made with the player
+    void frontKickCreate();
+    // vt+0x1D4 (0x100E5A00): the weapon in hand
+    Weapon_Entity* weaponInHand() const;
+    Weapon_Entity* weaponInUse() const { return weaponInUse_; }  // +0xDE0
+    Weapon_Entity* frontKick() const { return frontKick_; }      // +0xE18
+    // 0x100E6890: the weapon in use lowered, then the weapon in hand taken out
+    void switchWeapon();
+    // 0x100E6170: the weapon in hand in use, held and drawn (30 Weapon_TakeOut unless `how` is 2)
+    void takeOut(i32 action, i32 how);
+    // 0x100E5E00: the weapon in use armed by the actor and held by the puppet
+    void reEquip();
+    // 0x100E5A40: lowered (49 Weapon_TakeIn, 54 from the aim, 52 Weapon_StandToCrouch in a crouch
+    // area) at `speed`
     void lowerWeapon(f32 speed);
     // 0x100E5870: raised (30 Weapon_TakeOut); with `wait`, behaviour 0x48 started
     void raiseWeapon(bool wait);
-    // 0x100E62B0, the lowering's end: +0xE0C = 4 and the body's depth range off
+    // 0x100E62B0, the lowering's end: the weapon put away, +0xE0C = 4 and the body's depth range off
     void weaponLowered();
+    // vt+0x1D8 (0x100E6760 -> 0x10255FD0): a shot of the weapon in hand's attack with the hits found
+    // at the press
+    void shoot(i32 attack, const zd_WeaponHits& hits);
+    // 0x100DC4B0: the aim asked for (action 7 held, a weapon in hand, not in a crouch area or deep
+    // water)
+    bool aimWanted() const;
+    // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it
+    void aimSet(bool on);
+    bool aiming() const { return aiming_; }  // vt+0x1CC (0x100E7BE0)
+    // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
+    // m_TimePushBack_Invicibility / m_TimeMeleeAttack_Invicibility; 0x100DB340 counts it down;
+    // nothing reads it (docs/gameplay/melee.md 7.1)
+    void invincibilityRaise(f32 t) { invincibility_ = invincibility_ - t < 0.0f ? t : invincibility_; }
+    f32 pushInvincibility() const { return pushInvincibility_; }    // +0x948
+    f32 meleeInvincibility() const { return meleeInvincibility_; }  // +0x94C
+    // 0x100DF1E0: the push's speed without a weapon's curve: (m_Footkick_AnimSpeedRatioCurve(ratio)
+    // − 1) × strain + 1
+    f32 footkickSpeed(f32 ratio, f32 strain) const;
+    // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
+    zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+    zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
+    // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
+    // fills and the explore's update empties after the weapon's part
+    void moveModifierPush(f32 f) { speedModifiers_.push_back(f); }
+    void rotationModifierPush(f32 f) { rotationModifiers_.push_back(f); }
+    void modifiersClear() {
+        speedModifiers_.clear();
+        rotationModifiers_.clear();
+    }
+    // m_Shoot_MaxInputTimeWhenInteraction (+0x828), m_Footkick_MaxInputTimeWhenInteraction (+0x84C)
+    f32 shootMaxInputInteraction() const { return shootMaxInputInteraction_; }
+    f32 footkickMaxInputInteraction() const { return footkickMaxInputInteraction_; }
+    // Tools only (docs/deviations.md 7): a copy of a weapon's template selected and taken out, as
+    // the inventory's pick would (zd_player / zd_viewer --give)
+    bool zd_WeaponGive(u32 entityKey);
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
     bool lowerPending() const;
@@ -313,7 +366,28 @@ private:
     core::Vec3 rawStick_;           // +0x174
     f32 blendX_ = 0, blendY_ = 0;   // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;       // +0x44
-    std::vector<f32> speedModifiers_;  // +0x78: per-frame factors (the melee bash's), cleared each frame
+    std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
+    std::vector<f32> rotationModifiers_;  // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
+    // The weapons
+    void weaponLowerSound();         // 0x100DD480
+    void weaponAimUpdate(f32 dt);    // 0x100E6DF0
+    u32 frontKickTemplate_ = 0;      // +0x91C m_Weapon_FrontKick_Template
+    zd_OBJ* frontKickObject_ = nullptr;   // +0xE10
+    Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
+    bool kickOut_ = false;           // +0xE20 ([I] its writer isn't traced: never)
+    Weapon_Entity* weaponInUse_ = nullptr;     // +0xDE0
+    Weapon_Entity* weaponSelected_ = nullptr;  // +0xDD8
+    std::vector<Weapon_Entity*> inventory_;    // +0xDB8 (count +0xDBC; [I] the inventory isn't mirrored: empty)
+    i32 inventoryIndex_ = -1;                  // +0xDC4
+    bool weaponReEquipped_ = false;  // +0xE0A
+    bool emptyClip_ = false;         // +0xDEF
+    bool aiming_ = false;            // +0xCAD
+    f32 invincibility_ = 0;          // +0xE64
+    f32 pushInvincibility_ = 0, meleeInvincibility_ = 0;  // +0x948, +0x94C
+    zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
+    zd_MTH_tt_Curve* hthMove_ = nullptr;        // +0x4B0 hthCoefFromTime_Move
+    zd_MTH_tt_Curve* hthRotate_ = nullptr;      // +0x6AC hthCoefFromTime_Rotate
+    f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864
     f32 yaw_ = 0, pitch_ = 0;       // +0x880, +0x894

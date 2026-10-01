@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #include <vector>
 
@@ -9,6 +10,7 @@ namespace cob {
 class World;
 }
 namespace motion {
+class Modifier;
 class World;
 }
 namespace wor {
@@ -37,8 +39,10 @@ public:
     void setObjects(const wor::Objects* objects) { objects_ = objects; }
 
     zd_World* zd_WorldGet(i32 index) override;
-    // [I] MOTION's bodies aren't implemented: no entity (the doors test it, docs/deviations.md T26)
-    zd_Entity* zd_EntityGet(zd_MDF*) override { return nullptr; }
+    // vt+0x2C: [I] MOTION isn't simulated: a run-time MOTION component's (motion::Modifier) bodies,
+    // a bone-linked one at its bone as the capsule sweep sees it, the others at the object, with
+    // no collision to switch (docs/deviations.md T33); none for another modifier
+    zd_Entity* zd_EntityGet(zd_MDF* motion) override;
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
     zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
                                        zd_QueryParams* params) override;
@@ -63,6 +67,9 @@ private:
     struct Hit;
     struct Result;
     struct Cast;
+    struct Body;
+    struct Entity;
+    std::map<const motion::Modifier*, std::unique_ptr<Entity>> entities_;
     // The capsule sweep's hits (each shape's first contact), nearest first, at most maxHits
     void capsuleCast(const Cast& c);
     const cob::World* collision_ = nullptr;

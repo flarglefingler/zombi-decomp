@@ -51,6 +51,9 @@ public:
     // vt+0xAC -> vt+0x12C: the playable actor (itself for rabbids::PlayableActor, 0x100DF6B0), none
     // for the others (0x1005E910)
     virtual Entity* zd_PlayableGet() { return nullptr; }
+    // vt+0xAC: the actor (itself for the rabbids::Actor classes, 0x100DF6B0), none for the others
+    // (0x1005E910)
+    virtual Entity* zd_ActorGet() { return nullptr; }
 
     // --- The move command (+0xC0; rabbids/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's

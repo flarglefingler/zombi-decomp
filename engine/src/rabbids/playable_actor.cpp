@@ -59,6 +59,15 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor, kClassName
     }
     zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+    // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
+    frontKickTemplate_ = t.key("m_Weapon_FrontKick_Template");             // +0x91C
+    pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
+    meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
+    footkickCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
+    hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
+    hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
+    shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
+    footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
@@ -144,7 +153,10 @@ void PlayableActor::zd_Update(f32 dt) {
     actorUpdate(dt);
     fallReferenceUpdate();
     breathe();
+    weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);
+    // The invincibility's timer (+0xE64) counted down
+    if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours

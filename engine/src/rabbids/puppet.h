@@ -7,6 +7,7 @@
 #include "rabbids/puppet_actions.h"
 #include "rabbids/sound_kit_player.h"
 #include "rabbids/steering.h"
+#include "reflx/reflection.h"
 
 // rabbids::Puppet (hash 0x83535F61, size 0x2B0, registration 0x10276CF0, constructor 0x102708B0,
 // vtable 0x10347290; base rabbids::AIBasic): a body an actor drives, the AI of the puppet object
@@ -21,6 +22,7 @@ namespace rabbids {
 
 class Entity;
 class GenericActionMap;
+class Weapon_Entity;
 
 class Puppet : public ai::Model {
 public:
@@ -29,6 +31,9 @@ public:
     // actor's + 1 (OBJ_ApplyRankGet / OBJ_RenderRankGet), so it runs right after the actor's.
     void setActor(Entity* actor);
     Entity* entity() const { return actor_; }
+    // vt+0x94 (0x1006DF50): the puppet of a kind (0 any, 1 first person, 2 third person): this one
+    // (the first-person puppet's and the weapons' answer for their own kind only)
+    virtual Puppet* puppetOfKind(int kind) { return (void)kind, this; }
 
     // --- The actions (+0xE4..+0x21C; rabbids/puppet_actions.h) ---
     PuppetActions& actions() { return actions_; }
@@ -48,6 +53,22 @@ public:
     // 0x102731E0: an action's length (ACT_ActionDurationGet of the kit action it resolves to,
     // vt+0x148, every item), 0 without a kit or the action
     f32 actionDuration(i32 action) const;
+    // 0x10272F90: the kit has the action (with `withItems`, and items); true without a kit
+    bool hasAction(i32 action, bool withItems) const;
+
+    // --- The weapon it holds (+0x27C; docs/gameplay/melee.md 2.3) ---
+    // vt+0x188 (Puppet::SetWeapon 0x10275AF0; the first-person puppet's 0x1007B350 -> 0x10072C20
+    // adds its other puppet's, none, and the weapon's recoil curves, [I] not mirrored): without a
+    // table or a skeleton only kept; else the old link undone (TBL_LinkDestroy) and the old weapon
+    // let go (vt+0x12C(0)); the weapon's puppet of this one's kind (vt+0x94(+0x288)) linked to the
+    // bone of its attach (m_Weapon_AttachmentBoneIndexes[0x10053460]: 0 LeftProp1, 1 RightProp1, 2
+    // MagicBox) with a uniform scale m_Debug_WeaponScale / m_Debug_Scale (TBL_LinkCreate,
+    // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
+    // (the viewports' masks) isn't mirrored.
+    void weaponSet(Weapon_Entity* weapon);
+    Weapon_Entity* weapon() const { return weapon_; }
+    // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does
+    void kitMergeRequest(bool on) { kitMergeRequested_ = on; }
     // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
     // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
     // live now
@@ -151,6 +172,11 @@ public:
     // add. `position` becomes the hit's.
     void surfaceSoundPlay(i32 item, core::Vec3& position, i32 kitRank);
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
+    // +0x1B4: its own list (the voices some behaviours play through the actor)
+    zd_SoundInstanceList& ownSoundList() { return ownSounds_; }
+    // +0x144 / +0x145: signal lists 1001 (a hit's window) and 1008 live at the last signals' read
+    // (0x10271420, from the actor's AfterPhysics_CB)
+    bool hitSignal() const { return hitSignal_; }
     // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
     // 0x10273F90: in water (+0x28C) deeper than `depth`
@@ -231,6 +257,16 @@ protected:
     bool inWater_ = false;    // +0x28C ([I] the water isn't implemented: never set)
     bool deepWater_ = false;  // +0x28D
     int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
+
+    // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
+    void weaponFieldsRead(const reflx::View& puppetBase);
+    u32 attachBones_[3] = {u32(-1), u32(-1), u32(-1)};  // +0x30 m_Weapon_AttachmentBoneIndexes
+    f32 debugScale_ = 1, debugWeaponScale_ = 1;           // +0x3C m_Debug_Scale, +0x40 m_Debug_WeaponScale
+    Weapon_Entity* weapon_ = nullptr;  // +0x27C
+    i64 weaponLink_ = -1;              // +0x278: the weapon's table link
+    bool kitMergeRequested_ = false;   // +0x2A8
+    bool hitSignal_ = false;           // +0x144
+    bool signal1008_ = false;          // +0x145
 };
 
 }  // namespace rabbids

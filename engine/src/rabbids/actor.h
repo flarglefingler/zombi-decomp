@@ -25,6 +25,9 @@ class Actor : public Entity {
 public:
     Actor(const reflx::View& values, const char* className);
 
+    // vt+0xAC (0x100DF6B0): itself
+    Entity* zd_ActorGet() override { return this; }
+
     // --- Health ---
     // +0x1B4 m_Health: the reflected value, then the health (vt+0xE0 writes it)
     f32 health() const { return health_; }

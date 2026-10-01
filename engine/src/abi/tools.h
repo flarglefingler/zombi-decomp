@@ -45,6 +45,31 @@ struct zd_PlayerState {
     f32 health = 0, maxHealth = 0;
     bool dead = false;
     i32 heartbeatItem = -1;
+    // The weapons (docs/gameplay/melee.md 2–4): the one in use (+0xDE0) and the front kick's
+    // (+0xE18): their objects, their machines' leaf states, their puppets' actions (+0x47C) and
+    // what their shots counted (+0x58C) and reached (+0x598); aiming (+0xCAD)
+    zd_OBJ* weaponObject = nullptr;
+    i32 weaponState = -1, weaponPuppetAction = -1;
+    u32 weaponShots = 0, weaponEntitiesHit = 0;
+    zd_OBJ* kickObject = nullptr;
+    i32 kickState = -1, kickPuppetAction = -1;
+    u32 kickShots = 0, kickEntitiesHit = 0;
+    bool aiming = false;
+    f32 actionSpeed = 0;  // the puppet's action's play speed (+0xFC)
+    // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
+    // its axis, radius, half-length, centre, direction and length, and how many hits it had
+    bool sweep = false;
+    core::Vec3 sweepAxis, sweepCentre, sweepDirection;
+    f32 sweepRadius = 0, sweepHalfLength = 0, sweepLength = 0;
+    i32 sweepHits = 0;
+};
+
+// A stimulus a weapon's shot emitted (0x10295490's call; the interest manager isn't mirrored).
+struct zd_StimulusInfo {
+    core::Vec3 position;
+    i32 type = 0;
+    f32 timer = 0, radius = 0;
+    i32 priority = 0;
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
@@ -165,6 +190,12 @@ public:
     virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
+    // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.
+    // WPN_BaseballBat_Entity.obj) selected and taken out, standing in for the pickup and the
+    // inventory (docs/deviations.md 7). False when it isn't a weapon.
+    virtual bool zd_PlayerWeaponGive(u32 entityKey) = 0;
+    // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
+    virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

@@ -143,6 +143,8 @@ bool PlayerManager::createPlayer() {
         shapes->shapeIndexSet(kSurvivorShape);
         shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
     }
+    // 0x100E2BD0, after SetupPuppets: the front kick's weapon (the push's boots)
+    actor->frontKickCreate();
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;
@@ -193,12 +195,23 @@ void PlayerManager::readActions() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
+    changed_.fill(false);
+    // The "changed" test (0x10001840 | 0x10001960): just pressed or just released; Tab doesn't
+    // count with a Shift held (DAT_10355078 = 9 with DAT_10355080 / 84 = 160 / 161)
+    const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
     for (size_t s = 0; s < bindings_.size() && s < 128; s++) {
         const i32 key = kSlotKeys[s];
         const bool down = key > 0 ? ai.IO_KeyboardKeyPressed(key) != 0 : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0 : false;
-        if (!down) continue;
-        for (u32 a : bindings_[s])
-            if (a < action::kCount) held_[a] = true;
+        bool changed = false;
+        if (key > 0)
+            changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) && !(key == 9 && shift);
+        else if (key < 0)
+            changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
+        for (u32 a : bindings_[s]) {
+            if (a >= action::kCount) continue;
+            if (down) held_[a] = true;
+            if (changed) changed_[a] = true;
+        }
     }
 }
 

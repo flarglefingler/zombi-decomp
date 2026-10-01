@@ -19,6 +19,7 @@
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
+#include "rabbids/weapon_entity_hand_to_hand.h"
 
 namespace rabbids {
 
@@ -88,7 +89,42 @@ public:
         s.maxHealth = actor.maxHealth();
         s.dead = actor.dead();
         s.heartbeatItem = actor.heartbeatSounds().item;
+        s.aiming = actor.aiming();
+        s.actionSpeed = p.actions().speed();
+        auto weapon = [&](const Weapon_Entity* w, zd_OBJ*& o, i32& state, i32& action, u32& shots, u32& reached) {
+            if (!w) return;
+            o = w->object;
+            state = w->machine().leaf();
+            action = w->puppet() ? w->puppet()->actions().action() : -1;
+            shots = w->successfulShots();
+            reached = w->entitiesHit();
+            if (const auto* h = dynamic_cast<const Weapon_Entity_HandToHand*>(w); h && h->zd_lastSweep().valid) {
+                const auto& sw = h->zd_lastSweep();
+                s.sweep = true;
+                s.sweepAxis = sw.axis;
+                s.sweepCentre = sw.centre;
+                s.sweepDirection = sw.direction;
+                s.sweepRadius = sw.radius;
+                s.sweepHalfLength = sw.halfLength;
+                s.sweepLength = sw.length;
+                s.sweepHits = sw.hits;
+            }
+        };
+        weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
+        weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots, s.weaponEntitiesHit);
         return s;
+    }
+    bool zd_PlayerWeaponGive(u32 entityKey) override {
+        PlayerManager* m = PlayerManager::instance();
+        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey);
+    }
+    i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Weapon_Entity::zd_Stimulus& st : Weapon_Entity::zd_StimuliTake()) {
+            if (n >= max) break;
+            out[n++] = {st.position, st.type, st.timer, st.radius, st.priority};
+        }
+        return n;
     }
     void zd_PlayerPafSend(u32 type, f32 damage) override {
         const PlayerManager* m = PlayerManager::instance();

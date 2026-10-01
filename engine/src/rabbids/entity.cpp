@@ -53,16 +53,25 @@ void Entity::puppetFromTemplate() {
     Puppet* fromTemplate = nullptr;
     zd_OBJ* model = puppetKey_ ? g_ai_EngineInterface->zd_ObjectGet(puppetKey_) : nullptr;
     if (model) fromTemplate = instanceOf<Puppet>(model);
-    if (!fromTemplate) puppetKey_ = 0;  // (the reference released)
+    const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
+    // [I] A template the engine reads on demand (a kit world's object, as the weapons' puppets in
+    // _kit_PC_weapons: the kit worlds aren't loaded, docs/deviations.md T10) has no instance of its
+    // class: for a copy, the copy's instance tells whether it's a puppet (docs/deviations.md T33)
     Puppet* p = nullptr;
-    if (fromTemplate) {
-        if (ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr) {
-            // The level's own entity: the template's puppet itself, unless another entity has it
-            p = fromTemplate;
-            if (p->entity() && p->entity() != this) p = nullptr;
-        } else {
-            // A copy: a copy of the template's object
-            p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
+    if (!fromTemplate && copy && model) {
+        p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
+        if (!p) puppetKey_ = 0;
+    } else {
+        if (!fromTemplate) puppetKey_ = 0;  // (the reference released)
+        if (fromTemplate) {
+            if (!copy) {
+                // The level's own entity: the template's puppet itself, unless another entity has it
+                p = fromTemplate;
+                if (p->entity() && p->entity() != this) p = nullptr;
+            } else {
+                // A copy: a copy of the template's object
+                p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
+            }
         }
     }
     Puppet* old = puppet_;

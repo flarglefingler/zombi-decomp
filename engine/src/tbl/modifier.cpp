@@ -1,5 +1,6 @@
 #include "tbl/modifier.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/log.h"
@@ -155,6 +156,12 @@ void Modifier::stateChange(u32 flags) {
     // 0x69EF20, flag 0x100
     if (!(flags & 0x100) || !owner()) return;
     for (const Link& l : links_) {
+        if (l.type == 1) {
+            // [I] A rigid link's object follows its owner's sectors (linkCreate)
+            l.object->sectors = owner()->sectors;
+            l.object->stateChange(0x101);
+            continue;
+        }
         if ((l.type & 1) || !(l.object->control & 2)) continue;
         l.object->sectors = owner()->sectors;
         l.object->stateChange(flags);
@@ -176,7 +183,15 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
         o.stateChange(4);    // 0x63DB30(4)
     }
     o.zd_ownerSectors = true;
-    if (owner()) o.sectors = owner()->sectors;
+    if (owner()) {
+        const k3d::SectorList before = o.sectors;
+        o.sectors = owner()->sectors;
+        // [I] A rigid link's object (a weapon's puppet on its holder's bone) shows where its owner
+        // is: its visuals registered again in the owner's sectors (0x101, as a placement's change),
+        // which the exe's placement of linked objects (not traced) would do
+        const bool same = before.count == o.sectors.count && std::equal(before.sector, before.sector + before.count, o.sectors.sector);
+        if (type == 1 && !same) o.stateChange(0x101);
+    }
     const u32 serial = nextSerial_++;
     links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
     return serial;

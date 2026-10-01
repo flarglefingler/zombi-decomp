@@ -86,8 +86,12 @@ void Puppet::signalsPlay() {
             surfaceSoundPlay(soundId, pos, rank);
         }
     }
+    // Lists 1001 and 1008: live (flags +0x144 / +0x145): a hit's window (the push's shot,
+    // rabbids/behaviour_push.h) and [I] 1008's reader isn't traced
+    hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
+    signal1008_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3F0);
     // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
-    // random stop timer, +0xF8), 1001 / 1008 (flags +0x144 / +0x145), 1007 (vt+0x120, unless
+    // random stop timer, +0xF8), 1007 (vt+0x120, unless
     // +0x282 / +0x285), 3000 (0x10276080), 4000 / 5000 / 7000 (vt+0x58 / +0x5C / +0x60); and
     // 0x10071D10's and 0x10074860's lists (0x1772, 0x3F5, 0x177D, 0xFA1, 0x3F4, 0x177B, 0x1774,
     // 6000) that set the actor's flags and the camera's

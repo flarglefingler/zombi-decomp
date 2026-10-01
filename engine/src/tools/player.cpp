@@ -98,6 +98,7 @@ int main(int argc, char** argv) {
     bool melee = false;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
+    std::string give;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -137,6 +138,8 @@ int main(int argc, char** argv) {
             zombies = true;
         } else if (a == "--melee") {
             melee = true;
+        } else if (a == "--give") {
+            give = value();
         } else if (a == "--paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
                 !(0.0f < pafPeriod)) {
@@ -210,6 +213,14 @@ int main(int argc, char** argv) {
         const auto start = tools::PlayerSession::findStart(lib, worlds, "Player_Start_LD");
         if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
         player.spawn(start.value_or(core::Mat4::identity()));
+    }
+    // --give: a weapon given to the player at the spawn (a tools' stand-in for the pickup)
+    if (!give.empty()) {
+        const u32 key = lib.keyByName(give + ".obj");
+        if (!key || !player.weaponGive(key)) {
+            std::fprintf(stderr, "--give: %s isn't a weapon entity\n", give.c_str());
+            return 2;
+        }
     }
 
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
@@ -309,9 +320,22 @@ int main(int argc, char** argv) {
                         p.breathItem, id && sound->playing(id) ? 1 : 0, sound->instanceParam(id, 5), sound->switchValue(0, 10),
                         sound->switchValue(0, 7), p.wallBumped ? 1 : 0, voices.c_str());
         }
-        if (melee)
-            std::printf("%6s melee hp %.3f/%.1f dead %d heart %d beh [%s]\n", "", p.health, p.maxHealth, p.dead ? 1 : 0,
-                        p.heartbeatItem, p.behaviours);
+        if (melee) {
+            // The health, then the weapon in use and the front kick: their machines' states, their
+            // puppets' actions, the shots counted and the entities reached; aiming; the action's
+            // ratio and speed (the puppet's node)
+            obj::GameObject* po = player.puppetObject();
+            auto* pk = po ? static_cast<act::Modifier*>(po->modifier(act::kComponent, 0)) : nullptr;
+            f32 ratio = -1.0f;
+            if (pk && pk->tree().root && pk->tree().root->type == act::Node::kAction)
+                ratio = static_cast<const act::NodeAction*>(pk->tree().root)->ratio;
+            auto nameOf = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+            std::printf("%6s melee hp %.3f/%.1f dead %d heart %d beh [%s] aim %d act %d ratio %.4f speed %.4f weapon %s st %d "
+                        "pact %d shots %u reached %u kick st %d pact %d shots %u reached %u\n",
+                        "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
+                        ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
+                        p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
+        }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
             std::string lights;
@@ -500,6 +524,18 @@ int main(int argc, char** argv) {
     const u32 pafEvery = pafPeriod > 0.0f ? std::max(1u, u32(std::lround(pafPeriod / dt))) : 0;
     // --melee: the pafs the gamecode sent this frame, one line each
     auto pafsCheck = [&](u32 f) {
+        // The capsule sweep of this frame's shooting update, and the stimuli the shots emitted
+        const zd_PlayerState s = player.state();
+        if (s.sweep)
+            std::printf("%6u %7.3f sweep axis %.4f,%.4f,%.4f r %.3f hl %.3f centre %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f len %.4f "
+                        "hits %d\n",
+                        f, f * dt, s.sweepAxis.x, s.sweepAxis.y, s.sweepAxis.z, s.sweepRadius, s.sweepHalfLength, s.sweepCentre.x,
+                        s.sweepCentre.y, s.sweepCentre.z, s.sweepDirection.x, s.sweepDirection.y, s.sweepDirection.z,
+                        s.sweepLength, s.sweepHits);
+        for (const zd_StimulusInfo& st : player.stimuli())
+            std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d (the interest manager "
+                        "isn't mirrored: logged)\n",
+                        f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
         for (const zd_PafInfo& i : player.pafs())
             std::printf("%6u %7.3f paf to %s type 0x%X dmg %.4f imp %.3f pos %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f wt %d "
                         "part kind %d part %d normal %.4f,%.4f,%.4f mat %u from %s\n",

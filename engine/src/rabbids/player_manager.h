@@ -22,7 +22,7 @@ class Door;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
-constexpr u32 Run = 2, Scope = 5, Aim = 7, InteractSecondary = 8, InteractPrimary = 10, Reload = 20,
+constexpr u32 Run = 2, Scope = 5, Fire = 6, Aim = 7, Push = 9, InteractSecondary = 8, InteractPrimary = 10, Reload = 20,
               Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29, Torch = 31,
               UTurn = 32;
 constexpr u32 kCount = 64;  // gameplay actions are below this; 0x100+ are the menus'
@@ -87,6 +87,10 @@ public:
     bool held(u32 action) const { return action < action::kCount && held_[action]; }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
     bool released(u32 action) const { return action < action::kCount && !held_[action] && wasHeld_[action]; }
+    // The condition's "changed" (its vt+0x20: 0x10001840 | 0x10001960): a key of the action went
+    // down or up since the last frame (IO_KeyboardKeyJustPressed / JustReleased,
+    // IO_MouseButtonJustPressed / JustReleased), not Tab with a Shift held
+    bool changed(u32 action) const { return action < action::kCount && changed_[action]; }
     // Player slot i (0..3), null when empty: single player has slot 0
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
 
@@ -106,7 +110,7 @@ private:
     void readActions();
 
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
-    std::array<bool, action::kCount> held_{}, wasHeld_{};
+    std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     PlayableActor* actor_ = nullptr;
     HumanPuppetFPS* puppet_ = nullptr;

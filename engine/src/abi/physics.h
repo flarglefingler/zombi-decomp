@@ -116,6 +116,9 @@ class zd_Body {
 public:
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void zd_CollisionSet(bool on) = 0;
+    // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
+    // 0x1025C0A0)
+    virtual void zd_PositionGet(core::Vec3* out) const = 0;
 
 protected:
     ~zd_Body() = default;

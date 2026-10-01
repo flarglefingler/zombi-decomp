@@ -90,6 +90,50 @@ struct Queries::Hit final : zd_CastHit {
     uintptr_t shape = 0;
 };
 
+// [I] MOTION isn't simulated (T33): a run-time object's MOTION component answers with its bodies
+// as the capsule sweep sees them: a bone-linked body at its bone, the others at the object; their
+// collision has nothing to switch.
+struct Queries::Body final : zd_Body {
+    void zd_CollisionSet(bool) override {}
+    void zd_PositionGet(core::Vec3* out) const override {
+        const obj::GameObject* o = modifier->owner();
+        if (!o) {
+            *out = {};
+            return;
+        }
+        const core::Mat4& m = o->matrix;
+        *out = {m.m[12], m.m[13], m.m[14]};
+        const motion::Body& b = modifier->file().bodies[index];
+        auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
+        if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
+        const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
+        *out = {w.m[12], w.m[13], w.m[14]};
+    }
+    const motion::Modifier* modifier = nullptr;
+    size_t index = 0;
+};
+
+struct Queries::Entity final : zd_Entity {
+    u32 zd_BodyCountGet() const override { return u32(bodies.size()); }
+    zd_Body* zd_BodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
+    std::vector<Body> bodies;
+};
+
+zd_Entity* Queries::zd_EntityGet(zd_MDF* m) {
+    const auto* motion = m ? dynamic_cast<const motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
+    if (!motion) return nullptr;
+    std::unique_ptr<Entity>& e = entities_[motion];
+    if (!e) {
+        e = std::make_unique<Entity>();
+        e->bodies.resize(motion->file().bodies.size());
+        for (size_t i = 0; i < e->bodies.size(); i++) {
+            e->bodies[i].modifier = motion;
+            e->bodies[i].index = i;
+        }
+    }
+    return e.get();
+}
+
 struct Queries::Result final : zd_Result {
     i32 zd_CountGet() const override { return i32(hits.size()); }
     const zd_CastHit* zd_HitGet(i32 i) const override {
@@ -273,7 +317,9 @@ void Queries::capsuleCast(const Cast& c) {
                         h.normal = n;
                         h.distance = distanceOf(k.time);
                         h.object = const_cast<obj::GameObject*>(&o);
-                        h.kind = u8(body.linkedEntityType & 3);
+                        // [I] The body's kind (its vt+0xC): the index of its MOTION component among the
+                        // object's, which the paf records' reader picks the component with (0x1025C0A0)
+                        h.kind = u8(mi & 3);
                         h.part = u8(bi);
                         h.material = s.soundMaterialId;
                         h.shape = reinterpret_cast<uintptr_t>(&o) ^ (uintptr_t(mi + 1) << 20) ^ (uintptr_t(bi) << 8) ^ si;

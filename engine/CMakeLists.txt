@@ -271,6 +271,16 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_death.cpp
   src/rabbids/playable_actor_health.cpp
   src/rabbids/bunny_actor_damage.cpp
+  src/rabbids/attack_type.cpp
+  src/rabbids/weapon_entity.cpp
+  src/rabbids/weapon_entity_hand_to_hand.cpp
+  src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
+  src/rabbids/weapon_puppet.cpp
+  src/rabbids/behaviour_aim.cpp
+  src/rabbids/behaviour_shoot.cpp
+  src/rabbids/behaviour_melee_attack.cpp
+  src/rabbids/behaviour_push.cpp
+  src/rabbids/player_controller_weapon.cpp
   src/rabbids/actor_detector.cpp
   src/rabbids/puppet.cpp
   src/rabbids/local_time.cpp

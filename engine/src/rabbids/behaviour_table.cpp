@@ -3,7 +3,11 @@
 #include <array>
 
 #include "rabbids/behaviour_after_raise.h"
+#include "rabbids/behaviour_aim.h"
+#include "rabbids/behaviour_aim_end.h"
 #include "rabbids/behaviour_arms.h"
+#include "rabbids/behaviour_melee_attack.h"
+#include "rabbids/behaviour_push.h"
 #include "rabbids/behaviour_commode.h"
 #include "rabbids/behaviour_crouch_in.h"
 #include "rabbids/behaviour_crouched.h"
@@ -50,14 +54,17 @@ constexpr Entry kEntries[] = {
     {0x22, 3, 0x11, 0x10, nullptr}, {0x23, 5, 0x10, 0x10, nullptr},
     {0x25, 4, 0x11, 0x10, nullptr},  // the weapon switch
     {0x26, 3, 0x11, 0x10, nullptr}, {0x27, 3, 0x11, 0x10, nullptr}, {0x29, 5, 0x11, 0x12, nullptr},  // 0x29: the fall
-    {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, nullptr},  // 0x2B: the push
+    {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, &make<zd_BehaviourPush>},  // 0x2B: the push (0x100EB6F0)
     {0x2D, 3, 0x13, 0x92, &make<zd_BehaviourRun>},
     {0x2E, 3, 0x00, 0x10, nullptr}, {0x2F, 4, 0x03, 0x02, nullptr},  // 0x2F: the U-turn
-    {0x32, 3, 0x31, 0x30, nullptr}, {0x33, 3, 0x00, 0x50, nullptr},
+    {0x32, 3, 0x31, 0x30, &make<zd_BehaviourAim>},     // the aim (0x100EB600)
+    {0x33, 3, 0x00, 0x50, &make<zd_BehaviourAimEnd>},  // the aim's end (0x100EB660)
     {0x34, 5, 0x13, 0x32, &make<zd_BehaviourInteraction>},
     {0x35, 5, 0x01, 0x00, &make<zd_BehaviourInteraction35>},  // a door's use
     {0x3C, 0, 0x81, 0x80, &make<zd_BehaviourStaminaRefill>},
-    {0x3D, 5, 0x12, 0x12, nullptr}, {0x3F, 3, 0x41, 0xC0, nullptr}, {0x43, 4, 0x31, 0x32, nullptr},
+    {0x3D, 5, 0x12, 0x12, nullptr},
+    {0x3F, 3, 0x41, 0xC0, &make<zd_BehaviourMeleeAttack>},  // the melee swing (0x100EB890)
+    {0x43, 4, 0x31, 0x32, nullptr},
     {0x44, 5, 0x13, 0x32, &make<zd_BehaviourLadder>},  // the ladder
     {0x45, 5, 0x13, 0x32, &make<zd_BehaviourCrouchIn>},
     {0x46, 3, 0x01, 0x00, &make<zd_BehaviourCrouched>},

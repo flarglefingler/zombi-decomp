@@ -1,0 +1,91 @@
+#include "rabbids/behaviour_aim.h"
+
+#include "rabbids/human_puppet_fps.h"
+#include "rabbids/playable_actor.h"
+#include "rabbids/weapon_entity.h"
+
+namespace rabbids {
+
+namespace {
+constexpr i32 kNeutreToAim = 0x2F, kAimToNeutre = 0x30, kTakeOut = 0x1E, kTakeOutToAim = 0x33, kRushToAim = 0x3E;
+}
+
+void zd_BehaviourAim::enter(bool resumed) {
+    // 0x100F6AD0: (+0x11 cleared; resumed, 0x100DC4B0 asked, its answer unused) the HUD's flag
+    // (+0x10) cleared; aiming (0x100DC1F0(1)); the weapon in hand aiming too (0x10057320(1)); the
+    // action: from a take-out in mode 0, 51 TakeOutToAim at the take-out's ratio; mode 1 (a reload),
+    // 93 / 94 (the DRC's, [I] not mirrored); else 47 NeutreToAim, or 62 from the rush (44 / 53)
+    // when the kit has it, mode 2; the blend (+0xC) 0; the speed the handling table's (+0x10: [I]
+    // its manager isn't mirrored, 1)
+    (void)resumed;
+    PlayableActor* pa = actor_;
+    if (!pa) return;
+    HumanPuppetFPS* p = pa->puppet();
+    hud_ = false;
+    pa->aimSet(true);
+    if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(true);
+    const i32 current = p ? p->actions().action() : -1;
+    i32 a = kNeutreToAim;
+    if (mode_ == 0 && current == kTakeOut) {
+        a = kTakeOutToAim;
+        p->playAction(a, true, false, 0);
+        p->actions().ratioSet(p->actions().nodeRatio(kTakeOut));  // 0x10273260(0x1E), 0x10273610
+    } else if (mode_ == 1) {
+        a = 0x5D;
+        p->playAction(a, true, false, 0);
+    } else {
+        if ((current == 0x2C || current == 0x35) && p->hasAction(kRushToAim, true)) a = kRushToAim;
+        p->playAction(a, true, false, 0);
+        mode_ = 2;
+    }
+    blend_ = 0.0f;
+}
+
+i32 zd_BehaviourAim::update(f32 dt, bool abort) {
+    // 0x100FA8F0
+    PlayableActor* pa = actor_;
+    if (!pa || !pa->aiming()) return kDone;
+    // Aborted: unless the weapon in hand's shot runs (vt+0x1F4 = 0x10255F20: its vt+0x138)
+    if (abort) {
+        Weapon_Entity* w = pa->weaponInHand();
+        if (!(w && w->shotRunning())) return kAborted;
+    }
+    HumanPuppetFPS* p = pa->puppet();
+    // (The aim's zoom curve, +0xBB4, while it plays: none for the melee weapons.) The gait 2
+    // (0x100E0780(2)) when the puppet's isn't; the first-person puppet's category 5. (The
+    // fire-arms' automatic fire, +0x4B8 / +0x4B9, and the DRC's parts: [I] not mirrored.)
+    if (p) {
+        if (p->gait() != 2) pa->setGait(2);
+        if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
+    }
+    // Mode 0: the take-out's action blended into 51 over a third of a second (vt+0x13C on 51)
+    if (mode_ == 0 && p) {
+        f32 b = dt * 3.0f + blend_;
+        if (1.0f - b < 0.0f) b = 1.0f;
+        blend_ = b;
+    }
+    return kRunning;
+}
+
+i32 zd_BehaviourAim::stop(i32 reason) {
+    // 0x100F8C10: (+0x11 cleared) the weapon in hand not aiming (0x10057320(0)); (the HUD's and the
+    // DRC's parts); mode 2; the exit (vt+0x1C: nothing); not aiming (0x100DC1F0(0)); the first-person
+    // puppet's category back to 0; the gait 0 when it was 2; 48 AimToNeutre at the handling table's
+    // speed (+0xC: [I] 1); a stop to resume (3) returns 2
+    PlayableActor* pa = actor_;
+    if (pa) {
+        if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(false);
+        mode_ = 2;
+        exit(reason == kAborted);
+        if (pa->aiming()) pa->aimSet(false);
+        HumanPuppetFPS* p = pa->puppet();
+        if (p) {
+            if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
+            if (p->gait() == 2) pa->setGait(0);
+            p->playAction(kAimToNeutre, true, false, 0);
+        }
+    }
+    return reason == kAborted ? kFailed : reason;
+}
+
+}  // namespace rabbids
