@@ -64,6 +64,12 @@ public:
     // rumble (0x102BE6B0, [I] no pad), the head cut off (0x102663C0) and its effect (0x10267630,
     // [I] gore: recorded); the other ids nothing
     void effectSignal(i32 id) override;
+    // vt+0x54 (0x10086420): the Puppet's signals (0x10271420), then with a kit the pushed id
+    // (+0xA64) −1, and with m_needToUsedPushedAnim (+0xA49) the id of the last signal of list 5005
+    // live: the push reactions' windows (id 1 their first part, 0 the rest), by which the actor's
+    // update pushes its neighbours (BunnyActor 0x100953D0, docs/gameplay/melee.md 5.4)
+    void signals() override;
+    i32 pushedId() const { return pushedId_; }  // +0xA64
     // 0x1008CA20: the hat comes off once (+0xACA): its shape object duplicated, thrown by
     // m_HatEjection_ImpulsionFactor along the hit and up (MOTION); [I] recorded only (gore and
     // MOTION aren't mirrored)
@@ -102,6 +108,8 @@ private:
 
     i32 forcedCategory_ = -1;  // +0xACC
     bool hatEjected_ = false;  // +0xACA
+    bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim
+    i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
     zd_MDF* zde4_ = nullptr;   // +0xA60
     User user_;                // +0xA40
     f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor

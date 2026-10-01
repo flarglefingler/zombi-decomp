@@ -149,6 +149,11 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // zd_player --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    // zd_player --zplace, zd_viewer --play-zplace: the zombie spawners whose object's name contains
+    // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
+    // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
+    // (docs/deviations.md 7); how many were moved.
+    int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
     // The stimuli the weapons' shots emitted since the last call
