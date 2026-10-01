@@ -119,7 +119,7 @@ void RigidBody::updateCenter() {
 void RigidBody::updateInertia() {
     // 0x8ECB10: per volumetric entry, its unit inertia × its mass / its volume, the parallel-axis
     // term of its centre's offset d from the body's centre of mass added in the shape's frame,
-    // with the off-diagonal terms' sign flipped (+m·d_i·d_j; docs/known-bugs.md #67), then turned
+    // with the off-diagonal terms' sign flipped (+m·d_i·d_j; docs/known-bugs.md #71), then turned
     // into the body's frame (Lᵀ·I·L) and summed; then the inverse (0x8ED050)
     if (!entries_.empty()) {
         inertia_ = {};

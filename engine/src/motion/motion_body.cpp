@@ -180,7 +180,7 @@ void MotionBody::resetToTarget() {
 
 void MotionBody::prePhysics(f32 dt) {
     // 0x741220 (for an enabled body). [I] Package 1: a keyframed body (move mode 1) is placed on its
-    // target (docs/deviations.md T47); the drive by velocity (0x7267B0), the pose blend and the
+    // target (docs/deviations.md T49); the drive by velocity (0x7267B0), the pose blend and the
     // motors' targets (mode 2) come with the joints' and the ragdoll's packages
     (void)dt;
     if (!wrapper_ || !wrapper_->enabled()) return;
