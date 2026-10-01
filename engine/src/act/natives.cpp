@@ -59,6 +59,36 @@ void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out) {
     *out = {m.m[4], m.m[5], m.m[6]};
 }
 
+i64 ACT_CurIsBlending(zd_MDF* kit) {
+    // 0x7F75F0 -> 0x77BCB0: the current action node (+0x10B4) has a father of type 6. [I] The exe
+    // reads through a null node; 0 without one here.
+    Modifier* k = kitOf(kit);
+    if (!k || !k->currentNode) return 0;
+    const Node* f = k->currentNode->father;
+    return f && f->type == Node::kBlend ? 1 : 0;
+}
+
+f32 ACT_ItemSpeedGet(zd_MDF* kit, i64 action, i64 item) {
+    // 0x7FB660: the kit's action (+0x38 + action·4), its item (+8 + item·0x18): 0x836830 (the
+    // track list's +0x10, m_speed; 0 without one) × the item's +0x14, f32_FreqMul. [I] The exe
+    // doesn't test the indices; 0 for one that's out of range here.
+    Modifier* k = kitOf(kit);
+    const Action* a = k ? actionOf(*k, action) : nullptr;
+    if (!a || u64(item) >= a->items.size()) return 0.0f;
+    const Item& it = a->items[size_t(item)];
+    const f32 speed = it.trl ? it.trl->speed() : 0.0f;
+    return speed * it.freqMul;
+}
+
+void ACT_NodeMBMoveGet(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out) {
+    // 0x830570: the node's +0x80..+0x88 (the T row of its magic box, +0x50). [I] Nothing written
+    // for a node that isn't the tree's (the exe reads through it).
+    Modifier* k = kitOf(kit);
+    const Node* n = k ? nodeOf(treeOf(*k, tree), node) : nullptr;
+    if (!n || !out) return;
+    *out = {n->mb.m[12], n->mb.m[13], n->mb.m[14]};
+}
+
 void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out) {
     // 0x7FBFA0: for an item that plays a track list, the magic box's (the bone 0x9D9EEAFF) position
     // at the end of its animation (the track list's duration, not the item's range; 0x6E9490 ->

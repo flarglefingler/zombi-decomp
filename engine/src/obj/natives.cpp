@@ -43,6 +43,13 @@ i64 MDF_GetType(zd_MDF* modifier) {
     return m ? i64(m->type()) : 0;
 }
 
+i64 MDF_IDGet(zd_MDF* modifier) {
+    // 0x7534A0: movzx +0x14, cdq. [I] A file without an ID (−1 here) reads 0xFFFF as the exe's
+    // u16 would; 0 for a null modifier.
+    const Modifier* m = Modifier::from(modifier);
+    return m ? i64(u16(m->id())) : 0;
+}
+
 i64 OBJ_MdfCountGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
 
 zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {

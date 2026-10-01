@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "rabbids/actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
 
@@ -13,9 +14,10 @@ constexpr i64 kSkeleton = 6, kZde = 0x13;
 
 BunnyPuppet::BunnyPuppet(const reflx::View& values)
     : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
-    // 0x10085A50 (its fields m_Type, bZombie, m_needToUsedPushedAnim, m_HatEjection_ImpulsionFactor,
-    // m_ShouldCrawl_Factor and the Wii U scales aren't read yet)
+    // 0x10085A50 (its fields m_Type, bZombie, m_needToUsedPushedAnim, m_HatEjection_ImpulsionFactor
+    // and the Wii U scales aren't read yet)
     kind_ = 0;
+    shouldCrawlFactor_ = values.f32Field("m_ShouldCrawl_Factor").value_or(0.0f);
 }
 
 BunnyPuppet::~BunnyPuppet() {
@@ -34,6 +36,8 @@ void BunnyPuppet::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);    // +0x1FC
     zde4_ = ai.OBJ_MDFGetByID(object, kZde, 4);          // +0xA60
+    standRoom_ = true;                                   // +0xAC8 (a 16-bit 1: +0xAC9 0)
+    crawlZone_ = false;
     forcedCategory_ = -1;                                // +0xACC
 }
 
@@ -64,40 +68,83 @@ void BunnyPuppet::zd_Update(f32 dt) {
 }
 
 void BunnyPuppet::movementStep(f32 dt) {
-    // 0x1008DA80: the soft collision's push (0x10012C60: its ZDE applied; [I] not mirrored, none
-    // here), the obstacle avoidance's factor (0 with sphere 0 off, which the init set: its reset
-    // 0x1026FEA0), the compass rose's speed into the steering's maximum (0x1026CCC0: 0 without a
-    // command, the maximum isn't set), then the steering (0x1027F580)
-    steering_.tickVariations(dt);
-    steering_.measure(dyn_);
-    if (hasCommand())
-        steering_.goTo(target_, position(), dt);  // [I] the wobble and the Bezier branch aren't mirrored
-    else
-        steering_.noCommand(dt);
-    if (!category(3)) steering_.clampToMaxSpeed();
+    // 0x1008DA80
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // The soft collision's push (0x10012C60: its zone applies), bit 4 (the other zombies) excluded
+    // while the command's root-motion blend (+0xAC, the target's +0x44) is positive
+    core::Vec3 push{};
+    if (softCol_.applied()) {
+        if (target_.blend <= 0.0f)
+            softCol_.excludedSet(0, 4);
+        else
+            softCol_.excludedSet(4, 0);
+        const core::Vec3 p = softCol_.compute(1.0f);  // 0x10012D00
+        const f32 m = maxSpeed();                      // vt+0xA4
+        push = {p.x * m, p.y * m, p.z * m};
+    }
+    // The obstacle avoidance while the DYN's feet sphere is on (DYN_ZDMFlagsGet bit 2)
+    f32 avoid = 0.0f;
+    if ((ai.DYN_ZDMFlagsGet(dyn_, 0) & 2) == 0) {
+        const core::Vec3 pos = object->zd_PosGet();
+        const f32 dx = target_.pos.x - pos.x, dy = target_.pos.y - pos.y, dz = target_.pos.z - pos.z;
+        const f32 distance = std::sqrt(dy * dy + dx * dx + dz * dz);
+        avoid = (1.0f - target_.blend) * avoidance_.compute(distance, target_.f48);  // 0x1026FAE0
+    } else {
+        avoidance_.reset();  // 0x1026FEA0
+    }
+    // The compass rose's speed (0x1026CCC0) into the current mode's maximum (0x1027E570)
+    const f32 s = compassRose_.speed();
+    if (0.0f < s) steering_.maxSpeedSet(s);
+    steering_.update(dt, push, avoid);   // 0x1027F580
     speed_ = steering_.measuredSpeed();  // +0x264 = the steering's +0x1FC (+0x4AC)
-    // [I] The MOTION bodies' states (0x10275F30, 0x10276F90: the ragdoll's) and the water's test
-    // (with the actor's +0x1B4 > 0, the ZDE's overlap) aren't mirrored
+    // [I] The MOTION bodies' states (0x10275F30, 0x10276F90: the ragdoll's) aren't mirrored.
+    // The crawl-ahead test while the actor is alive: no leg missing (0x10266E60 on the effects'
+    // dismemberment map: [I] none, the effects aren't mirrored), and no zone of ID 14 (filter
+    // 0x10001: zones) overlapping the soft collision's zone contains the position m_ShouldCrawl_Factor
+    // ahead
+    standRoom_ = crawlZone_ = false;
+    const auto* actor = dynamic_cast<const Actor*>(actor_);
+    if (actor && 0.0f < actor->health()) {
+        standRoom_ = true;
+        ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
+        core::Vec3 p = object->zd_PosGet();
+        if (standRoom_) {
+            const core::Vec3 sight = object->zd_SightGet();
+            p = {sight.x * shouldCrawlFactor_ + p.x, sight.y * shouldCrawlFactor_ + p.y, sight.z * shouldCrawlFactor_ + p.z};
+        }
+        zd_MDF* zones[4];
+        const i64 n = ai.ZDE_OverlapSnPBvBvGetAllMdf(softCol_.zone(), zones, 4);
+        for (i64 i = 0; i < n; i++)
+            if (ai.MDF_IDGet(zones[i]) == 0xE) crawlZone_ = crawlZone_ || ai.ZDE_OverlapBvPos(zones[i], &p) != 0;
+        standRoom_ = standRoom_ && !crawlZone_;
+    }
 }
 
 void BunnyPuppet::animationStep(f32 dt) {
-    // 0x1008DA20
-    actions_.request(dt, object);  // vt+0x134 (0x10273880)
+    // 0x1008DA20: the action request (vt+0x134), then the compass rose
+    actions_.request(dt, object);  // 0x10273880
+    compassRose_.update(hasCommand(), speedCategory_);  // 0x1026CD60
+}
+
+u32 BunnyPuppet::customFlags() const {
+    // 0x10086540
+    const u32 bits = actions_.customFlags();  // 0x10271EC0
+    if (const_cast<BunnyPuppet*>(this)->hasCommand()) return compassRose_.customFlags() | bits;
+    return bits;
+}
+
+core::Vec3 BunnyPuppet::mbMove() {
+    // 0x10086590
+    if (hasCommand()) return compassRose_.mbMove();  // 0x1026CC30
+    return actions_.mbMove(object);                  // 0x10271FE0
 }
 
 void BunnyPuppet::callbackAfterAnim(ai::Model* puppet) {
-    // 0x100859C0 -> 0x10086720: the steering's 0x1027FAF0 with TIME's dt
+    // 0x100859C0 -> 0x10086720: the steering's 0x1027FAF0 with TIME's dt (the root motion with the
+    // body's custom flags and magic box, vt+0x118 / +0x11C, then the push into the DYN)
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
-    const f32 dt = g_AIFunctionTable->TIME_GetDT();
-    // vt+0x118 (0x10086540): the item's custom flags, | 0x16000 while it has a command (not on a
-    // ladder); the magic box's move from the node (vt+0x11C, 0x10086590: the compass rose's
-    // ACT_NodeMBMoveGet with a command; [I] the Puppet's without one, the only case here)
-    const bool command = p.hasCommand();
-    u32 bits = p.actions_.customFlags();
-    if (command && !p.category(3)) bits |= 0x16000;
-    const f32 blend = command ? p.target_.blend : 0.0f;
-    p.steering_.rootMotion(dt, bits, blend, [&] { return p.actions_.mbMove(p.object); });
-    p.steering_.applyToDyn(p.dyn_, dt, p.object, p.groundTimer_, bits);
+    p.steering_.afterAnim(g_AIFunctionTable->TIME_GetDT());
 }
 
 void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {

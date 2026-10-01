@@ -36,6 +36,9 @@ void DYN_WallCosAngleSet(zd_MDF* dyn, f32 wallCos);
 void DYN_ZDMFlagsSet(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);
 // 447 (0x7B69D0): the ZDM's shape type (+0x2A8 + 0x28·i, byte 0), −1 past the last
 i64 DYN_ZDMTypeGet(zd_MDF* dyn, i64 zdm);
+// 439, 0x7B5AE0: a shape's flags (byte 1 of its 0x28-byte record: 1 not scaled, 2 disabled, 4
+// wall-only), −1 past the last
+i64 DYN_ZDMFlagsGet(zd_MDF* dyn, i64 zdm);
 void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);
 
 }  // namespace dyn

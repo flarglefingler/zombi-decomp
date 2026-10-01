@@ -21,7 +21,8 @@ namespace ai {
 struct AIFunctionTable {
     void* zd_unused_0_37[38];
     i64 (*ACT_CurSignalSoundIdGet)(zd_MDF* kit, i64 list, i64 index);  // 38, exe 0x7F93F0: a crossed sound signal's m_soundId (the bank's item)
-    void* zd_unused_39_47[9];
+    i64 (*ACT_CurIsBlending)(zd_MDF* kit);  // 39, exe 0x7F75F0: the current action node's father is a blend node (0x77BCB0)
+    void* zd_unused_40_47[8];
     void (*ACT_CurMBMoveGet)(zd_MDF* kit, core::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
     void (*ACT_CurMBRotGet)(zd_MDF* kit, core::Vec3* out);  // 49, exe 0x7F7880: the current action node's magic-box turn over its last goForward (its +0x50's Y row)
     void* zd_unused_50_71[22];
@@ -40,7 +41,8 @@ struct AIFunctionTable {
     void* zd_unused_154_156[3];
     void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
     i64 (*ACT_TreeGet)(zd_MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
-    void* zd_unused_159_203[45];
+    f32 (*ACT_ItemSpeedGet)(zd_MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
+    void* zd_unused_160_203[44];
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
@@ -73,7 +75,8 @@ struct AIFunctionTable {
     void (*DYN_UnColRemove)(zd_MDF* dyn, zd_OBJ* object);  // 434, exe 0x7B5260: undoes DYN_UnColAdd
     void* zd_unused_435_435[1];
     void (*DYN_WallCosAngleSet)(zd_MDF* dyn, f32 wallCos);  // 436, exe 0x7B5510
-    void* zd_unused_437_439[3];
+    void* zd_unused_437_438[2];
+    i64 (*DYN_ZDMFlagsGet)(zd_MDF* dyn, i64 zdm);  // 439, exe 0x7B5AE0: a shape's flags (byte 1 of its record), -1 past the last
     void (*DYN_ZDMFlagsSet)(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
     void* zd_unused_441_442[2];
     void (*DYN_ZDMLocalPosSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
@@ -91,14 +94,17 @@ struct AIFunctionTable {
     void* zd_unused_654_654[1];
     i64 (*MDF_GetType)(zd_MDF* modifier);  // 655, exe 0x752EC0: the modifier's component class (+0x10)
     f32 (*MDF_Getf)(zd_MDF* modifier, i64 param, i64 index);  // 656, exe 0x753020: a modifier's float parameter (vt+0x8C with param | index << 16; a light's 1: its multiplier)
-    void* zd_unused_657_660[4];
+    void* zd_unused_657_658[2];
+    i64 (*MDF_IDGet)(zd_MDF* modifier);  // 659, exe 0x7534A0: the modifier's ID (+0x14, its header's mu16_ID)
+    void* zd_unused_660_660[1];
     i64 (*MDF_IsApply)(zd_MDF* modifier);  // 661, exe 0x7536E0: the modifier's apply flag (+0xC & 2)
     void* zd_unused_662_664[3];
     zd_OBJ* (*MDF_OwnerGet)(zd_MDF* modifier);  // 665, exe 0x753D60: the modifier's object (+0x20)
     void* zd_unused_666_667[2];
     void (*MDF_Setf)(zd_MDF* modifier, i64 param, i64 index, f32 value);  // 668, exe 0x7540F0: sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)
     void (*MDF_Seti)(zd_MDF* modifier, i64 param, i64 index, i64 value);  // 669, exe 0x7542A0: sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)
-    void* zd_unused_670_745[76];
+    void* zd_unused_670_744[75];
+    f32 (*MTH_FloatCos)(f32 x);  // 745, exe 0x64F630: cos(x) (__libm_sse2_cosf)
     f32 (*MTH_FloatCurve)(zd_MTH_tt_Curve* curve, f32 x);  // 746, exe 0x64FB60: the curve at x (k3d::Curve::evaluate, 0xB61450)
     void* zd_unused_747_747[1];
     f32 (*MTH_FloatCurveMaxXGet)(zd_MTH_tt_Curve* curve);  // 748, exe 0x64F820: the curve's last x
@@ -164,7 +170,16 @@ struct AIFunctionTable {
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
     void* zd_unused_1618_1692[75];
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
-    void* zd_unused_1694_1885[192];
+    void* zd_unused_1694_1828[135];
+    i64 (*ZDE_CustomBitsGet)(zd_MDF* zde);  // 1829, exe 0x7E1490: the zone's custom bits (+0x38)
+    void (*ZDE_CustomBitsSet)(zd_MDF* zde, i64 set, i64 clear);  // 1830, exe 0x809440: the zone's custom bits |= set, then &= ~clear
+    void* zd_unused_1831_1837[7];
+    void (*ZDE_GlobalPosGet)(zd_MDF* zde, core::Vec3* out);  // 1838, exe 0x809F00: the zone's centre in the world (0x75CFA0)
+    void* zd_unused_1839_1841[3];
+    f32 (*ZDE_SizeGet)(zd_MDF* zde);  // 1842, exe 0x80AEE0: a sphere's radius, a box's largest extent (0x75D390)
+    void* zd_unused_1843_1844[2];
+    void (*ZDE_LayerSet)(zd_MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
+    void* zd_unused_1846_1885[40];
     i64 (*SKL_BoneExists)(zd_MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
     void* zd_unused_1887_1889[3];
     void (*SKL_OwnerGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1890, exe 0x719480: a bone's matrix in the object's space (joint: the bone name's hash)
@@ -198,9 +213,13 @@ struct AIFunctionTable {
     void* zd_unused_2337_2343[7];
     i64 (*TBL_LinkCreate)(zd_MDF* table, i64 channel, zd_OBJ* object);  // 2344, exe 0x73A010: the object linked to the bone (0x6A0580: skinned on the table's skeleton when it has a skinned visual and no skeleton, else rigid); the link's serial
     void (*TBL_LinkDestroy)(zd_MDF* table, i64 link);  // 2345, exe 0x73A1D0: the link undone (0x6A09F0), its object kept
-    void* zd_unused_2346_2401[56];
+    void* zd_unused_2346_2385[40];
+    void (*ACT_NodeMBMoveGet)(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
+    void* zd_unused_2387_2401[15];
     i64 (*ZDE_OverlapSnPBvBvGetAllObj)(zd_MDF* zde, zd_OBJ** out, i64 max);  // 2402, exe 0x80A9F0: the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
-    void* zd_unused_2403_2405[3];
+    void* zd_unused_2403_2403[1];
+    i64 (*ZDE_OverlapSnPBvBvGetAllMdf)(zd_MDF* zde, zd_MDF** out, i64 max);  // 2404, exe 0x80A7F0: the zone modifiers the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
+    void* zd_unused_2405_2405[1];
     i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
     void* zd_unused_2407_2413[7];
     void (*OBJ_DestroyRequest)(zd_OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
@@ -231,6 +250,7 @@ struct AIFunctionTable {
 constexpr size_t kAIFunctionCount = 2727;
 static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIdGet) == 38 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurIsBlending) == 39 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurMBMoveGet) == 48 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurMBRotGet) == 49 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemCurGet) == 72 * sizeof(void*));
@@ -243,6 +263,7 @@ static_assert(offsetof(AIFunctionTable, ACT_NodeRatioGet) == 152 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_ItemSpeedGet) == 159 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_CrossableSet) == 404 * sizeof(void*));
@@ -265,6 +286,7 @@ static_assert(offsetof(AIFunctionTable, DYN_TractionSet) == 432 * sizeof(void*))
 static_assert(offsetof(AIFunctionTable, DYN_UnColAdd) == 433 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_UnColRemove) == 434 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_WallCosAngleSet) == 436 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsGet) == 439 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsSet) == 440 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMTypeGet) == 447 * sizeof(void*));
@@ -275,10 +297,12 @@ static_assert(offsetof(AIFunctionTable, MDF_ControlApplySet) == 652 * sizeof(voi
 static_assert(offsetof(AIFunctionTable, MDF_ControlRenderSet) == 653 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_GetType) == 655 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Getf) == 656 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MDF_IDGet) == 659 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_IsApply) == 661 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_OwnerGet) == 665 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Setf) == 668 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Seti) == 669 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
@@ -318,6 +342,11 @@ static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsGet) == 1829 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsSet) == 1830 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_GlobalPosGet) == 1838 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_SizeGet) == 1842 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_LayerSet) == 1845 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_BoneExists) == 1886 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
@@ -338,7 +367,9 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalFlagsGet) == 2334 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkCreate) == 2344 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkDestroy) == 2345 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_NodeMBMoveGet) == 2386 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllObj) == 2402 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DestroyRequest) == 2414 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));

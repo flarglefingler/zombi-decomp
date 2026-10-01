@@ -132,6 +132,13 @@ i64 DYN_ZDMTypeGet(zd_MDF* m, i64 zdm) {
     return i64(d->zdm(size_t(zdm)).type);
 }
 
+i64 DYN_ZDMFlagsGet(zd_MDF* m, i64 zdm) {
+    // 0x7B5AE0 (the index unsigned against the count +0x2A4). [I] −1 without a DYN too.
+    Dyn* d = of(m);
+    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
+    return i64(d->zdm(size_t(zdm)).flags);
+}
+
 void DYN_ZDMLocalPosSet(zd_MDF* m, i64 zdm, const core::Vec3* center) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);

@@ -207,6 +207,10 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();
+    // [I] The queries the gamecode queued in the asynchronous context 1 (the zombies' obstacle
+    // avoidance rays, read on the next frame: 0x1026FAE0) run at the physics step; what runs them in
+    // the exe (its worker, 0x87EA90) isn't traced
+    physics_.zd_QueriesRun(1);
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
     objects_.flush();

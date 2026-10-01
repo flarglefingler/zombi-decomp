@@ -41,6 +41,8 @@ void zd_BehaviourInteraction::enter(bool) {
         if (HumanPuppetFPS* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
+    // The soft collision's excluded bits 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0)
+    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(6, 0);
 }
 
 i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
@@ -91,7 +93,7 @@ void zd_BehaviourInteraction::viewMode(bool on) {
 void zd_BehaviourInteraction::exit(bool aborted) {
     // 0x100FA480: the template's use over (vt+0xCC), the collisions back, the camera's state
     // (0x101935F0: not mirrored), interactions allowed again, the soft collision's excluded bits 6
-    // cleared (no soft collision here), the view mode back
+    // cleared, the view mode back
     PlayableActor& a = *actor_;
     HumanPuppetFPS* p = a.puppet();
     if (template_) {
@@ -100,6 +102,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
             for (i32 i = 0; i < template_->unColCount(); i++) p->unColRemove(template_->unColObject(i));
     }
     a.interactionsAllow(true);
+    if (p) p->softCol().excludedSet(0, 6);
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }
 

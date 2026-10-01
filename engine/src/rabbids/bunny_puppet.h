@@ -49,6 +49,16 @@ public:
     // melee.)
     static GenericActionMap* genericActionsGet(zd_MDF* kit);
 
+    // vt+0x118 (0x10086540): the current item's custom flags (0x10271EC0), with a command the compass
+    // rose's 0x16000 (the magic box's direction and speed) unless on a ladder
+    u32 customFlags() const override;
+    // vt+0x11C (0x10086590): with a command the compass rose's (the action node's magic box,
+    // crossfades included), else the Puppet's (0x10271FE0)
+    core::Vec3 mbMove() override;
+    // vt+0x124 (0x10086570): the category a placement gives back: 0, or 4 (crawling) when the
+    // crawl-ahead test failed (+0xAC8 clear)
+    i32 categoryDefault() const override { return standRoom_ ? 0 : 4; }
+
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
     // 0x2000 (the object pass's end). [I] What it does (0x1007B520's like: the water ray) isn't
@@ -64,18 +74,25 @@ private:
     // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0). [I] Its anti-penetration, look-at,
     // effects and water ray aren't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
-    // vt+0x6C (0x1008DA80): (the soft collision's push and the obstacle avoidance: [I] not mirrored,
-    // the steering's package) the compass rose's speed into the steering's maximum (none without a
-    // command), the steering's update (0x1027F580: its variations' ticks, the measure, the command or
-    // the slowing down, the clamp), +0x264 = the measured speed
+    // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
+    // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
+    // blend)) while the DYN's feet sphere is on, else its reset; the compass rose's speed into the
+    // steering's maximum (when positive); the steering's update (0x1027F580); +0x264 = the measured
+    // speed; then, alive, the crawl-ahead test (+0xAC8 / +0xAC9). [I] The MOTION bodies' states
+    // (0x10275F30, 0x10276F90: the ragdoll's) aren't mirrored.
     void movementStep(f32 dt);
-    // vt+0x78 (0x1008DA20): the action request (vt+0x134, 0x10273880), then the compass rose ([I] it
-    // plays nothing without a command; the locomotion's package)
+    // vt+0x78 (0x1008DA20): the action request (vt+0x134, 0x10273880), then the compass rose
+    // (0x1026CD60) with the command test and the speed category
     void animationStep(f32 dt);
 
     i32 forcedCategory_ = -1;  // +0xACC
     zd_MDF* zde4_ = nullptr;   // +0xA60
     User user_;                // +0xA40
+    f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor
+    // +0xAC8: room to stand ahead (no leg missing, 0x10266E60, and no zone of ID 14 at the position
+    // m_ShouldCrawl_Factor ahead); +0xAC9: such a zone was found
+    bool standRoom_ = true;
+    bool crawlZone_ = false;
 };
 
 }  // namespace rabbids

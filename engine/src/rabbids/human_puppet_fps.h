@@ -5,6 +5,7 @@
 
 #include "core/math.h"
 #include "rabbids/human_puppet.h"
+#include "rabbids/soft_col.h"
 #include "rabbids/steering.h"
 #include "reflx/reflection.h"
 
@@ -135,6 +136,9 @@ public:
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
+    // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
+    // 0x100130C0)
+    sharedLib::SoftCol& softCol() { return softCol_; }
 
 private:
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
@@ -170,6 +174,7 @@ private:
     bool lowerBodyShown_ = false;  // +0x824
 
     Steering steering_;            // +0x304
+    sharedLib::SoftCol softCol_;   // +0x548 m_SoftCol (vt+0xE0 hands it to the behaviours)
 
     // Tuning
     i64 headJoint_ = 0;                        // m_HeadFrame_JointIndex (+0x56C): CamProp1's hash

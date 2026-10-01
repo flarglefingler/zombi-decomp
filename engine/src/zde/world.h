@@ -27,9 +27,15 @@ public:
     // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
     // deviations.md #5) that passes the world's object and modifier filters (wor/query_filters.h)
     static size_t overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max);
+    // 0x7752E0 with its last argument set (ZDE_OverlapSnPBvBvGetAllMdf's): the same pairs, each
+    // paired zone modifier once (the pair's vt+0x20) rather than its object
+    static size_t overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max);
 
 private:
     static std::vector<Modifier*>& zones();
+    // 0x7752E0's walk: each paired zone that passes the tests, in the zones' order
+    template <typename F>
+    static void pairs(const Modifier& zone, F f);
 };
 
 }  // namespace zde

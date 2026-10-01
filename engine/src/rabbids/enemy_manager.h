@@ -15,6 +15,8 @@
 // docs/gameplay/zombies.md 3.2.
 namespace rabbids {
 
+class Entity;
+
 class EnemyManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::EnemyManager";
@@ -23,6 +25,7 @@ public:
     // registration; 0 calm, 1 aware, 2 attacking, 3 dead in the update)
     struct Enemy {
         zd_OBJ* object = nullptr;
+        zd_MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
         core::Vec3 position;
         i32 state = 1;
     };
@@ -41,6 +44,11 @@ public:
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
     void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+
+    // 0x10291D10: the alive entries' AI instances that are rabbids::Actors (the class registrator's
+    // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
+    // (emptied first)
+    void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
 
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194

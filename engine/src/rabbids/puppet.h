@@ -60,6 +60,18 @@ public:
     // (0x1025B300, rabbids/entity_command.h)
     void targetSet(const SteeringTarget& t) { target_ = t; }
     const SteeringTarget& target() const { return target_; }
+    // The block the steering points at (+0x1C4 -> +0x68), which its wobble and Bezier write
+    SteeringTarget& targetMutable() { return target_; }
+    // +0xC0: the move the steering's error correction made this frame (0x1027F6C0), which the
+    // actor's follow takes off (0x1025B140)
+    void steeringCorrectionSet(core::Vec3 move) { steeringCorrection_ = move; }
+    core::Vec3 steeringCorrection() const { return steeringCorrection_; }
+    // vt+0x118: the custom flags the steering reads (the Puppet's 0x10271EC0, the current item's;
+    // BunnyPuppet's 0x10086540 adds 0x16000 with a command)
+    virtual u32 customFlags() const { return actions_.customFlags(); }
+    // vt+0x11C: the magic box's move this frame in the world's axes (the Puppet's 0x10271FE0;
+    // BunnyPuppet's 0x10086590 takes the compass rose's with a command)
+    virtual core::Vec3 mbMove() { return actions_.mbMove(object); }
     // vt+0xD8: placed by a target block (the first-person puppet's 0x1007A850, rabbids/
     // human_puppet_fps.h; BaseEnemy_Puppet's 0x100D0360), Puppet 0x10275080's part first (placeObject)
     virtual void place(const SteeringTarget& cmd) { placeObject(cmd); }
@@ -179,6 +191,7 @@ protected:
 
     Entity* actor_ = nullptr;       // +0xBC
     SteeringTarget target_;         // +0x68 (vt+0x110)
+    core::Vec3 steeringCorrection_;  // +0xC0
     PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;

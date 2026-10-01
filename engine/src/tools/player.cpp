@@ -1,6 +1,6 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--local-second N]
+//           [--zombies] [--zombie NAME] [--local-second N]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -33,7 +33,8 @@
 // zombie it made: its actor and body, the characters manager's picks, the ranks, the health, the
 // enemy manager's registration) and, on each printed row, each zombie's state (its body's position
 // and sight, the action wanted and the one its node plays, the category, the ground timer, the
-// speed, the health). docs/gameplay/zombies.md.
+// speed, the health). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines of
+// the spawners whose object's name contains NAME.
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // For checking the controller's numbers
@@ -89,6 +90,7 @@ int main(int argc, char** argv) {
     bool commodes = false;
     bool fields = false;
     bool zombies = false;
+    std::string zombieFilter;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -126,6 +128,9 @@ int main(int argc, char** argv) {
             fields = withSound = true;
         } else if (a == "--zombies") {
             zombies = true;
+        } else if (a == "--zombie") {
+            zombies = true;
+            zombieFilter = value();
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
@@ -391,7 +396,11 @@ int main(int argc, char** argv) {
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto zombieShown = [&](const zd_ZombieState& z) {
+        return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
+    };
     auto zombieRow = [&](u32 f, const zd_ZombieState& z) {
+        if (!zombieShown(z)) return;
         // (neck: the Neck bone in the body's space, X right, Y the sight, Z up: the pose its skeleton plays)
         core::Vec3 neck;
         if (z.puppet)
@@ -407,16 +416,18 @@ int main(int argc, char** argv) {
         if (lastZombies.empty()) {
             u32 applied = 0;
             for (const zd_ZombieState& z : now) {
+                applied += z.applied ? 1 : 0;
+                if (!zombieShown(z)) continue;
                 const core::Mat4& m = obj::GameObject::from(z.spawner)->matrix;
                 std::printf("%6u %7.3f spawner %s applies %d delay %.3f type %d at %.3f,%.3f,%.3f\n", f, f * dt,
                             objName(z.spawner).c_str(), z.applied ? 1 : 0, z.delay, z.zombieType, m.at(0, 3), m.at(1, 3),
                             m.at(2, 3));
-                applied += z.applied ? 1 : 0;
             }
             std::printf("%6u %7.3f spawners %zu, %u applied\n", f, f * dt, now.size(), applied);
         }
         for (size_t i = 0; i < now.size(); i++) {
             const zd_ZombieState& z = now[i];
+            if (!zombieShown(z)) continue;
             const zd_ZombieState* before = i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
             const bool appliedChange = before && before->applied != z.applied;
             if (appliedChange)

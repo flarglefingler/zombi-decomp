@@ -36,6 +36,7 @@ void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_SightGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out);
 i64 MDF_GetType(zd_MDF* modifier);                                // 655, 0x752EC0: +0x10, the component class
+i64 MDF_IDGet(zd_MDF* modifier);                                  // 659, 0x7534A0: +0x14, its header's mu16_ID
 i64 OBJ_MdfCountGet(zd_OBJ* object);                              // 1110, 0x6CF9C0: +0x2C
 zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank);               // 1109, 0x6CF800: +0x28[rank], null past the end
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0

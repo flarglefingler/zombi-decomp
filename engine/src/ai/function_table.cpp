@@ -6,6 +6,7 @@
 #include "io/input.h"
 #include "k3d/natives.h"
 #include "mth/float_curve.h"
+#include "mth/float_math.h"
 #include "obj/natives.h"
 #include "scr/natives.h"
 #include "skl/natives.h"
@@ -145,6 +146,19 @@ AIFunctionTable build() {
     t.OBJ_SightGet = obj::OBJ_SightGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
+    // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
+    t.ACT_CurIsBlending = act::ACT_CurIsBlending;
+    t.ACT_ItemSpeedGet = act::ACT_ItemSpeedGet;
+    t.ACT_NodeMBMoveGet = act::ACT_NodeMBMoveGet;
+    t.DYN_ZDMFlagsGet = dyn::DYN_ZDMFlagsGet;
+    t.MDF_IDGet = obj::MDF_IDGet;
+    t.MTH_FloatCos = mth::MTH_FloatCos;
+    t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
+    t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
+    t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;
+    t.ZDE_LayerSet = zde::ZDE_LayerSet;
+    t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
+    t.ZDE_SizeGet = zde::ZDE_SizeGet;
     return t;
 }
 

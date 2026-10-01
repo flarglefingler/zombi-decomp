@@ -36,6 +36,12 @@ struct Zone {
     // box, [I]): the box's corners, or the sphere (its radius by the largest scale), through the
     // object's matrix.
     void worldBox(const core::Mat4& objectWorld, core::Vec3& min, core::Vec3& max) const;
+    // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
+    // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)
+    core::Vec3 worldCenter(const core::Mat4& objectWorld) const;
+    // ZDE_SizeGet (0x75D390): a sphere's radius; a box's largest extent (max − min), unscaled; 0
+    // without a shape
+    f32 size() const;
 };
 
 // Reads a .zde (0x80B220). Throws core::LoadError.
