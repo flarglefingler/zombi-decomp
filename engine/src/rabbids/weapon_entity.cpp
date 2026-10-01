@@ -81,8 +81,8 @@ void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
 
 Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className) {
-    // 0x1004F100 (the fields 0x1005AD70 registers; the fire-arms', the crosshair's, the recoil's,
-    // the upgrades' and the rumbles' aren't read)
+    // 0x1004F100 (the fields 0x1005AD70 registers; the fire-arms', the recoil's, the upgrades' and
+    // the rumbles' aren't read)
     Tuning t(values, className);
     headShotProba_ = curveGet(t.key("m_HeadShot_Proba"));
     attackPrimary_ = AttackType(values.structField("m_Attack_Primary"));
@@ -96,6 +96,13 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     aimRotationCoef_ = t.f("m_AimRotationCoef");
     aimMoveCoef_ = t.f("m_AimMoveCoef");
     footkickSpeedCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
+    crosshairX_ = t.f("m_Crosshair_RatioScreenPosition_X");
+    crosshairY_ = t.f("m_Crosshair_RatioScreenPosition_Y");
+    crosshairId_ = t.i("m_Crosshair_Id");
+    crosshairFrameScaleMin_ = t.i("m_Crosshair_FrameScaleMin");
+    crosshairFrameScaleMax_ = t.i("m_Crosshair_FrameScaleMax");
+    crosshairBlendDown_ = t.f("m_Crosshair_Dispersion_SpeedBlendDown");
+    crosshairBlendUp_ = curveGet(t.key("m_Crosshair_Dispersion_SpeedBlendUp"));
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_AtShoot"); i < n; i++) {
         // rabbids::InterestPoint_Stimuli (0x14 bytes)
         Tuning s(values.element("m_ListStimulus_AtShoot", i), "rabbids::InterestPoint_Stimuli");
@@ -113,7 +120,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     // child its default); the thunks 0x1005026D..0x100502AD reach vt slots
     auto none = zd_StateMachine::Delegate{};
     machine_.stateAdd(kRoot, -1);
-    machine_.stateAdd(kHolstered, kRoot, [this](f32) { holsteredEnter(); }, none, none);
+    machine_.stateAdd(kHolstered, kRoot, [this](f32) { holsteredEnter(); }, none, [this](f32 dt) { holsteredUpdate(dt); });
     machine_.stateAdd(kArming, kRoot, [this](f32) { armingEnter(); }, none, [this](f32) { machine_.post(kEventReady); });
     machine_.stateAdd(kReady, kRoot, [this](f32) { readyEnter(); }, none, [this](f32) { readyUpdate(); });
     machine_.stateAdd(kDisarming, kRoot, [this](f32) { disarmingEnter(); }, none, none);
@@ -139,10 +146,15 @@ void Weapon_Entity::zd_Init() {
     // 0x10059B80
     Entity::zd_Init();  // 0x1025CAA0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    shotDone_ = false;  // (+0x608 / +0x60C, +0x660 / +0x664, +0x690: the HUD's and the upgrades')
+    aiming_ = false;          // +0x608
+    crosshairAlpha_ = 0.0f;   // +0x60C
+    shotDone_ = false;  // (+0x660 / +0x664, +0x690: the upgrades')
     clip_ = clipCapacity_;  // +0x4B4 = +0x4B0 = m_Projectile_ClipCapacity
     if (ai.OBJ_IsDuplicated(object) != 0) machine_.start();  // 0x100143D0
     handlingCategory_ = -1;  // 0x10059710 ([I] its manager isn't mirrored)
+    // The crosshair's frames (0x10059D8E): +0x600 m_Crosshair_FrameScaleMax, +0x5FC _Min
+    crosshairFrameMax_ = crosshairFrameScaleMax_;
+    crosshairFrameMin_ = crosshairFrameScaleMin_;
     attack_ = &attack(0);    // vt+0x110(0)
     attackIndex_ = 0;
     distanceMax_ = attack_->damageCoefByDistance ? ai.MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
@@ -198,6 +210,8 @@ f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
 void Weapon_Entity::zd_Update1(f32 dt) {
     // 0x100502C0
     entityUpdate(dt);  // 0x1025B790
+    // (+0x604, the entity under the crosshair, released)
+    crosshairCheck(dt);
 }
 
 void Weapon_Entity::zd_Update2(f32 dt) {
@@ -206,7 +220,8 @@ void Weapon_Entity::zd_Update2(f32 dt) {
 }
 
 void Weapon_Entity::holsteredEnter() {
-    // 0x10053C70 (with a player's controller: the HUD's crosshair, [I] not mirrored)
+    // 0x10053C70: the crosshair's part (a later local player's), then
+    crosshairHolstered();
     shotStarted_ = false;  // +0x4CD
     puppetAction_ = -1;    // +0x47C
 }
@@ -215,8 +230,9 @@ void Weapon_Entity::armingEnter() {
     // vt+0xFC = 0x10052CC0: (+0x5A8; 0x10059200, the reload's state, +0x4B9, +0x608, +0x690, +0x660
     // / +0x664 / +0x65C, +0x630: [I] the fire-arms', not mirrored); applied, and rendered without an
     // owner or when it's the weapon its owner's playable actor uses (vt+0x54 with vt+0x12C's
-    // +0xDE0 == this). [I] The draw sound (vt+0x94 with 4), the HUD's crosshair and the types 0x52
-    // / 0xF's parts aren't mirrored.
+    // +0xDE0 == this), after the HUD's crosshair (crosshairArmed). [I] The draw sound (vt+0x94 with
+    // 4) and the types 0x52 / 0xF's parts aren't mirrored.
+    crosshairArmed();
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
 }
@@ -240,8 +256,9 @@ void Weapon_Entity::readyUpdate() {
 }
 
 void Weapon_Entity::disarmingEnter() {
-    // vt+0xF8 = 0x10059120: (the HUD's crosshair, +0x5A8, the types 0x52 / 0xF's parts: [I] not
-    // mirrored) hidden and not applied (vt+0x54 with 0, 0); event 6 queued
+    // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); (+0x5A8, the types 0x52 /
+    // 0xF's parts: [I] not mirrored) hidden and not applied (vt+0x54 with 0, 0); event 6 queued
+    crosshairDisarmed();
     controlSet(false, false);
     machine_.post(kHolstered);
 }
@@ -347,7 +364,10 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     for (size_t i = 0; i < pafRecords_.size(); i++)
         if (pafSend(pafRecords_[i]) && i == 0) shotCounted();
     shotEntities_.clear();  // +0x598
-    // (+0x5F8 / +0x5F9; the weapon puppet's vt+0x1A0(0): the muzzle flash, none)
+    // The crosshair's kick (+0x5F8 = 0, +0x5F9 = 1, 0x10055E5F); (the weapon puppet's
+    // vt+0x1A0(0): the muzzle flash, none)
+    crosshairKickStarted_ = false;
+    crosshairKick_ = true;
     // The stimuli of m_ListStimulus_AtShoot at the weapon's object (0x10295490 with each)
     for (const zd_Stimulus& s : stimuliAtShoot_) stimulusEmit(object->zd_PosGet(), s);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)

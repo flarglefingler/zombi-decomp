@@ -90,6 +90,14 @@ public:
     // waiting in state 0xE: only for m_Reload_OneByOne; [I] the flags are 0)
     void shotEnd() { machine_.dispatch(9); }
     i32 clip() const { return clip_; }  // +0x4B4
+    // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4). [I] The unlimited ammunition
+    // (DAT_10379DEC +0x40 with the universe's +0x1070: the capacity − 1, at least 1) is off
+    i32 ammunition() const { return clip_; }
+    // +0x4B0: the clip's capacity, m_Projectile_ClipCapacity from the init (0x10059B80; the perks'
+    // capacity, 0x10054F80, isn't mirrored)
+    i32 clipCapacityNow() const { return clipCapacity_; }
+    // 0x10053A70: an endless clip (+0x4B0 −1; or the unlimited ammunition, [I] off)
+    bool clipEndless() const { return clipCapacity_ == -1; }
     // vt+0x130 (0x100510F0): state 9 active (ready)
     bool ready() const { return machine_.active(9); }
     // vt+0x138 (0x10054330): state 10 active (a shot)
@@ -103,8 +111,8 @@ public:
     // 0x100E4EC0: the aim matrix (+0x514), the holder's view
     void aimMatrixSet(const core::Mat4& m) { aim_ = m; }
     const core::Mat4& aimMatrix() const { return aim_; }
-    // 0x10057320: aiming (+0x608); [I] the HUD's part isn't mirrored
-    void aimingSet(bool on) { aiming_ = on; }
+    // 0x10057320: aiming (+0x608), with the HUD's crosshair (weapon_entity_crosshair.cpp)
+    void aimingSet(bool on);
     // +0x5C8: the holder moved at the shot (Actor 0x10255FD0)
     void movingSet(bool on) { moving_ = on; }
 
@@ -136,11 +144,20 @@ public:
     };
     static std::vector<zd_Stimulus> zd_StimuliTake();
 
+    // --- The HUD's crosshair (weapon_entity_crosshair.cpp; docs/formats/fire.md 7.5) ---
+    // 0x10052220: with an owner, the HUD's current crosshair: its alpha by the holder's speed,
+    // shown at m_Crosshair_RatioScreenPosition, its frame by the speed (a shot's kick); the aim's
+    // end finished
+    void crosshairUpdate(f32 dt);
+    // For the tools: the alpha (+0x60C) and the frame (+0x5F0) last set
+    f32 crosshairAlpha() const { return crosshairAlpha_; }
+    f32 crosshairFrame() const { return crosshairFrame_; }
+
 protected:
     i32 rank() const override { return 12; }  // vt+0xC4 (0x100913E0)
-    // vt+0x48 (0x100502C0): the Entity's update (0x1025B790). [I] The types 0x51/0x52/0x55/0x12F's
-    // parts, the weapon puppet's water test (0x10273F90 into +0x6A8), the game flow's sequence and
-    // the HUD's parts aren't mirrored.
+    // vt+0x48 (0x100502C0): the Entity's update (0x1025B790), then the HUD's crosshair
+    // (crosshairCheck). [I] The types 0x51/0x52/0x55/0x12F's parts, the weapon puppet's water test
+    // (0x10273F90 into +0x6A8), the upgrades' visuals and the game flow's sequence aren't mirrored.
     void zd_Update1(f32 dt) override;
     // vt+0x4C (0x10050560): the machine's tick when started
     void zd_Update2(f32 dt) override;
@@ -151,7 +168,8 @@ protected:
     }
 
     // The machine's states (0x100514A0)
-    void holsteredEnter();              // 6's enter (0x10053C70; its exit 0x10053D30 and update 0x10053B80: the HUD's)
+    void holsteredEnter();              // 6's enter (0x10053C70; its exit 0x10053D30 isn't mirrored)
+    void holsteredUpdate(f32 dt);       // 6's update (0x10053B80): the crosshair's
     void armingEnter();                 // 7's enter (vt+0xFC = 0x10052CC0)
     void readyEnter();                  // 9's enter (vt+0xF4 = 0x10053F50)
     void readyUpdate();                 // 9's update (vt+0xF0 = 0x10053F10)
@@ -164,6 +182,13 @@ protected:
     void shootingExit();                // 0xC's exit (vt+0xEC = 0x10055F40)
     // 0x10058F90: a shot that counted (+0x58C), the clip
     void shotCounted();
+    // weapon_entity_crosshair.cpp: 0x100502C0's part (crosshairUpdate when the game manager allows
+    // the crosshairs, 0x10288BC0, else the current one hidden), and the crosshair's parts of the
+    // holstered state's enter (0x10053C70), the arming's (0x10052CC0) and the disarming's (0x10059120)
+    void crosshairCheck(f32 dt);
+    void crosshairHolstered();
+    void crosshairArmed();
+    void crosshairDisarmed();
 
     // The reflected fields this code reads (0x1005AD70)
     zd_MTH_tt_Curve* headShotProba_ = nullptr;  // +0x1A8 m_HeadShot_Proba
@@ -177,6 +202,14 @@ protected:
     bool haveShootSignal_ = false;              // +0x285 m_SignalAnimation_HaveShootSignal
     f32 aimRotationCoef_ = 1, aimMoveCoef_ = 1; // +0x2E8, +0x2EC
     zd_MTH_tt_Curve* footkickSpeedCurve_ = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
+    // The crosshair's (the bat: crosshair 0 at (0.5, 0.5), frames 1..100, blend down 0.4, up
+    // crv_Crosshair_BlendUpBySpeedPercentPlayer)
+    f32 crosshairX_ = 0, crosshairY_ = 0;       // +0x1F8, +0x1FC m_Crosshair_RatioScreenPosition_X / _Y
+    i32 crosshairId_ = 0;                       // +0x200 m_Crosshair_Id: the HUD's crosshair while aiming
+    i32 crosshairFrameScaleMin_ = 0;            // +0x224 m_Crosshair_FrameScaleMin
+    i32 crosshairFrameScaleMax_ = 0;            // +0x228 m_Crosshair_FrameScaleMax
+    f32 crosshairBlendDown_ = 0;                // +0x238 m_Crosshair_Dispersion_SpeedBlendDown
+    zd_MTH_tt_Curve* crosshairBlendUp_ = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
     std::vector<zd_Stimulus> stimuliAtShoot_;   // +0x46C m_ListStimulus_AtShoot (position unused)
 
     // State
@@ -196,6 +229,16 @@ protected:
     std::vector<Entity*> shotEntities_;  // +0x594 (count +0x598): the entities this shot's pafs reached
     i32 handlingCategory_ = -1;        // +0x5A4
     bool moving_ = false;             // +0x5C8
+    // The crosshair (the constructor 0x1004F100 clears +0x5F0...+0x600; the init sets the frames'
+    // range and clears +0x608, +0x60C)
+    f32 crosshairFrame_ = 0;           // +0x5F0
+    f32 crosshairRatio_ = 0;           // +0x5F4: the owner's speed ratio last update
+    bool crosshairKickStarted_ = false;  // +0x5F8
+    bool crosshairKick_ = false;       // +0x5F9: a shot's (0x10055620)
+    bool crosshairLowering_ = false;   // +0x5FA: the aim's end
+    i32 crosshairFrameMin_ = 0;        // +0x5FC (m_Crosshair_FrameScaleMin; the perks', 0x10054F80: [I] none)
+    i32 crosshairFrameMax_ = 0;        // +0x600 (m_Crosshair_FrameScaleMax)
+    f32 crosshairAlpha_ = 0;           // +0x60C
     bool aiming_ = false;              // +0x608
     bool shotDone_ = false;            // +0x610
     f32 chargingTime_ = 0;             // +0x614

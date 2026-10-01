@@ -19,9 +19,14 @@ void GameManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
 }
 
-zd_Hud* zd_GameHud() {
+GameManager* GameManager::instance() {
     const AIManager* m = AIManager::instance();
-    return m && m->game() ? m->game()->hud() : nullptr;
+    return m ? m->game() : nullptr;
+}
+
+zd_Hud* zd_GameHud() {
+    const GameManager* g = GameManager::instance();
+    return g ? g->hud() : nullptr;
 }
 
 void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& text) {

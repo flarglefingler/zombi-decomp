@@ -56,6 +56,28 @@ public:
     // type's pad table that holds the action (rabbids::PlayerManager::padGroup); 0 for none
     static i32 icon(i32 type, i32 action, i32 press);
 
+    // The HUD elements (+0x4C...+0x70) in init's order, which the gamecode reaches by their
+    // offsets: the health bar (+0x4C), the rebirth message (+0x50), the torch's battery gauge
+    // (+0x6C) and the ammunition's (+0x70); null before init
+    enum : size_t { kHealthBar = 0, kRebirthMessage = 1, kBatteryIndicator = 8, kAmmoIndicator = 9 };
+    zd_HudElement* element(size_t i) const { return elements_[i].get(); }
+    // The current crosshair (+0x30 + +0xC × 4), which the weapons and the player's aim drive, and
+    // the index the weapons write (+0xC: m_Crosshair_Id when aiming, 0 otherwise); null before init
+    zd_Crosshair* crosshair() const { return crosshair_ < crosshairs_.size() ? crosshairs_[crosshair_].get() : nullptr; }
+    u32 crosshairIndex() const { return crosshair_; }
+    void crosshairIndexSet(u32 index) { crosshair_ = index; }
+    // 0x1012FCB0 / 0x1012FCD0: the hit screen's alpha and visibility, with one (0x1012C690,
+    // 0x1012C6B0), which its update sends (0x1012C6D0)
+    void hitScreenAlphaSet(f32 a);
+    void hitScreenVisibleSet(bool v);
+    // 0x1012E070: the loot log emptied (DisplayLogLootEvent "0"); the player's death does it too
+    void lootLogClear();
+    // 0x1012EFE0: displayWeaponEvent(the byte's "%d")
+    void weaponDisplay(u8 shown);
+    // 0x1012EB30: displayDpadInventoryEvent with nine arguments: a, f, g, h, i as "%d", then b, c,
+    // d, e as "%.2d"
+    void dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i);
+
     // Tools: the slots' texts (5, 4, 1, 2: +0x74, +0x78, +0x7C, +0x80)
     const std::string& slot(size_t i) const { return slots_[i]; }
     u32 player() const { return player_; }  // +0x00: the game player
@@ -64,8 +86,7 @@ public:
 private:
     // 0x1012E190: the parts deleted
     void partsDelete();
-    // 0x1012E070 / 0x1012DF50: the loot log and the info log emptied
-    void lootLogClear();
+    // 0x1012DF50: the info log emptied
     void infoLogClear();
     // The isDRC argument (0x1012E530, 0x1012EEE0): the game player's device type is 4 (the
     // GamePad), or true without the player

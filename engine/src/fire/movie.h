@@ -10,6 +10,7 @@
 
 #include "fire/edit_text.h"
 #include "fire/place_object.h"
+#include "fire/morph_shape.h"
 #include "fire/records.h"
 #include "fire/shape.h"
 
@@ -75,9 +76,6 @@ struct SpriteDef {
     std::optional<u32> labelFrame(const std::string& name) const;
 };
 
-struct MorphShapeDef {  // DefineMorphShape (46): kept, not drawn yet (stage 5)
-    u16 id = 0;
-};
 
 enum class CharacterType : u8 { Shape, MorphShape, Sprite, EditText, Bitmap, Font, Gradient };
 
@@ -100,6 +98,7 @@ public:
 
     std::optional<CharacterType> typeOf(u16 id) const;
     const Shape* shape(u16 id) const;
+    const MorphShape* morphShape(u16 id) const;
     const SpriteDef* sprite(u16 id) const;
     const EditTextDef* editText(u16 id) const;
     const BitmapDef* bitmap(u16 id) const;
@@ -132,7 +131,7 @@ private:
     };
     std::unordered_map<u16, Entry> characters_;
     std::vector<Shape> shapes_;
-    std::vector<MorphShapeDef> morphShapes_;
+    std::vector<MorphShape> morphShapes_;
     std::vector<SpriteDef> sprites_;
     std::vector<EditTextDef> editTexts_;
     std::vector<BitmapDef> bitmaps_;

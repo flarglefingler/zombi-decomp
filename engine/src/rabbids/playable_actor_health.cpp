@@ -6,6 +6,8 @@
 #include "rabbids/behaviour_player_hit.h"
 #include "rabbids/behaviour_table.h"
 #include "rabbids/curves.h"
+#include "rabbids/game_manager.h"
+#include "rabbids/hud.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -67,7 +69,12 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             zd_BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
-        // (the hit indicator 0x100DF6C0(pos, 2.0), the hit or vomit screen: the HUD, not mirrored)
+        // (The hit indicator, 0x100DF6C0(pos, 2.0): the newest of 8 kept at +0xD58, which
+        // 0x100DF7B0 shows: [I] not mirrored.) Type 0x10001: 0x100E2DF0 (an object of +0xB44's at
+        // +0xF74, [I] not mirrored); otherwise the paf's +0x2C clear: the hit screen's time
+        // (+0xD74) up to m_HitScreen_Duration (2 s); set: the vomit screen's (+0xD78,
+        // m_VomitoScreen_Duration, and +0x32C: [I] not mirrored)
+        if (paf.type != 0x10001 && paf.f2C == 0 && hitScreenTimer_ < hitScreenDuration_) hitScreenTimer_ = hitScreenDuration_;
     }
     // (the camera's shake by the direction, 0x100E31B0: 6 for 0x200000, 10 for 0x1000, 7 from a
     // sender of type 0xC, else by dot(dir, sight): 2 at most −0.7, 1 at least 0.7, else 3 / 4 by
@@ -80,9 +87,10 @@ std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {
 }
 
 void PlayableActor::deathStart() {
-    // 0x100DD790. (The game flow's part, 0x10254C90, the managers' flags, the music, the HUD, the
-    // camera 0x10191E10, the respawn: not mirrored.) +0xCA0 cleared; the death action by what the
-    // puppet plays (+0xE8)
+    // 0x100DD790. (The game flow's part, 0x10254C90, the music, the camera 0x10191E10, the
+    // respawn: not mirrored.) The player manager's HUD flags and the HUD's part (hudDeath);
+    // +0xCA0 cleared; the death action by what the puppet plays (+0xE8)
+    hudDeath();
     HumanPuppetFPS* p = puppet();
     if (!p) return;
     const i32 a = p->actions().action();
@@ -114,6 +122,9 @@ void PlayableActor::deathStart() {
     // (the puppet's vt+0xE0(6, 0): [I] not traced) The view mode 2 over 0.2 s (vt+0x1C8); (the
     // weapon in use's vt+0x15C, the HUD: not mirrored)
     p->viewModeSet(2, 0.2f);
+    // (The weapon in use's vt+0x15C: not mirrored.) Last, the HUD's active text sent as it is with
+    // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
+    if (zd_Hud* h = zd_GameHud()) h->activeTextSend(0, false);
 }
 
 }  // namespace rabbids
