@@ -515,7 +515,7 @@ best → detector: +0x41C position, +0x434 type, +0x438 priority, heard; an emit
 | a door bashed open ([../gpe/doors.md](../gpe/doors.md)) | `0x10` | 5 | 20 / 20 | 2 |
 | firearms (most) / MP5, P226, crossbow | `0x10` | 2 / 1 | 35 / 10; 1 / 1 | 0 |
 | **melee swings** (bat, nailed bat, shovel) | `0x10` | 2 | 10 / 0 | 0 |
-| a bullet's impact / start | `0x10` | 1 / 5 | 8 / 5; 15 / 10 | 0 |
+| a bullet's impact / start (`Projectile_Bullet`'s lists: never emitted, [firearms.md](firearms.md) 8.5) | `0x10` | 1 / 5 | 8 / 5; 15 / 10 | 0 |
 | explosions (grenade, C4, claymore, gas tanks, the explosive zombie); a molotov; a red barrel (`0x110`) | `0x10` | 3–5; 3; 5 | 35 / 0; 15 / 0; 20 / 0 | 1; 0; 1 |
 | a flare | `0x110` | 10 | 40 / 22 | **5** |
 | a mounted gun | `0x110` | 2 | 40 / 50 | 0 |
