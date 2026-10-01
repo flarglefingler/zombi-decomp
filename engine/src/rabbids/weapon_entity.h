@@ -1,11 +1,13 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "core/math.h"
 #include "rabbids/attack_type.h"
 #include "rabbids/entity.h"
 #include "rabbids/state_machine.h"
+#include "rabbids/weapon_handling_upgrade.h"
 #include "rabbids/weapon_hits.h"
 
 // rabbids::Weapon_Entity (hash 0x43C9E1AA, size 0x6C0, registration 0x1005AD70, constructor
@@ -162,6 +164,21 @@ public:
     bool computePafOnShoot() const { return computePafOnShoot_; }  // +0x280
     bool haveShootSignal() const { return haveShootSignal_; }      // +0x285 m_SignalAnimation_HaveShootSignal
     i32 handlingCategory() const { return handlingCategory_; }     // +0x5A4
+    // The handling's fields, which the player's aim (0x100DC1F0) and its first-person puppet's IK
+    // (0x10076760, 0x10078E90, 0x10079530) and SetWeapon (0x1007B350) read
+    f32 ikRotationCoef(bool aiming) const { return aiming ? ikRotationCoefAiming_ : ikRotationCoefDefault_; }
+    f32 ikStrafeCoef(bool aiming) const { return aiming ? ikStrafeCoefAiming_ : ikStrafeCoefDefault_; }
+    zd_MTH_tt_Curve* aimInCurve() const { return aimInCurve_; }
+    zd_MTH_tt_Curve* aimOutCurve() const { return aimOutCurve_; }
+    // +0x35C + level × 0x10 (the IK doesn't check the level: 0..4 from 0x1019ABE0)
+    const zd_WeaponHandlingUpgrade& handlingUpgrade(u32 level) const { return handlingUpgrade_[level < 5 ? level : 4]; }
+    zd_MTH_tt_Curve* recoilVerticalOffset() const { return recoilVerticalOffset_; }
+    zd_MTH_tt_Curve* recoilGauge() const { return recoilGauge_; }
+    zd_MTH_tt_Curve* recoilVerticalAnim() const { return recoilVerticalAnim_; }
+    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactor() const { return recoilVerticalAnimGaugeFactor_; }
+    zd_MTH_tt_Curve* recoilVerticalRestoreSpeed() const { return recoilVerticalRestoreSpeed_; }
+    // 0x100539B0: the primary attack's m_ShootAnimTimer_BeforeSkip (+0x1B0)
+    f32 shootAnimTimerBeforeSkip() const { return attackPrimary_.shootAnimTimerBeforeSkip; }
     f32 aimRotationCoef() const { return aimRotationCoef_; }       // +0x2E8 m_AimRotationCoef
     f32 aimMoveCoef() const { return aimMoveCoef_; }               // +0x2EC m_AimMoveCoef
     // 0x10052FC0: the push's speed with this weapon in hand: (m_Footkick_AnimSpeedRatioCurve(ratio)
@@ -263,6 +280,17 @@ protected:
     bool haveShootSignal_ = false;              // +0x285 m_SignalAnimation_HaveShootSignal
     f32 aimRotationCoef_ = 1, aimMoveCoef_ = 1; // +0x2E8, +0x2EC
     zd_MTH_tt_Curve* footkickSpeedCurve_ = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
+    // The handling's (0x1005AD70)
+    f32 ikRotationCoefDefault_ = 1, ikRotationCoefAiming_ = 1;  // +0x2C8, +0x2CC m_IKRotationCoef_*
+    f32 ikStrafeCoefDefault_ = 1, ikStrafeCoefAiming_ = 1;      // +0x2D0, +0x2D4 m_IKStrafeCoef_*
+    zd_MTH_tt_Curve* aimInCurve_ = nullptr;                     // +0x2D8 m_AimInCurve
+    zd_MTH_tt_Curve* aimOutCurve_ = nullptr;                    // +0x2E0 m_AimOutCurve
+    std::array<zd_WeaponHandlingUpgrade, 5> handlingUpgrade_;  // +0x35C m_HandlingUpgrade
+    zd_MTH_tt_Curve* recoilVerticalOffset_ = nullptr;           // +0x3AC m_Recoil_VerticalOffsetCurve
+    zd_MTH_tt_Curve* recoilGauge_ = nullptr;                    // +0x3B4 m_Recoil_GaugeCurve
+    zd_MTH_tt_Curve* recoilVerticalAnim_ = nullptr;             // +0x3BC m_Recoil_VerticalAnimCurve
+    zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactor_ = nullptr;  // +0x3C4 m_Recoil_VerticalAnimGaugeFactor
+    zd_MTH_tt_Curve* recoilVerticalRestoreSpeed_ = nullptr;     // +0x3CC m_Recoil_VerticalRestoreSpeedCurve
     // The fire-arms' (0x1005AD70)
     u32 projectileObj_ = 0;                     // +0x244 m_Projectile_Obj (an object's key)
     u32 effectObj_ = 0;                         // +0x24C m_Effect_Obj

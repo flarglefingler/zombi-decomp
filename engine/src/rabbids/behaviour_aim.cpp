@@ -1,5 +1,6 @@
 #include "rabbids/behaviour_aim.h"
 
+#include "rabbids/game_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/weapon_entity.h"
@@ -15,8 +16,8 @@ void zd_BehaviourAim::enter(bool resumed) {
     // (+0x10) cleared; aiming (0x100DC1F0(1)); the weapon in hand aiming too (0x10057320(1)); the
     // action: from a take-out in mode 0, 51 TakeOutToAim at the take-out's ratio; mode 1 (a reload),
     // 93 / 94 (the DRC's, [I] not mirrored); else 47 NeutreToAim, or 62 from the rush (44 / 53)
-    // when the kit has it, mode 2; the blend (+0xC) 0; the speed the handling table's (+0x10: [I]
-    // its manager isn't mirrored, 1)
+    // when the kit has it, mode 2; the blend (+0xC) 0; with a weapon in hand its action's speed the
+    // handling modifiers' Aim_Out (+0x10: 0x1019ABE0, 0x10289D90, 0x1025BF00)
     (void)resumed;
     PlayableActor* pa = actor_;
     if (!pa) return;
@@ -39,6 +40,7 @@ void zd_BehaviourAim::enter(bool resumed) {
         mode_ = 2;
     }
     blend_ = 0.0f;
+    if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand()); m && p) p->actions().speedSet(a, m->aimOut);
 }
 
 i32 zd_BehaviourAim::update(f32 dt, bool abort) {
@@ -51,10 +53,11 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
         if (!(w && w->shotRunning())) return kAborted;
     }
     HumanPuppetFPS* p = pa->puppet();
-    // (The aim's zoom curve, +0xBB4, while it plays: none for the melee weapons.) The gait 2
-    // (0x100E0780(2)) when the puppet's isn't; the first-person puppet's category 5. (The
-    // fire-arms' automatic fire, +0x4B8 / +0x4B9, and the DRC's parts: [I] not mirrored.)
-    if (p) {
+    // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
+    // of this: the gait 2 (0x100E0780(2)) when the puppet's isn't; the first-person puppet's
+    // category 5. (The fire-arms' automatic fire, +0x4B8 / +0x4B9, and the DRC's parts: [I] not
+    // mirrored.)
+    if (p && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
         if (p->gait() != 2) pa->setGait(2);
         if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
     }
@@ -70,8 +73,8 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
 i32 zd_BehaviourAim::stop(i32 reason) {
     // 0x100F8C10: (+0x11 cleared) the weapon in hand not aiming (0x10057320(0)); (the HUD's and the
     // DRC's parts); mode 2; the exit (vt+0x1C: nothing); not aiming (0x100DC1F0(0)); the first-person
-    // puppet's category back to 0; the gait 0 when it was 2; 48 AimToNeutre at the handling table's
-    // speed (+0xC: [I] 1); a stop to resume (3) returns 2
+    // puppet's category back to 0; the gait 0 when it was 2; 48 AimToNeutre, with a weapon in hand at
+    // its handling modifiers' Aim_In (+0xC); a stop to resume (3) returns 2
     PlayableActor* pa = actor_;
     if (pa) {
         if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(false);
@@ -83,6 +86,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
             p->playAction(kAimToNeutre, true, false, 0);
+            if (const zd_WeaponModifiers* m = pa->handlingModifiers(pa->weaponInHand())) p->actions().speedSet(kAimToNeutre, m->aimIn);
         }
     }
     return reason == kAborted ? kFailed : reason;

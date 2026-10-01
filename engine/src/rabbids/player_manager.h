@@ -50,8 +50,16 @@ class PlayerManager;
 // camera, +0x44 its actor, whose +0x328 points back; the HUD its +0x30, its controller's device
 // type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C); the
 // weapons' holstered state its +0x48, the local players made before it (0x102D92C0 passes the
-// manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player).
+// manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
+// experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct zd_Player {
+    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from the
+    // kills' paf 0x80000; the save's, 0x1019AA30). [I] Neither is mirrored (no save; the kills'
+    // paf: docs/deviations.md T37 (4)): 0, handling level 0, a new game's
+    std::array<i32, 6> weaponXp{};
+    // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
+    // experience), 0 past the categories or without the managers
+    u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)

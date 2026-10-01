@@ -1,25 +1,39 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "abi/ai_model.h"
 #include "reflx/reflection.h"
 
 // rabbids::GameManager (hash 0xE7087972, size 0x550, registration 0x1028A1F0, vtable 0x103484A0;
 // Mng_Game.obj in the kit world _kit_interne): the game's manager, the AIManager's +0x44. Here
-// only what the HUD needs: it owns the HUD (+0x508, rabbids/hud.h), which the interactions show
-// their prompts on and the game flow updates. docs/formats/fire.md 7.
+// what the HUD needs: it owns the HUD (+0x508, rabbids/hud.h), which the interactions show their
+// prompts on and the game flow updates (docs/formats/fire.md 7); and the weapons' handling tables
+// (docs/gameplay/firearms.md 7.1).
 namespace rabbids {
 
 class zd_Hud;
+
+// rabbids::s_XP_WeaponModifiers (0x14 bytes): a weapon handling category's speed ratios at a
+// handling level (docs/gameplay/firearms.md 7.1). The aim's two are used the other way round from
+// their names (0x100DC1F0, docs/known-bugs.md #58).
+struct zd_WeaponModifiers {
+    f32 reload = 1;     // +0x00 m_speedRatio_Reload
+    f32 switchIn = 1;   // +0x04 m_speedRatio_Switch_In
+    f32 switchOut = 1;  // +0x08 m_speedRatio_Switch_Out
+    f32 aimIn = 1;      // +0x0C m_speedRatio_Aim_In
+    f32 aimOut = 1;     // +0x10 m_speedRatio_Aim_Out
+};
 
 class GameManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::GameManager";
 
-    // [I] Its reflected fields (17,600 bytes of Mng_Game.reflx: the game's tuning) aren't read:
-    // nothing here uses them.
+    // [I] Of its reflected fields (17,600 bytes of Mng_Game.reflx: the game's tuning) only the
+    // weapons' handling tables are read: nothing here uses the others.
     explicit GameManager(const reflx::View& values);
     ~GameManager() override;
 
@@ -49,8 +63,32 @@ public:
     // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
     static GameManager* instance();
 
+    // --- The weapons' handling (game_manager_weapons.cpp; docs/gameplay/firearms.md 7.1) ---
+    // 0x10059710: the handling category whose m_ProficiencyItems lists the weapon type (each list
+    // from its end, the categories in order), −1 for none (the melee weapons)
+    i32 weaponCategory(i32 weaponType) const;
+    // 0x10289C40: the handling level of `xp` (the game player's kills) in a category: its
+    // m_XP_WeaponsPerLevel curve at xp + 0.5, + 0.5, at least 0, truncated, at most 4; 0 past the
+    // categories; the versus level (m_XP_VersusWeaponLevel) with the game flags' bit 6 ([I] the game
+    // flags are 0: docs/deviations.md T18)
+    u32 weaponLevel(u32 category, i32 xp) const;
+    // 0x10289D90: the category's modifiers at a level (m_XP_WeaponsModifierPerLevel[category]
+    // .m_ModifiersByLevel[level]), null past the categories
+    const zd_WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
+
 private:
+    // The fields 0x1028A1F0 registers for the weapons' handling
+    void weaponsRead(const reflx::View& values);
+
     std::unique_ptr<zd_Hud> hud_;  // +0x508
+    // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
+    struct WeaponTweaks {
+        std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
+        std::array<zd_WeaponModifiers, 5> modifiersByLevel;  // +0x10 m_ModifiersByLevel
+    };
+    std::array<zd_MTH_tt_Curve*, 6> xpWeaponsPerLevel_{};  // +0xFC m_XP_WeaponsPerLevel
+    std::array<WeaponTweaks, 6> xpWeaponsModifierPerLevel_;  // +0x12C m_XP_WeaponsModifierPerLevel
+    u32 xpVersusWeaponLevel_ = 0;                          // +0x3E4 m_XP_VersusWeaponLevel
 };
 
 // 0x100241F0: the game manager's HUD (DAT_1038D7B4 +0x44 -> +0x508), null without the managers

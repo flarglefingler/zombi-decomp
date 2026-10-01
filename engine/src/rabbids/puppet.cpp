@@ -220,6 +220,15 @@ void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 s
         for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
 }
 
+void Puppet::playItem(i32 item, i32 kitRank) {
+    // 0x10274F20
+    if (!soundsAlways_) return;
+    const i32 instance = sounds_.playItem(item, false, nullptr, kitRank, false, i64(0xFFFFFFFFu));  // 0x1003A180
+    if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
+    sounds_.listParamSet(false, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E60(0x78, v, 0): the tracked list
+    if (followMode_ != 0) sounds_.listOwnerSet(false, object, 1, 1, followMode_);  // 0x10039D40(0, ...)
+}
+
 void Puppet::soundsAlwaysSet(bool on) {
     // 0x10274FB0
     soundsAlways_ = on;

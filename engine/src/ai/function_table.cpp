@@ -8,6 +8,7 @@
 #include "mth/float.h"
 #include "mth/float_curve.h"
 #include "mth/float_math.h"
+#include "mth/matrix.h"
 #include "mth/vec_math.h"
 #include "obj/natives.h"
 #include "scr/natives.h"
@@ -82,6 +83,8 @@ AIFunctionTable build() {
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
+    t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
+    t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;

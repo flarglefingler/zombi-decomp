@@ -18,5 +18,10 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b);
 // 0x4B0D20: the 3x3 of a × b into out's 3x3 (out[i][j] = (a[i][0]·b[0][j] + a[i][1]·b[1][j]) +
 // a[i][2]·b[2][j]); the rest of out untouched.
 void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b);
+// 0xB62C90: the rotation of `angle` about `axis` (a unit vector) as a matrix, through its
+// quaternion (sin and cos of the half angle); T 0.
+core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle);
+// AI native 789 (0x651CB0): MTH_M44FromRotation, 0xB62C90 into `out`.
+void MTH_M44FromRotation(const core::Vec3* axis, f32 angle, core::Mat4* out);
 
 }  // namespace mth

@@ -9,7 +9,7 @@
 // fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
 // shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
 // enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
-// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T44.
+// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T47.
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/behaviour_aim.h"
@@ -111,7 +111,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         } else {
             if (swing_.null() && a.canDo(0x20, false)) fire = true;
             // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
-            // and resumed: [I] not mirrored, docs/deviations.md T44)
+            // and resumed: [I] not mirrored, docs/deviations.md T47)
         }
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {
@@ -121,11 +121,14 @@ void zd_PlayerController::weaponControl(f32 dt) {
                 zd_WeaponHits hits;  // (room for 10)
                 if (w->computePafOnShoot()) {
                     // The holder moving (+0x5C8: vt+0x6C > 1e-7), the automatic precision's x
-                    // (+0x5E0: the first-person puppet's recoil gauge at the last shot, +0x768, or
-                    // half the current one, +0x764: [I] the recoil isn't mirrored, 0), the hits
+                    // (+0x5E0: with its first-person puppet, vt+0x94(1), its recoil gauge at the
+                    // last shot, +0x768, or half the current one, +0x764, when that's 0), the hits
                     // (vt+0x144)
                     w->movingSet(1e-07f < a.speed());
-                    w->automaticPrecisionSet(0.0f);
+                    if (const HumanPuppetFPS* fp = a.puppet() ? a.puppet()->puppetOfType(1) : nullptr) {
+                        const f32 g = fp->recoilGaugeAtShot();
+                        w->automaticPrecisionSet(g == 0.0f ? fp->recoilGaugeNow() * 0.5f : g);
+                    }
                     w->pressHits(0, hits);
                 }
                 // 0x100E5C30(0): the weapon in hand's action for the attack (vt+0x118), 40 for −1,

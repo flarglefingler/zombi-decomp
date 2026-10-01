@@ -61,6 +61,11 @@ struct zd_PlayerState {
     // A fire-arm in use (m_ComputePafOnShoot: the Browning): its clip (+0x4B4) and capacity (+0x4B0)
     bool weaponFireArm = false;
     i32 weaponClip = 0, weaponClipCapacity = 0;
+    // Its handling category (+0x5A4) and the game player's level in it (docs/gameplay/firearms.md
+    // 7.1); the first-person puppet's recoil (7.5): the gauge (+0x764) and at the last shot (+0x768),
+    // the kick the IK added to the view's pitch and yaw (radians)
+    i32 weaponCategory = -1, weaponLevel = 0;
+    f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;

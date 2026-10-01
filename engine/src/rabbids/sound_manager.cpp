@@ -25,7 +25,7 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
         case 6: {
             // The first field (skipping those whose object is gone) whose layer-1 area at the point
             // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). [I] vt+0x24 isn't
-            // mirrored (docs/deviations.md T44 (3)): no field gives an area, the UID stays −1, class 0
+            // mirrored (docs/deviations.md T47 (3)): no field gives an area, the UID stays −1, class 0
             (void)point;
             return areaClass(-1);
         }

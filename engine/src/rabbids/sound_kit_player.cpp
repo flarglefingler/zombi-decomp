@@ -24,6 +24,11 @@ void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value) {
     for (i32 instance : list.instances) g_slib_ai->zd_InstanceParamSet(instance, id, value);
 }
 
+void zd_SoundKitPlayer::listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const {
+    // 0x10039D40
+    for (i32 instance : (own ? own_ : tracked_).instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, position, orientation, mode);
+}
+
 void zd_SoundKitPlayer::init(zd_OBJ* object) {
     // 0x10039B30
     object_ = object;

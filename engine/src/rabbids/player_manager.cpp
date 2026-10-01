@@ -4,6 +4,7 @@
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/shape_manager.h"
@@ -278,6 +279,13 @@ ControlInput PlayerManager::controlInput() {
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
     return c;
+}
+
+u32 zd_Player::weaponLevel(u32 category) const {
+    // 0x1019ABE0
+    if (5 < category) return 0;
+    const GameManager* g = GameManager::instance();
+    return g ? g->weaponLevel(category, weaponXp[category]) : 0;
 }
 
 }  // namespace rabbids

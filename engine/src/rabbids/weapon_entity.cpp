@@ -8,6 +8,7 @@
 #include "abi/physics.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/curves.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/interest_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
@@ -102,6 +103,27 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     aimRotationCoef_ = t.f("m_AimRotationCoef");
     aimMoveCoef_ = t.f("m_AimMoveCoef");
     footkickSpeedCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
+    // The handling's: the arms' IK coefficients, the aim's zoom curves, the recoil's curves and its
+    // factors by handling level (rabbids::WeaponHandling_Upgrade)
+    ikRotationCoefDefault_ = t.f("m_IKRotationCoef_Default");
+    ikRotationCoefAiming_ = t.f("m_IKRotationCoef_Aiming");
+    ikStrafeCoefDefault_ = t.f("m_IKStrafeCoef_Default");
+    ikStrafeCoefAiming_ = t.f("m_IKStrafeCoef_Aiming");
+    aimInCurve_ = curveGet(t.key("m_AimInCurve"));
+    aimOutCurve_ = curveGet(t.key("m_AimOutCurve"));
+    recoilVerticalOffset_ = curveGet(t.key("m_Recoil_VerticalOffsetCurve"));
+    recoilGauge_ = curveGet(t.key("m_Recoil_GaugeCurve"));
+    recoilVerticalAnim_ = curveGet(t.key("m_Recoil_VerticalAnimCurve"));
+    recoilVerticalAnimGaugeFactor_ = curveGet(t.key("m_Recoil_VerticalAnimGaugeFactor"));
+    recoilVerticalRestoreSpeed_ = curveGet(t.key("m_Recoil_VerticalRestoreSpeedCurve"));
+    for (size_t i = 0; i < handlingUpgrade_.size(); i++) {
+        Tuning u(values.element("m_HandlingUpgrade", i), "rabbids::WeaponHandling_Upgrade");
+        zd_WeaponHandlingUpgrade& h = handlingUpgrade_[i];
+        h.recoilVerticalOffsetFactor = u.f("m_RecoilVerticalOffsetFactor");
+        h.recoilHorizontalOffsetFactor = u.f("m_RecoilHorizontalOffsetFactor");
+        h.recoilShootGaugeFactor = u.f("m_RecoilShootGaugeFactor");
+        h.recoilShootVerticalAnimFactor = u.f("m_RecoilShootVerticalAnimFactor");
+    }
     projectileObj_ = t.key("m_Projectile_Obj");
     effectObj_ = t.key("m_Effect_Obj");
     projectileCountByShot_ = u8(t.u("m_ProjectileCount_ByShot"));
@@ -169,7 +191,9 @@ void Weapon_Entity::zd_Init() {
     shotDone_ = false;  // (+0x660 / +0x664, +0x690: the upgrades')
     clip_ = clipCapacity_;  // +0x4B4 = +0x4B0 = m_Projectile_ClipCapacity
     if (ai.OBJ_IsDuplicated(object) != 0) machine_.start();  // 0x100143D0
-    handlingCategory_ = -1;  // 0x10059710 ([I] its manager isn't mirrored)
+    // The handling category of its type: the game manager's (the AI manager's +0x44) 0x10059710
+    const GameManager* gm = GameManager::instance();
+    handlingCategory_ = gm ? gm->weaponCategory(weaponType_) : -1;
     // The crosshair's frames (0x10059D8E): +0x600 m_Crosshair_FrameScaleMax, +0x5FC _Min
     crosshairFrameMax_ = crosshairFrameScaleMax_;
     crosshairFrameMin_ = crosshairFrameScaleMin_;

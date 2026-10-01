@@ -30,6 +30,7 @@ class CrouchArea;
 class Ladder;
 class Weapon_Entity;
 struct zd_Player;
+struct zd_WeaponModifiers;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
 struct MoveTweakData {
@@ -186,9 +187,17 @@ public:
     // water)
     bool aimWanted() const;
     // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it, the HUD's crosshair
-    // hidden (unless m_Aiming_CrosshairActivate)
+    // hidden (unless m_Aiming_CrosshairActivate), the sound global 22, the weapon's aim sound and
+    // its zoom curve into the running zoom's slot at the handling level's speed
     void aimSet(bool on);
     bool aiming() const { return aiming_; }  // vt+0x1CC (0x100E7BE0)
+    // The running zoom's slot (+0xBB4 / +0xBB8): its curve's time over its last x (0x100DCDC0), 1
+    // without a curve; the aim behaviour waits for it
+    f32 zoomDone() const;
+    zd_MTH_tt_Curve* zoomCurve() const { return zoomCurve_; }
+    // A weapon's handling modifiers at the game player's level in its category (0x1019ABE0 on
+    // +0x328, then the game manager's 0x10289D90), null for none (the melee weapons)
+    const zd_WeaponModifiers* handlingModifiers(const Weapon_Entity* weapon) const;
     // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
     // m_TimePushBack_Invicibility / m_TimeMeleeAttack_Invicibility; 0x100DB340 counts it down;
     // nothing reads it (docs/gameplay/melee.md 7.1)
@@ -434,7 +443,7 @@ private:
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
     bool interactionsAllowed_ = true;      // +0xF60
     u32 weaponDisabled_ = 0;               // +0xDE8
-    i32 weaponState_ = 0;                  // +0xE0C: 4 once lowered (0x100E62B0)
+    i32 weaponState_ = 0;                  // +0xE0C: the weapon in use's handling level (0x100E5E00), 4 once lowered (0x100E62B0)
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174

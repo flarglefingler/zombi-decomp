@@ -452,7 +452,10 @@ int main(int argc, char** argv) {
                         ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                         p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
             // A fire-arm in use: its clip
-            if (p.weaponFireArm) std::printf("%6s gun clip %d/%d\n", "", p.weaponClip, p.weaponClipCapacity);
+            if (p.weaponFireArm)
+                std::printf("%6s gun clip %d/%d category %d level %d recoil gauge %.4f at shot %.4f kick %.4f yaw %.4f\n", "",
+                            p.weaponClip, p.weaponClipCapacity, p.weaponCategory, p.weaponLevel, p.recoilGauge,
+                            p.recoilGaugeAtShot, p.recoilPitch * 57.29578f, p.recoilYaw * 57.29578f);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();

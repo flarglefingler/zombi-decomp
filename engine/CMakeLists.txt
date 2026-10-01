@@ -298,6 +298,8 @@ add_library(rabbids SHARED
   src/rabbids/generic_action_map.cpp
   src/rabbids/human_puppet_fps_generic_actions.cpp
   src/rabbids/human_puppet_fps_crouch.cpp
+  src/rabbids/human_puppet_fps_recoil.cpp
+  src/rabbids/human_puppet_fps_arms.cpp
   src/rabbids/playable_actor_interaction.cpp
   src/rabbids/ai_manager.cpp
   src/rabbids/interactive_objects_manager.cpp
@@ -319,6 +321,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_hud.cpp
   src/rabbids/weapon_entity_crosshair.cpp
   src/rabbids/game_manager.cpp
+  src/rabbids/game_manager_weapons.cpp
   src/rabbids/game_flow.cpp
   src/rabbids/fire_manager.cpp
   src/rabbids/shape_manager.cpp
@@ -414,6 +417,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/playable_actor_explore.cpp src/rabbids/entity_command.cpp
                             src/rabbids/behaviour_crouch_in.cpp src/rabbids/behaviour_obstacle.cpp
                             src/rabbids/behaviour_stand_still.cpp src/rabbids/human_puppet_fps_crouch.cpp
+                            src/rabbids/human_puppet_fps_recoil.cpp src/rabbids/human_puppet_fps_arms.cpp
                             src/rabbids/interactive_objects_manager.cpp src/rabbids/interactive_template.cpp
                             src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
                             src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp

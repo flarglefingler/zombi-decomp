@@ -65,14 +65,14 @@ public:
 
     // --- The weapon it holds (+0x27C; docs/gameplay/melee.md 2.3) ---
     // vt+0x188 (Puppet::SetWeapon 0x10275AF0; the first-person puppet's 0x1007B350 -> 0x10072C20
-    // adds its other puppet's, none, and the weapon's recoil curves, [I] not mirrored): without a
+    // adds its other puppet's, none, and the weapon's recoil curves, human_puppet_fps_recoil.cpp): without a
     // table or a skeleton only kept; else the old link undone (TBL_LinkDestroy) and the old weapon
     // let go (vt+0x12C(0)); the weapon's puppet of this one's kind (vt+0x94(+0x288)) linked to the
     // bone of its attach (m_Weapon_AttachmentBoneIndexes[0x10053460]: 0 LeftProp1, 1 RightProp1, 2
     // MagicBox) with a uniform scale m_Debug_WeaponScale / m_Debug_Scale (TBL_LinkCreate,
     // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
     // (the viewports' masks) isn't mirrored.
-    void weaponSet(Weapon_Entity* weapon);
+    virtual void weaponSet(Weapon_Entity* weapon);
     Weapon_Entity* weapon() const { return weapon_; }
     // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does
     void kitMergeRequest(bool on) { kitMergeRequested_ = on; }
@@ -227,6 +227,12 @@ public:
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
     void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
+    // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
+    // at the kit's object; the recorded item's instance kept; then instance parameter 10 (+0x270)
+    // and the follow (+0x1CC) set on the helper's tracked list, not on the one it played into
+    // (docs/known-bugs.md #71)
+    void playItem(i32 item, i32 kitRank);
     // 0x10274FB0: whether the own list plays (+0x1C8); off, the list stopped (0x1003A440) and its
     // item 0x52 asked for, which the off flag keeps from playing
     void soundsAlwaysSet(bool on);

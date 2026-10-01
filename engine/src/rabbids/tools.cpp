@@ -131,6 +131,14 @@ public:
             s.weaponFireArm = true;
             s.weaponClip = w->clip();
             s.weaponClipCapacity = w->clipCapacity();
+            s.weaponCategory = w->handlingCategory();
+            s.weaponLevel = actor.player() ? i32(actor.player()->weaponLevel(u32(w->handlingCategory()))) : 0;
+            if (const HumanPuppetFPS* fp = actor.puppet() ? actor.puppet()->puppetOfType(1) : nullptr) {
+                s.recoilGauge = fp->recoilGaugeNow();
+                s.recoilGaugeAtShot = fp->recoilGaugeAtShot();
+                s.recoilPitch = fp->recoilPitch();
+                s.recoilYaw = fp->recoilYaw();
+            }
         }
         return s;
     }
