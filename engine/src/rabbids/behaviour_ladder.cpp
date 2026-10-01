@@ -89,7 +89,7 @@ void zd_BehaviourLadder::enter(bool) {
     state_ = 0;
     if (p) p->unColAdd(ladder_->object);  // 0x10272350: DYN_UnColAdd
     a.ladderSet(ladder_);                // 0x100E0750: +0xC8C
-    a.weaponDisabled() |= 0x200;         // (the HUD's refresh on a change, 0x100E6330: no HUD)
+    a.weaponDisabled() |= 0x200;         // (the reload prompt's refresh on a change, 0x100E6330: [I] not mirrored, docs/deviations.md T41)
     a.landingReactionsSet(false);        // +0xC70
     if (p) lookStart_ = p->look();       // vt+0xFC
     timer_ = 0.0f;

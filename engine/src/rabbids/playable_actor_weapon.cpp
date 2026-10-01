@@ -7,6 +7,9 @@
 #include "rabbids/behaviour_after_raise.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/game_manager.h"
+#include "rabbids/hud.h"
+#include "rabbids/hud_crosshair.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -114,9 +117,10 @@ void PlayableActor::takeOut(i32 action, i32 how) {
 }
 
 void PlayableActor::reEquip() {
-    // 0x100E5E00: (the HUD's ammunition, 0x100E2860 unless +0xE0A: [I] the HUD, not mirrored) the
-    // weapon in use armed by the actor (vt+0x14C) and held by the puppet (vt+0x188); its handling
-    // level into +0xE0C ([I] none: the categories' manager)
+    // 0x100E5E00: the HUD's ammunition gauge (0x100E2860) unless the GamePad's application showed
+    // it (+0xE0A), the weapon in use armed by the actor (vt+0x14C) and held by the puppet
+    // (vt+0x188); its handling level into +0xE0C ([I] none: the categories' manager)
+    if (!weaponReEquipped_) ammoDisplay();
     weaponReEquipped_ = false;  // +0xE0A
     if (weaponInUse_) weaponInUse_->armedBy(this);
     if (puppet_) puppet()->weaponSet(weaponInUse_);
@@ -213,15 +217,29 @@ bool PlayableActor::aimWanted() const {
 }
 
 void PlayableActor::aimSet(bool on) {
-    // 0x100DC1F0: the behaviours' channel 0x40 on (aiming) or off (0x1025DE10); (the HUD's crosshair
-    // and the sound global 0xAC, slib::ai vt+0x88 with 1 / 0: [I] not mirrored); a fire-arm's
-    // vt+0x90 with 0x14 / 0x15 (none for the melee types 6, 0x15, 0x16); the aim's zoom curve
-    // (the weapon's m_AimInCurve / m_AimOutCurve into +0xBB4: none for the melee weapons) at the
-    // handling table's speed ([I] 1); the first-person puppet's vt+0x90 -> vt+0x1B0 (nothing)
+    // 0x100DC1F0: the behaviours' channel 0x40 on (aiming) or off (0x1025DE10), the HUD's current
+    // crosshair hidden either way unless m_Aiming_CrosshairActivate (+0x8C4: 0 for the player; off,
+    // before the mask, on, after it); (the sound global 0xAC, slib::ai vt+0x88 with 1 / 0: [I] not
+    // mirrored); a fire-arm's vt+0x90 with 0x14 / 0x15 (none for the melee types 6, 0x15, 0x16);
+    // the aim's zoom curve (the weapon's m_AimInCurve / m_AimOutCurve into +0xBB4: none for the
+    // melee weapons) at the handling table's speed ([I] 1); the first-person puppet's vt+0x90 ->
+    // vt+0x1B0 (nothing)
     if (aiming_ == on) return;
     aiming_ = on;
     const u32 mask = behaviours_.mask();
-    behaviourMaskSet(on ? mask | kAimChannel : mask & ~u32(kAimChannel));
+    if (!on) {
+        if (!aimingCrosshairActivate_) crosshairHide();
+        behaviourMaskSet(mask & ~u32(kAimChannel));
+    } else {
+        behaviourMaskSet(mask | kAimChannel);
+        if (!aimingCrosshairActivate_) crosshairHide();
+    }
+}
+
+void PlayableActor::crosshairHide() {
+    // 0x100DC1F0's: the game manager's HUD's current crosshair, vt+0x14(0)
+    if (zd_Hud* h = zd_GameHud())
+        if (zd_Crosshair* c = h->crosshair()) c->visibleSet(false);
 }
 
 void PlayableActor::weaponAimUpdate(f32 dt) {

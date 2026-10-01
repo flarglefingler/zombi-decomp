@@ -34,6 +34,13 @@ public:
     // vt+0x18 (0x101256B0): the size (flag 0x10)
     virtual void sizeSet(f32 width, f32 height);
 
+    // 0x10098A80: shown or hidden (flag 1), the visibility to send (flag 2), when FIRe's _visible
+    // (the interface's vt+0x90) or the flag differs, or one is to send already
+    void visibleSet(bool visible);
+    // 0x100E2420: the alpha (0-1) to send (flag 0x80) when it differs from the kept one by more
+    // than MTH_FloatNullEpsilon's 0.0001
+    void alphaSetIfChanged(f32 alpha);
+
     // The flags (+0x38): 1 visible, 2 the visibility to send, 4 the frame plays, 8 the frame to
     // send, 0x10 the size, 0x20 the scale, 0x40 the position, 0x80 the alpha
     u32 flags() const { return flags_; }

@@ -19,13 +19,18 @@ class zd_PlayerController {
 public:
     explicit zd_PlayerController(PlayableActor& actor);
 
-    // vt+4 (0x100F4380): the machine's tick (0x10014800); (the cursor's recentring 0x10004500 and
-    // the HUD's quick-select bookkeeping 0x100EBD30 aren't mirrored)
+    // vt+4 (0x100F4380): the machine's tick (0x10014800), then the HUD's d-pad inventory
+    // (0x100EBD30); (the cursor's recentring 0x10004500 isn't mirrored)
     void update(f32 dt, const ControlInput& in);
 
     const zd_StateMachine& machine() const { return machine_; }
 
 private:
+    // 0x100EBD30: with the game manager's HUD, the player manager's HUD flags (+0x11E8): without 2
+    // or without the game flags' bit 6 (single player), with 4: displayWeaponEvent(0) and the d-pad
+    // inventory emptied (0x1012EB30(0, 0, 0, 0, 0, 5, 5, 5, 5)), 4 cleared. [I] The other branch
+    // (the asymmetric multiplayer's inventory through the GamePad's application 0xC) isn't mirrored
+    void dpadInventoryUpdate();
     void exploreUpdate(f32 dt);    // 0xB's update (0x100ED280)
     void exploreExit();            // 0x100ED260
     void idleStoppedEnter(f32 dt); // 0xE's enter (0x100EE540)

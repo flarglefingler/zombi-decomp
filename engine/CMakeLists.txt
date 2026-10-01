@@ -303,6 +303,9 @@ add_library(rabbids SHARED
   src/rabbids/hud_element.cpp
   src/rabbids/hud_crosshair.cpp
   src/rabbids/hud_hit_screen.cpp
+  src/rabbids/string_format.cpp
+  src/rabbids/playable_actor_hud.cpp
+  src/rabbids/weapon_entity_crosshair.cpp
   src/rabbids/game_manager.cpp
   src/rabbids/game_flow.cpp
   src/rabbids/fire_manager.cpp

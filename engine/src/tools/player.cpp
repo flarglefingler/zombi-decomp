@@ -47,7 +47,9 @@
 // taken out: a tools' stand-in for the pickup (docs/deviations.md 7).
 // --hud prints every event the gamecode sends FIRe's movies, as it's sent ("frame time hud player
 // name(arguments)", "no movie" when the player has none): the key names and the platform at the
-// start, the HUD's active text (docs/formats/fire.md 7).
+// start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
+// movie element's property the gamecode sets ("frame time hud player element.property = value",
+// "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -55,6 +57,7 @@
 #include <algorithm>
 #include <bit>
 #include <functional>
+#include <map>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -214,6 +217,18 @@ int main(int argc, char** argv) {
             for (const std::string& x : args) list += (list.empty() ? "\"" : ", \"") + x + "\"";
             std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
                         sent ? "" : " no movie");
+        });
+    // --hud: the movie elements' properties the gamecode sets, each when its value (or whether FIRe
+    // took it) changes ("frame time hud player element.property = value", "refused" when it didn't)
+    std::map<std::string, std::string> elementLast;
+    if (hud)
+        player.setFireElementLog([&](u32 fp, const std::string& el, const std::string& prop, const std::string& value, bool taken) {
+            const std::string key = std::to_string(fp) + " " + el + " " + prop;
+            const std::string v = value + (taken ? "" : " refused");
+            auto it = elementLast.find(key);
+            if (it != elementLast.end() && it->second == v) return;
+            elementLast[key] = v;
+            std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(), v.c_str());
         });
     player.createPlayer();
     if (haveStart) {

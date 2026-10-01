@@ -70,6 +70,8 @@ RENDERS=(
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
+  "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-paf 0x1008001,20,1 --play-input 90~."
+  "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
@@ -103,6 +105,10 @@ TEXTS=(
   "player_door_bash|zd_player --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
   "zombie_spawn|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3,5,56.1,0 --input 300~. --every 60 --zombies"
   "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
+  "player_paf_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
+  "player_battery_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"
+  "player_bat_hud|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~.;60~W;30~. --every 60 --hud"
+  "player_shove_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~.;60~W --every 60 --hud"
   "player_shove|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~. --every 5 --melee --sound"
   "player_bat_swing|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~. --every 4 --melee --sound"
   "melee_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;30~. --every 60 --melee --zombies"

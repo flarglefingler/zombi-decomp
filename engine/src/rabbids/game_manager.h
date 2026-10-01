@@ -35,6 +35,20 @@ public:
     // +0x508
     zd_Hud* hud() const { return hud_.get(); }
 
+    // What the objects registered with the manager allow (its +0x518, set by 0x10289660, and the
+    // list +0x520 / +0x524, 0x102896C0 / 0x102897D0, both from 0x1014DA20's class): true unless
+    // the +0x518 one (with its +0xF5) or one of the list has the byte set. [I] That class isn't
+    // mirrored: nothing registers, so each is true.
+    // 0x10288C10: the HUD's gauges (byte +0x2D)
+    bool zd_HudGaugesShown() const { return true; }
+    // 0x10288BC0: the crosshairs (byte +0x2E)
+    bool zd_CrosshairShown() const { return true; }
+    // 0x10288D60: the move stick read for the crosshair (byte +0x28, the +0x518 one's without +0xF5)
+    bool zd_StickRead() const { return true; }
+
+    // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
+    static GameManager* instance();
+
 private:
     std::unique_ptr<zd_Hud> hud_;  // +0x508
 };

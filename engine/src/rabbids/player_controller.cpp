@@ -2,9 +2,12 @@
 
 #include <cmath>
 
+#include "rabbids/game_manager.h"
+#include "rabbids/hud.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/player_manager.h"
 
 namespace rabbids {
 
@@ -64,6 +67,18 @@ void zd_PlayerController::update(f32 dt, const ControlInput& in) {
     // 0x100F4380
     in_ = &in;
     machine_.tick(dt);  // 0x10014800
+    dpadInventoryUpdate();
+}
+
+void zd_PlayerController::dpadInventoryUpdate() {
+    // 0x100EBD30 (the game flags' bit 6 clear)
+    zd_Hud* hud = zd_GameHud();
+    PlayerManager* pm = actor_.manager();
+    if (!hud || !pm) return;
+    if (!(pm->hudFlags() & 4)) return;
+    hud->weaponDisplay(0);
+    hud->dpadInventoryDisplay(0, 0, 0, 0, 0, 5, 5, 5, 5);
+    pm->hudFlagsSet(pm->hudFlags() & ~4u);
 }
 
 void zd_PlayerController::subStateExit() {
