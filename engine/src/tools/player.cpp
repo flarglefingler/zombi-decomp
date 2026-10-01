@@ -121,6 +121,10 @@ int main(int argc, char** argv) {
     bool gore = false;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
+    // --zpaf type,damage,weaponType,part,start,period,count
+    u32 zpafType = 0;
+    f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
+    i32 zpafWeapon = -1, zpafPart = -1, zpafCount = 0;
     std::string give;
     i32 localSecond = 0;
     bool haveStart = false;
@@ -172,6 +176,14 @@ int main(int argc, char** argv) {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
                 !(0.0f < pafPeriod)) {
                 std::fprintf(stderr, "--paf needs type,damage,period (e.g. 0x1008001,20,2)\n");
+                return 2;
+            }
+            melee = true;
+        } else if (a == "--zpaf") {
+            if (std::sscanf(value().c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zpafType), &zpafDamage,
+                            &zpafWeapon, &zpafPart, &zpafStart, &zpafPeriod, &zpafCount) != 7 ||
+                zpafCount < 1) {
+                std::fprintf(stderr, "--zpaf needs type,damage,weaponType,part,start,period,count (e.g. 0x100032,65,6,6,3,0.5,4)\n");
                 return 2;
             }
             melee = true;
@@ -556,6 +568,29 @@ int main(int argc, char** argv) {
             }
             if (z.status >= 0) zombieRow(f, z);
         }
+        // --melee: a line per hit a zombie took (its behaviour, the reaction's generic action, the
+        // combo's grade, dead or knocked down, the fall, the side, the bone, the damage, the health,
+        // the combo meter), one when its action, category or behaviours change, and the effects'
+        // calls (recorded, not mirrored)
+        if (melee)
+            for (size_t i = 0; i < now.size(); i++) {
+                const zd_ZombieState& z = now[i];
+                if (!zombieShown(z) || z.status < 0) continue;
+                const zd_ZombieState* b = i < lastZombies.size() && lastZombies[i].spawner == z.spawner ? &lastZombies[i] : nullptr;
+                if (b && b->hits != z.hits)
+                    std::printf("%6u %7.3f zombie %s hit %u beh %d generic 0x%X level %d down %d fall %d %s bone %08X dmg %.4f "
+                                "hp %.3f combo %d/%u\n",
+                                f, f * dt, objName(z.spawner).c_str(), z.hits, z.lastHitBehaviour, u32(z.lastHitGeneric),
+                                z.lastHitLevel, z.lastHitDown ? 1 : 0, z.lastHitFall, z.lastHitFront ? "front" : "back",
+                                z.lastHitBone, z.lastHitDamage, z.health, z.comboLevel, z.comboCount);
+                if (b && (b->action != z.action || b->category != z.category || std::strcmp(b->behaviours, z.behaviours) != 0 ||
+                          b->finishHimEnabled != z.finishHimEnabled))
+                    std::printf("%6u %7.3f zombie %s act %d node %d cat %d beh [%s] brain 0x%X hp %.1f at %.3f,%.3f,%.3f finish %d\n",
+                                f, f * dt, objName(z.spawner).c_str(), z.action, z.nodeAction, z.category, z.behaviours,
+                                u32(z.brainState), z.health, z.position.x, z.position.y, z.position.z,
+                                z.finishHimEnabled ? 1 : 0);
+                if (z.effects[0]) std::printf("%6u %7.3f zombie %s effects %s\n", f, f * dt, objName(z.spawner).c_str(), z.effects);
+            }
         lastZombies = now;
     };
     // --fields: each field's layers as the frame's sound update left them; a line on a change
@@ -603,8 +638,7 @@ int main(int argc, char** argv) {
                         s.sweepCentre.y, s.sweepCentre.z, s.sweepDirection.x, s.sweepDirection.y, s.sweepDirection.z,
                         s.sweepLength, s.sweepHits);
         for (const zd_StimulusInfo& st : player.stimuli())
-            std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d (the interest manager "
-                        "isn't mirrored: logged)\n",
+            std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
         for (const zd_PafInfo& i : player.pafs())
             std::printf("%6u %7.3f paf to %s type 0x%X dmg %.4f imp %.3f pos %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f wt %d "
@@ -646,6 +680,13 @@ int main(int argc, char** argv) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
             if (pafEvery && frame > 0 && frame % pafEvery == 0) player.playerPaf(pafType, pafDamage);
+            // --zpaf: `count` pafs to the nearest zombie, the first at `start` s, then every `period`
+            for (i32 k = 0; k < zpafCount; k++)
+                if (frame == u32(std::lround((zpafStart + f32(k) * zpafPeriod) / dt))) {
+                    const bool sent = player.zombiePaf(zpafType, zpafDamage, zpafWeapon, zpafPart);
+                    std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, zpafType,
+                                zpafDamage, zpafWeapon, zpafPart, sent ? "" : " (no zombie)");
+                }
             player.frame(dt, step.input);
             frame++;
             if (melee) pafsCheck(frame);

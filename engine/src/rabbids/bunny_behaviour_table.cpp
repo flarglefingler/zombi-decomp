@@ -1,8 +1,11 @@
 #include "rabbids/behaviour_chase.h"
 #include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_delayed_action.h"
+#include "rabbids/behaviour_finish_him_freeze.h"
 #include "rabbids/behaviour_generic_action.h"
 #include "rabbids/behaviour_grab.h"
+#include "rabbids/behaviour_hit_reaction_down.h"
+#include "rabbids/behaviour_hit_reaction_ragdoll.h"
 #include "rabbids/behaviour_move_and_play.h"
 #include "rabbids/behaviour_paired_bunny.h"
 #include "rabbids/behaviour_path_move.h"
@@ -44,9 +47,9 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x01, nullptr, 5, 0x01, 0xB7);
         table.add(0x02, &make<zd_BehaviourDeath>, 5, 0x01, 0x01);  // the death (0x1000D9D0)
         table.add(0x03, nullptr, 6, 0xBF, 0xBF);  // the decay
-        table.add(0x07, nullptr, 5, 0x06, 0x06);  // the hit reactions (docs/gameplay/melee.md)
-        table.add(0x08, nullptr, 5, 0x00, 0x00);
-        table.add(0x09, nullptr, 5, 0x06, 0x06);
+        table.add(0x07, &make<zd_BehaviourHitReaction>, 5, 0x06, 0x06);         // the hit reaction (0x10090CC0)
+        table.add(0x08, &make<zd_BehaviourHitReactionDown>, 5, 0x00, 0x00);     // dead or down (0x10090DD0)
+        table.add(0x09, &make<zd_BehaviourHitReactionRagdoll>, 5, 0x06, 0x06);  // into the ragdoll (0x10090DA0)
         table.add(0x0A, nullptr, 5, 0x00, 0x00);
         table.add(0x0B, nullptr, 5, 0x06, 0x06);
         table.add(0x0C, nullptr, 5, 0x02, 0x02);
@@ -68,7 +71,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x5C, nullptr, 4, 0x00, 0xB4);
         table.add(0x3B, &prepare<0x3B>, 3, 0x13, 0x12);  // the prepare grab (0x10091330)
         table.add(0x3D, &make<zd_BehaviourPairedBunny>, 4, 0x00, 0xB7);  // the paired action (0x10091270)
-        table.add(0x3E, &make<zd_BehaviourPlayGeneric>, 5, 0x00, 0x02);  // a generic action (0x10090EF0)
+        table.add(0x3E, &make<zd_BehaviourPlayGeneric>, 5, 0x00, 0x02);  // a generic action once (0x10090EF0)
         table.add(0x10, nullptr, 5, 0x06, 0x06);  // the wolf trap
         table.add(0x41, &generic<0x41>, 5, 0xB7, 0xB7);
         table.add(0x40, &generic<0x40>, 5, 0xB7, 0xB7);
@@ -77,7 +80,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x50, nullptr, 5, 0x00, 0x06);
         table.add(0x5A, nullptr, 5, 0x00, 0x02);
         table.add(0x55, nullptr, 4, 0x00, 0xB7);
-        table.add(0x59, nullptr, 5, 0x12, 0x12);
+        table.add(0x59, &make<zd_BehaviourFinishHimFreeze>, 5, 0x12, 0x12);  // the finishing blow's freeze (0x100910F0)
         table.add(0x5D, nullptr, 4, 0x00, 0xB7);
         return table;
     }();

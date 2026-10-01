@@ -8,6 +8,8 @@
 
 #include "rabbids/actor.h"
 #include "rabbids/behaviour_death.h"
+#include "rabbids/behaviour_hit_reaction_down.h"
+#include "rabbids/behaviour_hit_reaction_ragdoll.h"
 #include "rabbids/behaviour_table.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
@@ -161,13 +163,45 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     // (type 0x200, the burn: vt+0x118(paf, 0). [I] Not mirrored)
 }
 
-std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf&) {
-    // 0x10254630: with the puppet standing (not in categories 7, 2 or 3) and its action without
-    // custom flag 8: health at most 0 → behaviour 8 (0x10252660 / 0x10262780), else 7 (the class's
-    // 0x10092E50 / 0x10262650); otherwise 8, or 9 when the puppet is ragdolled (0x10276530).
-    // [I] The hit behaviours of the actors that use this (the zombies' 7, 8, 9, their table
-    // 0x10090620) are the next package's (docs/gameplay/zombies.md 10, package 10): none here.
-    return nullptr;
+namespace {
+// The table's behaviour of `id` (0x1025D300, when the table has a factory for it), else the class
+// the DLL makes in its place (0x98 bytes: 0x1025FD60 under the id's vtable; 0xA0 for 9)
+template <typename T>
+std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
+    std::unique_ptr<zd_Behaviour> b = table.create(id);
+    if (auto* t = dynamic_cast<T*>(b.get())) {
+        b.release();
+        return std::unique_ptr<T>(t);
+    }
+    return std::make_unique<T>();
+}
+}  // namespace
+
+std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
+    // 0x10254630: with the puppet (vt+0x94(0)) standing (not in categories 7, 2 or 3) and its action
+    // without custom flag 8 (vt+0x118): health at most 0 → behaviour 8 (0x10252660, init
+    // 0x10262780), else 7 (0x10092E50, init 0x10262650 with 1); otherwise 9 when a ragdoll may run
+    // (0x10276530, init 0x10262730 with 1), else 8
+    Puppet* p = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
+    if (!p) return nullptr;
+    if (!p->category(7) && !p->category(2) && !p->category(3) && !(p->customFlags() & 8)) {
+        if (health_ <= 0.0f) {
+            auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+            b->initDown(paf);
+            return b;
+        }
+        auto b = hitMake<zd_BehaviourHitReaction>(*table_, 7);
+        b->initHit(paf, true);
+        return b;
+    }
+    if (!p->ragdollAllowed()) {
+        auto b = hitMake<zd_BehaviourHitReactionDown>(*table_, 8);
+        b->initDown(paf);
+        return b;
+    }
+    auto b = hitMake<zd_BehaviourHitReactionRagdoll>(*table_, 9);
+    b->initRagdoll(paf, true);
+    return b;
 }
 
 std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {

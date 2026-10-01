@@ -1,11 +1,32 @@
-// rabbids::BunnyActor's damage: what a zombie does with a paf (vt+0x160, 0x10097F20) and the hit
-// behaviour it picks (vt+0x120, 0x10095BF0). docs/gameplay/melee.md 5.3.
+// rabbids::BunnyActor's damage: what a zombie does with a paf (vt+0x160, 0x10097F20), the hit
+// behaviour it picks (vt+0x120, 0x10095BF0), the reaction a hit plays (vt+0x140, 0x10096850), the
+// melee combo's stance (0x10096E90) and a headshot's rage (0x10098340). docs/gameplay/melee.md 5.3.
 
+#include "rabbids/base_enemy_puppet.h"
 #include "rabbids/behaviour_hit_reaction.h"
 #include "rabbids/bunny_actor.h"
-#include "rabbids/puppet.h"
+#include "rabbids/bunny_puppet.h"
+#include "rabbids/playable_actor.h"
+#include "rabbids/weapon_entity.h"
 
 namespace rabbids {
+
+namespace {
+bool melee(i32 weaponType) { return weaponType == 6 || weaponType == 0x15 || weaponType == 0x16; }
+
+// 0x10096850's switch of the weapon type (the sound's switch 0, its value)
+i32 weaponSwitch(i32 weaponType) {
+    switch (weaponType) {
+        case 1: case 2: case 3: case 0xB: case 0xC: case 0xD: case 0xE: case 0xF:
+        case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: return 0;
+        case 4: return 1;
+        case 6: case 0x15: case 0x16: return 2;
+        case 8: return 3;
+        case 9: return 4;
+        default: return -1;
+    }
+}
+}  // namespace
 
 void BunnyActor::pafReceive(const zd_Paf& paf) {
     // 0x10097F20. Without +0x478 (a special zombie's), a zombie whose puppet is on the ground
@@ -20,20 +41,140 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
 std::unique_ptr<zd_Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
     // 0x10095BF0
     hitReceived_ = true;
-    // [I] Stand-in for 0x10254630 and the zombie's hit behaviours (docs/deviations.md T38): the
-    // damage part of behaviour 7's enter (0x10260650) at once, on a behaviour made for it and not
-    // scheduled
-    zd_BehaviourHitReaction h;
-    h.init(paf, true);  // 0x10262650 (the zombie's 0x10092E50 passes 1)
-    h.actorSet(this);
-    h.enter(false);
+    return Actor::hitBehaviour(paf);  // 0x10254630
+}
+
+void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
+    // 0x10096850
+    r.generic = -1;
+    r.sound = -1;
+    bool decap = false;
+    if (r.cut && r.dead && r.headshot) {
+        decap = true;
+        // (With the head's object, +0xDD4: its MOTION off, the +0xE5C parts' generics 0x1000008 /
+        // 0x1000009, +0xEF0 hidden and released, the current generic stopped (0x1025BFE0), vt+0x1B0.
+        // [I] None of these objects exist for the campaign's zombies: nothing)
+    }
+    auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
+    const bool back = !r.front;
+    const i32 wt = paf.weaponType;
+    if (!e78()) {
+        if (body) {
+            if (paf.type == 0x8020) {
+                r.generic = 0x80025;
+            } else if (!body->category(3)) {
+                if (wt == -1 && !jammer()) {
+                    r.generic = r.dead ? i32(back) * 2 + 0x100011 : -1;
+                } else if (paf.type & 0x1000) {
+                    r.generic = i32(back) + 0x100019;
+                } else if (!r.dead && wt == 9) {
+                    // A push or a kick, by its type
+                    if (paf.type == 0x8004)
+                        r.generic = i32(back) + 0x8002A;
+                    else if (paf.type == 0x8002)
+                        r.generic = i32(back) + 0x80028;
+                    else if (paf.type == 0x8008)
+                        r.generic = 0x8002A;
+                    else if (paf.type == 0x8010)
+                        r.generic = 0x80028;
+                    else
+                        r.generic = i32(back) + 0x80025;
+                } else if (!r.dead && melee(wt)) {
+                    // A melee hit: the combo's (the stance picks it), or an armoured standing one's
+                    const auto* bp = dynamic_cast<const BunnyPuppet*>(body);
+                    if (!r.armour || !body->category(0) || (bp && bp->hatEjected()))
+                        r.generic = back ? 0x80045 : 0x8002E;
+                    else
+                        r.generic = i32(back) + 0x80052;
+                } else if (!(jammer() && r.dead)) {
+                    r.generic = body->hitGeneric({r.level, i32(back), r.bone, r.dead, r.fall});  // 0x100CEEF0
+                }
+            } else {
+                r.generic = i32(back) + 0x80025;  // on a ladder
+            }
+        }
+    } else {
+        r.generic = r.dead ? 0x100020 : (1 < r.level ? 0x80043 : 0x80030);
+    }
+    // The sounds (the zombie's kit): a headshot 0x53 (alive, by a melee weapon) or 0x50, with the
+    // weapon's switch; armour 0x19 / 0x1A; a cut head 0x51; dead 0x28 (a burn 0x2C); pushed 0x33 with
+    // the attacker's weapon's switch 8; alive 0x14 (0x18)
+    const bool burn = (paf.type >> 9) & 1;
+    if (r.headshot) {
+        r.switchValue = weaponSwitch(wt);
+        r.sound = (!r.dead && melee(wt)) ? 0x53 : 0x50;
+        r.switchVariable = 0;
+    }
+    if (r.armour && !burn) {
+        r.switchValue = weaponSwitch(wt);
+        r.switchVariable = 0;
+        r.sound = i32(r.headshot) + 0x19;
+        return;
+    }
+    if (decap) {
+        r.sound = 0x51;
+        return;
+    }
+    if (r.dead && !r.headshot) {
+        r.sound = i32(burn) * 4 + 0x28;
+        return;
+    }
+    if (wt == 9) {
+        if (paf.type != 0x8004 && paf.type != 0x8002 && paf.type != 0x8008 && paf.type != 0x8010) {
+            r.sound = 0x33;
+            r.switchValue = -1;
+            r.switchVariable = 8;
+            // By the attacker's playable actor's weapon in use (+0xDE0, its m_WeaponType +0x278)
+            Entity* attacker = paf.sender.get();  // 0x1025C1C0
+            Entity* a = attacker ? attacker->zd_ActorGet() : nullptr;              // vt+0xAC
+            auto* pa = a ? dynamic_cast<PlayableActor*>(a->zd_PlayableGet()) : nullptr;  // vt+0x12C
+            if (pa && pa->weaponInUse()) {
+                switch (pa->weaponInUse()->weaponType()) {
+                    case 1: case 0xD: case 0xE: r.switchValue = 1; break;
+                    case 2: case 3: case 4: case 0xB: case 0xC: case 0xF: case 0x10: case 0x12: case 0x13:
+                    case 0x14: r.switchValue = 2; break;
+                    case 6: case 8: case 0x15: case 0x16: r.switchValue = 3; break;
+                    case 9: r.switchValue = 0; break;
+                    case 0x11: r.switchValue = 4; break;
+                    default: break;
+                }
+            }
+        }
+    } else if (!r.headshot) {
+        r.sound = i32(burn) * 4 + 0x14;
+    }
+}
+
+i32 BunnyActor::meleeComboCategory() const {
+    // 0x10096E90
+    const Puppet* p = puppet_;  // vt+0x94(0)
+    if (!p || !p->category(0) || p->category(0x22) || p->category(0x23)) return -1;
+    const f32 h = healthOf(false), max = maxHealth();  // 0x10255200(0), 0x10255240(0)
+    if (!(0.0f < max)) return -1;
+    const f32 ratio = h / max;
+    if (ratio < percentLife_[0]) return 0x23;  // +0xC08
+    if (ratio < percentLife_[1]) return 0x22;  // +0xC0C
+    return -1;
+}
+
+void BunnyActor::rageHeadshot() {
+    // 0x10098340: the speed category's settings (− 1, at least 0)
+    const i32 i = speedCategory_ - 1 < 0 ? 0 : speedCategory_ - 1;
+    const f32 n = rageSettings_[i].headshotsToEnrage;  // +0xC58 + i × 0x14
+    if (0.0f < n) rage_ = 1.0f / n + rage_;  // +0xE40
+}
+
+void BunnyActor::zd_HitRecord(const zd_BehaviourHitReaction& b) {
     lastHit_.count++;
-    lastHit_.bone = h.bone();
-    lastHit_.damage = h.damageApplied();
-    lastHit_.level = h.level();
-    lastHit_.down = h.down();
-    lastHit_.headshot = h.headshot();
-    return nullptr;
+    lastHit_.bone = b.bone();
+    lastHit_.damage = b.damageApplied();
+    lastHit_.level = b.level();
+    lastHit_.down = b.down();
+    lastHit_.headshot = b.headshot();
+    lastHit_.behaviour = b.id();
+    lastHit_.generic = b.reaction();
+    lastHit_.fall = b.fall();
+    lastHit_.front = b.front();
 }
 
 }  // namespace rabbids

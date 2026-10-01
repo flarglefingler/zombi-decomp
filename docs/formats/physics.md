@@ -622,9 +622,9 @@ Global 0x1035C308; call-site counts from `data/abi_map.csv` [V].
   | `DYN_ZDMFlagsSet` | 14 |
   | `DYN_SpeedSet` / `SpeedGet` | 9 / 8 |
   | `DYN_ReportGetV` / `ReportGetI` | 8 / 4 |
-  | `DYN_ZDMLocalPosSet` / `LocalPosGet` | 8 / 7 |
+  | `DYN_ZDMLocalPosSet` / `LocalPosGet` | 8 / 7 (`LocalPosGet`, `0x7B60B0`: the record's +4, the centre, for every type) |
   | `DYN_ZDMTypeGet` | 8 |
-  | `DYN_ZDMSizeGet` / `SizeSet` | 7 / 3 |
+  | `DYN_ZDMSizeGet` / `SizeSet` | 7 / 3 (`SizeGet`, `0x7B6430` → `0x74F680`: a sphere's radius, a box's largest side, an ellipsoid's largest radius, −1 past the last) |
   | `DYN_FrictionGet` / `FrictionSet` | 4 / 2 |
   | `DYN_ZDMFlagsGet` | 4 |
   | `DYN_GravitySet`, `DYN_TractionSet`, `DYN_HasGroundReport`, `DYN_HasWallReport` | 3 each |
@@ -1014,6 +1014,7 @@ Registered by `FUN_00609010` (name `0xC8FD70`), object `FUN_0063FB60` (vtable **
 | +0xEC | `0x644050` | new box-overlap shape (`0xC94A0C`) |
 | +0xF4 / +0xF8 | `0x643FA0` / rel. | new/free **query params** (`FUN_006400A0(0, 0x52801, 0,0,0,−1,0,0,0)`, vtable `0xC94A20`) |
 | +0xFC | `0x6446D0` | flush context n: execute queued queries (`FUN_0087EA90`→`FUN_008D2760`) and deliver results |
+| +0x10C | `0x645530` | RagdollMaxCount (`DAT_00D32700`, 5; the enemy manager's ragdoll cap) |
 
 Shape wrappers (vt+8 setter, vt+0xC alt setter, vt+0x10 commit into an embedded library descriptor whose vt[0] gives the library shape type) [V]:
 
@@ -1036,7 +1037,7 @@ Call form: `iface->vt[q](ctx, world, shape, maxHits, params)`. `ctx` = query con
 
 Result API: `vt+0x10` whether the cast hit, `vt+0x14` count, `vt+0x18/+0x1C(i)` hit. The zombies' lines of sight (`0x10258600`, [../gameplay/zombies.md](../gameplay/zombies.md) 5.3) cast with maxHits 0 and read only `vt+0x10`; the engine's stand-in runs such a cast and records only that it hit [I: what the library does with a capacity of 0 isn't traced, deviations.md T40 (12)]. Cast hit (`FUN_007348A0`): `+4` body, `+8` shape, `+0xC` owner handle, `+0x10` sub-index (−1), `+0x14` triangle/key (−1), `+0x18` material, `+0x1C` vec3 position, `+0x28` vec3 normal, `+0x34` f32 (fraction/distance [I]). Hit methods: `+0x14` → owner **OBJ** (`body->vt[4]()+0x20`), `+0x18` body object, `+0x0C` material value (`FUN_00645540`: for mesh shapes (type 5) the triangle's material slot in the body's material list → `+0x20`), `+0x08` triangle material index (`FUN_00645760`).
 
-**In the engine** (`physics/queries.cpp`, `physics/capsule_cast.cpp`): rays (vt+`0x84`), sphere sweeps (vt+`0x8C`) and capsule sweeps (vt+`0x94`, the shape vt+`0xCC` / `0xD0` with the setter vt+`0xC`: axis, radius, half-length, centre, unit direction, length, in the order the melee tests push them [I]) queue in their context and run at vt+`0xFC`. A capsule sweep answers, nearest first and at most the cast's count, with each collision object's (T8) nearest triangle contact and each run-time object's bone-linked MOTION body shapes (capsules and spheres of `m_linkedEntityType` 1, at the bone the body names, whose query flags share a bit with the mask): the first contact of the moving capsule, by golden-section search and bisection on the distance (deviations.md T37). A hit gives its object, its body's kind (`m_linkedEntityType` & 3: zd_CastHit's body kind), its body's index (the part), its shape and its material (the shape's sound id).
+**In the engine** (`physics/queries.cpp`, `physics/capsule_cast.cpp`): vt+`0x10C` answers 0 (no ragdoll: MOTION isn't simulated, deviations.md T38), the entity's effector command (vt+`0x48`, the zombies' ragdoll, [../gameplay/melee.md](../gameplay/melee.md) 5.3) does nothing and a body's matrix (vt+`0x7C`) is its bone's [I]; rays (vt+`0x84`; a ray's length, `+0x1C`, √ of the delta's squared length as `0x645E00` keeps it, which the finishing blow's sweeps read directly: `zd_Ray::zd_LengthGet` [I]), sphere sweeps (vt+`0x8C`) and capsule sweeps (vt+`0x94`, the shape vt+`0xCC` / `0xD0` with the setter vt+`0xC`: axis, radius, half-length, centre, unit direction, length, in the order the melee tests push them [I]) queue in their context and run at vt+`0xFC`. A capsule sweep answers, nearest first and at most the cast's count, with each collision object's (T8) nearest triangle contact and each run-time object's bone-linked MOTION body shapes (capsules and spheres of `m_linkedEntityType` 1, at the bone the body names, whose query flags share a bit with the mask): the first contact of the moving capsule, by golden-section search and bisection on the distance (deviations.md T37). A hit gives its object, its body's kind (`m_linkedEntityType` & 3: zd_CastHit's body kind), its body's index (the part), its shape and its material (the shape's sound id).
 
 #### A.3.3 DLL usage [V: a scan of the DLL]
 Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, +0x94 capsule-sweep 1×, +0x9C box-sweep 1×, +0xA4 sphere-overlap 5×, +0xB4 box-overlap 1×; no capsule overlap, no body-variant sweeps/overlaps.

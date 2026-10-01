@@ -243,6 +243,12 @@ i32 Entity::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
     return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
 }
 
+void Entity::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+                         i32 kitRank) {
+    // 0x1025C020 -> the puppet's 0x10274E90
+    if (puppet_) puppet_->playSoundAt(item, list, at, switchVariable, switchValue, kitRank);
+}
+
 void Entity::commandResolve() {
     // 0x1025B300: with the follow mode (+0x1A4) 0; 2 (a ladder) pushes nothing, 1 places the
     // puppet at the actor (vt+0xB0(1, 0, 1): no mode-1 user here)

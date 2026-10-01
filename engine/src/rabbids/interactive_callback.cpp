@@ -148,6 +148,20 @@ void InteractiveCallback::use(zd_Player* player) {
     if (activation_) activation_();
 }
 
+bool InteractiveCallback::canInteract(zd_Player* player) {
+    // 0x1015DB00: the base's first, then the delegate's, the two anded
+    const bool b = InteractiveTemplate::canInteract(player);  // 0x10161400
+    if (!test_) return b;
+    const bool d = test_(player);
+    return b && d;
+}
+
+void InteractiveCallback::endUse(bool aborted) {
+    // 0x1015E3E0: the delegate first, then what the base's 0x10106090 clears
+    if (end_) end_(aborted);
+    InteractiveTemplate::endUse(aborted);
+}
+
 void InteractiveCallback::promptShow(bool show) {
     // 0x1015DB70 (its filter delegate, +0x1C0: none). Not when forced (m_ForceInteraction), nor
     // without the HUD; the icon of its action (vt+0x98 with its press mode, vt+0x94) for the
