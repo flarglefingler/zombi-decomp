@@ -37,7 +37,13 @@ def main():
         print(f"DIFF  {b.stem}:")
         for line in list(difflib.unified_diff(x, y, "base", "new", lineterm="", n=0))[:12]:
             print("      " + line)
-    print("PASS" if not failed else f"{failed} case(s) differ")
+    # Cases run now without a stored baseline (a new case before its first --update)
+    known = {b.name for b in base.glob("*.png")} | {b.name for b in base.glob("*.txt")}
+    unbased = sorted(n.stem for n in list(new.glob("*.png")) + list(new.glob("*.txt")) if n.name not in known)
+    for name in unbased:
+        print(f"NEW   {name}: no baseline (tools/regress.sh --update --only {name})")
+        failed += 1
+    print("PASS" if not failed else f"{failed} case(s) differ or have no baseline")
     return 1 if failed else 0
 
 
