@@ -1,5 +1,7 @@
 #include "platform/app.h"
 
+#include <string>
+
 #import <AppKit/AppKit.h>
 #import <Carbon/Carbon.h>
 #import <Metal/Metal.h>
@@ -9,6 +11,32 @@
 #include "render/renderer.h"
 
 namespace {
+
+// The handler's status text comes partly from game data, whose names are Latin-1 (a sector
+// "SCT_18_Pr\xE9Cuisine", sound field areas), and its fixed buffer can cut a multi-byte character
+// in two. @(s) returns nil for anything that isn't valid UTF-8, and NSWindow throws on a nil
+// subtitle, which ended the viewer. Valid UTF-8 sequences are kept; any other byte is read as
+// Latin-1.
+NSString* displayString(const char* s) {
+    if (NSString* utf8 = [NSString stringWithUTF8String:s]) return utf8;
+    std::string out;
+    const auto* b = reinterpret_cast<const unsigned char*>(s);
+    for (size_t i = 0; b[i];) {
+        const unsigned char c = b[i];
+        size_t n = c < 0x80 ? 1 : (c >= 0xC2 && c <= 0xDF) ? 2 : (c >= 0xE0 && c <= 0xEF) ? 3 : (c >= 0xF0 && c <= 0xF4) ? 4 : 0;
+        bool valid = n != 0;
+        for (size_t k = 1; valid && k < n; k++) valid = (b[i + k] & 0xC0) == 0x80;  // stops at the terminator
+        if (valid) {
+            out.append(reinterpret_cast<const char*>(b + i), n);
+            i += n;
+        } else {  // Latin-1: the byte is its code point
+            out += char(0xC0 | (c >> 6));
+            out += char(0x80 | (c & 0x3F));
+            i++;
+        }
+    }
+    return [NSString stringWithUTF8String:out.c_str()] ?: @"";
+}
 id<MTLDevice> gDevice;
 
 // macOS virtual key codes (Carbon kVK_*, positions on the keyboard) to Windows virtual keys,
@@ -186,7 +214,7 @@ u8 windowsKey(unsigned short code) {
     if (now - self.lastTitle > 0.5) {
         self.lastTitle = now;
         const char* s = self.handler->status();
-        if (s && *s) view.window.subtitle = @(s);
+        if (s && *s) view.window.subtitle = displayString(s);
     }
 }
 @end
