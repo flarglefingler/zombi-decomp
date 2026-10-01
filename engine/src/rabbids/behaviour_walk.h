@@ -19,7 +19,10 @@ public:
 
 private:
     f32 firstMoveTimer_ = -1;  // +8: −1 armed
-    zd_SoundInstanceList breath_{{-1}, -1};  // +0xC: the crouched breath (ONO_CROUCH_BREATH_SRVM2)
+    // +0xC: the crouched breath (voice 15). The constructor (0x1000CD80) makes it a tracked list
+    // (one slot 0, item 0), so its instance is kept and stopped; an untracked one ({-1}, -1) would
+    // play through SND_Play and never stop
+    zd_SoundInstanceList breath_{{0}, 0};
 };
 
 }  // namespace rabbids
