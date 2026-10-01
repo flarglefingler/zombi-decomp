@@ -8,6 +8,7 @@
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::PlayerManager (Mng_Player.obj's AI, in the kit world _kit_fixe; registration
@@ -143,6 +144,9 @@ public:
     PlayableActor* actor() const { return actor_; }
     HumanPuppetFPS* puppet() const { return puppet_; }
     CAM_PlayableActorCamera* camera() const { return camera_; }
+    // +0x11A4: the sound helper on m_LoadingSoundBank (SND_Menu_Music_Loading.obj), set by the
+    // init (0x102DD2B0); the camera's death flag plays its item 10 (0x10191E10)
+    zd_SoundKitPlayer& loadingSounds() { return loadingSounds_; }
 
     Options options;
 
@@ -164,6 +168,8 @@ private:
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
+    u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
+    zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;

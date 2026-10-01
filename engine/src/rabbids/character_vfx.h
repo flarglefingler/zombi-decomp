@@ -12,7 +12,7 @@
 // rabbids::CharacterVFX (hash 0xDCF126E8, size 0x35C, registration 0x1026BB30, constructor
 // 0x10264C00): a character's effects, the zombie's m_CharacterVFX (BaseEnemy_Puppet +0x5D4): the
 // blood of its hits, the splash behind, the head's stages, the cut limbs (their bones shrunk every
-// frame), the blood mouth. docs/gameplay/gore.md 2.1, 3, 4, 5. [I]s: docs/deviations.md T45.
+// frame), the blood mouth. docs/gameplay/gore.md 2.1, 3, 4, 5. [I]s: docs/deviations.md T47.
 namespace rabbids {
 
 class Puppet;

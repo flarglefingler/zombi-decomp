@@ -105,6 +105,8 @@ Door::Door(const reflx::View& values) : Entity(values, kClassName) {
     smashRotationTime_ = t.f("m_SmashRotationTime");
     smashCurve_ = curveGet(t.key("m_SmashCurveSpeed"));
     smashDestroy_ = t.b("m_SmashDestroy");
+    shakeSlight_ = curveGet(t.key("m_Shake_Slight"));
+    shakeHeavy_ = curveGet(t.key("m_Shake_Heavy"));
     breaking1_ = t.f("m_breaking1PartTime");
     breaking2_ = t.f("m_breaking2PartTime");
     damageToPlayer_ = t.f("m_damageToPlayerOnZombiSmashing");
@@ -217,7 +219,7 @@ void Door::zd_Reset() {
     positionCopy_ = initPosition_;
     smashTimer_ = smashDelay_;
     hitEnemies_ = false;
-    moveReset_ = false;
+    shaking_ = false;
     // flags = (~((f & 0xFFFFFC7C) << 8) & 0x1000) | (f & 0xFFFFCC5C) | 0x400
     flags_ = (~((flags_ & 0xFFFFFC7Cu) << 8) & 0x1000u) | (flags_ & 0xFFFFCC5Cu) | 0x400u;
     // CallbackPaf on the object's modifier of rank 0 (0x100106E0): [I] the hits it reports (zombies)
@@ -296,7 +298,7 @@ void Door::zd_Init() {
         g_AIFunctionTable->OBJ_VecLocalToGlobal(object, &navlinkOffset_, &off);
         const core::Vec3 at{off.x + initPosition_.x, initPosition_.y + off.y, initPosition_.z + off.z};
         if (navlink_) {
-            navlink_->typeSet(0x200);  // +0x30 = 0x200 directly
+            navlink_->typeStore(0x200);  // +0x30 = 0x200 directly
             navlink_->placeSet(at, initSight_);
             navDelay_ = 0;
             navigationUpdate(0);
@@ -330,10 +332,10 @@ void Door::zd_Init() {
 }
 
 void Door::zd_Start() {
-    // 0x10157260: the Entity's (0x1025CA20), then the six dust templates for smashing
-    // (VFX_Dust_WoodDoor1_Step1..3, ...MetalDoor1..., ai::EngineInterface vt+0x18): [I] not loaded,
-    // the smashing isn't mirrored
+    // 0x10157260: the Entity's (0x1025CA20), then the six dust templates (door_zombies.cpp), each
+    // looked up once by its key
     Entity::zd_Start();
+    dustTemplatesLoad();
 }
 
 void Door::zd_Update1(f32 dt) {
@@ -377,7 +379,9 @@ void Door::zd_Update1(f32 dt) {
             }
             l.offeredSet(offered);
         }
-        if (navlink_) navlink_->enableSet(commodeOn);  // 0x1014C760
+        // The navigation link one-way while a commode holds the door (0x1014C760: its
+        // m_NavLink_IsUniDirectional)
+        if (navlink_) navlink_->uniDirectionalSet(commodeOn);
     }
     machine_.tick(dt);  // 0x10014800
     // Unless broken: visual 0 rendered by m_displayVisual, the COB applied unless hidden and unlocked
@@ -404,6 +408,7 @@ void Door::zd_Update1(f32 dt) {
         if (10.0f < damageTimer_) {
             damageTimer_ = 0;
             damageTimerOn_ = false;
+            damageBlocked_ = 0;
         }
     }
 }
@@ -503,10 +508,17 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         const f32 d = (p.x - o.x) * s.x + (p.y - o.y) * s.y + (p.z - o.z) * s.z;
         direction_ = 0.0f > d ? 1.0f : -1.0f;
     } else {
-        // No opener: away from a stored position (a zombie's, +0x64C, then cleared, with the
-        // barricades' 0x1016D010 and +0x1AB) or, while it's null, from player 0 (0x102DB660)
-        // [I] Nothing stores a position here (no zombies): player 0's
-        if (zd_Player* p0 = player0()) {
+        // No opener: away from a stored position (a zombie's, +0x64C, 0x10050230), which is then
+        // cleared, the barricades' (lock type 4) +0x1AB set and, locked, 0x1016D010 ([I] the
+        // barricades' own part isn't mirrored); while it's null, from player 0 (0x102DB660)
+        const core::Vec3 zero{};
+        if (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z) {
+            const core::Vec3 s = object->zd_SightGet();
+            const core::Vec3 p = object->zd_PosGet();
+            const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
+            direction_ = 0.0f <= d ? -1.0f : 1.0f;
+            storedOpener_ = zero;
+        } else if (zd_Player* p0 = player0()) {
             const core::Vec3 s = object->zd_SightGet();
             const core::Vec3 o = playerPosition(p0);
             const core::Vec3 p = object->zd_PosGet();

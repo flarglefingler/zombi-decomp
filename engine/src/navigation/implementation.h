@@ -1,6 +1,8 @@
 #pragma once
 
+#include <map>
 #include <memory>
+#include <set>
 #include <vector>
 
 #include "abi/navigation.h"
@@ -36,14 +38,21 @@ public:
     const pilot::NavMeshManager& meshes() const { return meshes_; }
     pilot::Pathfinder& pathfinder() { return pathfinder_; }
     pilot::GlobalNavLinksManager& links() { return links_; }
+    // 0xB9A5F0: a link made from a descriptor (the gamecode's, through vt+0x10, and the .nav's LyN
+    // links, through EditorInterface vt+0x60)
+    bool linkMake(const zd_LinkDescriptor& desc);
     // the path object releases itself through this (0xBC5380: unregistered from the list)
     void release(Path* path);
 
 private:
+    // A client's first link and its layer (the calls by client id), null without one
+    const pilot::NavLink* firstLink(u64 id, u8* layer) const;
     pilot::NavMeshManager meshes_;      // DAT_00DF8320
     pilot::Pathfinder pathfinder_;      // DAT_00DF8318
     pilot::GlobalNavLinksManager links_;  // DAT_00DF8314
     u32 nextLinkId_ = 1;                // +4
+    std::set<u64> created_;             // +8: the links vt+0x10 made
+    std::map<u64, u8> layerOf_;         // +0x30: the links' layers by client id
     std::vector<std::unique_ptr<Path>> paths_;  // the path objects' list (0xB98DD0)
 };
 

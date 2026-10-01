@@ -139,6 +139,8 @@ public:
     // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
     // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
     virtual bool signalNow(i64 list) const;
+    // +0x288: the puppet's kind (1 first person, 2 third person), which the camera's view reads
+    int kind() const { return kind_; }
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
     zd_MDF* dyn() const { return dyn_; }            // +0x1F8
@@ -239,6 +241,7 @@ public:
     // +0x144 / +0x145: signal lists 1001 (a hit's window) and 1008 live at the last signals' read
     // (0x10271420, from the actor's AfterPhysics_CB)
     bool hitSignal() const { return hitSignal_; }
+    bool signal1008() const { return signal1008_; }
     // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
     // 0x10273F90: in water (+0x28C) deeper than `depth`

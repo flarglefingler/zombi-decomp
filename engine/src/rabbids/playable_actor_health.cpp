@@ -5,6 +5,7 @@
 #include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_player_hit.h"
 #include "rabbids/behaviour_table.h"
+#include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/game_manager.h"
 #include "rabbids/hud.h"
@@ -87,14 +88,18 @@ std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {
 }
 
 void PlayableActor::deathStart() {
-    // 0x100DD790. (The game flow's part, 0x10254C90, the music, the camera 0x10191E10, the
-    // respawn: not mirrored.) The player manager's HUD flags and the HUD's part (hudDeath);
-    // +0xCA0 cleared; the death action by what the puppet plays (+0xE8)
+    // 0x100DD790. (The game flow's part, 0x10254C90, the respawn: not mirrored.) The camera's
+    // death flag (0x10191E10(1) on +0xBC4: the death's sound); the player manager's HUD flags and
+    // the HUD's part (hudDeath); +0xCA0 cleared; the death action by what the puppet plays (+0xE8),
+    // the camera to its mode 2 for the crunches, the falls into water and the crouch deaths
+    // (0x10193630(0), before the action)
+    if (camera_) camera_->deadSet(true);
     hudDeath();
     HumanPuppetFPS* p = puppet();
     if (!p) return;
     const i32 a = p->actions().action();
     i32 death = 2;
+    bool attached = true;
     switch (a) {
         case 0xF2:
         case 0x13B: death = 4; break;
@@ -116,8 +121,10 @@ void PlayableActor::deathStart() {
                 death = (killedBy() & 0x400000) ? 0xC : 0xB;
             else if (killedBy() & 0x400000)
                 death = 9;
+            attached = false;
             break;
     }
+    if (attached && camera_) camera_->thirdPersonRequest(0);
     p->playAction(death, false, false, 0);  // 0x1025BF60(a, 0, 0)
     // (the puppet's vt+0xE0(6, 0): [I] not traced) The view mode 2 over 0.2 s (vt+0x1C8); (the
     // weapon in use's vt+0x15C, the HUD: not mirrored)

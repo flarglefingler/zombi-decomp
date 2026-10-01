@@ -171,8 +171,13 @@ private:
     // puppet_signals.cpp), then the lower body's
     void signals() override {
         signalsPlay();
+        cameraSignals();
         lowerBodyUpdate();
     }
+    // 0x10071D10's list 4001, after the base's signals: each of its signals that begins (flag 1)
+    // sets the player's camera's death flag to its id being non-zero (0x10191E10). [I] The list's
+    // neighbours there (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) aren't mirrored
+    void cameraSignals();
     // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
     // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's
     // custom flag 0x10

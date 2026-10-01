@@ -63,16 +63,23 @@ i32 Path::zd_Compute(const zd_PathRequest* req) {
 }
 
 void Path::pointGet(u32 i, zd_PathPoint* out) const {
-    // 0xBC40E0. [I] A moving navmesh's frame (the up turned by it) and a link point's client id
-    // (GlobalNavLinksManager vt+0x98) aren't reproduced: no navmesh moves and no link is searched
+    // 0xBC40E0: a link's near end gives its link's type's high half and, when that's 0, its client
+    // id (NavMeshManager vt+0x98; the gamecode's descriptor id). [I] A moving navmesh's frame (the
+    // up turned by it) isn't reproduced: no navmesh moves
     const pilot::PathPoint& p = points_[i];
     out->pos = p.pos.xyz();
     out->up = {0, 0, 1};
     out->kind = u32(p.kind);
     out->isLink = (u32(p.link) & u32(p.link >> 32)) != 0xFFFFFFFF;
     if (out->isLink) {
-        out->linkSide = 0xFFFFFFFF;
-        out->linkClientId = ~u64(0);
+        const pilot::NavLink* l = owner_.meshes().linkFind(p.link);
+        if (!l) {
+            out->linkTypeHigh = 0xFFFFFFFF;
+            out->linkClientId = ~u64(0);
+        } else {
+            out->linkTypeHigh = l->typeHi;
+            if (out->linkTypeHigh == 0) out->linkClientId = l->clientId;
+        }
     }
     out->noActor = p.actorId == -1 || (u32(p.actorId) & 0xFFFF0000) != 0;
 }
