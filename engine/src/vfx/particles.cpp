@@ -71,11 +71,130 @@ u32 capacityOf(const EmitterDef& d, f32 rate) {
     return std::clamp(u32(std::max(n, 0.0f)), 1u, cap);
 }
 
+// The simulation's steps (the generator's), on one emitter of a system.
+void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt);
+void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record = nullptr);
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt);
+void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt);
+void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt);
+
+// The engine's LCG (0x4E60A0): seed = (seed * 0xF25 + 0x7385) & 0x1FFFF, value (seed >> 8) ^ seed.
+f32 rnd(Emitter& e) {
+    e.seed = (e.seed * 0xF25 + 0x7385) & 0x1FFFF;
+    return f32(((e.seed >> 8) ^ e.seed) & 0x1FFFF) * 7.629453e-06f;
+}
+f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
+
 }  // namespace
+
+std::shared_ptr<const EmitterDef> EmitterDefs::get(u32 pamKey, k3d::Assets& assets) {
+    if (auto it = defs_.find(pamKey); it != defs_.end()) return it->second;
+    const big::Library& lib = assets.library();
+    std::shared_ptr<const EmitterDef> pam;
+    try {
+        auto pbytes = lib.read(pamKey);
+        if (!pbytes) throw core::LoadError("not in any archive");
+        auto d = std::make_shared<EmitterDef>(parseEmitter(res::Resource(std::move(*pbytes))));
+        for (PhaseDef& ph : d->phases) {
+            for (int s = 0; s < kPhaseCurveCount; s++) {
+                if (!ph.curveKeys[s]) continue;
+                if (auto c = assets.curve(ph.curveKeys[s])) ph.curves[s] = bake(*c);
+            }
+        }
+        pam = d;
+    } catch (const std::exception& e) {
+        LOG_WARN("emitter %08X (%s): %s", pamKey, lib.nameOf(pamKey).c_str(), e.what());
+    }
+    defs_[pamKey] = pam;
+    return pam;
+}
+
+ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
+                          k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey) {
+    ParticleSystem sys;
+    sys.objectKey = objectKey;
+    sys.parKey = parKey;
+    sys.position = {transform.m[12], transform.m[13], transform.m[14]};
+    sys.globalColor = def.globalColor;
+    sys.globalSize = def.globalSize;
+    sys.zList = def.zList;
+    for (size_t ei = 0; ei < def.elements.size(); ei++) {
+        const ParticleElement& el = def.elements[ei];
+        if ((emittingOnly && !(el.flags & ElementFlags::kEmitting)) || !el.pamKey) continue;
+        std::shared_ptr<const EmitterDef> pam = defs.get(el.pamKey, assets);
+        if (!pam || pam->phases.empty()) continue;
+        Emitter em;  // with ParFlags::kTransferOnly it only spawns from its parents' transfers
+        em.def = pam;
+        em.element = el;
+        em.objectPos = sys.position;
+        em.matrix = transform * el.local;
+        for (int a = 0; a < 3; a++)
+            em.axes[a] = normalizeOrZero({em.matrix.m[a * 4], em.matrix.m[a * 4 + 1], em.matrix.m[a * 4 + 2]});
+        for (int c = 0; c < kEmitterCurveCount; c++)
+            if (pam->curveKeys[c]) em.curves[c] = assets.curve(pam->curveKeys[c]);
+        if (pam->positionCurve) em.positionCurve = assets.curve(pam->positionCurve);
+        for (int k = 0; k < 4; k++)
+            if (pam->transferRateCurve[k]) em.transferCurves[k] = assets.curve(pam->transferRateCurve[k]);
+        if (pam->materialKey) {
+            if (auto list = assets.materialList(pam->materialKey); list && !list->empty()) {
+                const u16 sub = pam->phases[0].subMaterial;
+                em.materialKey = sub < list->size() ? (*list)[sub] : (*list)[0];
+            }
+        }
+        em.capacity = capacityOf(*pam, pam->nbPerSec * el.freqFactor);
+        em.seed = (seedKey * 2654435761u + u32(ei) * 40503u) & 0x1FFFF;
+        em.particles.reserve(em.capacity);
+        sys.emitters.push_back(std::move(em));
+    }
+    // Transfer targets (FUN_007E9940): the element with the slot's mu8_ID in the same system
+    // (every transfer names modifier 0, the system itself). A target that doesn't start on its
+    // own (element flag 0x4) would never spawn in the game either.
+    for (Emitter& em : sys.emitters) {
+        const EmitterDef& d = *em.def;
+        if (!(d.parFlags & ParFlags::kTransfer)) continue;
+        for (int k = 0; k < 4; k++) {
+            if (d.transferMode[k] == TransferMode::kNone || d.transferModifierId[k] != 0) continue;
+            for (size_t j = 0; j < sys.emitters.size(); j++)
+                if (sys.emitters[j].element.id == d.transferTarget[k]) em.targets[k] = int(j);
+        }
+    }
+    return sys;
+}
+
+void systemPlace(ParticleSystem& sys, const core::Mat4& transform) {
+    sys.position = {transform.m[12], transform.m[13], transform.m[14]};
+    for (Emitter& em : sys.emitters) {
+        em.objectPos = sys.position;
+        em.matrix = transform * em.element.local;
+        for (int a = 0; a < 3; a++)
+            em.axes[a] = normalizeOrZero({em.matrix.m[a * 4], em.matrix.m[a * 4 + 1], em.matrix.m[a * 4 + 2]});
+    }
+}
+
+void systemPrewarm(ParticleSystem& sys, f32 step) {
+    // Prewarm (mf32_SimTimeInit): the frame function catches up in steps of at most 1/30 s,
+    // each emitter for its own time, in element order.
+    f32 longest = 0;
+    for (const Emitter& e : sys.emitters) longest = std::max(longest, e.def->simTimeInit);
+    for (f32 t = 0; t < longest; t += step)
+        for (Emitter& e : sys.emitters)
+            if (t < e.def->simTimeInit) emitterStep(sys, e, step);
+}
+
+void systemStep(ParticleSystem& sys, f32 dt) {
+    for (Emitter& e : sys.emitters) emitterStep(sys, e, dt);
+    // 0x4E6D60, after the update: the .par's global size reaches the generators (quads only),
+    // so the first step runs at 1
+    if (!sys.stepped)
+        for (Emitter& e : sys.emitters)
+            if (e.def->renderType == 0 || e.def->renderType == 1) e.scale = sys.globalSize;
+    sys.stepped = true;
+    sys.lastStep = dt;
+}
 
 ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
     const big::Library& lib = assets.library();
-    std::unordered_map<u32, std::shared_ptr<const EmitterDef>> pams;
+    EmitterDefs defs;
     for (const k3d::SceneParticles& sp : scene.particles) {
         if (sp.scripted) {  // driven by gamecode (started, stopped and tuned by script)
             skippedScripted++;
@@ -91,88 +210,15 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
                 skippedNotEmitting++;
                 continue;
             }
-            ParticleSystem sys;
-            sys.objectKey = sp.objectKey;
-            sys.parKey = sp.parKey;
-            sys.position = {sp.transform.m[12], sp.transform.m[13], sp.transform.m[14]};
-            sys.globalColor = def.globalColor;
-            sys.globalSize = def.globalSize;
-            sys.zList = def.zList;
-            for (size_t ei = 0; ei < def.elements.size(); ei++) {
-                const ParticleElement& el = def.elements[ei];
-                if (!(el.flags & ElementFlags::kEmitting) || !el.pamKey) continue;
-                std::shared_ptr<const EmitterDef> pam;
-                if (auto it = pams.find(el.pamKey); it != pams.end()) {
-                    pam = it->second;
-                } else {
-                    try {
-                        auto pbytes = lib.read(el.pamKey);
-                        if (!pbytes) throw core::LoadError("not in any archive");
-                        auto d = std::make_shared<EmitterDef>(parseEmitter(res::Resource(std::move(*pbytes))));
-                        for (PhaseDef& ph : d->phases) {
-                            for (int s = 0; s < kPhaseCurveCount; s++) {
-                                if (!ph.curveKeys[s]) continue;
-                                if (auto c = assets.curve(ph.curveKeys[s])) ph.curves[s] = bake(*c);
-                            }
-                        }
-                        pam = d;
-                    } catch (const std::exception& e) {
-                        LOG_WARN("emitter %08X (%s): %s", el.pamKey, lib.nameOf(el.pamKey).c_str(), e.what());
-                    }
-                    pams[el.pamKey] = pam;
-                }
-                if (!pam || pam->phases.empty()) continue;
-                Emitter em;  // with ParFlags::kTransferOnly it only spawns from its parents' transfers
-                em.def = pam;
-                em.element = el;
-                em.objectPos = sys.position;
-                em.matrix = sp.transform * el.local;
-                for (int a = 0; a < 3; a++)
-                    em.axes[a] = normalizeOrZero({em.matrix.m[a * 4], em.matrix.m[a * 4 + 1], em.matrix.m[a * 4 + 2]});
-                for (int c = 0; c < kEmitterCurveCount; c++)
-                    if (pam->curveKeys[c]) em.curves[c] = assets.curve(pam->curveKeys[c]);
-                if (pam->positionCurve) em.positionCurve = assets.curve(pam->positionCurve);
-                for (int k = 0; k < 4; k++)
-                    if (pam->transferRateCurve[k]) em.transferCurves[k] = assets.curve(pam->transferRateCurve[k]);
-                if (pam->materialKey) {
-                    if (auto list = assets.materialList(pam->materialKey); list && !list->empty()) {
-                        const u16 sub = pam->phases[0].subMaterial;
-                        em.materialKey = sub < list->size() ? (*list)[sub] : (*list)[0];
-                    }
-                }
-                em.capacity = capacityOf(*pam, pam->nbPerSec * el.freqFactor);
-                em.seed = (sp.objectKey * 2654435761u + u32(ei) * 40503u) & 0x1FFFF;
-                em.particles.reserve(em.capacity);
-                sys.emitters.push_back(std::move(em));
-            }
+            ParticleSystem sys = systemMake(def, sp.objectKey, sp.parKey, sp.transform, assets, defs, true, sp.objectKey);
             if (sys.emitters.empty()) continue;
-            // Transfer targets (FUN_007E9940): the element with the slot's mu8_ID in the same system
-            // (every transfer names modifier 0, the system itself). A target that doesn't start on its
-            // own (element flag 0x4) would never spawn in the game either.
-            for (Emitter& em : sys.emitters) {
-                const EmitterDef& d = *em.def;
-                if (!(d.parFlags & ParFlags::kTransfer)) continue;
-                for (int k = 0; k < 4; k++) {
-                    if (d.transferMode[k] == TransferMode::kNone || d.transferModifierId[k] != 0) continue;
-                    for (size_t j = 0; j < sys.emitters.size(); j++)
-                        if (sys.emitters[j].element.id == d.transferTarget[k]) em.targets[k] = int(j);
-                }
-            }
             systems_.push_back(std::move(sys));
         } catch (const std::exception& e) {
             failed++;
             LOG_WARN("particle system %08X (%s): %s", sp.parKey, lib.nameOf(sp.parKey).c_str(), e.what());
         }
     }
-    // Prewarm (mf32_SimTimeInit): the frame function catches up in steps of at most 1/30 s,
-    // each emitter for its own time, in element order.
-    for (ParticleSystem& sys : systems_) {
-        f32 longest = 0;
-        for (const Emitter& e : sys.emitters) longest = std::max(longest, e.def->simTimeInit);
-        for (f32 t = 0; t < longest; t += kStep)
-            for (Emitter& e : sys.emitters)
-                if (t < e.def->simTimeInit) step(sys, e, kStep);
-    }
+    for (ParticleSystem& sys : systems_) systemPrewarm(sys, kStep);
     size_t emitters = 0;
     for (const ParticleSystem& s : systems_) emitters += s.emitters.size();
     LOG_INFO("particles: %zu systems (%zu emitters) start on their own; %zu scripted, %zu not emitting, %zu failed",
@@ -186,48 +232,69 @@ size_t ParticleWorld::particleCount() const {
     return n;
 }
 
-f32 ParticleWorld::rnd(Emitter& e) {
-    // The engine's LCG (0x4E60A0): seed = (seed * 0xF25 + 0x7385) & 0x1FFFF, value (seed >> 8) ^ seed.
-    e.seed = (e.seed * 0xF25 + 0x7385) & 0x1FFFF;
-    return f32(((e.seed >> 8) ^ e.seed) & 0x1FFFF) * 7.629453e-06f;
-}
-
 void ParticleWorld::update(f32 dt) {
     carry_ += dt;
     while (carry_ >= kStep) {
         carry_ -= kStep;
-        for (ParticleSystem& sys : systems_) {
-            for (Emitter& e : sys.emitters) step(sys, e, kStep);
-            // 0x4E6D60, after the update: the .par's global size reaches the generators (quads only),
-            // so the first step runs at 1
-            if (!sys.stepped)
-                for (Emitter& e : sys.emitters)
-                    if (e.def->renderType == 0 || e.def->renderType == 1) e.scale = sys.globalSize;
-            sys.stepped = true;
-        }
+        for (ParticleSystem& sys : systems_) systemStep(sys, kStep);
     }
 }
+
+std::vector<const ParticleSystem*> ParticleWorld::list() const {
+    std::vector<const ParticleSystem*> l;
+    l.reserve(systems_.size());
+    for (const ParticleSystem& s : systems_) l.push_back(&s);
+    return l;
+}
+
+void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
+                          std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const {
+    quadsBuild(list(), camPos, camRight, camUp, camForward, vertices, batches);
+}
+
+void ParticleWorld::buildMeshes(std::vector<MeshParticle>& out) const { meshesBuild(list(), out); }
+
+namespace {
 
 // One step of the frame function (0x538480): the spawn driver (0x4DF4A0 -> 0x4E12A0), then the
 // particle update (0x4E6FD0). Emitters step in element order, so a record sent to a later element
 // is spawned in the same step, to an earlier one in the next.
-void ParticleWorld::step(ParticleSystem& sys, Emitter& e, f32 dt) {
+void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     const EmitterDef& d = *e.def;
     // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
     // emits on its own; InTransfert 2 (all shipped receivers) spawns one particle per record, the
     // oldest first. Records sent to other emitters are dropped.
     std::vector<TransferRecord> records;
     records.swap(e.inbox);
-    if (d.parFlags & ParFlags::kTransferOnly) {
+    if (!(e.element.flags & ElementFlags::kEmitting)) {
+        // Not emitting (0x4DF4A0's first branch): asked to stop (element flag 8: the PAR modifier's
+        // MDF_Seti 0x3D, PAR_SubFX_Seti's 0x3D), its emission is over (state 4, unless past it),
+        // and dead once it has no particle left (state 5); otherwise it waits. The scene's
+        // self-starting elements all emit.
+        if (e.element.flags & ElementFlags::kStopRequested) {
+            if (e.state <= 3) e.state = 4;
+            if (e.particles.empty()) e.state = 5;
+        }
+    } else if (d.parFlags & ParFlags::kTransferOnly) {
         if (d.inTransfer == 2) {
             for (const TransferRecord& r : records) {
                 if (e.particles.size() >= e.capacity) break;
+                // 0x4E12A0 with the record: an emitter whose emission is over spawns nothing (and
+                // is dead without particles)
+                if (e.state >= 4) {
+                    if (e.particles.empty()) e.state = 5;
+                    break;
+                }
                 e.age = r.parent.transferTime;  // gen+0x68 = the record's +0x108
                 e.state = 1;
                 spawn(e, 1, dt, &r);
             }
         }  // InTransfert 0 and 1 (adopting the parent) aren't in the shipped data
-    } else if (e.state < 4) {
+    } else if (e.state >= 4) {
+        // 0x4E12A0's start: the emission over, the emitter is dead (state 5) at the first step that
+        // finds it without particles, before the update
+        if (e.particles.empty()) e.state = 5;
+    } else {
         e.age += dt;
         const f32 delay = d.delay * e.element.delayFactor;
         if (e.age >= delay) {
@@ -283,11 +350,10 @@ void ParticleWorld::step(ParticleSystem& sys, Emitter& e, f32 dt) {
             e.particles.erase(e.particles.begin() + ptrdiff_t(i));
         }
     }
-    if (e.state == 4 && e.particles.empty()) e.state = 5;
 }
 
 // FUN_004E12A0: n new particles; with a record, one particle from a parent's transfer.
-void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
+void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
     const f32 emitterTime = e.invEmitterLife * e.age;
@@ -512,14 +578,14 @@ void ParticleWorld::spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* r
 }
 
 // FUN_004DF320: queue a record of the particle into transfer slot k's target.
-void ParticleWorld::send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt) {
+void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt) {
     if (e.targets[k] < 0) return;
     sys.emitters[size_t(e.targets[k])].inbox.push_back({p, normal});
     p.transferTime += dt;
 }
 
 // FUN_004E6B40: a particle touched constraint slot `slot` with this normal.
-void ParticleWorld::contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt) {
+void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt) {
     const EmitterDef& d = *e.def;
     if (d.phases[0].flags & 0x20) p.remaining = -1.0f;  // the phase dies on contact
     if (d.parFlags & ParFlags::kContactFriction) {       // 0x4E11B0
@@ -555,7 +621,7 @@ void ParticleWorld::contact(ParticleSystem& sys, Emitter& e, Particle& p, int sl
 }
 
 // FUN_004E6FD0 for one particle; false when it dies (one phase: FUN_004E8060 kills it).
-bool ParticleWorld::updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
     const bool transfers = (d.parFlags & ParFlags::kTransfer) != 0;
@@ -739,11 +805,15 @@ bool ParticleWorld::updateParticle(ParticleSystem& sys, Emitter& e, Particle& p,
     return true;
 }
 
+}  // namespace
+
 // FUN_00491010 / 0x492830 with the axes of FUN_00494300.
-void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 camUp, core::Vec3 camForward,
-                          std::vector<ParticleVertex>& vertices, std::vector<ParticleBatch>& batches) const {
+void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 camPos, core::Vec3 camRight,
+                core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
+                std::vector<ParticleBatch>& batches) {
     const core::Vec3 toCamera = camForward * -1.0f;
-    for (const ParticleSystem& sys : systems_) {
+    for (const ParticleSystem* sp : systems) {
+        const ParticleSystem& sys = *sp;
         for (const Emitter& e : sys.emitters) {
             if (e.particles.empty() || !e.materialKey || e.def->renderType == 2) continue;
             const EmitterDef& d = *e.def;
@@ -842,7 +912,7 @@ void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 cam
                     if (qp.flags & 2) std::swap(v0, v1);
                     const f32 uvs[4][2] = {{u0, v1}, {u0, v0}, {u1, v0}, {u1, v1}};
                     const core::Vec3 nn = normalizeOrZero(n);
-                    const f32 life = std::max(0.0f, (p.age - kStep) * p.invLife);
+                    const f32 life = std::max(0.0f, (p.age - sys.lastStep) * p.invLife);
                     for (int k = 0; k < 4; k++) {
                         ParticleVertex v;
                         v.position[0] = corners[k].x, v.position[1] = corners[k].y, v.position[2] = corners[k].z;
@@ -863,9 +933,9 @@ void ParticleWorld::build(core::Vec3 camPos, core::Vec3 camRight, core::Vec3 cam
 // FUN_004E6330: per live particle, a 3x4 matrix: the position, and the three sizes as the axes'
 // lengths, turned by the tumbling angles (0xB629A0) when PARFlags 0xE00 has their bits. The Euler
 // order isn't traced; any order looks the same on tumbling debris.
-void ParticleWorld::buildMeshes(std::vector<MeshParticle>& out) const {
-    for (const ParticleSystem& sys : systems_) {
-        for (const Emitter& e : sys.emitters) {
+void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<MeshParticle>& out) {
+    for (const ParticleSystem* sp : systems) {
+        for (const Emitter& e : sp->emitters) {
             const EmitterDef& d = *e.def;
             if (d.renderType != 2 || d.meshes.empty()) continue;
             for (const Particle& p : e.particles) {

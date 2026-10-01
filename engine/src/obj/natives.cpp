@@ -1,5 +1,7 @@
 #include "obj/natives.h"
 
+#include <cmath>
+
 #include "dyn/modifier.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
@@ -189,6 +191,53 @@ void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
 
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
+zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
+    // 0x6CE340: the model's transform block copied (0x48F550) with its translation set to the
+    // position, the copy made with that block (0x633320(1, block, 1)) and initialised (0x632560)
+    if (!model || !position) return nullptr;
+    core::Mat4 m = GameObject::from(model)->matrix;
+    m.at(0, 3) = position->x;
+    m.at(1, 3) = position->y;
+    m.at(2, 3) = position->z;
+    return GameObject::from(model)->duplicate(&m);
+}
+
+void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {
+    // 0x6CD210: 0xB63390(block, banking, sight), then 0x62FA40(block, 1, 1): the rotation set, the
+    // position kept, a matrix change (0x62F3F0)
+#pragma clang fp contract(off)
+    if (!object || !banking || !sight) return;
+    auto unit = [](core::Vec3 v) {  // 0x498B70 (a zero vector stays zero)
+        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        if (l == 0.0f) return core::Vec3{};
+        const f32 inv = 1.0f / l;
+        return core::Vec3{v.x * inv, inv * v.y, v.z * inv};
+    };
+    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10: a × b
+        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    };
+    // 0xB63390: Y the sight, Z the banking, both normalised; X = Y × Z (Y.x + 1 first when that's
+    // within 1e-7 of zero, 0x498CB0), normalised (0x498C00); then Y = Z × X
+    core::Vec3 y = unit(*sight);
+    const core::Vec3 z = unit(*banking);
+    core::Vec3 x = cross(y, z);
+    if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {
+        y.x = y.x + 1.0f;
+        x = cross(y, z);
+    }
+    x = unit(x);
+    y = cross(z, x);
+    GameObject& o = *GameObject::from(object);
+    core::Mat4 m = o.matrix;
+    const core::Vec3 axes[3] = {x, y, z};
+    for (int c = 0; c < 3; c++) {
+        m.at(0, c) = axes[c].x;
+        m.at(1, c) = axes[c].y;
+        m.at(2, c) = axes[c].z;
+    }
+    o.zd_MatrixSetM44(&m);
+}
+
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
     Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
     return m ? m->handle() : nullptr;
@@ -260,6 +309,11 @@ void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value) {
 
 void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value) {
     if (Modifier* m = Modifier::from(modifier)) m->zd_Seti(parameterKey(param, index), value);
+}
+
+i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index) {
+    const Modifier* m = Modifier::from(modifier);
+    return m ? m->zd_Geti(parameterKey(param, index)) : 0;
 }
 
 }  // namespace obj

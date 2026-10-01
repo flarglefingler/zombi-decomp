@@ -167,6 +167,10 @@ add_library(zd_engine STATIC
   src/vfx/par.cpp
   src/vfx/pam.cpp
   src/vfx/particles.cpp
+  src/vfx/modifier.cpp
+  src/vfx/natives.cpp
+  src/k3d/texture_projector.cpp
+  src/k3d/texture_projector_manager.cpp
   src/fire/records.cpp
   src/fire/shape.cpp
   src/fire/morph_shape.cpp
@@ -250,6 +254,10 @@ set_source_files_properties(src/pilot/nav_mesh.cpp src/pilot/nav_mesh_locate.cpp
 # and the tools' zd_rabbids_ToolsGet.
 add_library(rabbids SHARED
   src/rabbids/library.cpp
+  src/rabbids/sfx_particule_auto_destroy.cpp
+  src/rabbids/sfx_manager.cpp
+  src/rabbids/puppet_effects.cpp
+  src/rabbids/gore_log.cpp
   src/rabbids/tools.cpp
   src/rabbids/steering.cpp
   src/rabbids/human_puppet_fps.cpp
@@ -328,6 +336,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_finish_him.cpp
   src/rabbids/bunny_controller_finish_him.cpp
   src/rabbids/bunny_actor_finish_him.cpp
+  src/rabbids/bunny_actor_push.cpp
   src/rabbids/behaviour_player_hit.cpp
   src/rabbids/behaviour_death.cpp
   src/rabbids/behaviour_prepare_attack.cpp
@@ -420,6 +429,8 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
                             src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
                             src/rabbids/cam_playable_actor_camera.cpp src/rabbids/cam_playable_actor_camera_modes.cpp
+                            src/rabbids/puppet_effects.cpp src/rabbids/sfx_particule_auto_destroy.cpp
+                            src/rabbids/sfx_manager.cpp src/rabbids/sound_manager.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
@@ -457,6 +468,7 @@ set(ZD_RENDER_SOURCES
   src/render/metal/gbuffer.mm
   src/render/metal/forward.mm
   src/render/metal/particles.mm
+  src/render/metal/texture_projection.mm
   src/render/metal/effects.mm
   src/render/metal/postprocess.mm
   src/render/metal/view_settings.mm

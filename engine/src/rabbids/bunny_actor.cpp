@@ -98,6 +98,7 @@ void BunnyActor::zd_Reset() {
     armour_ = 0;
     helmetDamage_ = 0.0f;
     reviveSet(true);
+    pushed_.clear();  // +0xE64 (0x10042030)
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
     finishHimReset();
     // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280)
@@ -151,6 +152,9 @@ void BunnyActor::zd_Start() {
 void BunnyActor::zd_Update1(f32 dt) {
     // 0x10094AC0 (frozen, +0x2C8: nothing; the skeleton's cache +0xE9C; [I] 0x10097840 not
     // mirrored)
+    // The puppet's pushed id as the last signal pass left it (+0xA64, list 5005), −1 without one
+    const BunnyPuppet* bp = dynamic_cast<const BunnyPuppet*>(body());
+    const i32 pushedId = bp ? bp->pushedId() : -1;
     if (puppet_) {
         if (speedCategory_ == 0) speedCategory_ = i32(g_zd_Random.step() % 3u + 1u);
         // The sleeper: the puppet in category 6 or 2 (0x102720B0)
@@ -167,8 +171,13 @@ void BunnyActor::zd_Update1(f32 dt) {
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
     finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
-    // (the second callback +0x8D0, the sniff pose 0x100957C0, the pushed list +0xA64, the specials'
-    // timers: [I] not mirrored)
+    // (the second callback +0x8D0 and the sniff pose 0x100957C0: [I] not mirrored.) Out of a push
+    // window the pushed list forgotten, in one the neighbours pushed (0x100953D0)
+    if (pushedId < 0)
+        pushed_.clear();
+    else
+        pushNeighbours(pushedId);
+    // (the specials' timers: [I] not mirrored)
 }
 
 void BunnyActor::rageMissedGrab() {

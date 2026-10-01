@@ -6,6 +6,7 @@
 
 #include "core/math.h"
 #include "k3d/curve.h"
+#include "k3d/visibility.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
 
@@ -96,7 +97,15 @@ struct ParticleSystem {
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
     u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
     bool stepped = false;
+    f32 lastStep = 1.0f / 30.0f;    // its last step's dt: the quads' age one step back (NORMAL.w)
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order
+};
+
+// A run-time object's registered system as the renderer takes it (vfx/modifier.h,
+// Renderer::setRuntimeParticles): the system and its object's sectors.
+struct ParticleItem {
+    const ParticleSystem* system = nullptr;
+    k3d::SectorList sectors;
 };
 
 // One mesh particle this frame (FUN_004E6330): a copy of one of the emitter's meshes, drawn with
@@ -116,6 +125,42 @@ struct ParticleBatch {
     u32 firstVertex = 0, vertexCount = 0;  // 4 per quad
     core::Vec3 center;
 };
+
+// The .pam definitions with their phase curves baked (0x4E4A40), each loaded once by key (the
+// resource manager's); null (logged once) for one that can't be read.
+class EmitterDefs {
+public:
+    std::shared_ptr<const EmitterDef> get(u32 pamKey, k3d::Assets& assets);
+
+private:
+    std::unordered_map<u32, std::shared_ptr<const EmitterDef>> defs_;
+};
+
+// A system from its .par at `transform` (its object's world matrix): an emitter per element with a
+// .pam, only those flagged 0x4 (emitting) with `emittingOnly` (the scene's self-starting systems);
+// the transfer targets resolved (0x7E9940). [I] The emitters' random seeds come from `seedKey` and
+// the element's index (the game's particles draw the engine's shared LCG, DAT_00D91CC0).
+ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
+                          k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
+// Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
+// matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990); the particles already out stay where
+// they are (the element flag 0x200, particles kept in emitter space, isn't modelled).
+void systemPlace(ParticleSystem& sys, const core::Mat4& transform);
+// One step of every emitter in element order (the frame function 0x538480's work for each element:
+// the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size
+// reaches the quad emitters (0x4E6D60).
+void systemStep(ParticleSystem& sys, f32 dt);
+// The prewarm (mf32_SimTimeInit): steps of `step` up to each emitter's own time, in element order.
+void systemPrewarm(ParticleSystem& sys, f32 step);
+// The emitter's state is 5 (dead), what PAR_AreAllSubFXDead (0x7ED360) tests of each sub-system.
+inline bool emitterDead(const Emitter& e) { return e.state == 5; }
+
+// Quads for these systems' current state, facing the camera (0x491010 / 0x492830).
+void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 camPos, core::Vec3 camRight,
+                core::Vec3 camUp, core::Vec3 camForward, std::vector<ParticleVertex>& vertices,
+                std::vector<ParticleBatch>& batches);
+// The mesh particles (render type 2) of these systems (0x4E6330).
+void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<MeshParticle>& out);
 
 class ParticleWorld {
 public:
@@ -139,13 +184,7 @@ public:
     size_t skippedScripted = 0, skippedNotEmitting = 0, failed = 0;
 
 private:
-    void step(ParticleSystem& sys, Emitter& e, f32 dt);
-    void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record = nullptr);
-    bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt);
-    void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt);
-    void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt);
-    f32 rnd(Emitter& e);  // 0..1
-    f32 rnd(Emitter& e, f32 a, f32 b) { return a + (b - a) * rnd(e); }
+    std::vector<const ParticleSystem*> list() const;
 
     std::vector<ParticleSystem> systems_;
     f32 carry_ = 0;

@@ -109,6 +109,26 @@ void PlayerManager::zd_Init() {
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
 
+zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
+    // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
+    // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
+#pragma clang fp contract(off)
+    zd_Player* best = nullptr;
+    f32 bestD2 = 3.402822e+38f;
+    for (int i = 0; i < 4; i++) {
+        zd_Player* p = slot(i);
+        if (!p || !p->actor || !p->actor->object) continue;
+        const core::Vec3 at = p->actor->object->zd_PosGet();
+        const f32 d2 = (pos.x - at.x) * (pos.x - at.x) + (pos.y - at.y) * (pos.y - at.y) + (pos.z - at.z) * (pos.z - at.z);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = p;
+        }
+    }
+    *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
+    return best;
+}
+
 bool PlayerManager::createPlayer() {
     if (actor_) return true;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

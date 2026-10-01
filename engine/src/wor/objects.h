@@ -19,6 +19,10 @@ class World;
 namespace lyn {
 class UserManager;
 }
+namespace vfx {
+class EmitterDefs;
+struct ParticleItem;
+}
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
 // which the object pass doesn't run) and the objects in the world, which it runs by apply rank
@@ -31,8 +35,7 @@ namespace wor {
 class Objects {
 public:
     // classes: the gamecode's classes, which the AI modifiers instantiate.
-    Objects(const big::Library& library, const ai::ClassRegistrator& classes)
-        : library_(library), classes_(classes) {}
+    Objects(const big::Library& library, const ai::ClassRegistrator& classes);
     ~Objects();
 
     const big::Library& library() const { return library_; }
@@ -50,6 +53,12 @@ public:
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
     obj::GameObject* model(u32 key);
+    // A template world (a kit world the game clones from: _kit_VFX_characters, _kit_VFX_weapons):
+    // its objects loaded as models, which the gamecode copies (OBJ_Duplicate). [I] The game loads
+    // the kit worlds with every level state, their objects placed near the origin, neither applied
+    // nor rendered (docs/formats/world.md); here they're the engine's models (docs/deviations.md
+    // T42). Returns how many.
+    size_t loadTemplateWorld(u32 worldKey);
     // An object loaded into the world from its .obj: its AI instances are created and
     // initialised. `world`: its world matrix (a hierarchy's child's is its father's composed with
     // its own), else the file's. Null (logged) if it can't be read.
@@ -111,6 +120,20 @@ public:
     // The visual items registered by the objects' visual modifiers (k3d/visual_modifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
     std::vector<k3d::VisualItem> visualItems() const;
+    // The particle systems registered by the objects' PAR modifiers (vfx/modifier.h), in object order:
+    // the effects the gamecode duplicated.
+    std::vector<vfx::ParticleItem> particleItems() const;
+    // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
+    // the particle systems' steps, 0x538420), once a frame after the flush, with the frame's dt.
+    void renderUpdate(f32 dt);
+
+    // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
+    // (curves, material lists) and the particles' emitter definitions.
+    k3d::Assets& assets();
+    vfx::EmitterDefs& emitterDefs();
+    // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
+    // draw the engine's shared LCG, which isn't mirrored; docs/formats/vfx.md)
+    u32 zd_ParticleSeed() { return ++particleSeed_; }
 
     // The objects in the world, in the order they came in (the physics queries' stand-in reads the
     // run-time objects' MOTION bodies, physics/queries.h)
@@ -152,6 +175,9 @@ private:
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<obj::ObjectRef>> refs_;
+    std::unique_ptr<k3d::Assets> assets_;
+    std::unique_ptr<vfx::EmitterDefs> emitterDefs_;
+    u32 particleSeed_ = 0;
 };
 
 }  // namespace wor

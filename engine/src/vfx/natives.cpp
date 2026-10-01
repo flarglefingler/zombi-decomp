@@ -1,0 +1,88 @@
+#include "vfx/natives.h"
+
+#include "obj/modifier.h"
+#include "vfx/modifier.h"
+
+namespace vfx {
+
+namespace {
+Emitter* emitterOf(i64 subFx) { return reinterpret_cast<Emitter*>(static_cast<intptr_t>(subFx)); }
+}  // namespace
+
+void subFxSeti(Emitter& e, u32 param, i64 index, i64 value) {
+    (void)index;
+    u32& flags = e.element.flags;  // the sub-system's run-time flags (+0x54C)
+    switch (param) {
+        case 0x38:  // 0x7E9A20(value != 0, 0): the visible bit
+            flags = value != 0 ? (flags | ElementFlags::kVisible) : (flags & ~ElementFlags::kVisible);
+            break;
+        case 0x3A:  // 0x7E96E0(value != 0)
+            if (value == 1) {
+                if (!(flags & ElementFlags::kEmitting)) {
+                    // 0x490420: [I] the generator's restart (command 0x100C01 type 0, not traced)
+                    e.state = 0;
+                    e.age = 0;
+                    e.emitAge = 0;
+                    e.accumulator = 0;
+                    e.spawned = 0;
+                    flags |= ElementFlags::kEmitting;  // 0x490C60(4, 0)
+                }
+            } else if (flags & ElementFlags::kEmitting) {
+                flags &= ~ElementFlags::kEmitting;  // 0x490C60(0, 4)
+            }
+            break;
+        case 0x3D:  // 0x7E96E0(0), then 0x490C60(8, 0)
+            flags &= ~ElementFlags::kEmitting;
+            flags |= ElementFlags::kStopRequested;
+            break;
+        case 0x3E:  // 0x7E95E0(value): set when clear; the clear also tests the flag clear (a no-op)
+            if (value == 1) {
+                if (!(flags & 0x400)) flags |= 0x400;
+            } else if (!(flags & 0x400)) {
+                flags &= ~0x400u;
+            }
+            break;
+        default:  // [I] 3, 0x3C and the generator's own setter (0x48FB50) aren't traced
+            break;
+    }
+}
+
+i64 subFxGeti(const Emitter& e, u32 param, i64 index) {
+    (void)index;
+    const EmitterDef& d = *e.def;
+    const u32 flags = e.element.flags;
+    switch (param) {
+        case 1: return d.speedType;
+        case 3:
+        case 4: return d.parFlags;
+        case 6: return i64(d.phases.size());
+        case 7: return d.orientation;
+        case 8: return d.burstCount;
+        case 9: return d.renderType;
+        case 0xB: return (flags & 1) != 0;
+        case 0xC: return (flags & 2) != 0;
+        case 0xD: return (flags & 4) != 0;
+        case 0xE: return (e.particles.empty() && e.state == 4) || e.state == 5;
+        case 0xF: return (flags & 0x400) != 0;
+        case 0x10: return e.element.id;
+        default: return 0;  // [I] 0, 2, 5, 10, 0x11..0x16
+    }
+}
+
+i64 PAR_AreAllSubFXDead(zd_MDF* par) {
+    const Modifier* m = obj::modifierOf<Modifier>(par, kComponent);
+    return !m || m->allDead() ? 1 : 0;
+}
+
+void PAR_SubFX_Seti(i64 subFx, i64 param, i64 index, i64 value) {
+    // 0x7EE810 -> 0x84A950. (The DLL passes a 32-bit sub-system pointer sign-extended; here the
+    // handle is the 64-bit pointer MDF_Geti gave.)
+    if (Emitter* e = emitterOf(subFx)) subFxSeti(*e, u32(param), index, value);
+}
+
+i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index) {
+    const Emitter* e = emitterOf(subFx);
+    return e ? subFxGeti(*e, u32(param), index) : 0;
+}
+
+}  // namespace vfx

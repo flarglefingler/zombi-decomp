@@ -148,6 +148,44 @@ void Renderer::Impl::advance(f32 dt) {
     for (const auto& m : sfxMaterials) updateSfx(*m, dt);
 }
 
+Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors,
+                                                          k3d::Assets& assets) {
+    EmitterGpu g;
+    g.sectors = sectors;
+    DrawUniforms& du = g.uniforms;
+    copyMatrix(core::Mat4::identity(), du.model);
+    std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
+    du.features2[0] = 1;  // vertex colours
+    const core::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
+    const vfx::EmitterDef& d = *e.def;
+    const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
+                          0.5f * (d.boundsMax[2] - d.boundsMin[2])};
+    // SH at the emitter (the probe cloud), like any object without a lightmap
+    if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
+    g.radius = std::max(core::length(half), 1.0f);
+    if (d.renderType == 2) setupMeshParticles(g, e, assets);
+    for (int layer : drawnLayers(e.materialKey, assets)) {
+        const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
+        if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
+    }
+    g.refractionLayers = refractionLayers(e.materialKey, assets);
+    return g;
+}
+
+const Renderer::Impl::EmitterGpu* Renderer::Impl::emitterGpuFind(const vfx::Emitter* e) const {
+    if (auto it = emitterGpu.find(e); it != emitterGpu.end()) return &it->second;
+    if (auto it = runtimeEmitterGpu.find(e); it != runtimeEmitterGpu.end()) return &it->second;
+    return nullptr;
+}
+
+void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) {
+    runtimeParticles = items;
+    runtimeEmitterGpu.clear();
+    if (!assets) return;
+    for (const vfx::ParticleItem& item : runtimeParticles)
+        for (const vfx::Emitter& e : item.system->emitters) runtimeEmitterGpu.emplace(&e, emitterGpuMake(e, item.sectors, *assets));
+}
+
 void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
     particleWorld = world;
     emitterGpu.clear();
@@ -155,25 +193,9 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
     size_t layers = 0, refractionEmitters = 0;
     for (const vfx::ParticleSystem& sys : world->systems()) {
         for (const vfx::Emitter& e : sys.emitters) {
-            EmitterGpu g;
-            if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) g.sectors = it->second;
-            DrawUniforms& du = g.uniforms;
-            copyMatrix(core::Mat4::identity(), du.model);
-            std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
-            du.features2[0] = 1;  // vertex colours
-            const core::Vec3 center{e.matrix.m[12], e.matrix.m[13], e.matrix.m[14]};
-            const vfx::EmitterDef& d = *e.def;
-            const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
-                                  0.5f * (d.boundsMax[2] - d.boundsMin[2])};
-            // SH at the emitter (the probe cloud), like any object without a lightmap
-            if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
-            g.radius = std::max(core::length(half), 1.0f);
-            if (d.renderType == 2) setupMeshParticles(g, e, assets);
-            for (int layer : drawnLayers(e.materialKey, assets)) {
-                const GpuMaterial* m = gpuMaterial(e.materialKey, layer, assets);
-                if (m->sfx) g.layers.push_back(m);  // other sprite classes (8 BasicRabbids emitters) aren't drawn
-            }
-            g.refractionLayers = refractionLayers(e.materialKey, assets);
+            k3d::SectorList sectors;
+            if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) sectors = it->second;
+            EmitterGpu g = emitterGpuMake(e, sectors, assets);
             layers += g.layers.size();
             refractionEmitters += !g.refractionLayers.empty();
             emitterGpu.emplace(&e, std::move(g));
@@ -503,6 +525,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc endEncoding];
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
+    // The texture projectors, after the CrackDirt decals (texture_projection.mm)
+    encodeTextureProjection(cb, fu, vp, stats);
 
     // Lighting
     cullLights(cb, frameLightList, cam, proj, w, h);
@@ -832,6 +856,10 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
+void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
+void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
+    impl_->setTextureProjectors(projectors);
+}
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }

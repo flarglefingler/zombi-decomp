@@ -6,11 +6,13 @@
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon] [--play-paf type,damage,period]
-//              [--play-zpaf type,damage,weaponType,part,start,period,count]] [--local-second N]
+//              [--play-zpaf type,damage,weaponType,part,start,period,count]
+//              [--play-zplace name,x,y,z,yawDeg]] [--local-second N]
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
-//   zombie: test switches, docs/deviations.md 7)
+//   zombie; --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
+//   spawns: test switches, docs/deviations.md 7)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -292,6 +294,8 @@ public:
         if (play_.player) {
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
+            renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
+            renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             renderer_.setObjectPlacements(play_.player->placements());  // the doors
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
@@ -490,6 +494,7 @@ int main(int argc, char** argv) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
+    std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
     i32 localSecond = 0;    // --local-second N (zd_player's)
@@ -526,6 +531,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-zpaf") playZpaf = value();
+        else if (a == "--play-zplace") playZplace.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
                 !(0.0f < pafPeriod)) {
@@ -771,6 +777,16 @@ int main(int argc, char** argv) {
             player.fireUseEngineClock(true);
             spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
             giveWeapon(player, library, playState.give);
+            // --play-zplace name,x,y,z,yawDeg: spawners moved before the first frame
+            for (const std::string& v : playZplace) {
+                const size_t comma = v.find(',');
+                core::Vec3 at;
+                f32 yaw = 0;
+                if (comma == std::string::npos ||
+                    std::sscanf(v.c_str() + comma + 1, "%f,%f,%f,%f", &at.x, &at.y, &at.z, &yaw) != 4 ||
+                    player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
+                    LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", v.c_str());
+            }
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             // The input frame by frame
@@ -807,11 +823,13 @@ int main(int argc, char** argv) {
                 }
             };
             // What the renderer draws of it: the run-time objects' lights (the torch), the
-            // first-person body, the doors and FIRe's players (the HUD, unless ZD_FIRE draws a
-            // movie of its own)
+            // first-person body, the effects' particles and projected textures, the doors and
+            // FIRe's players (the HUD, unless ZD_FIRE draws a movie of its own)
             auto showPlayer = [&]() {
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(player.visualItems());
+                renderer.setRuntimeParticles(player.particleItems());
+                renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(player.placements());
                 if (!hud) renderer.setFire(player.fireDrawn(0));
             };

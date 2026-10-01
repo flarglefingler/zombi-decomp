@@ -16,6 +16,7 @@
 #include "fire/manager.h"
 #include "io/input.h"
 #include "k3d/scene.h"
+#include "k3d/texture_projector_manager.h"
 #include "lyn/user_manager.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
@@ -25,6 +26,7 @@
 #include "snd/snf_interface.h"
 #include "snd/snk_interface.h"
 #include "txt/dialog_sdk.h"
+#include "vfx/modifier.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -90,13 +92,22 @@ public:
     // The visual items the objects registered (the first-person body's parts), for the renderer
     // (render::Renderer::setVisualItems), as they are after the last frame.
     std::vector<k3d::VisualItem> visualItems() const;
+    // The particle systems the objects registered (the effects the gamecode duplicated), for the
+    // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
+    std::vector<vfx::ParticleItem> particleItems() const;
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }
     // The engine's world (tools: zd_player --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
-    void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
+    void setSectors(const k3d::SectorSystem* sectors) {
+        objects_.setSectors(sectors);
+        projectors_.setSectors(sectors);
+    }
+    // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
+    // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
+    std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
@@ -147,8 +158,19 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // zd_player --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    // zd_player --zplace, zd_viewer --play-zplace: the zombie spawners whose object's name contains
+    // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
+    // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
+    // (docs/deviations.md 7); how many were moved.
+    int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
+    // The effects' events since the last call (zd_player --gore)
+    std::vector<zd_GoreEvent> goreEvents() const {
+        std::vector<zd_GoreEvent> out(4096);
+        out.resize(size_t(tools_->zd_GoreEventsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The stimuli the weapons' shots emitted since the last call
     std::vector<zd_StimulusInfo> stimuli() const {
         std::vector<zd_StimulusInfo> out(64);
@@ -195,6 +217,7 @@ private:
     snd::SnfInterface snf_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
+    k3d::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
     wor::WorldCallbacks callbacks_;

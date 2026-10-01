@@ -1,0 +1,77 @@
+#pragma once
+
+#include <memory>
+
+#include "big/archive.h"
+#include "k3d/visibility.h"
+#include "obj/modifier.h"
+#include "vfx/par.h"
+#include "vfx/particles.h"
+
+// The PAR modifier (component class 10, .par; vtable 0xCA44C0) of a run-time object (wor/objects.h):
+// its sub-systems (+0x2C, +0x198 of them, one per slot of the .par: the elements, each a
+// generator), which run while the modifier's K3D item is registered, that is while its object
+// shows its visuals (0x7E9C00 flag 1). A copy the gamecode duplicates from a kit's template (an
+// effect object, rabbids::SFX_ParticuleAutoDestroy) thus starts emitting once the gamecode applies
+// and renders it, its elements flagged 0x4 at once, as the scene's self-starting systems do; the
+// gamecode stops and restarts its sub-systems (MDF_Seti, PAR_SubFX_Seti: vfx/natives.h) and waits
+// for them to die (PAR_AreAllSubFXDead). The level's own particle systems are still the scene's
+// (vfx::ParticleWorld). docs/formats/vfx.md, Systems on run-time objects.
+namespace vfx {
+
+constexpr u32 kComponent = 10;
+
+class Modifier final : public obj::Modifier {
+public:
+    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def);
+    // Reads the .par (0x7EA4D0). Throws core::LoadError.
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 parKey, u32 objectKey);
+    // A copy has the .par, not the sub-systems' state.
+    std::unique_ptr<obj::Modifier> copy() const override;
+
+    // In the world (a copy OBJ_Duplicate made): its sub-systems made from the .par at its object's
+    // matrix, every element with a .pam (those without flag 0x4 wait for the gamecode), not stepped
+    // until registered.
+    void enterWorld() override;
+    // vt+0x40 (0x7E9C00): flag 2 the object's matrix handed to each sub-system (0x849990: the
+    // emitters' matrices, object × element); flag 1 the item registered while the object shows its
+    // visuals (+0x18 & 0x800) and the modifier has its render flag (+0xC & 8), or taken out
+    // (0x4DCC80). [I] The modifier's own +0xC bit 0x40, the other way to register, isn't modelled.
+    // (Flag 0x20, the sub-systems' vt+0x10 and the item's, isn't mirrored.)
+    void stateChange(u32 flags) override;
+    void zd_RenderChanged(bool) override { stateChange(1); }
+    // The K3D render's update of its item (0x538420 -> 0x538480): every sub-system steps by the
+    // frame's dt, after a prewarm the first time. [I] The item's update runs for the registered
+    // items the render reaches; here every registered one steps once a frame (zd_player has no
+    // render), and the first step's frame (the K3D item's creation) isn't traced.
+    void zd_RenderUpdate(f32 dt) override;
+
+    // vt+0x7C (0x7ECF40, MDF_Seti): the key's low 16 bits the parameter, the high the index.
+    // Parameters 0x32..0x37 are the modifier's own (0x32..0x34 do nothing; [I] 0x35..0x37, the
+    // selected sub-system's, aren't mirrored); the others go to every sub-system (none is ever
+    // selected, +0x30), the sub-FX setter (vfx/natives.h, 0x84A950) with the index and value.
+    void zd_Seti(u64 key, i64 value) override;
+    // vt+0x88 (0x7ECAB0, MDF_Geti): 0x32 how many sub-system slots (+0x198), 0x33 the slot's
+    // sub-system (+0x2C[index]) as the sub-FX handle PAR_SubFX_Seti / Geti take (0 for an empty
+    // slot), 0x35 the selected one (+0x30: none, 0), 0x36 its +8 (-1 without), 0x37 its slot (-1);
+    // 0x3B whether every sub-system answers it (the sub-FX getter's 0x3B, 0 here); the others the
+    // first sub-system's sub-FX getter. [I] 0x34 (0x75A0A0) isn't traced: 0.
+    i64 zd_Geti(u64 key) const override;
+
+    // PAR_AreAllSubFXDead (0x7ED360): every sub-system's state is 5 (a modifier without any: true)
+    bool allDead() const;
+    bool registered() const { return registered_; }
+    ParticleSystem* system() { return system_.get(); }
+    const ParticleSystem* system() const { return system_.get(); }
+    // The registered item, for the renderer
+    ParticleItem item() const { return {system_.get(), sectors_}; }
+
+private:
+    std::shared_ptr<const ParticleSystemDef> def_;
+    std::unique_ptr<ParticleSystem> system_;
+    bool registered_ = false;
+    bool started_ = false;     // stepped once (after its prewarm)
+    k3d::SectorList sectors_;  // the sectors its item is registered in
+};
+
+}  // namespace vfx

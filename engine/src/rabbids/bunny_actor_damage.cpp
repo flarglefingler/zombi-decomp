@@ -33,7 +33,10 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     // (category 6) keeps a player attacker's object reference (+0x410: the perception's, [I] not
     // kept); the immunities of the specials' parts (+0xD26 armour, +0xE94 the jammer's bones, a
     // pushed zombie's with +0xA64) don't apply to this one. Then the ActorDetector's 0x10258810: the
-    // dispatch (0x10255510) and the detector's learning
+    // dispatch (0x10255510) and the detector's learning, not made for a push (0x8002 or 0x8004
+    // bits) while its own puppet is in a push window (+0xA64 ≥ 0)
+    const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
+    if (bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004)) return;
     pafDispatch(paf);
     attackerLearn(paf);
 }

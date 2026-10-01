@@ -175,7 +175,8 @@ public:
     // An object copied from this one into the world (OBJ_Duplicate): the matrix, the rank and a
     // copy of each modifier; its AI instances are created and initialised, and its initialisation's
     // change flags queued for the flush (OBJ_Duplicate's 0x632560 -> 0x632250, kInitChanges).
-    GameObject* duplicate();
+    // `transform`: the copy's block instead of this one's (OBJ_DuplicatePosSet's).
+    GameObject* duplicate(const core::Mat4* transform = nullptr);
 
     static GameObject* from(zd_OBJ* o) { return static_cast<GameObject*>(o); }
 

@@ -7,6 +7,7 @@
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
+#include "rabbids/sfx_manager.h"
 #include "rabbids/tuning.h"
 #include "rabbids/weapon_puppet.h"
 
@@ -162,9 +163,14 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
     shotPos_ = {here.x + up.x * 1.2f, here.y + up.y * 1.2f, here.z + up.z * 1.2f};
     Entity* target = record.entity;
     if (!target) {
-        // A miss on the environment: once a shot, the impact's effect (0x1028E1F0: the SFX
-        // manager's, by weapon type and material; [I] not mirrored)
-        if (missAllowed_) missAllowed_ = false;
+        // A miss on the environment: once a shot (+0x785), the impact's effect and sound (0x1028E1F0
+        // on the AI manager's +0x4C, the SFX manager: no object, the record's position, normal and
+        // material, the weapon's type +0x278; docs/gameplay/gore.md 6.2)
+        if (missAllowed_) {
+            if (SFXManager* sfx = SFXManager::instance())
+                sfx->impact(nullptr, record.position, record.normal, i32(record.material), weaponType_);
+            missAllowed_ = false;
+        }
         return true;
     }
     // The target's modifier: its puppet's object's (vt+0x94(0)), else its own, rank 0

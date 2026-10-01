@@ -18,9 +18,11 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     ParticleSystemDef def;
     const u32 count = r.readU32();
     if (count > 128) throw core::LoadError(core::format("%u sub-systems", count));
+    def.slotCount = count;
     for (u32 i = 0; i < count; i++) {
         if (r.readU32() == 0) continue;  // subExist
         ParticleElement e;              // 0x7EA170
+        e.slot = i;
         e.version = r.readU32();
         e.flags = r.readU32();
         if (e.version > 1) e.id = r.readU8();

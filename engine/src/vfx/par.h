@@ -34,10 +34,12 @@ struct ParticleElement {
     f32 randomSeedFactor = 1;
     f32 autoStopLoopFactor = 1;
     u32 pamKey = 0;             // .pam
+    u32 slot = 0;               // its sub-system slot (the modifier's +0x2C list keeps the empty ones)
 };
 
 struct ParticleSystemDef {
     std::vector<ParticleElement> elements;  // empty sub-system slots are dropped
+    u32 slotCount = 0;          // the sub-system slots, empty ones included (the modifier's +0x198)
     u8 zList = 0;               // u8_ZList (3..7)
     u32 drawMask = 0;           // u32_DrawMask
     u32 globalColor = 0xFFFFFFFF;  // +0x1B0 (use not traced)
