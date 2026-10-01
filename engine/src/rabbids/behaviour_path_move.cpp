@@ -21,7 +21,7 @@ navigation::zd_PathPoint freshPoint(core::Vec3 pos) {
     p.up = {0, 1, 0};
     p.kind = 0;
     p.isLink = 0;
-    p.linkSide = 0;
+    p.linkTypeHigh = 0;
     p.linkClientId = 0;
     p.index = 0;
     p.noActor = 1;
@@ -71,7 +71,7 @@ void zd_BehaviourPathMove::exit(bool) {
     a.crossingSet(false, false);  // 0x102559D0(0, 0)
     BaseEnemy_Puppet* p = puppet();
     if (p) p->commandedSet(false);  // +0x1F0
-    // (0x100A7D10: the link's door released: no links here)
+    release();  // 0x100A7D10: the link let go
     if (path_) {
         path_->zd_Release();
         path_ = nullptr;
@@ -114,7 +114,7 @@ void zd_BehaviourPathMove::request() {
     cur_ = freshPoint(start);
     w_ = p0_ = start;
     prevLink_ = curLink_ = false;
-    // (0x100A7D10: the link's door released: no links here)
+    release();  // 0x100A7D10
     if (!path_ && g_navigation_Interface) path_ = g_navigation_Interface->zd_PathNew();  // vt+0xC
     complete_ = false;
     if (path_) {
@@ -136,7 +136,9 @@ void zd_BehaviourPathMove::request() {
     if (same(start, request_.dest, 1e-07f)) state_ = 1;
     more_ = true;
     crossing_ = 0;
-    action_ = -1;  // (+0x2EC −1, +0x2F8 0, +0x2F0 −1; the links' list cleared)
+    action_ = -1;  // (+0x2EC −1; the NET's list, +0x298 and +0x2A0 cleared, +0x2D0 = 1: no NET)
+    linkStep_ = 0;
+    linkType_ = -1;
     advance();
     if (more_ && cur_.isLink != 1) {
         advance();
@@ -159,15 +161,26 @@ void zd_BehaviourPathMove::fetch() {
 }
 
 void zd_BehaviourPathMove::advance() {
-    // 0x100A7E40 without a link (a link's crossing, its action and door: [I] not mirrored, the
-    // paths hold no links yet)
+    // 0x100A7E40 (the NET's node object, +0x298, and crossing state 4: [I] no NET, never set)
     atLink_ = false;  // +0x2BC
     if (crossing_ == 0) {
-        p0_ = w_;
-        prevLink_ = curLink_;
-        cur_ = next_;
-        fetch();
-        curLink_ = cur_.isLink == 1;
+        // At a point that starts a link: claimed, else failed; then crossed (behaviour_path_move_
+        // links.cpp)
+        if (cur_.isLink == 1) {
+            if (!claim()) {  // 0x100A8720
+                state_ = 2;
+                return;
+            }
+            linkStart();
+        }
+        if (crossing_ == 0) {
+            p0_ = w_;
+            prevLink_ = curLink_;
+            cur_ = next_;
+            fetch();
+            curLink_ = cur_.isLink == 1;
+            if (cur_.isLink == 1) linkSkipOpen();
+        }
     }
     command();  // 0x100A8BA0
 }
@@ -305,7 +318,9 @@ void zd_BehaviourPathMove::command() {
         core::Vec3 s = vecSlerp(in, out, 0.5f, true);
         const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
         if (cur_.isLink == 1) {
-            // (a link's own direction, 0x100A75A0: no links here)
+            // At a link's start: along the link, in the plane (0x100A75A0)
+            const core::Vec3 d = linkDir();
+            s = {d.x, d.y, 0.0f};
         } else if (a.alwaysLookingAtTarget() && command_.targetType == 3) {
             if (const Entity* e = command_.targetEntity()) {
                 const core::Vec3 ep = e->object->zd_PosGet();
@@ -342,11 +357,18 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             if (BaseEnemy_Puppet* p = puppet()) p->stopAction(action_);
             action_ = -1;
         }
-        // (the crossing's re-request, +0x2F8 3 or 4: no links here)
+        // After a NET's crossing (+0x2F8 3 or 4) the path asked for again
+        if (crossing_ == 0 && (linkStep_ == 3 || linkStep_ == 4)) {
+            request();
+            return;
+        }
         const f32 r = work_.radius();
         const core::Vec3 up = crossing_ != 4 ? core::Vec3{0, 0, 1} : core::Vec3{};
-        const bool reached = a.reachedOnPath(p0_, w_, atLink_ ? w_ : n_, up, r);  // 0x102564B0
-        if (reached) {  // (at a link, vt+0xEC too: no links here)
+        bool reached = a.reachedOnPath(p0_, w_, atLink_ ? w_ : n_, up, r);  // 0x102564B0
+        // At a link's start, also facing the way of the command's sight within 0.5° (vt+0xEC,
+        // 0x102566B0: the object's sight and the puppet's)
+        if (reached && atLink_) reached = a.facing(work_.sight.dir, 0.008726646f);
+        if (reached) {
             if (more_) {
                 advance();
                 return;
@@ -382,7 +404,17 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         }
     }
     BaseEnemy_Puppet* p = puppet();
-    if (!p || p->category(3)) return;  // (climbing: the link's state: no links here)
+    if (!p) return;
+    if (p->category(3)) {
+        // Climbing: failed when the current point's link is a ladder-like one that's off
+        navigation::zd_LinkInfo info;
+        info.type = 1;
+        info.enabled = 1;
+        if (g_navigation_Interface && g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info) &&
+            (info.type == 0x10 || info.type == 0x20) && info.enabled == 0)
+            state_ = 2;
+        return;
+    }
     if (playing) return;
     // Stuck: under a fifth of the maximum speed or held by an actor right ahead
     const f32 sp = a.speed();      // vt+0x6C
@@ -444,9 +476,16 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             const f32 x2 = wx * wx;
             const f32 d2 = std::sqrt(wy * wy + x2);
             if (d2 < 3.0f) {
-                if (cur_.isLink == 1) return;  // (a link's test, 0x100A8720: no links here)
-                f32 nd = 0.0f;
-                if (!em || em->nearest(w_, &nd, true) != &a) return;
+                if (cur_.isLink == 1) {
+                    // A link's start: claimed on the way, else failed (0x100A8720)
+                    if (!claim()) {
+                        state_ = 2;
+                        return;
+                    }
+                } else {
+                    f32 nd = 0.0f;
+                    if (!em || em->nearest(w_, &nd, true) != &a) return;
+                }
                 const f32 f = 1.0f - (d2 - 1.0f) * 0.5f;
                 f32 v = 0.0f;
                 if (0.0f <= f) v = f;
@@ -482,11 +521,19 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
         }
         return state_;
     }
+    if (crossing_ == 3) {
+        linkUpdate(dt);  // 0x100A9860
+        return state_;
+    }
+    if (crossing_ == 5) {
+        doorBash(dt);  // 0x100A9900
+        return state_;
+    }
     if (crossing_ == 2) {
         turnUpdate(dt);
         return state_;
     }
-    if (crossing_ != 0) return state_;  // (3, 4, 5: the links' states, not mirrored)
+    if (crossing_ != 0) return state_;  // (4, a NET's crossing: [I] no NET)
     if (ended && a.crossing(false)) a.crossingSet(false, false);
     follow(dt, playing, &blend);
     if (state_ != 0) return state_;

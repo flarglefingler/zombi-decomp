@@ -16,5 +16,9 @@ void SKL_OwnerSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);
 void SKL_GlobalTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);      // 1477
 void SKL_OwnerTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);       // 1499
 void SKL_OwnerTranslationSet(zd_MDF* skeleton, i64 joint, const core::Vec3* t);   // 1500
+void SKL_LocalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);                  // 1888 (0x717460)
+void SKL_LocalSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);              // 1892 (0x7189E0)
+void SKL_GlobalHorizonGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);          // 2004 (0x715A90)
+i64 SKL_RankByChannelGet(zd_MDF* skeleton, i64 joint);                            // 2458 (0x71A870)
 
 }  // namespace skl

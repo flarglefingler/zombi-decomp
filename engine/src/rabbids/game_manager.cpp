@@ -7,7 +7,7 @@
 
 namespace rabbids {
 
-GameManager::GameManager(const reflx::View&) {}
+GameManager::GameManager(const reflx::View& values) { weaponsRead(values); }
 
 GameManager::~GameManager() {
     if (AIManager* m = AIManager::instance(); m && m->game() == this) m->gameSet(nullptr);

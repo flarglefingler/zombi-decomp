@@ -5,6 +5,7 @@
 // are the start, the corners and the end; the length is the sum of their distances.
 #include <cmath>
 
+#include "core/log.h"
 #include "pilot/nav_mesh_manager.h"
 #include "pilot/pathfinder.h"
 
@@ -44,8 +45,9 @@ int side(const Vec4& n, const Vec4& apex, const Vec4& a, const Vec4& b, const Ve
 void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Vec4& start, const Vec4& end,
                          const std::vector<PathPoint>& points, std::vector<Portal>* out) const {
     // 0x418640: the start, the edges between the corridor's triangles (NavMeshManager vt+0xCC),
-    // the end. [I] Link entries (0x418640's first two branches) aren't reproduced: no link is
-    // searched (astar_with_fanning.cpp)
+    // the end. [I] Link entries (0x418640's first two branches: a segment link's, which a run can
+    // hold) aren't reproduced: segment links aren't made (nav_link_builder.cpp), and the corners
+    // cut the corridor at every point link
     out->clear();
     auto make = [&](u32 tri, u32 beyond, const Vec4& a, const Vec4& b) {
         Portal p;
@@ -151,20 +153,54 @@ void Pathfinder::funnel(const Vec4& startWorld, const Vec4& startLocal, const Ve
     // (0x416040 places the link points: none here)
 }
 
+void Pathfinder::linkExit(const PathResult& result, u32 i, std::vector<PathPoint>* points) const {
+    // 0x4165D0: a link's far end as a plain point (the triangle beyond it)
+    const u32 from = result.corridor[i - 1].tri;
+    const NavLink* l = meshes_.linkFind(result.corridor[i].link);  // vt+0x98
+    if (!l) {
+        LOG_WARN("Navlink [0x%016llX] not found", (unsigned long long)result.corridor[i].link);
+        return;
+    }
+    const int s = l->side[0].tri == from ? 0 : (l->side[1].tri == from ? 1 : -1);
+    const NavLink::Side& far = l->side[1 - (s < 0 ? 0 : s)];  // ([V] s is never −1 here)
+    PathPoint p;
+    p.pos = far.p0;
+    p.tri = far.tri;
+    points->push_back(p);
+}
+
 bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<PathPoint>* points) const {
-    // 0x417D40: the corridor cut at its links, each run of triangles funnelled from the last point
-    // to the next link's entry or the end. [I] Links aren't searched, so the corridor is one run
+    // 0x417D40: the corridor cut at its point links: each run of triangles funnelled from the last
+    // point to the next link's near end (its point, carrying the link) or the path's end; a link
+    // then gives its far end (0x4165D0), the next run's start. (A segment link stays inside its run:
+    // [I] its portals, 0x418640's link entries, and 0x416040 aren't reproduced, none is on layer 0)
     Vec4 startWorld = result.startWorld, startLocal = result.startPos;
     const u32 n = u32(result.corridor.size());
     u32 i = 0;
     while (i < n) {
-        if (result.corridor[i].isLink) {
-            i++;  // 0x4165D0 [I]
-            continue;
+        if (result.corridor[i].isLink == 0) {
+            u32 last = n - 1;
+            Vec4 end = result.endPos;
+            u64 linkId = ~u64(0);
+            for (u32 j = i + 1; j < n; j++) {
+                if (result.corridor[j].isLink != 1) continue;
+                const NavLink* l = meshes_.linkFind(result.corridor[j].link);  // vt+0x98
+                if (!l) return false;
+                if (l->kind == 1) continue;
+                const u32 t = result.corridor[j - 1].tri;
+                const int s = l->side[0].tri == t ? 0 : (l->side[1].tri == t ? 1 : -1);
+                end = l->side[s < 0 ? 0 : s].p0;  // ([V] s is never −1 here)
+                linkId = result.corridor[j].link;
+                last = j - 1;
+                break;
+            }
+            funnel(startWorld, startLocal, end, result, i, last, linkId, points);
+            i = last;
+        } else {
+            linkExit(result, i, points);
         }
-        const u32 last = n - 1;
-        funnel(startWorld, startLocal, result.endPos, result, i, last, ~u64(0), points);
-        i = last + 1;
+        i++;
+        // The next run starts at the last point (a moving mesh's through its frame: [I] none here)
         startLocal = points->back().pos;
         startWorld = startLocal;
     }

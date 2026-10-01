@@ -466,11 +466,14 @@ void Objects::flush() {
         o->pendingChanges = 0;
     }
     // The destroyed objects go (0x614290's queue). Their deletion (0x6311A0) first runs each of their
-    // modifiers' callbacks of 0xDFFFF (0x630940: an effect object's BeforeDestroy_CB). [I] Its other
-    // work (0x6103D0, the callbacks of 0xEFFFF with control flag 0x1000000) isn't mirrored
+    // modifiers' callbacks of 0xDFFFF (0x630940: an effect object's BeforeDestroy_CB), then
+    // (0x632690) a table's link to it is undone (its +0x58's table, 0x6A0C70, 0x6A09F0). [I] Its
+    // other work (0x6103D0, the callbacks of 0xEFFFF with control flag 0x1000000) isn't mirrored
     for (const auto& o : objects_)
-        if (o->destroyed)
+        if (o->destroyed) {
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
+            if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
+        }
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 

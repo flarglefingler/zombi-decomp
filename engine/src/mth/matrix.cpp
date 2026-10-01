@@ -1,5 +1,7 @@
 #include "mth/matrix.h"
 
+#include <cmath>
+
 #include "mth/sse.h"
 
 namespace mth {
@@ -57,6 +59,32 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b) {
             o.m[4 * i + j] = v;
         }
     return o;
+}
+
+core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
+    // 0xB62C90
+    const f32 h = angle * 0.5f;
+    const f32 s = std::sin(h), c = std::cos(h);
+    const f32 x = axis.x * s, y = axis.y * s, z = axis.z * s;
+    const f32 y2 = y * 2.0f, z2 = z * 2.0f, cx2 = c * x * 2.0f, xx2 = x * x * 2.0f, zz2 = z * z2;
+    core::Mat4 o;
+    o.m[0] = 1.0f - (y * y2 + zz2);
+    o.m[1] = x * y2 + c * z2;
+    o.m[2] = x * z2 - c * y2;
+    o.m[4] = x * y2 - c * z2;
+    o.m[5] = 1.0f - (xx2 + zz2);
+    o.m[6] = y * z2 + cx2;
+    o.m[8] = x * z2 + c * y2;
+    o.m[9] = y * z2 - cx2;
+    o.m[10] = 1.0f - (xx2 + y * y2);
+    o.m[3] = o.m[7] = o.m[11] = o.m[12] = o.m[13] = o.m[14] = 0.0f;
+    o.m[15] = 1.0f;
+    return o;
+}
+
+void MTH_M44FromRotation(const core::Vec3* axis, f32 angle, core::Mat4* out) {
+    // 0x651CB0
+    if (axis && out) *out = rotationFromAxisAngle(*axis, angle);
 }
 
 void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b) {

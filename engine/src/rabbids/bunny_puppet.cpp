@@ -39,10 +39,11 @@ BunnyPuppet::~BunnyPuppet() {
 }
 
 void BunnyPuppet::effectSignal(i32 id) {
-    // 0x100861D0
+    // 0x100861D0: (the pad's rumble, 0x102BE6B0(1.0 for 0.3 s): [I] no pad) the head cut off
+    // (0x102663C0) and smashed (0x10267630)
     if (id != 1) return;
-    boneCutOff(0x07C159A2);                // 0x102663C0(Head)
-    zd_EffectHook("head blow 0x10267630");  // m_CharacterVFX's head effect
+    effects_.cut(0x07C159A2);  // Head
+    effects_.headSmash();
 }
 
 void BunnyPuppet::zd_Reset() {
@@ -57,6 +58,15 @@ void BunnyPuppet::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);    // +0x1FC
     zde4_ = ai.OBJ_MDFGetByID(object, kZde, 4);          // +0xA60
+    // vt+0x18C(1) (0x1008D920): vt+0x1A8 (0x10086A60: m_CharacterVFX's m_VisualId_Normal = 100),
+    // then 0x100D01A0(1): the Puppet's 0x10274510 (the category 0 (vt+0x120); the signal sounds'
+    // lists (+0x1D4) stopped and forgotten, empty at the init; +0x283 cleared) and the effects'
+    // start (0x10269930(1): the visuals, the blood mouth)
+    effects_.visualNormalSet(100);
+    categorySet(0);
+    ragdollFlagsSet(false, ragdollUsed());
+    effects_.clear(true);
+    // (The anti-penetration bones' lists, +0xAD4 and +0xAE4: [I] not mirrored)
     standRoom_ = true;                                   // +0xAC8 (a 16-bit 1: +0xAC9 0)
     crawlZone_ = false;
     forcedCategory_ = -1;                                // +0xACC
@@ -175,10 +185,13 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
 
 void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
     // 0x10085A20 -> 0x100867A0: the head's and the spine's matrices cached (+0x96C, +0x9AC: the
-    // eye, the actor's vt+0x5C). [I] Its anti-penetration (0x1008CD50), look-at (0x100CF1F0), the
-    // hat's bone (+0xA68 / +0xA6C), the effects (0x1026AC20) and the water ray (0x102754D0) aren't
-    // mirrored.
-    static_cast<BunnyPuppet*>(puppet)->headMatricesCache();
+    // eye, the actor's vt+0x5C), then the effects' update (0x1026AC20, with TIME's dt). [I] Its
+    // anti-penetration (0x1008CD50), look-at (0x100CF1F0), the hat's bone (+0xA68 / +0xA6C) and
+    // the water ray (0x102754D0) aren't mirrored.
+    BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
+    const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    p.headMatricesCache();
+    p.effects_.update(dt);
 }
 
 void BunnyPuppet::categorySet(i32 c) {

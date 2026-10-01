@@ -137,11 +137,11 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject();  // 0x1008CA20(dir, pos, 0)
             }
             if (!zombie->d2e() || !head_) {
-                cut = (explosion && explosionLevel != 0) || !enemy->boneCut(part);
+                cut = (explosion && explosionLevel != 0) || !enemy->effects().boneCut(part);
                 if (paf_.weaponType == 4) {
-                    if (!enemy->boneStuck(part)) enemy->boneStick(part);  // 0x10266D50, 0x102668B0
+                    if (!enemy->effects().boneStuck(part)) enemy->effects().boneStick(part);  // 0x10266D50, 0x102668B0
                 } else if (cut) {
-                    enemy->boneCutOff(part);  // 0x102663C0
+                    enemy->effects().cut(part);  // 0x102663C0
                     zd_SoundInstanceList tmp{{0}, 0};  // 0x1000D3F0
                     owner_->playSound(head_ ? 0x35 : 0x32, tmp, -1, -1, 0);  // vt+0x98
                 }
@@ -215,8 +215,8 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     i32 generic = r.generic;  // local_20
     if (enemy) {
         if (decap) {
-            enemy->zd_EffectHook("blood splash 0x102657C0");  // m_CharacterVFX's, along −dir
-            enemy->soundsAlwaysSet(false);                    // 0x10274FB0(0)
+            enemy->effects().splash(paf_.pos, paf_.dir, true);  // 0x102657C0, tilted
+            enemy->soundsAlwaysSet(false);                      // 0x10274FB0(0)
         } else if (paf_.weaponType != 9) {
             if (melee(paf_.weaponType) && !zombie->jammer()) {
                 const i32 c = zombie->meleeComboCategory();  // 0x10096E90
@@ -229,9 +229,10 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             if (paf_.damage != 0.0f && paf_.weaponType != -1 && (!wasDead || paf_.weaponType != 10)) {
                 // m_CharacterVFX's hit effect (0x10267A00: the weapon type's blood templates, the
                 // hole 0x10267F70, the wound to the Shape_Manager 0x10271400; gore.md 3.2), then
-                // the splash behind (0x102657C0, gore.md 3.4)
-                enemy->zd_EffectHook("hit effect 0x10267A00");
-                if (!armourHit_ && comboAnimate_) enemy->zd_EffectHook("blood splash 0x102657C0");
+                // the splash behind (0x102657C0, tilted; gore.md 3.4)
+                enemy->effects().hitEffect(paf_.pos, paf_.dir, paf_.damage, paf_.type, paf_.weaponType, level, bone_,
+                                           armourHit_);
+                if (!armourHit_ && comboAnimate_) enemy->effects().splash(paf_.pos, paf_.dir, true);
             }
         }
     }

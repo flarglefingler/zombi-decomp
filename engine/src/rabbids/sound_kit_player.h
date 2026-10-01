@@ -50,6 +50,11 @@ public:
     }
     // 0x1003A4B0: the tracked list's sound stopped (0x1003A440)
     void trackedStop() { soundListStop(tracked_); }
+    // 0x10039E60 / 0x10039D40: a parameter (slib::ai vt+0x88) / the follow of an object (slib::ai
+    // vt+0x90: its position, its orientation, the mode) set on every instance of the own list
+    // (`own`) or of the tracked one
+    void listParamSet(bool own, u32 id, f32 value) const { soundListParamSet(own ? own_ : tracked_, id, value); }
+    void listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const;
     const zd_SoundInstanceList& tracked() const { return tracked_; }
 
 private:

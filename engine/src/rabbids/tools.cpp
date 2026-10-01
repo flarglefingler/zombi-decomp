@@ -30,6 +30,8 @@
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
 #include "rabbids/weapon_entity_hand_to_hand.h"
+#include "rabbids/effect_bullet_impact.h"
+#include "rabbids/projectile_base.h"
 #include "rabbids/weapon_puppet.h"
 
 namespace rabbids {
@@ -128,11 +130,70 @@ public:
         };
         weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
         weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots, s.weaponEntitiesHit);
+        if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
+            s.weaponFireArm = true;
+            s.weaponClip = w->clip();
+            s.weaponClipCapacity = w->clipCapacity();
+            s.weaponCategory = w->handlingCategory();
+            s.weaponLevel = actor.player() ? i32(actor.player()->weaponLevel(u32(w->handlingCategory()))) : 0;
+            s.weaponReserve = w->reserve();
+            s.weaponFlags = actor.weaponFlags();
+            s.reloadRequested = actor.reloadRequested();
+            if (const HumanPuppetFPS* fp = actor.puppet() ? actor.puppet()->puppetOfType(1) : nullptr) {
+                s.recoilGauge = fp->recoilGaugeNow();
+                s.recoilGaugeAtShot = fp->recoilGaugeAtShot();
+                s.recoilPitch = fp->recoilPitch();
+                s.recoilYaw = fp->recoilYaw();
+            }
+        }
         return s;
     }
-    bool zd_PlayerWeaponGive(u32 entityKey) override {
+    i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
+            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order};
+        return n;
+    }
+    i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Weapon_Entity::zd_Press& p : Weapon_Entity::zd_PressesTake()) {
+            if (n >= max) break;
+            zd_ShotInfo& i = out[n++];
+            i = zd_ShotInfo{};
+            i.weapon = p.weapon ? p.weapon->object : nullptr;
+            i.shot = p.shot;
+            i.origin = p.origin;
+            i.aim = p.aim;
+            i.aimPoint = p.aimPoint;
+            i.dir = p.dir;
+            i.angle = p.angle;
+            i.tilt = p.tilt;
+            i.roll = p.roll;
+            i.rayHits = p.rayHits;
+            i.criticalBonus = p.criticalBonus;
+            auto add = [&](const zd_ShotRecordInfo& r) {
+                if (i.count < i32(std::size(i.records))) i.records[i.count++] = r;
+            };
+            if (!p.shot) {
+                for (const zd_WeaponHit& h : p.hits) {
+                    const Entity* e = h.entity.get();
+                    for (const zd_HitEnvironment& env : h.environment)
+                        add({nullptr, 0, -1, false, i32(i8(env.material)), env.position, env.normal, env.order, 0});
+                    for (const zd_PafBodyPart& bp : h.parts)
+                        add({e ? e->object : nullptr, bp.kind(), bp.part(), (bp.flags & 1) != 0, i32(bp.material), bp.position,
+                             bp.normal, bp.count, 0});
+                }
+            } else {
+                for (const zd_WeaponPafRecord& r : p.records)
+                    add({r.entity ? r.entity->object : nullptr, r.entity ? r.part.kind() : 0, r.entity ? r.part.part() : -1,
+                         r.entity && (r.part.flags & 1) != 0, i32(r.material), r.position, r.normal, r.order, r.distance});
+            }
+        }
+        return n;
+    }
+    bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
         PlayerManager* m = PlayerManager::instance();
-        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey);
+        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey, clip, reserve);
     }
     i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) override {
         i32 n = 0;
@@ -183,6 +244,16 @@ public:
         zd_PafSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
                    nullptr);
         return true;
+    }
+    bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
+            if (!a || !a->alive()) return false;
+            a->omniscientSet(1, -1.0f);  // vt+0x150
+            return true;
+        }
+        return false;
     }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
@@ -272,6 +343,19 @@ public:
                 if (zd_OBJ* head = sm->headObject()) objects.push_back(head);
                 if (zd_OBJ* accessory = sm->accessoryObject()) objects.push_back(accessory);
             }
+        } else if (target == 2) {
+            // The first-person arms: the player's puppet's (the actor's +0xBC, vt+0x94(0)) table's shape
+            // objects of region 4, as its Shape_Manager's map holds them (0x1027A4B0 with 0x1027A8C0) and
+            // 0x100DC660's channel call takes them (0x1027B550(0xE, 1, 4))
+            const Puppet& body = *m->puppet();
+            const Shape_Manager* sm = instanceOf<Shape_Manager>(body.object);
+            zd_MDF* table = ai.OBJ_MDFGet(body.object, 7, 0);
+            if (!sm || !table) return -1;
+            const i64 count = ai.TBL_NumShapeObjsGet(table);
+            std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
+            ai.TBL_ShapeObjsGet(table, shapes.data(), count);
+            for (zd_OBJ* o : shapes)
+                if (o && (sm->regionOf(o, table) & 4)) objects.push_back(o);
         } else {
             // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
             // 0x100DC660 reaches it

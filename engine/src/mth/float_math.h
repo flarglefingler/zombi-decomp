@@ -9,4 +9,8 @@ namespace mth {
 // in the last bit.
 f32 MTH_FloatCos(f32 x);
 
+// 764, 0x650800: min + (max − min) × the engine's random table's next value (DAT_00DB9360, its
+// cursor DAT_00DBB360: core::randomTable)
+f32 MTH_FloatRand(f32 min, f32 max);
+
 }  // namespace mth

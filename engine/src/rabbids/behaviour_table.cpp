@@ -6,8 +6,10 @@
 #include "rabbids/behaviour_aim.h"
 #include "rabbids/behaviour_aim_end.h"
 #include "rabbids/behaviour_arms.h"
+#include "rabbids/behaviour_arms_aim.h"
 #include "rabbids/behaviour_melee_attack.h"
 #include "rabbids/behaviour_push.h"
+#include "rabbids/behaviour_reload.h"
 #include "rabbids/behaviour_commode.h"
 #include "rabbids/behaviour_crouch_in.h"
 #include "rabbids/behaviour_crouched.h"
@@ -20,6 +22,7 @@
 #include "rabbids/behaviour_paired_player.h"
 #include "rabbids/behaviour_slide.h"
 #include "rabbids/behaviour_run.h"
+#include "rabbids/behaviour_shoot.h"
 #include "rabbids/behaviour_stamina_refill.h"
 #include "rabbids/behaviour_stand_still.h"
 #include "rabbids/behaviour_walk.h"
@@ -48,12 +51,14 @@ constexpr Entry kEntries[] = {
     {0x08, 5, 0x04, 0x04, &make<zd_BehaviourPlayerHit>},              // 8: the hit, first person (0x1000DB70)
     {0x10, 5, 0x00, 0x02, nullptr}, {0x11, 2, 0x03, 0x03, nullptr},
     {0x12, 1, 0x11, 0x10, &make<zd_BehaviourArms>},  // the arms' locomotion action
-    {0x13, 2, 0x40, 0x40, nullptr},                  // the arms' with channel 0x40
+    {0x13, 2, 0x40, 0x40, &make<zd_BehaviourArmsAim>},  // the arms while aiming (0x100D84B0)
     {0x18, 3, 0x03, 0x02, &make<zd_BehaviourWalk>},
     {0x19, 5, 0x03, 0x02, nullptr}, {0x1A, 5, 0x02, 0x02, nullptr},
     {0x1B, 3, 0x01, 0x02, &make<zd_BehaviourStandStill>},
-    {0x1C, 3, 0x01, 0x10, nullptr}, {0x20, 4, 0x41, 0x40, nullptr}, {0x21, 5, 0x01, 0x40, nullptr},
-    {0x22, 3, 0x11, 0x10, nullptr}, {0x23, 5, 0x10, 0x10, nullptr},
+    {0x1C, 3, 0x01, 0x10, nullptr}, {0x20, 4, 0x41, 0x40, &make<zd_BehaviourShoot>},  // the shot (0x100EB5A0)
+    {0x21, 5, 0x01, 0x40, nullptr},
+    {0x22, 3, 0x11, 0x10, &make<zd_BehaviourReload>},  // the reload (0x100EB500)
+    {0x23, 5, 0x10, 0x10, nullptr},
     {0x25, 4, 0x11, 0x10, nullptr},  // the weapon switch
     {0x26, 3, 0x11, 0x10, nullptr}, {0x27, 3, 0x11, 0x10, nullptr}, {0x29, 5, 0x11, 0x12, nullptr},  // 0x29: the fall
     {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, &make<zd_BehaviourPush>},  // 0x2B: the push (0x100EB6F0)

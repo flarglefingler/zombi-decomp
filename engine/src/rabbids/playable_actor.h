@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@ class CrouchArea;
 class Ladder;
 class Weapon_Entity;
 struct zd_Player;
+struct zd_WeaponModifiers;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
 struct MoveTweakData {
@@ -186,9 +188,17 @@ public:
     // water)
     bool aimWanted() const;
     // 0x100DC1F0: aiming (+0xCAD), the behaviours' channel 0x40 with it, the HUD's crosshair
-    // hidden (unless m_Aiming_CrosshairActivate)
+    // hidden (unless m_Aiming_CrosshairActivate), the sound global 22, the weapon's aim sound and
+    // its zoom curve into the running zoom's slot at the handling level's speed
     void aimSet(bool on);
     bool aiming() const { return aiming_; }  // vt+0x1CC (0x100E7BE0)
+    // The running zoom's slot (+0xBB4 / +0xBB8): its curve's time over its last x (0x100DCDC0), 1
+    // without a curve; the aim behaviour waits for it
+    f32 zoomDone() const;
+    zd_MTH_tt_Curve* zoomCurve() const { return zoomCurve_; }
+    // A weapon's handling modifiers at the game player's level in its category (0x1019ABE0 on
+    // +0x328, then the game manager's 0x10289D90), null for none (the melee weapons)
+    const zd_WeaponModifiers* handlingModifiers(const Weapon_Entity* weapon) const;
     // The invincibility's timer (+0xE64): the push's and the swing's enters raise it to
     // m_TimePushBack_Invicibility / m_TimeMeleeAttack_Invicibility; 0x100DB340 counts it down;
     // nothing reads it (docs/gameplay/melee.md 7.1)
@@ -238,8 +248,9 @@ public:
     f32 shootMaxInputInteraction() const { return shootMaxInputInteraction_; }
     f32 footkickMaxInputInteraction() const { return footkickMaxInputInteraction_; }
     // Tools only (docs/deviations.md 7): a copy of a weapon's template selected and taken out, as
-    // the inventory's pick would (zd_player / zd_viewer --give)
-    bool zd_WeaponGive(u32 entityKey);
+    // the inventory's pick would (zd_player / zd_viewer --give), its clip `clip` rounds (−1: full)
+    // and `reserve` rounds of its type in the stand-in reserve (zd_Reserve)
+    bool zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve);
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
     bool lowerPending() const;
@@ -270,8 +281,25 @@ public:
     // ladder turn them off, the next landing turns them back on
     bool landingReactions() const { return landingReactions_; }
     void landingReactionsSet(bool on) { landingReactions_ = on; }
-    // +0xDE8: the reasons the weapon can't be used (4 crouched)
-    u32& weaponDisabled() { return weaponDisabled_; }
+    // --- The reload (playable_actor_reload.cpp; docs/gameplay/firearms.md 6, 9.2) ---
+    void weaponFlagsSet(u32 bits);    // 0x100594B0: and the prompt refreshed when they block it
+    void weaponFlagsClear(u32 bits);  // 0x100594F0: and the prompt refreshed when they no longer do
+    bool weaponUsable() const { return weaponDisabled_ == 0; }  // vt+0x1E4 (0x100E5980)
+    u32 weaponFlags() const { return weaponDisabled_; }          // +0xDE8 (6.5)
+    void reloadPromptUpdate();        // 0x100E6330: the RELOAD prompt
+    void reloadStart(f32 length, f32 speed);  // vt+0x1DC (0x100E64C0): the arms' reload, the weapon's
+    void weaponReloadStart(f32 length, f32 speed);  // the Actor's 0x10255F50: the weapon's reload
+    bool reloadDone() const;          // vt+0x1EC (0x100E5CF0)
+    void reloadCancel();              // vt+0x1E0 (0x100E5990)
+    bool reloadAllowed() const;       // vt+0x1F0 (0x100E5CB0)
+    bool expertReload(i32 level) const;  // vt+0x210 (0x100E5C90)
+    bool reloadRequested() const { return reloadRequested_; }  // 0x100E6880: the automatic request (+0xDF4)
+    void reloadRequestClear() { reloadRequested_ = false; emptyClip_ = false; }  // 0x100E6AB0
+    // Tools only (docs/deviations.md 7): a stand-in for the inventory's reserve of a weapon type's
+    // ammunition (Inventory 0x1024A590 / 0x1024A630, package 6) until the inventory is mirrored
+    i32 zd_Reserve(i32 weaponType) const;
+    void zd_ReserveTake(i32 weaponType, i32 n);
+    void zd_ReserveSet(i32 weaponType, i32 n) { zd_reserve_[weaponType] = n; }
     // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle (no pad: nothing)
     void rumbleClimbObstacle() {}
 
@@ -433,8 +461,10 @@ private:
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
     bool interactionsAllowed_ = true;      // +0xF60
+    // +0xDE8: the reasons the weapon can't be used (docs/gameplay/firearms.md 6.5: 1 no reserve, 4
+    // crouched, 8 deep water, 0x10 reloading, 0x40 the clip full, 0x100 no weapon, 0x200 a ladder)
     u32 weaponDisabled_ = 0;               // +0xDE8
-    i32 weaponState_ = 0;                  // +0xE0C: 4 once lowered (0x100E62B0)
+    i32 weaponState_ = 0;                  // +0xE0C: the weapon in use's handling level (0x100E5E00), 4 once lowered (0x100E62B0)
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
@@ -445,6 +475,14 @@ private:
     // The weapons
     void weaponLowerSound();         // 0x100DD480
     void weaponAimUpdate(f32 dt);    // 0x100E6DF0
+    void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
+    f32 delayAutoReload_ = 0.5f;     // +0x90C m_Delay_AutoReload
+    i32 expertReloadLevel_ = 3;      // +0x910 m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims
+    i32 blankShotBeforeForced_ = 0;  // +0xDE4
+    bool reloadAimLock_ = false;     // +0xDEC: cleared by the reload's start ([I] its readers aren't traced)
+    f32 reloadRequestTimer_ = 0;     // +0xDF0
+    bool reloadRequested_ = false;   // +0xDF4: the automatic request
+    std::map<i32, i32> zd_reserve_;  // (tools: the reserve's stand-in by weapon type)
     u32 frontKickTemplate_ = 0;      // +0x91C m_Weapon_FrontKick_Template
     zd_OBJ* frontKickObject_ = nullptr;   // +0xE10
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18

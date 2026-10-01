@@ -95,6 +95,7 @@ add_library(zd_engine STATIC
   src/pilot/pathfinder.cpp
   src/pilot/pathfinder_corners.cpp
   src/pilot/global_nav_links_manager.cpp
+  src/pilot/nav_link_builder.cpp
   src/navigation/implementation.cpp
   src/navigation/path.cpp
   src/navigation/editor_implementation.cpp
@@ -300,7 +301,7 @@ set_source_files_properties(src/motion/motion_body.cpp src/motion/physics.cpp sr
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/pilot/nav_mesh.cpp src/pilot/nav_mesh_locate.cpp src/pilot/geometry.cpp
-                            src/pilot/nav_mesh_manager.cpp src/pilot/astar_with_fanning.cpp src/pilot/pathfinder.cpp
+                            src/pilot/nav_mesh_manager.cpp src/pilot/astar_with_fanning.cpp src/pilot/pathfinder.cpp src/pilot/nav_link_builder.cpp
                             src/pilot/pathfinder_corners.cpp src/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
@@ -313,6 +314,9 @@ add_library(rabbids SHARED
   src/rabbids/sfx_particule_auto_destroy.cpp
   src/rabbids/sfx_manager.cpp
   src/rabbids/puppet_effects.cpp
+  src/rabbids/character_vfx.cpp
+  src/rabbids/character_vfx_hits.cpp
+  src/rabbids/character_vfx_cut.cpp
   src/rabbids/gore_log.cpp
   src/rabbids/tools.cpp
   src/rabbids/steering.cpp
@@ -321,6 +325,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor.cpp
   src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
+  src/rabbids/cam_playable_actor_camera_modes.cpp
   src/rabbids/player_manager.cpp
   src/rabbids/player_manager_keys.cpp
   src/rabbids/characters_cycling_manager.cpp
@@ -335,11 +340,13 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_explore.cpp
   src/rabbids/playable_actor_behaviours.cpp
   src/rabbids/playable_actor_weapon.cpp
+  src/rabbids/playable_actor_reload.cpp
   src/rabbids/player_controller.cpp
   src/rabbids/state_machine.cpp
   src/rabbids/behaviour_manager.cpp
   src/rabbids/behaviour_table.cpp
   src/rabbids/behaviour_arms.cpp
+  src/rabbids/behaviour_arms_aim.cpp
   src/rabbids/behaviour_walk.cpp
   src/rabbids/behaviour_stand_still.cpp
   src/rabbids/behaviour_run.cpp
@@ -353,6 +360,8 @@ add_library(rabbids SHARED
   src/rabbids/generic_action_map.cpp
   src/rabbids/human_puppet_fps_generic_actions.cpp
   src/rabbids/human_puppet_fps_crouch.cpp
+  src/rabbids/human_puppet_fps_recoil.cpp
+  src/rabbids/human_puppet_fps_arms.cpp
   src/rabbids/playable_actor_interaction.cpp
   src/rabbids/ai_manager.cpp
   src/rabbids/interactive_objects_manager.cpp
@@ -374,6 +383,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_hud.cpp
   src/rabbids/weapon_entity_crosshair.cpp
   src/rabbids/game_manager.cpp
+  src/rabbids/game_manager_weapons.cpp
   src/rabbids/game_flow.cpp
   src/rabbids/fire_manager.cpp
   src/rabbids/shape_manager.cpp
@@ -409,11 +419,18 @@ add_library(rabbids SHARED
   src/rabbids/weapon_entity.cpp
   src/rabbids/weapon_entity_hand_to_hand.cpp
   src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
+  src/rabbids/weapon_entity_press_hits.cpp
+  src/rabbids/weapon_entity_reload.cpp
+  src/rabbids/projectile_base.cpp
+  src/rabbids/projectile_ray.cpp
+  src/rabbids/effect_base.cpp
+  src/rabbids/effect_bullet_impact.cpp
   src/rabbids/weapon_puppet.cpp
   src/rabbids/behaviour_aim.cpp
   src/rabbids/behaviour_shoot.cpp
   src/rabbids/behaviour_melee_attack.cpp
   src/rabbids/behaviour_push.cpp
+  src/rabbids/behaviour_reload.cpp
   src/rabbids/player_controller_weapon.cpp
   src/rabbids/actor_detector.cpp
   src/rabbids/puppet.cpp
@@ -423,7 +440,9 @@ add_library(rabbids SHARED
   src/rabbids/enum_mta_manager.cpp
   src/rabbids/enum_skin_set_manager.cpp
   src/rabbids/door.cpp
+  src/rabbids/crossable_gen.cpp
   src/rabbids/door_states.cpp
+  src/rabbids/door_zombies.cpp
   src/rabbids/door_blocker.cpp
   src/rabbids/sound_manager.cpp
   src/rabbids/sound_area_for_manager.cpp
@@ -432,6 +451,7 @@ add_library(rabbids SHARED
   src/rabbids/zombi_tunning.cpp
   src/rabbids/ai_spawner_template.cpp
   src/rabbids/bunny_actor.cpp
+  src/rabbids/bunny_actor_links.cpp
   src/rabbids/base_enemy_puppet.cpp
   src/rabbids/bunny_puppet.cpp
   src/rabbids/bunny_puppet_generic_actions.cpp
@@ -445,6 +465,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_generic_action.cpp
   src/rabbids/behaviour_delayed_action.cpp
   src/rabbids/behaviour_path_move.cpp
+  src/rabbids/behaviour_path_move_links.cpp
   src/rabbids/behaviour_chase.cpp
   src/rabbids/behaviour_move_and_play.cpp
   src/rabbids/behaviour_scripted_move.cpp
@@ -465,11 +486,13 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/playable_actor_explore.cpp src/rabbids/entity_command.cpp
                             src/rabbids/behaviour_crouch_in.cpp src/rabbids/behaviour_obstacle.cpp
                             src/rabbids/behaviour_stand_still.cpp src/rabbids/human_puppet_fps_crouch.cpp
+                            src/rabbids/human_puppet_fps_recoil.cpp src/rabbids/human_puppet_fps_arms.cpp
                             src/rabbids/interactive_objects_manager.cpp src/rabbids/interactive_template.cpp
                             src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
                             src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp
                             src/rabbids/interactive_callback.cpp src/rabbids/ladder.cpp src/rabbids/behaviour_ladder.cpp
-                            src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp
+                            src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp src/rabbids/crossable_gen.cpp
+                            src/rabbids/door_zombies.cpp src/rabbids/behaviour_path_move_links.cpp
                             src/rabbids/door_blocker.cpp src/rabbids/behaviour_commode.cpp
                             src/rabbids/enum_object_manager.cpp src/rabbids/enum_list_enum_manager.cpp
                             src/rabbids/shape_manager.cpp src/rabbids/ai_spawner_template.cpp
@@ -484,8 +507,10 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_prepare_attack.cpp src/rabbids/behaviour_punch.cpp
                             src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
                             src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
+                            src/rabbids/cam_playable_actor_camera.cpp src/rabbids/cam_playable_actor_camera_modes.cpp
                             src/rabbids/puppet_effects.cpp src/rabbids/sfx_particule_auto_destroy.cpp
                             src/rabbids/sfx_manager.cpp src/rabbids/sound_manager.cpp
+                            src/rabbids/character_vfx.cpp src/rabbids/character_vfx_hits.cpp src/rabbids/character_vfx_cut.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

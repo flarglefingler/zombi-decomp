@@ -15,6 +15,13 @@ void zd_BehaviourShoot::init(i32 attack, const zd_WeaponHits& hits, i32 action, 
     continued_ = false;
 }
 
+bool zd_BehaviourShoot::chainable() const {
+    // 0x1025E470 -> 0x10255E70
+    const PlayableActor* pa = actor_;
+    const Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr;
+    return !w || w->chainReady();
+}
+
 void zd_BehaviourShoot::enter(bool resumed) {
     // 0x1025E4C0: the weapon in hand's clip (+0x4B4; the network's: [I] none) kept; the shot done at
     // once unless the weapon waits for its shot signal (m_SignalAnimation_HaveShootSignal); for a

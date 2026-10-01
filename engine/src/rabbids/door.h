@@ -90,8 +90,30 @@ public:
         machine_.post(kClose);  // 0x100144C0
     }
     // The zombies' damage bookkeeping (D+0x644 and D+0x640), which the push clears every frame
-    // (0x10101A60). [I] D+0x640 isn't modelled.
-    void damageClear() { damage_ = 0; }
+    // (0x10101A60)
+    void damageClear() {
+        damage_ = 0;
+        damageBlocked_ = 0;
+    }
+
+    // --- The zombies' bash (door_zombies.cpp; the path follower's 0x100A9900) ---
+    // 0x101524B0: a zombie's hits on the closed door: on a metal or locked door they only count
+    // toward giving up (D+0x640 past 7: D+0x688, the zombies held off for 10 s); on a wooden one
+    // they add to the damage once a frame (flag 0x400), with the Boom or Crac sound at each hit
+    // (`hit`: the zombie's hit window) and the barricades' damage
+    void zombieHit(f32 amount, bool hit);
+    // 0x10152ED0: the locks' strength (a used barricade's), −1 with a lock on that isn't one
+    f32 damageNeeded() const;
+    f32 breaking1() const { return breaking1_; }  // m_breaking1PartTime (+0x26C)
+    f32 breaking2() const { return breaking2_; }  // m_breaking2PartTime (+0x270)
+    f32 damage() const { return damage_; }        // +0x644
+    f32 damageExtra() const { return damageExtra_; }  // +0x658: the locks' strength this frame
+    void damageExtraSet(f32 v) { damageExtra_ = v; }
+    bool displayVisual() const { return displayVisual_; }
+    // +0x688: the zombies gave up on it (a metal or locked door hit for 7 s), for 10 s
+    bool zombiesHeldOff() const { return damageTimerOn_; }
+    // +0x64C: where the zombie hitting it stands, which the shake and the burst push away from
+    void storedOpenerSet(core::Vec3 p) { storedOpener_ = p; }
 
 private:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
@@ -112,6 +134,17 @@ private:
     void open(zd_Player* opener, bool force, bool sound, i32 direction);
     // 0x10156930: the smash motion (a bash, zombies): item 3 (4 when `hit`), the noise stimulus
     void smash(bool stimulus, bool hit);
+    // 0x101563C0 (door_zombies.cpp): the zombies' hits' shake, Closed's last step: the shake curve
+    // and the dust by the damage's part; a hit starts a shake (Shake, item 5) that moves the door
+    // along its sight away from the hitter by the curve, with the dust's copy at its start
+    void shake(f32 dt);
+    // 0x10155E20: a copy of the dust template at the door, along its axis, applied and rendered
+    void dustSpawn(zd_OBJ* dust);
+    // 0x10157260's part: the six dust templates (DAT_103734D0..E4: VFX_Dust_WoodDoor1_Step1..3,
+    // VFX_Dust_MetalDoor1_Step1..3), shared by the doors, each looked up once by its key
+    static void dustTemplatesLoad();
+    // The template of a part (0, 1, 2) for the door's type (wood, metal)
+    zd_OBJ* dustTemplate(int part) const;
     // 0x10152730: the actors stuck in its zone placed out of it
     void unstick();
 
@@ -124,7 +157,6 @@ private:
     bool lockSideHere(const DoorBlocker& l) const;  // 0x101529D0
     bool hackArmed() const;                         // 0x10155DD0
     void locksOff();                                // 0x10155F40
-    f32 damageNeeded() const;                       // 0x10152ED0
     bool triggersOk() const;                        // 0x10152E60
     bool specialGameState() const;                  // 0x10155C90
     bool gateOk();                                  // 0x10153CD0
@@ -187,6 +219,8 @@ private:
     f32 smashRotationTime_ = 0.5f;  // +0x23C
     zd_MTH_tt_Curve* smashCurve_ = nullptr;       // +0x240 m_SmashCurveSpeed
     bool smashDestroy_ = true;      // +0x248
+    zd_MTH_tt_Curve* shakeSlight_ = nullptr;      // +0x254 m_Shake_Slight
+    zd_MTH_tt_Curve* shakeHeavy_ = nullptr;       // +0x264 m_Shake_Heavy
     f32 breaking1_ = 4, breaking2_ = 3;           // +0x26C, +0x270
     f32 damageToPlayer_ = 5;        // +0x274
     std::unique_ptr<InteractiveCallback> callback_;  // +0x278 m_OpenCloseCallback
@@ -210,13 +244,19 @@ private:
     f32 turned_ = 0;                // +0x600: the angle turned (deg), as the last step measured it
     f32 smashTimer_ = 0;            // +0x604
     f32 direction_ = 1;             // +0x608
-    bool moveReset_ = false;        // +0x610 (with +0x60C): the position put back at Moving's enter
+    f32 shakeTimer_ = 0;            // +0x60C
+    bool shaking_ = false;          // +0x610: a hit shakes it (the timer +0x60C); Moving's enter puts it back
+    zd_MTH_tt_Curve* shakeCurve_ = nullptr;  // +0x614: the shake's curve (+0x254 / +0x264)
+    bool shakeSoundOnce_ = false;   // +0x61C
     i32 fieldBind_[2] = {-1, -1};   // +0x620 / +0x624: its bind's UID on each layer
     zd_MDF* field_[2] = {};         // +0x628 / +0x630: the field it was found in, per layer
     zd_OBJ* fieldHandle_[2] = {};   // +0x62C / +0x634: that field's object (its handle)
     Crossable_Gen* navlink_ = nullptr;     // +0x638
     Crossable_Gen* soundNav_ = nullptr;    // +0x63C
     f32 damage_ = 0, damagePrev_ = 0, damageExtra_ = 0;  // +0x644, +0x648, +0x658
+    f32 damageBlocked_ = 0;         // +0x640: the hits on a door that won't break
+    bool hitLatch_ = false;         // +0x65C: a hit's sound and shake taken
+    zd_OBJ* dust_ = nullptr;        // +0x668: the dust template of the damage's part
     core::Vec3 storedOpener_;       // +0x64C
     bool hitEnemies_ = false;       // +0x65D
     u32 updates_ = 0;               // +0x660

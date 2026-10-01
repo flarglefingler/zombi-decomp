@@ -87,6 +87,11 @@ public:
     // variable: on a triangle mesh the material of the triangle's .geo element in the body's MOTION
     // component's .mat (its .mta +0x20), on another shape the shape's own (+0x14); 0 without one.
     virtual u32 zd_MaterialGet() const = 0;
+    // vt+0x10 (0x7A0770 -> 0x645210): the surface's game material id (an index into the game
+    // materials' manager's lists, Mng_GMat): on a triangle mesh the triangle's layer-0 id in its
+    // .geo's per-triangle game materials (+0x8C, 0x645280; 0 without them), on another shape the
+    // shape's own (+0x10).
+    virtual u32 zd_GameMaterialGet() const = 0;
     // vt+0x14: the object whose body was hit (body vt+4 -> the modifier's +0x20).
     virtual zd_OBJ* zd_ObjectGet() const = 0;
     // The hit body's kind (the body, +4, its vt+0xC: a byte, bits 1-2 of a hit record's flags) and
@@ -154,7 +159,7 @@ public:
     // vt+0x2C (0x645300): a MOTION modifier's (component class 0x44) entity, null without one
     virtual zd_Entity* zd_EntityGet(zd_MDF* motion) = 0;
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
-    // with room for `maxHits` hits.
+    // with room for `maxHits` hits, nearest first (the pistol's bullet asks for 3, 0x100576E0).
     virtual zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits,
                                        zd_QueryParams* params) = 0;
     // vt+0x8C: a sphere sweep against a world, queued like the rays (the crouch's headroom test).

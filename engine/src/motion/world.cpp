@@ -17,12 +17,15 @@ namespace motion {
 
 namespace {
 
-// Möller–Trumbore, either face: the fraction along the segment, or −1
+// Möller–Trumbore, the front face only, as the library's rays (0x888910: the normal
+// (P1 − P0) × (P2 − P1) from the index order, dot(n, d) <= 0; docs/formats/motion_library.md 9.3):
+// det = −dot(n, d) > 0. The fraction along the segment, or −1. [I] The library's barycentric
+// tolerance (1e−5) isn't kept
 f32 rayTriangle(core::Vec3 o, core::Vec3 d, core::Vec3 a, core::Vec3 b, core::Vec3 c) {
     const core::Vec3 e1 = b - a, e2 = c - a;
     const core::Vec3 p = core::cross(d, e2);
     const f32 det = core::dot(e1, p);
-    if (std::fabs(det) < 1e-12f) return -1.0f;
+    if (det < 1e-12f) return -1.0f;
     const f32 inv = 1.0f / det;
     const core::Vec3 s = o - a;
     const f32 u = core::dot(s, p) * inv;
@@ -64,6 +67,8 @@ bool World::rayCast(core::Vec3 origin, core::Vec3 delta, u64 mask, Hit& hit) con
                 // 0x645540: the element's material slot in the MOTION component's .mat, its .mta's
                 // sound id; 0 past the list or for an empty slot
                 hit.soundMaterial = e.materialId < s.sounds->size() ? (*s.sounds)[e.materialId] : 0;
+                // 0x645280: the triangle's layer-0 game material, 0 when the .geo has none
+                hit.gameMaterial = t / 3 < e.gameMaterials.size() ? e.gameMaterials[t / 3] : 0;
                 found = true;
             }
         }
@@ -115,9 +120,12 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneMotionObje
             if (visual.type != k3d::VisualType::Mesh) throw core::LoadError("not a mesh");
             m = std::make_shared<World::Mesh>();
             m->points = visual.mesh.points;
-            for (const k3d::Element& src : visual.mesh.elements) {
+            for (size_t ei = 0; ei < visual.mesh.elements.size(); ei++) {
+                const k3d::Element& src = visual.mesh.elements[ei];
                 World::Element e;
                 e.materialId = src.materialId;
+                if (ei < visual.mesh.triangleMaterials.size())
+                    for (const auto& ids : visual.mesh.triangleMaterials[ei]) e.gameMaterials.push_back(ids.first);
                 for (const k3d::Triangle& t : src.triangles)
                     for (u16 p : t.point) {
                         if (p >= m->points.size()) throw core::LoadError("triangle index out of range");

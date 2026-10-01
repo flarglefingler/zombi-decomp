@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
+#include "core/math.h"
 #include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
@@ -17,12 +18,20 @@ class SoundManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::SoundManager";
 
-    // 0x102A3CB0, the fields of 0x102A5BC0: the impacts' sound objects (m_Sound_ImpactBullet +0x34,
-    // m_Sound_ImpactMelee +0x3C, m_Sound_ImpactTurret +0x44, m_Sound_ImpactBoot +0x4C,
-    // m_Sound_ImpactArrow +0x54) and their play limits (m_Sound_CountTrameLimitation +0x5C,
-    // m_Sound_LimitationPlayInCountTrameLimitation +0x60). [I] The weapon switch's variable and
-    // m_DEBUG_DisplayInformation_Sound aren't read: what uses them isn't mirrored.
+    // 0x102A3CB0, the fields of 0x102A5BC0: the weapons' switch mode (m_Sound_WeaponSwitch_VarId,
+    // +0x30), the impacts' sound objects (m_Sound_ImpactBullet +0x34, m_Sound_ImpactMelee +0x3C,
+    // m_Sound_ImpactTurret +0x44, m_Sound_ImpactBoot +0x4C, m_Sound_ImpactArrow +0x54) and their play
+    // limits (m_Sound_CountTrameLimitation +0x5C, m_Sound_LimitationPlayInCountTrameLimitation
+    // +0x60). [I] m_DEBUG_DisplayInformation_Sound isn't read: what uses it isn't mirrored.
     explicit SoundManager(const reflx::View& values);
+
+    // 0x102A46C0: the value of a weapon's sound's switch variable 3 (Weapon_Reverb_Switch: 0 Gen,
+    // 1 Street, 2 Ext Wide, 3 Indoor, 4 WareHouse) at a point: m_Sound_WeaponSwitch_VarId 1, 2 or
+    // 3 as it is; 6 (the data's), the class of the layer-1 area at the point; else 0.
+    // docs/gameplay/firearms.md 8.3
+    i32 weaponSwitchValue(core::Vec3 point) const;
+    // 0x102A4B90: an area UID's class, its tens (0..5; −1 and past 59: 0)
+    static i32 areaClass(i32 uid);
     ~SoundManager() override;
 
     // vt+0x0C (0x102A5770): the attach, the AIManager's +0x40, the field list emptied. [I] As for
@@ -64,6 +73,7 @@ public:
 private:
     std::vector<Field> fields_;
     f32 progression_ = 0;  // +0x84
+    i32 weaponSwitchVarId_ = 0;  // +0x30 m_Sound_WeaponSwitch_VarId (6 in Mng_Sound.reflx)
     // The impacts' sounds: the objects (their keys) and each one's helper and list (+0x88 / +0xCC
     // bullet, +0xE0 / +0x124 melee, +0x138 / +0x17C turret, +0x190 / +0x1D4 boot, +0x1E8 / +0x22C
     // arrow)

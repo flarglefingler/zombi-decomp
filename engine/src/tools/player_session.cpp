@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <string>
 
 #include "cam/view.h"
@@ -278,6 +279,15 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
         moved++;
     }
     return moved;
+}
+
+bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {
+    const size_t comma = spec.find(',');
+    const std::string name = spec.substr(0, comma);
+    int clip = -1, reserve = 0;
+    if (comma != std::string::npos) std::sscanf(spec.c_str() + comma + 1, "%d,%d", &clip, &reserve);
+    const u32 key = library.keyByName(name + ".obj");
+    return key && tools_->zd_PlayerWeaponGive(key, clip, reserve);
 }
 
 void PlayerSession::setSound(snd::System* system) {

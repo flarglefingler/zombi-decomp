@@ -11,6 +11,16 @@ GMatManager* g_instance = nullptr;
 
 GMatManager::GMatManager(const reflx::View& manager) {
     directionCoefAdd_ = Tuning(manager, kClassName).f("m_Direction_CoefAdd");
+    // m_ListPenetratingCoefByGMat (+0x30: a fixed array of 24 rabbids::GMat_Paramaters, 8 bytes
+    // each: m_PenetratingCoef, m_LookThrough)
+    for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
+        penetratingCoef_[i] =
+            Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").f("m_PenetratingCoef");
+}
+
+f32 GMatManager::penetratingCoef(u32 gameMaterial) const {
+    // 0x102A9020: the list's coefficient, 100 past it
+    return gameMaterial < 0x18 ? penetratingCoef_[gameMaterial] : 100.0f;
 }
 
 GMatManager::~GMatManager() {

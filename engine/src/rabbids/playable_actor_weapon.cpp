@@ -87,8 +87,13 @@ void PlayableActor::switchWeapon() {
     }
     weaponLowerSound();  // 0x100DD480
     if (lower) p->playAction(a, true, false, 0);  // 0x1025BF60
-    // Its speed: 3 with the front kick out, else the handling table's (+4; [I] 1)
-    const f32 speed = kickOut_ ? 3.0f : 1.0f;
+    // Its speed: 3 with the front kick out, else the weapon in use's handling modifiers' Switch_In
+    // (+4; 1 without)
+    f32 speed = 3.0f;
+    if (!kickOut_) {
+        const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
+        speed = m ? m->switchIn : 1.0f;
+    }
     if (lower) {
         p->actions().speedSet(a, speed);  // 0x1025BF00
         p->actions().endCallbackSet(this, &takeOutCallback);  // 0x1025BC10
@@ -101,8 +106,8 @@ void PlayableActor::takeOut(i32 action, i32 how) {
     // 0x100E6170: the weapon in use put away (vt+0x150; +0xF89's 0x100E1EF0, [I] never set), the
     // puppet's weapon none (vt+0x188(0)), +0xE0C = 4; the weapon in hand in use (+0xDE0), re-equipped
     // (0x100E5E00); the puppet asked for the kit merge (vt+0x198(1)); unless `how` is 2, 30
-    // Weapon_TakeOut at 1.75 when it's the front kick again, else the handling table's speed (+8;
-    // [I] 1)
+    // Weapon_TakeOut at 1.75 when it's the front kick again, else the new weapon in use's handling
+    // modifiers' Switch_Out (+8; 1 without)
     (void)action;
     if (weaponInUse_) weaponInUse_->disarmed();
     if (puppet_) puppet()->weaponSet(nullptr);
@@ -113,17 +118,37 @@ void PlayableActor::takeOut(i32 action, i32 how) {
     if (puppet_) puppet()->kitMergeRequest(true);
     if (how == 2) return;
     puppet()->playAction(kTakeOut, true, false, 0);  // 0x1025BF60(0x1E, 1, 0)
-    puppet()->actions().speedSet(kTakeOut, again ? 1.75f : 1.0f);
+    f32 speed = 1.75f;
+    if (!again) {
+        const zd_WeaponModifiers* m = handlingModifiers(weaponInUse_);
+        speed = m ? m->switchOut : 1.0f;
+    }
+    puppet()->actions().speedSet(kTakeOut, speed);
 }
 
 void PlayableActor::reEquip() {
     // 0x100E5E00: the HUD's ammunition gauge (0x100E2860) unless the GamePad's application showed
     // it (+0xE0A), the weapon in use armed by the actor (vt+0x14C) and held by the puppet
-    // (vt+0x188); its handling level into +0xE0C ([I] none: the categories' manager)
+    // (vt+0x188); with a handling category, its level into +0xE0C (0x1019ABE0 on +0x328)
     if (!weaponReEquipped_) ammoDisplay();
     weaponReEquipped_ = false;  // +0xE0A
     if (weaponInUse_) weaponInUse_->armedBy(this);
     if (puppet_) puppet()->weaponSet(weaponInUse_);
+    if (weaponInUse_ && weaponInUse_->handlingCategory() != -1)
+        weaponState_ = i32(player_ ? player_->weaponLevel(u32(weaponInUse_->handlingCategory())) : 0);
+}
+
+const zd_WeaponModifiers* PlayableActor::handlingModifiers(const Weapon_Entity* weapon) const {
+    if (!weapon) return nullptr;
+    const u32 category = u32(weapon->handlingCategory());
+    const u32 level = player_ ? player_->weaponLevel(category) : 0;  // 0x1019ABE0
+    const GameManager* g = GameManager::instance();
+    return g ? g->weaponModifiers(category, i32(level)) : nullptr;  // 0x10289D90
+}
+
+f32 PlayableActor::zoomDone() const {
+    // 0x100DCDC0
+    return zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
 }
 
 void PlayableActor::weaponLowerSound() {
@@ -219,20 +244,52 @@ bool PlayableActor::aimWanted() const {
 void PlayableActor::aimSet(bool on) {
     // 0x100DC1F0: the behaviours' channel 0x40 on (aiming) or off (0x1025DE10), the HUD's current
     // crosshair hidden either way unless m_Aiming_CrosshairActivate (+0x8C4: 0 for the player; off,
-    // before the mask, on, after it); (the sound global 0xAC, slib::ai vt+0x88 with 1 / 0: [I] not
-    // mirrored); a fire-arm's vt+0x90 with 0x14 / 0x15 (none for the melee types 6, 0x15, 0x16);
-    // the aim's zoom curve (the weapon's m_AimInCurve / m_AimOutCurve into +0xBB4: none for the
-    // melee weapons) at the handling table's speed ([I] 1); the first-person puppet's vt+0x90 ->
-    // vt+0x1B0 (nothing)
+    // before the mask, on, after it); the sound global 22 (slib::ai vt+0x88 with 0xAC) 1 / 0; with
+    // a weapon in use (+0xDE0) its m_AimInCurve / m_AimOutCurve (none for the melee weapons: their
+    // aim empties the slot, as no weapon does), the zoom out's frac the AimIn curve's part not done
+    // (1 − 0x100DCDC0) when it's still in the slot, and unless a melee type (6, 0x15, 0x16) its aim
+    // sound item 0x14 / 0x15 (the actor's vt+0x90 with kit 1); the speed the weapon in hand's
+    // handling modifiers' Aim_Out (+0x10) aiming, Aim_In (+0xC) not (their names swapped:
+    // docs/known-bugs.md #58), 1 without; the curve into the running zoom's slot (+0xBB4, its time
+    // 0, the speed +0xBBC) when it isn't already there, then its time the curve's last x × the frac
+    // (0 aiming); the first-person puppet's vt+0x90 -> vt+0x1B0 (nothing)
     if (aiming_ == on) return;
     aiming_ = on;
     const u32 mask = behaviours_.mask();
+    zd_MTH_tt_Curve* curve = nullptr;
+    f32 frac = 0.0f;
+    i32 sound = -1;
+    auto melee = [](i32 type) { return type == 6 || type == 0x15 || type == 0x16; };
     if (!on) {
         if (!aimingCrosshairActivate_) crosshairHide();
         behaviourMaskSet(mask & ~u32(kAimChannel));
+        g_slib_ai->zd_InstanceParamSet(0, 0xAC, 0.0f);
+        if (weaponInUse_) {
+            curve = weaponInUse_->aimOutCurve();
+            if (zoomCurve_ == weaponInUse_->aimInCurve()) frac = 1.0f - zoomDone();
+            if (!melee(weaponInUse_->weaponType())) sound = 0x15;
+        }
     } else {
         behaviourMaskSet(mask | kAimChannel);
         if (!aimingCrosshairActivate_) crosshairHide();
+        g_slib_ai->zd_InstanceParamSet(0, 0xAC, 1.0f);
+        if (weaponInUse_) {
+            curve = weaponInUse_->aimInCurve();
+            if (!melee(weaponInUse_->weaponType())) sound = 0x14;
+        }
+    }
+    if (sound != -1) playItem(sound, 1);  // vt+0x90 (0x1025C040)
+    f32 speed = 1.0f;
+    if (const zd_WeaponModifiers* m = handlingModifiers(weaponInHand())) speed = on ? m->aimOut : m->aimIn;
+    if (curve != zoomCurve_) {
+        zoomCurve_ = curve;
+        zoomT_ = 0.0f;
+        zoomRate_ = speed;
+    }
+    if (zoomCurve_) {
+        if (frac < 0.0f) frac = 0.0f;
+        if (1.0f - frac < 0.0f) frac = 1.0f;
+        zoomT_ = g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) * frac;
     }
 }
 
@@ -245,13 +302,13 @@ void PlayableActor::crosshairHide() {
 void PlayableActor::weaponAimUpdate(f32 dt) {
     // 0x100E6DF0: with a weapon in use, its aim matrix (0x100E4EC0) the view's (vt+0x200 =
     // 0x100E5BC0: the player's camera's object's matrix, 0x100DF330(4); the DRC's and the game
-    // flags' bit 12's aim from the screen: [I] none). (+0xDE4's reload, +0xDEE's switch after an
-    // empty clip and +0xDEF's timer: the fire-arms', [I] not mirrored)
-    (void)dt;
+    // flags' bit 12's aim from the screen: [I] none); then the reload's part (+0xDE4, the automatic
+    // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
     core::Mat4 m = core::Mat4::identity();
     if (camera_) camera_->object->zd_MatrixGetM44(&m);
     weaponInUse_->aimMatrixSet(m);
+    reloadRequestUpdate(dt);
 }
 
 f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
@@ -259,15 +316,18 @@ f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
     return (g_AIFunctionTable->MTH_FloatCurve(footkickCurve_, ratio) - 1.0f) * strain + 1.0f;
 }
 
-bool PlayableActor::zd_WeaponGive(u32 entityKey) {
+bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     // Tools only, not the game's (docs/deviations.md 7): a copy of the weapon's template selected
     // (+0xDD8) as the inventory's pick would (0x100E6BE0: [I] the inventory, the pickup and the save
-    // aren't mirrored), then the switch (0x100E6890)
+    // aren't mirrored), then the switch (0x100E6890); its clip and the stand-in reserve of its type
+    // as asked (the pickup's and the inventory's counts)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(entityKey);
     if (!model) return false;
     Weapon_Entity* w = instanceOf<Weapon_Entity>(ai.OBJ_Duplicate(model));
     if (!w) return false;
+    if (0 <= clip) w->zd_ClipSet(clip);
+    zd_ReserveSet(w->weaponType(), reserve < 0 ? 0 : reserve);
     weaponSelected_ = w;
     switchWeapon();
     return true;

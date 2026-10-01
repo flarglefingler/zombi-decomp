@@ -84,4 +84,22 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     return ref;
 }
 
+void Puppet::effectDestroy(zd_OBJRef*& ref) {
+    // 0x10272820
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (zd_OBJ* o = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) {
+        if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(o))  // 0x1003E560
+            fx->canBeDestroyedSet(true, true);
+        else
+            ai.OBJ_DestroyRequest(o);
+    }
+    ref = nullptr;
+}
+
+void Puppet::effectActiveSet(zd_OBJRef* ref, bool on) {
+    // 0x10272890
+    zd_OBJ* o = ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr;
+    if (SFX_ParticuleAutoDestroy* fx = o ? instanceOf<SFX_ParticuleAutoDestroy>(o) : nullptr) fx->subFxActiveSet(on);
+}
+
 }  // namespace rabbids

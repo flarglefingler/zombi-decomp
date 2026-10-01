@@ -13,6 +13,7 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     // 0x1005C650 (the effects' and parts' fields aren't read)
     Tuning t(values, kClassName);
     attachType_ = t.i("m_Weapon_AttachType");
+    haveLastShootAnimation_ = t.b("m_HaveLastShootAnimation");
 }
 
 void Weapon_Puppet::zd_Init() {

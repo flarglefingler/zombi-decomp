@@ -127,9 +127,14 @@ struct AIFunctionTable {
     void* zd_unused_747_747[1];
     f32 (*MTH_FloatCurveMaxXGet)(zd_MTH_tt_Curve* curve);  // 748, exe 0x64F820: the curve's last x
     f32 (*MTH_FloatCurveMaxYGet)(zd_MTH_tt_Curve* curve);  // 749, exe 0x64F8A0: the curve's largest y
-    void* zd_unused_750_760[11];
+    f32 (*MTH_FloatCurveMinXGet)(zd_MTH_tt_Curve* curve);  // 750, exe 0x64F920: the curve's first x
+    void* zd_unused_751_760[10];
     i64 (*MTH_FloatNullEpsilon)(f32 value);  // 761, exe 0x6503D0: 1 when |value| <= 0.0001 (0xC94B14), else 0
-    void* zd_unused_762_822[61];
+    void* zd_unused_762_763[2];
+    f32 (*MTH_FloatRand)(f32 min, f32 max);  // 764, exe 0x650800: min + (max - min) × the engine's random table's next value (core::randomTable)
+    void* zd_unused_765_788[24];
+    void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
+    void* zd_unused_790_822[33];
     f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
     void* zd_unused_824_1051[228];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
@@ -223,10 +228,12 @@ struct AIFunctionTable {
     void (*ZDE_LayerSet)(zd_MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
     void* zd_unused_1846_1885[40];
     i64 (*SKL_BoneExists)(zd_MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
-    void* zd_unused_1887_1889[3];
+    void* zd_unused_1887_1887[1];
+    void (*SKL_LocalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1888, exe 0x717460: a bone's local matrix (against its parent), the identity for an unknown bone
+    void* zd_unused_1889_1889[1];
     void (*SKL_OwnerGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1890, exe 0x719480: a bone's matrix in the object's space (joint: the bone name's hash)
     void (*SKL_GlobalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
-    void* zd_unused_1892_1892[1];
+    void (*SKL_LocalSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1892, exe 0x7189E0: a bone's local matrix; the owners recomputed at the next access, so its children follow
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
     void* zd_unused_1894_1948[55];
     void (*OBJ_VecLocalToGlobal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
@@ -240,7 +247,9 @@ struct AIFunctionTable {
     i64 (*ACT_ActionItemsNbGet)(zd_MDF* kit, i64 action);  // 1960, exe 0x7F6A30: the action's item count
     void* zd_unused_1961_1964[4];
     void (*ACT_CurActionNodeSet)(zd_MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
-    void* zd_unused_1966_2249[284];
+    void* zd_unused_1966_2003[38];
+    void (*SKL_GlobalHorizonGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
+    void* zd_unused_2005_2249[245];
     void (*OBJ_MdfMergeById)(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id);  // 2250, exe 0x6CFCD0: a copy of from's modifier of that class and ID inserted among the object's by class order (0x631C70)
     void* zd_unused_2251_2271[21];
     void (*ACT_TreeVarFloatSet)(zd_MDF* kit, i64 tree, i64 key, f32 value);  // 2272, exe 0x801B30: a tree variable's value
@@ -258,7 +267,9 @@ struct AIFunctionTable {
     i64 (*TBL_LinkCreate)(zd_MDF* table, i64 channel, zd_OBJ* object);  // 2344, exe 0x73A010: the object linked to the bone (0x6A0580: skinned on the table's skeleton when it has a skinned visual and no skeleton, else rigid); the link's serial
     void (*TBL_LinkDestroy)(zd_MDF* table, i64 link);  // 2345, exe 0x73A1D0: the link undone (0x6A09F0), its object kept
     void (*TBL_LinkOffsetSet)(zd_MDF* table, i64 link, const core::Mat4* offset);  // 2346, exe 0x73A740: the link's offset from its bone (its +0x14)
-    void* zd_unused_2347_2385[39];
+    void* zd_unused_2347_2375[29];
+    zd_OBJ* (*OBJ_OwnerGet)(zd_OBJ* object);  // 2376, exe 0x6D0480: the object's owner (+0x58's first word: a table link's owner), null for none
+    void* zd_unused_2377_2385[9];
     void (*ACT_NodeMBMoveGet)(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
     void* zd_unused_2387_2401[15];
     i64 (*ZDE_OverlapSnPBvBvGetAllObj)(zd_MDF* zde, zd_OBJ** out, i64 max);  // 2402, exe 0x80A9F0: the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
@@ -272,7 +283,9 @@ struct AIFunctionTable {
     void (*OBJ_DestroyRequest)(zd_OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
     void* zd_unused_2415_2428[14];
     zd_OBJ* (*TBL_ObjGetById)(zd_MDF* table, i64 channel, i64 id);  // 2429, exe 0x73AC20: the object the table links to that bone (its name's hash) with that id (0x6A0D50), null for none
-    void* zd_unused_2430_2475[46];
+    void* zd_unused_2430_2457[28];
+    i64 (*SKL_RankByChannelGet)(zd_MDF* skeleton, i64 joint);  // 2458, exe 0x71A870: the bone's index in the skeleton (0x635660), -1 for none
+    void* zd_unused_2459_2475[17];
     i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
     void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
@@ -374,7 +387,10 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
@@ -432,8 +448,10 @@ static_assert(offsetof(AIFunctionTable, ZDE_LocalPosGet) == 1839 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ZDE_SizeGet) == 1842 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_LayerSet) == 1845 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_BoneExists) == 1886 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalGet) == 1888 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalSet) == 1892 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecLocalToGlobal) == 1949 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecGlobalToLocal) == 1950 * sizeof(void*));
@@ -442,6 +460,7 @@ static_assert(offsetof(AIFunctionTable, ACT_ActionDurationGet) == 1956 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalHorizonGet) == 2004 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfMergeById) == 2250 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurNumSignalsGet) == 2328 * sizeof(void*));
@@ -454,6 +473,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 
 static_assert(offsetof(AIFunctionTable, TBL_LinkCreate) == 2344 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkDestroy) == 2345 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkOffsetSet) == 2346 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_OwnerGet) == 2376 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeMBMoveGet) == 2386 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllObj) == 2402 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * sizeof(void*));
@@ -461,6 +481,7 @@ static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*
 static_assert(offsetof(AIFunctionTable, OBJ_DuplicatePosSet) == 2411 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DestroyRequest) == 2414 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_RankByChannelGet) == 2458 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_AreAllSubFXDead) == 2645 * sizeof(void*));

@@ -118,8 +118,8 @@ void Puppet::signalsPlay() {
         if (u32(ai.ACT_CurSignalFlagsGet(kit, 5000, i)) & 1) effectSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 5000, i)));
     // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
     // random stop timer, +0xF8), 4000 / 7000 (vt+0x58 / +0x60: the zombie's effects, 0x10086280); and
-    // 0x10071D10's and 0x10074860's lists (0x1772, 0x3F5, 0x177D, 0xFA1, 0x3F4, 0x177B, 0x1774,
-    // 6000) that set the actor's flags and the camera's
+    // 0x10071D10's lists (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) that set the actor's flags
+    // (its 0xFA1, the camera's death flag, and 0x10074860's 6000 are the first-person puppet's)
 }
 
 void Puppet::signalSoundsForget() {

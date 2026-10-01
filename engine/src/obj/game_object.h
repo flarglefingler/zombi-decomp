@@ -129,6 +129,7 @@ public:
     struct TableLink {
         GameObject* owner = nullptr;     // +0x58[0]
         Modifier* skeleton = nullptr;    // +0x58[1]: the table's skeleton modifier (its +0x3C)
+        Modifier* table = nullptr;       // +0x58[2]: the table, whose link the object's deletion undoes
     };
     std::optional<TableLink> zd_tableLink;
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).

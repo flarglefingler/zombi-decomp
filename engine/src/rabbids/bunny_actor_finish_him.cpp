@@ -63,7 +63,7 @@ void BunnyActor::finishHimRefresh() {
         on = (!p->category(0) && !p->category(3)) || (e78() && e74 == 2);
         const bool alive = 0.0f < health() || reviving();
         on = on && alive;
-        on = on && !p->boneCut(kHead);
+        on = on && !p->effects().boneCut(kHead);
         on = on && !cb.inUse();  // 0x10161CB0
         // vt+0x18C (0x10254EC0): m_DeathDuration (+0x228) within the time since the death (+0x2F4).
         // That timer runs only once dead ([I] not mirrored: 0), where `alive` has already failed
@@ -170,7 +170,7 @@ void BunnyActor::finishHimEnd() {
     // through behaviour 9 (the table's or 0x103243DC; 0x10262730(paf, 0): not animated) started
     // directly; then the brain released (0x100990E0)
     BaseEnemy_Puppet* p = body();
-    if (p && !p->boneCut(kHead)) p->effectSignal(1);
+    if (p && !p->effects().boneCut(kHead)) p->effectSignal(1);
     reviveSet(false);
     Entity* sender = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())

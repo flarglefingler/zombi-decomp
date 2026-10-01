@@ -6,7 +6,7 @@
 
 namespace navigation {
 
-Implementation::Implementation() : pathfinder_(meshes_) {}
+Implementation::Implementation() : pathfinder_(meshes_) { meshes_.linksSet(&links_); }
 Implementation::~Implementation() = default;
 
 zd_Path* Implementation::zd_PathNew() {
@@ -20,47 +20,101 @@ void Implementation::release(Path* path) {
     if (it != paths_.end()) paths_.erase(it);
 }
 
-bool Implementation::zd_LinkCreate(const zd_LinkDescriptor* desc) {
-    // 0xB9A580 → 0xB9A5F0 (the descriptor's two sides into Pilot's, NavMeshManager vt+0x7C)
-    return links_.add(*desc);
+bool Implementation::linkMake(const zd_LinkDescriptor& desc) {
+    // 0xB9A5F0: the descriptor's ends as Pilot's endpoints (0x401510's defaults: the 2 m ray from
+    // 1 m above, the 0.5 m near search, no hint), each searched for along its normal reversed, on
+    // its surface and the link's layer; a segment link's second points after each; the link
+    // enabled (state 1); NavMeshManager vt+0x7C with the near search; the layer kept by client id
+    pilot::NavLinkDesc pd;
+    size_t k = 0;
+    for (const zd_LinkDescriptor::Extremity& x : desc.extremities) {
+        pilot::PathEndpoint& e = pd.ends[k];
+        e.pos = {x.position.x, x.position.y, x.position.z, 0.0f};
+        e.dir = {-x.normal.x, -x.normal.y, -x.normal.z, 0.0f};  // each lane's sign flipped
+        e.surface = x.surfaceType;
+        e.layer = desc.layer;
+        if (desc.kind == 1) {
+            pd.ends[k + 1] = e;  // 0x403880
+            pd.ends[k + 1].pos = {x.position2.x, x.position2.y, x.position2.z, 0.0f};
+            k++;
+        }
+        k++;
+    }
+    pd.kind = desc.kind;
+    pd.typeLo = desc.type;
+    pd.typeHi = 0;
+    pd.oneWay = desc.uniDirectional != 0;
+    pd.clientId = desc.id;
+    pd.layer = desc.layer;
+    pd.state = 1;  // (the constructor's −1, then 0xB9A93A)
+    if (!meshes_.linkAdd(pd, true)) return false;
+    layerOf_[desc.id] = desc.layer;  // +0x30 (0xB99CC0)
+    return true;
 }
 
-bool Implementation::zd_LinkRemove(u64 id) { return links_.remove(id); }  // 0xB9D4C0
+bool Implementation::zd_LinkCreate(const zd_LinkDescriptor* desc) {
+    // 0xB9A580: 0xB9A5F0, and the id kept in the created set (+8, 0xB995C0)
+    if (!linkMake(*desc)) return false;
+    created_.insert(desc->id);
+    return true;
+}
+
+bool Implementation::zd_LinkRemove(u64 id) {
+    // 0xB9D4C0
+    created_.erase(id);
+    const auto it = layerOf_.find(id);
+    if (it == layerOf_.end()) return false;
+    meshes_.linkRemove(it->second, id);  // vt+0x84
+    layerOf_.erase(it);
+    return true;
+}
+
+const pilot::NavLink* Implementation::firstLink(u64 id, u8* layer) const {
+    // Every call by client id: its layer (+0x30), then its links on it (vt+0xA0), the first of them
+    const auto it = layerOf_.find(id);
+    if (it == layerOf_.end()) return nullptr;
+    const std::vector<pilot::NavLink*>* v = meshes_.linksOf(it->second, id);
+    if (!v || v->empty()) return nullptr;
+    if (layer) *layer = it->second;
+    return v->front();
+}
 
 bool Implementation::zd_LinkInfoGet(u64 id, zd_LinkInfo* out) {
-    // 0xB9C380. [I] The Pilot link's +0x18, +8 and +0x25 and its layer are read from the
-    // descriptor: the kind, the type, the one-way flag, the layer
-    pilot::GlobalNavLinksManager::Link* l = links_.find(id);
+    // 0xB9C380
+    const pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     out->id = id;
-    out->unknown8 = l->desc.kind;
-    out->type = l->desc.type;
-    out->flag10 = l->desc.uniDirectional & 1;
+    out->unknown8 = l->kind;   // +0x18
+    out->type = l->typeLo;     // +8
+    out->flag10 = l->flags & 1;  // +0x25 bit 0: one-way
     out->enabled = (l->state & 1) != 0;
-    out->layer = l->desc.layer;
+    // The layer of side 0's mesh (0x4041C0: mesh vt+0xC, +0x1F8), 0xFF once it's gone
+    const pilot::NavMesh* m = meshes_.meshOf(l->side[0].tri);
+    out->layer = m ? m->layer() : 0xFF;
     return true;
 }
 
 bool Implementation::zd_LinkEnable(u64 id, bool on) {
-    // 0xB9AEB0: the state's bit 0 (NavMeshManager vt+0x94)
-    pilot::GlobalNavLinksManager::Link* l = links_.find(id);
+    // 0xB9AEB0: the first link's state, bit 0 set or cleared, to every link of the client
+    // (NavMeshManager vt+0x94)
+    u8 layer = 0;
+    const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
     const u32 low = on ? ((l->state & 0xFFFF) | 1) : (l->state & 0xFFFE);
-    l->state = (l->state & 0xFFFF0000) | low;
-    return true;
+    return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF0000) | low);
 }
 
 bool Implementation::zd_LinkStateSet(u64 id, u16 state) {
     // 0xB9D600
-    pilot::GlobalNavLinksManager::Link* l = links_.find(id);
+    u8 layer = 0;
+    const pilot::NavLink* l = firstLink(id, &layer);
     if (!l) return false;
-    l->state = (l->state & 0xFFFF) | (u32(state) << 16);
-    return true;
+    return meshes_.linkStateSet(layer, id, (l->state & 0xFFFF) | (u32(state) << 16));
 }
 
 bool Implementation::zd_LinkStateGet(u64 id, u16* state) {
     // 0xB9C580
-    pilot::GlobalNavLinksManager::Link* l = links_.find(id);
+    const pilot::NavLink* l = firstLink(id, nullptr);
     if (!l) return false;
     *state = u16(l->state >> 16);
     return true;

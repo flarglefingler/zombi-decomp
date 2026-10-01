@@ -49,6 +49,7 @@ zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
 zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
 // 1062 (0x6CD210): the axes from a banking and a sight (0xB63390), the position kept (0x62FA40)
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
+zd_OBJ* OBJ_OwnerGet(zd_OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
 i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00

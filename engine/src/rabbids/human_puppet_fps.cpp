@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "core/log.h"
+#include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -42,6 +43,8 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     rotationBlend_ = t.f("m_IK_Rotation_Blend");
     landingCoef_ = curveGet(t.key("m_IK_Landing_CoefCurve"));
     landingHips_ = curveGet(t.key("m_IK_Landing_HipsCurve"));
+    recoilDefaultsRead(puppet);
+    armsFieldsRead(puppet);
     // The animation's stamina weights (0x1007A8A0)
     restCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Resting"));
     runCurve_ = curveGet(t.key("m_Animation_StaminaBlendFilter_Running"));
@@ -181,6 +184,21 @@ core::Vec3 HumanPuppetFPS::look() {
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
     return look_;
+}
+
+void HumanPuppetFPS::cameraSignals() {
+    // 0x10071D10: list 4001's count on the action kit (+0xE4), then with the actor's playable actor
+    // (vt+0xAC -> vt+0x12C) and its player's camera (0x100723A0: the player's +0x38 slots, the
+    // camera's class; the actor's +0xBC4 here, the same camera), each signal with flag 1
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
+    PlayableActor* pa = actor();
+    CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
+    if (!cam) return;
+    for (i64 i = 0; i < n; i++)
+        if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
 }
 
 bool HumanPuppetFPS::signalNow(i64 list) const {
@@ -397,33 +415,30 @@ void HumanPuppetFPS::ik(f32 dt) {
         cam = rolled * spine.inverse() * cam;  // CamProp1 rides on Spine2
         spine = rolled;
     }
-    // 0x10076760: the crouch's clock, and its "_Camera" curves' offset of the arms
-    // (human_puppet_fps_crouch.cpp). [I] That offset, the rotation lag and the strafe tilt, which
-    // move Spine2 with CamProp1 restored, aren't applied (docs/deviations.md T20). It also advances
-    // the landing time, below.
-    core::Vec3 arms;
-    crouchClock(dt, arms);
-    // 0x10076760's free look: +0x73C toward the yaw from the look to the sight (+0x6C0) and +0x740
-    // toward the pitch (+0x6A0) at m_IK_Rotation_Blend·dt in the view mode 1 (a ladder's), back
-    // toward 0 in the others; turned by them × the mode's blend (1 − it in the others), CamProp1's
-    // owner matrix turns: half about the object's Z and half about its own (the two rotations
-    // slerped at 0.5, 0x102FEFB0), then about its own X by the pitch; set back into the skeleton
-    // (SKL_OwnerSet(CamProp1)), so the view looks around and the arms don't follow. (The offsets
-    // that move Spine2, the rotation lag and the strafe tilt, aren't mirrored: T20.)
+    // 0x10078E90's strafe: Spine2 tilts into the strafe (human_puppet_fps_arms.cpp)
+    strafeTilt(dt, spine);
+    // 0x10076760: the arms' offsets (the strafe's and the turns' lag, the crouch's and the landing's
+    // camera curves; human_puppet_fps_arms.cpp, human_puppet_fps_crouch.cpp) and the free look's
+    // angles × the view mode's blend (1 − it in the modes other than 1). When the strafe is on, the
+    // offset isn't null within 0.001 or an angle passes 1e-7: the offset into the object's axes
+    // (OBJ_VecGlobalToLocal) added to CamProp1's translation; in the view mode 1 (a ladder's)
+    // CamProp1's owner matrix turned by the free look: half about the object's Z and half about its
+    // own (the two rotations slerped at 0.5, 0x102FEFB0), then about its own X by the pitch, its
+    // translation kept; Spine2 moved by the offset and set into the skeleton (with the roll and the
+    // tilt it holds), CamProp1's translation back by it and set (SKL_OwnerSet): the arms and the gun
+    // move, not the view.
     {
-        f32 k = rotationBlend_ * dt;
-        if (k < 0.0f) k = 0.0f;
-        if (1.0f - k < 0.0f) k = 1.0f;
-        if (viewMode_ == 1) {
-            freeLookYawIk_ = (freeLookYaw_ - freeLookYawIk_) * k + freeLookYawIk_;
-            freeLookPitchIk_ = (pitch_ - freeLookPitchIk_) * k + freeLookPitchIk_;
-        } else {
-            freeLookYawIk_ = -freeLookYawIk_ * k + freeLookYawIk_;
-            freeLookPitchIk_ = -freeLookPitchIk_ * k + freeLookPitchIk_;
-        }
+        core::Vec3 arms{};  // (DAT_1039A3B0)
+        const bool force = armsOffset(dt, arms);
         const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
         const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
-        if (1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
+        const bool offset = std::fabs(arms.x) > 0.001f || std::fabs(arms.y) > 0.001f || std::fabs(arms.z) > 0.001f;  // MTH_VecNullToler
+        if (force || offset || 1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
+            core::Vec3 o;
+            ai.OBJ_VecGlobalToLocal(object, &arms, &o);
+            cam.at(0, 3) = o.x + cam.at(0, 3);
+            cam.at(1, 3) = o.y + cam.at(1, 3);
+            cam.at(2, 3) = o.z + cam.at(2, 3);
             if (viewMode_ == 1) {
                 const core::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
                 const f32 c = std::cos(yaw), s = std::sin(yaw);
@@ -448,6 +463,14 @@ void HumanPuppetFPS::ik(f32 dt) {
                 m.at(2, 3) = t.z;
                 cam = m;
             }
+            // (Spine2 set first, as the DLL does: CamProp1 under it keeps its own owner matrix)
+            spine.at(0, 3) = spine.at(0, 3) + o.x;
+            spine.at(1, 3) = spine.at(1, 3) + o.y;
+            spine.at(2, 3) = spine.at(2, 3) + o.z;
+            ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
+            cam.at(0, 3) = cam.at(0, 3) - o.x;
+            cam.at(1, 3) = cam.at(1, 3) - o.y;
+            cam.at(2, 3) = cam.at(2, 3) - o.z;
             ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
         }
     }
@@ -460,24 +483,34 @@ void HumanPuppetFPS::ik(f32 dt) {
     // affine one by cofactors) and the products' arithmetic order isn't the DLL's; the run roll,
     // which the game sets into the skeleton before (SKL_OwnerRotationSet(Spine2) in 0x10078E90),
     // reaches it only through this set (docs/deviations.md T20).
-    const f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
+    f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
     pitch_ = p;
+    // The recoil's kick (human_puppet_fps_recoil.cpp) on top of the view's pitch, which keeps none
+    // of it; then CamProp1 turned about owner X by the pitch (0x103000A0 with DAT_1035C0D0) and
+    // about owner Z by the kick's yaw (DAT_1035C0E8: [I] the yaw is 0 for every weapon mirrored,
+    // docs/known-bugs.md #57, so its sense isn't checked)
+    f32 yaw = 0.0f;
+    recoil(dt, p, yaw);
+    recoilPitch_ = p - pitch_;
+    recoilYaw_ = yaw;
     const f32 c = std::cos(p), s = std::sin(p);
     const core::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
     for (int axis = 0; axis < 3; axis++) {
         const core::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
+    if (yaw != 0.0f) {
+        const f32 yc = std::cos(yaw), ys = std::sin(yaw);
+        for (int axis = 0; axis < 3; axis++) {
+            const core::Vec3 a = column(cam, axis);
+            setColumn(cam, axis, {a.x * yc - a.y * ys, a.x * ys + a.y * yc, a.z});
+        }
+    }
     spine = cam * spineInCam;
     spine.at(1, 3) -= p * 0.2f;
     spine.at(2, 3) -= (1.0f - c) * 0.2f;
     ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
 
-    // 0x10076760: the landing curves' clock
-    if (0.0f <= landT_) {
-        landT_ += dt;
-        if ((landingHips_ ? ai.MTH_FloatCurveMaxXGet(landingHips_) : 0.0f) < landT_) landT_ = landCoef_ = -1.0f;
-    }
 }
 
 }  // namespace rabbids

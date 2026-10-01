@@ -78,6 +78,12 @@ public:
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
     void zd_PartsShow(u32 bodyParts, bool show);
+    // 0x1027A8C0(object, table): the region of one of the table's shape objects, the body part of the
+    // first of m_Objects (whatever its puppet kind) that the table links to that object
+    // (TBL_ObjGetById with its channel's bone, 0x1027AB00, and its id); 0 for none. The channel map
+    // (0x1027A4B0) keeps it with each entry (+0x18), which the channel calls test against their
+    // region mask (0x1027B550: 4 the arms, 2 the legs; docs/gameplay/gore.md 7.1).
+    i32 regionOf(zd_OBJ* object, zd_MDF* table) const;
 
     // The picks, for the tools
     i32 shapeIndex() const { return spawn_.shape; }   // +0x58

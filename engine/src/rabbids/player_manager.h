@@ -8,6 +8,7 @@
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::PlayerManager (Mng_Player.obj's AI, in the kit world _kit_fixe; registration
@@ -50,8 +51,16 @@ class PlayerManager;
 // camera, +0x44 its actor, whose +0x328 points back; the HUD its +0x30, its controller's device
 // type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C); the
 // weapons' holstered state its +0x48, the local players made before it (0x102D92C0 passes the
-// manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player).
+// manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
+// experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct zd_Player {
+    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from the
+    // kills' paf 0x80000; the save's, 0x1019AA30). [I] Neither is mirrored (no save; the kills'
+    // paf: docs/deviations.md T37 (4)): 0, handling level 0, a new game's
+    std::array<i32, 6> weaponXp{};
+    // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
+    // experience), 0 past the categories or without the managers
+    u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
@@ -118,6 +127,9 @@ public:
     // +0x2C54: the device type that picks the pad table of the HUD's icons (0x1012F200): the game's
     // start (0x1019CF30 -> 0x1019CDE0) makes player 0 type 1 in the campaign
     i32 inputType() const { return inputType_; }
+    // +0x1000 m_LocalizationMenuBank: the owner of the menus' and prompts' texts (the RELOAD
+    // prompt's, 0x100E6330)
+    u32 localizationMenuBank() const { return localizationMenuBank_; }
     // The group of the device type's pad table holding the action (0x1012C800 / 0x1012C770 for
     // types 1, 2, 3, 0x1012F490 for 4, 0x1012F4E0 for 5: the groups in order, each one's actions
     // from its last), −1 for none
@@ -143,6 +155,9 @@ public:
     PlayableActor* actor() const { return actor_; }
     HumanPuppetFPS* puppet() const { return puppet_; }
     CAM_PlayableActorCamera* camera() const { return camera_; }
+    // +0x11A4: the sound helper on m_LoadingSoundBank (SND_Menu_Music_Loading.obj), set by the
+    // init (0x102DD2B0); the camera's death flag plays its item 10 (0x10191E10)
+    zd_SoundKitPlayer& loadingSounds() { return loadingSounds_; }
 
     Options options;
 
@@ -164,6 +179,9 @@ private:
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
+    u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
+    u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
+    zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;

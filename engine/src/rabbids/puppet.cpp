@@ -92,6 +92,20 @@ bool Puppet::signalNow(i64 list) const {
     return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
 }
 
+bool Puppet::signalIdNow(i64 list, i64 id, i64 flags) const {
+    // 0x100F5080
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return false;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, list);
+    for (i64 i = 0; i < n; i++) {
+        if (ai.ACT_CurSignalIdIdGet(kit, list, i) != id) continue;
+        if (flags == -1) return true;
+        if ((u32(flags) & u32(ai.ACT_CurSignalFlagsGet(kit, list, i))) != 0) return true;
+    }
+    return false;
+}
+
 bool Puppet::hasCommand() {
     // FUN_10272BF0
     const bool c = category(0) || category(4) || category(5) || category(3);
@@ -218,6 +232,15 @@ void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 s
     soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                                   // 0x10039E00
     if (followMode_ != 0)  // 0x10039CE0
         for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+}
+
+void Puppet::playItem(i32 item, i32 kitRank) {
+    // 0x10274F20
+    if (!soundsAlways_) return;
+    const i32 instance = sounds_.playItem(item, false, nullptr, kitRank, false, i64(0xFFFFFFFFu));  // 0x1003A180
+    if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
+    sounds_.listParamSet(false, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E60(0x78, v, 0): the tracked list
+    if (followMode_ != 0) sounds_.listOwnerSet(false, object, 1, 1, followMode_);  // 0x10039D40(0, ...)
 }
 
 void Puppet::soundsAlwaysSet(bool on) {

@@ -65,14 +65,14 @@ public:
 
     // --- The weapon it holds (+0x27C; docs/gameplay/melee.md 2.3) ---
     // vt+0x188 (Puppet::SetWeapon 0x10275AF0; the first-person puppet's 0x1007B350 -> 0x10072C20
-    // adds its other puppet's, none, and the weapon's recoil curves, [I] not mirrored): without a
+    // adds its other puppet's, none, and the weapon's recoil curves, human_puppet_fps_recoil.cpp): without a
     // table or a skeleton only kept; else the old link undone (TBL_LinkDestroy) and the old weapon
     // let go (vt+0x12C(0)); the weapon's puppet of this one's kind (vt+0x94(+0x288)) linked to the
     // bone of its attach (m_Weapon_AttachmentBoneIndexes[0x10053460]: 0 LeftProp1, 1 RightProp1, 2
     // MagicBox) with a uniform scale m_Debug_WeaponScale / m_Debug_Scale (TBL_LinkCreate,
     // TBL_LinkOffsetSet), and held (vt+0x12C(this)). [I] The weapon's vt+0xA0 with vt+0x154(−1)
     // (the viewports' masks) isn't mirrored.
-    void weaponSet(Weapon_Entity* weapon);
+    virtual void weaponSet(Weapon_Entity* weapon);
     Weapon_Entity* weapon() const { return weapon_; }
     // vt+0x198 (0x1005D350): the kit merge asked for (+0x2A8), which the next update does
     void kitMergeRequest(bool on) { kitMergeRequested_ = on; }
@@ -139,6 +139,11 @@ public:
     // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
     // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
     virtual bool signalNow(i64 list) const;
+    // 0x100F5080: the current action has a signal of `list` with the id `id` (and, unless `flags`
+    // is −1, a flag of `flags`)
+    bool signalIdNow(i64 list, i64 id, i64 flags) const;
+    // +0x288: the puppet's kind (1 first person, 2 third person), which the camera's view reads
+    int kind() const { return kind_; }
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
     zd_MDF* dyn() const { return dyn_; }            // +0x1F8
@@ -217,6 +222,12 @@ public:
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
     // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
     zd_OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
+    // 0x10272820: an effect's reference let go: an SFX_ParticuleAutoDestroy object told it can be
+    // destroyed and its particle systems stopped (0x1011FDF0(1, 1)), any other object destroyed
+    // (OBJ_DestroyRequest); the reference cleared
+    static void effectDestroy(zd_OBJRef*& ref);
+    // 0x10272890: an SFX_ParticuleAutoDestroy object's sub-effects on or off (0x1011FE80)
+    static void effectActiveSet(zd_OBJRef* ref, bool on);
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.
@@ -227,12 +238,19 @@ public:
     // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
     // follow (0x10039CE0) on the list, without the recorded item
     void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // 0x10274F20 (what the actor's vt+0x90 reaches): with the own list on (+0x1C8), bank item `item`
+    // of the kit of rank `kitRank` played into the sound helper's own untracked list (0x1003A180)
+    // at the kit's object; the recorded item's instance kept; then instance parameter 10 (+0x270)
+    // and the follow (+0x1CC) set on the helper's tracked list, not on the one it played into
+    // (docs/known-bugs.md #71)
+    void playItem(i32 item, i32 kitRank);
     // 0x10274FB0: whether the own list plays (+0x1C8); off, the list stopped (0x1003A440) and its
     // item 0x52 asked for, which the off flag keeps from playing
     void soundsAlwaysSet(bool on);
     // +0x144 / +0x145: signal lists 1001 (a hit's window) and 1008 live at the last signals' read
     // (0x10271420, from the actor's AfterPhysics_CB)
     bool hitSignal() const { return hitSignal_; }
+    bool signal1008() const { return signal1008_; }
     // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
     // 0x10273F90: in water (+0x28C) deeper than `depth`

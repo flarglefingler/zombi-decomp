@@ -44,6 +44,12 @@ public:
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
     void boneTranslationSet(u32 boneHash, core::Vec3 t);
+    // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
+    // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
+    core::Mat4 local(u32 boneHash) const;
+    // SKL_LocalSet (0x7189E0): the bone's local matrix, the owners out of date (+0x64 = 0; +0x65 = 1,
+    // [I] read by the job, not mirrored). Unknown bones are ignored.
+    void localSet(u32 boneHash, const core::Mat4& m);
     // Every bone's owner matrix, the owners recomputed first when a set left them out of date (the
     // matrix buffer skl+0x4C + skl[0x48]·0xC, which the skinned visuals read: k3d/skin.h).
     const std::vector<core::Mat4>& owners();

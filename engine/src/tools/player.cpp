@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--gore]
+//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
+//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -42,16 +42,27 @@
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
 // name contains NAME there before the first frame, so their zombies spawn there: a test switch
 // (docs/deviations.md 7).
+// --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
+// omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
+// player through the navigation links and doors: a test switch (docs/deviations.md 7).
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // --melee (docs/gameplay/melee.md) adds a line per row with the player's health, its maximum, dead,
 // the heartbeat list's item and the behaviours, a line per paf the gamecode sends (its target,
 // type, damage, impulse, position, direction, weapon type, body part, normal, material, sender)
 // and, with --zombies, a line per zombie row with its hits (the damage, bone, headshot and combo
-// grade of the last). --paf type,damage,period (implies --melee) sends the player a paf of that
+// grade of the last); with a fire-arm in use, a line per row with its clip, reserve, the reload's
+// blocking flags and request, handling level and recoil, and for each press its
+// aim ray, cone, draws and bullet ray with its hit records, and for each shot its paf records
+// (docs/gameplay/firearms.md 4). --paf type,damage,period (implies --melee) sends the player a paf of that
 // type and damage every period seconds, from no sender: a test switch, not the game's. --give NAME
 // gives the player the weapon entity NAME (e.g. WPN_BaseballBat_Entity) at the spawn, selected and
-// taken out: a tools' stand-in for the pickup (docs/deviations.md 7).
+// taken out: a tools' stand-in for the pickup (docs/deviations.md 7); NAME,clip,reserve sets its
+// clip and a stand-in reserve of its ammunition (the inventory's; none by default).
+// --ray F,ox,oy,oz,dx,dy,dz[,mask,max] casts a probe ray through the engine's physics::Interface
+// after frame F (world 0, the player's first-person puppet ignored; the bullet's mask 0x50801 and
+// 3 hits by default) and prints its hits (distance, position, normal, object, body kind and part,
+// sound id, game material); --ray-eye F,length[,mask,max] from the view's eye along the view.
 // --hud prints every event the gamecode sends FIRe's movies, as it's sent ("frame time hud player
 // name(arguments)", "no movie" when the player has none): the key names and the platform at the
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
@@ -70,7 +81,8 @@
 // --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
 // `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
 // target's visuals through the gamecode's helper (abi/tools.h zd_MatAnimChannelSet: target `zombie`, the
-// living zombie nearest the player, or `weapon`, the weapon in use; on, the levels' clocks restart), a
+// living zombie nearest the player, `weapon`, the weapon in use, or `arms`, the first-person arms; on,
+// the levels' clocks restart), a
 // line with how many levels matched; then, from the first switch on, a line every frame with the
 // clock, threshold and opacity of the last switch's first level that's on (MATANIM_GetFloat 0x1C, 0x1D,
 // 0x1E), as the frame left them (none while every level is off). A test switch
@@ -88,6 +100,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -113,8 +126,8 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--hud] [--melee] "
-                             "[--paf type,damage,period] [--give NAME] [--gore]\n");
+                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--hud] [--melee] "
+                             "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -134,6 +147,7 @@ int main(int argc, char** argv) {
     bool fields = false;
     bool zombies = false;
     std::string zombieFilter;
+    std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
     bool motionRows = false;
@@ -152,6 +166,16 @@ int main(int argc, char** argv) {
     f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
     i32 zpafWeapon = -1, zpafPart = -1, zpafCount = 0;
     std::string give;
+    // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
+    // bullet's mask 0x50801 and 3 hits by default)
+    struct Probe {
+        u32 frame = 0;
+        bool eye = false;
+        core::Vec3 origin, delta;
+        f32 length = 0;
+        i32 mask = 0x50801, max = 3;
+    };
+    std::vector<Probe> probes;
     // --matanim target,channel,on,start (any number)
     struct MatAnimSwitch {
         i32 target = -1, channel = 0, on = 0;
@@ -198,6 +222,8 @@ int main(int argc, char** argv) {
         } else if (a == "--zombie") {
             zombies = true;
             zombieFilter = value();
+        } else if (a == "--omniscient") {
+            omniscientFilter = value();
         } else if (a == "--melee") {
             melee = true;
         } else if (a == "--gore") {
@@ -214,6 +240,20 @@ int main(int argc, char** argv) {
                 return 2;
             }
             melee = true;
+        } else if (a == "--ray" || a == "--ray-eye") {
+            // A probe ray after a frame: --ray F,ox,oy,oz,dx,dy,dz[,mask,max] (a segment) or
+            // --ray-eye F,length[,mask,max] (from the view's eye along it)
+            Probe pr;
+            pr.eye = a == "--ray-eye";
+            const std::string v = value();
+            int n = pr.eye ? std::sscanf(v.c_str(), "%u,%f,%i,%i", &pr.frame, &pr.length, &pr.mask, &pr.max)
+                           : std::sscanf(v.c_str(), "%u,%f,%f,%f,%f,%f,%f,%i,%i", &pr.frame, &pr.origin.x, &pr.origin.y,
+                                         &pr.origin.z, &pr.delta.x, &pr.delta.y, &pr.delta.z, &pr.mask, &pr.max);
+            if (n < (pr.eye ? 2 : 7)) {
+                std::fprintf(stderr, "--ray needs F,ox,oy,oz,dx,dy,dz[,mask,max]; --ray-eye F,length[,mask,max]\n");
+                return 2;
+            }
+            probes.push_back(pr);
         } else if (a == "--zpaf") {
             if (std::sscanf(value().c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zpafType), &zpafDamage,
                             &zpafWeapon, &zpafPart, &zpafStart, &zpafPeriod, &zpafCount) != 7 ||
@@ -238,11 +278,11 @@ int main(int argc, char** argv) {
             char target[16] = {};
             MatAnimSwitch ms;
             if (std::sscanf(value().c_str(), "%15[a-z],%i,%i,%f", target, &ms.channel, &ms.on, &ms.start) != 4 ||
-                (std::string(target) != "zombie" && std::string(target) != "weapon")) {
-                std::fprintf(stderr, "--matanim needs target,channel,on,start (target zombie or weapon; e.g. zombie,0xB,1,2)\n");
+                (std::string(target) != "zombie" && std::string(target) != "weapon" && std::string(target) != "arms")) {
+                std::fprintf(stderr, "--matanim needs target,channel,on,start (target zombie, weapon or arms; e.g. zombie,0xB,1,2)\n");
                 return 2;
             }
-            ms.target = std::string(target) == "zombie" ? 0 : 1;
+            ms.target = std::string(target) == "zombie" ? 0 : std::string(target) == "weapon" ? 1 : 2;
             matSwitches.push_back(ms);
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
@@ -338,8 +378,7 @@ int main(int argc, char** argv) {
     }
     // --give: a weapon given to the player at the spawn (a tools' stand-in for the pickup)
     if (!give.empty()) {
-        const u32 key = lib.keyByName(give + ".obj");
-        if (!key || !player.weaponGive(key)) {
+        if (!player.weaponGive(lib, give)) {
             std::fprintf(stderr, "--give: %s isn't a weapon entity\n", give.c_str());
             return 2;
         }
@@ -456,6 +495,13 @@ int main(int argc, char** argv) {
                         "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
                         ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                         p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
+            // A fire-arm in use: its clip, reserve, the reload's flags, handling and recoil
+            if (p.weaponFireArm)
+                std::printf("%6s gun clip %d/%d reserve %d flags 0x%x request %d category %d level %d recoil gauge %.4f at shot "
+                            "%.4f kick %.4f yaw %.4f\n", "",
+                            p.weaponClip, p.weaponClipCapacity, p.weaponReserve, p.weaponFlags, p.reloadRequested ? 1 : 0,
+                            p.weaponCategory, p.weaponLevel, p.recoilGauge, p.recoilGaugeAtShot, p.recoilPitch * 57.29578f,
+                            p.recoilYaw * 57.29578f);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();
@@ -556,6 +602,7 @@ int main(int argc, char** argv) {
     };
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
+    std::set<zd_OBJ*> omniscientDone;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
     auto zombieShown = [&](const zd_ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
@@ -698,6 +745,31 @@ int main(int argc, char** argv) {
                         f, f * dt, s.sweepAxis.x, s.sweepAxis.y, s.sweepAxis.z, s.sweepRadius, s.sweepHalfLength, s.sweepCentre.x,
                         s.sweepCentre.y, s.sweepCentre.z, s.sweepDirection.x, s.sweepDirection.y, s.sweepDirection.z,
                         s.sweepLength, s.sweepHits);
+        // A fire-arm's presses (the aim ray, the cone and its two draws, the bullet's direction and
+        // its ray's hits, the critical's bonus) with their hits, and its shots' paf records
+        for (const zd_ShotInfo& sh : player.shots()) {
+            if (!sh.shot)
+                std::printf("%6u %7.3f press from %.4f,%.4f,%.4f view %.5f,%.5f,%.5f aim point %.4f,%.4f,%.4f cone %.3f deg "
+                            "draws %.5f %.5f dir %.5f,%.5f,%.5f ray hits %d critical %.1f\n",
+                            f, f * dt, sh.origin.x, sh.origin.y, sh.origin.z, sh.aim.x, sh.aim.y, sh.aim.z, sh.aimPoint.x,
+                            sh.aimPoint.y, sh.aimPoint.z, sh.angle, sh.tilt, sh.roll, sh.dir.x, sh.dir.y, sh.dir.z, sh.rayHits,
+                            sh.criticalBonus);
+            for (i32 k = 0; k < sh.count; k++) {
+                const zd_ShotRecordInfo& r = sh.records[k];
+                std::printf("%6u %7.3f %s %s kind %d part %d one %d mat %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f order %d",
+                            f, f * dt, sh.shot ? "shot record" : "press hit", objName(r.entity).c_str(), r.kind, r.part,
+                            r.one ? 1 : 0, r.material, r.position.x, r.position.y, r.position.z, r.normal.x, r.normal.y,
+                            r.normal.z, r.order);
+                if (sh.shot) std::printf(" dist %.4f", r.distance);
+                std::printf("\n");
+            }
+        }
+        // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
+        // flight's first update left them; its effects with --gore)
+        for (const zd_BulletInfo& b : player.bullets())
+            std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f, f * dt,
+                        b.kind == 1 ? "impact" : "launch", objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
+                        b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
@@ -707,6 +779,43 @@ int main(int argc, char** argv) {
                         f, f * dt, objName(i.target).c_str(), i.type, i.damage, i.impulse, i.pos.x, i.pos.y, i.pos.z, i.dir.x,
                         i.dir.y, i.dir.z, i.weaponType, (i.partFlags >> 1) & 3, i.partFlags >> 3, i.partNormal.x,
                         i.partNormal.y, i.partNormal.z, i.partMaterial, objName(i.sender).c_str());
+    };
+    // --ray: each probe after its frame, cast as the gamecode's rays are (world 0, query context 0)
+    auto probesCheck = [&](u32 f) {
+        for (const Probe& pr : probes) {
+            if (pr.frame != f) continue;
+            core::Vec3 o = pr.origin, d = pr.delta;
+            if (pr.eye) {
+                const core::Mat4& cam = player.viewMatrix();
+                o = {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+                d = core::Vec3{cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)} * pr.length;
+            }
+            physics::Interface& phys = player.physics();
+            physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
+            physics::zd_Ray* r = phys.zd_RayNew();
+            r->zd_Set(&o, &d);
+            q->zd_QueryMaskSet(u32(pr.mask), 0);
+            // (the player's first-person puppet ignored, as the weapons' rays ignore it)
+            if (obj::GameObject* self = player.puppetObject()) q->zd_IgnoreObject(self);
+            r->zd_Commit();
+            q->zd_Commit();
+            physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, pr.max, q);
+            phys.zd_QueriesRun(0);
+            const i32 n = res ? res->zd_CountGet() : 0;
+            std::printf("%6u %7.3f ray from %.4f,%.4f,%.4f delta %.4f,%.4f,%.4f mask 0x%X max %d: hit %d, %d hits\n", f, f * dt,
+                        o.x, o.y, o.z, d.x, d.y, d.z, pr.mask, pr.max, res && res->zd_HasHit() ? 1 : 0, n);
+            for (i32 i = 0; i < n; i++) {
+                const physics::zd_CastHit* h = res->zd_HitGet(i);
+                std::printf("%6u %7.3f ray hit %d dist %.4f at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f obj %s kind %u part %u sound %u "
+                            "gmat %u\n",
+                            f, f * dt, i, h->distance, h->position.x, h->position.y, h->position.z, h->normal.x, h->normal.y,
+                            h->normal.z, objName(h->zd_ObjectGet()).c_str(), h->zd_BodyKindGet(), h->zd_ShapePartGet(),
+                            h->zd_MaterialGet(), h->zd_GameMaterialGet());
+            }
+            if (res) phys.zd_ResultRelease(res);
+            phys.zd_QueryParamsRelease(q);
+            phys.zd_RayRelease(r);
+        }
     };
     // --gore: the effects' events of this frame, one line each
     std::unordered_map<const zd_OBJ*, u32> effectIds;
@@ -747,8 +856,9 @@ int main(int argc, char** argv) {
                                 e.to ? " at once" : "");
                     break;
                 case zd_GoreEvent::kImpact:
-                    // (an impact's copy is spawned before the impact's line: name it now)
-                    if (e.object && e.templateKey && !effectIds.count(e.object)) effectIds[e.object] = ++effectCount;
+                    // (an impact's copy is spawned before the impact's line: name it now; a new number
+                    // even when the address is an earlier object's, which needn't have said it went)
+                    if (e.object && e.templateKey) effectIds[e.object] = ++effectCount;
                     std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
                                 "count %d\n",
                                 f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
@@ -756,6 +866,9 @@ int main(int argc, char** argv) {
                     break;
                 case zd_GoreEvent::kRetire:
                     std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
+                    break;
+                case zd_GoreEvent::kCut:
+                    std::printf("%6u %7.3f gore cut %08X by %s\n", f, f * dt, e.bone, objName(e.owner).c_str());
                     break;
                 default: break;
             }
@@ -777,16 +890,27 @@ int main(int argc, char** argv) {
                 if (frame == u32(std::lround(ms.start / dt))) {
                     const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
                     std::printf("%6u %7.3f matanim %s channel 0x%X %s: %d levels\n", frame, frame * dt,
-                                ms.target == 0 ? "zombie" : "weapon", ms.channel, ms.on ? "on" : "off", n);
+                                ms.target == 0 ? "zombie" : ms.target == 1 ? "weapon" : "arms", ms.channel, ms.on ? "on" : "off", n);
                 }
             player.frame(dt, step.input);
             frame++;
+            // --omniscient: each matching spawner's zombie made omniscient once, when it lives
+            if (!omniscientFilter.empty())
+                for (const zd_ZombieState& z : player.zombies()) {
+                    if (!z.actor || omniscientDone.count(z.spawner)) continue;
+                    if (objName(z.spawner).find(omniscientFilter) == std::string::npos) continue;
+                    if (player.zombieOmniscient(z.spawner)) {
+                        omniscientDone.insert(z.spawner);
+                        std::printf("%6u %7.3f zombie %s omniscient\n", frame, frame * dt, objName(z.spawner).c_str());
+                    }
+                }
             if (!matSwitches.empty() && frame > u32(std::lround(matSwitches[0].start / dt))) {
                 f32 v[3];
                 if (player.matAnimChannelGet(v))
                     std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
             }
             if (melee) pafsCheck(frame);
+            if (!probes.empty()) probesCheck(frame);
             if (gore) goreCheck(frame);
             if (sound) {
                 // The sounds the gamecode started this frame (with the Material switch of their kit

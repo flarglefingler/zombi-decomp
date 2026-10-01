@@ -4,6 +4,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "pilot/global_nav_links_manager.h"
 #include "pilot/nav_mesh.h"
 
 namespace res {
@@ -48,12 +49,30 @@ public:
     // false when they aren't neighbours.
     bool portal(u32 a, u32 b, Vec4* left, Vec4* right) const;
 
+    // --- The navlinks (nav_link_builder.cpp), held by the GlobalNavLinksManager ---
+    void linksSet(GlobalNavLinksManager* links) { links_ = links; }
+    GlobalNavLinksManager* links() const { return links_; }
+    // vt+0x7C (0x40E910): a link made from its descriptor: a point link's two ends located on the
+    // meshes of its layer (with the near search when `allowNear`; false, "Navlink [...] not found",
+    // when one isn't), its Pilot id computed, and registered. True once its ends are located, even
+    // when the id is refused as already registered (0x40E9A6, known-bugs.md #69)
+    bool linkAdd(const NavLinkDesc& desc, bool allowNear);
+    // vt+0x84 (0x40EE00): every link of a client on a layer removed
+    bool linkRemove(u8 layer, u64 clientId);
+    // vt+0x94 (0x40F140): the state of every link of a client on a layer; false without any
+    bool linkStateSet(u8 layer, u64 clientId, u32 state);
+    // vt+0x98 (0x40E0B0): a link by its Pilot id
+    const NavLink* linkFind(u64 id) const;
+    // vt+0xA0 (0x40E190): a client's links on a layer
+    const std::vector<NavLink*>* linksOf(u8 layer, u64 clientId) const;
+
 private:
     // 0x40F9B0 → NavMeshOrganizer (0x423590): the meshes of the endpoint's layer near it.
     void query(const PathEndpoint& endpoint, std::vector<const NavMesh*>* out) const;
 
     std::vector<std::unique_ptr<NavMesh>> byIndex_;  // +0x1C, null once destroyed
     std::unordered_map<u64, u16> indices_;
+    GlobalNavLinksManager* links_ = nullptr;  // (the exe's singleton, DAT_00DF8314)
 };
 
 }  // namespace pilot

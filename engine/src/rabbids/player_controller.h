@@ -44,6 +44,7 @@ private:
     bool stopped() const;          // 0x100ED7E0
     // 0x100F1A90 (player_controller_weapon.cpp): the swing, the push and the aim
     void weaponControl(f32 dt);
+    void reloadControl();  // 0x100F1A90's end (0x100F3507..0x100F388A): the reload's request
 
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4

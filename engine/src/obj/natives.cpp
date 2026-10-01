@@ -238,6 +238,13 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
     o.zd_MatrixSetM44(&m);
 }
 
+zd_OBJ* OBJ_OwnerGet(zd_OBJ* object) {
+    // 0x6D0480: a table link's owner (+0x58[0]), else none
+    if (!object) return nullptr;
+    const GameObject* o = GameObject::from(object);
+    return o->zd_tableLink ? o->zd_tableLink->owner : nullptr;
+}
+
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
     Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
     return m ? m->handle() : nullptr;

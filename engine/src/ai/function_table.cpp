@@ -9,6 +9,7 @@
 #include "mth/float.h"
 #include "mth/float_curve.h"
 #include "mth/float_math.h"
+#include "mth/matrix.h"
 #include "mth/vec_math.h"
 #include "obj/natives.h"
 #include "scr/natives.h"
@@ -92,6 +93,8 @@ AIFunctionTable build() {
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
+    t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
+    t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
@@ -104,6 +107,7 @@ AIFunctionTable build() {
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
     t.OBJ_BankingSet = obj::OBJ_BankingSet;
+    t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
     t.MDF_Geti = obj::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
     t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
@@ -124,6 +128,10 @@ AIFunctionTable build() {
     t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
     t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;
     t.SKL_OwnerTranslationSet = skl::SKL_OwnerTranslationSet;
+    t.SKL_LocalGet = skl::SKL_LocalGet;
+    t.SKL_LocalSet = skl::SKL_LocalSet;
+    t.SKL_GlobalHorizonGet = skl::SKL_GlobalHorizonGet;
+    t.SKL_RankByChannelGet = skl::SKL_RankByChannelGet;
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
     t.ACT_ActionExists = act::ACT_ActionExists;
     t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;
@@ -182,6 +190,7 @@ AIFunctionTable build() {
     t.DYN_ZDMFlagsGet = dyn::DYN_ZDMFlagsGet;
     t.MDF_IDGet = obj::MDF_IDGet;
     t.MTH_FloatCos = mth::MTH_FloatCos;
+    t.MTH_FloatRand = mth::MTH_FloatRand;
     t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
     t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
     t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;

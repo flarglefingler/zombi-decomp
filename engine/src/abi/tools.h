@@ -58,6 +58,19 @@ struct zd_PlayerState {
     u32 kickShots = 0, kickEntitiesHit = 0;
     bool aiming = false;
     f32 actionSpeed = 0;  // the puppet's action's play speed (+0xFC)
+    // A fire-arm in use (m_ComputePafOnShoot: the Browning): its clip (+0x4B4) and capacity (+0x4B0)
+    bool weaponFireArm = false;
+    i32 weaponClip = 0, weaponClipCapacity = 0;
+    // Its handling category (+0x5A4) and the game player's level in it (docs/gameplay/firearms.md
+    // 7.1); the first-person puppet's recoil (7.5): the gauge (+0x764) and at the last shot (+0x768),
+    // the kick the IK added to the view's pitch and yaw (radians)
+    i32 weaponCategory = -1, weaponLevel = 0;
+    f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+    // Its reserve (0x100533F0: the tools' stand-in reserve), the actor's reload blocking flags
+    // (+0xDE8, firearms.md 6.5) and the automatic reload request (+0xDF4)
+    i32 weaponReserve = 0;
+    u32 weaponFlags = 0;
+    bool reloadRequested = false;
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
@@ -72,6 +85,41 @@ struct zd_StimulusInfo {
     i32 type = 0;
     f32 timer = 0, radius = 0;
     i32 priority = 0;
+};
+
+// A fire-arm's press and its shot (docs/gameplay/firearms.md 4.2), for zd_player --melee: the
+// press's hits (its aim ray, cone, draws and bullet ray), then the shooting enter's paf records.
+struct zd_ShotRecordInfo {
+    zd_OBJ* entity = nullptr;  // the entity's object (none: the environment)
+    i32 kind = 0, part = -1;   // a body part's (its flags' bits 1-2 and from 3), −1 an environment's
+    bool one = false;          // its flags' bit 0 (a body part's)
+    i32 material = 0;          // (an environment's sign-extended)
+    core::Vec3 position;       // the hit (an environment's), the offset from its body (a press's body
+                               // part), the body's position plus it (a shot's record)
+    core::Vec3 normal;
+    i32 order = 0;
+    f32 distance = 0;          // a shot's record's, from the weapon's object
+};
+struct zd_ShotInfo {
+    zd_OBJ* weapon = nullptr;
+    bool shot = false;  // false: the press; true: its shot's records
+    core::Vec3 origin, aim, aimPoint, dir;
+    f32 angle = 0, tilt = 0, roll = 0;
+    i32 rayHits = 0;
+    f32 criticalBonus = 0;
+    i32 count = 0;
+    zd_ShotRecordInfo records[8];
+};
+
+// A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for zd_player --melee (the
+// impact's effects: --gore).
+struct zd_BulletInfo {
+    i32 kind = 0;              // 0 launched, 1 its impact
+    zd_OBJ* object = nullptr;  // the bullet
+    core::Vec3 position;
+    core::Vec3 dir;            // the flight's direction
+    f32 speed = 0, life = 0;
+    i32 order = 0;             // the record's order
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
@@ -91,17 +139,18 @@ struct zd_PafInfo {
 // copy of a kit's template, rabbids::Puppet's 0x102728D0), an effect object's state change
 // (rabbids::SFX_ParticuleAutoDestroy: 5 stopped, 4 waiting to start, 3 alive, 2 decaying, 1 ending,
 // 0 done) and its destruction; an effect object's projector made, faded and released; an impact on
-// the environment (rabbids::SFXManager: the template it picked, or none) and the cap's retirement.
+// the environment (rabbids::SFXManager: the template it picked, or none) and the cap's retirement;
+// a character's part cut (rabbids::CharacterVFX's 0x102663C0: the part, the owner).
 struct zd_GoreEvent {
     enum Kind : i32 {
         kSpawn = 0, kState = 1, kDestroy = 2, kProjector = 3, kProjectorAlpha = 4, kProjectorRelease = 5, kImpact = 6,
-        kRetire = 7
+        kRetire = 7, kCut = 8
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
-    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it
+    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
-    u32 bone = 0;               // spawn: the bone it's linked to (0 none)
+    u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
     core::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
     i32 from = 0, to = 0;       // state: the change
     // projector: its handle and the description's full size, roll, near and far planes and alpha;
@@ -256,10 +305,16 @@ public:
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.
     // WPN_BaseballBat_Entity.obj) selected and taken out, standing in for the pickup and the
-    // inventory (docs/deviations.md 7). False when it isn't a weapon.
-    virtual bool zd_PlayerWeaponGive(u32 entityKey) = 0;
+    // inventory (docs/deviations.md 7); its clip `clip` rounds (−1: full, as the template's) and
+    // `reserve` rounds of its type's ammunition in a stand-in for the inventory's reserve. False
+    // when it isn't a weapon.
+    virtual bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) = 0;
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
+    // The fire-arms' presses and shots since the last call, at most `max`; how many.
+    virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
+    // The bullets' launches and impacts since the last call, at most `max`; how many.
+    virtual i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) = 0;
     // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
     // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
     // state's enter (0x1019F280: the HUD's players on, the HUD's start); every frame before the
@@ -269,11 +324,17 @@ public:
     // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
+    // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
+    // set on the living zombie of a spawner, as a script would set it (zd_player --omniscient): a
+    // test switch to send a zombie after the player through doors and links. False without one.
+    virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target's visuals with the gamecode's helper (0x1005C470,
-    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (every visual of its
+    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (the first visual of its
     // table's shape objects, its head and its accessory, the objects the Shape_Manager's channel map
-    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does);
+    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does), 2
+    // the first-person arms (the player's puppet's table's shape objects of region 4, 0x1027A8C0, which
+    // 0x100DC660's channel call 0x1027B550(0xE, 1, 4) takes);
     // switched on, the levels' clocks restart (param 0x1C = 0), as the decay and the player's blood do. A
     // test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7). How many
     // levels matched; -1 without the target.

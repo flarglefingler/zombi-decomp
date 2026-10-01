@@ -42,9 +42,13 @@ public:
     void kindSet(int kind) { kind_ = kind; }
     // +0x330 m_Weapon_AttachType: −1, or the attach that replaces the weapon's (0x10053460)
     i32 attachType() const { return attachType_; }
+    // +0x32C m_HaveLastShootAnimation: a clip's last round plays 6 LastShoot (the weapon's shooting
+    // enter, 0x10055620; the Browning's puppet: 1)
+    bool haveLastShootAnimation() const { return haveLastShootAnimation_; }
 
 private:
     i32 attachType_ = -1;          // +0x330
+    bool haveLastShootAnimation_ = false;  // +0x32C
     zd_MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
 };
 

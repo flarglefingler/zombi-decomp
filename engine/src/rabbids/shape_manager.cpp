@@ -180,6 +180,14 @@ zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
     return o;
 }
 
+i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
+    // 0x1027A8C0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (const ObjectDefinition& d : objects_)
+        if (ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id) == object) return d.bodyPartType;
+    return 0;
+}
+
 void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories) {
     // 0x10278FD0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

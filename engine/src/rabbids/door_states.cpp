@@ -25,11 +25,13 @@ void Door::closedEnter() {
     flags_ = (flags_ & ~kFlagOpen) | kFlagClosed;
     state_ = kClosed;
     damage_ = damagePrev_ = 0;
+    damageBlocked_ = 0;
     navDelay_ = navlinkHeavyDoorDelay_;
     if (motion81_) g_AIFunctionTable->MDF_ControlApplySet(motion81_, 1);
     promptClosedSide();
     callback_->promptRefresh();  // 0x1015E020
     damage_ = 0;
+    damageBlocked_ = 0;
     unstick();  // 0x10152730
     if (saveOnState_ && initialState_ != 0) initialState_ = 0;  // (and the save, 0x101BFB20: not mirrored)
 }
@@ -56,18 +58,20 @@ void Door::closedUpdate(f32 dt) {
     // The streaming and special gates ([I] they refuse)
     const bool gated = streaming_ || special_;
     if (!gated && breaking1_ + damageExtra_ + breaking2_ < damage_ && doorType_ != 1) {
-        // Broken by the zombies' hits: burst open (the smash motion, item 4, the dust, the broken
-        // copy 0x10155E20: not mirrored) or destroyed. ([I] Nothing hits a door here: unreachable.)
+        // Broken by the zombies' hits (door_zombies.cpp): burst open away from the hitter (the
+        // smash motion, Explo, the third part's dust and its copy, 0x10155E20) or destroyed
         if (!smashDestroy_) {
             open(nullptr, true, false, 0);
             flags_ = (flags_ & ~kFlagUsed) | kFlagSmash;
             hitEnemies_ = true;
             sounds_.playItem(4, true, nullptr, 0, false, kNoFlags);
+            dust_ = dustTemplate(2);  // DAT_103734D8 / E4 (0x1001DD40)
+            dustSpawn(dust_);
         } else {
             machine_.post(kDestroy);
         }
     }
-    // (0x101563C0, the shake of the zombies' hits: [I] not mirrored, no hits)
+    shake(dt);  // 0x101563C0
 }
 
 void Door::waitLoadingExit() {
@@ -81,8 +85,8 @@ void Door::waitLoadingUpdate() {
 void Door::movingEnter() {
     // 0x101547F0: a shaken door put back at its position; MOTION's kinematic body off, its door
     // zone on
-    if (moveReset_) {
-        moveReset_ = false;
+    if (shaking_) {
+        shaking_ = false;
         object->zd_PosSet(&initPosition_);
     }
     bodiesSet(false, true);

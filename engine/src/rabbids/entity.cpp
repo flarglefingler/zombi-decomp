@@ -243,6 +243,11 @@ i32 Entity::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
     return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
 }
 
+void Entity::playItem(i32 item, i32 kitRank) {
+    // 0x1025C040 -> the puppet's 0x10274F20
+    if (puppet_) puppet_->playItem(item, kitRank);
+}
+
 void Entity::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
                          i32 kitRank) {
     // 0x1025C020 -> the puppet's 0x10274E90
