@@ -40,6 +40,7 @@
 #include "dyn/dyn.h"
 #include "fire/movie.h"
 #include "fire/movie_clip.h"
+#include "fire/debug_run.h"
 #include "fire/movie_element.h"
 #include "fire/player.h"
 #include "k3d/scene.h"
@@ -108,7 +109,9 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 // root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
 // ("path:prop=value,...;...", fire/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
 // path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
-// its timelines' own state.
+// its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
+// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (fire/debug_run.h, which implies the scripts) runs
+// frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
 std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
     std::string name = spec;
     u32 frame = 1;
@@ -127,10 +130,14 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
         auto bytes = library.read(key);
         if (!bytes) throw core::LoadError("not in the archives");
         std::shared_ptr<const fire::Movie> movie = fire::Movie::fromResource(res::Resource(std::move(*bytes)));
-        auto player = std::make_unique<fire::Player>(movie, library);
+        const char* run = std::getenv("ZD_FIRE_RUN");
+        const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
+        auto player = std::make_unique<fire::Player>(movie, library, "English", scripts);
+        if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
         if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
             for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
+        if (run) fire::runDebugSteps(*player, run);
         if (const char* path = std::getenv("ZD_FIRE_SOLO")) {
             // along the path, every other child hidden
             fire::MovieClip* clip = &player->root();

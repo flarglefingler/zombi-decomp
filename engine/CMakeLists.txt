@@ -162,6 +162,7 @@ add_library(zd_engine STATIC
   src/fire/draw.cpp
   src/fire/player.cpp
   src/fire/movie_element.cpp
+  src/fire/debug_run.cpp
   src/fire/as/conversions.cpp
   src/fire/as/gc.cpp
   src/fire/as/object.cpp
