@@ -9,8 +9,10 @@
 #include "rabbids/ai_manager.h"
 #include "rabbids/curves.h"
 #include "rabbids/interest_manager.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/projectile_base.h"
 #include "rabbids/random.h"
 #include "rabbids/sound_kit_player.h"
 #include "rabbids/sound_manager.h"
@@ -100,6 +102,8 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     aimRotationCoef_ = t.f("m_AimRotationCoef");
     aimMoveCoef_ = t.f("m_AimMoveCoef");
     footkickSpeedCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
+    projectileObj_ = t.key("m_Projectile_Obj");
+    effectObj_ = t.key("m_Effect_Obj");
     projectileCountByShot_ = u8(t.u("m_ProjectileCount_ByShot"));
     penetratingPowerData_ = t.f("m_Projectile_PenetratingPower");
     haveAutoReloadAllowed_ = t.b("m_HaveAutoReload_Allowed");
@@ -338,21 +342,31 @@ void Weapon_Entity::shoot(i32 index, core::Vec3 pos, core::Vec3 dir) {
 }
 
 void Weapon_Entity::matrixUpdate() {
-    // 0x10057500: with a weapon puppet, 0x1005ED50: without a skeleton, its object's matrix; with
-    // one and its type's bone (+0x360's), that bone's world matrix (0x10273E30: SKL_GlobalGet, or
-    // the object's matrix without the bone); else the entity's object's
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // 0x10057500: with a weapon puppet, 0x1005ED50; else the entity's object's
     if (!puppet_) {
         object->zd_MatrixGetM44(&matrix_);
         return;
     }
+    puppetMatrixGet(matrix_);
+}
+
+void Weapon_Entity::puppetMatrixGet(core::Mat4& m) const {
+    // 0x1005ED50: without a skeleton, its object's matrix; with one and its type's bone (+0x360's),
+    // that bone's world matrix (0x10273E30: SKL_GlobalGet, or the object's matrix without the bone)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* skeleton = puppet_->skeleton();
     if (!skeleton) {
-        puppet_->object->zd_MatrixGetM44(&matrix_);
+        puppet_->object->zd_MatrixGetM44(&m);
         return;
     }
     if (boneHash_ == u32(-1) || ai.SKL_BoneExists(skeleton, boneHash_) == 0) return;
-    ai.SKL_GlobalGet(skeleton, boneHash_, &matrix_);
+    ai.SKL_GlobalGet(skeleton, boneHash_, &m);
+}
+
+zd_OBJ* Weapon_Entity::effectTemplate() const {
+    // m_Effect_Obj's object. [I] The kit world _kit_projectiles_effects isn't loaded: its template
+    // read on demand, as the weapons' (T37 (11))
+    return effectObj_ ? g_ai_EngineInterface->zd_ObjectGet(effectObj_) : nullptr;
 }
 
 void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
@@ -388,6 +402,8 @@ void Weapon_Entity::pafRecordsFrom(const zd_WeaponHits& hits) {
             r.position = bodyPartPosition(*entity, part);
             r.distance = distance(r.position);
             r.order = part.count;
+            // +0x4C: its entity's object's reference (the object's vt+0x14)
+            r.objectRef = entity->object ? g_AIFunctionTable->OBJ_ObjRefGet(entity->object) : nullptr;
             pafRecords_.push_back(r);
         }
     }
@@ -479,9 +495,47 @@ void Weapon_Entity::shotCounted() {
 }
 
 bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
-    // 0x10051F40: [I] the bullet (m_Projectile_Obj duplicated at the muzzle toward the record, its
-    // launch) isn't mirrored yet (docs/gameplay/firearms.md 12, package 3); always 1
-    (void)record;
+    // 0x10051F40 (the shot's position +0x554, the record's): the start S, the aim's origin (+0x544)
+    // when the record is within 1 m of the shot's position, else the weapon puppet's bone for its
+    // type (0x1005ED50: the muzzle); the direction (+0x5BC) S → the record, normalised, or the
+    // entity object's sight when every component is within 1e-3
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const core::Vec3 from = shotPos_, to = record.position;
+    const bool close = (to.y - from.y) * (to.y - from.y) + (to.x - from.x) * (to.x - from.x) +
+                           (to.z - from.z) * (to.z - from.z) <= 1.0f;
+    core::Vec3 s;
+    if (close) {
+        s = {aim_.m[12], aim_.m[13], aim_.m[14]};
+    } else {
+        core::Mat4 m = core::Mat4::identity();  // ([I] the DLL's local is left unset without the bone)
+        if (puppet_) puppetMatrixGet(m);
+        s = {m.m[12], m.m[13], m.m[14]};
+    }
+    bulletDir_ = {to.x - s.x, to.y - s.y, to.z - s.z};
+    if (0.001f < std::fabs(bulletDir_.x) || 0.001f < std::fabs(bulletDir_.y) || 0.001f < std::fabs(bulletDir_.z)) {
+        const f32 k = 1.0f / std::sqrt(bulletDir_.y * bulletDir_.y + bulletDir_.x * bulletDir_.x + bulletDir_.z * bulletDir_.z);
+        bulletDir_ = {bulletDir_.x * k, bulletDir_.y * k, bulletDir_.z * k};
+    } else {
+        bulletDir_ = object->zd_SightGet();
+    }
+    // With m_Projectile_Obj ([I] its template read on demand: T37 (11)): the template moved to S
+    // (its vt+0x1C), a copy there (OBJ_DuplicatePosSet) given the entity object's sight and banking
+    // (vt+0x30), applied, rendered unless close, and launched (its AI's vt+0x80, 0x10045260). (Type
+    // 0x52's cartridge, +0x691: not the fire-arms here.)
+    zd_OBJ* tpl = projectileObj_ ? g_ai_EngineInterface->zd_ObjectGet(projectileObj_) : nullptr;
+    if (tpl) {
+        tpl->zd_PosSet(&s);
+        zd_OBJ* b = ai.OBJ_DuplicatePosSet(tpl, &s);
+        if (b) {
+            const core::Vec3 sight = object->zd_SightGet(), banking = object->zd_BankingGet();
+            b->zd_SightBankingSet(&sight, &banking);
+            Projectile_Base* bullet = instanceOf<Projectile_Base>(b);  // 0x1003B4F0
+            ai.OBJ_ControlApplySet(b, 1);
+            ai.OBJ_ControlRenderSet(b, close ? 0 : 1);
+            if (bullet) bullet->launch(*this, record);
+        }
+    }
     return true;
 }
 

@@ -1,0 +1,148 @@
+#include "rabbids/effect_bullet_impact.h"
+
+#include <cmath>
+#include <utility>
+
+#include "abi/physics.h"
+#include "rabbids/bunny_actor.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/entity.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/paf.h"
+#include "rabbids/projectile_base.h"
+#include "rabbids/puppet.h"
+#include "rabbids/tuning.h"
+
+namespace rabbids {
+
+namespace {
+std::vector<Effect_BulletImpact::zd_SfxRequest>& sfxRequests() {
+    static std::vector<Effect_BulletImpact::zd_SfxRequest> r;
+    return r;
+}
+}  // namespace
+
+Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
+    : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
+    Tuning t(values, kClassName);
+    lifeTimeMax_ = t.f("m_BulletImpact_LifeTimeMax");
+    shootImpulse_ = t.f("m_Effect_ShootImpulse");
+}
+
+void Effect_BulletImpact::zd_Update(f32 dt) {
+    // 0x10251910 -> vt+0x4C (0x1003C290): destroyed once its life time is past
+    // m_BulletImpact_LifeTimeMax (strictly); then the life time + dt
+    if (lifeTimeMax_ <= life_ && life_ != lifeTimeMax_) g_AIFunctionTable->OBJ_DestroyRequest(object);
+    life_ = dt + life_;
+}
+
+void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner,
+                                i32 weaponType, zd_OBJ* projectile, i32 a9, bool a10) {
+    // 0x1003C820
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const Projectile_Base* b = projectile ? instanceOf<Projectile_Base>(projectile) : nullptr;  // 0x1003B4F0
+    if (!b) return;  // ([I] the DLL reads the projectile's instance without a test)
+    owner_ = owner;  // +0x78
+    applyBase(offset, record, autoDelete, owner, weaponType, projectile, a9, a10);  // 0x1003BA50
+    // The damage less the penetration's reduction per object met before (the record's order, an
+    // unsigned count): damage − reduction × damage × n, for both copies
+    const f32 n = f32(u32(record.order));
+    damage_ = b->damage() - b->damageAfterFirst() * b->damage() * n;      // +0x11C
+    damage2_ = b->damage2() - b->damageAfterFirst() * b->damage2() * n;   // +0x120
+    // (+0x128 = the projectile's +0x1F8: no reader here, not kept)
+    weaponType2_ = b->weaponType();                                       // +0x12C (its +0x1F4)
+    factor_ = b->damageFactor(record.distance);                           // +0x124 (0x100447F0)
+    pafType_ = (weaponType == 1 || weaponType != 2) ? 0x101 : 0x104;      // +0x68
+    life_ = 0.0f;                                                         // +0xE8
+    // The object hit: with an entity, its record's reference (+0x4C) resolved (none: nothing more
+    // happens, no impact and no paf), then the entity's object unless dying, its owner's when it
+    // has one (OBJ_OwnerGet); without one, none
+    zd_OBJ* hit = nullptr;
+    if (Entity* e = record_.entity) {
+        if (!ai.SCR_ObjRefResolve(record_.objectRef)) return;
+        hit = e->object;
+        if (!hit || ai.OBJ_IsDying(hit) != 0) {
+            hit = nullptr;
+        } else if (zd_OBJ* o = ai.OBJ_OwnerGet(hit)) {
+            hit = o;
+        }
+    }
+    // The impact's visual and sound: the SFX manager (0x1028E1F0: the object, the point, the
+    // record's normal and material, the weapon type). [I] rabbids::SFXManager isn't mirrored yet
+    // (docs/gameplay/gore.md 13, package 2; docs/gameplay/firearms.md 12, package 7): the request is
+    // kept for the tools
+    sfxRequests().push_back({hit, record_.position, record_.normal, record_.material, weaponType2_});
+    target(offset, b->impulse());  // 0x1003C2E0 with the projectile's +0x21C
+}
+
+void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
+    // 0x1003C2E0
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    physics::Interface& phys = *g_physics_Interface;
+    const core::Vec3 pos = record_.position;  // +0xB0
+    zd_MDF* mdf = nullptr;                    // the paf's target, the object's rank-0 modifier
+    physics::zd_Body* body = nullptr;
+    auto bodyOf = [&](zd_OBJ* o) -> physics::zd_Body* {
+        // The record's body part's kind and part (0x10010600 of +0x8C): its MOTION component and
+        // body (physics::Interface vt+0x2C, vt+0x28)
+        zd_MDF* motion = ai.OBJ_MDFGet(o, 0x44, record_.part.kind());
+        physics::zd_Entity* e = motion ? phys.zd_EntityGet(motion) : nullptr;
+        return e ? e->zd_BodyGet(u32(record_.part.part())) : nullptr;
+    };
+    if (Entity* e = record_.entity) {
+        // The entity's object, its puppet's (vt+0x94(0)) when it has one, its owner's when it has one
+        zd_OBJ* o = e->object;
+        if (e->puppet())
+            if (Puppet* p = e->puppet()->puppetOfKind(0)) o = p->object;
+        if (zd_OBJ* w = ai.OBJ_OwnerGet(o)) o = w;
+        mdf = ai.OBJ_MdfByRankGet(o, 0);
+        body = bodyOf(o);
+    } else {
+        // No entity: a ray from 0.6 m before the point along the offset to 2 m past it (mask
+        // 0x50801, the owner's puppet's object ignored), one hit: its object (or its owner), its
+        // rank-0 modifier and its body
+        const f32 inv = 1.0f / std::sqrt(offset.y * offset.y + offset.x * offset.x + offset.z * offset.z);
+        const core::Vec3 from{pos.x - inv * offset.x * 0.6f, pos.y - inv * offset.y * 0.6f, pos.z - inv * offset.z * 0.6f};
+        const core::Vec3 delta{inv * offset.x * 2.0f, inv * offset.y * 2.0f, inv * offset.z * 2.0f};
+        physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
+        physics::zd_Ray* ray = phys.zd_RayNew();
+        ray->zd_Set(&from, &delta);
+        params->zd_QueryMaskSet(0x50801, 0);
+        if (owner_ && owner_->puppet())
+            if (Puppet* p = owner_->puppet()->puppetOfKind(0)) params->zd_IgnoreObject(p->object);
+        ray->zd_Commit();
+        params->zd_Commit();
+        physics::zd_Result* r = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), ray, 1, params);
+        phys.zd_QueriesRun(0);
+        if (r && r->zd_CountGet() != 0) {
+            zd_OBJ* o = r->zd_HitGet(0)->zd_ObjectGet();
+            if (zd_OBJ* w = o ? ai.OBJ_OwnerGet(o) : nullptr) o = w;
+            if (o) {
+                mdf = ai.OBJ_MdfByRankGet(o, 0);
+                body = bodyOf(o);
+            }
+        }
+        if (r) phys.zd_ResultRelease(r);
+        phys.zd_QueryParamsRelease(params);
+        phys.zd_RayRelease(ray);
+    }
+    u32 type = pafType_;                 // +0x68
+    f32 damage = factor_ * damage_;      // +0x124 × +0x11C
+    effectsApply(&type, &damage);        // 0x1003B9E0
+    // A body that isn't kinematic (its vt+0xC), not a zombie's: an impulse along the offset ×
+    // impulse at the point (its vt+0x34), +0xE4 the impulse. [I] MOTION isn't simulated: none
+    (void)body;
+    // The paf (0x10010780): the record's body part, the offset as its direction (not normalised),
+    // the impulse, the owner, the point, the weapon type (+0x60), +0x74
+    zd_PafSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part, nullptr);
+}
+
+std::vector<Effect_BulletImpact::zd_SfxRequest> Effect_BulletImpact::zd_SfxRequestsTake() {
+    std::vector<zd_SfxRequest> r = std::move(sfxRequests());
+    sfxRequests().clear();
+    return r;
+}
+
+}  // namespace rabbids

@@ -101,6 +101,18 @@ struct zd_ShotInfo {
     zd_ShotRecordInfo records[8];
 };
 
+// A bullet's launch and impact, and an impact's request to the SFX manager (docs/gameplay/
+// firearms.md 4.3, 4.4), for zd_player --melee.
+struct zd_BulletInfo {
+    i32 kind = 0;              // 0 launched, 1 its impact, 2 the SFX manager's request
+    zd_OBJ* object = nullptr;  // the bullet (0, 1), the object hit (2)
+    core::Vec3 position;
+    core::Vec3 dir;            // the flight's direction (0, 1), the record's normal (2)
+    f32 speed = 0, life = 0;   // (0, 1)
+    i32 order = 0;             // the record's order (0, 1), its material (2)
+    i32 weaponType = 0;        // (2)
+};
+
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
 struct zd_PafInfo {
     zd_OBJ* target = nullptr;  // the object of the modifier it was sent to
@@ -264,6 +276,9 @@ public:
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
     // The fire-arms' presses and shots since the last call, at most `max`; how many.
     virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
+    // The bullets' launches and impacts and the impacts' SFX requests since the last call, at most
+    // `max`; how many.
+    virtual i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) = 0;
     // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
     // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
     // state's enter (0x1019F280: the HUD's players on, the HUD's start); every frame before the

@@ -36,9 +36,14 @@ void GameObject::apply(f32 dt) {
     }
 }
 
-GameObject* GameObject::duplicate() {
+GameObject* GameObject::duplicate(const core::Vec3* position) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
     o->matrix = matrix;
+    if (position) {  // OBJ_DuplicatePosSet (0x6CE340): the translation replaced before the copy's init
+        o->matrix.at(0, 3) = position->x;
+        o->matrix.at(1, 3) = position->y;
+        o->matrix.at(2, 3) = position->z;
+    }
     o->initMatrix = initMatrix;  // [I] the block's initial copy (+0x90) taken as copied with it
     o->duplicated = true;        // 0x633320 with OBJ_Duplicate's flag 1: +0x18 | 0x10000000
     o->applyRank = applyRank;

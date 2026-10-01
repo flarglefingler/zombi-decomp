@@ -189,6 +189,19 @@ void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
 
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
+zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
+    // 0x6CE340: the model's transform (brought up to date) with the position as its translation,
+    // the copy made with it (0x633320), then initialised (0x632560) as OBJ_Duplicate's
+    return model && position ? GameObject::from(model)->duplicate(position) : nullptr;
+}
+
+zd_OBJ* OBJ_OwnerGet(zd_OBJ* object) {
+    // 0x6D0480: a table link's owner (+0x58[0]), else none
+    if (!object) return nullptr;
+    const GameObject* o = GameObject::from(object);
+    return o->zd_tableLink ? o->zd_tableLink->owner : nullptr;
+}
+
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {
     Modifier* m = object && index >= 0 ? GameObject::from(object)->modifier(u32(u16(type)), size_t(index)) : nullptr;
     return m ? m->handle() : nullptr;

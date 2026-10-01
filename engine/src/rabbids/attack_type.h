@@ -19,6 +19,7 @@ struct AttackType {
     zd_MTH_tt_Curve* damageCoefByDistance = nullptr;  // +0x1C m_Damage_CoefByDistance (a curve reference, 8 bytes)
     f32 damageNormal = 0;             // +0x24 m_Damage_Normal
     f32 damageNormalPerk = 0;          // +0x28 m_Damage_Normal_Perk
+    f32 penetrationReduction = 0;      // +0x2C m_Damage_PenetrationPercentReductionAfterFirst
     f32 physicsImpulse = 0;            // +0x30 m_PhysicsImpulse
 };
 

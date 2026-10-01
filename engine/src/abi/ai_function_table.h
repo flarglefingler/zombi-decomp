@@ -240,7 +240,9 @@ struct AIFunctionTable {
     i64 (*TBL_LinkCreate)(zd_MDF* table, i64 channel, zd_OBJ* object);  // 2344, exe 0x73A010: the object linked to the bone (0x6A0580: skinned on the table's skeleton when it has a skinned visual and no skeleton, else rigid); the link's serial
     void (*TBL_LinkDestroy)(zd_MDF* table, i64 link);  // 2345, exe 0x73A1D0: the link undone (0x6A09F0), its object kept
     void (*TBL_LinkOffsetSet)(zd_MDF* table, i64 link, const core::Mat4* offset);  // 2346, exe 0x73A740: the link's offset from its bone (its +0x14)
-    void* zd_unused_2347_2385[39];
+    void* zd_unused_2347_2375[29];
+    zd_OBJ* (*OBJ_OwnerGet)(zd_OBJ* object);  // 2376, exe 0x6D0480: the object's owner (+0x58's first word: a table link's owner), null for none
+    void* zd_unused_2377_2385[9];
     void (*ACT_NodeMBMoveGet)(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
     void* zd_unused_2387_2401[15];
     i64 (*ZDE_OverlapSnPBvBvGetAllObj)(zd_MDF* zde, zd_OBJ** out, i64 max);  // 2402, exe 0x80A9F0: the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
@@ -248,7 +250,9 @@ struct AIFunctionTable {
     i64 (*ZDE_OverlapSnPBvBvGetAllMdf)(zd_MDF* zde, zd_MDF** out, i64 max);  // 2404, exe 0x80A7F0: the zone modifiers the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
     void* zd_unused_2405_2405[1];
     i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
-    void* zd_unused_2407_2413[7];
+    void* zd_unused_2407_2410[4];
+    zd_OBJ* (*OBJ_DuplicatePosSet)(zd_OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: a new object in the world copied from a model with its modifiers, at the position (the model's transform with that translation, 0x633320) before its initialisation
+    void* zd_unused_2412_2413[2];
     void (*OBJ_DestroyRequest)(zd_OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
     void* zd_unused_2415_2428[14];
     zd_OBJ* (*TBL_ObjGetById)(zd_MDF* table, i64 channel, i64 id);  // 2429, exe 0x73AC20: the object the table links to that bone (its name's hash) with that id (0x6A0D50), null for none
@@ -418,10 +422,12 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 
 static_assert(offsetof(AIFunctionTable, TBL_LinkCreate) == 2344 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkDestroy) == 2345 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkOffsetSet) == 2346 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_OwnerGet) == 2376 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeMBMoveGet) == 2386 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllObj) == 2402 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_DuplicatePosSet) == 2411 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DestroyRequest) == 2414 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));

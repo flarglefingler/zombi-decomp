@@ -678,6 +678,18 @@ int main(int argc, char** argv) {
                 std::printf("\n");
             }
         }
+        // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
+        // flight's first update left them), the SFX manager's requests (not mirrored yet)
+        for (const zd_BulletInfo& b : player.bullets()) {
+            if (b.kind == 2)
+                std::printf("%6u %7.3f impact sfx (not mirrored) on %s at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f mat %d wt %d\n", f,
+                            f * dt, objName(b.object).c_str(), b.position.x, b.position.y, b.position.z, b.dir.x, b.dir.y,
+                            b.dir.z, b.order, b.weaponType);
+            else
+                std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f,
+                            f * dt, b.kind == 1 ? "impact" : "launch", objName(b.object).c_str(), b.position.x, b.position.y,
+                            b.position.z, b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
+        }
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);

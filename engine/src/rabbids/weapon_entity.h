@@ -81,7 +81,9 @@ public:
     // vt+0x148 (0x10059040: none / 0x100676D0): the shot's hits this update
     virtual bool shotHits(zd_WeaponHits& hits) { return (void)hits, false; }
     // vt+0x10C (0x10051F40 / the hand-to-hand's 0x10065AF0): a paf record's paf; true when it
-    // counts. A fire-arm's: the bullet launched from the muzzle toward the record (always true)
+    // counts. A fire-arm's: the bullet (m_Projectile_Obj) launched toward the record from the
+    // muzzle, or from the aim's origin when the record is within 1 m of the shot's position; its
+    // impact sends the paf (rabbids/projectile_base.h); always true
     virtual bool pafSend(const zd_WeaponPafRecord& record);
     // vt+0x134 (0x100510A0 / the hand-to-hand's 0x10065A80, false): a running shot may be followed
     // by the next (the controller's chain): with an owner whose puppet's signal list 6003 is live,
@@ -126,6 +128,9 @@ public:
     // 0x10057500: the weapon's matrix (+0x4D4): the weapon puppet's bone for its type (0x1005ED50)
     // or its object's matrix, else the entity's
     void matrixUpdate();
+    // 0x1005ED50 on the weapon puppet: without a skeleton its object's matrix; with one and its
+    // type's bone (+0x360's), that bone's world matrix (0x10273E30); else `m` is left as it was
+    void puppetMatrixGet(core::Mat4& m) const;
     const core::Mat4& matrix() const { return matrix_; }
     // 0x100E4EC0: the aim matrix (+0x514), the holder's view
     void aimMatrixSet(const core::Mat4& m) { aim_ = m; }
@@ -166,6 +171,14 @@ public:
     // --- State, for the behaviours and the tools ---
     u32 successfulShots() const { return successfulShots_; }  // +0x58C (0x10058F90)
     i32 clipCapacity() const { return clipCapacity_; }        // +0x4B0
+    // What a launched projectile reads (0x10045260): the attack of the shot (+0x570), the press's
+    // critical bonus (WE+0x1F0, the primary attack's +0x40), the holder's first-person puppet's
+    // object (+0x4D0), the bullet's direction (+0x5BC), the impact effect's template (m_Effect_Obj)
+    const AttackType& shotAttack() const { return *attack_; }
+    f32 criticalBonus() const { return criticalBonus_; }
+    zd_OBJ* holderObject() const { return holderObject_; }
+    core::Vec3 bulletDir() const { return bulletDir_; }
+    zd_OBJ* effectTemplate() const;
     u32 entitiesHit() const { return u32(shotEntities_.size()); }  // +0x598: this shot's
     const zd_StateMachine& machine() const { return machine_; }
     i32 puppetAction() const { return puppetAction_; }  // +0x47C
@@ -251,6 +264,8 @@ protected:
     f32 aimRotationCoef_ = 1, aimMoveCoef_ = 1; // +0x2E8, +0x2EC
     zd_MTH_tt_Curve* footkickSpeedCurve_ = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
     // The fire-arms' (0x1005AD70)
+    u32 projectileObj_ = 0;                     // +0x244 m_Projectile_Obj (an object's key)
+    u32 effectObj_ = 0;                         // +0x24C m_Effect_Obj
     u8 projectileCountByShot_ = 0;              // +0x268 m_ProjectileCount_ByShot
     f32 penetratingPowerData_ = 0;              // +0x270 m_Projectile_PenetratingPower
     bool haveAutoReloadAllowed_ = false;        // +0x281 m_HaveAutoReload_Allowed
@@ -312,6 +327,7 @@ protected:
     f32 openingAngleIdle_ = 0;         // +0x5D0
     f32 openingAngleMove_ = 0;         // +0x5D4
     f32 automaticPrecisionX_ = 0;      // +0x5E0
+    core::Vec3 bulletDir_;             // +0x5BC: the last bullet's direction
     core::Vec3 aimPoint_;              // +0x61C: the aim ray's point
     f32 penetratingPower_ = 0;         // +0x6B8
     zd_Press press_;                   // (tools: the last press, zd_PressesTake)

@@ -91,6 +91,8 @@ AIFunctionTable build() {
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
     t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
+    t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
+    t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;

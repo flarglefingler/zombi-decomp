@@ -27,6 +27,8 @@
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
 #include "rabbids/weapon_entity_hand_to_hand.h"
+#include "rabbids/effect_bullet_impact.h"
+#include "rabbids/projectile_base.h"
 
 namespace rabbids {
 
@@ -130,6 +132,14 @@ public:
             s.weaponClipCapacity = w->clipCapacity();
         }
         return s;
+    }
+    i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
+            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order, 0};
+        for (const Effect_BulletImpact::zd_SfxRequest& r : Effect_BulletImpact::zd_SfxRequestsTake())
+            if (n < max) out[n++] = {2, r.object, r.position, r.normal, 0, 0, i32(r.material), r.weaponType};
+        return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
         i32 n = 0;

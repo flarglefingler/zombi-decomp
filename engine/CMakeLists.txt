@@ -345,6 +345,10 @@ add_library(rabbids SHARED
   src/rabbids/weapon_entity_hand_to_hand.cpp
   src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
   src/rabbids/weapon_entity_press_hits.cpp
+  src/rabbids/projectile_base.cpp
+  src/rabbids/projectile_ray.cpp
+  src/rabbids/effect_base.cpp
+  src/rabbids/effect_bullet_impact.cpp
   src/rabbids/weapon_puppet.cpp
   src/rabbids/behaviour_aim.cpp
   src/rabbids/behaviour_shoot.cpp

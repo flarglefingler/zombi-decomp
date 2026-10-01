@@ -163,6 +163,12 @@ public:
         out.resize(size_t(tools_->zd_ShotsGet(out.data(), i32(out.size()))));
         return out;
     }
+    // The bullets' launches, impacts and SFX requests since the last call (zd_player --melee)
+    std::vector<zd_BulletInfo> bullets() const {
+        std::vector<zd_BulletInfo> out(64);
+        out.resize(size_t(tools_->zd_BulletsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The pafs the gamecode sent since the last call (zd_player --melee)
     std::vector<zd_PafInfo> pafs() const {
         std::vector<zd_PafInfo> out(256);

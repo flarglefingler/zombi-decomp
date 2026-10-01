@@ -40,9 +40,9 @@ Entity* zd_HitEntity(zd_OBJ* object);
 // A paf record (0x50 bytes, 0x1004ED10): the entity (resolved; none for the environment), the
 // material (an environment's, its byte sign-extended: −1 for a bullet's miss; a body part's), the
 // body part, where (the body part's position plus its offset, 0x1025C0A0, or the environment's),
-// how far from the weapon's object, the normal, and the order (+0x48: the environment's +0x1C, the
-// body part's +0x20: how many objects a bullet's ray met before it). [I] +0x4C, a reference the
-// body parts' records take from their entity (+0x1C's vt+0x14), has no reader found: not kept
+// how far from the weapon's object, the normal, the order (+0x48: the environment's +0x1C, the
+// body part's +0x20: how many objects a bullet's ray met before it) and, for a body part, its
+// entity's object's reference (+0x4C, the object's vt+0x14), which a bullet's impact needs
 struct zd_WeaponPafRecord {
     Entity* entity = nullptr;  // +0
     zd_PafBodyPart part;       // +8
@@ -51,6 +51,7 @@ struct zd_WeaponPafRecord {
     core::Vec3 normal;         // +0x3C
     u32 material = 0;          // +4
     i32 order = 0;             // +0x48
+    zd_OBJRef* objectRef = nullptr;  // +0x4C
 };
 
 }  // namespace rabbids

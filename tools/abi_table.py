@@ -202,6 +202,7 @@ ENTRIES = [
      "the object linked to the bone (0x6A0580: skinned on the table's skeleton when it has a skinned visual and no skeleton, else rigid); the link's serial", '0x0073a010'),
     (2345, 'void', 'zd_MDF* table, i64 link', 'the link undone (0x6A09F0), its object kept', None),
     (2346, 'void', 'zd_MDF* table, i64 link, const core::Mat4* offset', "the link's offset from its bone (its +0x14)", None),
+    (2376, 'zd_OBJ*', 'zd_OBJ* object', "the object's owner (+0x58's first word: a table link's owner), null for none", None),
     (2386, 'void', 'zd_MDF* kit, i64 tree, i64 node, core::Vec3* out',
      "the node's magic-box move over its last goForward (its +0x50's T row, +0x80)", None),
     (2402, 'i64', 'zd_MDF* zde, zd_OBJ** out, i64 max',
@@ -212,6 +213,9 @@ ENTRIES = [
      None),
     (2406, 'i64', 'zd_MDF* zde, const core::Vec3* position',
      'the zone is active and the world point is inside it (0x775D90: its body vt+0x94)', None),
+    (2411, 'zd_OBJ*', 'zd_OBJ* model, const core::Vec3* position',
+     "a new object in the world copied from a model with its modifiers, at the position (the model's transform with that "
+     "translation, 0x633320) before its initialisation", None),
     (2414, 'void', 'zd_OBJ* object', 'the object destroyed (0x6CDCF0 with 1)', None),
     (2429, 'zd_OBJ*', 'zd_MDF* table, i64 channel, i64 id',
      "the object the table links to that bone (its name's hash) with that id (0x6A0D50), null for none", '0x0073ac20'),

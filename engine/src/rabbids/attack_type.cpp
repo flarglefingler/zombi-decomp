@@ -14,6 +14,7 @@ AttackType::AttackType(const reflx::View& values) {
     damageCoefByDistance = curveGet(t.key("m_Damage_CoefByDistance"));
     damageNormal = t.f("m_Damage_Normal");
     damageNormalPerk = t.f("m_Damage_Normal_Perk");
+    penetrationReduction = t.f("m_Damage_PenetrationPercentReductionAfterFirst");
     physicsImpulse = t.f("m_PhysicsImpulse");
 }
 
