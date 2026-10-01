@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <vector>
@@ -12,6 +13,10 @@ class World;
 namespace motion {
 class Modifier;
 class World;
+struct Shape;
+}
+namespace obj {
+class GameObject;
 }
 namespace wor {
 class Objects;
@@ -20,11 +25,13 @@ class Objects;
 // The engine's physics::Interface (abi/physics.h; the exe's object 0x63FB60): the queries the
 // gamecode makes of the physics library. [I] MOTION, the library's world, isn't implemented
 // (docs/formats/motion.md): world 0's rays hit the collision objects the DYNs walk on instead
-// (cob::World::rayCast; docs/deviations.md T8), and so do its sphere sweeps (cob::World::sphereCast), and a hit's surface (vt+0xC) is read from the
-// level's static MOTION mesh bodies the same segment crosses (motion::World; T16). Its capsule
-// sweeps (the melee hit tests) hit those collision objects and the run-time objects' bone-linked
-// MOTION bodies (a zombie's ragdoll, motion/modifier.h) placed at their bones (physics/
-// capsule_cast.h). Queries run when their context's queries are run (vt+0xFC), as in the exe.
+// (cob::World::rayCastEach; docs/deviations.md T8), and so do its sphere sweeps
+// (cob::World::sphereCast); a ray's hit on them reads its surface (vt+0xC) and game material
+// (vt+0x10) from the level's static MOTION mesh bodies the same segment crosses (motion::World;
+// T16). Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
+// objects' bone-linked MOTION bodies (a zombie's ragdoll, motion/modifier.h) placed at their bones
+// (physics/capsule_cast.h), several hits nearest first. Queries run when their context's queries
+// are run (vt+0xFC), as in the exe.
 namespace physics {
 
 class Queries final : public Interface {
@@ -72,6 +79,17 @@ private:
     std::map<const motion::Modifier*, std::unique_ptr<Entity>> entities_;
     // The capsule sweep's hits (each shape's first contact), nearest first, at most maxHits
     void capsuleCast(const Cast& c);
+    // The ray's hits (the collision objects' and the run-time bodies'), nearest first, at most
+    // maxHits
+    void rayCast(const Cast& c);
+    // Each capsule or sphere of the run-time objects' bone-linked MOTION bodies that answers the
+    // cast's mask and whose object it doesn't ignore: its object, MOTION component index, body
+    // index, shape index, the shape and its core segment in the world (q0 == q1 for a sphere)
+    using BodyShapeFn = std::function<void(const obj::GameObject&, size_t, size_t, size_t, const motion::Shape&, core::Vec3,
+                                           core::Vec3)>;
+    void bodyShapesEach(const Cast& c, const BodyShapeFn& fn) const;
+    // A body hit's object, kind, part, sound id and game material, and the shape it tells apart
+    static void bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s);
     const cob::World* collision_ = nullptr;
     const motion::World* motion_ = nullptr;
     const wor::Objects* objects_ = nullptr;

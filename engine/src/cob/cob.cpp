@@ -199,19 +199,20 @@ bool World::sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& 
     return found;
 }
 
-bool World::rayCast(core::Vec3 origin, core::Vec3 delta, RayHit& hit, const std::vector<u32>* ignored) const {
+void World::rayCastEach(core::Vec3 origin, core::Vec3 delta, std::vector<RayHit>& hits,
+                        const std::vector<u32>* ignored) const {
     const core::Vec3 end = origin + delta;
     const core::Vec3 lo{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)};
     const core::Vec3 hi{std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)};
     std::vector<const Instance*> candidates;
     query(lo, hi, candidates);
-    bool found = false;
-    hit.fraction = 1;
     for (const Instance* inst : candidates) {
         // What the DYN collides with (dyn.cpp, collideCandidates)
         if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || !inst->geometry) continue;
         if (ignoredBy(ignored, inst->objectKey)) continue;
         const Geometry& g = *inst->geometry;
+        RayHit hit;
+        bool found = false;
         for (size_t e = 0; e < g.elements.size(); e++) {
             const Geometry::Element& el = g.elements[e];
             if (el.normals.empty()) continue;
@@ -233,11 +234,13 @@ bool World::rayCast(core::Vec3 origin, core::Vec3 delta, RayHit& hit, const std:
                 hit.normal = n;
                 hit.fraction = f;
                 hit.cob = inst;
+                hit.element = u32(e);
+                hit.triangle = u32(t);
                 found = true;
             }
         }
+        if (found) hits.push_back(hit);
     }
-    return found;
 }
 
 size_t World::triangleCount() const {

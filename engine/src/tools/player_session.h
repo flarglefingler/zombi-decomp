@@ -95,6 +95,8 @@ public:
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }
     // The engine's world (tools: zd_player --doors reads the doors' objects).
     const wor::Objects& objects() const { return objects_; }
+    // The engine's physics::Interface (tools: zd_player --ray casts its probes through it).
+    physics::Interface& physics() { return physics_; }
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those

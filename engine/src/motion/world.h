@@ -18,8 +18,10 @@ struct SceneMotionObject;
 // T8 and T16). The mesh shapes (type 3) of the level's MOTION components, in their objects'
 // transforms, with the surface a hit reads (0x7347D0 -> 0x645540): the MOTION component's .mat
 // (+0x48), the material of the hit triangle's .geo element (the element's u16 at +4, the triangle
-// found by 0x6456A0 / 0x6457C0), its .mta's sound id (+0x20, MAT_SoundTypeIdGet). Other shapes,
-// whose sound id is their own (+0x14), aren't hit here.
+// found by 0x6456A0 / 0x6457C0), its .mta's sound id (+0x20, MAT_SoundTypeIdGet); and its game
+// material (vt+0x10, 0x645210 -> 0x645280): the triangle's layer-0 id in the .geo's per-triangle
+// game materials (+0x8C), 0 without them. Other shapes, whose sound id and game material are their
+// own (+0x14, +0x10), aren't hit here.
 namespace motion {
 
 class World {
@@ -29,6 +31,7 @@ public:
         core::Vec3 point;
         u32 objectKey = 0;      // the body's object (body vt+4 -> the modifier's +0x20)
         u32 soundMaterial = 0;  // 0x645540
+        u32 gameMaterial = 0;   // 0x645280
     };
     // The nearest triangle the segment origin → origin + delta crosses, either face, among the
     // mesh shapes whose query flags (motion/collision_group.h) share a bit with `mask`. [I] Which
@@ -48,6 +51,7 @@ private:
     struct Element {
         u16 materialId = 0;  // +4
         std::vector<u32> triangles;  // 3 point indices each
+        std::vector<u16> gameMaterials;  // per triangle, layer 0 (geo+0x8C; empty: none)
     };
     struct Mesh {  // a .geo's triangles as MOTION reads them (0x4CC020: the first index triplet)
         std::vector<core::Vec3> points;

@@ -123,6 +123,8 @@ TEXTS=(
   "player_bat_swing|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~. --every 4 --melee --sound"
   "melee_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;30~. --every 60 --melee --zombies"
   "melee_miss|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,4.7,55.5,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 50 --melee"
+  "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
+  "physics_rays_room|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

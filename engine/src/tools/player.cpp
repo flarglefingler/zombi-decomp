@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME]
+//           [--paf type,damage,period] [--give NAME] [--ray ...] [--ray-eye ...]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -48,6 +48,10 @@
 // type and damage every period seconds, from no sender: a test switch, not the game's. --give NAME
 // gives the player the weapon entity NAME (e.g. WPN_BaseballBat_Entity) at the spawn, selected and
 // taken out: a tools' stand-in for the pickup (docs/deviations.md 7).
+// --ray F,ox,oy,oz,dx,dy,dz[,mask,max] casts a probe ray through the engine's physics::Interface
+// after frame F (world 0, the player's first-person puppet ignored; the bullet's mask 0x50801 and
+// 3 hits by default) and prints its hits (distance, position, normal, object, body kind and part,
+// sound id, game material); --ray-eye F,length[,mask,max] from the view's eye along the view.
 // --hud prints every event the gamecode sends FIRe's movies, as it's sent ("frame time hud player
 // name(arguments)", "no movie" when the player has none): the key names and the platform at the
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
@@ -114,6 +118,16 @@ int main(int argc, char** argv) {
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     std::string give;
+    // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
+    // bullet's mask 0x50801 and 3 hits by default)
+    struct Probe {
+        u32 frame = 0;
+        bool eye = false;
+        core::Vec3 origin, delta;
+        f32 length = 0;
+        i32 mask = 0x50801, max = 3;
+    };
+    std::vector<Probe> probes;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -165,6 +179,20 @@ int main(int argc, char** argv) {
                 return 2;
             }
             melee = true;
+        } else if (a == "--ray" || a == "--ray-eye") {
+            // A probe ray after a frame: --ray F,ox,oy,oz,dx,dy,dz[,mask,max] (a segment) or
+            // --ray-eye F,length[,mask,max] (from the view's eye along it)
+            Probe pr;
+            pr.eye = a == "--ray-eye";
+            const std::string v = value();
+            int n = pr.eye ? std::sscanf(v.c_str(), "%u,%f,%i,%i", &pr.frame, &pr.length, &pr.mask, &pr.max)
+                           : std::sscanf(v.c_str(), "%u,%f,%f,%f,%f,%f,%f,%i,%i", &pr.frame, &pr.origin.x, &pr.origin.y,
+                                         &pr.origin.z, &pr.delta.x, &pr.delta.y, &pr.delta.z, &pr.mask, &pr.max);
+            if (n < (pr.eye ? 2 : 7)) {
+                std::fprintf(stderr, "--ray needs F,ox,oy,oz,dx,dy,dz[,mask,max]; --ray-eye F,length[,mask,max]\n");
+                return 2;
+            }
+            probes.push_back(pr);
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
@@ -603,6 +631,43 @@ int main(int argc, char** argv) {
                         i.dir.y, i.dir.z, i.weaponType, (i.partFlags >> 1) & 3, i.partFlags >> 3, i.partNormal.x,
                         i.partNormal.y, i.partNormal.z, i.partMaterial, objName(i.sender).c_str());
     };
+    // --ray: each probe after its frame, cast as the gamecode's rays are (world 0, query context 0)
+    auto probesCheck = [&](u32 f) {
+        for (const Probe& pr : probes) {
+            if (pr.frame != f) continue;
+            core::Vec3 o = pr.origin, d = pr.delta;
+            if (pr.eye) {
+                const core::Mat4& cam = player.viewMatrix();
+                o = {cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+                d = core::Vec3{cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)} * pr.length;
+            }
+            physics::Interface& phys = player.physics();
+            physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
+            physics::zd_Ray* r = phys.zd_RayNew();
+            r->zd_Set(&o, &d);
+            q->zd_QueryMaskSet(u32(pr.mask), 0);
+            // (the player's first-person puppet ignored, as the weapons' rays ignore it)
+            if (obj::GameObject* self = player.puppetObject()) q->zd_IgnoreObject(self);
+            r->zd_Commit();
+            q->zd_Commit();
+            physics::zd_Result* res = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), r, pr.max, q);
+            phys.zd_QueriesRun(0);
+            const i32 n = res ? res->zd_CountGet() : 0;
+            std::printf("%6u %7.3f ray from %.4f,%.4f,%.4f delta %.4f,%.4f,%.4f mask 0x%X max %d: hit %d, %d hits\n", f, f * dt,
+                        o.x, o.y, o.z, d.x, d.y, d.z, pr.mask, pr.max, res && res->zd_HasHit() ? 1 : 0, n);
+            for (i32 i = 0; i < n; i++) {
+                const physics::zd_CastHit* h = res->zd_HitGet(i);
+                std::printf("%6u %7.3f ray hit %d dist %.4f at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f obj %s kind %u part %u sound %u "
+                            "gmat %u\n",
+                            f, f * dt, i, h->distance, h->position.x, h->position.y, h->position.z, h->normal.x, h->normal.y,
+                            h->normal.z, objName(h->zd_ObjectGet()).c_str(), h->zd_BodyKindGet(), h->zd_ShapePartGet(),
+                            h->zd_MaterialGet(), h->zd_GameMaterialGet());
+            }
+            if (res) phys.zd_ResultRelease(res);
+            phys.zd_QueryParamsRelease(q);
+            phys.zd_RayRelease(r);
+        }
+    };
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
@@ -610,6 +675,7 @@ int main(int argc, char** argv) {
             player.frame(dt, step.input);
             frame++;
             if (melee) pafsCheck(frame);
+            if (!probes.empty()) probesCheck(frame);
             if (sound) {
                 // The sounds the gamecode started this frame (with the Material switch of their kit
                 // and the globals 10, the fall's height, and 11, the speed, as the frame left
