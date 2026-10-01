@@ -81,6 +81,22 @@ add_library(zd_engine STATIC
   src/dyn/modifier.cpp
   src/dyn/natives.cpp
   src/physics/queries.cpp
+  src/pilot/nav_mesh.cpp
+  src/pilot/nav_mesh_locate.cpp
+  src/pilot/geometry.cpp
+  src/pilot/nav_mesh_manager.cpp
+  src/pilot/astar_node_hash_map.cpp
+  src/pilot/astar_open_list.cpp
+  src/pilot/astar_with_fanning.cpp
+  src/pilot/pathfinder.cpp
+  src/pilot/pathfinder_corners.cpp
+  src/pilot/global_nav_links_manager.cpp
+  src/navigation/implementation.cpp
+  src/navigation/path.cpp
+  src/navigation/editor_implementation.cpp
+  src/nav/nav_file.cpp
+  src/nav/modifier.cpp
+  src/nav/nmob.cpp
   src/motion/file.cpp
   src/motion/collision_group.cpp
   src/motion/world.cpp
@@ -177,6 +193,11 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
+set_source_files_properties(src/pilot/nav_mesh.cpp src/pilot/nav_mesh_locate.cpp src/pilot/geometry.cpp
+                            src/pilot/nav_mesh_manager.cpp src/pilot/astar_with_fanning.cpp src/pilot/pathfinder.cpp
+                            src/pilot/pathfinder_corners.cpp src/navigation/path.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
@@ -284,6 +305,8 @@ add_executable(zd_physics src/tools/physics.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
+add_executable(zd_nav src/tools/nav.cpp)
+target_link_libraries(zd_nav PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).

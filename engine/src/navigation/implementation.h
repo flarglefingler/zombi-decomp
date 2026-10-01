@@ -1,0 +1,50 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "abi/navigation.h"
+#include "pilot/global_nav_links_manager.h"
+#include "pilot/nav_mesh_manager.h"
+#include "pilot/pathfinder.h"
+
+// navigation::Implementation (0x70 bytes, constructor 0xB99A30, vtable 0xD1242C; its registry entry
+// 0xD91F84, "navigation::Implementation" for "navigation::Interface"): the gamecode's navigation.
+// Its constructor makes Pilot's managers (0x403980): the NavMeshManager, the Pathfinder and the
+// GlobalNavLinksManager ([I] the ActorManager and the thread pool aren't made: no actor moves a
+// navmesh here, and the paths are synchronous). The .nav world modifiers register their meshes and
+// links with it through navigation::EditorImplementation.
+namespace navigation {
+
+class Path;
+
+class Implementation final : public Interface {
+public:
+    Implementation();
+    ~Implementation();
+
+    zd_Path* zd_PathNew() override;
+    bool zd_LinkCreate(const zd_LinkDescriptor* desc) override;
+    bool zd_LinkRemove(u64 id) override;
+    bool zd_LinkInfoGet(u64 id, zd_LinkInfo* out) override;
+    bool zd_LinkEnable(u64 id, bool on) override;
+    bool zd_LinkStateSet(u64 id, u16 state) override;
+    bool zd_LinkStateGet(u64 id, u16* state) override;
+    u64 zd_LinkIdNext() override { return u64(nextLinkId_++); }
+
+    pilot::NavMeshManager& meshes() { return meshes_; }
+    const pilot::NavMeshManager& meshes() const { return meshes_; }
+    pilot::Pathfinder& pathfinder() { return pathfinder_; }
+    pilot::GlobalNavLinksManager& links() { return links_; }
+    // the path object releases itself through this (0xBC5380: unregistered from the list)
+    void release(Path* path);
+
+private:
+    pilot::NavMeshManager meshes_;      // DAT_00DF8320
+    pilot::Pathfinder pathfinder_;      // DAT_00DF8318
+    pilot::GlobalNavLinksManager links_;  // DAT_00DF8314
+    u32 nextLinkId_ = 1;                // +4
+    std::vector<std::unique_ptr<Path>> paths_;  // the path objects' list (0xB98DD0)
+};
+
+}  // namespace navigation

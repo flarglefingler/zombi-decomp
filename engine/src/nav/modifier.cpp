@@ -1,0 +1,76 @@
+#include "nav/modifier.h"
+
+#include "big/archive.h"
+#include "core/log.h"
+#include "navigation/editor_implementation.h"
+#include "wor/world.h"
+
+namespace nav {
+
+std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, navigation::EditorImplementation& editor) {
+    auto bytes = library.read(key);
+    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
+    const res::Resource resource(std::move(*bytes));
+    std::unique_ptr<Modifier> m(new Modifier(key, parse(resource), editor));
+    if (m->file_.available) {
+        // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
+        res::Reader r(resource.data());
+        r.skip(m->file_.blobOffset);
+        if (!editor.loadBlob(r, &m->ids_))
+            LOG_WARN(".nav %08X (%s): its Pilot blob stopped at a mesh refused", key, library.nameOf(key).c_str());
+    }
+    return m;
+}
+
+std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& library, u32 worldKey,
+                                                           navigation::EditorImplementation& editor) {
+    std::vector<std::unique_ptr<Modifier>> out;
+    try {
+        auto bytes = library.read(worldKey);
+        if (!bytes) throw core::LoadError("not in the archives");
+        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+        for (const res::Ref& ref : world.refs) {
+            auto mdf = library.read(ref.key);
+            if (!mdf) continue;
+            const res::Resource list(std::move(*mdf));
+            if (list.tag() != "MDF_") continue;
+            for (const res::Ref& m : list.refs()) {
+                if ((m.role & 0xFFFF) != kClass) continue;
+                try {
+                    out.push_back(load(library, m.key, editor));
+                } catch (const std::exception& e) {
+                    LOG_WARN(".nav %08X (%s): %s", m.key, library.nameOf(m.key).c_str(), e.what());
+                }
+            }
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
+    }
+    for (auto& m : out) m->afterLoading();
+    for (auto& m : out) m->attach();
+    return out;
+}
+
+void Modifier::afterLoading() {
+    // 0x769160 → 0x76A380
+    loaded_ = true;
+    if (!file_.master) editor_.destroyStatic(ids_);
+}
+
+void Modifier::attach() {
+    // 0x7691C0: from version 16 the navlinks (0x76A570)
+    if (file_.version > 15)
+        for (const navigation::zd_LinkDescriptor& d : file_.navlinks) editor_.navLinkAdd(d);
+    std::vector<u64> dropped;
+    for (auto it = ids_.begin(); it != ids_.end();) {
+        if (editor_.isValid(*it)) {
+            ++it;
+        } else {
+            dropped.push_back(*it);
+            it = ids_.erase(it);
+        }
+    }
+    if (!dropped.empty()) editor_.release(dropped);
+}
+
+}  // namespace nav

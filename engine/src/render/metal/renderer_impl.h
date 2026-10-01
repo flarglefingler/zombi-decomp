@@ -905,6 +905,13 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
     void setCollision(const cob::World* world);
+    // ZD_SHOW_NAVMESH (debug.mm): a navmesh layer's triangles and a path over the finished frame,
+    // with the collision overlay's pipeline
+    bool navMode = false, navDepthTest = true;
+    CollisionMesh navMesh, navPath;
+    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+    void encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
+    bool makeCollisionPipeline();
     // A FIRe player over the frame (fire.mm, Renderer::setFire)
     fire::Player* firePlayer = nullptr;
     std::unique_ptr<FirePass> firePass;

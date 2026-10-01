@@ -1,0 +1,44 @@
+#include "navigation/editor_implementation.h"
+
+#include "navigation/implementation.h"
+#include "res/resource.h"
+
+namespace navigation {
+
+bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
+    const u16 count = r.readU16();
+    const u16 version = r.readU16();
+    if (version < 3) return false;
+    for (u16 i = 0; i < count; i++) {
+        const u64 id = navigation_.meshes().load(r);
+        if (id == ~u64(0)) return false;
+        ids->push_back(id);
+    }
+    return true;
+}
+
+void EditorImplementation::destroyStatic(const std::vector<u64>& ids) {
+    for (u64 id : ids) {
+        const pilot::NavMesh* m = navigation_.meshes().mesh(id);
+        if (!m || m->actorId() != -1) continue;
+        gone_.insert(id);
+        navigation_.meshes().destroy(id);
+    }
+}
+
+bool EditorImplementation::isValid(u64 id) const {
+    if (gone_.count(id)) return true;
+    const pilot::NavMesh* m = navigation_.meshes().mesh(id);
+    return m && m->actorId() == -1;
+}
+
+void EditorImplementation::release(const std::vector<u64>& ids) {
+    for (u64 id : ids) {
+        if (gone_.erase(id)) continue;
+        navigation_.meshes().destroy(id);
+    }
+}
+
+bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.zd_LinkCreate(&desc); }
+
+}  // namespace navigation
