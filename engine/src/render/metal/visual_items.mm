@@ -57,19 +57,27 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
         vi.instanceColorRgba(du.instanceColor);
         std::copy(vi.extra, vi.extra + 3, du.extraParam);
-        // The culling volume: the mesh's box through the item's own matrix (vi +0x20), not the
-        // skinned draw's. A sector's items are kept when that box is inside the volume the sector
-        // was seen through (0x47D820 -> 0xB70D30: the .geo's box through the item's matrix,
-        // formats/world.md, Per view); for a body part that matrix is its object's, which its
-        // table keeps at the part's bone (0x69E7C0: the arms at Spine2), so the box moves with the
-        // animation (as a sphere around it, like the scene's instances)
+        // The culling volume: the .geo's stored volume (the visual's +0x10, which the visual
+        // instance shares at +0x60 and the visual modifier's vt+0x4C returns, 0x7DDE10) through the
+        // item's own matrix (vi +0x20), not the skinned draw's. A sector's items are kept when that
+        // box is inside the volume the sector was seen through (0x47D820 -> 0xB70D30: the .geo's
+        // box through the item's matrix; formats/world.md, Per view), tested here as the sphere
+        // around it, as for the scene's instances. A skinned mesh's stored box covers its
+        // animated poses (the arms 01: z 0.51 to 2.06 m, y -0.60 to 0.70, where their bind pose
+        // spans z 1.16 to 1.53, y -0.14 to 0.12): culled by the bind pose's bounds, the arms
+        // vanished in the vault while the animation held them in front of the camera.
         const core::Mat4& cullMatrix = it.transform;
-        const core::Vec3 localCenter = (rm.boundsMin + rm.boundsMax) * 0.5f;
-        const core::Vec3 center = cullMatrix.transformPoint(localCenter);
+        const k3d::RenderMesh::Volume& vol = mesh->render.volume;
+        // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
+        // bounds.)
+        const bool stored = vol.sphere ? vol.radius > 0.0f : (vol.half.x > 0.0f || vol.half.y > 0.0f || vol.half.z > 0.0f);
+        const core::Vec3 r3{vol.radius, vol.radius, vol.radius};
+        const core::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
+        const core::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
+        const core::Vec3 center = cullMatrix.transformPoint((lo + hi) * 0.5f);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
-            const core::Vec3 corner{(c & 1) ? rm.boundsMax.x : rm.boundsMin.x, (c & 2) ? rm.boundsMax.y : rm.boundsMin.y,
-                                    (c & 4) ? rm.boundsMax.z : rm.boundsMin.z};
+            const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
             radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
         }
         // SH from the probe cloud for a dynamic instance without a lightmap (0x529FF0 -> 0x4D04E0):

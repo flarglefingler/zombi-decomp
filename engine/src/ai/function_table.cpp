@@ -48,6 +48,11 @@ AIFunctionTable build() {
     t.DYN_TractionSet = dyn::DYN_TractionSet;
     t.DYN_CrossableSet = dyn::DYN_CrossableSet;
     t.DYN_UnColAdd = dyn::DYN_UnColAdd;
+    t.DYN_ZDMTypeGet = dyn::DYN_ZDMTypeGet;
+    t.MDF_ControlApplySet = obj::MDF_ControlApplySet;
+    t.OBJ_IsRender = obj::OBJ_IsRender;
+    t.OBJ_OldPosGet = obj::OBJ_OldPosGet;
+    t.SKL_BoneExists = skl::SKL_BoneExists;
     t.DYN_UnColRemove = dyn::DYN_UnColRemove;
     t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
     t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;

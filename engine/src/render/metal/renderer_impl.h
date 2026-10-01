@@ -738,6 +738,7 @@ struct Renderer::Impl {
     std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
     std::vector<k3d::SectorList> flareSectors;  // per lens flare
     bool sectorsEnabled = true;
+    bool logItems = false;            // ZD_LOG_ITEMS=1: every run-time item's visibility, each frame
     bool logSectors = false;
     std::string sectorStatus, loggedSectors;
 

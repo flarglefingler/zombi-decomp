@@ -120,6 +120,12 @@ void DYN_ZDMFlagsSet(zd_MDF* m, i64 zdm, i64 set, i64 clear) {
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmFlagsSet(size_t(zdm), u8(set), u8(clear));
 }
 
+i64 DYN_ZDMTypeGet(zd_MDF* m, i64 zdm) {
+    Dyn* d = of(m);
+    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount()) return -1;
+    return i64(d->zdm(size_t(zdm)).type);
+}
+
 void DYN_ZDMLocalPosSet(zd_MDF* m, i64 zdm, const core::Vec3* center) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);

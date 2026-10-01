@@ -23,6 +23,26 @@ void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {
 
 i64 OBJ_CustomBitsGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->customBits) : 0; }
 
+i64 OBJ_IsRender(zd_OBJ* object) {
+    return object && (GameObject::from(object)->control & GameObject::kControlRendered) ? 1 : 0;
+}
+
+void OBJ_OldPosGet(zd_OBJ* object, core::Vec3* out) {
+    // 0x6CFFB0: the old transform (0x633B20) +0x80. [I] The engine's old transform is its DYN's
+    // (OBJ_PosSetCut); without one, or before the first frame's end, the position.
+    if (!object) return;
+    GameObject& o = *GameObject::from(object);
+    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0)))
+        if (d->dyn.oldPosition(*out)) return;
+    *out = o.zd_PosGet();
+}
+
+void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
+    // 0x752A30: the modifier's flag 2 set or cleared (its vt+0x9C, which a change calls when the
+    // modifier or its object is applied, does nothing for the engine's modifiers)
+    if (Modifier* m = Modifier::from(modifier)) m->appliedSet(apply != 0);
+}
+
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }
 
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index) {

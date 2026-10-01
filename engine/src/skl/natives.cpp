@@ -10,6 +10,11 @@ void SKL_OwnerGet(zd_MDF* m, i64 joint, core::Mat4* out) {
     *out = s ? s->bone(u32(joint)) : core::Mat4::identity();
 }
 
+i64 SKL_BoneExists(zd_MDF* m, i64 joint) {
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    return s && s->skeleton().find(u32(joint)) != -1 ? 1 : 0;
+}
+
 void SKL_GlobalGet(zd_MDF* m, i64 joint, core::Mat4* out) {
     // The bone's owner matrix through the object's world matrix (0x7158E0 -> 0x6379F0)
     Modifier* s = obj::modifierOf<Modifier>(m, kComponent);

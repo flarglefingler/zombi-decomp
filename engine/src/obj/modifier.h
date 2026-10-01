@@ -41,6 +41,11 @@ public:
 
     // The apply in the object pass, with the frame's dt.
     virtual void apply(f32 dt) {}
+    // The modifier's apply flag (+0xC bit 2; MDF_ControlApplySet, 0x752A30): the object pass
+    // (0x63D530) applies only the modifiers that have it. [I] The files' own (the header's bit 0,
+    // 0x63EBC0) isn't read for every class: a modifier starts applied.
+    bool applied() const { return applied_; }
+    void appliedSet(bool on) { applied_ = on; }
     // The object it's on is in the world (loaded or copied there, or it was inserted into such
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}
@@ -101,6 +106,7 @@ private:
     };
     u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
     i32 id_ = -1;
+    bool applied_ = true;
     GameObject* owner_ = nullptr;
     std::vector<Callback> callbacks_;
 };

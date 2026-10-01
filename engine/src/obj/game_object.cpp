@@ -30,6 +30,7 @@ void GameObject::modifierInsert(size_t at, std::unique_ptr<Modifier> m) {
 
 void GameObject::apply(f32 dt) {
     for (const auto& m : modifiers_) {
+        if (!m->applied()) continue;  // 0x63D530: the modifiers with apply flag 2
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);
     }

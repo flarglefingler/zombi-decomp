@@ -426,6 +426,17 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
         for (int k = 0; k < 2; k++) {
             for (const DrawItem& d : *lists[k]) {
+                if (logItems) {
+                    // ZD_LOG_ITEMS: each run-time item's draw, whether its sectors are reached and
+                    // it's inside the volume they're seen through, and whether it's in the frustum
+                    const k3d::SectorList& sl = sectorLists[d.sectors];
+                    std::string s;
+                    for (u8 i = 0; i < sl.count; i++) s += core::format("%s%u", i ? "," : "", sl.sector[i]);
+                    LOG_INFO("item %08X sectors [%s] reached %d accepted %d frustum %d centre %.3f %.3f %.3f radius %.3f",
+                             d.objectKey, s.c_str(), sectorView.sees(sl) ? 1 : 0, sectorVisible(d) ? 1 : 0,
+                             frustum.overlaps(d.center, d.radius * 1.001f + 0.01f) ? 1 : 0, d.center.x, d.center.y, d.center.z,
+                             d.radius);
+                }
                 if (!visible(frustum, d)) continue;
                 [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
                                                    : (d.palette ? gbufferMaskSkinned : gbufferMask)];

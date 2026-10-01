@@ -138,6 +138,13 @@ public:
     // The owner was placed rather than moved (OBJ_PosSetCut): the next apply sweeps from where it
     // is then, not from where the last apply left it.
     void cut() { hasOld_ = false; }
+    // The owner's old transform's position (0x633B20 +0x80, OBJ_OldPosGet); false before the first
+    // frame's end or after a cut.
+    bool oldPosition(core::Vec3& out) const {
+        if (!hasOld_) return false;
+        out = old_.t;
+        return true;
+    }
     // How many collision passes (Collide calls after the pre-pass) the last apply ran.
     u32 lastIterations() const { return lastIterations_; }
 

@@ -10,6 +10,7 @@
 namespace skl {
 
 void SKL_OwnerGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
+i64 SKL_BoneExists(zd_MDF* skeleton, i64 joint);  // 1886 (0x714A90): 0x635660 finds it
 void SKL_GlobalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
 void SKL_OwnerSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);
 void SKL_OwnerTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);       // 1499
