@@ -2,6 +2,7 @@
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
 //           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--gore]
+//           [--matanim target,channel,on,start]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -65,6 +66,14 @@
 // effect object's rabbids::SFX_ParticuleAutoDestroy ("gore fxN state from -> to": 5 stopped, 4
 // waiting to start, 3 alive, 2 decaying, 1 ending, 0 done) and per destruction ("gore fxN
 // destroyed"); fxN numbers the effect objects in the order they were spawned.
+// --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
+// `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
+// target's visuals through the gamecode's helper (abi/tools.h zd_MatAnimChannelSet: target `zombie`, the
+// living zombie nearest the player, or `weapon`, the weapon in use; on, the levels' clocks restart), a
+// line with how many levels matched; then, from the first switch on, a line every frame with the
+// clock, threshold and opacity of the last switch's first level that's on (MATANIM_GetFloat 0x1C, 0x1D,
+// 0x1E), as the frame left them (none while every level is off). A test switch
+// (docs/deviations.md 7).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -141,6 +150,12 @@ int main(int argc, char** argv) {
     f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
     i32 zpafWeapon = -1, zpafPart = -1, zpafCount = 0;
     std::string give;
+    // --matanim target,channel,on,start (any number)
+    struct MatAnimSwitch {
+        i32 target = -1, channel = 0, on = 0;
+        f32 start = 0;
+    };
+    std::vector<MatAnimSwitch> matSwitches;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -216,6 +231,16 @@ int main(int argc, char** argv) {
             zp.name = v.substr(0, comma);
             zplaces.push_back(zp);
             zombies = true;
+        } else if (a == "--matanim") {
+            char target[16] = {};
+            MatAnimSwitch ms;
+            if (std::sscanf(value().c_str(), "%15[a-z],%i,%i,%f", target, &ms.channel, &ms.on, &ms.start) != 4 ||
+                (std::string(target) != "zombie" && std::string(target) != "weapon")) {
+                std::fprintf(stderr, "--matanim needs target,channel,on,start (target zombie or weapon; e.g. zombie,0xB,1,2)\n");
+                return 2;
+            }
+            ms.target = std::string(target) == "zombie" ? 0 : 1;
+            matSwitches.push_back(ms);
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
@@ -745,6 +770,13 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, zpafType,
                                 zpafDamage, zpafWeapon, zpafPart, sent ? "" : " (no zombie)");
                 }
+            // --matanim: the channel switched at `start`, before the frame
+            for (const MatAnimSwitch& ms : matSwitches)
+                if (frame == u32(std::lround(ms.start / dt))) {
+                    const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
+                    std::printf("%6u %7.3f matanim %s channel 0x%X %s: %d levels\n", frame, frame * dt,
+                                ms.target == 0 ? "zombie" : "weapon", ms.channel, ms.on ? "on" : "off", n);
+                }
             player.frame(dt, step.input);
             frame++;
             // --omniscient: each matching spawner's zombie made omniscient once, when it lives
@@ -757,6 +789,11 @@ int main(int argc, char** argv) {
                         std::printf("%6u %7.3f zombie %s omniscient\n", frame, frame * dt, objName(z.spawner).c_str());
                     }
                 }
+            if (!matSwitches.empty() && frame > u32(std::lround(matSwitches[0].start / dt))) {
+                f32 v[3];
+                if (player.matAnimChannelGet(v))
+                    std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
+            }
             if (melee) pafsCheck(frame);
             if (gore) goreCheck(frame);
             if (sound) {

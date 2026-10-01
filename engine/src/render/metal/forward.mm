@@ -88,7 +88,9 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
 // (render flag 0x4000000) first copies the scene under itself into the copy target with
 // tech_BackBufferCopy (depth tested and written), then draws reading that copy with blend
 // state 0. The copy target is cleared once per frame and kept between objects. Particle
-// batches sort with the rest by their system's position.
+// batches sort with the rest by their system's position. The run-time objects' forward SplashRabbids
+// layers (a material animation instance's, visual_items.mm) sort with the rest, skinned through
+// FW_vs_Main_Skinning and with their depth range (draw mask 0x100) as in the G-buffer.
 void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                                    id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                                    const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
@@ -104,7 +106,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     std::vector<Entry> entries;
     entries.reserve(blend.size() + particleDraws.size());
     bool anySfx = !particleDraws.empty();
-    const std::vector<DrawItem>* lists[2] = {&blend, &meshBlend};
+    const std::vector<DrawItem>* lists[3] = {&blend, &meshBlend, &itemBlend};
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& d : *list) {
             if (!visible(frustum, d)) continue;
@@ -164,12 +166,27 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         if (m.lit && en.item)
             fl = pickForwardLights(en.item->center, en.item->bvRadius > 0 ? en.item->bvRadius : en.item->radius, en.item->lightMask);
         if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
-        const SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog)
-                                      : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);
+        SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog)
+                                : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);
+        if (en.item && en.item->matAnim) {
+            // A material animation instance's layer: f4_Curves from its own clock (its update,
+            // 0x503580) and f4_Color.w (+0x7C) instead of the material's
+            std::copy(en.item->matAnim->curves, en.item->matAnim->curves + 4, u.curves);
+            u.color[3] = en.item->matAnim->colorAlpha;
+        }
         id<MTLTexture> lightmap = en.item ? en.item->lightmap : nil;
         auto draw = [&]() {
             if (en.item) {
-                drawIndexed(enc, *en.item, stats);
+                // A run-time item's: its depth range and its skinning, as drawVisualItem
+                const DrawItem& d = *en.item;
+                if (d.maxZ < 1.0f)
+                    [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, double(d.maxZ)}];
+                if (d.palette) {
+                    [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
+                    [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+                }
+                drawIndexed(enc, d, stats);
+                if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(hdrRT.width), double(hdrRT.height), 0, 1}];
             } else {
                 drawParticles(enc, *en.particles, particleVertices, stats);
             }
@@ -196,7 +213,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             continue;
         }
         const u32 b = std::min(m.p.blendMode, 4u);
-        [enc setRenderPipelineState:en.item ? sfxForward[b] : psfxForward[b]];
+        [enc setRenderPipelineState:en.item ? (en.item->palette ? sfxForwardSkinned[b] : sfxForward[b]) : psfxForward[b]];
         [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
         bindSfx(enc, m, u, lightmap, nil);
         draw();

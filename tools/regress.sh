@@ -82,6 +82,8 @@ RENDERS=(
   "subway_vault||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -10.5,-1.5,55.5,0 --play-omniscient Roaming_00 --play-input 640~."
   "subway_door_bash||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-input 1980~."
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
+  "bat_blood||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_BaseballBat_Entity --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
@@ -128,6 +130,8 @@ TEXTS=(
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
   "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
   "bat_concrete_impacts|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
+  "zombie_matanim|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.284,1.427,55.6,45 --input 600~. --every 1000 --matanim zombie,0xB,1,1.5"
+  "bat_matanim|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;45~RMB;800~RMB --every 1000 --matanim weapon,0xE,1,1.5 --matanim weapon,0xE,0,12"
   "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
   "player_paf_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
   "player_battery_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"

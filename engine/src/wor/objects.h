@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "big/archive.h"
+#include "k3d/material_anim_commands.h"
 #include "k3d/scene.h"
 #include "obj/game_object.h"
 
@@ -124,8 +125,12 @@ public:
     // the effects the gamecode duplicated.
     std::vector<vfx::ParticleItem> particleItems() const;
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
-    // the particle systems' steps, 0x538420), once a frame after the flush, with the frame's dt.
+    // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
+    // once a frame after the flush, with the frame's dt; first the render list's material-animation
+    // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim_commands.h).
     void renderUpdate(f32 dt);
+    // The render list the MATANIM natives post to (k3d/material_anim_commands.h)
+    k3d::zd_MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
     // (curves, material lists) and the particles' emitter definitions.
@@ -163,6 +168,8 @@ private:
 
     const big::Library& library_;
     const ai::ClassRegistrator& classes_;
+    // (before the objects: their render instances take their messages out of it when they go)
+    k3d::zd_MatAnimCommands matAnimCommands_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in

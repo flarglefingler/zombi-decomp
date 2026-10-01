@@ -143,6 +143,11 @@ add_library(zd_engine STATIC
   src/k3d/light_modifier.cpp
   src/k3d/skin.cpp
   src/k3d/visual_modifier.cpp
+  src/k3d/visual_modifier_mat_anim.cpp
+  src/k3d/material_anim.cpp
+  src/k3d/material_anim_layer.cpp
+  src/k3d/material_anim_commands.cpp
+  src/k3d/material_anim_natives.cpp
   src/k3d/natives.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
@@ -328,6 +333,7 @@ add_library(rabbids SHARED
   src/rabbids/actor.cpp
   src/rabbids/actor_damage.cpp
   src/rabbids/paf.cpp
+  src/rabbids/mat_anim_group.cpp
   src/rabbids/behaviour_action.cpp
   src/rabbids/behaviour_hit.cpp
   src/rabbids/behaviour_hit_reaction.cpp
