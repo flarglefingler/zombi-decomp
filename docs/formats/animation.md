@@ -331,7 +331,7 @@ So the move is computed in the action kit's apply, with TIME's dt, after the AI'
 
 The gamecode reads the move in the puppet's after-apply (`0x10271FE0`: `ACT_CurMBMoveGet` while the node's action isn't finished, `OBJ_VecLocalToGlobal`, then over dt: a velocity for the DYN; [player.md](../player.md), Vault and ladders). Walking doesn't use it.
 
-**In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above but the component-driven move (`0x7F56F0`), the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward and the start of a blend's (it only resamples, see the anim's visit), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet` and `ACT_MBFinalPosGet` are in the table.
+**In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above but the component-driven move (`0x7F56F0`), the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward and the start of a blend's (it only resamples, see the anim's visit), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet`, `ACT_CurMBRotGet`, `ACT_MBFinalPosGet` and `ACT_NodeRatioGet` are in the table, and the puppet's steering applies the move ([player.md](../player.md), Vault and ladders, Root motion).
 
 ## 4. Frame timing [V]
 
@@ -376,9 +376,20 @@ With the trees of 1.3: variables 0/1 weight the slow `vr01` and fast `vr02` walk
 
 The run behaviour's start (`0x100F7FD0`) sets the running gait and asks for generic `0x2002E` (44, Rush_Begin), with an end callback (`0x1025BC10`) that asks for `0x2002F` (53, Rush_Cycle, `0x100FA880`); its stop (`0x100F9F30`) goes back to the walking gait and stops `0x2002E` if it's still the puppet's generic action.
 
-### 5.4 Not traced: who asks for 38 and 39 while walking and standing [I]
+### 5.4 Who asks for 38 and 39: the arms' behaviour `0x12` [V]
 
-The only direct requests for 38 / 39 found are in scripted interaction behaviours (their starts ask for 38 or 211 when crouched, `0x100F7460` / `0x100F8520`, their updates for 39 or 210, `0x100FE650` / `0x101049C0`), and the generic walk ids `0x20001–3` / `0x20031` appear nowhere but in the map. The walk behaviour itself (start `0x100F7DF0`, update `0x10100CC0`, stop `0x100F9930`) asks for no action, nor does the explore state (`0x100ED280`), and no player reflection data holds 38/39 or the generic ids. Since `0x1007A8A0` sets speed weights for 38 and stamina weights for 39, 38 is what plays while walking and 39 while standing; what asks for them is open. (`PA` vt+`0x1D4`, once the lead, is only the weapon-in-hand getter, `0x100E5A00`: `+0xE18` while `+0xE20`, else `+0xDD8`, else the inventory slot `+0xDC4` of `+0xDB8`.) The engine stands in (deviations.md T15).
+The actor's behaviour `0x12` (vtable `0x1031A424`, `0x1C` bytes, made by `0x100D8510`; priority 1, channels `0x11`, blocked `0x10`; [player.md](../player.md), The actor's behaviours). The actor's vt+`0x48` (`0x100DB340`) starts it every frame `CanDo(0x12)` allows (`0x13` instead with channel `0x40`, `0x58` in deep water). Its update (`0x1000E8A0`):
+
+```
+a = 39 Weapon_Wait_WithBreathless
+if actor speed (vt+0x6C) > 0.05 and on the ground (vt+0xCC): a = 38 Weapon_Move
+if in a crouch area (vt+0x134) and Crouched (0x46) runs:      a = a == 38 ? 211 Crouch_Move : 210 Crouch_Wait
+if the puppet's action is 48 and it plays or is pending:      nothing
+if the puppet's action is a and plays:                        nothing
+else 0x1000EBC0: PlayAction(a, b1 = 1, b2 = 0) through the Entity's wrapper 0x1025BF60
+```
+
+Its exit (`0x1000E720`) stops its action unless it was asked with b2. Anything holding channel `0x10` with a higher priority displaces it: the run (whose start asks for the rush), the interactions (whose starts ask for theirs: 38 or 211 in a crouch area, `0x100F7460` / `0x100F8520`; their updates 39 or 210, `0x100FE650` / `0x101049C0`), `0x48` (after the weapon's raising). So 38 starts a frame or two after the body starts moving (the speed is the one the steering measured), 39 while the body is blocked against a wall, and a stop of a frame restarts 38 from its beginning. The generic walk ids `0x20001–3` / `0x20031` appear nowhere but in the map. (An earlier search looked only for direct calls of the puppet's vt+`0x128`; `PA` vt+`0x1D4`, once the lead, is only the weapon-in-hand getter, `0x100E5A00`.)
 
 ### 5.5 What the eye does: `CamProp1` in the animations [V: tools/zombi/animation.py]
 
@@ -434,7 +445,7 @@ Modules follow the game's names: `act` (the `ACT_*` natives and component), `skl
 - Gamecode (`rabbids/`): `puppet_actions` (the tree, `PlayAction`, the per-frame request, the variables of 5.3), the locomotion stand-in, the Rest curve through `MTH_FloatCurve`.
 - Check: `zd_player` prints `CamProp1` per frame; walking at 3 m/s from rest must give 5.5's table (height 1.5933–1.6400, ±0.015 lateral, 1.072 s cycle) and standing (−0.0001, −0.2001, 1.6000); compare with `tools/zombi/animation.py`. `tools/regress.sh` shows the eye's change (1.6596 → 1.6000 m, 0.25 m back), to be stated in the commit.
 
-**Stage 2 — the rest of the player**: trace and replace the 5.4 stand-in (T15: the callers of puppet vt+`0x128` / +`0x140` outside the behaviours); the generic actions and their map (`0x10074D10`, `0x100D14C0`, `PlayGenericAction` `0x10273790`, which also skips the variation pick's random step); idle variations (`0x100762D0`'s arming from `m_GenericActionVariations`, `0x100765B0`); kit merges (`ACT_KitMerge`, weapons; `0x10074960`); crouch (`Crouch_Wait` / `Crouch_Move` and 211's weights, the actor's `+0x8E4`), iron sight (40–43, the global setting); item chains and transition actions (both implemented, not yet exercised by the player's data), mix mode 1; ~~signals → sounds with the footsteps (`0x10271420`, the anim player's signal gathering `0x6E3840` and the weight visitor `0xC9DC70`, which gives each leaf its weight)~~ (done: 3.6; the sounds of list 2000 and the footsteps of 1002 play, the other lists aren't read yet).
+**Stage 2 — the rest of the player**: ~~trace and replace the 5.4 stand-in~~ (done: the arms' behaviour `0x12`, 5.4); ~~the generic actions and their map (`0x10074D10`, `0x100D14C0`, `PlayGenericAction` `0x10273790`, which also skips the variation pick's random step)~~ (done: `rabbids/generic_action_map`, `human_puppet_fps_generic_actions.cpp`); ~~crouch (`Crouch_Wait` / `Crouch_Move` and 211's weights, the actor's `+0x8E4`)~~ (done with the crouch areas); idle variations (`0x100762D0`'s arming from `m_GenericActionVariations`, `0x100765B0`); kit merges (`ACT_KitMerge`, weapons; `0x10074960`); iron sight (40–43, the global setting); item chains and transition actions (both implemented, not yet exercised by the player's data), mix mode 1; ~~signals → sounds with the footsteps (`0x10271420`, the anim player's signal gathering `0x6E3840` and the weight visitor `0xC9DC70`, which gives each leaf its weight)~~ (done: 3.6; the sounds of list 2000 and the footsteps of 1002 play, the other lists aren't read yet).
 **Stage 3 — everything else**: root motion (the ACT's magic box is done: 3.7), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes, zombies.
 
 ### 7.1 Stage 1 in the engine
@@ -474,7 +485,7 @@ Checked with `zd_player --anim` against the Python reader (docs/engine.md), the 
 
 ## 8. Open questions
 
-1. What requests actions 38/39 for plain walking and standing (5.4; the engine's stand-in: deviations.md T15).
+1. ~~What requests actions 38/39 for plain walking and standing.~~ Answered: the arms' behaviour `0x12` (5.4).
 2. ~~`0x6E8130` and the visitor `0xC9DC70`.~~ Answered: `0x6E8130` removes the blends queued as finished, last queued first (`0x781460`, 7.1); the visitor hands each node its share of the pose (`+0x90`: an action's to its current item, an item's to its tree's root, a mix's by weight, a blend's r and 1 − r), which the signals carry (3.6). (An anim node's own visit, `0x782820`, restarts its magic box when its share becomes nonzero, not its signals.)
 3. ~~The signal collection (`0x6E3840`) and how the natives weigh signals of blended leaves.~~ Answered (3.6): every anim that goes forward gathers its crossed signals with its share of the pose as their weight; nothing is filtered engine-side. The first-person puppet ignores the weight and the action for the sounds that play to their end, so every walk animation's foley plays.
 4. Node types 7, 9, 10 by name; mix modes 1 (lead) and 2; the speed-mix node's play.

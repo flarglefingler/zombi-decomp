@@ -123,7 +123,11 @@ f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.16
 void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera, bool teleport);
 
 void spawnPlayer(tools::PlayerSession& player, const big::Library& library, const std::vector<u32>& worlds,
-                 const render::Camera& camera) {
+                 const render::Camera& camera, const core::Mat4* given) {
+    if (given) {
+        player.spawn(*given);
+        return;
+    }
     if (auto start = tools::PlayerSession::findStart(library, worlds, "Player_Start_LD")) {
         player.spawn(*start);
         return;
@@ -169,6 +173,8 @@ struct Play {
     const big::Library* library = nullptr;
     std::vector<u32> worlds;
     std::unique_ptr<tools::PlayerSession> player;
+    bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
+    core::Mat4 start;
 };
 
 class Viewer : public platform::AppHandler {
@@ -231,11 +237,13 @@ public:
             const core::Mat4& pm = p.puppetMatrix();
             const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
             const zd_PlayerState st = p.state();
+            // The interaction's prompt stands in for the HUD's active text (docs/deviations.md T23)
             std::snprintf(status_, sizeof(status_),
                           "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f° · fov %.1f° · "
-                          "Esc leaves",
+                          "%s%s%sEsc leaves",
                           fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
-                          st.pitch / kDegToRad, camera_.fovY / kDegToRad);
+                          st.pitch / kDegToRad, camera_.fovY / kDegToRad, st.prompt[0] ? "[E] " : "", st.prompt,
+                          st.prompt[0] ? " · " : "");
             return status_;
         }
         // The camera as --camera takes it, so a view can be reproduced exactly.
@@ -296,7 +304,7 @@ private:
         // the free camera is (to get past closed doors until they open; Esc then Enter without
         // moving puts it back where it was)
         if (!play_.player->spawned())
-            spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_);
+            spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_, play_.haveStart ? &play_.start : nullptr);
         else
             placePlayerAtCamera(*play_.player, camera_, true);
         playing_ = true;
@@ -385,6 +393,7 @@ int main(int argc, char** argv) {
     bool play = false;      // --play: start as the player
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
+    std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -414,6 +423,7 @@ int main(int argc, char** argv) {
         else if (a == "--play") play = true;
         else if (a == "--play-input") playInput = value();
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
+        else if (a == "--play-start") playStart = value();
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
             return 2;
@@ -538,6 +548,25 @@ int main(int argc, char** argv) {
     Play playState;
     playState.library = &library;
     playState.worlds = worlds;
+    if (!playStart.empty()) {
+        f32 x = 0, y = 0, z = 0, yaw = 0;
+        if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
+            // The feet at the point, the sight (Y) at the yaw, Z up
+            const f32 c = std::cos(yaw * 0.017453292f), sn = std::sin(yaw * 0.017453292f);
+            const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+            for (int col = 0; col < 3; col++) {
+                playState.start.at(0, col) = axes[col].x;
+                playState.start.at(1, col) = axes[col].y;
+                playState.start.at(2, col) = axes[col].z;
+            }
+            playState.start.at(0, 3) = x;
+            playState.start.at(1, 3) = y;
+            playState.start.at(2, 3) = z;
+            playState.haveStart = true;
+        } else {
+            LOG_ERROR("--play-start needs x,y,z,yawDeg");
+        }
+    }
     // The level's static MOTION bodies, whose surfaces the player's ground rays read (footsteps)
     const motion::World motion = motion::buildWorld(library, scene.motionObjects);
     try {
@@ -593,7 +622,7 @@ int main(int argc, char** argv) {
                 return 1;
             }
             tools::PlayerSession& player = *playState.player;
-            spawnPlayer(player, library, worlds, camera);
+            spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             // Per frame, the view and the run-time objects' lights (the torch)

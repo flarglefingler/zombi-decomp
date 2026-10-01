@@ -174,6 +174,13 @@ bool World::sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& 
                 const core::Vec3 a = mth::mulPoint(inst->matrix, g.points[el.triangles[t][0]]);
                 const core::Vec3 b = mth::mulPoint(inst->matrix, g.points[el.triangles[t][1]]);
                 const core::Vec3 c = mth::mulPoint(inst->matrix, g.points[el.triangles[t][2]]);
+                // [I] The stand-in leaves out the triangles out of the sweep's box and those without an
+                // area (for which the swept test answers "touching" wherever they are)
+                if (std::max({a.x, b.x, c.x}) < lo.x || std::min({a.x, b.x, c.x}) > hi.x || std::max({a.y, b.y, c.y}) < lo.y ||
+                    std::min({a.y, b.y, c.y}) > hi.y || std::max({a.z, b.z, c.z}) < lo.z || std::min({a.z, b.z, c.z}) > hi.z)
+                    continue;
+                const core::Vec3 n = core::cross(b - a, c - a);
+                if (core::dot(n, n) == 0.0f) continue;
                 const mth::wml::Triangle tri{a, b - a, c - a};
                 f32 time = 0;
                 int quantity = 0;
@@ -183,7 +190,7 @@ bool World::sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& 
                 if (time > hit.fraction || (found && time == hit.fraction)) continue;
                 hit.fraction = time;
                 hit.point = quantity > 0 ? points[0] : origin + delta * time;
-                hit.normal = core::normalize(core::cross(b - a, c - a));
+                hit.normal = core::normalize(n);
                 hit.cob = inst;
                 found = true;
             }
