@@ -11,6 +11,8 @@ namespace dyn {
 // 404 (0x7B2460): the crossable mask (+0x2BC) |= set, &= ~clear; a COB or a triangle's material
 // whose crossable bits meet it doesn't stop the DYN (formats/physics.md, The candidates)
 void DYN_CrossableSet(zd_MDF* dyn, i64 set, i64 clear);
+// 405 (0x7B2600): the DYN's flags (+0x308; 0x10000000 its last apply ran out of iterations)
+i64 DYN_FlagsGet(zd_MDF* dyn);
 void DYN_FlagsSet(zd_MDF* dyn, i64 set, i64 clear);
 void DYN_FrictionGet(zd_MDF* dyn, core::Vec3* friction);
 void DYN_FrictionModel_MinSpeedSet(zd_MDF* dyn, f32 minSpeed);

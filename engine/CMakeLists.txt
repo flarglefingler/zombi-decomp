@@ -76,6 +76,7 @@ add_library(zd_engine STATIC
   src/cob/gmat.cpp
   src/cob/cob.cpp
   src/cob/reaper.cpp
+  src/cob/modifier.cpp
   src/dyn/dyn.cpp
   src/dyn/modifier.cpp
   src/dyn/natives.cpp
@@ -98,6 +99,7 @@ add_library(zd_engine STATIC
   src/zde/zone.cpp
   src/zde/modifier.cpp
   src/zde/natives.cpp
+  src/scr/natives.cpp
   src/obj/modifier.cpp
   src/obj/modifier_header.cpp
   src/obj/game_object.cpp
@@ -120,6 +122,7 @@ add_library(zd_engine STATIC
   src/k3d/natives.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
+  src/k3d/object_volume.cpp
   src/k3d/scene.cpp
   src/snd/wave.cpp
   src/snd/set.cpp
@@ -214,6 +217,10 @@ add_library(rabbids SHARED
   src/rabbids/hud_active_text.cpp
   src/rabbids/shape_manager.cpp
   src/rabbids/human_puppet_fps_lower_body.cpp
+  src/rabbids/entity.cpp
+  src/rabbids/door.cpp
+  src/rabbids/door_states.cpp
+  src/rabbids/door_blocker.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -232,6 +239,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
                             src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp
                             src/rabbids/interactive_callback.cpp src/rabbids/ladder.cpp src/rabbids/behaviour_ladder.cpp
+                            src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

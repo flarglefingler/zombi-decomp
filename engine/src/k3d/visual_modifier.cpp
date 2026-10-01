@@ -47,8 +47,9 @@ void VisualModifier::stateChange(u32 changes) {
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
     if (changes & 1) {
         // (+0xC & 0x1008) == 8, with 0x1000 set when the instance has no visual or bounding
-        // volume (0x7DDEE0) and bit 8 always set (0x63E740 starts the flags at 0x200F)
-        const bool active = vi_->visualKey != 0;
+        // volume (0x7DDEE0) and bit 8 the render flag (0x63E740 starts the flags at 0x200F;
+        // MDF_ControlRenderSet)
+        const bool active = vi_->visualKey != 0 && rendered();
         const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && active;
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
@@ -58,6 +59,11 @@ void VisualModifier::stateChange(u32 changes) {
             registered_ = false;  // vt+0x48(item, 0, 0)
         }
     }
+}
+
+void VisualModifier::zd_SceneDrawnSet() {
+    sceneDrawn_ = true;
+    renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)
 }
 
 void VisualModifier::zd_SkinBind(skl::Modifier& skeleton) {

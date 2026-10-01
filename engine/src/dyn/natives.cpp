@@ -16,6 +16,12 @@ void DYN_CrossableSet(zd_MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->crossableSet(u32(set), u32(clear));
 }
 
+i64 DYN_FlagsGet(zd_MDF* m) {
+    // 0x7B2600: +0x308 (0x10000000: the last apply ran out of iterations)
+    const Dyn* d = of(m);
+    return d ? i64(d->flags()) : 0;
+}
+
 void DYN_FlagsSet(zd_MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
 }

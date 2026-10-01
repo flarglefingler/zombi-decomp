@@ -65,9 +65,10 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
         case 8:  // other templates (not mirrored)
             break;
         default:
-            // A crouch area's type 2 and the others: 0x34 (0x35 with the template's vt+0xE8), the
-            // template set on it (0x100E27C0)
+            // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or
+            // 0x35 (0x100D89E0) with the template's vt+0xE8, the template set on it (0x100E27C0)
             if (!t->interaction35()) startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+            else startDirect(h, std::make_unique<zd_BehaviourInteraction35>(t));
             break;
     }
     interaction_.assign(h.record());  // 0x100942F0

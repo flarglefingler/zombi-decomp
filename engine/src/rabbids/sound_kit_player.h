@@ -42,6 +42,15 @@ public:
     // new instance, or the list's first when nothing started.
     i32 play(zd_SoundInstanceList& list, i32 item, zd_OBJ* owner, i32 kitRank, bool force, i64 flags, i32 switchVariable,
              i32 switchValue, u32 bank);
+    // 0x1003A180: `item` played into the helper's own lists, the untracked one (+0xC) or the tracked
+    // one (+0x20), with no switch value (variable and value −1) and bank 0 (a rabbids::Entity's
+    // sounds: the doors')
+    i32 playItem(i32 item, bool tracked, zd_OBJ* owner, i32 kitRank, bool force, i64 flags) {
+        return play(tracked ? tracked_ : own_, item, owner, kitRank, force, flags, -1, -1, 0);
+    }
+    // 0x1003A4B0: the tracked list's sound stopped (0x1003A440)
+    void trackedStop() { soundListStop(tracked_); }
+    const zd_SoundInstanceList& tracked() const { return tracked_; }
 
 private:
     i32 playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, zd_OBJ* owner, i64 flags, i32 switchVariable,
@@ -50,6 +59,7 @@ private:
     zd_OBJ* object_ = nullptr;       // (0x1000B810's handle)
     bool reset_ = false;             // +8: the next tracked play resets its list
     zd_SoundInstanceList own_;       // +0xC
+    zd_SoundInstanceList tracked_;   // +0x20
     std::vector<zd_MDF*> kits_;      // +0x38
 };
 

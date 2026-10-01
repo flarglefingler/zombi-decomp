@@ -105,6 +105,7 @@ public:
     bool enabled() const { return enabled_; }    // +0xA1
     bool inUse() const { return inUse_; }        // +0xA0
     zd_Player* user() const { return user_; }    // +0xA8
+    void userSet(zd_Player* p) { user_ = p; }    // (a door's begin check writes it, 0x101567B0)
     bool forced() const { return forced_; }      // +0xBC: never set in the shipped code paths
     bool cancelled() const { return cancelled_; }  // +0xA3
     void cancelledClear() { cancelled_ = false; }

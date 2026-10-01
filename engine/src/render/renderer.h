@@ -63,6 +63,12 @@ public:
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
     void setVisualItems(const std::vector<k3d::VisualItem>& items);
+    // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
+    // objects' changes were flushed: from the next frame on, the scene's draws of each take its
+    // matrix (their culling spheres, the SH of a dynamic object and a LOD set's box with it), its
+    // sectors, and leave out its visuals that don't render. An unchanged object changes nothing;
+    // a caster that moved redraws the spot shadow maps.
+    void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

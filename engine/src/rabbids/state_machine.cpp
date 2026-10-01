@@ -107,6 +107,19 @@ void zd_StateMachine::dispatch(i32 event) {
     busy_ = false;
 }
 
+void zd_StateMachine::reset() {
+    // 0x100147A0 -> 0x10013890(2): the exits from the leaf up (the current state +0 walked up its
+    // parents), the active list emptied, the machine stopped (+0x24); then the queue (+0x1C) emptied
+    if (!started_) return;
+    while (!active_.empty()) {
+        const i32 s = active_.back();
+        active_.pop_back();
+        if (states_[s].exit) states_[s].exit(0.0f);
+    }
+    started_ = false;
+    queue_.clear();
+}
+
 void zd_StateMachine::tick(f32 dt) {
     // 0x10014800
     transitioned_ = false;

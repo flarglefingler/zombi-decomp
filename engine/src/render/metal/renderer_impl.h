@@ -482,6 +482,14 @@ struct DrawItem {
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
     f32 maxZ = 1;
+    // A scene instance's visual and meshes, for the level objects the engine's world runs, whose
+    // draws follow them (setObjectPlacements, scene.mm): its .vii, this draw's mesh, its instance's
+    // first mesh (where the SH were sampled), whether it takes SH from the probe cloud (a dynamic
+    // object without a lightmap), and whether its visual is out of the visibility manager
+    // (MDF_ControlRenderSet: in no view, like an item of no reached sector)
+    u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
+    bool dynamicSh = false;
+    bool hidden = false;
 };
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
@@ -748,9 +756,25 @@ struct Renderer::Impl {
         // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
         // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
         // unscaled farthest-vertex sphere culled scaled objects at the view's edges (the Palace's
-        // paintings are scaled up to 2.58)
+        // paintings are scaled up to 2.58). A hidden item (its visual taken out of the visibility
+        // manager, 0x63F550) is in no view.
+        if (d.hidden) return false;
         return view.accepts(sectorLists[d.sectors], d.center, d.radius);
     }
+
+    // The level objects the engine's world runs (Renderer::setObjectPlacements, scene.mm): their
+    // scene draws, found on their first placement, and what was applied to them last.
+    struct PlacedObject {
+        std::vector<DrawItem*> items;
+        core::Mat4 transform;     // the matrix its draws have
+        k3d::SectorList sectors;  // the sectors its draws are in
+        u32 sectorList = 0;       // its own entry in sectorLists once its sectors changed (0: none yet)
+        std::vector<u32> hidden;  // its hidden visuals
+    };
+    std::unordered_map<u32, PlacedObject> placedObjects;
+    bool placedCastersMoved = false;  // a placed object's caster moved: every spot shadow map redraws
+    void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+    void placeItem(DrawItem& d, const core::Mat4& m);
     u32 sectorListIndex(const k3d::SectorList& s);
     void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture);
 

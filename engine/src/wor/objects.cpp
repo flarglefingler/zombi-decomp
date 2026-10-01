@@ -6,6 +6,8 @@
 #include "ai/class_registrator.h"
 #include "ai/instance.h"
 #include "ai/modifier.h"
+#include "cob/cob.h"
+#include "cob/modifier.h"
 #include "core/log.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
@@ -43,7 +45,9 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     auto o = std::make_unique<obj::GameObject>(*this, key, inWorld);
     // (a child's transform is relative to its father's; the objects loaded here have none [I])
     o->matrix = file.transform.matrix();
+    o->initMatrix = o->matrix;  // the block's initial copy (+0x90), kept with control flag 0x80
     o->applyRank = file.applyPrio;
+    o->renderRank = file.applyAlwaysPrio;
     o->customBits = file.customBitsInit;  // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
     o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
@@ -89,6 +93,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<ai::Modifier>(ai::Component{}, ref.key, key));
                 }
                 break;
+            case cob::kComponent: o->modifierAdd(std::make_unique<cob::Modifier>(ref.key, key)); break;
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
@@ -172,10 +177,17 @@ obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
         return nullptr;
     }
+    return enter(std::move(read), world);
+}
+
+obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const core::Mat4* world,
+                                const std::function<void(obj::GameObject&)>& prepare) {
     if (world) {
         read->matrix = *world;
-        place(*read);
+        read->initMatrix = *world;
     }
+    if (prepare) prepare(*read);
+    if (world) place(*read);
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
     for (const auto& m : o->modifiers()) m->init();
@@ -196,9 +208,54 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
             LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
             continue;
         }
-        if (registered && load(so.objectKey, &so.transform)) n++;
+        if (!registered) continue;
+        std::unique_ptr<obj::GameObject> read;
+        try {
+            read = this->read(so.objectKey, true);
+        } catch (const std::exception& e) {
+            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            continue;
+        }
+        // Before it enters the world (its instances' reset and init read it): its volume, which
+        // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
+        // object and .coi), its visuals the scene's draws
+        obj::GameObject* o = enter(std::move(read), &so.transform, [&](obj::GameObject& g) {
+            g.volume = so.volume;
+            g.zd_level = true;
+            for (const auto& m : g.modifiers()) {
+                if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
+                    for (cob::Instance& i : collision_->instances)
+                        if (i.objectKey == so.objectKey && i.coiKey == c->fileKey()) {
+                            c->link(&i);
+                            break;
+                        }
+                }
+                if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
+            }
+        });
+        if (!o) continue;
+        level_.push_back(o);
+        n++;
     }
     return n;
+}
+
+std::vector<k3d::ObjectPlacement> Objects::placements() const {
+    std::vector<k3d::ObjectPlacement> out;
+    for (const obj::GameObject* o : level_) {
+        if (o->destroyed) continue;
+        k3d::ObjectPlacement p;
+        p.objectKey = o->key();
+        p.transform = o->matrix;
+        p.sectors = o->sectors;
+        // A visual whose modifier doesn't render, or whose object isn't asked to render (control
+        // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
+        for (const auto& m : o->modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
+                if (!v->rendered() || !(o->control & obj::GameObject::kControlRender)) p.hiddenVisuals.push_back(v->fileKey());
+        out.push_back(std::move(p));
+    }
+    return out;
 }
 
 obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
@@ -311,7 +368,10 @@ void Objects::place(obj::GameObject& o, bool changes) const {
     if (o.zd_ownerSectors) return;
     const k3d::SectorList before = o.sectors;
     const core::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
-    if (sectors_ && !sectors_->empty()) {
+    if (o.volume && sectors_) {
+        // A level object: by its components' volume, as the scene placed it (k3d/object_volume.h)
+        o.sectors = k3d::placeObject(*sectors_, *o.volume, o.control, o.sectoMask, o.sectoExceptions, o.matrix).sectors;
+    } else if (sectors_ && !sectors_->empty()) {
         o.sectors = sectors_->objectSectors(o.sectoMask, o.sectoExceptions, nullptr, false, pos);
     } else {
         o.sectors = k3d::SectorList{};
@@ -328,16 +388,19 @@ std::vector<k3d::VisualItem> Objects::visualItems() const {
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->registered()) items.push_back(v->item());
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->registered() && !v->zd_SceneDrawn())
+                items.push_back(v->item());
     }
     return items;
 }
 
 std::vector<k3d::LightItem> Objects::lightItems() const {
     std::vector<k3d::LightItem> items;
-    for (const auto& o : objects_)
+    for (const auto& o : objects_) {
+        if (o->zd_level) continue;  // (a level object's lights are the scene's, [I])
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()); l && l->registered()) items.push_back(l->item());
+    }
     return items;
 }
 

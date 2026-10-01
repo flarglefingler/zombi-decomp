@@ -1,10 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "abi/handles.h"
 #include "core/math.h"
+#include "k3d/object_volume.h"
 #include "k3d/visibility.h"
 #include "obj/modifier.h"
 
@@ -30,6 +32,12 @@ public:
     // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as zd_MatrixSetM44)
     void zd_PosSet(const core::Vec3* position) override;
     void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
+    // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation
+    // rows (+0x40, +0x50, +0x60 of +0x74). [I] The engine's object keeps one matrix, scale
+    // included: its axes stand for the rotation's rows (the same for an unscaled object).
+    core::Vec3 zd_XAxisGet() const override { return {matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)}; }
+    core::Vec3 zd_SightGet() const override { return {matrix.at(0, 1), matrix.at(1, 1), matrix.at(2, 1)}; }
+    core::Vec3 zd_BankingGet() const override { return {matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)}; }
     void zd_MatrixGetM44(core::Mat4* out) const override { *out = matrix; }
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
@@ -44,7 +52,24 @@ public:
     wor::Objects& world() const { return world_; }
 
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
+    // The initial transform's copy (the block's +0x90, kept with control flag 0x80): the matrix it
+    // was loaded with (its world matrix for a level object). zd_OBJ_GetInitTransform (0x633B70):
+    // the copy with control flag 0x80, else the current matrix. OBJ_PosInitGet / SightInitGet /
+    // BankingInitGet (1119 / 1154 / 1061) read it.
+    core::Mat4 initMatrix;
+    const core::Mat4& initTransform() const { return (control & kControlInitCopy) ? initMatrix : matrix; }
+    static constexpr u32 kControlInitCopy = 0x80;
     u8 applyRank = 0;   // mu8_ApplyPrio (+0x24): the object pass runs the objects in its order
+    u8 renderRank = 0;  // mu8_ApplyAlwaysPrio (+0x25): OBJ_RenderRankSet's ([I] the renderer doesn't read it)
+    // +0x18 & 0x10000000: a copy OBJ_Duplicate made (0x633320 with its flag 1), OBJ_IsDuplicated
+    bool duplicated = false;
+    // The volume its modifiers give (+0x64, 0x63DB30 flag 4), which places it in the sectors: a
+    // level object's, from the scene (k3d/object_volume.h); none for the others, which are placed
+    // by their position [I]
+    std::optional<k3d::ObjectVolume> volume;
+    // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
+    // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
+    bool zd_level = false;
     u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)
     u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 

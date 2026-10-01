@@ -42,6 +42,19 @@ struct zd_PlayerState {
     char behaviours[64] = {};
 };
 
+// A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.
+struct zd_DoorState {
+    zd_OBJ* object = nullptr;
+    i32 state = 0;          // D+0x69C: 6 closed, 8 waiting, 10 opening, 11 closing, 12 opened, 13 destroyed
+    u32 flags = 0;          // D+0x690
+    f32 angle = 0;          // |its sight's angle from the initial one| (deg)
+    f32 progress = 0;       // D+0x694
+    f32 direction = 0;      // D+0x608: −1 or +1
+    bool enabled = false;   // its callback's +0xA1 (it can be selected)
+    i32 locks = 0;          // m_Locks' count
+    i32 lockedMask = 0;     // the locks active and on
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -66,6 +79,9 @@ public:
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;
     virtual zd_PlayerState zd_PlayerStateGet() = 0;
+    // The doors in the players list's doors (they enter it on their first update), at most `max`
+    // into `out`; how many.
+    virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

@@ -17,6 +17,7 @@ Research for making the levels' doors work: what a door is in the data, how the 
 - **The player opens it with E** through the door's embedded interactive callback [V]: 30° of allowed view angle, 2.5 m, aimed at a point 0.6 m along the leaf and 1.4 m up (forced by `m_ForceInteractionParams` on 224 of the 234 doors). The use posts an "open" event to the door's state machine; the door swings **away from the player** (90° in about 0.92 s at 60 fps on the standard curve), and E again closes it (about 0.68 s). No player animation, no camera change.
 - **Sounds** are the door's own sound kit's items: 2 Open_Start, 8 Open_Stop, 0 Close_Start, 1 Close_Stop, 10 Handle_Shake (refused), 4 Explo (destroyed), 5–7 shakes. The door also opens and closes its **sound-field door** (`snf::Interface`), which is what cuts the neighbouring room's ambience when it's shut. **Sector portals don't close** with doors.
 - **The minimum for ordinary doors** (section 12, stage 1): the level's door objects as run-time objects whose visuals and COB follow their matrix, the AI modifier's life cycle (vt+`0x10` before vt+`0x14`), a dozen table natives, three object axis getters, `rabbids::Entity`'s sound helper, the DLL's small state machine, the door class, the lock array's "is it locked" test, and the other agent's interaction system. 74 doors are ordinary by the data (rotating 90°, no lock that blocks, no streaming): 12 in the Safe House's room state, 2 in the Palace's (`M06_PalacetoPalaceSAS1`).
+- **In the engine** (September 2026): stage 1 is done (section 12): every door of a level state runs, opens with E away from the player in 55 frames and closes in 41 with its sounds, pushes the player out of its way, and refuses when a lock on the other side holds it ("Locked Door" and the handle's rattle). Not yet: the sound-field door, the zones' queries, the locks' own interactions, streaming, scripts, zombies, MOTION (stages 2–6).
 
 ## 2. The objects
 
@@ -111,7 +112,7 @@ The instance files leave most of these to the defaults; they set the curves (226
 
 ## 4. Life cycle [V unless marked]
 
-**Reset, vt+`0x10`** (`0x10157F80`), before init [I: the order; init reads what reset computes]:
+**Reset, vt+`0x10`** (`0x10157F80`), before init [I: the order; init reads what reset computes. The engine runs them in this order, deviations.md T22]:
 - `Entity`'s reset (`0x1025CE00`); the state machine reset (`0x100147A0` on `D+0x584`); flags `D+0x690` = `0x10` ("idle") | `0x8000` ("find the sound-field door"), the current and previous state 5.
 - The initial frame from the object: sight `D+0x5AC` (vt+`0x2C`, the Y axis), the rotation axis `D+0x5B8` (vt+`0x34`, the Z axis), X `D+0x5C4` (vt+`0x24`), position `D+0x5D0` (vt+`0x18`).
 - The two open sights: `D+0x5DC` = `MTH_VecRotate`(`D+0x5AC`, +angle, `D+0x5B8`) and `D+0x5E8` = the same by −angle (`0x10301500`, which turns clockwise for a positive angle: its sine term is (v⊥ × axis)).
@@ -266,7 +267,7 @@ Translation back: the same with the direction reversed and the curve at r; the f
 3. `0x100E0190` picks the behaviour by `m_InteractiveTemplateType` (0 for doors) and the template's vt+`0xE8` (`cb+0x160`): 0 → behaviour `0x34` (vtable `0x1031AB78`), 1 → `0x35` (`0x1031ABAC`). The door's init set `cb+0x160` = 1, so a door gets **`0x35`**.
 4. The behaviour's update (`0x101049C0`, shared by both) walks and turns to the interaction point for up to 1.5 s when `m_Reach_Position` asks (its start `0x100F8520`; not for doors), then calls the template's vt+`0xC8` → `0x1015E380` → the door's `cb+0x198` delegate, **the use** (`0x101569C0`, section 6.1). Then, with vt+`0xE8` 0 it would play generic action `0x27` (or `0xD2`) with `m_AnimToPlay` and wait for it (`0x1025BF60`, `0x1025BF90`, `0x1025BEA0`); with 1, the door's case, the behaviour ends there.
 
-So the door starts moving when E is handled [I: that the reach phase is skipped on the first update when `m_Reach_Position` is 0], swings away from the player, the player plays **no animation** for it, and the view isn't taken (the door callback's camera fields are the defaults: no third-person view, camera mode −1) [V data, I that behaviour `0x35` reads nothing else]. The locks' callbacks are different: `m_needToUseThirdPersonView` 1, camera mode 5, camera actions 100/101, `m_Reach_Position` 1 with a waypoint (`POS_MCanimBlb.obj`…) and animations (section 11).
+So the door starts moving when E is handled [I: that the reach phase is skipped on the first update when `m_Reach_Position` is 0; in the engine, E pressed on frame 31 starts `0x35` that frame and the door enters Opening on frame 32], swings away from the player, the player plays **no animation** for it, and the view isn't taken (the door callback's camera fields are the defaults: no third-person view, camera mode −1) [V data, I that behaviour `0x35` reads nothing else]. The locks' callbacks are different: `m_needToUseThirdPersonView` 1, camera mode 5, camera actions 100/101, `m_Reach_Position` 1 with a waypoint (`POS_MCanimBlb.obj`…) and animations (section 11).
 
 ## 8. Collision
 
@@ -274,7 +275,7 @@ So the door starts moving when E is handled [I: that the reach phase is skipped 
 
 The COB is the object's component; the DYN collides in the COB's space from its owner's matrix (`0x7BB470`, [../formats/physics.md](../formats/physics.md) 2.4), so it's wherever the object is when the character applies. The door moves at apply rank 30, the player's puppet's DYN applies at rank 11: **the player meets the door where the previous frame left it**.
 
-The DYN's moving-COB pre-pass (`0x7BAD20`) carries a character by the COB's move from its **old** transform to its current one. `0x633B20` returns the current transform for an object without control flag `0x100`, which no door (no COB in the game) has, so the carry is exactly zero for doors [V]. A door that swings into the player therefore pushes it only through the regular contacts: at the next apply the sphere starts inside the leaf's box (12 triangles, 0.10 m thick), each face whose plane it crosses with its centre inside the triangle gives an embedded contact (code 666, time −1: out along that face's normal to r + 1 mm), and the embedded report with the smallest move wins, which is the face on the sphere's side [I: the DYN's rules applied to a moving box, not run]. An embedded contact moves the sphere but leaves its speed as it was (the response is skipped for `0x80000000` reports, [../formats/physics.md](../formats/physics.md) 2.3).
+The DYN's moving-COB pre-pass (`0x7BAD20`) carries a character by the COB's move from its **old** transform to its current one. `0x633B20` returns the current transform for an object without control flag `0x100`, which no door (no COB in the game) has, so the carry is exactly zero for doors [V]. A door that swings into the player therefore pushes it only through the regular contacts: at the next apply the sphere starts inside the leaf's box (12 triangles, 0.10 m thick), each face whose plane it crosses with its centre inside the triangle gives an embedded contact (code 666, time −1: out along that face's normal to r + 1 mm), and the embedded report with the smallest move wins, which is the face on the sphere's side [I: the DYN's rules applied to a moving box]. Run in the engine (`player_door_push`): the player standing in the open leaf's arc at (−75.253, 11.156) and closing the bedroom door is carried back through the doorway, 1.07 m over the 40 frames of the close, to (−76.320, 10.826), lifted up to 5 cm and without a ground report around frames 256–260. An embedded contact moves the sphere but leaves its speed as it was (the response is skipped for `0x80000000` reports, [../formats/physics.md](../formats/physics.md) 2.3).
 
 ### 8.2 Stuck actors [V]
 
@@ -329,6 +330,7 @@ Doorways have sector portals (the Safe House: `PTL_RoomShopsToExitDoor`, `PTL_Ro
 - **Active** (`0x1016CFE0`): type 0 never; type 5 when enabled and `L+0x430` is clear; the others when enabled. A lock **blocks** the door when it's active and on (`0x10155680`).
 - **The barricade rule** (init `0x101574C0`): count the type-4 locks (the call to `0x1016CFE0` in that loop has its result dropped); if there are two or more, or any active lock of type 3, 7, 8, 9 or 10, every type-4 lock's `m_IsEnable` becomes "no active 3/7/8/9/10 lock" and, when that enables it, `m_UseOneTime` 0. So a door with two plank slots and nothing else offers "NAIL BARRICADE" on both, whatever the data's `m_IsEnable`.
 - Opening a door with no active barricade switches off every lock but a blocking commode (`0x10155F40`).
+- **Sides.** The door tests a lock's side against the lock's visual object (`m_Visual.m_Blocker`: the bar, a plank, the commode), with the door's sight (`0x101529D0` for player 0, `0x10155760` for the callback's user; the projection `0x103013A0`). A lock that's on, on the player's side, disables the door's callback (`0x101556F0` in the late update): its own prompt is offered instead. From the other side the door can be selected, and E is refused at the begin with `m_Text_LockedOtherSide` ("Locked Door", 1.5 s) and item 10. A lock **without** a visual (padlock, key card, card lock, digicode, hack) counts as on the player's side for the first test, so while it's active and on the door can't be selected from either side, only the lock (stage 4). In the Safe House room state: the six card-lock doors and the two shutters can't be selected; `GPE_Door_WoodSafehouse($DAD)`, its plank slot on the −X side nailed, says "Locked Door" from the +X side.
 
 | Type | Text (lock / unlock / refused) | Animation (`m_AnimToPlay`) | Slots / blocking at load | What it needs |
 |---|---|---|---|---|
@@ -376,34 +378,43 @@ Closed's update (`0x10153D40`) accumulates the hits of zombies on the door (`D+0
 
 ## 12. Implementation plan
 
-### What the engine has (September 2026)
-Objects as run-time objects only for the player's (`wor::Objects`); the level's objects are the scene's, drawn and collided with fixed transforms ([../engine.md](../engine.md), T13). The DYN and the COB world ([../formats/physics.md](../formats/physics.md)); the gamecode library with the AI function table (34 of 377 natives); AI instances created, `zd_Init` (vt+`0x14`), `zd_Start` (vt+`0x18`) and updates, never vt+`0x10`; the sound helper and sound kits of run-time objects; the sound fields' door progression without an open level; sectors; no MOTION, no ZDE queries, no HUD, no inventory, no scripts, no streaming.
-
-### Stage 1: ordinary doors open and close (Safe House room state, the Palace)
+### Stage 1: ordinary doors open and close (done, September 2026)
 
 Target: in `M01M02_SafeHouseRoomSASS` the bedroom door and the room's 11 other ordinary doors, and in `M06_PalacetoPalaceSAS1` the two `GPE_Door_MetalPalace`, open with E away from the player in 55 frames, close in 41, push the player, play their sounds; locked doors stay shut (and rattle).
 
-Engine:
-1. **The level's AI objects as run-time objects.** Load the objects that carry an `.ai` whose class the gamecode registered (to begin with, those holding a `rabbids::Door`) into `wor::Objects` with all their components, at their apply rank (30). Their visuals draw at the object's current matrix (the scene's instances of those objects take their transform from the object when it's flushed; shadow casters and the SH probe lighting of dynamic state 3 follow), and they're re-placed in the sectors when they move (the flush, which exists).
-2. **COBs that follow their object.** A COB instance's matrix and world box are its object's, updated at the flush (`cob::Instance`); its old matrix stays equal to its matrix (`0x633B20`: no control flag `0x100`). `MDF_ControlApplySet` (652) on a COB switches its apply bit (the DYN's candidate test).
-3. **The AI modifier's life cycle**: instance vt+`0x10` when the object enters the world (`0x632250` → modifier vt+`0x1C` `0x7032B0`), before vt+`0x14` [I: the order, section 4]; then vt+`0x18` on the first apply (exists).
-4. **Natives**: `MDF_ControlApplySet` (652), `MDF_ControlRenderSet` (653), `OBJ_PosInitGet` (1119), `OBJ_SightInitGet` (1154), `OBJ_BankingInitGet` (1061) (the initial transform copy, control flag `0x80`), `OBJ_VecLocalToGlobal` (1949), `OBJ_MdfByRankGet` (1109), `OBJ_IsApply` (1096), `OBJ_IsDuplicated` (1097), `DYN_FlagsGet` (405). `SCR_AddFilter` (1329) and `ZDE_OverlapSnPBvBvGetAllObj` (2402) may answer "nothing" until zones exist [I stand-in, deviations.md]: no unsticking, no hits.
-5. **Object methods** (`zd_OBJ`): vt+`0x24` / +`0x2C` / +`0x34`, the X, Y and Z rows of the transform (`0x7107E0`, `0x710970`, `0x710780`: the block at `+0x74`, + `0x40` / `0x50` / `0x60`); vt+`0x30` and +`0x1C` exist.
-6. **Interfaces**: `physics::Interface` vt+`0x2C` returns null for now (the door tests it); `snf::Interface` vt+`0x28` returns −1 (the door tests it) until stage 2; `ai::EngineInterface` vt+`0x2C` (a modifier's instance) and the class test `ClassRegistrator` vt+`0x2C` exist as stand-ins (T11).
+Engine (the stand-ins: [../deviations.md](../deviations.md) T22, T26):
+1. **The level's AI objects as run-time objects.** The objects whose AI class the gamecode registered (now also `rabbids::Door`, `Crossable_Gen` and `ScannerPickable`: 128 of the Safe House room state's 358 objects with an AI, all 27 doors) run in `wor::Objects` (`loadLevel`), placed in the sectors by their components' volume as the scene placed them (`k3d/object_volume.h`, which the scene's assembly uses too). Their visuals stay the scene's draws, which follow the object: `wor::Objects::placements` → `Renderer::setObjectPlacements` (the model matrix, the culling sphere, the LOD set's box, the SH sampled again for a dynamic object, the object's own sector list, the visuals whose render flag is off left out); a caster that moved redraws the spot shadow maps. The objects are re-placed in the sectors at the flush.
+2. **COBs that follow their object** (`cob::Modifier`, role 20): linked to the COB world's instance of the object's `.coi`; at the flush (flag 2) the instance's matrix and old matrix become the object's (`0x633B20`: no control flag `0x100`) and its world box is recomputed. `MDF_ControlApplySet` (652) on it sets the instance's apply bit.
+3. **The AI modifier's life cycle**: instance vt+`0x10` then vt+`0x14` when the object enters the world (`0x632250` → `0x7032B0`) [I: the order], vt+`0x18` on the first apply.
+4. **Natives** (index, exe native): `DYN_FlagsGet` 405 (`+0x308`), `MDF_ControlRenderSet` 653 (`0x752BE0`: the render flag 8, the visual's vt+`0xA0` → `0x6375C0` on a change), `MDF_IsApply` 661 (`0x7536E0`), `OBJ_BankingInitGet` 1061 (`0x6CD120`), `OBJ_IsApply` 1096 (`0x6CED50`), `OBJ_IsDuplicated` 1097 (`0x6CEE10`), `OBJ_PosInitGet` 1119 (`0x6D05C0`), `OBJ_RenderRankSet` 1126 (`0x6D0DF0`), `OBJ_SightInitGet` 1154 (`0x6D3180`) (the initial transform copy, control flag `0x80`, `0x633B70`), and as stand-ins `SCR_AddFilter` 1329 (`0x667E20`) and `ZDE_OverlapSnPBvBvGetAllObj` 2402 (`0x80A9F0`), which answer nothing. `MDF_ControlApplySet`, `OBJ_VecLocalToGlobal`, `OBJ_MDFGet` / `OBJ_MDFGetByID`, `OBJ_ControlApplySet` / `RenderSet` and `OBJ_ApplyRankSet` existed.
+5. **Object methods** (`zd_OBJ`): vt+`0x24` / +`0x2C` / +`0x34`, the X, Y and Z axes (`0x7107E0`, `0x710970`, `0x710780`).
+6. **Interfaces**: `physics::Interface` vt+`0x2C` (`zd_EntityGet`) returns no entity.
 
-Gamecode (`engine/src/rabbids`, one file per class, the DLL's names):
-7. `rabbids::Entity` (`entity.h/.cpp`): what doors use: the object and modifier, the sound helper at `+0x78` initialised on the object's kits in init (`0x1025CAA0`), the update split (`0x10251910`) [the player's classes may later derive from it].
-8. `zd_StateMachine` (`zd_state_machine.h/.cpp`): section 5.1, from `0x10013500`–`0x10014940`.
-9. `rabbids::InteractiveCallback` (`interactive_callback.h/.cpp`) on the other agent's `InteractiveTemplate`: the fields, the forced values, the update (`0x1015D790`), vt+`0xC4`/`0xC8`/`0xCC` and the three delegates.
-10. `rabbids::DoorBlocker` (`door_blocker.h/.cpp`): the fields, "active", "blocks", the barricade rule; no interaction yet (its callbacks never enabled) [I stand-in].
-11. `rabbids::Door` (`door.h/.cpp`: fields, reset, init, update, use, open; `door_states.cpp`: the states' delegates): sections 4–6 and 9.1, rotation and translation, the special and streaming gates read (they refuse when set).
-12. Empty `rabbids::Crossable_Gen` and `rabbids::ScannerPickable` classes: `0x10151390` and its siblings call the instance of **every** AI modifier on the door (`vt+0x20`) without a null test [V], so each must have one.
-13. The players list the door reads (player 0 active and its position) from `PlayerManager`.
+Gamecode (`engine/src/rabbids`; the stand-ins: [../deviations.md](../deviations.md) T27):
+7. `rabbids::Entity` (`entity.h/.cpp`): reset `0x1025CE00` (the apply and render ranks), init `0x1025CAA0` (out of the world, then spawned at once [I]; the sound helper at `+0x78` on the object's kits), start `0x1025CA20` (`AfterPhysics_CB`), the update split (`0x10251910` → vt+`0x48` / `0x4C` / `0x50`), its own part (`0x1025B790`).
+8. The state machine (`state_machine.h/.cpp`, the controller's): its reset (`0x100147A0`), the leaf test (`0x10013B30`) and the post that queues while it runs (`0x100144C0`), besides the dispatch (`0x100144F0`) and the update (`0x10014800`).
+9. `rabbids::InteractiveCallback`: the setters the door's init uses, the initial frame (`0x1015E270`, `0x102FF6F0`) and the `m_Position` through it without `m_InteractivePositionUpdate`, the begin check (`+0x188`) and the use (`+0x198`), the use that ends the interaction (`+0x160` → behaviour `0x35`: prio 5, channel `0x01`, blocks nothing; the actor's `StartInteraction`), the prompt's refresh (`0x1015E020`) and a timed text (`0x1015DF70`).
+10. `rabbids::DoorBlocker` (`door_blocker.h/.cpp`): the fields, active, on, the sides, the switch-off (section 11.1); no interaction [I].
+11. `rabbids::Door` (`door.h/.cpp`: the fields, reset, init, update, late update, the use, open, the locks' tests, the navigation links; `door_states.cpp`: the delegates of section 5.3's states, the opening and closing motions): sections 4–6 and 9.1, rotation and translation; the special and streaming gates refuse.
+12. `rabbids::Crossable_Gen` and `rabbids::ScannerPickable` with the fields the door sets (`crossable_gen.h`, `scanner_pickable.h`).
+13. The players list's doors (`PlayerManager`, `+0x1118`).
 
-Checks: `zd_player` (a door to its state machine: state, angle, progress, sounds per frame) from the spawn: walk to the bedroom door, E, 55 frames to 90° with Open_Start at the press and Open_Stop at the end, the leaf on the far side; E, 41 frames back, Close_Start / Close_Stop; stand in the arc and open: the player pushed out; a padlocked door elsewhere: Handle_Shake only. `tools/regress.sh` renders unchanged where no door moved.
+Checks (`zd_player --doors`, which prints each door's state, angle, progress, direction, enable and flags whenever they change; `tools/regress.sh`'s `player_door`, `player_door_back`, `player_door_push`, `player_door_locked` and the render `palace_door`):
+
+| Check | Result |
+|---|---|
+| Open | the bedroom door from (−77.5, 11.156) facing +X: "OPEN"; E pressed on frames 31–32: behaviour `0x35` on 31, Opening on 32 with `GPE_Door_Metal_Reg_Classic_Open_Start` and direction −1 (away from the player: the sight turns from (1, 0) to (0, 1)), 1.64° in the first frame; Open_Stop on frame 86 (90°: 55 frames of motion), Opened on 87, "CLOSE" from 88. The callback is disabled from 32 to 86 |
+| Close | E again on frame 183: Closing on 184 with Close_Start, the closed sight and Close_Stop on 224 (41 frames), "OPEN" on 225 |
+| The other side | from (−74.3, 11.156) facing −X: direction +1, the same 55 frames |
+| Push | in the open leaf's arc at (−75.253, 11.156), closing it: carried back through the doorway to (−76.320, 10.826) (section 8.1) |
+| Locked | `GPE_Door_WoodSafehouse($DAD)` from (−44.7, −11.08), the nailed plank on the other side: E gives "Locked Door" for 1.5 s (frames 31–120) and `GPE_Door_Wood_Reg_Classic_Handle_Shake`; the door doesn't move |
+| The Palace | `GPE_Door_MetalPalace` from (−300.54, 51.6) facing +Y: the wood bank's Open_Start on 32 and Open_Stop on 86, Opened on 87 |
+| Unchanged | every existing render identical (0 pixels differ), every existing `zd_player` table identical but the load's lines (the warnings of the newly loaded objects' missing components, and the count of objects that run) |
 
 ### Stage 2: the door as the game shows it
-The HUD prompt and texts ("OPEN" / "CLOSE" / "Locked Door"), the sound-field door (`snf` vt+`0x28` / +`0x1C` and the open level in the door progression, `0x84C080`), the ZDE queries (stuck actors, hits), the bash-open (behaviour `0x2D`), the navigation link state (no NPCs yet: kept), the padlock visual.
+- The **sound-field door**: a sound manager in the gamecode (the AI manager's `+0x40`, its list of sound fields `+0x74`), `snf::Interface` given to the gamecode (vt+`0x28` the bind search, vt+`0x1C` the open level), and the open level in the door progression (`0x84C080`, [../formats/sound.md](../formats/sound.md)), so a shut door cuts the next room's ambience.
+- The **zones' queries**: the zone bodies and their overlap pairs with the filters (`SCR_AddFilter`, `ZDE_OverlapSnPBvBvGetAllObj`), then the stuck actors placed out (`0x10152730` → `0x10140E70`, `DYN_FlagsGet`, `0x1025C8C0`) and the hits of an opening door.
+- The HUD's prompt and texts (now the tools' stand-in, T23); the bash-open by a running player (behaviour `0x2D` is the run: mirrored, not checked: the selection while running); the entity manager's spawn queue; the level objects' own visual items and lights (T26).
 
 ### Stage 3: MOTION
 The kinematic body and the door zone (props pushed, shots stopped), when MOTION lands.
@@ -420,9 +431,9 @@ Hits, shakes, breaking and destroying, the dust, navigation links, the AI's soun
 ## 13. Open questions
 
 1. The order of the AI instance's vt+`0x10` and vt+`0x14` when a level loads (`0x7032B0` calls vt+`0x10`; where vt+`0x14` is called from, `0x702E20` / `0x61DAA0`, isn't traced).
-2. Behaviour `0x35`'s first update for a template with nothing to reach (the timer `+0x1C` is 0 from its start): whether the use runs that frame, and what else `0x35`'s start does (`0x100F8520`: the weapon, the view's pitch).
-3. Which behaviour is `0x2D` (the bash-open), and which behaviour fast-closes a door (`0x10101A60`).
-4. The DYN's response to a box that moved into a sphere, run in the engine (section 8.1).
+2. Behaviour `0x35`'s first update for a template with nothing to reach (the timer `+0x1C` is 0 from its start): whether the use runs that frame, and what else `0x35`'s start does (`0x100F8520`: the weapon, the view's pitch). The engine: the use on the frame after the press.
+3. Which behaviour fast-closes a door (`0x10101A60`). (`0x2D`, the bash-open's, is the run: [../player.md](../player.md), The actor's behaviours.)
+4. ~~The DYN's response to a box that moved into a sphere, run in the engine.~~ Run: section 8.1.
 5. Whether M01's scripts lock or open any of the Safe House's doors.
 6. `0x10153700` / `0x10153740` / `0x10153780` / `0x101B1FD0`: the streaming gates in detail.
 7. The body wrapper's shape vt+`0x68` (collision on/off).

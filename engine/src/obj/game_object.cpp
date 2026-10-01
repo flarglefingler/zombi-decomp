@@ -39,7 +39,10 @@ void GameObject::apply(f32 dt) {
 GameObject* GameObject::duplicate() {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
     o->matrix = matrix;
+    o->initMatrix = initMatrix;  // [I] the block's initial copy (+0x90) taken as copied with it
+    o->duplicated = true;        // 0x633320 with OBJ_Duplicate's flag 1: +0x18 | 0x10000000
     o->applyRank = applyRank;
+    o->renderRank = renderRank;
     o->customBits = customBits;
     o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;

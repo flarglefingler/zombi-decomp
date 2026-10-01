@@ -4,7 +4,10 @@
 #include "abi/library.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
+#include "rabbids/crossable_gen.h"
 #include "rabbids/crouch_area.h"
+#include "rabbids/door.h"
+#include "rabbids/scanner_pickable.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/ladder.h"
 #include "rabbids/obstacle_low.h"
@@ -66,5 +69,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SlideArea>();                 // 0x1017C0F0
     registerClass<Ladder>();                    // 0x101757B0
     registerClass<Shape_Manager>();             // 0x1027D410
+    registerClass<Door>();                      // 0x10158460
+    registerClass<Crossable_Gen>();             // 0x1014CA40
+    registerClass<ScannerPickable>();           // 0x101E1900
     return 0;
 }

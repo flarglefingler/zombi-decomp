@@ -30,6 +30,8 @@ public:
     void setMotion(const motion::World* world) { motion_ = world; }
 
     zd_World* zd_WorldGet(i32 index) override;
+    // [I] MOTION's bodies aren't implemented: no entity (the doors test it, docs/deviations.md T26)
+    zd_Entity* zd_EntityGet(zd_MDF*) override { return nullptr; }
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
     zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
                                        zd_QueryParams* params) override;

@@ -1,0 +1,71 @@
+#pragma once
+
+#include <vector>
+
+#include "core/math.h"
+#include "k3d/visibility.h"
+
+namespace obj {
+struct Object;
+}
+
+// An object's bounding volume and its placement in the sectors (0x63DB30 with flag 4, 0x63E1E0):
+// what the scene's assembly places the level's objects with (k3d/scene.h), and what the engine's
+// world places a level object it runs with when it moves (wor/objects.h), so that both agree.
+namespace k3d {
+
+class Assets;
+struct Light;
+
+// An object's bounding volume for placing it in sectors (0x63DB30 with flag 4): its components'
+// volumes (vt+0x4C), the first as it is, two or more as one box around their boxes (vt+0x2C,
+// 0xB6ECF0). A visual gives its geometry's volume (the visual instance's +0x60, shared with the
+// visual's +0x10: the box stored in the .geo for nearly every mesh; RenderMesh::volume), a light
+// its volume (0x506800). Particle systems and lens flares give none here: their volumes aren't
+// traced.
+struct ObjectVolume {
+    enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
+    core::Vec3 center;  // object space
+    core::Vec3 half;    // box; a sphere's radius is half.x
+    f32 far = 0, angle = 0;  // cone: along the object's Y axis
+    bool merged = false;
+
+    // The object-space box around the volume (vt+0x2C).
+    void box(core::Vec3& lo, core::Vec3& hi) const;
+    void add(const ObjectVolume& v);
+};
+
+// A cone's world box as the forward light pick computes it (0xB797B0; render/metal/lights.mm coneBounds):
+// the apex and the discs at far·cos(a) and far along the axis.
+WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle);
+
+// The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
+// |M| x half-size, 0xB705D0, with its axes for the tree's plane tests).
+WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m);
+
+// A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
+// radius (0x50A650), spots a cone (0xB781C0), box environment lights a box (the far box, taken as
+// its half-size), spheric ones a sphere, types 2 and 8 an infinite volume (0x50A3D0). The other
+// types aren't drawn.
+ObjectVolume lightVolume(const Light& l);
+
+// The object's volume from its components (its visuals' and lights' volumes, in reference order).
+ObjectVolume objectVolume(Assets& assets, const obj::Object& o);
+
+// 0x63E1E0 for an object at `world`: with its secto mask, the sectors its volume overlaps, or its
+// position when the volume gives none; with control flag 0x800000 (obj::kControlSectoByCenter) the
+// sectors holding the volume's centre (vt+0x10: a sphere's or box's centre moved by the matrix,
+// 0xB66800; a cone's apex plus half its length along the (scaled) Y axis, 0xB787B0). `point` gets
+// what was queried (the point, or the box when it's placed by its volume), `outside` whether no
+// sector held it. Without sectors and exceptions, sector 0.
+struct SectorPlacement {
+    SectorList sectors;
+    core::Vec3 point;
+    bool outside = false;
+    bool infinite = false, hasVolume = false, byCenter = false;
+    WorldBox box;
+};
+SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& volume, u32 controlFlags, u8 sectoMask,
+                            const std::vector<u16>& exceptions, const core::Mat4& world);
+
+}  // namespace k3d

@@ -52,8 +52,55 @@ zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
 
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
     // 0x752A30: the modifier's flag 2 set or cleared (its vt+0x9C, which a change calls when the
-    // modifier or its object is applied, does nothing for the engine's modifiers)
+    // modifier or its object is applied, does nothing for the engine's modifiers; a COB's flag is
+    // the one the DYN tests, cob/modifier.h)
     if (Modifier* m = Modifier::from(modifier)) m->appliedSet(apply != 0);
+}
+
+void MDF_ControlRenderSet(zd_MDF* modifier, i64 render) {
+    // 0x752BE0: the modifier's flag 8 set or cleared; on a change, while its object renders (+0x14 &
+    // 0x40), its vt+0xA0 (a visual's item registered or taken out)
+    Modifier* m = Modifier::from(modifier);
+    if (!m) return;
+    const bool before = m->rendered();
+    m->renderedSet(render != 0);
+    const GameObject* o = m->owner();
+    if (before != m->rendered() && o && (o->control & GameObject::kControlRendered)) m->zd_RenderChanged(m->rendered());
+}
+
+i64 MDF_IsApply(zd_MDF* modifier) {
+    const Modifier* m = Modifier::from(modifier);
+    return m && m->applied() ? 1 : 0;
+}
+
+i64 OBJ_IsApply(zd_OBJ* object) {
+    return object && (GameObject::from(object)->control & GameObject::kControlApplied) ? 1 : 0;
+}
+
+i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
+
+void OBJ_RenderRankSet(zd_OBJ* object, i64 rank) {
+    // (0x6D0DF0 also moves the object in the world's render lists, 0x610740 / 0x610930: not modelled)
+    if (object) GameObject::from(object)->renderRank = u8(rank);
+}
+
+void OBJ_PosInitGet(zd_OBJ* object, core::Vec3* out) {
+    if (!object || !out) return;
+    const core::Mat4& m = GameObject::from(object)->initTransform();
+    *out = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+}
+
+void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out) {
+    // (+0x50: the rotation's row 1; [I] the matrix's Y axis, as zd_OBJ::zd_SightGet)
+    if (!object || !out) return;
+    const core::Mat4& m = GameObject::from(object)->initTransform();
+    *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+}
+
+void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
+    if (!object || !out) return;
+    const core::Mat4& m = GameObject::from(object)->initTransform();
+    *out = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
 }
 
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model) { return model ? GameObject::from(model)->duplicate() : nullptr; }

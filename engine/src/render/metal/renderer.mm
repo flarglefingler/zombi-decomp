@@ -7,6 +7,7 @@
 #import <ImageIO/ImageIO.h>
 
 #include <chrono>
+#include <utility>
 #include <fstream>
 #include <sstream>
 
@@ -50,6 +51,8 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     objectSectors.clear();
     for (const k3d::SceneParticles& p : scene.particles) objectSectors[p.objectKey] = p.sectors;
     lodGroups.clear();
+    placedObjects.clear();  // (their draws are the new scene's)
+    placedCastersMoved = false;
     for (const k3d::DrawInstance& inst : scene.instances) {
         if (inst.lodLevels.empty()) {
             addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
@@ -190,7 +193,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // their clocks, the run-time objects' visuals) redraw every map every frame, as the original
     // always does.
     viewFovY = cam.fovY;
-    if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty()) {
+    // A level object's caster that moved (setObjectPlacements: a door) redraws them too.
+    const bool placedMoved = std::exchange(placedCastersMoved, false);
+    if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty() ||
+        placedMoved) {
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
@@ -811,6 +817,7 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
+void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 

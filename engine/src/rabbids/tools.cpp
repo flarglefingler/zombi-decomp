@@ -6,6 +6,7 @@
 #include "abi/tools.h"
 #include "rabbids/ai_manager.h"
 #include "rabbids/crouch_area.h"
+#include "rabbids/door.h"
 #include "rabbids/hud_active_text.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/cam_playable_actor_camera.h"
@@ -78,6 +79,25 @@ public:
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
         return s;
+    }
+    i32 zd_DoorsGet(zd_DoorState* out, i32 max) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m) return 0;
+        i32 n = 0;
+        for (const Door* d : m->doors()) {
+            if (n >= max) break;
+            zd_DoorState& s = out[n++];
+            s.object = d->object;
+            s.state = d->state();
+            s.flags = d->flags();
+            s.angle = d->openAngle();
+            s.progress = d->progress();
+            s.direction = d->direction();
+            s.enabled = d->callback().enabled();
+            s.locks = i32(d->locks().size());
+            s.lockedMask = d->lockedMask();
+        }
+        return n;
     }
 };
 

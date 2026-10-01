@@ -18,6 +18,7 @@ namespace rabbids {
 
 class HumanPuppetFPS;
 class CAM_PlayableActorCamera;
+class Door;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
@@ -89,6 +90,12 @@ public:
     // Player slot i (0..3), null when empty: single player has slot 0
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
 
+    // The doors list (+0x1118, count +0x111C): the doors register on their first update (flag 0x20,
+    // 0x10152090) and leave it when destroyed (0x101546C0)
+    void doorAdd(Door* d) { doors_.push_back(d); }
+    void doorRemove(Door* d) { std::erase(doors_, d); }
+    const std::vector<Door*>& doors() const { return doors_; }
+
     PlayableActor* actor() const { return actor_; }
     HumanPuppetFPS* puppet() const { return puppet_; }
     CAM_PlayableActorCamera* camera() const { return camera_; }
@@ -106,6 +113,7 @@ private:
     CAM_PlayableActorCamera* camera_ = nullptr;
     zd_Player player_;  // slot 0
     bool spawned_ = false;
+    std::vector<Door*> doors_;  // +0x1118
 };
 
 }  // namespace rabbids

@@ -42,7 +42,7 @@ class PlayerSession {
 public:
     // collision: the level's collision objects, which the DYN walks on and the ground snap's ray
     // hits (null for none). Throws core::LoadError.
-    PlayerSession(const big::Library& library, const cob::World* collision);
+    PlayerSession(const big::Library& library, cob::World* collision);
     ~PlayerSession();
 
     // The kit's managers and the player's objects, once (logs what the player is made of). Throws
@@ -81,6 +81,11 @@ public:
     // The visual items the objects registered (the first-person body's parts), for the renderer
     // (render::Renderer::setVisualItems), as they are after the last frame.
     std::vector<k3d::VisualItem> visualItems() const;
+    // The level objects the world runs (the doors), for the renderer
+    // (render::Renderer::setObjectPlacements), as they are after the last frame.
+    std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }
+    // The engine's world (tools: zd_player --doors reads the doors' objects).
+    const wor::Objects& objects() const { return objects_; }
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
@@ -97,6 +102,12 @@ public:
     std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
     zd_PlayerState state() const { return tools_->zd_PlayerStateGet(); }
+    // The doors the gamecode runs (in its doors list once they updated), for zd_player --doors.
+    std::vector<zd_DoorState> doors() const {
+        std::vector<zd_DoorState> out(256);
+        out.resize(size_t(tools_->zd_DoorsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
 
 private:

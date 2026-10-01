@@ -31,9 +31,19 @@ public:
     void tick(f32 dt);
     // 0x100144F0: an event processed now (queued while one is being processed)
     void dispatch(i32 event);
+    // 0x100144C0 -> 0x10014440: an event queued (when started), processed by the next drain: the
+    // next tick's, after its own event, or a dispatch's
+    void post(i32 event) {
+        if (started_) queue_.push_back({event, 0.0f});
+    }
+    // 0x100147A0: when started, every active state exited, leaf first (0x10013890 with the target
+    // id 2), and the machine stopped (start() runs it again); the queued events dropped
+    void reset();
 
     bool active(i32 id) const;
     i32 leaf() const { return active_.empty() ? -1 : active_.back(); }
+    // 0x10013B30: started, and the current (leaf) state is `id`
+    bool currentIs(i32 id) const { return started_ && leaf() == id; }
     // The active states, root first (tools)
     const std::vector<i32>& activeStates() const { return active_; }
 

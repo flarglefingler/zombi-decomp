@@ -9,9 +9,11 @@
 // constructor 0x1015D4B0, vtable 0x1032B188): a general interactive template whose point,
 // direction, ranges, angles, zone, button and text are data (its reflected fields), and whose
 // owner hooks delegates on its use. Ladders embed two (their bottom and top), doors one
-// (docs/gpe/doors.md). What the classes here use is mirrored: the point and direction each frame
-// (0x1015D790), the slots, the prompt (0x1015DB70), the activation delegate (+0x198).
-// docs/player.md, Vault and ladders.
+// (docs/gpe/doors.md 7). What the classes here use is mirrored: the point and direction each frame
+// (0x1015D790), the slots, the prompt (0x1015DB70) and its refresh (0x1015E020), a text shown for
+// a while (0x1015DF70), the begin and activation delegates (+0x188, +0x198), the forced values a
+// door writes, and the use that ends the interaction at once (+0x160, behaviour 0x35).
+// docs/player.md, Vault and ladders; Doors.
 namespace rabbids {
 
 class InteractiveCallback final : public InteractiveTemplate {
@@ -21,22 +23,20 @@ public:
     // From the struct the owner embeds it as (an instance's values over its class defaults).
     explicit InteractiveCallback(const reflx::View& values);
 
-    // 0x1015E270: the owner's object and AI modifier. (The object's initial matrix and position,
-    // +0x1DC / +0x20C from OBJ_SightInitGet / OBJ_BankingInitGet / OBJ_PosInitGet, which only a
-    // callback with m_InteractivePositionUpdate 0 reads, aren't kept: every shipped ladder's has 1.)
-    void objectSet(zd_OBJ* o, zd_MDF* m) {
-        object = o;
-        modifier = m;
-    }
+    // 0x1015E270: the owner's object (+0x1C) and AI modifier (+0x20, which a door sets first), and
+    // the object's initial frame (+0x1DC, 0x102FF6F0 from OBJ_SightInitGet and OBJ_BankingInitGet)
+    // and position (+0x20C, OBJ_PosInitGet), which a callback without m_InteractivePositionUpdate
+    // takes its point through.
+    void objectSet(zd_OBJ* o, zd_MDF* m);
     // vt+0x10 (0x1015E440): the base's reset, the displays off (+0x158), the saved animation −1
-    // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254), the
-    // point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
+    // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254) and its
+    // user none (+0x250), the point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
     void zd_Reset() override;
     // vt+0x48 (0x1015D790): the base's update (the registration, the input), then the point (+0x234)
-    // and the direction (+0x240). (The timer +0x254, which nothing here sets, isn't mirrored.)
+    // and the direction (+0x240), then a timed text's countdown (+0x254)
     void update(f32 dt);
 
-    // What the owner sets (the ladder's reset, 0x10175410)
+    // What the owner sets (the ladder's reset, 0x10175410; the door's init, 0x101574C0)
     void baseSet(core::Vec3 position, core::Vec3 direction) {
         basePosition_ = position;    // +0x228
         baseDirection_ = direction;  // +0x21C
@@ -44,8 +44,31 @@ public:
     void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
     void reachPositionSet(bool on) { reachPosition_ = on; }  // +0xE0
     void enable(bool on) { enabledSet(on); }                 // +0xA1
+    // The values a door's m_ForceInteractionParams writes (0x101574C0)
+    void allowedAngleSet(f32 deg) { allowedAngle_ = deg; }           // +0xF8
+    void rangeSet(f32 range) { range_ = range; }                     // +0xFC
+    void localPositionSet(core::Vec3 p) { localPosition_ = p; }      // +0x108
+    void globalPositionSet(core::Vec3 p) { globalPosition_ = p; }    // +0x114
+    void zoneSet(core::Vec3 lo, core::Vec3 hi) {                     // +0x120
+        zone_[0] = lo;
+        zone_[1] = hi;
+    }
+    // +0x160 (vt+0xE8): the use ends the actor's interaction there, without an animation
+    // (StartInteraction's behaviour 0x35 instead of 0x34)
+    void endsAtUseSet(bool on) { endsAtUse_ = on; }
+    // +0x188: asked first by vt+0xC4 with the player: false, the use doesn't start (a door's
+    // 0x101567B0)
+    void beginCheckSet(std::function<bool(zd_Player*)> f) { beginCheck_ = std::move(f); }
     // +0x198: the activation delegate (vt+0xC8 calls it after the base's)
     void activationSet(std::function<void()> f) { activation_ = std::move(f); }
+    // +0x13C: the prompt's text (0x10098A10 copies the struct in)
+    void textSet(const StringStruct& s) { text_ = s; }
+    const StringStruct& text() const { return text_; }
+    // 0x1015E020: the prompt shown again (with its new text), or the secondary display's
+    void promptRefresh();
+    // 0x1015DF70: `s` shown for `seconds` to the current user, then the text it replaced back
+    // (update); not while a timed text runs or a selection is busy (0x102B54A0)
+    void timedTextShow(const StringStruct& s, f32 seconds);
 
     // --- the slots ---
     void promptShow(bool show) override;                                    // +0x58 (0x1015DB70)
@@ -60,16 +83,17 @@ public:
     f32 angle() const override { return angle_; }                            // +0x80 (0x100F6540)
     f32 allowedAngle() const override { return allowedAngle_; }              // +0x84 (0x100F6520)
     bool useAtOnce() const override { return force_; }                       // +0x8C (0x100F6590)
-    i32 pressMode() const override { return press_; }                        // +0x94 (0x100F6690)
+    i32 pressMode() const override { return press_; }                       // +0x94 (0x100F6690)
     i32 primaryAction() const override { return actionOf(button_); }         // +0x98 (0x1015E080)
     i32 secondaryAction() const override { return actionOf(additionalButton_); }  // +0x9C (0x1015E050)
     bool reachPosition() const { return reachPosition_; }                    // +0xA0 (0x100F69A0)
     i32 genericAction() const override { return animToPlay_; }               // +0xB0 (0x100F6670)
     // +0xC0 (0x1015DB00): the base's, and the delegate +0x168's (none here)
-    // +0xC4 (0x1015E300): the pre-use delegate (+0x188, none), the base's start, the animation kept
+    // +0xC4 (0x1015E300): the begin delegate (+0x188), the base's start, the animation kept
     void startUse(zd_Player* player) override;
     // +0xC8 (0x1015E380): the base's lock, then the activation delegate
     void use(zd_Player* player) override;
+    bool interaction35() const override { return endsAtUse_; }               // +0xE8
     bool lineOfSight() const override { return checkCollision_; }            // +0xEC (0x100F5A40)
 
 private:
@@ -95,13 +119,21 @@ private:
     StringStruct text_;             // +0x13C m_Text
     i32 animToPlay_ = 0;            // +0x150 m_AnimToPlay
     bool displayed_ = false;        // +0x158: the prompt shown
+    bool displayed2_ = false;       // +0x159: the secondary display shown (none here)
+    bool endsAtUse_ = false;        // +0x160 (vt+0xE8)
     f32 pointHeight_ = 0;           // +0x1D8
+    core::Vec3 initRows_[3];        // +0x1DC: the object's initial frame's X, Y, Z (0x102FF6F0)
+    core::Vec3 initPosition_;       // +0x20C
     core::Vec3 baseDirection_;      // +0x21C
     core::Vec3 basePosition_;       // +0x228
     core::Vec3 position_;           // +0x234
     core::Vec3 direction_;          // +0x240
     i32 animSaved_ = -1;            // +0x24C
-    std::function<void()> activation_;  // +0x198
+    zd_Player* timedUser_ = nullptr;  // +0x250: the user a timed text was shown to
+    f32 timer_ = -1.0f;             // +0x254: a timed text's time left, −1 none
+    StringStruct savedText_;        // +0x258: the text a timed text replaced
+    std::function<bool(zd_Player*)> beginCheck_;  // +0x188
+    std::function<void()> activation_;            // +0x198
 };
 
 }  // namespace rabbids

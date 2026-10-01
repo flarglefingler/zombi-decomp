@@ -29,6 +29,13 @@ public:
     virtual core::Vec3 zd_PosGet() const = 0;
     // vt+0x1C (0x710F40 -> zd_OBJ_SetPosition(position, 1, 1)): the object moved there.
     virtual void zd_PosSet(const core::Vec3* position) = 0;
+    // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the object's X axis, its sight (Y)
+    // and its banking (Z), the rows of the transform block's rotation (+0x40, +0x50, +0x60 of the
+    // block at +0x74; the original returns pointers to them, after bringing the block up to date
+    // when its flag 0x8000000 is set, 0x62F340).
+    virtual core::Vec3 zd_XAxisGet() const = 0;
+    virtual core::Vec3 zd_SightGet() const = 0;
+    virtual core::Vec3 zd_BankingGet() const = 0;
     // vt+0x30 (0x710F90): the object's axes from a sight and a banking (0xB63050: Y the sight and
     // Z the banking normalised, X = Y × Z normalised (Z.y + 1 first when that's zero), Z = X × Y),
     // set with 0x62FA40(1, 1); the position stays.

@@ -45,7 +45,16 @@ public:
     // (0x63D530) applies only the modifiers that have it. [I] The files' own (the header's bit 0,
     // 0x63EBC0) isn't read for every class: a modifier starts applied.
     bool applied() const { return applied_; }
-    void appliedSet(bool on) { applied_ = on; }
+    // (virtual: the COB modifier's is its instance's, which the DYN's candidates test, cob/modifier.h)
+    virtual void appliedSet(bool on) { applied_ = on; }
+    // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
+    // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals
+    // only (k3d/visual_modifier.h).
+    bool rendered() const { return rendered_; }
+    void renderedSet(bool on) { rendered_ = on; }
+    // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
+    // a visual registers its item or takes it out (k3d/visual_modifier.h); the others ignore it.
+    virtual void zd_RenderChanged(bool render) { (void)render; }
     // The object it's on is in the world (loaded or copied there, or it was inserted into such
     // an object): the AI modifier creates its gamecode instance.
     virtual void enterWorld() {}
@@ -107,6 +116,7 @@ private:
     u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
     i32 id_ = -1;
     bool applied_ = true;
+    bool rendered_ = true;
     GameObject* owner_ = nullptr;
     std::vector<Callback> callbacks_;
 };

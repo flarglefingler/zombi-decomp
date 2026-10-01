@@ -54,6 +54,12 @@ public:
     };
     // Player p's selection (+0x48 + p·0x28), for the tools
     const Candidate& selection(int p) const { return selections_[size_t(p)]; }
+    // 0x102B54A0: a player's selection holds a busy template (vt+0xE0 above −1)
+    bool anyBusy() const {
+        for (int p = 0; p < playerCount_; p++)
+            if (firstBusy(p)) return true;
+        return false;
+    }
 
 private:
     void pick(const Candidate& e, int p);  // 0x102B4E10

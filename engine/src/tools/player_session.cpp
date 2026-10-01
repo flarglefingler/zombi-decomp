@@ -33,7 +33,7 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 
 }  // namespace
 
-PlayerSession::PlayerSession(const big::Library& library, const cob::World* collision)
+PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);

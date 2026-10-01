@@ -3,6 +3,7 @@
 #include "render/metal/renderer_impl.h"
 
 #include <bit>
+#include <cstring>
 
 namespace render {
 
@@ -151,6 +152,10 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             for (int layer : drawnLayers(mtaKey, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                item.viiKey = inst.viiKey;
+                item.meshKey = meshKey;
+                item.instanceMeshKey = inst.meshKey;
+                item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
                 item.zList = inst.zList;
                 item.lightMask = inst.lightMask;
                 item.castsShadow = (inst.drawMask & 0x400000) != 0;
@@ -218,6 +223,10 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
             for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
                 DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+                item.viiKey = inst.viiKey;
+                item.meshKey = meshKey;
+                item.instanceMeshKey = inst.meshKey;
+                item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
                 item.zList = inst.zList;
                 item.lodGroup = lodGroup;
                 item.lodLevel = lodLevel;
@@ -226,6 +235,90 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
+        }
+    }
+}
+
+// A scene draw of a level object the engine's world runs, at the object's new matrix: its model
+// matrix, its culling sphere (the mesh's bounds through the matrix, as addInstance), its SH again
+// at its instance's bounds centre for a dynamic object (0x529FF0 samples the probe cloud for the
+// visual instance every update; the scene's assembly did it once, scene.cpp), and its LOD set's
+// box (0x4DBA70).
+void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
+    copyMatrix(m, d.uniforms.model);
+    if (!assets) return;
+    if (auto mesh = d.meshKey ? assets->mesh(d.meshKey) : nullptr) {
+        const core::Vec3 lo = mesh->render.boundsMin, hi = mesh->render.boundsMax;
+        d.center = m.transformPoint((lo + hi) * 0.5f);
+        f32 radius = 0;
+        for (int c = 0; c < 8; c++) {
+            const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
+            radius = std::max(radius, core::length(m.transformPoint(corner) - d.center));
+        }
+        d.radius = radius;
+        if (d.lodGroup >= 0 && d.lodLevel == 0 && size_t(d.lodGroup) < lodGroups.size()) {
+            LodGroup& g = lodGroups[size_t(d.lodGroup)];
+            g.center = m.transformPoint((lo + hi) * 0.5f);
+            g.halfDiagonal = core::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
+        }
+    }
+    if (d.dynamicSh && probeCloud && probeCloud->probeCloud) {
+        if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
+            const core::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            d.uniforms.params[0] = probeCloud->probeCloud->sample(c, d.uniforms.sh) ? 1 : 0;
+        }
+    }
+}
+
+void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
+    sectorLists.resize(sceneSectorLists);  // (the visual items' lists come after, collectVisualItems)
+    for (const k3d::ObjectPlacement& p : placements) {
+        auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
+        PlacedObject& po = it->second;
+        if (fresh) {
+            // Its scene draws, in every list (the casters' copies included), and what they hold now
+            auto collect = [&](std::vector<DrawItem>& list) {
+                for (DrawItem& d : list)
+                    if (d.objectKey == p.objectKey) po.items.push_back(&d);
+            };
+            for (auto* list : {&opaque, &mask, &decals, &blend, &skies, &sfxOpaque, &refractionItems, &shadowSolid, &shadowMasked,
+                               &smogItems})
+                collect(*list);
+            for (SfxCaster& c : shadowSfx)
+                if (c.item.objectKey == p.objectKey) po.items.push_back(&c.item);
+            if (po.items.empty()) continue;
+            std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model), po.transform.m);
+            po.sectors = sectorLists[po.items[0]->sectors];
+        }
+        if (po.items.empty()) continue;
+        // Its matrix: every draw moved, and the spot shadow maps redrawn when one casts (the game
+        // redraws them every frame; the engine when its casters change, shadows.mm)
+        if (std::memcmp(po.transform.m, p.transform.m, sizeof(po.transform.m)) != 0) {
+            po.transform = p.transform;
+            for (DrawItem* d : po.items) {
+                placeItem(*d, p.transform);
+                if (d->castsShadow && d->spotShadow) placedCastersMoved = true;
+            }
+        }
+        // Its sectors (placed by its volume, as the scene placed it): its draws in an entry of
+        // their own
+        const bool sameSectors = po.sectors.count == p.sectors.count &&
+                                 std::equal(po.sectors.sector, po.sectors.sector + po.sectors.count, p.sectors.sector);
+        if (!sameSectors) {
+            po.sectors = p.sectors;
+            if (!po.sectorList) {
+                sectorLists.push_back(p.sectors);
+                po.sectorList = u32(sectorLists.size() - 1);
+                sceneSectorLists = sectorLists.size();
+            }
+            sectorLists[po.sectorList] = p.sectors;
+            for (DrawItem* d : po.items) d->sectors = po.sectorList;
+        }
+        // Its visuals that don't render
+        if (po.hidden != p.hiddenVisuals) {
+            po.hidden = p.hiddenVisuals;
+            for (DrawItem* d : po.items)
+                d->hidden = std::find(po.hidden.begin(), po.hidden.end(), d->viiKey) != po.hidden.end();
         }
     }
 }

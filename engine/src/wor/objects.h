@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <unordered_map>
 #include <unordered_set>
@@ -36,8 +37,9 @@ public:
 
     const big::Library& library() const { return library_; }
     const ai::ClassRegistrator& classes() const { return classes_; }
-    // The level's collision objects, which the DYNs collide with (null for none).
-    void setCollision(const cob::World* world) { collision_ = world; }
+    // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
+    // level objects the world runs follow them (cob/modifier.h).
+    void setCollision(cob::World* world) { collision_ = world; }
     const cob::World* collision() const { return collision_; }
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
@@ -55,8 +57,14 @@ public:
     // The level's objects with a gamecode instance whose class the gamecode registered, loaded
     // into the world. [I] The game's world runs every object of its worlds; the level's others are
     // still the scene's (k3d/scene.h), and so are the ones whose class isn't implemented
-    // (docs/deviations.md T22). Returns how many were loaded.
+    // (docs/deviations.md T22). A loaded object is placed in the sectors by its components' volume,
+    // as the scene placed it; its collision objects are linked to the COB world's instances, which
+    // follow it; its visuals stay the scene's draws, which follow it through placements(). Returns
+    // how many were loaded.
     size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
+    // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
+    // matrix, sectors and the visuals that don't render, as the last flush left them.
+    std::vector<k3d::ObjectPlacement> placements() const;
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
     // A world's own modifiers (its .mdf list), the AI ones applied at start (header flag 1): their
@@ -98,13 +106,18 @@ public:
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
+    // An object read into the world: at `world` (else its file's matrix), `prepare` run on it, placed,
+    // added, its modifiers entering the world and initialised.
+    obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
+                           const std::function<void(obj::GameObject&)>& prepare = {});
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
     void place(obj::GameObject& o, bool changes = false) const;
 
     const big::Library& library_;
     const ai::ClassRegistrator& classes_;
-    const cob::World* collision_ = nullptr;
+    cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
+    std::vector<obj::GameObject*> level_;  // the level objects loadLevel took in
     lyn::UserManager* users_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;

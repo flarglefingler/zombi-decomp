@@ -44,6 +44,17 @@ public:
     // the skeleton's buffer (+0x58).
     void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
 
+    // vt+0xA0 (0x6375C0, MDF_ControlRenderSet's change while the object renders): vt+0x40(1), the
+    // item registered again or taken out by the render flag.
+    void zd_RenderChanged(bool) override { stateChange(1); }
+
+    // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
+    // (k3d/scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
+    // so its item isn't handed to the renderer; its render flag starts as its header's bit 2
+    // (0x63EBC0), which the scene's draws follow (scene.cpp: not rendered at start, not drawn).
+    void zd_SceneDrawnSet();
+    bool zd_SceneDrawn() const { return sceneDrawn_; }
+
     const VisualInstance& visualInstance() const { return *vi_; }
     // The instance's draw mask at run time (vi +0x18; the depth range reads +0xA0's copy):
     // VIS_DrawMaskSet (0x7DA740 -> 0x4C2E50) sets and clears bits; it starts as the file's.
@@ -61,6 +72,7 @@ private:
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
     u32 drawMask_ = 0;                 // vi +0x18
     bool registered_ = false;          // registered with the visibility manager
+    bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0
         std::vector<u8> map;           // +0x54: per skin bone, the skeleton bone's index - 1

@@ -13,7 +13,7 @@ namespace rabbids {
 
 class InteractiveTemplate;
 
-class zd_BehaviourInteraction final : public zd_Behaviour {
+class zd_BehaviourInteraction : public zd_Behaviour {
 public:
     explicit zd_BehaviourInteraction(InteractiveTemplate* t = nullptr) : template_(t) {}
     i32 id() const override { return 0x34; }
@@ -32,6 +32,16 @@ private:
     bool viewMode_ = false;                  // +0x18: the view mode 2 set (signal list 1009)
     f32 timer_ = 0;                          // +0x1C: the walk-in's time left
     core::Mat4 start_;                       // +0x20: the puppet's matrix at the start
+};
+
+// Behaviour 0x35 (vtable 0x1031ABAC, made by 0x100D89E0; prio 5, channels 0x01, blocked 0x00): the
+// same enter, update and exit as 0x34, for a template whose use ends the interaction (vt+0xE8: a
+// door's callback). It blocks none of the walk's channels, so the controller keeps exploring.
+// docs/gpe/doors.md 7.2.
+class zd_BehaviourInteraction35 final : public zd_BehaviourInteraction {
+public:
+    explicit zd_BehaviourInteraction35(InteractiveTemplate* t = nullptr) : zd_BehaviourInteraction(t) {}
+    i32 id() const override { return 0x35; }
 };
 
 }  // namespace rabbids

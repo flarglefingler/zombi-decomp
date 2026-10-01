@@ -9,5 +9,10 @@ namespace zde {
 
 // 2406, 0x80A610 -> 0x775D90: the zone is active and the point is inside it (0 or 1; EDX cleared)
 i64 ZDE_OverlapBvPos(zd_MDF* zde, const core::Vec3* position);
+// 2402, 0x80A9F0 -> 0x7752E0: the objects whose bodies the zone's body overlaps in the physics
+// library's sweep-and-prune pairs (each once, of an active object, through the filters SCR_AddFilter
+// queued, then cleared, 0x63C8C0), at most `max` into `out`; how many. [I] The zones' bodies and
+// their pairs aren't implemented: none (docs/deviations.md T26).
+i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max);
 
 }  // namespace zde

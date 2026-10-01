@@ -443,7 +443,7 @@ Then:
 
 **Moving COBs** (the pre-pass, 0x7BAD20): the character's position relative to the COB's old transform is carried to its new one (the offset through the old transform's inverse rotation, 0xB65330, then the new transform). If that is more than 1 mm from where the character is (per axis), the character's old position becomes the carried one and the COB is collided normally: the character is swept from where the COB carried it to where it is.
 
-The COB's old transform is its owner's (0x633B20), which is the **current** transform unless the object has control flag 0x100. No collision object in the game has it in its file (2,027 checked) and the DLL sets it (`OBJ_ControlOldPosSet`) only on the player's objects, so the carry is zero for every COB, doors included [V]. A door moves its object (its AI sets the matrix at apply rank 30) and its COB with it; the next DYN apply meets the leaf where it now is, and a sphere the leaf swept into is pushed out by the ordinary contacts (the embedded 666 case, the report with the smallest move) [I: not run]. The door places an actor whose DYN ran out of iterations beside it when it stops ([../gpe/doors.md](../gpe/doors.md) 8).
+The COB's old transform is its owner's (0x633B20), which is the **current** transform unless the object has control flag 0x100. No collision object in the game has it in its file (2,027 checked) and the DLL sets it (`OBJ_ControlOldPosSet`) only on the player's objects, so the carry is zero for every COB, doors included [V]. A door moves its object (its AI sets the matrix at apply rank 30) and its COB with it; the next DYN apply meets the leaf where it now is, and a sphere the leaf swept into is pushed out by the ordinary contacts (the embedded 666 case, the report with the smallest move) [I: the DYN's rules applied to a moving box]. In the engine (`cob::Modifier`: the instance's matrix, old matrix and world box are its object's after the flush) the bedroom door closed onto the player in its arc carries them back through the doorway, 1.07 m over 40 frames ([../gpe/doors.md](../gpe/doors.md) 8.1). The door places an actor whose DYN ran out of iterations beside it when it stops ([../gpe/doors.md](../gpe/doors.md) 8).
 
 ### 2.5 Velocity response (0x7C1B30, JD4 `UpdateLinearSpeedAfterCollision`) [V disassembly]
 
@@ -809,7 +809,7 @@ The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde
 
    Crouch disables ZDM 1. Read the values from the reflection files, never typed in.
 6. **MaxStep reaper.** Needed for steps and stairs. Reverse 0x6B87A0 first (open question 3).
-7. **Moving COBs.** COB instances that follow their object's matrix (doors: [../gpe/doors.md](../gpe/doors.md), 12), and `MDF_ControlApplySet` on a COB; lifts: parenting on a ground report with modifier flag 0x20000. The pre-pass carry is there but never moves anything with the shipped data (2.4).
+7. **Moving COBs.** ~~COB instances that follow their object's matrix, and `MDF_ControlApplySet` on a COB~~ done for the level objects the engine's world runs (the doors: [../gpe/doors.md](../gpe/doors.md), 12; `cob/modifier.h`). Left: lifts, parenting on a ground report with modifier flag 0x20000. The pre-pass carry is there but never moves anything with the shipped data (2.4).
 8. **ZDE**: `.zde` loader, and point/box overlap for zone triggers. Scripts need it more than walking does.
 9. **MOTION.**
    - `.mtn` loader;

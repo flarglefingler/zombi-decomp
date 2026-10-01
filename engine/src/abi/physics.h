@@ -88,9 +88,31 @@ protected:
     ~zd_Result() = default;
 };
 
+// A MOTION body (a rigid body of a .mtn entity; its wrapper's vtable isn't named).
+class zd_Body {
+public:
+    // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
+    virtual void zd_CollisionSet(bool on) = 0;
+
+protected:
+    ~zd_Body() = default;
+};
+
+// A MOTION component's entity: its bodies (the doors switch theirs, docs/gpe/doors.md 8.3).
+class zd_Entity {
+public:
+    virtual u32 zd_BodyCountGet() const = 0;  // vt+0x24
+    virtual zd_Body* zd_BodyGet(u32 i) = 0;   // vt+0x28
+
+protected:
+    ~zd_Entity() = default;
+};
+
 class Interface {
 public:
     virtual zd_World* zd_WorldGet(i32 index) = 0;  // vt+0x1C (0x645820)
+    // vt+0x2C (0x645300): a MOTION modifier's (component class 0x44) entity, null without one
+    virtual zd_Entity* zd_EntityGet(zd_MDF* motion) = 0;
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
     // with room for `maxHits` hits.
     virtual zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits,

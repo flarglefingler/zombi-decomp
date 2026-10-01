@@ -69,6 +69,7 @@ int main(int argc, char** argv) {
     bool breath = false;
     bool anim = false;
     bool interact = false;
+    bool doors = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -97,6 +98,8 @@ int main(int argc, char** argv) {
             noCollision = true;
         } else if (a == "--anim") {
             anim = true;
+        } else if (a == "--doors") {
+            doors = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--torch") {
@@ -121,7 +124,7 @@ int main(int argc, char** argv) {
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
-    const cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
+    cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects);
@@ -273,6 +276,35 @@ int main(int argc, char** argv) {
     bool breathPlaying = false;
     std::string breathSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
+    // --doors: each door's state, angle and progress as the last frame left them; a line whenever
+    // they change (a door moving: every frame), the list itself on the first frame
+    std::vector<zd_DoorState> lastDoors;
+    auto doorName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto doorLine = [&](u32 f, const zd_DoorState& d, const char* what) {
+        const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
+        std::printf("%6u %7.3f door %s %s state %d angle %.4f progress %.4f dir %+.0f enabled %d flags %05X locks %d on %X "
+                    "sight %.5f,%.5f\n",
+                    f, f * dt, what, doorName(d.object).c_str(), d.state, d.angle, d.progress, d.direction, d.enabled ? 1 : 0,
+                    d.flags, d.locks, d.lockedMask, m.at(0, 1), m.at(1, 1));
+    };
+    auto doorsCheck = [&](u32 f) {
+        const std::vector<zd_DoorState> now = player.doors();
+        for (const zd_DoorState& d : now) {
+            const zd_DoorState* before = nullptr;
+            for (const zd_DoorState& b : lastDoors)
+                if (b.object == d.object) before = &b;
+            if (!before) {
+                const core::Mat4& m = obj::GameObject::from(d.object)->matrix;
+                std::printf("%6u %7.3f door listed %s at %.3f,%.3f,%.3f sight %.4f,%.4f state %d enabled %d locks %d on %X\n", f, f * dt,
+                            doorName(d.object).c_str(), m.at(0, 3), m.at(1, 3), m.at(2, 3), m.at(0, 1), m.at(1, 1), d.state, d.enabled ? 1 : 0, d.locks,
+                            d.lockedMask);
+            } else if (before->state != d.state || before->angle != d.angle || before->enabled != d.enabled ||
+                       before->flags != d.flags) {
+                doorLine(f, d, before->state != d.state ? "state" : "moves");
+            }
+        }
+        lastDoors = now;
+    };
     u32 frame = 0;
     print(frame);
     for (const tools::InputStep& step : steps) {
@@ -318,6 +350,7 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
                 lastInteract = now;
             }
+            if (doors) doorsCheck(frame);
             if (frame % u32(every) == 0) print(frame);
         }
     }

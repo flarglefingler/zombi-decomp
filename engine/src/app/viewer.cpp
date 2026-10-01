@@ -210,6 +210,7 @@ public:
         if (play_.player) {
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
+            renderer_.setObjectPlacements(play_.player->placements());  // the doors
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
@@ -526,7 +527,7 @@ int main(int argc, char** argv) {
     renderer.setParticles(&particles, assets);
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn
     // over the frame (debug.mm)
-    const cob::World collision = cob::buildWorld(library, scene.collisionObjects);
+    cob::World collision = cob::buildWorld(library, scene.collisionObjects);
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
 
     render::Camera camera;
@@ -629,12 +630,14 @@ int main(int argc, char** argv) {
             std::vector<render::Camera> cams{playerCamera(player)};
             std::vector<std::vector<k3d::LightItem>> lightItems{player.lightItems()};
             std::vector<std::vector<k3d::VisualItem>> visualItems{player.visualItems()};  // the first-person body
+            std::vector<std::vector<k3d::ObjectPlacement>> placements{player.placements()};  // the doors
             for (const tools::InputStep& step : steps) {
                 for (u32 i = 0; i < step.frames; i++) {
                     player.frame(dt, step.input);
                     cams.push_back(playerCamera(player));
                     lightItems.push_back(player.lightItems());
                     visualItems.push_back(player.visualItems());
+                    placements.push_back(player.placements());
                     if (log) {
                         const core::Vec3 v = player.puppetDyn().speed();
                         const core::Mat4& pm = player.puppetMatrix();
@@ -658,6 +661,7 @@ int main(int argc, char** argv) {
                 }
                 renderer.setLightItems(lightItems[0]);
                 renderer.setVisualItems(visualItems[0]);
+                renderer.setObjectPlacements(placements[0]);
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
                     for (u32 k = 0; k < playShots; k++) {
@@ -666,6 +670,7 @@ int main(int argc, char** argv) {
                     }
                     renderer.setLightItems(lightItems[i * playShots]);
                     renderer.setVisualItems(visualItems[i * playShots]);
+                    renderer.setObjectPlacements(placements[i * playShots]);
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
@@ -678,6 +683,7 @@ int main(int argc, char** argv) {
             camera = cams.back();
             renderer.setLightItems(lightItems.back());
             renderer.setVisualItems(visualItems.back());
+            renderer.setObjectPlacements(placements.back());
         }
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;

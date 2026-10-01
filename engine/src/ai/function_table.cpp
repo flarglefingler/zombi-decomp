@@ -7,6 +7,7 @@
 #include "k3d/natives.h"
 #include "mth/float_curve.h"
 #include "obj/natives.h"
+#include "scr/natives.h"
 #include "skl/natives.h"
 #include "snd/natives.h"
 #include "tbl/natives.h"
@@ -120,6 +121,18 @@ AIFunctionTable build() {
     t.ACT_CurSignalSoundModifierRankGet = act::ACT_CurSignalSoundModifierRankGet;
     t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
     t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
+    // The doors (docs/gpe/doors.md, stage 1)
+    t.DYN_FlagsGet = dyn::DYN_FlagsGet;
+    t.MDF_ControlRenderSet = obj::MDF_ControlRenderSet;
+    t.MDF_IsApply = obj::MDF_IsApply;
+    t.OBJ_BankingInitGet = obj::OBJ_BankingInitGet;
+    t.OBJ_IsApply = obj::OBJ_IsApply;
+    t.OBJ_IsDuplicated = obj::OBJ_IsDuplicated;
+    t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
+    t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
+    t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
+    t.SCR_AddFilter = scr::SCR_AddFilter;
+    t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     return t;
 }
 

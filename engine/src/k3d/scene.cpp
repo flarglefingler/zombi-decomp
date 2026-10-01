@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "core/log.h"
+#include "k3d/object_volume.h"
 #include "obj/group.h"
 #include "obj/object.h"
 #include "wor/group.h"
@@ -208,126 +209,6 @@ void collectWorldModifiers(const big::Library& lib, const wor::World& world, Lig
     }
 }
 
-// An object's bounding volume for placing it in sectors (0x63DB30 with flag 4): its components'
-// volumes (vt+0x4C), the first as it is, two or more as one box around their boxes (vt+0x2C,
-// 0xB6ECF0). A visual gives its geometry's volume (the visual instance's +0x60, shared with the
-// visual's +0x10: the box stored in the .geo for nearly every mesh; RenderMesh::volume), a light
-// its volume (0x506800). Particle systems and lens flares give none here: their volumes aren't
-// traced.
-struct ObjectVolume {
-    enum class Kind { None, Sphere, Box, Cone, Infinite } kind = Kind::None;
-    core::Vec3 center;  // object space
-    core::Vec3 half;    // box; a sphere's radius is half.x
-    f32 far = 0, angle = 0;  // cone: along the object's Y axis
-    bool merged = false;
-
-    // The object-space box around the volume (vt+0x2C).
-    void box(core::Vec3& lo, core::Vec3& hi) const {
-        if (kind == Kind::Sphere) {
-            lo = center - core::Vec3{half.x, half.x, half.x};
-            hi = center + core::Vec3{half.x, half.x, half.x};
-        } else if (kind == Kind::Cone) {  // the cone's box about +Y (see coneBox)
-            const f32 r = far * std::sin(angle);
-            lo = {-r, 0, -r};
-            hi = {r, far, r};
-        } else {
-            lo = center - half;
-            hi = center + half;
-        }
-    }
-
-    void add(const ObjectVolume& v) {
-        if (kind == Kind::None) {
-            *this = v;
-            return;
-        }
-        if (kind == Kind::Infinite) return;
-        if (v.kind == Kind::Infinite) {  // only replaces a merged box (0x63DB30)
-            if (merged) *this = v;
-            return;
-        }
-        core::Vec3 lo, hi, vlo, vhi;
-        box(lo, hi);
-        v.box(vlo, vhi);
-        lo = {std::min(lo.x, vlo.x), std::min(lo.y, vlo.y), std::min(lo.z, vlo.z)};
-        hi = {std::max(hi.x, vhi.x), std::max(hi.y, vhi.y), std::max(hi.z, vhi.z)};
-        kind = Kind::Box;
-        center = (lo + hi) * 0.5f;
-        half = hi - center;
-        merged = true;
-    }
-};
-
-// A cone's world box as the forward light pick computes it (0xB797B0; render/metal/lights.mm coneBounds):
-// the apex and the discs at far·cos(a) and far along the axis.
-WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
-    axis = core::normalize(axis);
-    const f32 r1 = length * std::sin(angle), d1 = length * std::cos(angle);
-    const f32 r2 = angle <= 1e-7f ? 0.0f : r1 - (length - d1) / std::tan(angle);
-    const core::Vec3 span{std::sqrt(std::max(0.0f, 1.0f - axis.x * axis.x)), std::sqrt(std::max(0.0f, 1.0f - axis.y * axis.y)),
-                          std::sqrt(std::max(0.0f, 1.0f - axis.z * axis.z))};
-    core::Vec3 lo = apex, hi = apex;
-    const std::pair<f32, f32> discs[2] = {{d1, r1}, {length, r2}};
-    for (auto [d, r] : discs) {
-        const core::Vec3 c = apex + axis * d;
-        lo = {std::min(lo.x, c.x - span.x * r), std::min(lo.y, c.y - span.y * r), std::min(lo.z, c.z - span.z * r)};
-        hi = {std::max(hi.x, c.x + span.x * r), std::max(hi.y, c.y + span.y * r), std::max(hi.z, c.z + span.z * r)};
-    }
-    return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
-}
-
-// The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
-// |M| x half-size, 0xB705D0, with its axes for the tree's plane tests).
-WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
-    if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
-    const core::Vec3 c = m.transformPoint(v.center);
-    if (v.kind == ObjectVolume::Kind::Sphere) return {c, {v.half.x, v.half.x, v.half.x}, v.half.x};
-    const core::Vec3 h = v.half;
-    WorldBox b{c,
-               {std::fabs(m.at(0, 0)) * h.x + std::fabs(m.at(0, 1)) * h.y + std::fabs(m.at(0, 2)) * h.z,
-                std::fabs(m.at(1, 0)) * h.x + std::fabs(m.at(1, 1)) * h.y + std::fabs(m.at(1, 2)) * h.z,
-                std::fabs(m.at(2, 0)) * h.x + std::fabs(m.at(2, 1)) * h.y + std::fabs(m.at(2, 2)) * h.z}};
-    b.axes = {core::Vec3{m.m[0], m.m[1], m.m[2]} * h.x, core::Vec3{m.m[4], m.m[5], m.m[6]} * h.y,
-              core::Vec3{m.m[8], m.m[9], m.m[10]} * h.z};
-    b.oriented = true;
-    return b;
-}
-
-// A light's volume (0x506800) in the object's space: omni and direct lights a sphere of the far
-// radius (0x50A650), spots a cone (0xB781C0), box environment lights a box (the far box, taken as
-// its half-size), spheric ones a sphere, types 2 and 8 an infinite volume (0x50A3D0). The other
-// types aren't drawn.
-ObjectVolume lightVolume(const Light& l) {
-    ObjectVolume v;
-    switch (u8(l.type)) {
-        case u8(LightType::Omni):
-        case u8(LightType::Direct):
-            v.kind = ObjectVolume::Kind::Sphere;
-            v.half = {l.farRadius, l.farRadius, l.farRadius};
-            break;
-        case u8(LightType::Spot):
-            v.kind = ObjectVolume::Kind::Cone;
-            v.far = l.farRadius;
-            v.angle = l.bigAlpha;
-            break;
-        case u8(LightType::BoxEnv):
-            v.kind = ObjectVolume::Kind::Box;
-            v.half = l.boxFar;
-            break;
-        case u8(LightType::SphericEnv):  // 0x506800 case 7: a sphere (+0x54, taken as the far radius)
-            v.kind = ObjectVolume::Kind::Sphere;
-            v.half = {l.farRadius, l.farRadius, l.farRadius};
-            break;
-        case 2:
-        case u8(LightType::InfiniteEnv):
-            v.kind = ObjectVolume::Kind::Infinite;
-            break;
-        default:
-            break;
-    }
-    return v;
-}
-
 }  // namespace
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
@@ -519,7 +400,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world});
             // AI components (role 69) likewise, for the objects the engine's world runs
-            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world});
+            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world, objectVolume(assets, o)});
 
             if ((!showHidden || !hideNames.empty()) && !rendered(li)) {  // its visuals, particles, flares and lights don't show
                 if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;
@@ -528,57 +409,26 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
 
             // Its sectors (0x63E1E0, after 0x63C700 once the sectors are registered): with its
             // secto mask, from its components' volume, or its position when they give none
+            // (k3d/object_volume.h)
             SectorList sectors;
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
-                ObjectVolume volume;
-                for (const res::Ref& ref : o.refs) {
-                    if (!ref.resolvedByLoader()) continue;
-                    if (ref.role == obj::kComponentVisual) {
-                        auto vi = assets.visualInstance(ref.key);
-                        auto mesh = vi && vi->visualKey ? assets.mesh(vi->visualKey) : nullptr;
-                        if (!mesh) continue;
-                        const RenderMesh::Volume& mv = mesh->render.volume;
-                        ObjectVolume v;
-                        v.kind = mv.sphere ? ObjectVolume::Kind::Sphere : ObjectVolume::Kind::Box;
-                        v.center = mv.center;
-                        v.half = mv.sphere ? core::Vec3{mv.radius, mv.radius, mv.radius} : mv.half;
-                        volume.add(v);
-                    } else if (ref.role == obj::kComponentLight) {
-                        if (auto light = assets.light(ref.key)) {
-                            const ObjectVolume v = lightVolume(*light);
-                            if (v.kind != ObjectVolume::Kind::None) volume.add(v);
-                        }
-                    }
-                }
-                const bool infinite = volume.kind == ObjectVolume::Kind::Infinite;
-                const bool hasVolume = volume.kind != ObjectVolume::Kind::None && !infinite;
-                const WorldBox box = hasVolume ? worldBox(volume, world) : WorldBox{};
-                // Control flag 0x800000: the sectors holding the volume's centre (vt+0x10: a
-                // sphere's or box's centre moved by the matrix, 0xB66800; a cone's apex plus half
-                // its length along the (scaled) Y axis, 0xB787B0)
-                const bool byCenter = hasVolume && (o.controlFlags & obj::kControlSectoByCenter);
-                core::Vec3 point = position;
-                if (byCenter) {
-                    point = volume.kind == ObjectVolume::Kind::Cone
-                                ? position + core::Vec3{world.m[4], world.m[5], world.m[6]} * (volume.far * 0.5f)
-                                : world.transformPoint(volume.center);
-                }
-                bool outside = false;
-                sectors = scene.sectors.objectSectors(o.sectoMask, o.sectoExceptions, hasVolume && !byCenter ? &box : nullptr,
-                                                      infinite, point, &outside);
-                if (outside) scene.sectorless.push_back({objectKey, hasVolume && !byCenter ? box.center : point, sectors});
+                const ObjectVolume volume = objectVolume(assets, o);
+                const SectorPlacement placed = placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
+                sectors = placed.sectors;
+                const bool byBox = placed.hasVolume && !placed.byCenter;
+                if (placed.outside) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
                 static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
                 if (findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
                     for (u16 e : o.sectoExceptions) ex += core::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
                     for (u8 i = 0; i < sectors.count; i++) list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
-                    const core::Vec3 at = hasVolume && !byCenter ? box.center : point;
+                    const core::Vec3 at = byBox ? placed.box.center : placed.point;
                     LOG_INFO("placed %s: control flags %08X, secto mask %02X, exceptions [%s], by %s at %.2f %.2f %.2f "
                              "(half %.2f %.2f %.2f) -> sectors [%s]%s",
                              lib.nameOf(objectKey).c_str(), o.controlFlags, o.sectoMask, ex.c_str(),
-                             infinite ? "nothing (infinite)" : hasVolume && !byCenter ? "its volume's box" : byCenter ? "its volume's centre" : "its position",
-                             at.x, at.y, at.z, hasVolume && !byCenter ? box.half.x : 0.0f, hasVolume && !byCenter ? box.half.y : 0.0f,
-                             hasVolume && !byCenter ? box.half.z : 0.0f, list.empty() ? "0" : list.c_str(), outside ? " (outside every sector)" : "");
+                             placed.infinite ? "nothing (infinite)" : byBox ? "its volume's box" : placed.byCenter ? "its volume's centre" : "its position",
+                             at.x, at.y, at.z, byBox ? placed.box.half.x : 0.0f, byBox ? placed.box.half.y : 0.0f,
+                             byBox ? placed.box.half.z : 0.0f, list.empty() ? "0" : list.c_str(), placed.outside ? " (outside every sector)" : "");
                 }
             }
 

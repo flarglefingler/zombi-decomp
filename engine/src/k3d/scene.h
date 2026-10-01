@@ -15,6 +15,7 @@
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
+#include "k3d/object_volume.h"
 #include "k3d/texture.h"
 #include "k3d/visibility.h"
 #include "k3d/visual.h"
@@ -196,6 +197,20 @@ struct SceneMotionObject {
 struct SceneAiObject {
     u32 objectKey = 0;
     core::Mat4 transform;  // the object's world transform
+    ObjectVolume volume;   // its components' volume, which places it in the sectors (k3d/object_volume.h)
+};
+
+// A level object the engine's world runs (wor::Objects::loadLevel; a door, which its gamecode
+// turns), as the renderer takes it every frame (Renderer::setObjectPlacements): the scene's
+// instances of that object (DrawInstance::objectKey) draw at its matrix, in its sectors, and
+// without the visuals whose modifier doesn't render (MDF_ControlRenderSet: its item out of the
+// visibility manager, 0x63F550). [I] The level's visuals are the scene's draws, not visual items
+// of the run-time object (docs/deviations.md T26).
+struct ObjectPlacement {
+    u32 objectKey = 0;
+    core::Mat4 transform;
+    SectorList sectors;
+    std::vector<u32> hiddenVisuals;  // the .vii keys of its visuals that don't render
 };
 
 // A particle system (component class 10) placed by its object.

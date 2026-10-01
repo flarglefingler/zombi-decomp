@@ -43,19 +43,20 @@ void Modifier::instantiate(const wor::Objects& world) {
 void Modifier::init() {
     if (!model_ || initialised_) return;
     initialised_ = true;
-    model_->zd_Init();
-    // The object's init (0x632250 -> this modifier's vt+0x1C, 0x7032B0): the instance's vt+0x10.
-    // [I] Its order against vt+0x14 isn't traced; the classes that have both do nothing in one of
-    // them here (PlayableActor's reset isn't mirrored).
+    // The object's init (0x632250 -> this modifier's vt+0x1C, 0x7032B0): the instance's vt+0x10,
+    // then its vt+0x14. [I] Where vt+0x14 is called isn't traced (0x702E20 / 0x61DAA0 call vt+0x34,
+    // +0x2C and +0xC); the door's init reads what its reset computes (its frame, its modifiers, its
+    // state machine stopped then started: docs/gpe/doors.md 4), so the reset comes first. The other
+    // classes have only one of the two (PlayableActor's reset isn't mirrored).
     model_->zd_Reset();
+    model_->zd_Init();
 }
 
 void Modifier::apply(f32 dt) {
     // 0x702FA0: the instance's vt+0x18 once, while the modifier's flag 0x10000000 is set (the
     // modifier's vt+0x1C, 0x7032B0, sets it after the instance's vt+0x10), then its update with
-    // TIME's dt (unless the global pause bit, DAT_00D32724 +8 & 0x2000). [I] When the engine calls
-    // the modifier's vt+0x1C isn't traced: here the flag is set from the start, and the
-    // instance's vt+0x10 (a reset: 0x100E7C70 empties the actor, torch included) isn't called.
+    // TIME's dt (unless the global pause bit, DAT_00D32724 +8 & 0x2000). [I] The flag is set from
+    // the start (init(), which stands for the object's init calling the modifier's vt+0x1C).
     if (!model_) return;
     if (!started_) {
         started_ = true;
