@@ -74,6 +74,7 @@ add_library(zd_engine STATIC
   src/mth/wml.cpp
   src/mth/float_curve.cpp
   src/mth/float_math.cpp
+  src/mth/vec_math.cpp
   src/cob/gmat.cpp
   src/cob/cob.cpp
   src/cob/reaper.cpp
@@ -284,6 +285,19 @@ add_library(rabbids SHARED
   src/rabbids/compass_rose.cpp
   src/rabbids/obstacle_avoidance.cpp
   src/rabbids/soft_col.cpp
+  src/rabbids/bunny_behaviour_table.cpp
+  src/rabbids/bunny_controller.cpp
+  src/rabbids/bunny_controller_states.cpp
+  src/rabbids/behaviour_play_action.cpp
+  src/rabbids/behaviour_generic_action.cpp
+  src/rabbids/behaviour_delayed_action.cpp
+  src/rabbids/behaviour_path_move.cpp
+  src/rabbids/behaviour_chase.cpp
+  src/rabbids/behaviour_move_and_play.cpp
+  src/rabbids/behaviour_scripted_move.cpp
+  src/rabbids/actor_detector_perception.cpp
+  src/rabbids/interest_manager.cpp
+  src/rabbids/playable_actor_stimuli.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -308,7 +322,12 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/shape_manager.cpp src/rabbids/ai_spawner_template.cpp
                             src/rabbids/bunny_actor.cpp src/rabbids/base_enemy_puppet.cpp src/rabbids/bunny_puppet.cpp
                             src/rabbids/compass_rose.cpp src/rabbids/obstacle_avoidance.cpp src/rabbids/soft_col.cpp
-                            src/rabbids/enemy_manager.cpp
+                            src/rabbids/enemy_manager.cpp src/rabbids/actor.cpp src/rabbids/actor_detector.cpp
+                            src/rabbids/bunny_controller.cpp src/rabbids/bunny_controller_states.cpp
+                            src/rabbids/behaviour_path_move.cpp src/rabbids/behaviour_chase.cpp
+                            src/rabbids/behaviour_move_and_play.cpp src/rabbids/behaviour_scripted_move.cpp
+                            src/rabbids/behaviour_generic_action.cpp src/rabbids/actor_detector_perception.cpp
+                            src/rabbids/interest_manager.cpp src/rabbids/playable_actor_stimuli.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

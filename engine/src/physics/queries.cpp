@@ -60,7 +60,9 @@ struct Queries::Hit final : zd_CastHit {
 };
 
 struct Queries::Result final : zd_Result {
+    bool zd_HasHit() const override { return hit; }
     i32 zd_CountGet() const override { return i32(hits.size()); }
+    bool hit = false;
     const zd_CastHit* zd_HitGet(i32 i) const override {
         return i >= 0 && size_t(i) < hits.size() ? &hits[size_t(i)] : nullptr;
     }
@@ -104,7 +106,7 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
 
 void Queries::zd_QueriesRun(i32 context) {
     for (const Cast& c : queued_) {
-        if (c.context != context || !c.world || c.world->index != 0 || !collision_ || c.maxHits < 1) continue;
+        if (c.context != context || !c.world || c.world->index != 0 || !collision_ || c.maxHits < 0) continue;
         cob::World::RayHit hit;
         if (c.radius < 0.0f) {
             // [I] A ray against the COBs stands in for one against MOTION's bodies (T8), whose query
@@ -124,6 +126,8 @@ void Queries::zd_QueriesRun(i32 context) {
             // [I] The sweep's mask isn't tested: the stand-in's collision objects answer every mask
             if (!collision_->sphereCast(c.origin, c.delta, c.radius, hit, &c.ignored)) continue;
         }
+        c.result->hit = true;
+        if (c.maxHits < 1) continue;  // (room for no hit: whether it hit only)
         Hit h;
         h.position = hit.point;
         h.normal = hit.normal;

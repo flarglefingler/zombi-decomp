@@ -13,8 +13,9 @@
 
 namespace rabbids {
 
-PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor, kClassName) {
+PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
     Tuning t(actor, kClassName);
+    stimuliLoad(actor);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
     // there is nothing to fall back to.
@@ -128,10 +129,12 @@ void PlayableActor::zd_Update(f32 dt) {
     // reference; its damage, death and reactions aren't mirrored), the breath (0x100E0D60), the
     // running zoom (vt+0x204), then the arms' behaviour
     landing(dt);
+    activeUpdate();  // (0x1025B790 -> 0x1025B980: the stimuli when it becomes active)
     command_.reset();
     fallReferenceUpdate();
     breathe();
     updateRunningZoom(dt);
+    noiseUpdate();  // 0x100DC590 ([I] after the running zoom here; the steps between aren't mirrored)
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours

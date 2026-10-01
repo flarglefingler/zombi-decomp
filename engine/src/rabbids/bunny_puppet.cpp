@@ -152,9 +152,12 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
     static_cast<BunnyPuppet*>(puppet)->afterDyna(g_AIFunctionTable->TIME_GetDT());
 }
 
-void BunnyPuppet::callbackAfterPhysics(ai::Model*) {
-    // 0x10085A20 -> 0x100867A0: [I] not mirrored (the anti-penetration, the look-at, the head's
-    // cache, the effects, the water ray)
+void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
+    // 0x10085A20 -> 0x100867A0: the head's and the spine's matrices cached (+0x96C, +0x9AC: the
+    // eye, the actor's vt+0x5C). [I] Its anti-penetration (0x1008CD50), look-at (0x100CF1F0), the
+    // hat's bone (+0xA68 / +0xA6C), the effects (0x1026AC20) and the water ray (0x102754D0) aren't
+    // mirrored.
+    static_cast<BunnyPuppet*>(puppet)->headMatricesCache();
 }
 
 void BunnyPuppet::categorySet(i32 c) {

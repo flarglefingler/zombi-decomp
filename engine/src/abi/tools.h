@@ -96,6 +96,31 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
+    // The brain (rabbids/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
+    // none) and that one's flags, the target (its object), the point and the stimulus it came from,
+    // the scripted phase
+    i32 brainState = -1;
+    i32 behaviour = -1;
+    u32 behaviourFlags = 0;
+    char behaviours[64] = {};   // the behaviour manager's (pending p, suspended s)
+    zd_OBJ* target = nullptr;
+    bool pointValid = false;
+    core::Vec3 point;
+    u32 pointStimulus = 0;
+    u32 phase = 0;
+    // The path move's (when the handle holds one): its outcome, its crossing state, its waypoint
+    i32 pathOutcome = -1, pathCrossing = -1;
+    core::Vec3 waypoint;
+    // The detector: the perceived type (+0x434), the first player slot's flags and memory, whether
+    // it ran this frame (+0x3CC), the target it would take
+    u32 perceived = 0;
+    u32 slotFlags = 0;
+    f32 slotTimer = 0;
+    bool detectorRun = false;
+    zd_OBJ* bestTarget = nullptr;
+    f32 rage = 0;
+    i32 puppetSpeedCategory = 0;  // the puppet's +0x944
+    f32 maxSpeed = 0;
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

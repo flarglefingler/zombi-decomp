@@ -87,6 +87,8 @@ void PlayerSession::createPlayer() {
         // zombies register with: before the level's objects
         if (!objects_.load(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
         if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
+        // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
+        if (!objects_.load(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)
@@ -126,7 +128,12 @@ void PlayerSession::createPlayer() {
     created_ = true;
 }
 
-PlayerSession::~PlayerSession() { snd::nativesSet(nullptr, nullptr); }
+PlayerSession::~PlayerSession() {
+    // The objects (and the gamecode's instances on them) go first: their destructors release what
+    // they hold of the interfaces declared after them (the paths, the rays)
+    objects_.clear();
+    snd::nativesSet(nullptr, nullptr);
+}
 
 size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
     const big::Library& library = objects_.library();

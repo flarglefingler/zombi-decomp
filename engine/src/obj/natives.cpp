@@ -87,6 +87,14 @@ i64 OBJ_IsApply(zd_OBJ* object) {
 
 i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
 
+i64 OBJ_IsDying(zd_OBJ* object) { return object && GameObject::from(object)->destroyed ? 1 : 0; }
+
+void OBJ_PosGet(zd_OBJ* object, core::Vec3* out) {
+    // [I] The engine's matrix is always up to date (T26 (3))
+    if (!object || !out) return;
+    *out = object->zd_PosGet();
+}
+
 void OBJ_ControlOldPosSet(zd_OBJ* object, i64 on) {
     // 0x6CD5D0: run-time control bit 0x100 set (0x62E600(1)) or cleared (0x62E600(0)) when it
     // changes. [I] 0x62E600 (the old transform block made or freed) isn't traced: every object here

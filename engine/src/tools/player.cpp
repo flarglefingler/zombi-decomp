@@ -33,8 +33,10 @@
 // zombie it made: its actor and body, the characters manager's picks, the ranks, the health, the
 // enemy manager's registration) and, on each printed row, each zombie's state (its body's position
 // and sight, the action wanted and the one its node plays, the category, the ground timer, the
-// speed, the health). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines of
-// the spawners whose object's name contains NAME.
+// speed, the health) with a brain line (its state, its behaviour, flags and the manager's list, the
+// target, the point and its stimulus, the scripted phase, the path move, the detector, the rage,
+// the speed category). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines
+// of the spawners whose object's name contains NAME.
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // For checking the controller's numbers
@@ -410,6 +412,18 @@ int main(int argc, char** argv) {
                     "hp %.1f neck %.4f,%.4f,%.4f\n",
                     f, f * dt, objName(z.spawner).c_str(), z.status, z.position.x, z.position.y, z.position.z, z.sight.x,
                     z.sight.y, z.action, z.nodeAction, z.category, z.groundTimer, z.speed, z.health, neck.x, neck.y, neck.z);
+        // The brain: its state, its behaviour (id, flags) and the manager's list, the target, the
+        // point, the scripted phase, the path move's outcome, crossing state and waypoint, the
+        // detector (perceived type, player slot 0's flags and memory, ran, best target), the rage,
+        // the puppet's speed category and maximum speed
+        if (z.brainState < 0) return;
+        std::printf("%6u %7.3f brain %s st 0x%X beh 0x%X/%03X [%s] tgt %s pt %d %.3f,%.3f,%.3f stim 0x%X phase %u path %d/%d "
+                    "wp %.3f,%.3f,%.3f det 0x%X slot 0x%X %.2f run %d best %s rage %.2f spdcat %d max %.3f\n",
+                    f, f * dt, objName(z.spawner).c_str(), u32(z.brainState), u32(z.behaviour), z.behaviourFlags,
+                    z.behaviours, objName(z.target).c_str(), z.pointValid ? 1 : 0, z.point.x, z.point.y, z.point.z,
+                    z.pointStimulus, z.phase, z.pathOutcome, z.pathCrossing, z.waypoint.x, z.waypoint.y, z.waypoint.z,
+                    z.perceived, z.slotFlags, z.slotTimer, z.detectorRun ? 1 : 0, objName(z.bestTarget).c_str(), z.rage,
+                    z.puppetSpeedCategory, z.maxSpeed);
     };
     auto zombiesCheck = [&](u32 f) {
         const std::vector<zd_ZombieState> now = player.zombies();

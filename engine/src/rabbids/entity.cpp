@@ -77,9 +77,20 @@ void Entity::entityUpdate(f32) {
     // 0x1025B790. 0x1025B980: active while the object and the AI modifier apply; a change calls
     // vt+0xB8 / vt+0xBC (nothing for the doors). Then the move command's reset (0x10259F00). (The
     // puppet's distance check, vt+0xB0 beyond 0.5 m, isn't mirrored.)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    active_ = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    activeUpdate();
     command_.reset();
+}
+
+void Entity::activeUpdate() {
+    // 0x1025B980
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const bool a = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    if (active_ == a) return;
+    active_ = a;
+    if (a)
+        activated();
+    else
+        deactivated();
 }
 
 void Entity::puppetSet(Puppet* puppet) {

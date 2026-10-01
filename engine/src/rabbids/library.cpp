@@ -11,6 +11,7 @@
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
 #include "rabbids/enemy_manager.h"
+#include "rabbids/interest_manager.h"
 #include "rabbids/entity_manager.h"
 #include "rabbids/enum_list_enum_manager.h"
 #include "rabbids/enum_mta_manager.h"
@@ -45,6 +46,7 @@ slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
 snf::Interface* g_snf_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
+navigation::Interface* g_navigation_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -66,6 +68,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
     g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
     g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
+    // 0x1000C584
+    g_navigation_Interface = static_cast<navigation::Interface*>(registry.zd_InterfaceGet("navigation::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -98,6 +102,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnumSkinSetManager>();        // (0x102C80E0)
     registerClass<EntityManager>();             // 0x102A7C00
     registerClass<EnemyManager>();              // 0x10293ED0
+    registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0

@@ -43,6 +43,8 @@ public:
     // of its random children, takes the forced one (+0xACC) for 0 and 27, else draws one of its
     // random children with the gamecode's generator; else the category as it is
     void categorySet(i32 c) override;
+    // +0xACC: the category a set of 0 or 27 takes (the rage's run, 0x10098430)
+    void forcedCategorySet(i32 c) { forcedCategory_ = c; }
 
     // vt+0x144 (0x10086A70 -> 0x100872F0): the zombies' generic-action map (global map 0), filled
     // once from the kit (576 adds over 42 categories). (The hit-reaction map, +0x94C, waits for the

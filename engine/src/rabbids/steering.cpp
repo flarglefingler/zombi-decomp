@@ -644,8 +644,11 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
         dir = {0, 1, 0};
     else
         dir = dir * (1.0f / len(dir));
-    // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238, 1): over dt
-    const core::Vec3 mbv = mb * (1.0f / dt);
+    // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238): over dt; the
+    // time scale back to 1
+    const f32 k = mbTimeScale_ / dt;
+    const core::Vec3 mbv = mb * k;
+    mbTimeScale_ = 1.0f;
     // Plus the soft collision's push (+0x1EC / +0x1F0) the steering's own share keeps
     const f32 hx = push_.x * (1.0f - blend) + mbv.x, hy = push_.y * (1.0f - blend) + mbv.y;
     if ((bits & 0x2000u) && (std::fabs(hx) > 0.0001f || std::fabs(hy) > 0.0001f)) {

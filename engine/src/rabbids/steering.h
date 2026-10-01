@@ -133,7 +133,17 @@ public:
     // +0x1FC, that velocity's length (the puppet's +0x264 copies it, puppet +0x500).
     f32 measuredSpeed() const { return measuredSpeed_; }
 
-    // Set by the puppet's gait (vt+0x1A0; 1 = run): the maximum speed is RUN's.
+    // +0x234: the magic box's turn's share for the next sight steering (1 after it); the path
+    // following's turn on the spot (0x100A8A60) sets it
+    void mbTurnBlendSet(f32 k) { mbTurnBlend_ = k; }
+    // +0x238: the magic box's move's time scale for the next root motion (1 after it); the path
+    // following's turn on the spot sets it to its distance share (0x100A8A60)
+    void mbTimeScaleSet(f32 k) { mbTimeScale_ = k; }
+    // +0x1B4: gravity and the feet sphere off (the scripted move's exit clears it, 0x100ADC50)
+    void noGravityHoldSet(bool on) { noGravityHold_ = on; }
+
+    // Set by the puppet's gait (vt+0x1A0; 1 = run; the path following's +0x19C for the zombies):
+    // the maximum speed is RUN's.
     bool running = false;   // +0x20E
     f32 accelScale = 1;     // +0x210: the move input slews it to 0.3 in the air (puppet vt+0xBC)
     f32 scale = 1;          // +0x214
@@ -222,6 +232,7 @@ private:
     f32 rates_[2] = {0, 0};    // +0x204 / +0x208: the sight's yaw and pitch rates
     f32 sightScale_ = 1;       // +0x218 (1 from the constructor; [I] no writer for the player)
     f32 mbTurnBlend_ = 1;      // +0x234: the magic box's turn's share (1 each frame)
+    f32 mbTimeScale_ = 1;      // +0x238: the magic box's move's time scale (1 each frame)
 };
 
 }  // namespace rabbids

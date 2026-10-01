@@ -41,6 +41,13 @@ public:
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
     void playGenericAction(i32 generic, bool b1, bool b2, i32 flags);
+    // 0x10273850 (0x1025BFE0): when `generic` is the generic action asked for, none any more and
+    // the action stopped (vt+0x12C)
+    void stopGenericAction(i32 generic) {
+        if (actions_.generic() != generic) return;
+        actions_.genericClear();
+        stopAction(actions_.action());
+    }
     // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
     // maps to, −1 without a map
     i32 genericLookup(i32 generic) const;
@@ -88,6 +95,12 @@ public:
     // vt+0xFC: the look direction (the first-person puppet's 0x10076670: the view's; BaseEnemy_Puppet's
     // 0x100CF040: its head's horizontal sight)
     virtual core::Vec3 look() = 0;
+    // vt+0xB0: its velocity (BunnyPuppet's 0x1008D710: the steering's measured one). [I] The other
+    // puppets' aren't mirrored: zero.
+    virtual core::Vec3 steeringVelocity() const { return {}; }
+    // +0x1F0: what 0x10272BF0 answers for a puppet without a playable actor, set by the path
+    // following (0x100A7970: whether its link action is over, 0 when it stops)
+    void commandedSet(bool on) { commanded_ = on; }
     // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
     // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
     virtual bool signalNow(i64 list) const;
@@ -140,6 +153,9 @@ public:
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // +0x1B4: the puppet's own list (what 0x10274E90 plays the brain's voices into, 0x10274FF0
+    // stops)
+    zd_SoundInstanceList& ownSounds() { return ownSounds_; }
     // 0x102745D0: a footstep of that type (0, 1 walk left / right, 4 / 5 scuff, 6 / 7 walk foley,
     // 8 / 9 run, 10 / 11 run foley) as a PC_Gen_Sfx item on the surface under the object. [I] Only
     // the player's branch (its actor's type, +0x54, 0x15) is mirrored.
@@ -221,7 +237,7 @@ protected:
     f32 speed_ = 0;         // +0x264: the steering's measured speed, for the animation weights
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C
-    bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor. [I] Its writer isn't traced
+    bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor (the path following's)
     int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
 };
 

@@ -11,7 +11,9 @@
 // parent and enter / exit / update delegates, transitions on events with guards. The active states
 // form a chain from the root to a leaf. Each tick (0x10014800) sends event 2 to the active states,
 // root first; when it makes no transition, each active state is updated, root to leaf, until an
-// update makes one. docs/player.md, The controller.
+// update makes one. A transition may carry an action, run between the exits and the enters, or
+// alone when its target is already active (0x10013890). docs/player.md, The controller;
+// docs/gameplay/zombies.md 4.2.
 namespace rabbids {
 
 class zd_StateMachine {
@@ -23,8 +25,9 @@ public:
     // 0x10013500: a state under `parent` (−1 for the root); a child makes its parent a non-leaf,
     // its first child its default
     void stateAdd(i32 id, i32 parent, Delegate enter = {}, Delegate exit = {}, Delegate update = {});
-    // 0x10013F00: a transition from `from` to `to` on `event`, tried in the order added
-    void transitionAdd(i32 from, i32 to, i32 event, Guard guard = {});
+    // 0x10013F00: a transition from `from` to `to` on `event`, tried in the order added; its
+    // action (the transition's delegate) runs between the exits and the enters
+    void transitionAdd(i32 from, i32 to, i32 event, Guard guard = {}, Delegate action = {});
     // 0x10014660: the root entered, then its default children down to a leaf
     void start();
     // 0x10014800
@@ -55,13 +58,15 @@ private:
         struct Transition {
             i32 event = 0, to = -1;
             Guard guard;
+            Delegate action;
         };
         std::vector<Transition> transitions;
     };
     // 0x100142A0: the active states tried root first, the first one that transitions stops it
     void process(i32 event, f32 dt);
-    // 0x10013890: a transition to `to`; false (nothing done) when `to` is active
-    bool perform(i32 to, f32 dt);
+    // 0x10013890: a transition to `to` with its action; false when `to` is active (then only the
+    // action runs)
+    bool perform(i32 to, f32 dt, const Delegate& action);
     void drain();  // 0x10014560
 
     std::map<i32, State> states_;

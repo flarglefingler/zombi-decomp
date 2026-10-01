@@ -20,6 +20,7 @@ struct zd_ZombiTunning {
     bool ragdoll = false;           // +0x34 m_Ragdoll
     i32 scriptedPhase = 0;          // +0x38 m_ScriptedPhase
     size_t scriptedPhases = 0;      // +0x3C m_SciptedPhasesList's count (the list isn't read yet)
+    i32 scriptedPhaseMode = 0;      // +0x4C m_ScriptedPhaseMode (the zombie's +0xD7C: the phases loop)
     i32 omniscient = 0;             // +0x50 Omniscient
     u32 perceptionCapacity = 0;     // +0x54 m_PerceptionCapacity (overwritten by the ready callback)
     bool stimulusVision = true;     // +0x58 m_Stimulus_vision

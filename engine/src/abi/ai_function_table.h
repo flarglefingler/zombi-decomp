@@ -109,7 +109,9 @@ struct AIFunctionTable {
     void* zd_unused_747_747[1];
     f32 (*MTH_FloatCurveMaxXGet)(zd_MTH_tt_Curve* curve);  // 748, exe 0x64F820: the curve's last x
     f32 (*MTH_FloatCurveMaxYGet)(zd_MTH_tt_Curve* curve);  // 749, exe 0x64F8A0: the curve's largest y
-    void* zd_unused_750_1051[302];
+    void* zd_unused_750_822[73];
+    f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
+    void* zd_unused_824_1051[228];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
     void* zd_unused_1054_1060[7];
@@ -127,7 +129,7 @@ struct AIFunctionTable {
     void* zd_unused_1081_1095[15];
     i64 (*OBJ_IsApply)(zd_OBJ* object);  // 1096, exe 0x6CED50: the object applies (run-time control flag 0x400)
     i64 (*OBJ_IsDuplicated)(zd_OBJ* object);  // 1097, exe 0x6CEE10: the object is a copy OBJ_Duplicate made (+0x18 & 0x10000000)
-    void* zd_unused_1098_1098[1];
+    i64 (*OBJ_IsDying)(zd_OBJ* object);  // 1098, exe 0x6CEED0: the object is being destroyed (+0x18 & 2)
     i64 (*OBJ_IsRender)(zd_OBJ* object);  // 1099, exe 0x6CF070: the object renders (run-time control flag 0x40)
     void* zd_unused_1100_1104[5];
     zd_MDF* (*OBJ_MDFGet)(zd_OBJ* object, i64 type, i64 index);  // 1105, exe 0x754850: the index-th modifier of that type (component class: 6 SKL, 15 action kit, 21 DYN, 69 AI), null if none
@@ -138,7 +140,8 @@ struct AIFunctionTable {
     void* zd_unused_1111_1114[4];
     zd_OBJRef* (*OBJ_ObjRefGet)(zd_OBJ* object);  // 1115, exe 0x6541B0: a reference to the object (+0x5C, made once), which resolves to null once it's destroyed
     void (*OBJ_OldPosGet)(zd_OBJ* object, core::Vec3* out);  // 1116, exe 0x6CFFB0: the old transform's position (0x633B20 +0x80)
-    void* zd_unused_1117_1118[2];
+    void* zd_unused_1117_1117[1];
+    void (*OBJ_PosGet)(zd_OBJ* object, core::Vec3* out);  // 1118, exe 0x6D0510: the transform's position (+0x80, the block brought up to date first)
     void (*OBJ_PosInitGet)(zd_OBJ* object, core::Vec3* out);  // 1119, exe 0x6D05C0: the initial transform's position (+0x80)
     void* zd_unused_1120_1120[1];
     void (*OBJ_PosSetCut)(zd_OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
@@ -306,6 +309,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingInitGet) == 1061 * sizeof(void*));
@@ -317,6 +321,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_CustomBitsGet) == 1072 * sizeof(void
 static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_IsApply) == 1096 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_IsDuplicated) == 1097 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_IsDying) == 1098 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_IsRender) == 1099 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGet) == 1105 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGetByID) == 1106 * sizeof(void*));
@@ -324,6 +329,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_MdfByRankGet) == 1109 * sizeof(void*
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGet) == 1110 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ObjRefGet) == 1115 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_OldPosGet) == 1116 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_PosGet) == 1118 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosInitGet) == 1119 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RenderRankGet) == 1125 * sizeof(void*));

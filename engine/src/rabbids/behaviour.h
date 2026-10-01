@@ -29,8 +29,15 @@ public:
     }
     virtual void exit(bool aborted) { (void)aborted; }     // vt+0x1C
     virtual i32 id() const = 0;                            // vt+0x20
+    // vt+0x24 / +0x28 / +0x2C: the priority, the channels and the blocked channels. Each class
+    // returns constants, its slot's in the table that registers it: read from its actor's table
+    // (+0x324) here (the player's without an actor).
+    i32 priority() const;
+    u32 channels() const;
+    u32 blocked() const;
     // vt+0x30 (0x10262460): its actor (+4)
     void actorSet(Actor* actor);
+    Actor* owner() const { return owner_; }
 
 protected:
     Actor* owner_ = nullptr;          // +4

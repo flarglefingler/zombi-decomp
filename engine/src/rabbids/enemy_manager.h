@@ -10,9 +10,10 @@
 // rabbids::EnemyManager (Mng_Enemy.obj in _kit_interne; hash 0x0D0E422E, size 0x2A0, registration
 // 0x10293ED0, constructor 0x10293E60): the zombies alive and dead, the music's stress and the
 // enemies' globals. A zombie registers on its actor's first apply (rabbids::BunnyActor's start,
-// 0x10291350). Only the registration is mirrored yet; the update (0x10292D70: MC_State, globals
-// 1–3, the cadavers) is the perception's (docs/gameplay/zombies.md 5.9, 10 package 8).
-// docs/gameplay/zombies.md 3.2.
+// 0x10291350). Its update (0x10292D70) rates each one (0 calm, 1 aware, 2 attacking, 3 dead: then
+// it leaves the list) and sets the music's MC_State (Stress while an aware or attacking zombie is
+// within ms_StressMusicZombieDistance of player 0) and the global sound parameters 1–3 (the
+// nearest threat, the zombies alive, the threats). docs/gameplay/zombies.md 3.2, 5.9.
 namespace rabbids {
 
 class Entity;
@@ -28,6 +29,7 @@ public:
         zd_MDF* modifier = nullptr;  // +4: its AI modifier (OBJ_MDFGet class 0x45)
         core::Vec3 position;
         i32 state = 1;
+        zd_OBJRef* ref = nullptr;    // +0: the object's handle (null once it's destroyed)
     };
 
     explicit EnemyManager(const reflx::View& values);
@@ -49,13 +51,32 @@ public:
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
     // (emptied first)
     void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
+    // 0x10291FC0(position, &distance, any): the alive entry's rabbids::Actor nearest to `position`
+    // horizontally (with `any`, else only those whose vt+0x10C is false: the zombies' 0x1000B910
+    // always is) and its distance; null and FLT_MAX without one
+    Entity* nearest(core::Vec3 position, f32* distance, bool any) const;
+
+    // vt+0x4C (0x10292D70)
+    void update(f32 dt);
 
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
+    i32 maxState() const { return maxState_; }          // +0x274
+    f32 nearestThreat() const { return eased_; }        // +0x134: global 1's last value
+    i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
 
 private:
+    f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
+    zd_OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
+    f32 sinceThreat_ = 0;       // +0x130
+    f32 eased_ = 100;           // +0x134
+    i32 trackedState_ = 0;      // +0x160
+    f32 calm_ = 0;              // +0x234: the time without an aware zombie in range
+    i32 maxState_ = 0;          // +0x274
+    i32 threats_ = 0;
     std::vector<Enemy> alive_;  // +0x164
+    std::vector<Enemy> dead_;   // +0x174
     i32 typeCounts_[32] = {};   // +0x194
     u32 registrations_ = 0;     // +0x278
 };

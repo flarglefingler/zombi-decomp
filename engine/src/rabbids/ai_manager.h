@@ -15,6 +15,7 @@ class CharactersCyclingManager;
 class EnemyManager;
 class EntityManager;
 class InteractiveObjectsManager;
+class InterestManager;
 class SoundManager;
 
 class AIManager final : public ai::Model {
@@ -32,8 +33,8 @@ public:
     // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
     // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
     // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the entity,
-    // enemy, sound and interactive objects' managers exist here; the slots of the others are empty
-    // and skipped.
+    // enemy, interest, sound and interactive objects' managers exist here; the slots of the others
+    // are empty and skipped.
     void zd_Update(f32 dt) override;
 
     // +0x40, set by the manager's attach (its vt+0x0C, 0x102A5770)
@@ -50,6 +51,9 @@ public:
     // +0x54, set by the manager's attach (0x10293B75)
     EnemyManager* enemies() const { return enemies_; }
     void enemiesSet(EnemyManager* m) { enemies_ = m; }
+    // +0x50, set by the manager's attach
+    InterestManager* interest() const { return interest_; }
+    void interestSet(InterestManager* m) { interest_ = m; }
     // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
     CharactersCyclingManager* characters() const { return characters_; }
     void charactersSet(CharactersCyclingManager* m) { characters_ = m; }
@@ -59,6 +63,7 @@ private:
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     EntityManager* entities_ = nullptr;  // +0x58
     EnemyManager* enemies_ = nullptr;    // +0x54
+    InterestManager* interest_ = nullptr;  // +0x50
     SoundManager* sound_ = nullptr;  // +0x40
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
 };
