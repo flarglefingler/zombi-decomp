@@ -195,13 +195,26 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, true);
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
         // body while it shows), skinned with this frame's palettes
+        // (ZD_LOG_ITEMS: whether this map keeps each of them: one of their sectors reached from
+        // the camera with their sphere inside the volume it's seen through, the map's frustum)
+        auto logCaster = [&](const DrawItem& d, bool kept, const char* how) {
+            if (logItems.empty() || !logItem(d.objectKey)) return;
+            LOG_INFO("shadow map of %s (%u texels): item %s part %td (%s) %s",
+                     library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
+                     s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(), how,
+                     kept ? "drawn" : "culled");
+        };
         for (const DrawItem& d : itemShadowSolid) {
-            if (!sectorVisible(d, casters)) continue;
+            const bool kept = sectorVisible(d, casters);
+            logCaster(d, kept, d.spotShadow == 1 ? "depth batch" : "solid");
+            if (!kept) continue;
             [enc setRenderPipelineState:d.palette ? shadowSkinned : shadow];
             drawVisualItem(enc, d, stats, false, s.resolution, s.resolution);
         }
         for (const DrawItem& d : itemShadowMasked) {
-            if (!sectorVisible(d, casters)) continue;
+            const bool kept = sectorVisible(d, casters);
+            logCaster(d, kept, "masked");
+            if (!kept) continue;
             [enc setRenderPipelineState:d.palette ? shadowMaskSkinned : shadowMask];
             drawVisualItem(enc, d, stats, true, s.resolution, s.resolution);
         }

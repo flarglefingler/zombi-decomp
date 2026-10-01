@@ -65,11 +65,11 @@ public:
 
     // --- The zombies' bodies (docs/gameplay/zombies.md 3.1) ---
     // 0x102BCBE0: the body (0x102BCAB0), a copy of the actor template (OBJ_Duplicate), the body
-    // linked to its rabbids::Actor (0x1025C7C0), the body's Shape_Manager's picks (0x1027B110(head,
-    // skin, textile, 0, 0, 0)) and set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when
-    // something is missing
-    zd_OBJ* zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 head, i32 skin,
-                       i32 textile);
+    // linked to its rabbids::Actor (0x1025C7C0), the body's Shape_Manager's picks (0x1027B110(shape,
+    // variant, head, 0, 0, 0): the spawner's -1, -1, 0, a random variant and a picked head) and
+    // set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when something is missing
+    zd_OBJ* zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant,
+                       i32 head);
     // 0x102BCAB0: a family of the set (the generator's next value modulo its size), its outfit
     // manager (+0xC8 by 0x102BCEA0's id), the outfit `outfit` of it (0x102C7850) or a weighted one
     // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),

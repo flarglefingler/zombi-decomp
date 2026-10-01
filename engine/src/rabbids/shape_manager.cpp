@@ -98,15 +98,15 @@ void Shape_Manager::zd_Reset() {
     accessory_ = nullptr;
 }
 
-void Shape_Manager::picksMake(i32 head, i32 skin, i32 textile, i32, i32, i32) {
-    // 0x1027B110
+void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinColor, i32) {
+    // 0x1027B110 (the shape argument, [ebp+8], isn't read)
     const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
     if (spawn_.head == 0 && headsList_ != 0) {
         // (with `head` nonzero, 0x102BD040's list entry of that index: [I] not mirrored, never here)
         spawn_.head = head == 0 && ccm ? ccm->listPick(1, headsList_) : 0;
     }
-    spawn_.skinSet = skin;
-    spawn_.skinColor = textile;
+    spawn_.skinSet = skinSet;      // +0x64
+    spawn_.skinColor = skinColor;  // +0x6C
     if (spawn_.shape != -1) return;
     const size_t n = shapes_.size();
     if (n < 2) {
@@ -141,7 +141,6 @@ void Shape_Manager::picksMake(i32 head, i32 skin, i32 textile, i32, i32, i32) {
     ShapeData& s = shapes_[size_t(spawn_.shape)];
     const i32 count = i32(s.variants.size());
     if (count <= 0) return;
-    i32 variant = -1;  // (the `variant` argument: −1 from every caller here)
     if (variant == -1 || count <= variant) variant = zd_RandomRange(0, count);  // 0x10046D90
     s.variantIndex = variant;
     for (Variation& v : s.variants[size_t(variant)]) {
@@ -187,7 +186,7 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
     CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
     puppet_ = puppet;     // 0x1000B810: +0xAC
     puppetType_ = kind;   // +0xB0
-    if (spawn_.shape == -1) picksMake(0, 0, 0, 0, 0, 0);  // 0x1027B110(-1, -1, 0, 0, 0, 0)
+    if (spawn_.shape == -1) picksMake(-1, -1, 0, 0, 0, 0);  // 0x1027B110(-1, -1, 0, 0, 0, 0)
     if (!puppet || spawn_.shape == -1) {
         setupState_ = 2;
     } else {

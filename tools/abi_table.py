@@ -95,6 +95,7 @@ ENTRIES = [
     (746, 'f32', 'zd_MTH_tt_Curve* curve, f32 x', 'the curve at x (k3d::Curve::evaluate, 0xB61450)', None),
     (748, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's last x", None),
     (749, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's largest y", None),
+    (761, 'i64', 'f32 value', '1 when |value| <= 0.0001 (0xC94B14), else 0', None),
     (823, 'f32', 'core::Vec3* v', "the vector's length (0x478EA0: (x² + y²) + z², then its square root)", None),
     (1052, 'i64', 'zd_OBJ* object', 'mu8_ApplyPrio, the rank the object pass runs it at', None),
     (1053, 'void', 'zd_OBJ* object, i64 rank', '', None),

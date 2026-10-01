@@ -61,8 +61,13 @@ RENDERS=(
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_navmesh|ZD_SHOW_NAVMESH=0 ZD_NAV_PATH=3.992,2.135,56.021:-20,8,61.3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --camera 10,-12,63,140,-30"
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
+  "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
+  "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
+  "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
+  "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
@@ -91,6 +96,8 @@ TEXTS=(
   "player_commode_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -63.75,8.4,57.924,-90 --input 30~.;2~E;70~.;36~A;20~.;2~Q;250~. --every 30 --commodes --doors --interact --sound"
   "player_commode_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
   "player_door_field|zd_player --wog M01M02_SafeHouseRoomSASS --start -76.6,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --doors --fields"
+  "player_door_hud|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --interact --hud"
+  "player_door_locked_hud|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 60 --interact --hud"
   "player_door_bash|zd_player --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
   "zombie_spawn|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3,5,56.1,0 --input 300~. --every 60 --zombies"
   "zombie_contact|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~.;90~W;30~. --every 5 --zombie Roaming_00"
@@ -103,7 +110,10 @@ TEXTS=(
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "fire_check|zd_fire --check"
+  "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
+  "fire_run_all|zd_fire --run-all 300"
+  "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
   "nav_check|zd_nav --check"
   "nav_paths|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --path 3.992,2.135,56.021:-20,8,61.3 --path 3.992,2.135,56.021:-60,-5,58.5 --path -60,-5,58.5:-27.8,12.55,61.3 --path 3.992,2.135,56.021:25,-20,52 --project 25,-20,55 --project 0,0,60 --tris"
   "nav_sweep|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --sweep 300"
@@ -114,8 +124,10 @@ run_render() {
   [[ -n $ONLY && $name != *$ONLY* ]] && return
   local a=(${=args})
   a=("${(@)a//\~/ }")  # the input scripts' spaces are written as ~ above
+  local e=(${=env})
+  e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ${=env} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    env ${e[@]} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   else
     $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   fi

@@ -12,6 +12,8 @@
 #include "ai/library.h"
 #include "big/archive.h"
 #include "core/math.h"
+#include "fire/interface.h"
+#include "fire/manager.h"
 #include "io/input.h"
 #include "k3d/scene.h"
 #include "lyn/user_manager.h"
@@ -142,7 +144,26 @@ public:
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
 
+    // FIRe (docs/formats/fire.md 8): the manager of the .fir's players, which the gamecode drives
+    // through FIRe::FIRe_Interface (in the registry since the start); the frame advances them
+    // (the render's step, 0x4C1050 -> 0x62A9A0), the renderer draws fireDrawn(0)'s (0x62A6D0).
+    // Null when FireGlobalMng.fir can't be loaded.
+    fire::Manager* fire() { return fire_.get(); }
+    std::vector<fire::Player*> fireDrawn(i16 display) { return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{}; }
+    // Tools: every event call the gamecode makes (zd_player --hud)
+    void setFireEventLog(fire::Interface::EventLog log) {
+        if (fireInterface_) fireInterface_->setEventLog(std::move(log));
+    }
+    // getTimer from the engine's clock, so an offline run repeats (docs/deviations.md T33)
+    void fireUseEngineClock(bool on) {
+        if (fire_) fire_->useEngineClock(on);
+    }
+
 private:
+    // First, so they outlive the objects (the gamecode's FireManager leaves the interface's
+    // listeners when its object goes)
+    std::unique_ptr<fire::Manager> fire_;
+    std::unique_ptr<fire::Interface> fireInterface_;
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
     wor::Objects objects_;

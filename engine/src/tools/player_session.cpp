@@ -7,6 +7,8 @@
 #include "core/log.h"
 #include "ai/instance.h"
 #include "dyn/modifier.h"
+#include "fire/manager_file.h"
+#include "fire/player.h"
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
@@ -48,6 +50,18 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
+    // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
+    // FireGlobalMng.fir ([I] by name: the FIR modifier's load isn't traced, docs/deviations.md
+    // T35), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
+    try {
+        const u32 fir = library.keyByName("FireGlobalMng.fir");
+        if (!fir) throw core::LoadError("no FireGlobalMng.fir in the archives");
+        fire_ = std::make_unique<fire::Manager>(library, fire::parseManager(res::Resource(readFile(library, fir))));
+        fireInterface_ = std::make_unique<fire::Interface>(*fire_);
+        registry_.add("FIRe::FIRe_Interface", static_cast<FIRe::FIRe_Interface*>(fireInterface_.get()));
+    } catch (const std::exception& e) {
+        LOG_WARN("player: no FIRe: %s", e.what());
+    }
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
@@ -89,6 +103,10 @@ void PlayerSession::createPlayer() {
         if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
         if (!objects_.load(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        // The game manager (Mng_Game.obj, in _kit_interne, [I] by name), whose attach makes the
+        // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
+        if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
+        if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)
@@ -113,6 +131,8 @@ void PlayerSession::createPlayer() {
         kitLoaded_ = true;
     }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
+    // The game flow's start of play, its HUD part ([I] the flow stands in, docs/deviations.md T10)
+    tools_->zd_GameStart();
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
@@ -202,6 +222,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     if (!spawned()) return;
     time_::frame(dt);
     io::set(input);
+    // The game flow's in-game update (0x1019EFF0: the HUD's), [I] before the object pass (the
+    // universe's AI, which runs it, is applied with the worlds' AIs, 0x6A21D0)
+    tools_->zd_GameUpdate(dt);
     // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
     // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
@@ -222,6 +245,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     objects_.prepare();
     objects_.flush();
     slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
+    // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
+    // dt in microseconds) before they draw (0x62A6D0, the renderer)
+    if (fire_) fire_->advance(dt);
 }
 
 void PlayerSession::setSound(snd::System* system) {

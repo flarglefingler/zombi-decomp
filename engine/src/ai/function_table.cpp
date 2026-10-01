@@ -5,6 +5,7 @@
 #include "dyn/natives.h"
 #include "io/input.h"
 #include "k3d/natives.h"
+#include "mth/float.h"
 #include "mth/float_curve.h"
 #include "mth/float_math.h"
 #include "mth/vec_math.h"
@@ -77,6 +78,7 @@ AIFunctionTable build() {
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
+    t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;

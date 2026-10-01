@@ -21,15 +21,19 @@ constexpr u32 kComponentVisual = 3;
 
 class VisualModifier final : public obj::Modifier {
 public:
-    // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned.
-    VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin);
+    // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned;
+    // volume: its visual's bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70).
+    VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
+                   const RenderMesh::Volume& volume);
     // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin. Throws core::LoadError.
     static std::unique_ptr<VisualModifier> load(const big::Library& library, u32 viiKey, u32 objectKey);
     // A copy has the visual instance, not the registration or the binding.
     std::unique_ptr<obj::Modifier> copy() const override;
 
     // vt+0x40 (0x7DDEE0 -> 0x63F550 for a visual item, +0x71 == 0): flag 8 the dynamic state
-    // (the object's +0x4D: 1 to 4 kept, else 0), flag 2 the object's matrix (0x4C2B90), flag 1
+    // (the object's +0x4D: 1 to 4 kept, else 0), flag 4 the instance's volume (+0x60: its
+    // visual's own, vt+0x20 0x4D1D50; then, when a table links the object, +0x18 & 0x100, that
+    // box in the bone's space, 0x63EDD0), flag 2 the object's matrix (0x4C2B90), flag 1
     // registered in the object's sectors while the object shows its visuals (+0x18 & 0x800) and
     // the modifier is active ((+0xC & 0x1008) == 8: 0x7DDEE0 sets 0x1000 when the instance has no
     // visual or no bounding volume), or taken out.
@@ -68,8 +72,22 @@ public:
     VisualItem item() const;
 
 private:
+    // 0x63EDD0: for a skinned visual (its visual's first level has a Skin, 0x5255E0 type 2) of an
+    // object without a skeleton of its own (no applied SKL modifier, 0x6338D0(6)) that a table
+    // links (+0x58: the table's owner, whose first applied TBL modifier, 0x6338D0(7), links it on a
+    // bone, 0x6A0BA0, of its skeleton, +0x3C, 0x635660), the volume's box (vt+0x30: a sphere's is
+    // its centre and radius) moved into the bone's space by the bone's inverse bind pose (skn
+    // +0x38): its eight corners through it (0x48D030), their bounds the new box (0xB6FBC0). The
+    // skinned mesh's box is in its skeleton's object's space; the object sits at the bone (the
+    // table's link, 0x6A11A0), so through the object's matrix the box lands on the mesh in its
+    // bind pose, following the bone.
+    void boneVolume();
+
     std::shared_ptr<const VisualInstance> vi_;
     std::shared_ptr<const Skin> skin_;
+    RenderMesh::Volume storedVolume_;  // the visual's +0x10
+    RenderMesh::Volume volume_;        // vi +0x60
+    u32 volumeBone_ = 0;               // the bone it was moved into (0: none)
     core::Mat4 matrix_;                // vi +0x20 (flag 2)
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
     u32 drawMask_ = 0;                 // vi +0x18

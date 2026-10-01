@@ -126,16 +126,37 @@ std::vector<Line> breakLines(const std::vector<TextParagraph>& paragraphs, const
     return lines;
 }
 
+// A script's format (TextField::Format) over a text format: the fields it sets
+void applyFormat(TextFormat& f, const TextField::Format& o) {
+    if (o.font) f.font = *o.font;
+    if (o.size) f.size = *o.size;
+    if (o.color) f.color = *o.color;
+    if (o.bold) f.bold = *o.bold;
+    if (o.italic) f.italic = *o.italic;
+    if (o.underline) f.underline = *o.underline;
+    if (o.align) f.align = *o.align;
+    if (o.leading) f.leading = *o.leading;
+    if (o.letterSpacing) f.letterSpacing = *o.letterSpacing;
+    if (o.leftMargin) f.leftMargin = *o.leftMargin;
+    if (o.rightMargin) f.rightMargin = *o.rightMargin;
+    if (o.indent) f.indent = *o.indent;
+}
+
 }  // namespace
 
 TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     TextLayout out;
     const EditTextDef& def = field.def();
-    const TextFormat base = defaultFormat(field);
-    const std::vector<TextParagraph> paragraphs =
-        field.html() ? parseHtmlText(field.text(), base) : plainText(field.text(), base);
-    i32 xMin = def.bounds.xMin, xMax = def.bounds.xMax;
-    const i32 yMin = def.bounds.yMin;
+    TextFormat base = defaultFormat(field);
+    applyFormat(base, field.newFormat());  // the default for the text (setNewTextFormat, textColor)
+    std::vector<TextParagraph> paragraphs = field.html() ? parseHtmlText(field.text(), base) : plainText(field.text(), base);
+    for (TextParagraph& p : paragraphs) {  // over the text there is (setTextFormat, textColor)
+        applyFormat(p.format, field.currentFormat());
+        for (TextRun& r : p.runs) applyFormat(r.format, field.currentFormat());
+    }
+    const Rect& rect = field.bounds();
+    i32 xMin = rect.xMin, xMax = rect.xMax;
+    const i32 yMin = rect.yMin;
     const bool autoSize = field.autoSize() != TextField::kNone;
     const bool wrap = field.wordWrap();
     const std::vector<Line> lines = breakLines(paragraphs, fonts, def.fontId, wrap, xMax - xMin - 2 * kGutter);
@@ -159,7 +180,7 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
             xMin = xMax - w;
         xMax = xMin + w;
     }
-    out.bounds = {xMin, xMax, yMin, autoSize ? yMin + i32(std::lround(textHeight)) + 2 * kGutter : def.bounds.yMax};
+    out.bounds = {xMin, xMax, yMin, autoSize ? yMin + i32(std::lround(textHeight)) + 2 * kGutter : rect.yMax};
 
     f32 top = f32(yMin + kGutter);  // the line's top: the origin + the lines above
     for (const Line& l : lines) {

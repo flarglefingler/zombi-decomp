@@ -58,9 +58,13 @@ struct RemoveObject {
     u16 depth = 0;
 };
 struct DoAction {
-    std::span<const u8> code;  // AVM1 bytecode (stage 3)
+    std::span<const u8> code;  // AVM1 bytecode (as/activation.h)
 };
-using ControlTag = std::variant<PlaceObject, RemoveObject, DoAction, FrameLabel>;
+struct DoInitAction {  // in the root's frames: a sprite's class code, run once
+    u16 spriteId = 0;
+    std::span<const u8> code;
+};
+using ControlTag = std::variant<PlaceObject, RemoveObject, DoAction, FrameLabel, DoInitAction>;
 
 struct SpriteDef {
     u16 id = 0;  // 0 for the movie's root
@@ -79,11 +83,13 @@ enum class CharacterType : u8 { Shape, MorphShape, Sprite, EditText, Bitmap, Fon
 
 class Movie {
 public:
-    // Throws core::LoadError.
+    // Throws core::LoadError. An uncompressed SWF ("FWS") is read as a FIRe movie too (zd_fire's
+    // tests of the ActionScript runtime)
     explicit Movie(std::vector<u8> swf);
     static std::unique_ptr<Movie> fromResource(const res::Resource& resource);
 
     u8 version() const { return version_; }
+    size_t byteSize() const { return swf_.size(); }
     const Rect& stage() const { return stage_; }  // twips
     f32 frameRate() const { return frameRate88_ / 256.0f; }  // frames per second
     u16 frameRate88() const { return frameRate88_; }          // the header's, 8.8 fixed point

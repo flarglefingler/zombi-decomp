@@ -5,6 +5,9 @@
 // Parses every .lig in the game and prints totals.
 // zd_dump <Data dir> --check-worlds
 // Parses every .wor up to its sector block and lists the worlds with sectors.
+// zd_dump <Data dir> --check-texts
+// Parses every .txd (txt/text_file.h) and prints how many read to their last byte, their entries
+// and those marked as messages (mu16_User0 1) with their English line.
 // zd_dump <Data dir> --reflx <file name or key> <class> <field>[/<field>|[i]]...
 // Prints reflection fields (docs/formats/reflection.md), the instance's value over its class's
 // defaults, e.g. --reflx PC_Actor.reflx rabbids::PlayableActor m_flashLight_ConsumeSpeed
@@ -38,6 +41,7 @@
 #include "k3d/visual.h"
 #include "mth/matrix.h"
 #include "skl/skeleton.h"
+#include "txt/text_file.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
 #include "wor/world.h"
@@ -173,6 +177,47 @@ static int checkWorlds(const big::Library& lib) {
     std::printf("worlds: %zu read (%zu failed), %zu with a sector block, %zu with sectors: %zu sectors, %zu portals\n", worlds,
                 failed, withBlock, withSectors, sectors, portals);
     return failed ? 1 : 0;
+}
+
+// Every text file: how many read exactly, their entries, and the messages (mu16_User0 = 1)
+static int checkTexts(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t files = 0, exact = 0, entries = 0, messages = 0, failed = 0;
+    std::map<u32, size_t> user1;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
+            if (!seen.insert(e.key).second) continue;
+            try {
+                const txt::TextFile f = txt::parseTextFile(res::Resource(archive->read(e)));
+                files++;
+                exact += f.trailingBytes == 0;
+                if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
+                entries += f.entries.size();
+                for (const txt::TextFile::Entry& t : f.entries) {
+                    user1[t.user1]++;
+                    if (t.user0 != 1) continue;
+                    messages++;
+                    std::string line = "?";
+                    if (auto bytes = lib.read(t.lineKey)) {
+                        try {
+                            line = txt::parseLine(res::Resource(std::move(*bytes))).front();
+                        } catch (const core::LoadError&) {
+                        }
+                    }
+                    std::printf("%08X %-28s rank %3u id %#06x message \"%s\"\n", e.key, e.name.c_str(), t.rank, t.id, line.c_str());
+                }
+            } catch (const core::LoadError& err) {
+                failed++;
+                std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
+            }
+        }
+    }
+    std::printf("text files: %zu read (%zu failed), %zu to their last byte; %zu entries, %zu messages; user1:", files, failed,
+                exact, entries, messages);
+    for (auto& [v, n] : user1) std::printf(" %u x%zu", v, n);
+    std::printf("\n");
+    return failed || exact != files ? 1 : 0;
 }
 
 static int checkVfx(const big::Library& lib) {
@@ -358,6 +403,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
+    if (std::strcmp(argv[2], "--check-texts") == 0) return checkTexts(lib);
     if (std::strcmp(argv[2], "--reflx") == 0 && argc >= 5) return printReflection(lib, argc - 3, argv + 3);
     if (std::strcmp(argv[2], "--skin") == 0 && argc == 5) {
         try {

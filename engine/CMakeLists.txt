@@ -72,6 +72,7 @@ add_library(zd_engine STATIC
   src/mth/matrix.cpp
   src/mth/matrix_interp.cpp
   src/mth/wml.cpp
+  src/mth/float.cpp
   src/mth/float_curve.cpp
   src/mth/float_math.cpp
   src/mth/vec_math.cpp
@@ -170,7 +171,11 @@ add_library(zd_engine STATIC
   src/fire/place_object.cpp
   src/fire/movie.cpp
   src/fire/font.cpp
+  src/fire/manager_file.cpp
   src/fire/manager.cpp
+  src/fire/dps_registry.cpp
+  src/fire/interface.cpp
+  src/fire/display_object.cpp
   src/fire/movie_clip.cpp
   src/fire/text_field.cpp
   src/fire/tessellator.cpp
@@ -179,6 +184,41 @@ add_library(zd_engine STATIC
   src/fire/draw.cpp
   src/fire/player.cpp
   src/fire/movie_element.cpp
+  src/fire/debug_run.cpp
+  src/fire/as/conversions.cpp
+  src/fire/as/gc.cpp
+  src/fire/as/object.cpp
+  src/fire/as/array_object.cpp
+  src/fire/as/function.cpp
+  src/fire/as/scope.cpp
+  src/fire/as/super_object.cpp
+  src/fire/as/operators.cpp
+  src/fire/as/action_names.cpp
+  src/fire/as/activation.cpp
+  src/fire/as/action_queue.cpp
+  src/fire/as/runtime.cpp
+  src/fire/as/stage_object.cpp
+  src/fire/as/display_bounds.cpp
+  src/fire/as/extended_events.cpp
+  src/fire/as/intervals.cpp
+  src/fire/as/timeline_scripts.cpp
+  src/fire/as/builtins/builtins.cpp
+  src/fire/as/builtins/object_class.cpp
+  src/fire/as/builtins/function_class.cpp
+  src/fire/as/builtins/array.cpp
+  src/fire/as/builtins/string_class.cpp
+  src/fire/as/builtins/number_class.cpp
+  src/fire/as/builtins/boolean_class.cpp
+  src/fire/as/builtins/math.cpp
+  src/fire/as/builtins/global_functions.cpp
+  src/fire/as/builtins/as_broadcaster.cpp
+  src/fire/as/builtins/movie_clip.cpp
+  src/fire/as/builtins/text_field.cpp
+  src/fire/as/builtins/text_format.cpp
+  src/fire/as/builtins/error.cpp
+  src/fire/as/builtins/color.cpp
+  src/fire/as/builtins/sound.cpp
+  src/fire/as/builtins/fire_globals.cpp
 )
 target_include_directories(zd_engine PUBLIC src)
 target_link_libraries(zd_engine PUBLIC zd_core)
@@ -215,6 +255,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/player_manager.cpp
+  src/rabbids/player_manager_keys.cpp
   src/rabbids/characters_cycling_manager.cpp
   src/rabbids/sound_bank_object.cpp
   src/rabbids/sound_kit_player.cpp
@@ -257,7 +298,13 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_ladder.cpp
   src/rabbids/behaviour_commode.cpp
   src/rabbids/string_struct.cpp
-  src/rabbids/hud_active_text.cpp
+  src/rabbids/hud.cpp
+  src/rabbids/hud_element.cpp
+  src/rabbids/hud_crosshair.cpp
+  src/rabbids/hud_hit_screen.cpp
+  src/rabbids/game_manager.cpp
+  src/rabbids/game_flow.cpp
+  src/rabbids/fire_manager.cpp
   src/rabbids/shape_manager.cpp
   src/rabbids/human_puppet_fps_lower_body.cpp
   src/rabbids/entity.cpp

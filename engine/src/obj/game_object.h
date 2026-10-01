@@ -117,6 +117,15 @@ public:
     bool zd_appliedByOwner = false;
     // ... and isn't placed in the sectors (+0x18 & 0x200, 0x63E1E0): it has its owner's.
     bool zd_ownerSectors = false;
+    // Linked by a table (+0x18 & 0x100 and +0x58: a table's shape object, 0x6A0760, or an object
+    // TBL_LinkCreate linked, 0x6A0580): +0x58 holds {the table's owner, the table's skeleton
+    // (+0x3C), the table}; TBL_LinkDestroy (0x6A09F0) frees it and clears the bit, and a copy
+    // (OBJ_Duplicate, 0x633320) starts without it. A skinned visual of such an object takes its
+    // volume in its bone's space (k3d/visual_modifier.h, 0x63EDD0), which reads the owner.
+    struct TableLink {
+        GameObject* owner = nullptr;  // +0x58[0]
+    };
+    std::optional<TableLink> zd_tableLink;
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
     bool destroyed = false;
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
@@ -124,6 +133,10 @@ public:
     void stateChange(u32 changes);
     // Change flags waiting for the flush (+0x6C, 0x62F3F0 / 0x610AE0); the world queues the object.
     u32 pendingChanges = 0;
+    // Every change flag but 0x80, which an object's initialisation queues for the flush (0x632250:
+    // +0x6C | 0xFFFFFF7F, the object queued with 0x60CEB0 when nothing was pending), so its
+    // modifiers get them all before the frame renders (0x610AE0).
+    static constexpr u32 kInitChanges = 0xFFFFFF7Fu;
 
     const std::vector<std::unique_ptr<Modifier>>& modifiers() const { return modifiers_; }
     // The index-th modifier of that class in the list, null if none (OBJ_MDFGet, 0x633A10).
@@ -140,7 +153,8 @@ public:
     // after-apply callbacks (0x2FFFF, 0x63E7F0).
     void apply(f32 dt);
     // An object copied from this one into the world (OBJ_Duplicate): the matrix, the rank and a
-    // copy of each modifier; its AI instances are created and initialised.
+    // copy of each modifier; its AI instances are created and initialised, and its initialisation's
+    // change flags queued for the flush (OBJ_Duplicate's 0x632560 -> 0x632250, kInitChanges).
     GameObject* duplicate();
 
     static GameObject* from(zd_OBJ* o) { return static_cast<GameObject*>(o); }
