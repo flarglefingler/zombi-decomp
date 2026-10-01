@@ -799,4 +799,3 @@ Scope: `M01M02_SafeHouseSUBtoSafeHouseSAS1`; only `LD_Spawner_Scripted_Roaming_0
 6. The finishing blow's kill and the knock-down (the combo's overflow, categories `0x22` / `0x23`): [melee.md](melee.md).
 7. `m_MinRadiusToEatDeadPlayer`, `m_DamageFirstattack_NonLethal` and the unnamed hashes in `Zombie_Actor.reflx` have no reader found.
 8. The colour and material application of the outfits (`0x10278F60`, `0x10279D90`, `0x102794E0`) and what fills the characters manager's `+0xD0`.
-9. Four `.nav` files in archives the readers can't map ([../formats/nav.md](../formats/nav.md)).

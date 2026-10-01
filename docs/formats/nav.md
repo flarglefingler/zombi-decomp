@@ -2,7 +2,7 @@
 
 The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a navigation middleware linked into the exe: Recast-style generation in the editor, A* over triangles at run time. This page is the data side: the files, how they reach Pilot, and which ones a level state ends up with. The gamecode's side (`navigation::Interface`, the path requests, the links the doors and obstacles add) is in [../gameplay/zombies.md](../gameplay/zombies.md), Navigation.
 
-**Conventions.** [V] = read in the exe's code (address given) or checked on the data (all files unless said); [I] = inferred. Addresses are `ZOMBI.exe`. The reader is [tools/zombi/nav.py](../../tools/zombi/nav.py) (`python -m tools.zombi.nav <Data> <key>`): it reads all 116 readable files to their last byte, 131 Pilot meshes, 168,912 vertices, 176,019 triangles, 76 LyN navlinks, 28 master files [V].
+**Conventions.** [V] = read in the exe's code (address given) or checked on the data (all files unless said); [I] = inferred. Addresses are `ZOMBI.exe`. The reader is [tools/zombi/nav.py](../../tools/zombi/nav.py) (`python -m tools.zombi.nav <Data> <key>`): it reads all 120 files to their last byte, 142 Pilot meshes, 201,274 vertices, 209,782 triangles, 76 LyN navlinks, 31 master files [V].
 
 ## 1. What a `.nav` is
 
@@ -12,14 +12,14 @@ The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a 
 
 | Layer | Name | Agent radius / height | Cell size / height | Meshes in the data |
 |---|---|---|---|---|
-| 0 | ZombieBasic | 0.45 / 0.95 | 0.05 / 0.05 (0.045 in 2 files) | 48 |
+| 0 | ZombieBasic | 0.45 / 0.95 | 0.05 / 0.05 (0.045 in 2 files) | 52 |
 | 1 | — | 0.3 / 1.8 | 0.125 / 0.1 | 1 |
 | 2 | — | 1.1 / 2.8 | 0.2 / 0.1 | 2 |
 | 3 | — | 2.0 / 3.6 | 0.2 / 0.1 | 2 |
 | 4 | — | 0.3 / 2.0 | 0.2 / 0.1 | 0 |
 | 5 | Rain | 0 / 100 | 0.2 / 0.1 | 3 |
-| 6 | MiniMap | 0.1 / 0.75 | 0.125 / 0.1 | 32 |
-| 7 | Sound | 0.2 / 0.75 | 0.125 / 0.1 | 43 |
+| 6 | MiniMap | 0.1 / 0.75 | 0.125 / 0.1 | 35 |
+| 7 | Sound | 0.2 / 0.75 | 0.125 / 0.1 | 47 |
 
   Layer 0 is the zombies' (the brain's requests carry `m_PathFindLayer`, 0 for zombies; [../gameplay/zombies.md](../gameplay/zombies.md)) [I: by the name and the layer value; the request's layer byte is traced, Pilot's use of it isn't]. Layer 7 carries the sound-propagation links (the doors' second `Crossable_Gen`, [../gpe/doors.md](../gpe/doors.md)). Objects' `mu8_generateNavmeshLayerMask` (bit i = layer i: doors `0xE0`, so layer 0 is generated through doorways) is read and discarded by the object loader (`0x6E9CF5`): it matters only to the editor [V].
 
@@ -58,7 +58,7 @@ Every generation value is read with a null destination (the `xor reg, reg; je` p
 Read by `navigation::EditorInterface` vt+`0xC` (`0xBC6340`; global `DAT_00DBC3D8`, implementation vtable `0xD13528`): u16 `nbNavmeshes`, u16 `version` (3 in every file; below 3 nothing is read). Each navmesh goes through `Pilot::NavMeshManager` vt+8 (`0x40B8D0`) into the `Pilot::NavMesh` load (`0x427570`) by a stream adapter (vtable `0xD1C758`: bools are u32 on disk; all little-endian):
 
 ```
-u32 version (137 in all 131 meshes; < 0x82 refused)       u64 mesh id (an id already registered: refused)
+u32 version (137 in all 142 meshes; < 0x82 refused)       u64 mesh id (an id already registered: refused)
 u32 areaTypeSize (must be 1)                                u32 n, n × u64                                   [empty]
 u32 tile set (0xFFFFFFFF; else nx, ny, origin, size, tile x, y)                                             [none]
 u16 multistate id, u16 stage (0 / 0xFFFF); with both: u32 n, n × (u16, u16)                                 [none]
@@ -74,7 +74,7 @@ u32 n edge records (0x404780)                                                   
 f32 agent radius, agent height, cell size, cell height; bool; u8 layer; bool; bool
 ```
 
-Shipped meshes [V data]: neighbour i shares the edge (vᵢ, vᵢ₊₁) (374,492 of 374,492 internal references), no reference to another mesh; counter-clockwise from +Z (176,015 of 176,019 triangles: 3 clockwise, 1 degenerate); area type 0 ("Default Area") but 11 triangles of 1 ("Nemesis"); the mask byte 1, or 4 in two flat patches of the Tower of London (`ADD19DD8`, `ADD11AB7`). The traversal test (`0x413EDD`..`0x413F16`) makes a triangle impassable with edge-flag bit 3, compares the area type against an area mask (with edge-flag bit 4) and the mask byte against the caller's mask [V code; the callers' masks aren't traced].
+Shipped meshes [V data]: neighbour i shares the edge (vᵢ, vᵢ₊₁) (446,904 of 446,904 internal references), no reference to another mesh; counter-clockwise from +Z (209,777 of 209,782 triangles: 4 clockwise, 1 degenerate); a vertex's valence is the number of triangles using it (201,274 of 201,274); area type 0 ("Default Area") but 11 triangles of 1 ("Nemesis"); the mask byte 1, or 4 in two flat patches of the Tower of London (`ADD19DD8`, `ADD11AB7`). The traversal test (`0x413EDD`..`0x413F16`) makes a triangle impassable with edge-flag bit 3, compares the area type against an area mask (with edge-flag bit 4) and the mask byte against the caller's mask [V code; the callers' masks aren't traced].
 
 ## 3. At run time
 
@@ -97,14 +97,13 @@ An **object** modifier of class `0x51` ("Navmesh Mobile Obstacle", resource type
 | Level state | The master `.nav` | Layer 0 |
 |---|---|---|
 | `M01M02_*` | `5111458B` in `MSafeHouseRo_M01a_ActivateLights_LD` (752,176 bytes; layers 0, 6, 7) | 3,386 vertices, 3,216 triangles (5,067 m²), x −96.5…55.5, y −52.5…54.8, z 41.2…65.0: the room, the hub and the subway |
-| `M03M04_*` | `DAD00B9D` in `MSafeHouseRo_M03_ResistHorde_LD` | unread (below) |
-| `M09_*`, `M11_*`, `M15_*`, `M16_*`, `REVISIT` | `ADD11F5F`, `ADD11F90` (+ `ADD11FC1`), `ADD1201F`, `ADD11B77`, `ADD12BC1` | the same layer-0 mesh; layers 6 and 7 differ |
+| `M03M04_*` | `DAD00B9D` in `MSafeHouseRo_M03_ResistHorde_LD` (layers 0 and 7) | the same layer-0 mesh (3,386 / 3,216) |
+| `M09_*`, `M11_*`, `M15_*`, `M16_*`, `REVISIT` | `ADD11F5F`, `ADD11F90` (+ `ADD11FC1`, master too), `ADD1201F`, `ADD11B77`, `ADD12BC1` | the same layer-0 mesh; layers 6 and 7 differ |
 
 The other Safe House worlds' `.nav` (`SafeHouse_Common`'s `ADD12BEF`, `MSafeHouse_Topo_LD`'s `5111271B`: 1,797 bytes, empty; `MSafeHouseSu_TopoSAS1_LD`'s `ADD112CB`: three small meshes owned by `DEC_SAS_Metro_SurfaceExit.obj`, not master) contribute nothing at run time [V data + 3.3]. The spawner the first zombie stage uses, `LD_Spawner_Scripted_Roaming_00` at (3.992, 2.135, 56.021), is on `5111458B`'s layer 0 [V].
 
 ## 6. Open questions
 
-1. Four files sit in layout-type-2 archives whose unlisted chunk neither `tools/zombi/bfz.py` nor `engine/src/big/archive.cpp` maps: `ADD11DFE`, `ADD11FC1`, `ADD120F7`, `DAD00B9D` (the M03 Safe House nav).
-2. Pilot's post-load building (`0x42B590`, `0x42C5F0`, `0x40BBD0`), the triangles' mask byte and edge flags, and the mesh fields that are empty or constant in the data (`+0x118`, `+0x11C`, the lists).
-3. Whether two master navs loaded together (the M11 Safe House state: `ADD11F90` and `ADD11FC1`) both stay registered [I: different mesh ids, so no refusal].
-4. The registry entry's `0xFF` / `0xA` / 1 fields and the header flags `0x5`.
+1. Pilot's post-load building (`0x42B590`, `0x42C5F0`, `0x40BBD0`), the triangles' mask byte and edge flags, and the mesh fields that are empty or constant in the data (`+0x118`, `+0x11C`, the lists).
+2. Two master navs loaded together (the M11 Safe House state: `ADD11F90` and `ADD11FC1`, both master, with the same layer-0 triangles under different mesh ids) both stay registered, so layer 0 holds two copies of the mesh; which one a request's end lands on is NavMeshManager vt+`0xB8`'s choice [I: its tie-break isn't traced].
+3. The registry entry's `0xFF` / `0xA` / 1 fields and the header flags `0x5`.
