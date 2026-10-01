@@ -627,9 +627,10 @@ struct Renderer::Impl {
         f32 fade = 1;            // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
         f32 zNear = 0, zFar = 0; // the camera's clip planes (far / 100, far)
-        // The sectors the caster collection reaches from the light (0x4B4150), found when the map
-        // is drawn (renderShadowMaps)
+        // The sectors the caster collection reaches (0x4B4150): traversed from the main camera's
+        // position with this map's frustum, every frame (updateShadowCasters)
         k3d::SectorView sectors;
+        u64 casterSignature = 0;  // which casters that keeps; a change redraws the map
     };
     std::vector<ShadowJob> shadowJobs;
     // Lights an event track turns (k3d/events.h, the Ravens Flat disco lights): their axes at load
@@ -955,6 +956,7 @@ struct Renderer::Impl {
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
     bool updateSpinningLights(f32 time);
     void updateShadowLevels(core::Vec3 camera, bool changed);
+    void updateShadowCasters(core::Vec3 camera);
 
     // Each map is drawn into the top-left resolution x resolution corner of its slice; the lookups
     // clamp to that corner, as the original's clamp sampler (sampler state 13: bilinear, compare) does

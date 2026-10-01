@@ -110,22 +110,47 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
                                          options:MTLResourceStorageModeShared];
 }
 
+// The casters are collected like a view's items, with the shadow camera as the view (0x4B3A90 ->
+// 0x4B4150 -> 0x47DDD0, the visibility flags pushed to 0x11, sectors on): through portals and
+// visible lists within the map's frustum, a caster only when one of its sectors is reached with
+// its sphere inside that volume (0x47D820). The traversal's starting point is not the light:
+// 0x47D990, for a view whose flags lack 2, takes the global camera's position (DAT_00D93CB0 +
+// 0x150) into the visibility manager's +0x234, which both the starting sectors' query and the
+// portals' clipping (0x50B800, 0x50C0C0) read; only the frustum (+0x3C) is the shadow camera's.
+// So a spot's casters follow the player's camera: from inside the Front Swamp crypt (sector 14,
+// no portal outside) the grate's light reaches no outdoor sector, and the containers stacked over
+// the grate don't cast into its map, while from above ground they do. With the camera in no
+// sector every caster is kept (0x47E0A0). [I] That +0x150 holds the main camera's position while
+// the maps are drawn (the flag-2 branch, a view's own position at +0x270, is the one for views
+// with their own eye, the environment captures). The game redraws every map every frame; the
+// engine redraws a map when the set of casters it keeps changes.
+void Renderer::Impl::updateShadowCasters(core::Vec3 camera) {
+    const bool sectors = sectorSystem && sectorsEnabled && !sectorSystem->empty();
+    for (ShadowJob& s : shadowJobs) {
+        if (!s.resolution) continue;
+        k3d::SectorView view;
+        if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, camera, s.zNear, s.zFar), view);
+        u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists
+        auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
+        for (size_t i = 0; i < shadowSolid.size(); i++) if (sectorVisible(shadowSolid[i], view)) add(i);
+        add(~0ull);
+        for (size_t i = 0; i < shadowMasked.size(); i++) if (sectorVisible(shadowMasked[i], view)) add(i);
+        add(~0ull);
+        for (size_t i = 0; i < shadowSfx.size(); i++) if (sectorVisible(shadowSfx[i].item, view)) add(i);
+        if (h != s.casterSignature) {
+            s.casterSignature = h;
+            if (s.resolution) s.redraw = true, shadowsDirty = true;
+        }
+        s.sectors = std::move(view);
+    }
+}
+
 void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
     for (size_t i = 0; i < shadowJobs.size(); i++) {
         ShadowJob& s = shadowJobs[i];
         if (!s.redraw) continue;
         s.redraw = false;
-        // The casters are collected like a view's items, with the shadow camera as the view
-        // (0x4B3A90 -> 0x4B4150 -> 0x47DDD0, sectors pushed on): the sectors around the light,
-        // then through portals and visible lists within the map's frustum, and a caster only
-        // when one of its sectors is reached with its sphere inside that volume (0x47D820).
-        // A light in no sector collects every caster (0x47E0A0). The camera only moves with a
-        // spinning light, which redraws the map, so it's done when the map is drawn.
-        if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
-            sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), s.sectors);
-        } else {
-            s.sectors = k3d::SectorView{};
-        }
+        // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;
         if (logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
             size_t kept = 0, all = 0;

@@ -57,6 +57,7 @@ RENDERS=(
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-input 30~W;30~.~20,0"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-input 20~.;128~W;2~W+E;53~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
+  "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontGates --fov 60 --camera -89.8,-46.2,-3.6,309,25"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
