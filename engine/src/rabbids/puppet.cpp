@@ -92,6 +92,20 @@ bool Puppet::signalNow(i64 list) const {
     return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
 }
 
+bool Puppet::signalIdNow(i64 list, i64 id, i64 flags) const {
+    // 0x100F5080
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return false;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, list);
+    for (i64 i = 0; i < n; i++) {
+        if (ai.ACT_CurSignalIdIdGet(kit, list, i) != id) continue;
+        if (flags == -1) return true;
+        if ((u32(flags) & u32(ai.ACT_CurSignalFlagsGet(kit, list, i))) != 0) return true;
+    }
+    return false;
+}
+
 bool Puppet::hasCommand() {
     // FUN_10272BF0
     const bool c = category(0) || category(4) || category(5) || category(3);

@@ -167,8 +167,10 @@ public:
     int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
-    // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
-    bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
+    // zd_player --give / zd_viewer --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
+    // to the player, its clip (full when left out) and a stand-in reserve of its ammunition (none
+    // when left out; abi/tools.h, docs/deviations.md 7). False when NAME isn't a weapon entity.
+    bool weaponGive(const big::Library& library, const std::string& spec);
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).

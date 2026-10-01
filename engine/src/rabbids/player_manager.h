@@ -127,6 +127,9 @@ public:
     // +0x2C54: the device type that picks the pad table of the HUD's icons (0x1012F200): the game's
     // start (0x1019CF30 -> 0x1019CDE0) makes player 0 type 1 in the campaign
     i32 inputType() const { return inputType_; }
+    // +0x1000 m_LocalizationMenuBank: the owner of the menus' and prompts' texts (the RELOAD
+    // prompt's, 0x100E6330)
+    u32 localizationMenuBank() const { return localizationMenuBank_; }
     // The group of the device type's pad table holding the action (0x1012C800 / 0x1012C770 for
     // types 1, 2, 3, 0x1012F490 for 4, 0x1012F4E0 for 5: the groups in order, each one's actions
     // from its last), −1 for none
@@ -177,6 +180,7 @@ private:
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
+    u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     HumanPuppetFPS* puppet_ = nullptr;

@@ -3,6 +3,7 @@
 #include "rabbids/game_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/player_manager.h"
 #include "rabbids/weapon_entity.h"
 
 namespace rabbids {
@@ -14,8 +15,9 @@ constexpr i32 kNeutreToAim = 0x2F, kAimToNeutre = 0x30, kTakeOut = 0x1E, kTakeOu
 void zd_BehaviourAim::enter(bool resumed) {
     // 0x100F6AD0: (+0x11 cleared; resumed, 0x100DC4B0 asked, its answer unused) the HUD's flag
     // (+0x10) cleared; aiming (0x100DC1F0(1)); the weapon in hand aiming too (0x10057320(1)); the
-    // action: from a take-out in mode 0, 51 TakeOutToAim at the take-out's ratio; mode 1 (a reload),
-    // 93 / 94 (the DRC's, [I] not mirrored); else 47 NeutreToAim, or 62 from the rush (44 / 53)
+    // action: from a take-out in mode 0, 51 TakeOutToAim at the take-out's ratio; mode 1 (after a
+    // reload), 93 ReloadToAim, 94 for a one-by-one reload (+0x28C) at an expert level (vt+0x210 at
+    // the handling level, 0x1019ABE0); else 47 NeutreToAim, or 62 from the rush (44 / 53)
     // when the kit has it, mode 2; the blend (+0xC) 0; with a weapon in hand its action's speed the
     // handling modifiers' Aim_Out (+0x10: 0x1019ABE0, 0x10289D90, 0x1025BF00)
     (void)resumed;
@@ -33,6 +35,10 @@ void zd_BehaviourAim::enter(bool resumed) {
         p->actions().ratioSet(p->actions().nodeRatio(kTakeOut));  // 0x10273260(0x1E), 0x10273610
     } else if (mode_ == 1) {
         a = 0x5D;
+        if (const Weapon_Entity* w = pa->weaponInHand(); w && w->reloadOneByOne()) {
+            const u32 level = pa->player() ? pa->player()->weaponLevel(u32(w->handlingCategory())) : 0;
+            if (pa->expertReload(i32(level))) a = 0x5E;
+        }
         p->playAction(a, true, false, 0);
     } else {
         if ((current == 0x2C || current == 0x35) && p->hasAction(kRushToAim, true)) a = kRushToAim;

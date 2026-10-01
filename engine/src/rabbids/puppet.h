@@ -139,6 +139,9 @@ public:
     // vt+0x64 (0x1005D260; the first-person puppet's 0x10071CC0): the current action's animations
     // crossed signals of `list` this frame (ACT_CurNumSignalsGet > 0)
     virtual bool signalNow(i64 list) const;
+    // 0x100F5080: the current action has a signal of `list` with the id `id` (and, unless `flags`
+    // is −1, a flag of `flags`)
+    bool signalIdNow(i64 list, i64 id, i64 flags) const;
     // +0x288: the puppet's kind (1 first person, 2 third person), which the camera's view reads
     int kind() const { return kind_; }
 

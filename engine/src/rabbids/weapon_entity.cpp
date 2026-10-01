@@ -129,6 +129,10 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     projectileCountByShot_ = u8(t.u("m_ProjectileCount_ByShot"));
     penetratingPowerData_ = t.f("m_Projectile_PenetratingPower");
     haveAutoReloadAllowed_ = t.b("m_HaveAutoReload_Allowed");
+    reserveCapacity_ = t.i("m_Projectile_ReserveCapacity");
+    reloadPercentWarning_ = t.f("m_Reload_PercentRemainingForWarning");
+    reloadOneByOne_ = t.b("m_Reload_OneByOne");
+    reloadBlankShotBeforeForced_ = t.b("m_Reload_BlankShotBeforeForced");
     openingAngleIdleData_ = t.f("m_Prescision_OpeningAngle_Idle");
     openingAngleMoveData_ = t.f("m_Prescision_OpeningAngle_Move");
     precisionAutomatic_ = curveGet(t.key("m_Precision_Automatic_ShootContinue"));
@@ -164,7 +168,8 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     machine_.stateAdd(kArming, kRoot, [this](f32) { armingEnter(); }, none, [this](f32) { machine_.post(kEventReady); });
     machine_.stateAdd(kReady, kRoot, [this](f32) { readyEnter(); }, none, [this](f32) { readyUpdate(); });
     machine_.stateAdd(kDisarming, kRoot, [this](f32) { disarmingEnter(); }, none, none);
-    machine_.stateAdd(kReloadWait, kRoot);  // (vt+0xE0 / vt+0xDC: the reload's wait, [I] not mirrored)
+    machine_.stateAdd(kReloadWait, kRoot, [this](f32) { reloadEnter(); }, [this](f32) { reloadExit(); },
+                      [this](f32 dt) { reloadUpdate(dt); });  // the reload (weapon_entity_reload.cpp)
     machine_.stateAdd(kShot, kRoot, [this](f32) { shotStarted_ = true; }, none, [this](f32) { shotUpdate(); });
     machine_.stateAdd(kCharging, kShot, [this](f32) { chargingTime_ = 0.0f; }, none, [this](f32 dt) { chargingUpdate(dt); });
     machine_.stateAdd(kShooting, kShot, [this](f32 dt) { shootingEnter(dt); }, [this](f32) { shootingExit(); },
@@ -292,8 +297,8 @@ void Weapon_Entity::armingEnter() {
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
     // (crosshairArmed). [I] The draw sound (vt+0x94 with 4: Wea_HandGun_Swap_In for the pistol), the
-    // HUD's reload state (0x10053DB0), the inventory's equipped slot (0x1024A7E0) and the types
-    // 0x52 / 0xF's parts aren't mirrored.
+    // inventory's equipped slot (0x1024A7E0) and the types 0x52 / 0xF's parts aren't mirrored.
+    // Then the HUD's reload state (0x10053DB0).
     autoRefireArmed_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     if (playable && playable->manager())
@@ -301,6 +306,7 @@ void Weapon_Entity::armingEnter() {
     else
         holderObject_ = nullptr;
     crosshairArmed();
+    hudStateUpdate();  // 0x10053DB0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
 }
 
@@ -512,10 +518,11 @@ void Weapon_Entity::shootingExit() {
 }
 
 void Weapon_Entity::shotCounted() {
-    // 0x10058F90: +0x58C; a clip that isn't endless loses one (+0x4B4, the HUD's ammunition: [I]
-    // not mirrored); (0x10053DB0: the HUD's)
+    // 0x10058F90: +0x58C; a clip that isn't endless loses one (+0x4B4; the inventory slot's count,
+    // 0x1024A2E0: [I] the inventory isn't mirrored); the HUD's reload state (0x10053DB0)
     successfulShots_++;
     if (clipCapacity_ != -1) clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
+    hudStateUpdate();
 }
 
 bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {

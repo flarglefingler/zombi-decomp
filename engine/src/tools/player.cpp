@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
+//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -51,12 +51,14 @@
 // the heartbeat list's item and the behaviours, a line per paf the gamecode sends (its target,
 // type, damage, impulse, position, direction, weapon type, body part, normal, material, sender)
 // and, with --zombies, a line per zombie row with its hits (the damage, bone, headshot and combo
-// grade of the last); with a fire-arm in use, a line per row with its clip, and for each press its
+// grade of the last); with a fire-arm in use, a line per row with its clip, reserve, the reload's
+// blocking flags and request, handling level and recoil, and for each press its
 // aim ray, cone, draws and bullet ray with its hit records, and for each shot its paf records
 // (docs/gameplay/firearms.md 4). --paf type,damage,period (implies --melee) sends the player a paf of that
 // type and damage every period seconds, from no sender: a test switch, not the game's. --give NAME
 // gives the player the weapon entity NAME (e.g. WPN_BaseballBat_Entity) at the spawn, selected and
-// taken out: a tools' stand-in for the pickup (docs/deviations.md 7).
+// taken out: a tools' stand-in for the pickup (docs/deviations.md 7); NAME,clip,reserve sets its
+// clip and a stand-in reserve of its ammunition (the inventory's; none by default).
 // --ray F,ox,oy,oz,dx,dy,dz[,mask,max] casts a probe ray through the engine's physics::Interface
 // after frame F (world 0, the player's first-person puppet ignored; the bullet's mask 0x50801 and
 // 3 hits by default) and prints its hits (distance, position, normal, object, body kind and part,
@@ -120,7 +122,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
                              "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--hud] [--melee] "
-                             "[--paf type,damage,period] [--give NAME] [--gore]\n");
+                             "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -366,8 +368,7 @@ int main(int argc, char** argv) {
     }
     // --give: a weapon given to the player at the spawn (a tools' stand-in for the pickup)
     if (!give.empty()) {
-        const u32 key = lib.keyByName(give + ".obj");
-        if (!key || !player.weaponGive(key)) {
+        if (!player.weaponGive(lib, give)) {
             std::fprintf(stderr, "--give: %s isn't a weapon entity\n", give.c_str());
             return 2;
         }
@@ -484,11 +485,13 @@ int main(int argc, char** argv) {
                         "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
                         ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                         p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
-            // A fire-arm in use: its clip
+            // A fire-arm in use: its clip, reserve, the reload's flags, handling and recoil
             if (p.weaponFireArm)
-                std::printf("%6s gun clip %d/%d category %d level %d recoil gauge %.4f at shot %.4f kick %.4f yaw %.4f\n", "",
-                            p.weaponClip, p.weaponClipCapacity, p.weaponCategory, p.weaponLevel, p.recoilGauge,
-                            p.recoilGaugeAtShot, p.recoilPitch * 57.29578f, p.recoilYaw * 57.29578f);
+                std::printf("%6s gun clip %d/%d reserve %d flags 0x%x request %d category %d level %d recoil gauge %.4f at shot "
+                            "%.4f kick %.4f yaw %.4f\n", "",
+                            p.weaponClip, p.weaponClipCapacity, p.weaponReserve, p.weaponFlags, p.reloadRequested ? 1 : 0,
+                            p.weaponCategory, p.weaponLevel, p.recoilGauge, p.recoilGaugeAtShot, p.recoilPitch * 57.29578f,
+                            p.recoilYaw * 57.29578f);
         }
         if (torch) {
             const std::vector<k3d::LightItem> items = player.lightItems();

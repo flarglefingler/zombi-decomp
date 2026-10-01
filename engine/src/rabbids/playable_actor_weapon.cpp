@@ -302,13 +302,13 @@ void PlayableActor::crosshairHide() {
 void PlayableActor::weaponAimUpdate(f32 dt) {
     // 0x100E6DF0: with a weapon in use, its aim matrix (0x100E4EC0) the view's (vt+0x200 =
     // 0x100E5BC0: the player's camera's object's matrix, 0x100DF330(4); the DRC's and the game
-    // flags' bit 12's aim from the screen: [I] none). (+0xDE4's reload, +0xDEE's switch after an
-    // empty clip and +0xDEF's timer: the fire-arms', [I] not mirrored)
-    (void)dt;
+    // flags' bit 12's aim from the screen: [I] none); then the reload's part (+0xDE4, the automatic
+    // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
     core::Mat4 m = core::Mat4::identity();
     if (camera_) camera_->object->zd_MatrixGetM44(&m);
     weaponInUse_->aimMatrixSet(m);
+    reloadRequestUpdate(dt);
 }
 
 f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
@@ -316,15 +316,18 @@ f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
     return (g_AIFunctionTable->MTH_FloatCurve(footkickCurve_, ratio) - 1.0f) * strain + 1.0f;
 }
 
-bool PlayableActor::zd_WeaponGive(u32 entityKey) {
+bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     // Tools only, not the game's (docs/deviations.md 7): a copy of the weapon's template selected
     // (+0xDD8) as the inventory's pick would (0x100E6BE0: [I] the inventory, the pickup and the save
-    // aren't mirrored), then the switch (0x100E6890)
+    // aren't mirrored), then the switch (0x100E6890); its clip and the stand-in reserve of its type
+    // as asked (the pickup's and the inventory's counts)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(entityKey);
     if (!model) return false;
     Weapon_Entity* w = instanceOf<Weapon_Entity>(ai.OBJ_Duplicate(model));
     if (!w) return false;
+    if (0 <= clip) w->zd_ClipSet(clip);
+    zd_ReserveSet(w->weaponType(), reserve < 0 ? 0 : reserve);
     weaponSelected_ = w;
     switchWeapon();
     return true;

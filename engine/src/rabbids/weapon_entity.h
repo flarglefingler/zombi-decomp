@@ -113,6 +113,11 @@ public:
     // waiting in state 0xE: only for m_Reload_OneByOne; [I] the flags are 0)
     void shotEnd() { machine_.dispatch(9); }
     i32 clip() const { return clip_; }  // +0x4B4
+    // Tools only (docs/deviations.md 7, zd_player --give NAME,clip): the clip set, at most its
+    // capacity; nothing for an endless clip
+    void zd_ClipSet(i32 n) {
+        if (clipCapacity_ != -1) clip_ = n < 0 ? 0 : n < clipCapacity_ ? n : clipCapacity_;
+    }
     // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4). [I] The unlimited ammunition
     // (DAT_10379DEC +0x40 with the universe's +0x1070: the capacity − 1, at least 1) is off
     i32 ammunition() const { return clip_; }
@@ -177,6 +182,18 @@ public:
     zd_MTH_tt_Curve* recoilVerticalAnim() const { return recoilVerticalAnim_; }
     zd_MTH_tt_Curve* recoilVerticalAnimGaugeFactor() const { return recoilVerticalAnimGaugeFactor_; }
     zd_MTH_tt_Curve* recoilVerticalRestoreSpeed() const { return recoilVerticalRestoreSpeed_; }
+    // --- The reload (weapon_entity_reload.cpp; docs/gameplay/firearms.md 6) ---
+    i32 reserve() const;         // 0x100533F0: the rounds left to load, −1 for an endless clip
+    bool clipFull() const;       // 0x100541A0
+    bool reloadWarning() const;  // 0x10054210: the RELOAD prompt's test
+    void hudStateUpdate();       // 0x10053DB0: the owner's blocking flags 1 and 0x40, its prompt
+    void transfer(bool rumble);  // 0x100560E0: the rounds from the reserve into the clip
+    void reloadTransferNowSet() { reloadTransferNow_ = true; }  // +0x4BB (behaviour 0x22's update)
+    bool reloadOneByOne() const { return reloadOneByOne_; }                            // +0x28C
+    bool reloadBlankShotBeforeForced() const { return reloadBlankShotBeforeForced_; }  // +0x28D
+    AttackType& currentAttack();  // +0x570, which the reload's start writes
+    void readyAgain() { machine_.dispatch(9); }        // vt+0x160 (0x10051160)
+    void machineDispatch(i32 event) { machine_.dispatch(event); }  // 0x100144F0 on its machine (+0x480)
     // 0x100539B0: the primary attack's m_ShootAnimTimer_BeforeSkip (+0x1B0)
     f32 shootAnimTimerBeforeSkip() const { return attackPrimary_.shootAnimTimerBeforeSkip; }
     f32 aimRotationCoef() const { return aimRotationCoef_; }       // +0x2E8 m_AimRotationCoef
@@ -237,6 +254,9 @@ protected:
     void holsteredEnter();              // 6's enter (0x10053C70; its exit 0x10053D30 isn't mirrored)
     void holsteredUpdate(f32 dt);       // 6's update (0x10053B80): the crosshair's
     void armingEnter();                 // 7's enter (vt+0xFC = 0x10052CC0)
+    void reloadEnter();                 // 0xE's (0x10056E20, 0x10056C60, 0x10057220)
+    void reloadUpdate(f32 dt);
+    void reloadExit();
     void readyEnter();                  // 9's enter (vt+0xF4 = 0x10053F50)
     void readyUpdate();                 // 9's update (vt+0xF0 = 0x10053F10)
     void disarmingEnter();              // 8's enter (vt+0xF8 = 0x10059120)
@@ -297,6 +317,15 @@ protected:
     u8 projectileCountByShot_ = 0;              // +0x268 m_ProjectileCount_ByShot
     f32 penetratingPowerData_ = 0;              // +0x270 m_Projectile_PenetratingPower
     bool haveAutoReloadAllowed_ = false;        // +0x281 m_HaveAutoReload_Allowed
+    i32 reserveCapacity_ = -1;                  // +0x25C m_Projectile_ReserveCapacity (−1: an infinite reserve)
+    f32 reloadPercentWarning_ = 0.3f;           // +0x288 m_Reload_PercentRemainingForWarning
+    bool reloadOneByOne_ = false;               // +0x28C m_Reload_OneByOne
+    bool reloadBlankShotBeforeForced_ = false;  // +0x28D m_Reload_BlankShotBeforeForced
+    // The reload's state (weapon_entity_reload.cpp)
+    bool reloadTransferred_ = false;            // +0x4BA: the rounds moved
+    bool reloadTransferNow_ = false;            // +0x4BB: the arms' list 1010 asked for them
+    i32 reloadCount_ = 0;                       // +0x4C4: the one-by-one reload's rounds
+    f32 reloadTimer_ = 0;                       // +0x618
     f32 openingAngleIdleData_ = 0;              // +0x290 m_Prescision_OpeningAngle_Idle (degrees)
     f32 openingAngleMoveData_ = 0;              // +0x298 m_Prescision_OpeningAngle_Move
     zd_MTH_tt_Curve* precisionAutomatic_ = nullptr;  // +0x2A0 m_Precision_Automatic_ShootContinue

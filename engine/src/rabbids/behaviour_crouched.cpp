@@ -6,17 +6,18 @@
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/weapon_entity.h"
 
 namespace rabbids {
 
 void zd_BehaviourCrouched::enter(bool) {
-    // 0x100F7070: the weapon disabled for being crouched (+0xDE8 bit 4; 0x100E6330 refreshes the
-    // HUD's weapon prompt: no HUD)
+    // 0x100F7070: the weapon disabled for being crouched (+0xDE8 bit 4; the RELOAD prompt
+    // refreshed as 0x100594B0 does, inline)
     PlayableActor& a = *actor_;
     area_ = a.crouchArea();  // +0xC90
     state_ = 0;
     raise_ = true;
-    a.weaponDisabled() |= 4;
+    a.weaponFlagsSet(4);
 }
 
 void zd_BehaviourCrouched::areaFind() {
@@ -59,8 +60,8 @@ i32 zd_BehaviourCrouched::update(f32, bool abort) {
 
 void zd_BehaviourCrouched::exit(bool) {
     // 0x100F92D0: out of the area; alive (+0x1B4 > 0; dead: +0xC94 = 1): the weapon raised with
-    // 0x48, PC_Fol_Crouch (74) again (the weapon's refresh 0x10053DB0: no weapon); the crouched
-    // reason for the weapon off
+    // 0x48, PC_Fol_Crouch (74) again, the weapon in use's HUD state (0x10053DB0); the crouched
+    // reason for the weapon off (the prompt refreshed as 0x100594F0 does, inline)
     PlayableActor& a = *actor_;
     a.crouchAreaClear();  // 0x100DD6E0
     const bool dead = !a.alive();
@@ -68,8 +69,9 @@ void zd_BehaviourCrouched::exit(bool) {
         a.raiseWeapon(true);
         zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
         a.playSound(74, list, -1, -1, 0);
+        if (Weapon_Entity* w = a.weaponInUse()) w->hudStateUpdate();
     }
-    a.weaponDisabled() &= ~4u;
+    a.weaponFlagsClear(4);
 }
 
 }  // namespace rabbids

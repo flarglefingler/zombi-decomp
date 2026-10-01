@@ -5,12 +5,13 @@
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon] [--play-paf type,damage,period]
+//              [--play-give weapon[,clip,reserve]] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-omniscient NAME] [--play-matanim target,channel,on,start]]
 //             [--local-second N]
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
-//   pickup, docs/gameplay/melee.md 12; --play-paf: a paf to the player every period seconds, as
+//   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
+//   zd_player's --give; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
 //   zombie; --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
 //   spawns; --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
@@ -257,10 +258,9 @@ struct Play {
 };
 
 // --play-give: the weapon given (tools' stand-in for the pickup)
-void giveWeapon(tools::PlayerSession& player, const big::Library& library, const std::string& name) {
-    if (name.empty()) return;
-    const u32 key = library.keyByName(name + ".obj");
-    if (!key || !player.weaponGive(key)) LOG_ERROR("--play-give: %s isn't a weapon entity", name.c_str());
+void giveWeapon(tools::PlayerSession& player, const big::Library& library, const std::string& spec) {
+    if (spec.empty()) return;
+    if (!player.weaponGive(library, spec)) LOG_ERROR("--play-give: %s isn't a weapon entity", spec.c_str());
 }
 
 class Viewer : public platform::AppHandler {

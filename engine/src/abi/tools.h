@@ -66,6 +66,11 @@ struct zd_PlayerState {
     // the kick the IK added to the view's pitch and yaw (radians)
     i32 weaponCategory = -1, weaponLevel = 0;
     f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+    // Its reserve (0x100533F0: the tools' stand-in reserve), the actor's reload blocking flags
+    // (+0xDE8, firearms.md 6.5) and the automatic reload request (+0xDF4)
+    i32 weaponReserve = 0;
+    u32 weaponFlags = 0;
+    bool reloadRequested = false;
     // The last capsule sweep of the weapon in use or the front kick (when they swept this frame):
     // its axis, radius, half-length, centre, direction and length, and how many hits it had
     bool sweep = false;
@@ -299,8 +304,10 @@ public:
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.
     // WPN_BaseballBat_Entity.obj) selected and taken out, standing in for the pickup and the
-    // inventory (docs/deviations.md 7). False when it isn't a weapon.
-    virtual bool zd_PlayerWeaponGive(u32 entityKey) = 0;
+    // inventory (docs/deviations.md 7); its clip `clip` rounds (−1: full, as the template's) and
+    // `reserve` rounds of its type's ammunition in a stand-in for the inventory's reserve. False
+    // when it isn't a weapon.
+    virtual bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) = 0;
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
     // The fire-arms' presses and shots since the last call, at most `max`; how many.

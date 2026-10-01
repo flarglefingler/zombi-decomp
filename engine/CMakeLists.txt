@@ -286,6 +286,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_explore.cpp
   src/rabbids/playable_actor_behaviours.cpp
   src/rabbids/playable_actor_weapon.cpp
+  src/rabbids/playable_actor_reload.cpp
   src/rabbids/player_controller.cpp
   src/rabbids/state_machine.cpp
   src/rabbids/behaviour_manager.cpp
@@ -365,6 +366,7 @@ add_library(rabbids SHARED
   src/rabbids/weapon_entity_hand_to_hand.cpp
   src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
   src/rabbids/weapon_entity_press_hits.cpp
+  src/rabbids/weapon_entity_reload.cpp
   src/rabbids/projectile_base.cpp
   src/rabbids/projectile_ray.cpp
   src/rabbids/effect_base.cpp
@@ -374,6 +376,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_shoot.cpp
   src/rabbids/behaviour_melee_attack.cpp
   src/rabbids/behaviour_push.cpp
+  src/rabbids/behaviour_reload.cpp
   src/rabbids/player_controller_weapon.cpp
   src/rabbids/actor_detector.cpp
   src/rabbids/puppet.cpp

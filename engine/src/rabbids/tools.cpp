@@ -136,6 +136,9 @@ public:
             s.weaponClipCapacity = w->clipCapacity();
             s.weaponCategory = w->handlingCategory();
             s.weaponLevel = actor.player() ? i32(actor.player()->weaponLevel(u32(w->handlingCategory()))) : 0;
+            s.weaponReserve = w->reserve();
+            s.weaponFlags = actor.weaponFlags();
+            s.reloadRequested = actor.reloadRequested();
             if (const HumanPuppetFPS* fp = actor.puppet() ? actor.puppet()->puppetOfType(1) : nullptr) {
                 s.recoilGauge = fp->recoilGaugeNow();
                 s.recoilGaugeAtShot = fp->recoilGaugeAtShot();
@@ -188,9 +191,9 @@ public:
         }
         return n;
     }
-    bool zd_PlayerWeaponGive(u32 entityKey) override {
+    bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) override {
         PlayerManager* m = PlayerManager::instance();
-        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey);
+        return m && m->actor() && m->actor()->zd_WeaponGive(entityKey, clip, reserve);
     }
     i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) override {
         i32 n = 0;

@@ -65,6 +65,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     frontKickTemplate_ = t.key("m_Weapon_FrontKick_Template");             // +0x91C
     pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
     meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
+    delayAutoReload_ = t.f("m_Delay_AutoReload");                          // +0x90C
+    expertReloadLevel_ = t.i("m_WeaponMinimumHandlingLevelToHaveToLaunchExpertReloadAnims");  // +0x910
     footkickCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
     hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
     hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC

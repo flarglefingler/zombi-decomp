@@ -9,7 +9,7 @@
 // fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
 // shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
 // enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
-// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T47.
+// after the aim's but the reload (the weapon switch, the scope). docs/deviations.md T37, T48.
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/behaviour_aim.h"
@@ -111,7 +111,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         } else {
             if (swing_.null() && a.canDo(0x20, false)) fire = true;
             // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
-            // and resumed: [I] not mirrored, docs/deviations.md T47)
+            // and resumed: [I] not mirrored, docs/deviations.md T48)
         }
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {
@@ -240,6 +240,49 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // The aim's end, unless list 6008 is live (the swing's recovery)
         zd_BehaviourHandle h;
         a.startResumable(h, std::make_unique<zd_BehaviourAimEnd>());  // 0x100EB660
+    }
+
+    // (0x100F33D9..0x100F3507, unless 0x43 or 0x46 runs: the GamePad's part, behaviour 0x47 through
+    // 0x100EB7D0 and 0x100EB8F0: [I] not mirrored, docs/deviations.md T37 (13))
+    reloadControl();
+}
+
+void zd_PlayerController::reloadControl() {
+    // 0x100F1A90's end (0x100F3507..0x100F388A): the blocking flags 8 (the puppet in deep water) and
+    // 0x100 (no weapon in hand) set or cleared (the prompt refreshed through 0x100594B0 /
+    // 0x100594F0's tests, inline); then a request: the GamePad inventory's reload pick (Inv+0x584)
+    // or its aim application's 0x10C ([I] neither: no GamePad), else action 20 (R) held, else the
+    // automatic request (0x100E6880); forced unless the shot (0x20) or a reload (0x22) runs, and
+    // while running (action 2 held) only with R held and just pressed; with the actor's vt+0x1F0
+    // and CanDo(0x22, forced): the requests cleared (0x100E6AB0), and the weapon usable (vt+0x1E4):
+    // behaviour 0x22 started resumable (0x100EB500, 0x10253DA0); else with only "no reserve" and a
+    // throwable weapon, the switch to another (0x100EC270: [I] none of the weapons mirrored;
+    // docs/deviations.md T48 (6))
+    PlayableActor& a = actor_;
+    const PlayerManager* in = a.manager();
+    if (!in) return;
+    HumanPuppetFPS* p = a.puppet();
+    u32 set = 0, clear = 0;
+    if (p && p->zd_InDeepWater())
+        set |= 8;
+    else
+        clear |= 8;
+    if (!a.weaponInHand())
+        set |= 0x100;
+    else
+        clear |= 0x100;
+    a.weaponFlagsSet(set);
+    a.weaponFlagsClear(clear);
+    const bool rHeld = in->held(action::Reload);
+    if (!rHeld && !a.reloadRequested()) return;
+    bool force = !a.isRunning(0x20) && !a.isRunning(0x22);
+    if (in->held(action::Run)) force = force && rHeld && in->pressed(action::Reload);
+    if (!a.reloadAllowed()) return;  // vt+0x1F0
+    if (!a.canDo(0x22, force)) return;
+    a.reloadRequestClear();  // 0x100E6AB0
+    if (a.weaponUsable()) {
+        zd_BehaviourHandle h;
+        a.startResumable(h, 0x22);
     }
 }
 
