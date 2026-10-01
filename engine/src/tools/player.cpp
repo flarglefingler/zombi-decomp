@@ -66,7 +66,8 @@
 // --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
 // `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
 // target's visuals through the gamecode's helper (abi/tools.h zd_MatAnimChannelSet: target `zombie`, the
-// living zombie nearest the player, or `weapon`, the weapon in use; on, the levels' clocks restart), a
+// living zombie nearest the player, `weapon`, the weapon in use, or `arms`, the first-person arms; on,
+// the levels' clocks restart), a
 // line with how many levels matched; then, from the first switch on, a line every frame with the
 // clock, threshold and opacity of the last switch's first level that's on (MATANIM_GetFloat 0x1C, 0x1D,
 // 0x1E), as the frame left them (none while every level is off). A test switch
@@ -228,11 +229,11 @@ int main(int argc, char** argv) {
             char target[16] = {};
             MatAnimSwitch ms;
             if (std::sscanf(value().c_str(), "%15[a-z],%i,%i,%f", target, &ms.channel, &ms.on, &ms.start) != 4 ||
-                (std::string(target) != "zombie" && std::string(target) != "weapon")) {
-                std::fprintf(stderr, "--matanim needs target,channel,on,start (target zombie or weapon; e.g. zombie,0xB,1,2)\n");
+                (std::string(target) != "zombie" && std::string(target) != "weapon" && std::string(target) != "arms")) {
+                std::fprintf(stderr, "--matanim needs target,channel,on,start (target zombie, weapon or arms; e.g. zombie,0xB,1,2)\n");
                 return 2;
             }
-            ms.target = std::string(target) == "zombie" ? 0 : 1;
+            ms.target = std::string(target) == "zombie" ? 0 : std::string(target) == "weapon" ? 1 : 2;
             matSwitches.push_back(ms);
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
@@ -767,7 +768,7 @@ int main(int argc, char** argv) {
                 if (frame == u32(std::lround(ms.start / dt))) {
                     const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
                     std::printf("%6u %7.3f matanim %s channel 0x%X %s: %d levels\n", frame, frame * dt,
-                                ms.target == 0 ? "zombie" : "weapon", ms.channel, ms.on ? "on" : "off", n);
+                                ms.target == 0 ? "zombie" : ms.target == 1 ? "weapon" : "arms", ms.channel, ms.on ? "on" : "off", n);
                 }
             player.frame(dt, step.input);
             frame++;

@@ -496,7 +496,7 @@ int main(int argc, char** argv) {
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
-    std::string playMatAnim;  // --play-matanim (zd_player's --matanim)
+    std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
     i32 localSecond = 0;    // --local-second N (zd_player's)
@@ -534,7 +534,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-zpaf") playZpaf = value();
         else if (a == "--play-zplace") playZplace.push_back(value());
-        else if (a == "--play-matanim") playMatAnim = value();
+        else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
                 !(0.0f < pafPeriod)) {
@@ -806,14 +806,24 @@ int main(int argc, char** argv) {
             if (!playZpaf.empty())
                 std::sscanf(playZpaf.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zType), &zDamage, &zWeapon,
                             &zPart, &zStart, &zPeriod, &zCount);
-            // --play-matanim target,channel,on,start (target zombie or weapon): before the frame
-            i32 mTarget = -1, mChannel = 0, mOn = 0;
-            f32 mStart = 0;
-            if (!playMatAnim.empty()) {
+            // --play-matanim target,channel,on,start (target zombie, weapon or arms; any number): before the frame
+            struct MatAnimSwitch {
+                i32 target = -1, channel = 0, on = 0;
+                f32 start = 0;
+            };
+            std::vector<MatAnimSwitch> matSwitches;
+            for (const std::string& v : playMatAnim) {
                 char target[16] = {};
-                if (std::sscanf(playMatAnim.c_str(), "%15[a-z],%i,%i,%f", target, &mChannel, &mOn, &mStart) == 4)
-                    mTarget = std::string(target) == "zombie" ? 0 : std::string(target) == "weapon" ? 1 : -1;
-                if (mTarget < 0) LOG_ERROR("--play-matanim wants target,channel,on,start (target zombie or weapon)");
+                MatAnimSwitch ms;
+                if (std::sscanf(v.c_str(), "%15[a-z],%i,%i,%f", target, &ms.channel, &ms.on, &ms.start) == 4) {
+                    const std::string t = target;
+                    ms.target = t == "zombie" ? 0 : t == "weapon" ? 1 : t == "arms" ? 2 : -1;
+                }
+                if (ms.target < 0) {
+                    LOG_ERROR("--play-matanim wants target,channel,on,start (target zombie, weapon or arms)");
+                    continue;
+                }
+                matSwitches.push_back(ms);
             }
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
@@ -821,11 +831,12 @@ int main(int argc, char** argv) {
                 for (i32 k = 0; k < zCount; k++)
                     if (played == size_t(std::lround((zStart + f32(k) * zPeriod) / dt)))
                         player.zombiePaf(zType, zDamage, zWeapon, zPart);
-                if (mTarget >= 0 && played == size_t(std::lround(mStart / dt))) {
-                    const i32 n = player.matAnimChannelSet(mTarget, mChannel, mOn != 0);
-                    LOG_INFO("matanim %s channel 0x%X %s: %d levels", mTarget == 0 ? "zombie" : "weapon", mChannel,
-                             mOn ? "on" : "off", n);
-                }
+                for (const MatAnimSwitch& ms : matSwitches)
+                    if (played == size_t(std::lround(ms.start / dt))) {
+                        const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
+                        LOG_INFO("matanim %s channel 0x%X %s: %d levels",
+                                 ms.target == 0 ? "zombie" : ms.target == 1 ? "weapon" : "arms", ms.channel, ms.on ? "on" : "off", n);
+                    }
                 player.frame(dt, *inputs[played++]);
                 renderer.advance(dt);
                 particles.update(dt);

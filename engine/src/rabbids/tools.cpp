@@ -272,6 +272,19 @@ public:
                 if (zd_OBJ* head = sm->headObject()) objects.push_back(head);
                 if (zd_OBJ* accessory = sm->accessoryObject()) objects.push_back(accessory);
             }
+        } else if (target == 2) {
+            // The first-person arms: the player's puppet's (the actor's +0xBC, vt+0x94(0)) table's shape
+            // objects of region 4, as its Shape_Manager's map holds them (0x1027A4B0 with 0x1027A8C0) and
+            // 0x100DC660's channel call takes them (0x1027B550(0xE, 1, 4))
+            const Puppet& body = *m->puppet();
+            const Shape_Manager* sm = instanceOf<Shape_Manager>(body.object);
+            zd_MDF* table = ai.OBJ_MDFGet(body.object, 7, 0);
+            if (!sm || !table) return -1;
+            const i64 count = ai.TBL_NumShapeObjsGet(table);
+            std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
+            ai.TBL_ShapeObjsGet(table, shapes.data(), count);
+            for (zd_OBJ* o : shapes)
+                if (o && (sm->regionOf(o, table) & 4)) objects.push_back(o);
         } else {
             // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
             // 0x100DC660 reaches it
