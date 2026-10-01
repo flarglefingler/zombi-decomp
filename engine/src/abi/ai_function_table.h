@@ -44,7 +44,9 @@ struct AIFunctionTable {
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
-    void* zd_unused_209_405[197];
+    void* zd_unused_209_403[195];
+    void (*DYN_CrossableSet)(zd_MDF* dyn, i64 set, i64 clear);  // 404, exe 0x7B2460: the DYN's crossable mask (+0x2BC) |= set, &= ~clear
+    void* zd_unused_405_405[1];
     void (*DYN_FlagsSet)(zd_MDF* dyn, i64 set, i64 clear);  // 406, exe 0x7B2790: the DYN's flags |= set, &= ~clear
     void (*DYN_FrictionGet)(zd_MDF* dyn, core::Vec3* friction);  // 407, exe 0x7B2900
     void (*DYN_FrictionModel_MinSpeedSet)(zd_MDF* dyn, f32 minSpeed);  // 408, exe 0x7B2A70
@@ -192,6 +194,7 @@ static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_CrossableSet) == 404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FlagsSet) == 406 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FrictionGet) == 407 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FrictionModel_MinSpeedSet) == 408 * sizeof(void*));

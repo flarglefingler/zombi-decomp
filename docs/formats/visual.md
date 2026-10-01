@@ -21,7 +21,7 @@ Parser: `parseVisualInstance` in `engine/src/k3d/visual.cpp`. All 27,446 `.vii` 
 
 | Offset | Field |
 |---|---|
-| 0x00 | 18-byte file header (`C0DEC0DE`, the same as a modifier's) |
+| 0x00 | 18-byte file header (`C0DEC0DE`, the same as a modifier's); its `mu32_Flags` bit 2 is "rendered at start" (below) |
 | 0x12 | u32 `fileDrawMask` |
 | 0x16 | u32 visual key (`.geo`/`.lod`) |
 | 0x1A | u32 material list key (`.mat`); 0 in the files looked at |
@@ -32,6 +32,8 @@ Parser: `parseVisualInstance` in `engine/src/k3d/visual.cpp`. All 27,446 `.vii` 
 | | u32 `instanceFlags` (`+0xC`; `& 0xFF142FF7` when any of `0xEBD008` is set), u32 `mu32_EditorDrawFlags` |
 | | vec3 `extra` (`+0xD8`), u32 **`instanceColor`** (`+0xE4`), 2 × u32 `color` (`+0xE8`, `+0xEC`) |
 | | u32 `extensionCount` + extensions; 0 in every file |
+
+**Rendered at start** [V]. Like every modifier's, the header's `mu32_Flags` bit 0 makes the visual applied and bit 2 rendered: `0x63EBC0` turns them into the modifier's flags 2 and 8 (and calls its vt+`0x9C` / +`0xA0` when they change), and the object's placement (`0x63DB30`) clears the object's draw bits (`+0x18` `0x1000` and `0x800`) when its visual (`+0x60`) hasn't flag 8, so it isn't collected. 17,341 `.vii` have 5 and 9,523 have 37 (`0x20` more), but 506 lack bit 2 (410 have 1): the barricades' planks (`GPE_Door_WoodPlank*`), metal shutters, fog and rain volumes, explosive barrels, place-holders, which scripts show (`MDF_ControlRenderSet`), and the Safe House's `DEC_MAP_SafeHouse_MC_Home_crossablepart`, the flat box over the shop's counter that only blocks NPCs (physics.md, Crossing). The engine leaves them out of the scene (`ZD_SHOW_HIDDEN=1` draws them); nothing shows them yet.
 
 **Instance colour.** `instanceColor` is RGBA bytes (low byte red, like light colours). It reaches the shader as `VS_Object_param.f4_ExtraColor`, and `extra` as `f3_ExtraParam`. A BasicRabbids material with flag `0x1` (`USE_INSTANCECOLOR`) multiplies its vertex colour by the instance colour; with flag `0x8000` (`USE_INSTANCECOLOR2`) it multiplies the vertex colour's RGB by `extra` instead (`VS_ComputeVertexColor`). The vertex colour then scales the albedo by `lerp(1, colour, UV1ParamsMap.a)`. This is how one greyscale texture takes many colours: 9,049 placements (a third) have a non-white instance colour. For example, the Safe House office carpet (`CarpetFloor.mta`, flag `0x1`) is a light grey texture that `LT_Floor01Travel.vii` tints (0.30, 0.46, 0.50). The float conversion (÷ 255, byte order) is inferred from the data and the retail look; the constant upload isn't traced yet.
 

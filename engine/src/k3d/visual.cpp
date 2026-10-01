@@ -565,8 +565,8 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
         throw core::LoadError(core::format("visual instance version %u not supported", version));
     }
     res::Reader r(resource.data());
-    readModifierHeader(r);  // zd_FileHeader
     VisualInstance vi;
+    vi.modifierFlags = readModifierHeader(r).flags;  // zd_FileHeader
     vi.drawMask = r.readU32();
     vi.visualKey = r.readU32();
     vi.materialListKey = r.readU32();

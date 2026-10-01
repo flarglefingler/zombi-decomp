@@ -46,6 +46,7 @@ ENTRIES = [
     (158, 'i64', 'zd_MDF* kit, i64 node, i64 item', "the tree of the action node's item node `item`", None),
     (204, 'void', 'i64 viewport, f32 focal', "the viewport's vertical field of view (rad), clamped to 0.05..2.8", None),
     (208, 'void', 'i64 viewport, zd_OBJ* camera', "the viewport's view from the camera object's matrix", None),
+    (404, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's crossable mask (+0x2BC) |= set, &= ~clear", '0x7B2460'),
     (406, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's flags |= set, &= ~clear", None),
     (407, 'void', 'zd_MDF* dyn, core::Vec3* friction', '', None),
     (408, 'void', 'zd_MDF* dyn, f32 minSpeed', '', None),

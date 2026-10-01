@@ -8,6 +8,9 @@
 // forward to dyn::Dyn. A handle that isn't a DYN modifier does nothing (reads give zeros).
 namespace dyn {
 
+// 404 (0x7B2460): the crossable mask (+0x2BC) |= set, &= ~clear; a COB or a triangle's material
+// whose crossable bits meet it doesn't stop the DYN (formats/physics.md, The candidates)
+void DYN_CrossableSet(zd_MDF* dyn, i64 set, i64 clear);
 void DYN_FlagsSet(zd_MDF* dyn, i64 set, i64 clear);
 void DYN_FrictionGet(zd_MDF* dyn, core::Vec3* friction);
 void DYN_FrictionModel_MinSpeedSet(zd_MDF* dyn, f32 minSpeed);

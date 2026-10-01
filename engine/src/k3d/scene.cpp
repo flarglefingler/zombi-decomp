@@ -662,6 +662,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     scene.helperMeshes++;
                     continue;
                 }
+                // A visual whose modifier isn't rendered at start (its header's mu32_Flags without
+                // bit 2: 0x63EBC0 leaves the modifier's render flag 8 clear, and the object's
+                // placement, 0x63DB30, then clears its draw bits +0x18 0x1000 / 0x800 for its
+                // visual, +0x60): 506 in the game, the barricades' planks, metal shutters, fog
+                // volumes and the like that scripts show (MDF_ControlRenderSet, not mirrored), and
+                // the Safe House's MC_Home_crossablepart over the shop's counter
+                if (!(vi->modifierFlags & 4) && !showHidden) {
+                    scene.hiddenObjects++;
+                    continue;
+                }
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;

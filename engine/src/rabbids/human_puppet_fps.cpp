@@ -66,6 +66,11 @@ void HumanPuppetFPS::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
+    // 0x1007B5B6 -> the steering's init (0x102827D0), which takes the DYN and hands it to the
+    // puppet's vt+0xB8 (0x10072500): DYN_CrossableSet(dyn, 0x40000002, 0), so the player crosses
+    // the COBs and materials marked "player only crossable" (2 and 0x40000000; the Safe House's
+    // MC_Home_crossablepart over the shop's counter)
+    if (dyn_) ai.DYN_CrossableSet(dyn_, 0x40000002, 0);
     // Callback_Action_AfterApply on the action kit, run right after its apply (0x1000B2E0 with
     // id 0x2FFFF)
     g_ai_EngineInterface->zd_CallbackAdd(actions_.kit(), ai::kCallbackAfterApply, modifier, &callbackActionAfterApply);

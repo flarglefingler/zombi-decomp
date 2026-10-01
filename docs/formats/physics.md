@@ -490,7 +490,7 @@ The values [V: the reflection data]:
 What this means for the player:
 - **Falling**: k_z = 1 gives a terminal speed of 9.81 m/s; a free fall reaches v = −9.81(1 − e^−t).
 - **Horizontal**: the speed is overwritten every frame, and F = k·wanted holds it there.
-- **Crossing**: the player's crossable mask is 0x40000002 (set at 0x10072500 [V]; that it is the player's is [I], because it contains the "Player Only Crossable" bit). So the player passes through `MC_Home_crossablepart` (COB crossable 0x2). NPCs have 0x80000001 (0x1005EB50) and are blocked.
+- **Crossing**: the player's crossable mask is 0x40000002 [V]: the first-person puppet's init (`0x1007B560`) runs the steering's (`0x102827D0`), which takes the DYN and hands it to the puppet's vt+`0xB8` (`0x10072500`: `DYN_CrossableSet(dyn, 0x40000002, 0)`, table index 404). So the player passes through `MC_Home_crossablepart` (COB crossable 0x2, the box over the Safe House shop's counter, which its visual's modifier flags keep undrawn: visual.md, Rendered at start), and vaults over the counter. NPCs have 0x80000001 (0x1005EB50) and are blocked. The engine's puppet sets it as the game does.
 - **Character vs character** pushing is gamecode (`sharedLib::SoftCol`), not DYN.
 
 **Which reports the gamecode reads** [V]:

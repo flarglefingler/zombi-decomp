@@ -130,6 +130,9 @@ Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
 // Visual instance (.vii, tag VIS, version 40 everywhere): one placement's draw settings.
 // Loader zd_VIS_LoadCallback (0x7DCEB0); format notes in docs/formats/visual.md.
 struct VisualInstance {
+    // The modifier header's mu32_Flags: bit 0 applied, bit 2 rendered at start (0x63EBC0 makes them
+    // the modifier's flags 2 and 8; scripts switch them with MDF_ControlApplySet / RenderSet)
+    u32 modifierFlags = 0;
     u32 visualKey = 0;         // .geo / .lod
     u32 materialListKey = 0;   // .mat
     u32 drawMask = 0;          // fileDrawMask

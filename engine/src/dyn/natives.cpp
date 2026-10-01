@@ -12,6 +12,10 @@ Dyn* of(zd_MDF* m) {
 }
 }  // namespace
 
+void DYN_CrossableSet(zd_MDF* m, i64 set, i64 clear) {
+    if (Dyn* d = of(m)) d->crossableSet(u32(set), u32(clear));
+}
+
 void DYN_FlagsSet(zd_MDF* m, i64 set, i64 clear) {
     if (Dyn* d = of(m)) d->flagsSet(u32(set), u32(clear));
 }
