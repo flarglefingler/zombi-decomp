@@ -57,13 +57,20 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
         vi.instanceColorRgba(du.instanceColor);
         std::copy(vi.extra, vi.extra + 3, du.extraParam);
+        // The culling volume: the mesh's box through the item's own matrix (vi +0x20), not the
+        // skinned draw's. A sector's items are kept when that box is inside the volume the sector
+        // was seen through (0x47D820 -> 0xB70D30: the .geo's box through the item's matrix,
+        // formats/world.md, Per view); for a body part that matrix is its object's, which its
+        // table keeps at the part's bone (0x69E7C0: the arms at Spine2), so the box moves with the
+        // animation (as a sphere around it, like the scene's instances)
+        const core::Mat4& cullMatrix = it.transform;
         const core::Vec3 localCenter = (rm.boundsMin + rm.boundsMax) * 0.5f;
-        const core::Vec3 center = model.transformPoint(localCenter);
+        const core::Vec3 center = cullMatrix.transformPoint(localCenter);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
             const core::Vec3 corner{(c & 1) ? rm.boundsMax.x : rm.boundsMin.x, (c & 2) ? rm.boundsMax.y : rm.boundsMin.y,
                                     (c & 4) ? rm.boundsMax.z : rm.boundsMin.z};
-            radius = std::max(radius, core::length(model.transformPoint(corner) - center));
+            radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
         }
         // SH from the probe cloud for a dynamic instance without a lightmap (0x529FF0 -> 0x4D04E0):
         // at the binding's position (its Hips) when it has one, else the bounds' centre
