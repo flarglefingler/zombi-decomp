@@ -137,6 +137,7 @@ struct VisualInstance {
     // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; render/metal/visual_items.mm)
     f32 depthFactor = 0;
     u8 zList = 0, lightMask = 0, postRenderMask = 0, lightmapGroup = 0;
+    u32 viewportVisibility = 0;  // +0x88: viewportVisibilityFlags (which viewports draw it)
     u32 instanceFlags = 0;
     f32 extra[3] = {};         // +0xD8: f3_ExtraParam (USE_INSTANCECOLOR2 multiplies the vertex colour by it)
     u32 instanceColor = 0xFFFFFFFF;  // +0xE4, RGBA bytes: f4_ExtraColor (USE_INSTANCECOLOR)

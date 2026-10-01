@@ -576,7 +576,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     if (version > 0x26) vi.lightmapGroup = r.readU8();
     r.skip(4 + 8);                   // mu32_ColorObject, two floats (+0xA4, +0xA8)
     if (version > 0x27) vi.depthFactor = r.readF32();  // +0xAC
-    if (version > 0x23) r.skip(4);   // viewportVisibilityFlags
+    if (version > 0x23) vi.viewportVisibility = r.readU32();  // viewportVisibilityFlags (+0x88)
     if (version < 0x19) r.skip(8);
     if (r.readU32() != 0) r.skip(4);  // u32_LightmapVersion
     r.skip(12);                      // f32_Value, mf32_LMMul, mu32_SpecFlags
