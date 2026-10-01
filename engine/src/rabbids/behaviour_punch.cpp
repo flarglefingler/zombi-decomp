@@ -79,7 +79,7 @@ void zd_BehaviourPunch::hitWindow() {
         const f32 dx = zp.x - tp.x, dy = zp.y - tp.y, dz = zp.z - tp.z;
         const bool near = dx * dx + dy * dy + dz * dz < av.distance * av.distance;
         // 0x100A0A20: within m_AvoidHeightMin_Punch and the angle: its cosine is taken of
-        // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #47)
+        // m_AvoidAngleMin_Punch in degrees, as radians (docs/known-bugs.md #52)
         auto inAngle = [&] {
             if (!(std::fabs(tp.z - zp.z) < av.height)) return false;
             const core::Vec3 s = owner_->object->zd_SightGet();

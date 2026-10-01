@@ -38,6 +38,8 @@ public:
     // the machine built and started (on 0x12), the detector reset (0x102584A0), the actor's idle
     // wait +0xE54 = 1, the roaming centre to reset (+0x155)
     void init();
+    // +0x157: the player's grabber slot is this zombie's (the enemy manager's attacking state)
+    bool grabberHeld() const { return grabberHeld_; }
     // vt+4 (0x100B2E20)
     void tick(f32 dt);
     // vt+0xC (0x100B22E0): the point forgotten (+0x6C, +0x70, the detector's roaming point)

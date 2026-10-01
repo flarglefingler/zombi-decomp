@@ -65,6 +65,9 @@ public:
 
     // --- What the brain and the behaviours read (docs/gameplay/zombies.md 4) ---
     zd_BunnyController* controller() const { return controller_.get(); }  // +0x2F0
+    // 0x10097A00: attacking, its controller holding the player's grabber slot (C+0x157), unless
+    // m_WhichController (+0x658) is 3 (0 in every zombie: the default controller)
+    bool attacking() const;
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): the special zombies' immunities and the ground's (+0x478, +0xD26,

@@ -242,6 +242,11 @@ void BunnyActor::rageUpdate(f32 dt) {
     }
 }
 
+bool BunnyActor::attacking() const {
+    // 0x10097A00 (m_WhichController is 0: the default controller)
+    return controller_ && controller_->grabberHeld();
+}
+
 bool BunnyActor::runningRage() const {
     // 0x100983C0
     if (1.0f <= rage_) return true;
