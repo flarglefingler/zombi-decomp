@@ -8,6 +8,7 @@
 #include "rabbids/behaviour_crouched.h"
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_obstacle.h"
+#include "rabbids/behaviour_slide.h"
 #include "rabbids/behaviour_run.h"
 #include "rabbids/behaviour_stamina_refill.h"
 #include "rabbids/behaviour_stand_still.h"
@@ -57,7 +58,7 @@ constexpr Entry kEntries[] = {
     {0x46, 3, 0x01, 0x00, &make<zd_BehaviourCrouched>},
     {0x47, 4, 0x31, 0x32, nullptr},
     {0x48, 3, 0x11, 0x10, &make<zd_BehaviourAfterRaise>},
-    {0x49, 5, 0x13, 0x32, nullptr}, {0x4A, 3, 0x01, 0x00, nullptr},
+    {0x49, 5, 0x13, 0x32, &make<zd_BehaviourSlide>}, {0x4A, 3, 0x01, 0x00, nullptr},
     {0x4B, 5, 0x13, 0x32, &make<zd_BehaviourObstacle>},
     {0x4C, 5, 0x13, 0x12, nullptr}, {0x4F, 4, 0x11, 0x10, nullptr}, {0x53, 5, 0x13, 0x32, nullptr},
     {0x54, 4, 0x31, 0x32, nullptr}, {0x56, 5, 0x13, 0x32, nullptr}, {0x57, 5, 0x16, 0x16, nullptr},

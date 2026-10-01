@@ -16,6 +16,7 @@
 #include "rabbids/player_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/shape_manager.h"
+#include "rabbids/slide_area.h"
 #include "rabbids/sound_bank_object.h"
 
 namespace rabbids {
@@ -61,6 +62,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<ObstacleLow>();               // 0x1016B360
+    registerClass<SlideArea>();                 // 0x1017C0F0
     registerClass<Shape_Manager>();             // 0x1027D410
     return 0;
 }

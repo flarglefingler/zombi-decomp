@@ -3,9 +3,11 @@
 
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_obstacle.h"
+#include "rabbids/behaviour_slide.h"
 #include "rabbids/interactive_template.h"
 #include "rabbids/obstacle_low.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/slide_area.h"
 
 namespace rabbids {
 
@@ -22,8 +24,14 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             startDirect(h, std::make_unique<zd_BehaviourObstacle>(o));
             break;
         }
+        case 3: {
+            // A SlideArea: behaviour 0x49 (0x100D88D0) on the object's AI instance of that class
+            // (0x100D90A0, the template itself here)
+            auto* s = static_cast<SlideArea*>(t);
+            startDirect(h, std::make_unique<zd_BehaviourSlide>(s));
+            break;
+        }
         case 1:  // the ladders (0x44 or 0x34): not mirrored
-        case 3:
         case 5:
         case 6:
         case 7:

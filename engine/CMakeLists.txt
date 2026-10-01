@@ -204,6 +204,8 @@ add_library(rabbids SHARED
   src/rabbids/interactive_template.cpp
   src/rabbids/crouch_area.cpp
   src/rabbids/obstacle_low.cpp
+  src/rabbids/slide_area.cpp
+  src/rabbids/behaviour_slide.cpp
   src/rabbids/string_struct.cpp
   src/rabbids/hud_active_text.cpp
   src/rabbids/shape_manager.cpp
@@ -224,6 +226,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_stand_still.cpp src/rabbids/human_puppet_fps_crouch.cpp
                             src/rabbids/interactive_objects_manager.cpp src/rabbids/interactive_template.cpp
                             src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
+                            src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

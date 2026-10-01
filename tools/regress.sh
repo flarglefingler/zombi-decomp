@@ -70,6 +70,7 @@ TEXTS=(
   "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
   "player_breath|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;420~W;10~.~92,0;120~W+LShift;300~W --every 30 --breath"
   "player_vault|zd_player --wog M01M02_SafeHouseRoomSASS --input 20~.;128~W;2~W+E;150~. --every 5 --interact"
+  "player_slide|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
   "player_crawl|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
