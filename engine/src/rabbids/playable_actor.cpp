@@ -183,6 +183,37 @@ void PlayableActor::afterPhysics(f32 dt) {
     }
 }
 
+void PlayableActor::placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look,
+                            bool cut) {
+    // 0x1025C8C0
+    object->zd_PosSet(&position);                  // vt+0x1C
+    object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    if (puppet_) {
+        // vt+0xB0 (0x10255A20) -> 0x1025C910: a target block (0x100909D0) with the actor's position,
+        // sight and banking (vt+0x18, +0x2C, +0x34), the look left (0, 1, 0), the speed and the
+        // cruise speed the actor's vt+0x6C (0x100539F0: the puppet's vt+0xAC, +0x264) or 0 when
+        // `still`, placed rather than moved with `cut` (+0x51), given to the puppet (vt+0xD8)
+        SteeringTarget t;
+        t.pos = object->zd_PosGet();
+        t.dir = object->zd_SightGet();
+        t.up = object->zd_BankingGet();
+        t.speed = t.cruiseSpeed = still ? 0.0f : puppet_->animationSpeed();
+        t.f51 = cut;
+        puppet_->place(t);
+        lastPuppetPos_ = puppet_->position();  // +0x188
+        if (full) puppet_->categorySet(puppet_->categoryDefault());  // vt+0x120(vt+0x124())
+        if (full) behaviours_.kill(2);                               // 0x1025DB70 on +0x320
+        fallReference_ = object->zd_PosGet().z;                      // +0x304
+    }
+    if (look && puppet_) {
+        // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
+        // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
+        core::Vec3 s;
+        g_AIFunctionTable->OBJ_SightGet(object, &s);
+        puppet_->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
+    }
+}
+
 void PlayableActor::placed() {
     // 0x10255A20 after the puppet's placement (0x1025C910): the puppet's position (+0x188), and
     // the fall's reference at the actor's height (+0x304)

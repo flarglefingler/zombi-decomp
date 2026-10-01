@@ -1,5 +1,6 @@
 #include "zde/zone.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "mth/trmatrix.h"
@@ -85,6 +86,36 @@ bool Zone::contains(const core::Mat4& objectWorld, core::Vec3 point) const {
                std::fabs(local.z - c.z) <= half.z;
     }
     return false;
+}
+
+void Zone::worldBox(const core::Mat4& objectWorld, core::Vec3& lo, core::Vec3& hi) const {
+    const mth::TrMatrix t = mth::TrMatrix::fromMat4(objectWorld);
+    const bool scale = t.scaled() && !(flags & 1);
+    // A local point in the world: through the scaled axes, or the rotation alone (as `contains`)
+    auto world = [&](core::Vec3 p) {
+        if (scale) return mth::mulPoint(t, p);
+        return core::Vec3{t.t.x + p.x * t.r[0] + p.y * t.r[4] + p.z * t.r[8], t.t.y + p.x * t.r[1] + p.y * t.r[5] + p.z * t.r[9],
+                          t.t.z + p.x * t.r[2] + p.y * t.r[6] + p.z * t.r[10]};
+    };
+    lo = hi = world(shape == 0 ? center : core::Vec3{});
+    auto grow = [&](core::Vec3 p) {
+        lo = {std::min(lo.x, p.x), std::min(lo.y, p.y), std::min(lo.z, p.z)};
+        hi = {std::max(hi.x, p.x), std::max(hi.y, p.y), std::max(hi.z, p.z)};
+    };
+    if (shape == 0) {
+        const core::Vec3 s = scale ? mth::scaleOf(t) : core::Vec3{1, 1, 1};
+        const f32 r = radius * std::max({s.x, s.y, s.z});
+        const core::Vec3 c = world(center);
+        lo = {c.x - r, c.y - r, c.z - r};
+        hi = {c.x + r, c.y + r, c.z + r};
+        return;
+    }
+    if (shape >= 4) return;
+    const core::Vec3 half{(max.x - min.x) * 0.5f, (max.y - min.y) * 0.5f, (max.z - min.z) * 0.5f};
+    const core::Vec3 c{center.x + half.x + min.x, center.y + half.y + min.y, center.z + half.z + min.z};
+    lo = hi = world({c.x - half.x, c.y - half.y, c.z - half.z});
+    for (int i = 1; i < 8; i++)
+        grow(world({c.x + ((i & 1) ? half.x : -half.x), c.y + ((i & 2) ? half.y : -half.y), c.z + ((i & 4) ? half.z : -half.z)}));
 }
 
 }  // namespace zde

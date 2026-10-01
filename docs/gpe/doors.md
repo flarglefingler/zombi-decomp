@@ -17,7 +17,7 @@ Research for making the levels' doors work: what a door is in the data, how the 
 - **The player opens it with E** through the door's embedded interactive callback [V]: 30° of allowed view angle, 2.5 m, aimed at a point 0.6 m along the leaf and 1.4 m up (forced by `m_ForceInteractionParams` on 224 of the 234 doors). The use posts an "open" event to the door's state machine; the door swings **away from the player** (90° in about 0.92 s at 60 fps on the standard curve), and E again closes it (about 0.68 s). No player animation, no camera change.
 - **Sounds** are the door's own sound kit's items: 2 Open_Start, 8 Open_Stop, 0 Close_Start, 1 Close_Stop, 10 Handle_Shake (refused), 4 Explo (destroyed), 5–7 shakes. The door also opens and closes its **sound-field door** (`snf::Interface`), which is what cuts the neighbouring room's ambience when it's shut. **Sector portals don't close** with doors.
 - **The minimum for ordinary doors** (section 12, stage 1): the level's door objects as run-time objects whose visuals and COB follow their matrix, the AI modifier's life cycle (vt+`0x10` before vt+`0x14`), a dozen table natives, three object axis getters, `rabbids::Entity`'s sound helper, the DLL's small state machine, the door class, the lock array's "is it locked" test, and the other agent's interaction system. 74 doors are ordinary by the data (rotating 90°, no lock that blocks, no streaming): 12 in the Safe House's room state, 2 in the Palace's (`M06_PalacetoPalaceSAS1`).
-- **In the engine** (September 2026): stage 1 is done (section 12): every door of a level state runs, opens with E away from the player in 55 frames and closes in 41 with its sounds, pushes the player out of its way, and refuses when a lock on the other side holds it ("Locked Door" and the handle's rattle). Not yet: the sound-field door, the zones' queries, the locks' own interactions, streaming, scripts, zombies, MOTION (stages 2–6).
+- **In the engine** (September 2026): stages 1 and 2 are done (section 12). Every door of a level state runs. It opens with E away from the player in 55 frames (30 when the player runs into it: the bash) and closes in 41, with its sounds. It pushes the player out of its way, and refuses when a lock on the other side holds it ("Locked Door" and the handle's rattle). A shut door's sound-field bind steps the ambience at the doorway; opening it blends the two rooms again. At each stop its zone finds the actors in it and places a stuck one beside the door. Not yet: the locks' own interactions, streaming, scripts, zombies, MOTION (stages 3–6).
 
 ## 2. The objects
 
@@ -195,7 +195,7 @@ The late update (vt+`0x50`, `0x10152040` → `0x10156D40`) keeps the door's posi
 The use (`0x101569C0`, the callback's `cb+0x198` delegate):
 - Not idle (`0x10`) or the needed triggers fail: item 10 (Handle_Shake), nothing else.
 - In **Closed** (and not waiting for streaming, `0x10013B30(8)`):
-  - the opener has behaviour `0x2D` running (`0x1025DA10`) and the door isn't metal: **bash open** (`0x10156000(opener, force 1, no start sound, 0)`, then `0x10156930(1, 0)`: the smash motion (`0x80`), item 3 (a second Open_Start entry) and a noise stimulus (`0x10295490`: 5 / 20 / 20)) [I: which behaviour `0x2D` is];
+  - the opener has behaviour `0x2D` running (`0x1025DA10`: the run, [../player.md](../player.md), The actor's behaviours) and the door isn't metal (`m_DoorType` 1; the bedroom door `GPE_Door_MetalClassicBlue($DAD)_0` is type 0 despite its name): **bash open** (`0x10156000(opener, force 1, no start sound, 0)`, then `0x10156930(1, 0)`: the smash motion (`0x80`), item 3 (a second Open_Start entry) and a noise stimulus (`0x10295490`: 5 / 20 / 20)). The selection doesn't depend on the run: the door is selected from 2.5 m while running as while walking, so E has to come within the 0.3 s or so a running player spends in range before reaching the leaf;
   - otherwise `0x10156000(opener, force = not locked, start sound 1, 0)`; then flag `0x100` and `D+0x604` = `m_SmashDelay` (in the Opening update `0x10156EA0` counts it down and, when it runs out, sets the text and the allowed angle as the Opening enter does; the enter already did, so this has no visible effect on a normal open [I]).
 - In **Opened**: fast close off (`D+0x6A5` = 0), event 7 (close).
 - Moving with at least half done (`D+0x694` ≥ 0.5): reverse (close an opening door that was closed before, reopen a closing door that was open). Unreachable for the player, whose callback is disabled while the door moves [V code, I that nothing else calls it].
@@ -279,7 +279,14 @@ The DYN's moving-COB pre-pass (`0x7BAD20`) carries a character by the COB's move
 
 ### 8.2 Stuck actors [V]
 
-When the door reaches Closed or Opened (`0x10152730`), for each object in its zone (`ZDE_OverlapSnPBvBvGetAllObj` on `D+0x564`, up to 8, after `SCR_AddFilter(0x10001, …, 0x13)` and `(0x90001, …, 0xD)`) that has a `rabbids::Puppet` AI (the player's `HumanPuppetFPS` is one [V data]) whose DYN had its iterations run out in its last apply (`DYN_FlagsGet` & `0x10000000`), the puppet's actor is placed at the door's position + 0.6 X ± 0.8 Y (the side it's on) (`0x1025C8C0`).
+When the door reaches Closed or Opened (`0x10152730`, from both enters):
+1. Two filters are queued (`SCR_AddFilter`, `0x63C7C0`): `0x10001` with `0x13` keeps the modifiers of class 0x13 (zones), `0x90001` with `0xD` those of ID 13 (`0x63CBF0`: the modifier's `+0x10` and `+0x14`). ID 13 is the puppets' body zone: the player's `Puppet_HM_First_1.zde` (`A8D0049E`, a box ±0.45 × ±0.35 × −0.05..1.1 m) and its `($38D)` copy, the zombies' `Zombie_puppet_1.zde`, the turret's, the explosive barrels' (45 files).
+2. `ZDE_OverlapSnPBvBvGetAllObj` (2402, `0x80A9F0` → `0x7752E0`) on the door's zone (`D+0x564`), at most 8: the objects whose bodies the zone's body is paired with in the sweep-and-prune (the reference's pairs, `+0x6C` / count `+0x70`, type 3 skipped), each once, of an active object (`0x602FE0`) that passes the object filters (`0x63CDB0`) and the modifier filters; then the filters are cleared (`0x63C8C0`). Without its zone (`D+0x564` null) nothing happens.
+3. For each: its first `rabbids::Puppet` (`0x10140E70`: class hash `0x83535F61`); its DYN (`OBJ_MDFGet` class 0x15) whose last apply ran out of iterations (`DYN_FlagsGet` & `0x10000000`: every collision pass ended embedded, [../formats/physics.md](../formats/physics.md) 2.3).
+4. The target: the door's position + 0.6 × its X (along the leaf, `0x1031E214`) + 0.8 × its sight (`0x1031AFE0`), the sight negated when the puppet is behind the door ((puppet − door) · sight < 0).
+5. The puppet's actor (`+0xBC`), when it has one, is placed there facing the puppet's sight, Z up: `0x1025C8C0(target, sight, (0, 0, 1), 1, 0, 1, 1)`. That is the actor's object moved (vt+`0x1C`, vt+`0x30`); its puppet placed at it (vt+`0xB0` = `0x10255A20` → `0x1025C910`: a target block, `0x100909D0`, with the actor's position, sight and banking, the speed the puppet's `+0x264`, placed rather than moved, `+0x51`, given to the puppet's vt+`0xD8`; the actor's `+0x188`; the puppet's category reset, vt+`0x120`(vt+`0x124`() = 0)); the actor's behaviours of channel 2 killed (`0x1025DB70`), its fall's reference at its height (`+0x304`); and its vt+`0x60`(1) (`0x100E1670`: the puppet's look set to the actor's sight with the pitch 0, vt+`0x108` = `0x1007A720`).
+
+The zones are trigger volumes only: nothing in the `.zde` runtime moves anything ([../formats/physics.md](../formats/physics.md) 3.3).
 
 ### 8.3 MOTION [V code; I semantics]
 
@@ -308,10 +315,24 @@ The shutter's bank loops `…_Slide_Lp` on 0 and 2 and stops it with 1 and 8.
 
 ### 9.2 The sound-field door [V]
 
-`0x10156F50` ties the door to the level's sound fields (`snf::Interface`, DLL global `0x1039A120`; exe vtable `0xC90010`):
-- Once (flag `0x8000`), for each sound field in the sound manager's list (`[DAT_1038D7B4+0x40]+0x74`), vt+`0x28`(field, layer 0 / 1, door position + 0.5 z, 1.0) (`0x6E5A80` → `0x6DD8F0`: the layer's bind whose door shape holds the point, `0x6DE010`) gives the door's bind on each layer (`D+0x620` / `D+0x624`).
-- Whenever its open state changes, vt+`0x1C`(field, layer, bind, 1 or 0) (`0x6E5B90` → `0x779A90`) sets the bind's **open level** (`+0x60`, clamped to 0..1). The state is open while opening or open (flags `0x1` or `0x4`), or always when `m_IsDoorImpactSoundBind` is 0; closed otherwise.
-- The sound fields read it through `0x84C080` (from the door progression `0x84CBC0` and five others): p' = clamp((p − 0.5) / max(o, 1e-6) + 0.5, 0, 1). Open (1), the two rooms' ambiences cross-fade across the doorway as now ([../formats/sound.md](../formats/sound.md)); shut (0), the fade becomes a step at the door's middle: the other room isn't heard through a closed door.
+`0x10156F50` ties the door to the level's sound fields (`snf::Interface`, DLL global `0x1039A120`; exe vtable `0xC90010`, [../formats/sound.md](../formats/sound.md), Sound fields):
+
+- **The fields.** `rabbids::SoundManager` (`Mng_Sound.obj`, the kit world `_kit_interne`; hash `0xC0C58179`, size `0x260`, registration `0x102A5BC0`, constructor `0x102A3CB0`, vtable `0x1034A170`) keeps them. Its attach (vt+`0x0C`, `0x102A5770`) sets the AI manager's `+0x40` and empties its list (`+0x74`: data `+0x78`, count `+0x7C`, 8 bytes each: the field modifier and its object's handle).
+  - Each of the game's 53 sound field objects (`SND_SNF_*.obj`) has a `rabbids::SoundAreaForManager` AI (hash `0xEC5EABBC`, size `0x30`, registration `0x102A6020`, vtable `0x1034A3D8`). Its init (vt+`0x14`, `0x102A5F50`) adds its object's field (`OBJ_MDFGet` class 0x17) with the object's handle (vt+`0x14`, `0x10006150`) to the list. The add (`0x102A45B0`) drops the entries whose object is gone on the way and keeps one entry per field. It then hooks `BeforeDestroy_CB` (`0x102A5F00` → `0x102A50B0`: the field taken out).
+  - The manager's update (vt+`0x4C`, `0x102A51A0`, the AI manager's update after `0x1029FF80`) has two parts. The first fades global sound parameter 0 (`+0x254`) by whether the active viewports' listeners are in the sound zones its vt+`0x48` collects (`0x102A4C00`: every object's zone of ID 5). Then `0x102A5370`: the first field whose layer 1 has a current bind (vt+`0x10`) gives global parameter 16 (`slib::ai` +`0x88`, id `0xA6`) its progression (vt+`0x18`, kept in `+0x84`).
+- **The search.** Once (flag `0x8000`), for each entry whose handle is valid, the door searches both layers: vt+`0x28`(field, layer, door position + 0.5 z, 1.0) (`0x6E5A80` → `0x6DD8F0`). That is the point in the field's space, then the layer's binds in `m_sortedBindIndex` order: the first whose box holds it, up to 1 m above the box's top (`0x6DE010`), and whose shape holds it (vt+4). The result is the bind's UID or −1.
+  - The result is stored into `D+0x620` / `D+0x624` **whatever it is**. A found bind also clears `0x8000` and keeps its field and handle (`D+0x628` / `+0x62C`, `D+0x630` / `+0x634`). So a field later in the list overwrites a bind found in an earlier one with −1, while `0x8000` stays cleared: that door never sets its open level again ([../known-bugs.md](../known-bugs.md) #37).
+- **The open level.** Whenever its open state changes (and right after the search), the door calls vt+`0x1C`(field, layer, bind, 1 or 0) (`0x6E5B90` → `0x771DF0`: the bind by its UID; `0x779A90`). That sets the bind's shape's **open level** (`+0x60`, clamped to 0..1; 1 from the shape's constructor `0x779210`). The state is open while opening or open (flags `0x1` or `0x4`), or always when `m_IsDoorImpactSoundBind` is 0; closed otherwise. A closing door stays open (flag `0x4` stays until Closed's enter) until it's shut.
+- **The effect.** Every shape's progression ends with `0x84C080`: p' = clamp((1 / max(o, 1e-6)) · (p − 0.5) + 0.5, 0, 1). Open (1), the two rooms' beds cross-fade across the doorway; shut (0), the fade becomes a step at the quad (p 0.5 inside it stays 0.5), so the other room isn't heard through a closed door. A layer-0 bind borrows its shape from a layer-1 bind with the same slot tag, so one level serves both layers.
+
+**What the data gives** (`zd_player --fields`, the binds each door's first update found):
+- In the Safe House room state, 9 of the 27 doors find a bind:
+  - on both layers: the bedroom door (`Door3b`), `GPE_Door_Wood02($DAD)` (`Door8`), `…($DAD)_0` (`Door12`), `GPE_Door_WoodBlood01e($DAD)` (`Door11`), `PFB_GPE_Door_Wood05ens($DAD)_2` (layer 0 `Door14`, layer 1 `Door15`: one shape) and `…_3` (`Copy of Door8` / `Door16`);
+  - on layer 1 only (the binds the ambience layer doesn't list): `GPE_Door_MetalGridCardLock($DAD)` (`Door3a`), `GPE_Door_WoodBlood01e($DAD)_1` (`Door6`), `…_2` (`Door7`).
+  - The others' hinges are outside every bind's shape.
+- In `M06_PalacetoPalaceSAS1`, the two fields are `SND_SNF_MBukPaPa` and then the lift's `SND_SNF_BukPaPa_TopoSAS1`. Only the digicode door to the BlackLight room (`GPE_Door_MetalCodeLocker($AFD)`, (−265.55, 112.20)) is in a bind (`0x80000007` / `0x80000008` of the first field). The second field takes it back to −1 (known-bugs #37 [I: that the game initialises the two fields' objects in the worlds' order]), so no Palace door cuts the ambience.
+
+Checked in the engine (`player_door_field`): from (−76.6, 11.156), the eye 0.86 m into `Door3b`'s Living side, with the door shut the layer-0 progression is 0: Living at 0 mB, Hall −10000. On frame 32 (Opening's enter) the level goes to 1 and the progression to 0.1454: Living −137 mB, Hall −1675 mB. It stays so through the open, the close's start and the close. On frame 224 (Closed) it's back to 0 / −10000.
 
 ### 9.3 Effects
 
@@ -411,10 +432,34 @@ Checks (`zd_player --doors`, which prints each door's state, angle, progress, di
 | The Palace | `GPE_Door_MetalPalace` from (−300.54, 51.6) facing +Y: the wood bank's Open_Start on 32 and Open_Stop on 86, Opened on 87 |
 | Unchanged | every existing render identical (0 pixels differ), every existing `zd_player` table identical but the load's lines (the warnings of the newly loaded objects' missing components, and the count of objects that run) |
 
-### Stage 2: the door as the game shows it
-- The **sound-field door**: a sound manager in the gamecode (the AI manager's `+0x40`, its list of sound fields `+0x74`), `snf::Interface` given to the gamecode (vt+`0x28` the bind search, vt+`0x1C` the open level), and the open level in the door progression (`0x84C080`, [../formats/sound.md](../formats/sound.md)), so a shut door cuts the next room's ambience.
-- The **zones' queries**: the zone bodies and their overlap pairs with the filters (`SCR_AddFilter`, `ZDE_OverlapSnPBvBvGetAllObj`), then the stuck actors placed out (`0x10152730` → `0x10140E70`, `DYN_FlagsGet`, `0x1025C8C0`) and the hits of an opening door.
-- The HUD's prompt and texts (now the tools' stand-in, T23); the bash-open by a running player (behaviour `0x2D` is the run: mirrored, not checked: the selection while running); the entity manager's spawn queue; the level objects' own visual items and lights (T26).
+### Stage 2: the sound-field door and the zones' queries (done, September 2026)
+
+Target: a shut door steps its room's ambience at the doorway and opening it blends the two sides; a door's stop finds the actors in its zone and places a stuck one beside it; the opening's hits run as far as they go without zombies; the bash-open by a running player.
+
+Engine (the stand-ins: [../deviations.md](../deviations.md) T26, T28):
+1. **`snf::Interface`** (`abi/snf_interface.h`, the engine's `snd/snf_interface.h`), registered for the gamecode as `"snf::Interface"`: vt+`0x10` the current bind (`0x6DDCB0`), vt+`0x18` the progression (`0x6DDD10`), vt+`0x1C` the open level (`0x6E5B90`), vt+`0x28` the bind search (`0x6E5A80`). A run-time object's sound field modifier (class 23) stands for the field the sound world runs from the scene's object of the same key.
+2. **The bind shapes** (`snd/bind_shape.h`): each type's inside test (vt+4: types 2 and 6 `0x84DD90`, 7 `0x856910`, 5 `0x852FB0`, 0 `0x84CA00`), the box tests (`0x6DDF80`, `0x6DE010`), the open level (`+0x60`, `0x779A90`) and `0x84C080`. The sound world now takes a bind only when its shape holds the listener (its box was enough before), and steepens its progression by the bind's level.
+3. **The zones' queries**: the world's query filters (`wor/query_filters.h`: `SCR_AddFilter` 1329 → `0x63C7C0`, the modifier filters `0x63CBF0`, the clear `0x63C8C0`), the Zde world's pairs (`zde/world.h`: `ZDE_OverlapSnPBvBvGetAllObj` 2402 → `0x7752E0`), and a zone's apply change (`0x6CD450` → `0x632BA0` → `0x630A10` → vt+`0x9C`, `0x75CA50`), without which the player's zones, whose files lack flag 8, were never active.
+4. **Natives**: `OBJ_SightGet` 1153 (`0x6D30D0`).
+
+Gamecode:
+5. `rabbids::SoundManager` (`sound_manager.h`; the AI manager's `+0x40`, loaded as `Mng_Sound.obj` [I: by name, T10]) and `rabbids::SoundAreaForManager` (`sound_area_for_manager.h`), section 9.2.
+6. The door's `0x10156F50` (section 9.2, with known-bugs #37), its stops' `0x10152730` (section 8.2) and the opening's query (`0x10155140`: the enemies, `0x101512F0`, none here).
+7. `rabbids::PlayableActor::placeAt` (`0x1025C8C0` with `0x10255A20`, `0x1025C910`, `0x100E1670`), the puppet's vt+`0x108` (`0x1007A720`), vt+`0x120` / `0x124`, the behaviours' kill by channel (`0x1025DB70`).
+
+Checks (`zd_player --doors` prints each stop's zone query, `--fields` the sound fields; `tools/regress.sh`'s `player_door_field` and `player_door_bash`):
+
+| Check | Result |
+|---|---|
+| The binds | the Safe House room state: 9 doors find a bind, 6 on both layers (section 9.2); the Palace: none keeps one (known-bugs #37) |
+| Shut and open | the bedroom door from (−76.6, 11.156), eye 0.86 m into `Door3b`'s Living side: shut, progression 0 (Living 0 mB, Hall −10000); Opening's enter (frame 32) 0.1454 (−137 / −1675 mB) through the open and the close; Closed (224) 0 again |
+| The stops' zone | `player_door_push`: the Opened stop (frame 87, the player at −77.5) holds nothing; the Closed stop (272) holds the player's puppet (its body zone, ID 13), not stuck: placed 0. The same at the stops of `player_door`, `_back` and `_field` |
+| Stuck | not seen: a player alone never ended a stop with its DYN out of iterations (the embedded push resolves every case tried: the arc of the bedroom door at 4 heights × 4 depths walking in, running and walking into the closing leaf, every ordinary Safe House door walked into while opening), so the placement is traced and built but unexercised; zombies (stage 6) are its users |
+| The opening's hits | the query at Opening's enter finds the player's puppet, which isn't a `BaseEnemy_Puppet`: nothing is hit |
+| The bash | `player_door_bash`: running at the bedroom door, E on frames 59–60 while it's selected (from frame 53, 2.5 m): Opening on frame 60 with the smash motion (`0x80`, 3° a frame: π rad/s), item 3 (`GPE_Door_Metal_Reg_Classic_Open_Start`), Open_Stop on 89, Opened on 90 (30 frames). It hadn't been triggered before only because E had been pressed out of range (2.6 m): the selection works while running |
+| Unchanged | every render identical; every `zd_player` table identical but the load's count of objects that run (the field objects: 128 → 129 in the Safe House room state, 190 → 192 in its subway state, 129 → 132 in the supermarket's) and, with `--doors`, the stops' zone lines |
+
+Left for later: the HUD's prompt and texts (now the tools' stand-in, T23); the entity manager's spawn queue; the level objects' own visual items and lights (T26); the sound manager's zones fade (global parameter 0); the exact progressions of the bind shapes (vt+8; [../formats/sound.md](../formats/sound.md), Not exact yet).
 
 ### Stage 3: MOTION
 The kinematic body and the door zone (props pushed, shots stopped), when MOTION lands.
@@ -437,3 +482,5 @@ Hits, shakes, breaking and destroying, the dust, navigation links, the AI's soun
 5. Whether M01's scripts lock or open any of the Safe House's doors.
 6. `0x10153700` / `0x10153740` / `0x10153780` / `0x101B1FD0`: the streaming gates in detail.
 7. The body wrapper's shape vt+`0x68` (collision on/off).
+8. Whether the game initialises the level's sound field objects (`rabbids::SoundAreaForManager`) in the worlds' order, which decides which field is last in the sound manager's list and so which doors keep their bind (known-bugs #37).
+9. A configuration where a player alone ends a door's stop stuck (its DYN out of iterations): none found (stage 2's checks).

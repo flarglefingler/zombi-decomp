@@ -68,6 +68,7 @@ public:
     // 0x10274B00: the actor it's the puppet of (+0xBC); the object runs right after the actor's
     // (its apply rank is the actor's + 1).
     void setActor(PlayableActor* actor);
+    PlayableActor* actor() const { return actor_; }  // +0xBC
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags);
@@ -82,6 +83,13 @@ public:
     // FUN_102720B0: the puppet's category (+0x130) is `c`, or inherits it through +0x138. [I] The
     // player's category is 0 (no SetState, vt+0x120, on the player's path) and inherits nothing.
     bool category(i32 c) const { return category_ == c; }
+    // vt+0x120 (0x10272100): the category (+0x130) set; vt+0x124 (0x1005E910): 0, the one a placement
+    // gives back
+    void categorySet(i32 c) { category_ = c; }
+    i32 categoryDefault() const { return 0; }
+    // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
+    // they are (the look isn't marked to be rebuilt)
+    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch);
     // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
     // maps to, −1 without a map
     i32 genericLookup(i32 generic) const;

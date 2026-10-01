@@ -236,6 +236,12 @@ void HumanPuppetFPS::setGait(int gait) {
     steering_.running = gait == 1;
 }
 
+void HumanPuppetFPS::lookSet(core::Vec3 look, core::Vec3, f32 pitch) {
+    // 0x1007A720. (The up, +0x6B4, is the one look() rebuilds from the pitch: [I] not kept apart.)
+    look_ = look;
+    pitch_ = pitch;
+}
+
 core::Vec3 HumanPuppetFPS::look() {
     // vt+0xFC (0x10076670 -> 0x1007A630): when the pitch changed (+0x6A4), the up pitched about the
     // body's X (+0x6B4), crossed with X

@@ -1,6 +1,7 @@
 #include "rabbids/ai_manager.h"
 
 #include "rabbids/interactive_objects_manager.h"
+#include "rabbids/sound_manager.h"
 
 namespace rabbids {
 
@@ -22,6 +23,7 @@ AIManager* AIManager::instance() { return g_aiManager; }
 void AIManager::zd_Update(f32 dt) {
     // 0x10284E80
     updates_++;
+    if (sound_) sound_->update(dt);  // +0x40 (after 0x1029FF80)
     if (interactiveObjects_) interactiveObjects_->update(dt);
 }
 

@@ -96,6 +96,11 @@ public:
             s.enabled = d->callback().enabled();
             s.locks = i32(d->locks().size());
             s.lockedMask = d->lockedMask();
+            s.fieldBind[0] = d->fieldBind(0);
+            s.fieldBind[1] = d->fieldBind(1);
+            s.unstickRuns = d->zd_unstick().runs;
+            s.unstickFound = d->zd_unstick().found;
+            s.unstickPlaced = d->zd_unstick().placed;
         }
         return n;
     }

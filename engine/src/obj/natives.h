@@ -25,6 +25,9 @@ void OBJ_RenderRankSet(zd_OBJ* object, i64 rank);                 // 1126, 0x6D0
 // 0x633B70) position (+0x80), sight (+0x50) and banking (+0x60)
 void OBJ_PosInitGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out);
+// 1153 (0x6D30D0): the transform's sight (+0x50, after 0x62F340 when the block is out of date, +0x18
+// & 0x8000000), as zd_OBJ::zd_SightGet (vt+0x2C) reads it
+void OBJ_SightGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out);
 i64 MDF_GetType(zd_MDF* modifier);                                // 655, 0x752EC0: +0x10, the component class
 i64 OBJ_MdfCountGet(zd_OBJ* object);                              // 1110, 0x6CF9C0: +0x2C

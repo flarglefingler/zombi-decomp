@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim]
+//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -21,6 +21,12 @@
 // and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
 // axis, after the IK's pitch) and the job's leaves (track list:time) and branches
 // (left:right:α), for comparing with the Python reader.
+// --doors also prints, at each door's stop, how many objects its zone held and how many stuck actors
+// it placed beside it (0x10152730).
+// --fields (implies --sound) runs the level's sound world (its sound fields and emitters, heard at
+// the eye) with the gamecode's doors setting their binds' open levels, and prints a line whenever a
+// field's layer changes: its state, its area or bind with the two sides, the progression through the
+// bind, the bind's open level and the two sides' bed levels (docs/gpe/doors.md 9.2).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -47,6 +53,7 @@
 #include "skl/modifier.h"
 #include "dyn/dyn.h"
 #include "snd/system.h"
+#include "snd/world.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "wor/group.h"
@@ -55,7 +62,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim]\n");
+                             "[--anim] [--fields]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -70,6 +77,7 @@ int main(int argc, char** argv) {
     bool anim = false;
     bool interact = false;
     bool doors = false;
+    bool fields = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -100,6 +108,8 @@ int main(int argc, char** argv) {
             anim = true;
         } else if (a == "--doors") {
             doors = true;
+        } else if (a == "--fields") {
+            fields = withSound = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--torch") {
@@ -136,6 +146,12 @@ int main(int argc, char** argv) {
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
         player.setSound(sound.get());
+    }
+    // --fields: the level's sound world, whose binds the doors open and close
+    std::unique_ptr<snd::SoundWorld> soundWorld;
+    if (fields) {
+        soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
+        player.setSoundWorld(soundWorld.get());
     }
     player.createPlayer();
     if (haveStart) {
@@ -302,8 +318,38 @@ int main(int argc, char** argv) {
                        before->flags != d.flags) {
                 doorLine(f, d, before->state != d.state ? "state" : "moves");
             }
+            // A stop's zone query (0x10152730): the objects in the door's zone, the stuck actors placed
+            if (before && before->unstickRuns != d.unstickRuns)
+                std::printf("%6u %7.3f door zone %s holds %d placed %d\n", f, f * dt, doorName(d.object).c_str(), d.unstickFound,
+                            d.unstickPlaced);
         }
         lastDoors = now;
+    };
+    // --fields: each field's layers as the frame's sound update left them; a line on a change
+    std::vector<std::string> lastFields;
+    auto fieldsCheck = [&](u32 f) {
+        if (f == 1) {
+            // Each door's binds, as its first update found them (D+0x620 / +0x624)
+            for (const zd_DoorState& d : player.doors())
+                std::printf("%6u %7.3f door bind %s L0 %s L1 %s\n", f, f * dt, lib.nameOf(obj::GameObject::from(d.object)->key()).c_str(),
+                            soundWorld->bindName(0, d.fieldBind[0]).c_str(), soundWorld->bindName(1, d.fieldBind[1]).c_str());
+        }
+        const std::vector<snd::SoundWorld::LayerReport> now = soundWorld->report();
+        lastFields.resize(now.size());
+        for (size_t i = 0; i < now.size(); i++) {
+            const snd::SoundWorld::LayerReport& r = now[i];
+            std::string what;
+            if (r.state == 2)
+                what = core::format("bind %s %s|%s p %.4f open %.3f vol %d/%d", r.bind.c_str(), r.side0.c_str(), r.side1.c_str(),
+                                    r.progression, r.open, r.volume0, r.volume1);
+            else if (r.state == 1)
+                what = "area " + r.area;
+            else
+                what = "none";
+            if (what == lastFields[i]) continue;
+            std::printf("%6u %7.3f field %s L%u %s\n", f, f * dt, r.field.c_str(), r.layer, what.c_str());
+            lastFields[i] = what;
+        }
     };
     u32 frame = 0;
     print(frame);
@@ -320,8 +366,13 @@ int main(int argc, char** argv) {
                                 sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
                                 sound->gameParam(11));
                 const core::Mat4& cam = player.viewMatrix();
-                sound->setListener({{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}});
-                sound->update(dt);
+                const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
+                if (soundWorld) {
+                    soundWorld->update(dt, listener);  // (the fields and emitters, then the system)
+                } else {
+                    sound->setListener(listener);
+                    sound->update(dt);
+                }
                 // The frame's audio pulled from the mixer (discarded), which streams and plays the
                 // voices, so the instances run their course and end as they would on a device
                 mixBuffer.resize(size_t(mixFrames) * 2);
@@ -351,6 +402,7 @@ int main(int argc, char** argv) {
                 lastInteract = now;
             }
             if (doors) doorsCheck(frame);
+            if (soundWorld) fieldsCheck(frame);
             if (frame % u32(every) == 0) print(frame);
         }
     }

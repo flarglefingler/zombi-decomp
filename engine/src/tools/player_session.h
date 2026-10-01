@@ -17,6 +17,7 @@
 #include "lyn/user_manager.h"
 #include "physics/queries.h"
 #include "snd/slib_ai.h"
+#include "snd/snf_interface.h"
 #include "snd/snk_interface.h"
 #include "txt/dialog_sdk.h"
 #include "wor/objects.h"
@@ -98,6 +99,9 @@ public:
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
     void setSound(snd::System* system);
+    // The sound world whose fields the gamecode's doors open and close (snf::Interface); null: no
+    // field (the doors find no bind). The caller updates it after each frame.
+    void setSoundWorld(snd::SoundWorld* world) { snf_.setWorld(world); }
     // Tools: the sound instances the gamecode started since the last call.
     std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).
@@ -117,6 +121,7 @@ private:
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
+    snd::SnfInterface snf_;
     txt::DialogSdk texts_;
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <memory>
 #include <string>
 #include <vector>
@@ -20,7 +21,8 @@
 //    later activations need gamecode and never fire here.
 //  - a field (0x69DE00 -> 0x6DF5F0 area lookup, 0x6DE8F0 / 0x6DBDC0 per layer) plays the
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
-//    listener's position inside a door (bind).
+//    listener's position inside a door (bind), steepened by the bind's open level, which the
+//    gamecode's doors set through snf::Interface (snd/snf_interface.h).
 namespace snd {
 
 class SoundWorld {
@@ -38,12 +40,40 @@ public:
     size_t autoEmitters() const;
     size_t fieldCount() const { return fields_.size(); }
 
+    // What snf::Interface asks of the field the scene's object `objectKey` carries (none: −1, 0):
+    // vt+0x28 (0x6DD8F0): the UID of the layer's first bind, in m_sortedBindIndex order, whose
+    // shape holds the world point, at most `height` above its box (0x6DE010); −1 for none.
+    i32 bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height) const;
+    // vt+0x1C (0x6E5B90 -> 0x771DF0, 0x779A90): the open level of the layer's bind with that UID,
+    // kept on its shape (+0x60, clamped to 0..1); a layer-0 bind shares its layer-1 bind's shape.
+    void bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level);
+    // vt+0x10 (0x6DDCB0): the UID of the bind the listener is in on the layer, −1 otherwise.
+    i32 bindCurrent(u32 objectKey, u32 layer) const;
+    // vt+0x18 (0x6DDD10): the layer's progression through its bind (+0x58, as the last frame left it).
+    f32 progression(u32 objectKey, u32 layer) const;
+
+    // A field's layer as the last update left it, for the tools: its state (0 no area, 1 an area,
+    // 2 inside a bind), the area or bind and the two sides, the progression and the bind's open
+    // level, and the level of each side's bed.
+    struct LayerReport {
+        std::string field;
+        u32 layer = 0;
+        int state = 0;
+        std::string area, bind, side0, side1;
+        f32 progression = 0, open = 1;
+        i32 volume0 = 0, volume1 = 0;  // mB
+    };
+    std::vector<LayerReport> report() const;
+    // A bind's name by its UID on a layer, in any field ("-" for none)
+    std::string bindName(u32 layer, i32 uid) const;
+
     struct Emitter;
     struct Field;
 
 private:
     void updateEmitter(Emitter& e, f32 dt);
     void updateField(Field& f);
+    Field* field(u32 objectKey) const;  // the field the scene's object carries
     bool playCondition(const Emitter& e) const;
     bool stopCondition(const Emitter& e) const;
     void playKit(Emitter& e);

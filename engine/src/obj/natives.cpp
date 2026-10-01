@@ -97,6 +97,12 @@ void OBJ_SightInitGet(zd_OBJ* object, core::Vec3* out) {
     *out = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
 }
 
+void OBJ_SightGet(zd_OBJ* object, core::Vec3* out) {
+    // [I] The matrix's Y axis (T26 (3)); the engine's matrix is always up to date
+    if (!object || !out) return;
+    *out = object->zd_SightGet();
+}
+
 void OBJ_BankingInitGet(zd_OBJ* object, core::Vec3* out) {
     if (!object || !out) return;
     const core::Mat4& m = GameObject::from(object)->initTransform();
