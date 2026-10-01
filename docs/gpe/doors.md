@@ -381,13 +381,13 @@ The key-card objective placeholders (`LD_Place_Holder_KeyCard_Objective`, `rabbi
 | Fake (`GPE_Fake_Door*`) | 3 | never | – |
 | Script-driven | any | `Exec_OpenDoor` / `CloseDoor` / `Lock` / `RealLock` / `UnlockAll` / `Break` | the trigger system |
 
-The Safe House room state's 27 doors: 12 ordinary (11 in `SafeHouse_Common`, most with plank slots, and the bedroom door); six card locks (type 8: the two `GPE_Door_MetalGridCardLock`, `GPE_Door_WoodCardLocker($DAD)_1`, `GPE_Door_WoodCardLocker`; type 7: `GPE_Door_WoodCardLocker($DAD)` and `($DAD)_0`, which is also special); a commode (`GPE_Door_Wood02($150)_10`); a nailed barricade (`GPE_Door_WoodSafehouse($DAD)`: two plank slots, one on); four streaming doors to the subway's airlocks (`GPE_Door_MetalClassicBlue`, `AI_DL_SafehouseSUBtoSafehouseSAS1..3`); the airlock exit (`GPE_DoorSAS_Loading`); and the two shutters between the room and the subway (type 10, `AI_DL_SafehouseSUBtoSafehouseRoom`).
+The Safe House room state's 27 doors: 12 ordinary (11 in `SafeHouse_Common`, most with plank slots, and the bedroom door); six card locks (type 8: the two `GPE_Door_MetalGridCardLock`, `GPE_Door_WoodCardLocker($DAD)_1`, `GPE_Door_WoodCardLocker`; type 7: `GPE_Door_WoodCardLocker($DAD)` and `($DAD)_0`, which is also special); a commode (`GPE_Door_Wood02($150)_10`); a nailed barricade (`GPE_Door_WoodSafehouse($DAD)`: two plank slots, one on); four streaming doors to the subway's airlocks (`GPE_Door_MetalClassicBlue`, `AI_DL_SafehouseSUBtoSafehouseSAS1..3`); the airlock exit (`GPE_DoorSAS_Loading`); and the two shutters between the room and the subway (type 10; only `PFB_GPE_MetalShutterDoor($ADD)` names the loading objects, `AI_DL_SafehouseSUBtoSafehouseRoom` and `AI_DL_SafehouseRoomtoSafehouseSUB`; `($ADD)_0` names none).
 
 The bars, attachments and planks a lock shows are separate objects (`GPE_Door_MetalBar01F.obj`…, placed with the door by its prefab), not rendered from load (control flags without `0x10`); the lock shows or hides them [V data; I: in `0x1016C0C0` / `0x1016D5A0`, which call `OBJ_ControlRenderSet` / `OBJ_ControlApplySet`]. They don't move with the door, which can't move while they're on.
 
 ### 11.3 Streaming doors [V code, I purpose]
 
-The guard `0x10153CD0` lets a door with `rabbids::DynLoading` objects (`AI_DL_SafehouseSUBtoSafehouseSAS1.obj`…) open only when `0x10153700` says they're ready and `0x101B1FD0` doesn't object; a refused open waits in WaitLoading (`0x10155500` shows the HUD's loading state, the player within √10 m), and the tick opens it when ready. Once open, `0x10154910` (`D+0x66C` and `0x10153780`) closes it again, presumably when the player has crossed and the other side can unload. The special doors 1 and 2 use `ai::EngineInterface` vt+`0x80`(`D+0x67C` + 1) in the same place.
+The guard `0x10153CD0` lets a door with `rabbids::DynLoading` objects (`AI_DL_SafehouseSUBtoSafehouseSAS1.obj`…, resolved by `0x10151430` into `D+0x670` / `+0x674`) open only when `0x10153700` says one of them is loaded and the loading manager isn't late-busy (`0x101B1FD0` on the Universe's `+0x58`). A refused open waits in WaitLoading: `0x10155500` sets the game flow's loading flag (`+0x19`, a HUD text) whatever the distance; the √10 m test is only for the special doors (`+0x1D`, `+0x1E`). The tick opens it when ready. Once open, `0x10154910` (`D+0x66C` and `0x10153780`) closes it again when none of its DynLoading objects is loaded or loading, that is when another state has taken over. The special doors 1 and 2 use `ai::EngineInterface` vt+`0x80`(`D+0x67C` + 1) in the same place. How the states load and which rooms they bring in: [../levels.md](../levels.md), Streaming: rooms behind doors, and stage 5 below.
 
 ### 11.4 Saves
 
@@ -468,7 +468,34 @@ The kinematic body and the door zone (props pushed, shots stopped), when MOTION 
 The locks' interactions (`DoorBlocker` callbacks, their animations and cameras) with the inventory (lockpick, planks, key cards), the DRC apps (`AppDoorPicking`, `APPDigicode`, `APPDoorHacking`, `DoorInteraction`), the commode push.
 
 ### Stage 5: streaming and scripts
-`DynLoading`, `SynchroLoading`, `Sequencer_LD`, the airlocks and teleport doors, level-state streaming, the special doors, the trigger system's `Exec_*` / `Test_*`, the save.
+
+The rooms missing from a level state are its later slots, which the game streams in through these doors ([../levels.md](../levels.md), Streaming: rooms behind doors). The mechanism [V unless marked; traced 2026-09-30]:
+- **`rabbids::DynLoading`** (hash `0x6AA92AA4`, size `0xC0`, registration `0x101B1520`, vtable `0x10336D80`; 93 instances, `AI_DL_*`): `m_TriggerTest` (`+0x28`, an `ai::Trigger`), `m_TargetMapByMission` (`+0xA8`: entries of `m_FromMission`, `m_FromObjective`, `m_Key`, a `.wog`).
+  - Its update (`0x101B13F0`): with no target, when its trigger fires (`0x102FE8D0`), Load (`0x101B12B0`). That takes the last entry whose mission and objective are active or done (`0x101B1B70`), entry 0 without a mission manager, and asks the loading manager for it (`0x101B2310(key, 3, 1)`).
+  - With a target, it waits while it loads and drops it when another state takes over.
+  - 92 of them test `sharedLib::TriggerTest::Test_PivotInBV` on player 0 against their own object's zone (`0x10033AC0`: `MDF_IsApply` and `ZDE_OverlapBvPos`): 55 on entering it, 37 while inside. So the `.zde` is only the trigger's volume (configIndex 6, "AI DL"); nothing in the zone's runtime loads anything.
+- **The loading manager** (`rabbids::LoadingManager`, the Universe's `+0x58`, updated each frame by `0x1018F770` → `0x101B2100`) hands the request to the exe through `loading::Interface` (DLL global `0x1039A0E4`, exe vtable `0xC8FF3C`):
+  - vt+`0x10` request (`0x6E42D0`: the state's slot-0 worlds loaded by the loading thread, `0x63AE00` / `0x60F4F0`, keeping the current ones); vt+`0x18` status (`0x60F340`: 0 idle, 1 busy, 2 loaded, 3 initialising the new objects, 4 done); vt+`0x0C` commit (`0x6E4200`); vt+`0x14` cancel.
+  - At the commit (`0x60DE30`) the worlds the new state's tree doesn't name in any slot are unloaded (`0x610FD0`, the keep list `0x613670`), the new ones added with their sectors (`0x60E420`), their objects initialised 5 ms a frame (`0x60D9F0`).
+- **The door** (section 11.3) waits in WaitLoading until one of its DynLoading objects is loaded, then opens, and closes once another state has taken over. Its open asks for the load first (`0x10156820`, which compares the player against the loading object's sight rather than its position: known-bugs #38).
+- **Airlock exits and lifts** change area instead: `rabbids::SynchroLoading` (hash `0x252D3313`, `0x101B4910`) fires on its door's opening (`Test_DoorIsOpened`) and, a second later, has the game flow (event 9, `0x101A0C00`) load the next area's airlock state after a fade (`GPE_DoorSAS_SEQfade`), unloading this area.
+- **Sequences**: `rabbids::Sequencer_LD` with `sharedLib::TriggerExec` opens and closes doors on zone tests (the Safe House shutters, "CheckLoadingOverToOpenShutter" / "CheckPlayerFarEnoughToCloseShutter"; the Palace lift's "Auto Open Lift Doors"); mission sequences switch loading objects on (`LD_MissionObj_SEQ_M02`: `Exec_GaoControlFlagSet`, `Exec_MdfActive` on the Safe House's `AI_DL_SafehouseRoomtoSafehouseSUB`, dormant before M02).
+
+Target: in `M06_PalacetoPalaceSAS1` the kitchen's back door (`GPE_Door_MetalClassic`, (−238.97, 107.96, 3)) loads `M06_PalacetoPalaceSASS` when the player reaches `AI_DL_PalacetoPalaceSASS`'s zone (in front of it), waits in WaitLoading if E comes first, opens once it's loaded, and closes when another state takes over; then the Palace lift doors by their sequences, the Safe House subway (after M02 switches its loading object on) and the airlock exits.
+
+Engine:
+1. A run-time world set: worlds added and removed after load with their objects and every component (draws, COBs, zones, lights, particles, sound kits and fields, AI instances' reset, init and start), the sectors registered again (`0x6EB110`, `0x6028F0`, `0x63C700`); the group tree's load list (slot 0, `0x611920`), keep list (every slot, `0x613670`) and unload (`0x610FD0`).
+2. `loading::Interface` with the loader's states: synchronous first (the request loads during the call; status 2 the next frame; the commit swaps; status 4 for a frame) [deviation], then the loading thread, the time-sliced object init and the prefetch of slots 1–7 (`0x613C00`, `0x613930`; files only, no worlds).
+3. Natives: `WOR_Reinit` 1822 (`0x6B3650`), `WOR_PauseApply` 1815 (`0x6B3060`).
+
+Gamecode:
+4. The trigger core: `ai::Trigger` (`0x102FE8D0`) and `Test_PivotInBV` (`0x10033600`, `0x1002FCC0`, `0x10033AC0`, `0x10031540`) with `PivotInBVParam`, on the kit object `Triggers.obj` (`_kit_fixe`).
+5. A minimal `rabbids::Universe` with its loading manager (`0x101B2310` request, `0x101B23C0` preload, `0x101B2100` update, `0x101B24D0` / `0x101B2500` loaded / loading, `0x101B1FD0` late busy, `0x101B2040` issue, `0x101B1F90` cancel); at start its current state is the loaded one [deviation: the game flow requests it in the game].
+6. `rabbids::DynLoading` (update, load, `Test_IsLoaded`, `Test_IsLoading`, `Exec_Load`), the entry by mission falling back to the first without a mission manager (the code's own fallback).
+7. The door's gates: `0x10151430`, `0x10153CD0` (`0x10153700`, `0x101B1FD0`), `0x101547C0`, `0x10154910` (`0x10153780`), WaitLoading's flag (`0x10155500` / `0x101555D0`, the game flow's `+0x19`; its HUD text), the open's `0x10156820` (known-bugs #38).
+8. `rabbids::Sequencer_LD` and `sharedLib::TriggerExec` (`Exec_GaoControlFlagSet`, `Exec_MdfActive`, `Exec_StartFade`) with the door's `Exec_*` / `Test_*`.
+9. `rabbids::SynchroLoading` and the game flow's level change (event 9, `0x1019DB90`, `0x1019E040`, the save's snapshot `0x101C0020`): airlock exits and lifts.
+10. Missions (`DAT_1039602C`), which pick each DynLoading object's entry and switch the dormant ones on; the save.
 
 ### Stage 6: zombies
 Hits, shakes, breaking and destroying, the dust, navigation links, the AI's sound navigation, the push-back fast close.
@@ -480,7 +507,7 @@ Hits, shakes, breaking and destroying, the dust, navigation links, the AI's soun
 3. Which behaviour fast-closes a door (`0x10101A60`). (`0x2D`, the bash-open's, is the run: [../player.md](../player.md), The actor's behaviours.)
 4. ~~The DYN's response to a box that moved into a sphere, run in the engine.~~ Run: section 8.1.
 5. Whether M01's scripts lock or open any of the Safe House's doors.
-6. `0x10153700` / `0x10153740` / `0x10153780` / `0x101B1FD0`: the streaming gates in detail.
+6. ~~`0x10153700` / `0x10153740` / `0x10153780` / `0x101B1FD0`: the streaming gates in detail.~~ Traced: section 11.3 and stage 5.
 7. The body wrapper's shape vt+`0x68` (collision on/off).
 8. Whether the game initialises the level's sound field objects (`rabbids::SoundAreaForManager`) in the worlds' order, which decides which field is last in the sound manager's list and so which doors keep their bind (known-bugs #37).
 9. A configuration where a player alone ends a door's stop stuck (its DYN out of iterations): none found (stage 2's checks).

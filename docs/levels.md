@@ -60,6 +60,28 @@ The Safe House's M01/M02 states (the first mission's) also load `MSafeHouseRo_M0
 
 Only the Safe House's states have a `Player_Start_LD`; elsewhere the player spawns at the camera. Start without `--play`, fly to a spot and press Enter (or pass `--camera`). `zd_viewer --list-wogs <text>` lists the other states.
 
+## Streaming: rooms behind doors
+
+A level state's slot-0 groups are what the game loads with it; its later slots (`role >> 2` 1–7, [formats/world.md](formats/world.md), World groups) name the rest of the area, which the game streams in while you play, when you walk up to a door to it ([gpe/doors.md](gpe/doors.md) 11.3, stage 5). `--wog` loads slot 0, as the game does at the state's start, so **the rooms behind those doors are missing**. The area's Common world, which every state loads, holds the collision, the doors and the loading objects of the whole area, so their floors are there without the rooms around them [V data, 2026-09-30].
+
+| State | Missing (slot) | Where | Door | Loaded by |
+|---|---|---|---|---|
+| `M01M02_SafeHouseRoomSASS` | the tube station, `MSafeHouseSu_Topo` (1: `MSafeHouse_Topo_LA` `D70211A2`, `_LGT` `6804F776`, `_VFX` `06D10016`, `_SND` `8B00FD8C`, `_LD` `51112713`) | sectors `Subway_*` (22), x −54..58, y −51..61 | the shutter `PFB_GPE_MetalShutterDoor($ADD)` (−34.90, −0.85, 60.91; a DRC-hack lock, opened in M02) | `AI_DL_SafehouseRoomtoSafehouseSUB` → `M01M02_SafeHouseRoomToSUB`; dormant (not applied) until M02's objective sequence switches it on |
+| | the airlocks `MSafeHouseSu_TopoSAS1`, `SAS2`, `SAS3` (2–4) | `SAS_toSupermarket*`, `SAS_toVictoriaMemorial*`, `SAS_toBrickLaneFlats*` | `GPE_Door_MetalClassicBlue` (−37.45, −41.01) and `…($DAD)` (−38.98, −48.14); `…($ADD)` (−29.08, 40.61); `…($ADD)_0` (14.17, −14.65), all in the subway | `AI_DL_SafehouseSUBtoSafehouseSAS1..3` → `M01M02_SafeHouseSUBtoSafeHouseSAS1..3` |
+| `M06_PalacetoPalaceSAS1` | the storage room behind the kitchen's back door, `MBukPaPa_TopoSASS` (1: `_LA` `E3901C7B`, `_LD` `ADD18044`, `_LGT` `7DD05537`, `_VFX` `5800C4AE`, `_SND` `CE900B08`), with the manhole shortcut | `SCT_SASS` (−242..−225, 108..122) | `GPE_Door_MetalClassic` (−238.97, 107.96, 3) | `AI_DL_PalacetoPalaceSASS` (its zone in front of the door) → `M06_PalacetoPalaceSASS` |
+
+Every M01M02 Safe House state names the same 69 worlds over its slots and every M06 Palace state the same 59: only slot 0 differs. The Palace lift (`MBukPaPa_TopoSAS1`) is already in slot 0.
+
+**How the game does it** [V; details and addresses in [gpe/doors.md](gpe/doors.md) stage 5]:
+1. An `AI_DL_*` object (`rabbids::DynLoading`, 93 of them) tests every frame whether player 0 is in its own zone (`Test_PivotInBV`, through `ZDE_OverlapBvPos`). The `.zde` is only the trigger's volume: zones are trigger volumes, not loading zones, and nothing in the zone's runtime loads anything.
+2. When it fires, the object asks the Universe's loading manager for its target level state, which hands it to the exe (`loading::Interface`). The exe loads that state's slot-0 worlds in its loading thread, keeping the current ones.
+3. When the gamecode commits, the worlds the new state doesn't name in any slot are unloaded. So inside an area nothing is: every state of the area names all of its groups. The new worlds come in with their sectors and their objects are initialised a few milliseconds a frame.
+4. The door that names that loading object (`m_DynLoadingObject`, 52 doors) waits in WaitLoading, with a HUD text, until the state is loaded, then opens. It closes once another state has taken over.
+5. Airlock exits and lifts (`rabbids::SynchroLoading`) change area instead: a fade, then the other area's airlock state, unloading this one.
+6. Slots 1–7 are also prefetched (files only) while the loader is idle.
+
+The engine doesn't stream yet. `zd_viewer --wog <state> --all-slots` loads every slot's worlds at once, to look at a whole area (a viewing aid, not the game's behaviour); or add the missing worlds' keys after `--wog`, e.g. `--wog M06_PalacetoPalaceSAS1 E3901C7B ADD18044 7DD05537 5800C4AE CE900B08`.
+
 ## The other groups
 
 - **Mission transitions**, `M<nn>_<From>to<To>` and `M<nn>_<Area>SAS…`: per mission (M00 Nightmare, M01–M02 Safe House and the supermarket cameras, M03 resist the horde, M04–M05 Buckingham cameras and bunker, M06 first sample, M08 Ravens Flat, M09 find ammo, M10 call for evac, M11 bring fuel, M12 bring antibiotics, M13 save the girl, M14 save your arse, M15 chase the doc, M16 escape home, M17 run to evac).

@@ -29,8 +29,10 @@ WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::Load
 
 // The worlds a group loads now: slot-0 entries, nested groups flattened, in order, without
 // the kit groups (MAP_kit, _kit_ZombiePuppet_*: templates the game clones, placed near the
-// origin).
-std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey);
+// origin). With `allSlots` (the tools' --all-slots, a viewing aid, not the game's behaviour), the
+// later slots' too: the rooms the game streams in behind its doors (docs/levels.md, Streaming:
+// rooms behind doors).
+std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots = false);
 
 // The kit worlds every level state also loads (MAP_kit.wog, flattened): templates the game
 // clones, and the global render modifiers of _kit_RDP (Culling.rdp: the camera's clip planes)
