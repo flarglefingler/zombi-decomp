@@ -155,7 +155,7 @@ void InteractiveCallback::promptShow(bool show) {
     // when it has a text and its object renders (OBJ_IsRender) or has custom bit 2, with icon 10
     // (no button) when its text entry's +0x3C is 1 (0x10010C50 -> TeXTs::DialogSDK vt+0x3C).
     // [I] That entry field isn't read (the .txd's layout is read off the data, docs/deviations.md
-    // T34): the icon's path is taken
+    // T35): the icon's path is taken
     zd_Hud* hud = zd_GameHud();
     if (!user() || force_ || !hud) return;
     const i32 type = user()->controller ? user()->controller->inputType() : 0;

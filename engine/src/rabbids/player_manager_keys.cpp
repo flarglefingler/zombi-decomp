@@ -12,7 +12,7 @@ namespace rabbids {
 namespace {
 
 // The keys' names by slot (DLL 0x10355200), layout 0 (the US keyboard; the layouts 1-7 the
-// keyboard's Windows layout picks, 0x10001C90, aren't here [I]: docs/deviations.md T34)
+// keyboard's Windows layout picks, 0x10001C90, aren't here [I]: docs/deviations.md T35)
 constexpr const char* kKeyNames[128] = {
     "Esc", "F1", "F2", "F3", "F4", "F5", "F6", "F7", "F8", "F9", "F10", "F11", "F12", "Up", "Down",
     "Left", "Right", "PS", "SL", "PBr", "~", "-", "=", "Bksp", "Ins", "Hm", "PgUp", "PgDn", "Del",

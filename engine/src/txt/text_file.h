@@ -11,7 +11,7 @@
 // by, 0x709750: the entry's +0x20) and its line file, which holds the line in every language.
 // [I] Neither loader is traced: the layouts here are read off the data (every .txd entry's line
 // key is a reference whose role is its place in the data, the id and the rank 21 and 17 bytes
-// before it; an .oli's languages follow its label, English first). docs/deviations.md T35.
+// before it; an .oli's languages follow its label, English first). docs/deviations.md T36.
 namespace txt {
 
 struct TextFile {

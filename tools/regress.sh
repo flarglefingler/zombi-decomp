@@ -66,6 +66,7 @@ RENDERS=(
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
   "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
+  "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
 )
 
 # name | tool and arguments (the data directory is added after the tool)

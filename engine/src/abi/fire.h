@@ -10,7 +10,7 @@
 // movie's registry of display objects by _fireDPSId. Only what the gamecode calls is here, in the
 // vtable's order, with the exe's names where its strings give them (movieElementSet...: the
 // strings at 0xC9D870...), zd_ otherwise. [I] Strings cross as UTF-8 where the exe's are wchar_t
-// (docs/deviations.md T34).
+// (docs/deviations.md T35).
 namespace FIRe {
 
 // A listener of the movies' fscommand2 (the interface's eight slots, vt+0xA0 / +0xA4): FIRe's

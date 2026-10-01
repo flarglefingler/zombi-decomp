@@ -6,7 +6,7 @@
 // 0x1019B040, a state machine of the game's states; no RTTI, so zd_), of which only the HUD's
 // part is here: FIRe's players switched on and off, and the HUD's set-up, start and update in the
 // states that do them. The flow itself isn't implemented: the tools run these at the play's start
-// and every frame (abi/tools.h; docs/deviations.md T10, T34). docs/formats/fire.md 7.
+// and every frame (abi/tools.h; docs/deviations.md T10, T35). docs/formats/fire.md 7.
 namespace rabbids {
 
 class zd_GameFlow {

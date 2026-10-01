@@ -146,6 +146,11 @@ struct VisualItem {
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
     u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
     SectorList sectors;          // its object's sectors
+    // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
+    // (0x47D820): the visual's own (+0x10), or for a skinned visual a table links, that box in its
+    // bone's space (0x63EDD0, k3d/visual_modifier.h); volumeBone: that bone's hash, 0 for none
+    RenderMesh::Volume volume;
+    u32 volumeBone = 0;
     // The skin binding (vi +0xB0, 0x4D3200), when a skeleton bound the mesh's skin
     bool skinned = false;
     core::Mat4 skinTransform;    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)

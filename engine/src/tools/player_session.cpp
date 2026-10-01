@@ -52,7 +52,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
     // FireGlobalMng.fir ([I] by name: the FIR modifier's load isn't traced, docs/deviations.md
-    // T34), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
+    // T35), and its interface (0x607F40 registers it as "FIRe::FIRe_Interface")
     try {
         const u32 fir = library.keyByName("FireGlobalMng.fir");
         if (!fir) throw core::LoadError("no FireGlobalMng.fir in the archives");

@@ -128,7 +128,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
     sectorsEnabled = std::getenv("ZD_NO_SECTORS") == nullptr;
     logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
-    logItems = std::getenv("ZD_LOG_ITEMS") != nullptr;
+    if (const char* v = std::getenv("ZD_LOG_ITEMS")) logItems = *v ? v : "1";
     if (const char* v = std::getenv("ZD_SMOG_SCALE")) smogThicknessScale = f32(std::atof(v));
     srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
     firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;

@@ -77,6 +77,7 @@ zd_OBJ* AI_Spawner_Template::spawn() {
     if (!AIManager::instance() || !ccm || !actorTemplate) return nullptr;
     zd_OBJ* actorObject = nullptr;
     if (tuning_.zombieType == 0) {
+        // (0x1023CF60..0x1023CF7E: the shape -1, the variant -1, the head 0, so one is picked)
         actorObject = ccm->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0);
     } else {
         // 0x102BCC80 (a special: m_SpecialsZombies[m_ZombieSpecialType]): [I] not mirrored yet

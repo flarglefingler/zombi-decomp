@@ -124,7 +124,7 @@ i32 CharactersCyclingManager::familyManagerId(i32 family) {
 }
 
 zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit,
-                                             i32 head, i32 skin, i32 textile) {
+                                             i32 shape, i32 variant, i32 head) {
     // 0x102BCBE0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* body = bodyMake(familySet, outfit);
@@ -135,7 +135,7 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
     if (!actor) return nullptr;
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);  // 0x1025C7C0 (0x10140E70)
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {             // 0x100717C0
-        shapes->picksMake(head, skin, textile, 0, 0, 0);  // 0x1027B110(head, skin, textile, 0, 0, 0)
+        shapes->picksMake(shape, variant, head, 0, 0, 0);  // 0x1027B110(param_4, param_5, param_6, 0, 0, 0)
         shapes->zd_PuppetSetup(nullptr, body, 0, true);   // 0x10278FD0(0, body, 0, 1)
     }
     return actorObject;

@@ -749,7 +749,11 @@ struct Renderer::Impl {
     std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
     std::vector<k3d::SectorList> flareSectors;  // per lens flare
     bool sectorsEnabled = true;
-    bool logItems = false;            // ZD_LOG_ITEMS=1: every run-time item's visibility, each frame
+    // ZD_LOG_ITEMS=1 (or =text: the items whose object's name contains it): each run-time item's
+    // parts as collected (LOD level, volume, G-buffer and shadow routes), whether the main view
+    // draws each and why not, and whether each redrawn spot shadow map keeps it, every frame
+    std::string logItems;
+    bool logItem(u32 objectKey) const;
     bool logSectors = false;
     std::string sectorStatus, loggedSectors;
 
@@ -1069,6 +1073,9 @@ struct Renderer::Impl {
     void captureOutput(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* pass, const std::string& path);
     static bool writePng(const std::string& path, void* pixels, u32 w, u32 h, bool rgba);
     void dumpEnvCaptures(const std::string& prefix);
+    // ZD_SHADOW_DUMP=prefix[:text] (debug.mm): each spot shadow map as the last frame left it (of
+    // the lights whose object's name contains the text), its depths stretched over their range
+    void dumpShadowMaps(const std::string& spec);
 };
 
 }  // namespace render

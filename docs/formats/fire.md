@@ -315,7 +315,7 @@ ZD_FIRE=HUD ZD_FIRE_SOLO=C ZD_FIRE_SET="C.button_up:visible=0;C.button_left:visi
 
 ### 8.6 In the game frame (stage 4)
 
-The engine runs FIRe as the exe does in play, and the HUD's gamecode drives it as the DLL does ([../deviations.md](../deviations.md) T34 lists what isn't traced).
+The engine runs FIRe as the exe does in play, and the HUD's gamecode drives it as the DLL does ([../deviations.md](../deviations.md) T35 lists what isn't traced).
 
 - **The manager** (`fire::Manager`): made at the session's start from `FireGlobalMng.fir` (the kit world `_kit_fixe`'s `FireGlobalMng.obj`): the nine movies, the ten players each with its own instance and ActionScript runtime (HUD.feu twice: players 3 and 4), their flags (`0x137`), displays (the `.fir`'s screen) and indices. After each frame (the render's HUD step, `0x4C1050`) the players advance (`0x62A9A0`: active, their movie's flags 4 and 8; the frame's dt) and the renderer draws those of the TV (`0x62A6D0` → `0x628900`: active, drawn, screen space, their movie's flag 4, their display −1 or 0) after the post chain, in order. In the campaign that's players 4 (HUD), 6 (HUD_ONLINE_TV), 8 (HUD_MENU) and 9 (HUD_VIDEO); 1, 2, 5 and 7, the GamePad's and the commander's, run but draw on their own displays (stage 5). getTimer is FIRe's wall clock in the live window, the engine's clock in offline runs so they repeat.
 - **The interface** (`fire::Interface`, `FIRe::FIRe_Implementation`, registered as "FIRe::FIRe_Interface"): the event call onto the player's `ExtendedEvents` (8.5), the players' flags and displays, the movies' flags, the movie elements (3), the eight listeners, which the movies' fscommand2 arguments go to. `zd_player --hud` prints every event call.

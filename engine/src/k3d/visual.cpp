@@ -434,8 +434,6 @@ Visual parseVisual(const res::Resource& resource) {
     return v;
 }
 
-namespace {
-
 // The visual's bounding volume (0x528190, +0x10): the stored box or sphere, else the box around
 // the points (0xB6FCF0). A mesh whose GPU part isn't read here (readGpu gave up before the volume)
 // gets the points' box too, which is what the stored box is for nearly every mesh.
@@ -462,8 +460,6 @@ RenderMesh::Volume meshVolume(const GeometricMesh& m) {
     v.half = hi - v.center;
     return v;
 }
-
-}  // namespace
 
 RenderMesh buildRenderMesh(const GeometricMesh& m) {
     RenderMesh out;
