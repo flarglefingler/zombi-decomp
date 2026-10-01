@@ -817,7 +817,7 @@ Scope: `M01M02_SafeHouseSUBtoSafeHouseSAS1`, the zombie of `LD_Spawner_Scripted_
 - **Stage 3, grabs**: ~~prepare grab, the grab-bite's paired actions~~ (package 9), the player's struggle (its input and prompt, `GrabBiteParams`' `m_delayStrugglingTime` and `m_repelZombieParam`), the crouch-area and ladder grabs (`0x52`, `0x5C`); the player's death and its camera (the camera's modes, `0x10193630`).
 - **Stage 4, links and doors**: `Crossable_Gen` links into the navigation, the crossing actions (vault, climb, drop), the door bash with [../gpe/doors.md](../gpe/doors.md) stage 6.
 - **Stage 5, MOTION**: the ragdoll (the hits' traced switch, [melee.md](melee.md) 5.3), the dead player's zombie (`PlayerZombieSpawner`).
-- **Stage 6, the rest**: special zombies, hordes, interest points, the music's tests, effects (`CharacterVFX`), colours and materials of the outfits.
+- **Stage 6, the rest**: special zombies, hordes, interest points, the music's tests, effects (`CharacterVFX`: its blood, cuts and head stages since [gore.md](gore.md) 13's package 3; its wounds and decay to come), colours and materials of the outfits.
 
 ## 11. Open questions
 

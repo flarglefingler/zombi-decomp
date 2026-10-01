@@ -217,6 +217,12 @@ public:
     // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
     // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
     zd_OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
+    // 0x10272820: an effect's reference let go: an SFX_ParticuleAutoDestroy object told it can be
+    // destroyed and its particle systems stopped (0x1011FDF0(1, 1)), any other object destroyed
+    // (OBJ_DestroyRequest); the reference cleared
+    static void effectDestroy(zd_OBJRef*& ref);
+    // 0x10272890: an SFX_ParticuleAutoDestroy object's sub-effects on or off (0x1011FE80)
+    static void effectActiveSet(zd_OBJRef* ref, bool on);
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.

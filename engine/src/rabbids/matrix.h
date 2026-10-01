@@ -68,6 +68,35 @@ inline void frameRows(core::Vec3 sight, core::Vec3 banking, core::Vec3 rows[3]) 
     rows[2] = z;
 }
 
+// 0x102FF9F0: the rows X, Y, Z of a frame from a direction (its Z) and a second one (its Y, made
+// orthogonal): Y the second normalised, Z the first normalised (each zero when null), X = Y × Z
+// (Y.x + 1 first when that's within 1e-7 of zero) normalised, then Y = Z × X
+inline void frameZY(core::Vec3 z0, core::Vec3 y0, core::Vec3 rows[3]) {
+    auto unit = [](core::Vec3 v) {
+        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        if (l == 0.0f) return core::Vec3{};
+        const f32 inv = 1.0f / l;
+        return core::Vec3{v.x * inv, v.y * inv, v.z * inv};
+    };
+    core::Vec3 y = unit(y0), z = unit(z0);
+    core::Vec3 x{y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    if (std::fabs(x.x) <= 1e-07f && std::fabs(x.y) <= 1e-07f && std::fabs(x.z) <= 1e-07f) {
+        y.x = y.x + 1.0f;
+        x = {y.y * z.z - z.y * y.z, z.x * y.z - y.x * z.z, z.y * y.x - y.y * z.x};
+    }
+    const f32 l = std::sqrt(x.x * x.x + x.y * x.y + x.z * x.z);
+    if (l == 0.0f) {
+        x = {};
+    } else {
+        const f32 inv = 1.0f / l;
+        x = {inv * x.x, inv * x.y, inv * x.z};
+    }
+    y = {z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x};
+    rows[0] = x;
+    rows[1] = y;
+    rows[2] = z;
+}
+
 struct Quat {
     f32 x = 0, y = 0, z = 0, w = 1;
 };

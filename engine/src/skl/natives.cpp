@@ -49,4 +49,30 @@ void SKL_OwnerTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneTranslationSet(u32(joint), *t);
 }
 
+void SKL_LocalGet(zd_MDF* m, i64 joint, core::Mat4* out) {
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = s ? s->local(u32(joint)) : core::Mat4::identity();
+}
+
+void SKL_LocalSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->localSet(u32(joint), *matrix);
+}
+
+void SKL_GlobalHorizonGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x715A90: the bone's world matrix (0x6379F0), its first row; zero for an unknown bone
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    if (!s || s->skeleton().find(u32(joint)) == -1) {
+        *out = {};
+        return;
+    }
+    const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
+    *out = {g.at(0, 0), g.at(1, 0), g.at(2, 0)};
+}
+
+i64 SKL_RankByChannelGet(zd_MDF* m, i64 joint) {
+    // 0x71A870: the bone's index (0x635660)
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    return s ? s->skeleton().find(u32(joint)) : -1;
+}
+
 }  // namespace skl

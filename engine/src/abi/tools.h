@@ -91,17 +91,18 @@ struct zd_PafInfo {
 // copy of a kit's template, rabbids::Puppet's 0x102728D0), an effect object's state change
 // (rabbids::SFX_ParticuleAutoDestroy: 5 stopped, 4 waiting to start, 3 alive, 2 decaying, 1 ending,
 // 0 done) and its destruction; an effect object's projector made, faded and released; an impact on
-// the environment (rabbids::SFXManager: the template it picked, or none) and the cap's retirement.
+// the environment (rabbids::SFXManager: the template it picked, or none) and the cap's retirement;
+// a character's part cut (rabbids::CharacterVFX's 0x102663C0: the part, the owner).
 struct zd_GoreEvent {
     enum Kind : i32 {
         kSpawn = 0, kState = 1, kDestroy = 2, kProjector = 3, kProjectorAlpha = 4, kProjectorRelease = 5, kImpact = 6,
-        kRetire = 7
+        kRetire = 7, kCut = 8
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
-    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it
+    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
-    u32 bone = 0;               // spawn: the bone it's linked to (0 none)
+    u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
     core::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
     i32 from = 0, to = 0;       // state: the change
     // projector: its handle and the description's full size, roll, near and far planes and alpha;

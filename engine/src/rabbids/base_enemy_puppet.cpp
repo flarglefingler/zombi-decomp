@@ -10,12 +10,13 @@ constexpr i64 kTable = 7, kDyn = 0x15;
 constexpr i32 kNeck = i32(0x8023796Du);
 }  // namespace
 
-BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) {
+BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.structField("m_CharacterVFX")) {
+    // (0x100CDD80: the effects constructed after the steering, compass rose and obstacle
+    // avoidance, 0x10264C00 taking a value of the table)
     steering_.load(values.structField("m_Steering"));
     softCol_.load(values.structField("m_SoftCol"));
     avoidance_.load(values.structField("m_ObstacleAvoidance"));
-    headBone_ = values.structField("m_CharacterVFX").u32Field("m_BoneId_Head").value_or(0);
-    canDismember_ = values.structField("m_CharacterVFX").boolField("m_bCanGetDismembered").value_or(false);
+    headBone_ = effects_.headBone();
     footstepEffectLoad(values.base("rabbids::Puppet"));
     ragdollFieldRead(values.base("rabbids::Puppet"));
 }
@@ -24,15 +25,6 @@ i32 BaseEnemy_Puppet::hitGeneric(const zd_HitKey& key) const {
     // 0x100CEEF0: the map (+0x94C) found (0x100D0760), the entry's +0x24; 0x80000 at its end
     i32 generic = 0;
     return zd_HitActionMap::get().find(key, &generic) ? generic : 0x80000;
-}
-
-void BaseEnemy_Puppet::boneCutOff(u32 bone) {
-    // CUT, 0x102663C0 (on m_CharacterVFX, gore.md 5.1): with m_bCanGetDismembered and the part not
-    // cut yet, the part added to the cut set; its (stump bone, ragdoll body) pair disables that body
-    // and spawns the limb. [I] Kept as the set only, the rest a hook
-    if (!canDismember_ || boneCut(bone)) return;
-    cutBones_.push_back(bone);
-    zd_EffectHook("dismemberment 0x102663C0");
 }
 
 bool BaseEnemy_Puppet::lyingPoseSet() {
@@ -117,8 +109,9 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
         ai.DYN_ZDMFlagsSet(dyn_, 0, 2, 0);
         if (bunny) ai.DYN_ZDMFlagsSet(dyn_, 1, 2, 0);
     }
-    // (CharacterVFX's init, 0x1026B410: [I] not mirrored), the obstacle avoidance's (0x1026FE80) and
-    // the soft collision's (0x100130E0 with its reflected bits and curve)
+    // The effects' init (0x1026B410), the obstacle avoidance's (0x1026FE80) and the soft
+    // collision's (0x100130E0 with its reflected bits and curve)
+    effects_.init(this);
     avoidance_.init(this);
     softCol_.init(object);
 }

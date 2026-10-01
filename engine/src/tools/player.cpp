@@ -722,6 +722,9 @@ int main(int argc, char** argv) {
                 case zd_GoreEvent::kRetire:
                     std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
                     break;
+                case zd_GoreEvent::kCut:
+                    std::printf("%6u %7.3f gore cut %08X by %s\n", f, f * dt, e.bone, objName(e.owner).c_str());
+                    break;
                 default: break;
             }
         }
