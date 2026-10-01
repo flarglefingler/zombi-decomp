@@ -152,10 +152,10 @@ void InteractiveCallback::promptShow(bool show) {
     // 0x1015DB70 (its filter delegate, +0x1C0: none). Not when forced (m_ForceInteraction), nor
     // without the HUD; the icon of its action (vt+0x98 with its press mode, vt+0x94) for the
     // user's device type (0x1012F200). Hidden: from the HUD when it was shown (+0x158). Shown once
-    // when it has a text and its object renders (OBJ_IsRender) or has custom bit 2, with icon 10
-    // (no button) when its text entry's +0x3C is 1 (0x10010C50 -> TeXTs::DialogSDK vt+0x3C).
-    // [I] That entry field isn't read (the .txd's layout is read off the data, docs/deviations.md
-    // T35): the icon's path is taken
+    // when it has a text and its object renders (OBJ_IsRender) or has custom bit 2: with icon 10,
+    // no button, when its text entry is a message (0x10010C50: the entry's mu16_User0 is 1, as
+    // "Locked Door"'s), which the HUD shows at once as displayActiveText2Event and empties the
+    // cross for (0x1012E530's other icons; docs/formats/fire.md 7.4), else with its icon
     zd_Hud* hud = zd_GameHud();
     if (!user() || force_ || !hud) return;
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
@@ -173,6 +173,10 @@ void InteractiveCallback::promptShow(bool show) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (object && ai.OBJ_IsRender(object) == 0 && (ai.OBJ_CustomBitsGet(object) & 2) == 0) return;
     displayed_ = true;
+    if (text_.user0() == 1) {
+        hud->activeTextSet(true, text, 10);
+        return;
+    }
     hud->activeTextSet(true, text, icon);
 }
 

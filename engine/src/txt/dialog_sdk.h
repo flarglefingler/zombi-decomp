@@ -17,9 +17,12 @@ class DialogSdk final : public TeXTs::DialogSDK {
 public:
     explicit DialogSdk(const big::Library& library) : library_(library) {}
     const char* zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
+    u32 zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
 
 private:
     const TextFile* file(u32 key);
+    // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field
+    const TextFile::Entry* entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
     const std::string* line(u32 key);
 
     const big::Library& library_;

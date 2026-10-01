@@ -33,9 +33,10 @@ struct zd_PlayerState {
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
     f32 animSpeed = 0;           // the speed its weights use (+0x264)
     // The interactions (docs/player.md, Interactions): the prompts in the HUD's active text slots
-    // (UTF-8; the slots of icons 5, 4, 1 and 2 that hold one, joined by " / "; empty for none), the
-    // object of player 0's selection (0 none) and of the actor's current interaction (+0xE40), the
-    // actor's crouch area (+0xC90) and the interaction behaviours running
+    // (UTF-8; the slots of icons 5, 4, 1 and 2 that hold one, joined by " / "; empty for none; a
+    // message, icon 10, isn't in a slot), the object of player 0's selection (0 none) and of the
+    // actor's current interaction (+0xE40), the actor's crouch area (+0xC90) and the interaction
+    // behaviours running
     char prompt[64] = {};
     zd_OBJ* selectedObject = nullptr;
     zd_OBJ* interactionObject = nullptr;

@@ -14,14 +14,36 @@ TextFile parseTextFile(const res::Resource& resource) {
     resource.expectTag("TXD_");
     const auto data = resource.data();
     TextFile f;
-    for (const res::Ref& ref : resource.refs()) {
-        if (ref.flags != 0x10000001u || ref.role < 21 || ref.role + 4 > data.size()) continue;
+    if (data.empty()) return f;  // 0x709F50: no data, no entries
+    const u32 version = resource.version();
+    if (version < 10) throw core::LoadError(core::format(".txd: version %u", version));
+    res::Reader r(data);  // (a short file: core::LoadError)
+    const u32 count = r.readU32();  // itemCount
+    for (u32 i = 0; i < count; i++) {
+        // 0x70A190
         TextFile::Entry e;
-        e.id = core::readU32(data.data() + ref.role - 21);
-        e.rank = core::readU32(data.data() + ref.role - 17);
-        e.lineKey = ref.key;
+        e.id = r.readU32();         // mu_Id
+        e.rank = r.readU32();       // mu_Rank
+        e.attribute = r.readU32();  // mu_Attribute
+        r.readU8();                 // mu_Category
+        const u32 enabled = r.readU8(), disabled = r.readU8(), linked = r.readU8(), variants = r.readU8();
+        r.readF32();  // mf_Period
+        e.lineKey = r.readU32();  // mat_TextEntries[0..3].h_Key
+        r.skip(12);
+        r.skip(4 * size_t(enabled + disabled + linked + variants));  // their u_RefIds
+        r.skip(0x40);  // the stream's skip of 0x40 bytes (the OASIS label)
+        r.skip(8);     // mu_OasisLineId, mu_OasisDialogId (0x54B530: skipped)
+        e.user0 = r.readU16();  // mu16_User0
+        e.user1 = r.readU16();  // mu16_User1
+        // the reflection chunk (0x705AD0 -> 0x6201A0): the DLL registers rabbids::TXDLine, so
+        // every entry has one
+        r.skip(8);  // _chunkHeader.m_id
+        const u32 size = r.readU32();
+        if (size & 0x80000000u) r.readU32();  // m_nbChild
+        r.skip(size & 0x7FFFFFFFu);
         f.entries.push_back(e);
     }
+    f.trailingBytes = r.remaining();
     return f;
 }
 

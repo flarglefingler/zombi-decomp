@@ -66,6 +66,7 @@ RENDERS=(
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
   "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
+  "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
 )
 
@@ -103,6 +104,7 @@ TEXTS=(
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "fire_check|zd_fire --check"
+  "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"

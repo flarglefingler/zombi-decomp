@@ -31,16 +31,28 @@ const std::string* DialogSdk::line(u32 key) {
     return lines_.emplace(key, std::move(l)).first->second.get();
 }
 
-const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
+const TextFile::Entry* DialogSdk::entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
     // 0x6E2680: the modifier's file of that rank; 0x6E2950: its entry with that rank field (a
-    // sub-entry under `sub` isn't read: no prompt has one); 0x6E2430: the line's string
+    // sub-entry under `sub` isn't read: no prompt has one)
     const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
     if (!m || txtRank < 0 || size_t(txtRank) >= m->files().size()) return nullptr;
     const TextFile* f = file(m->files()[size_t(txtRank)]);
     const TextFile::Entry* e = f ? f->byRank(u32(txdRank)) : nullptr;
-    if (!e || sub >= 0) return nullptr;
-    const std::string* s = line(e->lineKey);
+    return e && sub < 0 ? e : nullptr;
+}
+
+const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
+    // then 0x6E2430: the line's string
+    const TextFile::Entry* e = entry(txt, txtRank, txdRank, sub);
+    const std::string* s = e ? line(e->lineKey) : nullptr;
     return s ? s->c_str() : nullptr;
+}
+
+u32 DialogSdk::zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
+    // then 0x6E27E0: the entry found by its id (0x709E40) and its +0x3C. [I] The entry found by
+    // rank is the one its id names (the ids are unique in each file)
+    const TextFile::Entry* e = entry(txt, txtRank, txdRank, sub);
+    return e ? e->user0 : 0xFFFFFFFFu;
 }
 
 }  // namespace txt
