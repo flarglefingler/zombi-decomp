@@ -136,6 +136,12 @@ public:
     // +0x234: the magic box's turn's share for the next sight steering (1 after it); the path
     // following's turn on the spot (0x100A8A60) sets it
     void mbTurnBlendSet(f32 k) { mbTurnBlend_ = k; }
+    // +0x218: the sight's turn speed scale (the prepares' m_PrepareGrab_RotationSpeedCoeffCurve, 1
+    // again at their exit)
+    void sightScaleSet(f32 k) { sightScale_ = k; }
+    // +0x21C: no root motion at the next after-animation step (the punch while its soft collision
+    // meets the player, 0x100A0F20)
+    void rootMotionOffSet() { rootMotionOff_ = true; }
     // +0x238: the magic box's move's time scale for the next root motion (1 after it); the path
     // following's turn on the spot sets it to its distance share (0x100A8A60)
     void mbTimeScaleSet(f32 k) { mbTimeScale_ = k; }
@@ -230,7 +236,8 @@ private:
     core::Vec3 measuredDir_{0, 1, 0};  // +0x1D4
     f32 measuredSpeed_ = 0;            // +0x1FC
     f32 rates_[2] = {0, 0};    // +0x204 / +0x208: the sight's yaw and pitch rates
-    f32 sightScale_ = 1;       // +0x218 (1 from the constructor; [I] no writer for the player)
+    f32 sightScale_ = 1;       // +0x218 (1 from the constructor; the zombies' prepares write it)
+    bool rootMotionOff_ = false;  // +0x21C
     f32 mbTurnBlend_ = 1;      // +0x234: the magic box's turn's share (1 each frame)
     f32 mbTimeScale_ = 1;      // +0x238: the magic box's move's time scale (1 each frame)
 };

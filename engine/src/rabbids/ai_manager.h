@@ -37,6 +37,9 @@ public:
     // game, enemy, interest, sound and interactive objects' managers exist here; the slots of the
     // others are empty and skipped.
     void zd_Update(f32 dt) override;
+    // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
+    // 0x10091A60)
+    u32 updates() const { return updates_; }
 
     // +0x40, set by the manager's attach (its vt+0x0C, 0x102A5770)
     SoundManager* sound() const { return sound_; }

@@ -51,7 +51,7 @@ void SFX_ParticuleAutoDestroy::zd_Start() {
     for (i64 i = 0; i < count; i++) systems_.push_back(ai.OBJ_MDFGet(object, kParticles, i));
     if (sfxType_ != -1) {
         // 0x10039F00 on the helper (+0x68) before its init below: the helper has no kit yet and
-        // nothing plays (known-bugs.md #60)
+        // nothing plays (known-bugs.md #62)
         const i32 item = sfxType_ == 100 ? 0x1E : sfxType_ == 0x65 ? 0x1F : 0;
         sounds_.play(startSound_, item, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
     }

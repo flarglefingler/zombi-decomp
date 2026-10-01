@@ -165,11 +165,14 @@ void Steering::update(f32 dt, core::Vec3 push, f32 avoid) {
 }
 
 void Steering::afterAnim(f32 dt) {
-    // FUN_1027FAF0: the root motion unless +0x21C (never set here), then 0x102806F0 (nothing: the
-    // puppet's +0x282 is never set), then 0x1027FB50
-    const u32 bits = puppet_->customFlags();  // vt+0x118
-    const f32 blend = puppet_->hasCommand() ? puppet_->target().blend : 0.0f;
-    rootMotion(dt, bits, blend, [&] { return puppet_->mbMove(); });
+    // FUN_1027FAF0: the root motion unless +0x21C (the punch's contact sets it), which is cleared,
+    // then 0x102806F0 (nothing: the puppet's +0x282 is never set), then 0x1027FB50
+    if (!rootMotionOff_) {
+        const u32 bits = puppet_->customFlags();  // vt+0x118
+        const f32 blend = puppet_->hasCommand() ? puppet_->target().blend : 0.0f;
+        rootMotion(dt, bits, blend, [&] { return puppet_->mbMove(); });
+    }
+    rootMotionOff_ = false;
     applyToDyn(dyn_, dt, puppet_->object, puppet_->groundTimer(), puppet_->customFlags());
 }
 

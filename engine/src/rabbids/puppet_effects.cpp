@@ -43,7 +43,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
         if (matrix) {
             core::Mat4 boneMatrix = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
             ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
-            offset = matrixMul(*matrix, matrixInverse(boneMatrix));
+            offset = mulRows(*matrix, inverseRows(boneMatrix));
         } else {
             core::Vec3 rows[3];
             frameRows({0, 1, 0}, {1, 0, 0}, rows);  // DAT_1035C0DC, DAT_1035C0D0

@@ -30,6 +30,10 @@ public:
     // dropped below 0.8). [I] SKL_GlobalSightGet isn't implemented: the object's sight.
     core::Vec3 look() override { return sight(); }
 
+    // vt+0xD8 (0x100D0360): placed by a target block: the Puppet's (0x10275080), then the
+    // steering's reset to it (0x10282410: its speeds and directions, the DYN pushed)
+    void place(const SteeringTarget& cmd) override;
+
     const Steering& steering() const { return steering_; }
     // vt+0xD4 (0x1008D6F0): the steering, which the path following's turn writes
     Steering& steeringMutable() { return steering_; }

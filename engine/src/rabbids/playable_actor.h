@@ -195,6 +195,31 @@ public:
     void invincibilityRaise(f32 t) { invincibility_ = invincibility_ - t < 0.0f ? t : invincibility_; }
     f32 pushInvincibility() const { return pushInvincibility_; }    // +0x948
     f32 meleeInvincibility() const { return meleeInvincibility_; }  // +0x94C
+    // --- What the zombies' attacks use (playable_actor_attacked.cpp; docs/gameplay/zombies.md 4.4) ---
+    // 0x100DCF70: `zombie` may grab or punch it: not held already (+0xE4F), its grabber (+0xE50)
+    // and puncher (+0xE54), when it has one, `zombie` itself, the time since the last grab (+0xE60)
+    // at least m_TimeAfterGrab_Invicibility (+0x944), and its first-person puppet open to pafs
+    // (0x10273FC0)
+    bool attackable(zd_OBJ* zombie) const;
+    // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
+    // for none)
+    zd_OBJ* grabber() const;
+    zd_OBJ* puncher() const;
+    void grabberSet(zd_OBJ* zombie);
+    void puncherSet(zd_OBJ* zombie);
+    // 0x100E3130 / 0x100DF170: the dodge's window opened / closed (+0xE4C as a word: +0xE4D the
+    // window, +0xE4C its success cleared) and the HUD's "Avoid" text shown / hidden (0x1012E530,
+    // icon 4 for the device type 1, else 5)
+    void avoidWindowOpen();
+    void avoidWindowClose();
+    // 0x100DF320 then 0x100E2460(0): the dodge's success (+0xE4C) taken
+    bool avoidTake();
+    // 0x100F9B20's part, when the player's paired action lets a grab go: the grabber released
+    // (+0xE50), the grab's level (+0xE5C) up, at most the last of m_grabBiteParams, the time since
+    // the last grab (+0xE60) 0 (and +0xE4E = 1, which nothing reads)
+    void grabLetGo();
+    u32 grabLevel() const { return grabLevel_; }  // +0xE5C
+
     // 0x100DF1E0: the push's speed without a weapon's curve: (m_Footkick_AnimSpeedRatioCurve(ratio)
     // − 1) × strain + 1
     f32 footkickSpeed(f32 ratio, f32 strain) const;
@@ -320,6 +345,29 @@ private:
     f32 smellNemesisDistance_ = 0; // +0x8CC m_Stimuli_SmellNemesisDistance
     f32 audioDistanceOnRun_ = 0;   // +0x8D0 m_Stimuli_AudioDistanceOnRun
     f32 noise_ = 0;                // +0xE48: the noise's radius
+
+    // --- The zombies' attacks (playable_actor_attacked.cpp) ---
+    void attackedLoad(const reflx::View& actor);
+    f32 grabInvincibility_ = 0;    // +0x944 m_TimeAfterGrab_Invicibility
+    bool avoided_ = false;         // +0xE4C: the dodge succeeded (the push in the window, [I] its writer isn't traced)
+    bool avoidWindow_ = false;     // +0xE4D
+    bool held_ = false;            // +0xE4F: a grab holds it
+    zd_OBJRef* grabber_ = nullptr; // +0xE50
+    zd_OBJRef* puncher_ = nullptr; // +0xE54
+    f32 sinceGrab_ = 0;            // +0xE60: the time since the last grab (0x100DB340 adds dt)
+    // m_grabBiteParams (+0x934: +0x938 the data, +0x93C the count), GrabBiteParams of 0x3C bytes
+    // (registration 0x100E8440): m_timeToReturnToPreviousLevel (+0x34), m_displayBloodScreen
+    // (+0x38); m_delayStrugglingTime (+0) and m_repelZombieParam (+4) are the struggle's (not read)
+    struct zd_GrabBiteParams {
+        f32 returnTime = 0;
+        bool bloodScreen = false;
+    };
+    std::vector<zd_GrabBiteParams> grabBiteParams_;
+    u32 grabLevel_ = 0;            // +0xE5C: the grabs survived lately (0 from the constructor 0x100E7E7E)
+    // 0x100DB340's part after the invincibility: the level down once the time since the last grab
+    // passes its m_timeToReturnToPreviousLevel (while attackable), the blood screen (the hit screen's
+    // time 10) held at a level with m_displayBloodScreen
+    void grabLevelUpdate();
 
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0

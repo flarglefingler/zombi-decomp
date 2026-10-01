@@ -327,6 +327,14 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_hit_reaction.cpp
   src/rabbids/behaviour_player_hit.cpp
   src/rabbids/behaviour_death.cpp
+  src/rabbids/behaviour_prepare_attack.cpp
+  src/rabbids/behaviour_punch.cpp
+  src/rabbids/behaviour_wait_upright.cpp
+  src/rabbids/behaviour_grab.cpp
+  src/rabbids/behaviour_paired_action.cpp
+  src/rabbids/behaviour_paired_bunny.cpp
+  src/rabbids/behaviour_paired_player.cpp
+  src/rabbids/playable_actor_attacked.cpp
   src/rabbids/playable_actor_health.cpp
   src/rabbids/bunny_actor_damage.cpp
   src/rabbids/attack_type.cpp
@@ -372,7 +380,6 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_chase.cpp
   src/rabbids/behaviour_move_and_play.cpp
   src/rabbids/behaviour_scripted_move.cpp
-  src/rabbids/behaviour_death.cpp
   src/rabbids/actor_detector_perception.cpp
   src/rabbids/interest_manager.cpp
   src/rabbids/playable_actor_stimuli.cpp
@@ -406,6 +413,9 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_move_and_play.cpp src/rabbids/behaviour_scripted_move.cpp
                             src/rabbids/behaviour_generic_action.cpp src/rabbids/actor_detector_perception.cpp
                             src/rabbids/interest_manager.cpp src/rabbids/playable_actor_stimuli.cpp
+                            src/rabbids/behaviour_prepare_attack.cpp src/rabbids/behaviour_punch.cpp
+                            src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
+                            src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
                             src/rabbids/puppet_effects.cpp src/rabbids/sfx_particule_auto_destroy.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 

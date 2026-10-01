@@ -49,10 +49,14 @@ void NodeBlend::magicBoxCombine() {
 }
 
 f32 NodeBlend::goForward(f32 dt, u32 goFlags) {
-    // 0x780D70: the share moves by the tree's dt (the weight visitor then runs: not mirrored)
+    // 0x780D70: the share moves by the tree's dt, then the weight visitor (0xC9DC70, the node's
+    // vt+4) hands the moved shares down before the sides go forward, so the signals they cross
+    // carry this frame's shares: a new action's first frame in a crossfade weighs dt / duration,
+    // not 0 (a zombie's detection scream, a stop-on-out sound that begins on that frame, starts)
     mb = core::Mat4{};
     advance();
     if (dt != 0.0f) flagsSet(kAllDirty);
+    weightsVisit();
     if ((blendFlags & kInStep) && !(blendFlags & (kOldFrozen | kNewFrozen))) return goForwardInStep(dt, goFlags);
     return goForwardApart(dt, goFlags);
 }
