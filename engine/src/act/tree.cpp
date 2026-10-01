@@ -70,6 +70,13 @@ Node* Tree::nodeByHandle(u32 handle) const {
 
 bool Tree::owns(const Node* node) const { return nodes_.count(node) != 0; }
 
+size_t Tree::nodeCount() const {
+    size_t n = nodes_.size();
+    for (const auto& [p, node] : nodes_)
+        if (node->type == Node::kItem) n += static_cast<const NodeItem*>(node.get())->itemTree.nodeCount();
+    return n;
+}
+
 Tree* Tree::itemTree(const void* t) {
     for (const auto& [p, n] : nodes_)
         if (n->type == Node::kItem && &static_cast<NodeItem*>(n.get())->itemTree == t) return &static_cast<NodeItem*>(n.get())->itemTree;

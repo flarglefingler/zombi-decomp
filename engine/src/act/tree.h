@@ -35,6 +35,8 @@ public:
     Node* nodeByHandle(u32 handle) const;
     // Whether the node is one of this tree's (the natives' check of a handle).
     bool owns(const Node* node) const;
+    // Tools: how many nodes the tree holds, its item nodes' own trees' included.
+    size_t nodeCount() const;
     // The item node whose tree this is, among this tree's nodes (the natives' check of a tree
     // handle), or null.
     Tree* itemTree(const void* tree);

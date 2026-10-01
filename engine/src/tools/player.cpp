@@ -232,8 +232,13 @@ int main(int argc, char** argv) {
             // The interactions: the prompt, player 0's selection, the actor's current interaction and
             // crouch area, the interaction behaviours running
             auto name = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
-            std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s]\n", "", p.prompt, name(p.selectedObject).c_str(),
-                        name(p.interactionObject).c_str(), name(p.crouchAreaObject).c_str(), p.behaviours);
+            // and how many nodes the puppet's action tree holds and sound instances live (what an
+            // interaction leaves behind, if anything)
+            obj::GameObject* po = player.puppetObject();
+            auto* pk = po ? static_cast<act::Modifier*>(po->modifier(act::kComponent, 0)) : nullptr;
+            std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s] nodes %zu sounds %zu\n", "", p.prompt,
+                        name(p.selectedObject).c_str(), name(p.interactionObject).c_str(), name(p.crouchAreaObject).c_str(),
+                        p.behaviours, pk ? pk->tree().nodeCount() : 0, sound ? sound->instanceCount() : 0);
         }
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
