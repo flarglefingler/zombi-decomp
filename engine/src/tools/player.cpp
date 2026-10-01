@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME]
+//           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -38,6 +38,9 @@
 // target, the point and its stimulus, the scripted phase, the path move, the detector, the rage,
 // the speed category). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines
 // of the spawners whose object's name contains NAME.
+// --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
+// name contains NAME there before the first frame, so their zombies spawn there: a test switch
+// (docs/deviations.md 7).
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // --melee (docs/gameplay/melee.md) adds a line per row with the player's health, its maximum, dead,
@@ -113,6 +116,13 @@ int main(int argc, char** argv) {
     bool melee = false;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
+    // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
+    struct ZPlace {
+        std::string name;
+        core::Vec3 pos;
+        f32 yaw = 0;
+    };
+    std::vector<ZPlace> zplaces;
     // --zpaf type,damage,weaponType,part,start,period,count
     u32 zpafType = 0;
     f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
@@ -177,6 +187,18 @@ int main(int argc, char** argv) {
                 return 2;
             }
             melee = true;
+        } else if (a == "--zplace") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            ZPlace zp;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%f,%f,%f,%f", &zp.pos.x, &zp.pos.y, &zp.pos.z, &zp.yaw) != 4) {
+                std::fprintf(stderr, "--zplace needs name,x,y,z,yawDeg (e.g. Roaming_01,3.99,1.2,55.5,90)\n");
+                return 2;
+            }
+            zp.name = v.substr(0, comma);
+            zplaces.push_back(zp);
+            zombies = true;
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
@@ -613,6 +635,10 @@ int main(int argc, char** argv) {
         }
     };
     u32 frame = 0;
+    // --zplace: the spawners moved before the first frame (a test switch)
+    for (const ZPlace& zp : zplaces)
+        std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
+                    zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
     print(frame);
     if (zombies) zombiesCheck(frame);
     // --paf: a paf to the player every period (the first a period in), before the frame

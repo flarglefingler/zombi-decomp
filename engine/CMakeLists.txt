@@ -327,6 +327,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_finish_him.cpp
   src/rabbids/bunny_controller_finish_him.cpp
   src/rabbids/bunny_actor_finish_him.cpp
+  src/rabbids/bunny_actor_push.cpp
   src/rabbids/behaviour_player_hit.cpp
   src/rabbids/behaviour_death.cpp
   src/rabbids/behaviour_prepare_attack.cpp
