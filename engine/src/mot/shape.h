@@ -1,0 +1,42 @@
+#pragma once
+
+#include "core/types.h"
+#include "mot/math.h"
+
+// A library shape (docs/formats/motion_library.md 8.1). Every shape starts with a 0x18-byte header:
+// +0 the vtable, +4 −1, +8 the engine's shape wrapper, +0x10 its material, +0x14 a u16 type whose
+// bit 0x8000 marks a volumetric shape (it has mass and collides on a dynamic body). The shapes the
+// data uses are the sphere (0x8002), the box (0x8003), the capsule (0x8004), the convex hull (0x8005)
+// and the triangle mesh (6), one file each.
+namespace mot {
+
+struct Material;
+
+class Shape {
+public:
+    enum Type : u16 { Sphere = 0x8002, Box = 0x8003, Capsule = 0x8004, Convex = 0x8005, TriMesh = 6 };
+
+    explicit Shape(Type type) : type_(type) {}
+    virtual ~Shape() = default;
+    Shape(const Shape&) = delete;
+    Shape& operator=(const Shape&) = delete;
+
+    Type type() const { return type_; }
+    bool volumetric() const { return type_ & 0x8000; }  // +0x14 & 0x8000
+
+    // vt+8: the box round the shape at `world` (the shape's frame in the world: its body's transform
+    // composed with the entry's local one, 0x8E6D60)
+    virtual Aabb aabb(const Transform& world) const = 0;
+    // vt+0x30: the volume (0 for a mesh); vt+0x34 the centre of mass in the shape's frame; vt+0x38
+    // the inertia of the volume at unit density about it, a diagonal 3x3 for the primitives
+    virtual f32 volume() const { return 0.0f; }
+    virtual Vec3 centerOfMass() const { return {}; }  // 0x8797A0 for the primitives: the origin
+    virtual Matrix3 unitInertia() const { return {}; }
+
+    const Material* material = nullptr;  // +0x10 (null: the default material, 0x8797C0)
+
+private:
+    Type type_;
+};
+
+}  // namespace mot

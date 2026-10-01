@@ -1,0 +1,297 @@
+#include "tools/motion_listing.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <map>
+#include <memory>
+#include <unordered_set>
+
+#include "big/archive.h"
+#include "core/log.h"
+#include "k3d/scene.h"
+#include "mot/body.h"
+#include "mot/rigid_body.h"
+#include "mot/shape.h"
+#include "motion/file.h"
+#include "motion/modifier.h"
+#include "motion/motion_body.h"
+#include "motion/physics.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
+#include "motion/physics_world.h"
+#include "mth/matrix.h"
+#include "obj/game_object.h"
+#include "res/resource.h"
+#include "skl/modifier.h"
+#include "wor/objects.h"
+
+namespace tools {
+
+namespace {
+
+const char* bodyType(u32 t) {
+    static const char* names[] = {"static", "dynamic", "keyframed", "floating zone", "repulsive zone", "door zone"};
+    return t < 6 ? names[t] : "?";
+}
+const char* shapeType(u32 t) {
+    static const char* names[] = {"sphere", "box", "capsule", "mesh", "hull"};
+    return t < 5 ? names[t] : "?";
+}
+const char* constraintType(u32 t) {
+    static const char* names[] = {"sixDof", "hinge", "point2Point", "spherical"};
+    return t < 4 ? names[t] : "?";
+}
+const char* libraryShape(mot::Shape::Type t) {
+    switch (t) {
+        case mot::Shape::Sphere: return "sphere";
+        case mot::Shape::Box: return "box";
+        case mot::Shape::Capsule: return "capsule";
+        case mot::Shape::Convex: return "convex";
+        case mot::Shape::TriMesh: return "trimesh";
+    }
+    return "?";
+}
+
+u32 groupIndex(u64 bit) {
+    u32 n = 0;
+    while ((bit >>= 1) != 0) n++;
+    return n;
+}
+
+std::string keyName(const big::Library& lib, u32 key) {
+    if (!key) return "-";
+    const std::string n = lib.nameOf(key);
+    return core::format("%08X %s", key, n.empty() ? "?" : n.c_str());
+}
+
+void printVec(const char* label, core::Vec3 v) { std::printf("%s (%.6g, %.6g, %.6g)", label, v.x, v.y, v.z); }
+
+void printFile(const big::Library& lib, const motion::File& f) {
+    std::printf("header flags %#x id %u, gml %s, mat %s\n", f.headerFlags, f.id, keyName(lib, f.gmlKey).c_str(),
+                keyName(lib, f.matKey).c_str());
+    std::printf("contact analysis %u, bodies [", f.contactAnalyze);
+    for (size_t i = 0; i < f.contactAnalyzeBodies.size(); i++) std::printf("%s%u", i ? " " : "", f.contactAnalyzeBodies[i]);
+    std::printf("], thresholds impact %.6g movement %.6g hysteresis %.6g persistence %.6g\n",
+                f.contactAnalyzeImpactWhileContactThreshold, f.contactAnalyzeMovementVelocityThreshold,
+                f.contactAnalyzeMovementVelocityHysteresis, f.contactAnalyzePersistenceDuration);
+    std::printf("sounds on contacts %u, impact stops others %u, extraction period %.6g, editor flags %u\n",
+                f.soundsOnContacts, f.soundImpactStopsOtherSounds, f.skeletonExtractionPeriod, f.editorFlags);
+    for (int i = 0; i < 3; i++)
+        if (f.sounds[i].key) std::printf("  sound %d: %s (type %u)\n", i, keyName(lib, f.sounds[i].key).c_str(), f.sounds[i].fileType);
+    std::printf("%zu bodies\n", f.bodies.size());
+    for (size_t i = 0; i < f.bodies.size(); i++) {
+        const motion::Body& b = f.bodies[i];
+        std::printf("  body %zu: %s, flags %#x, linked %u bone %08X parent %d children [", i, bodyType(b.type), b.flags,
+                    b.linkedEntityType, b.boneChannel, b.parentBodyIndex);
+        for (size_t c = 0; c < b.children.size(); c++) std::printf("%s%u", c ? " " : "", b.children[c]);
+        std::printf("]\n    mass %.6g density %.6g", b.mass, b.density);
+        printVec(" com", b.localCenterOfMass);
+        std::printf(", damping %.6g / %.6g, sleep %.6g / %.6g / %.6g s, sensibilities %.6g %.6g %.6g %.6g\n", b.linearDamping,
+                    b.angularDamping, b.sleepingLinearVelocity, b.sleepingAngularVelocity, b.sleepingStillDuration,
+                    b.shootSensibility, b.floatingZonesSensibility, b.repulsiveZonesSensibility, b.doorZonesSensibility);
+        if (b.repulsive)
+            std::printf("    repulsive: strength %.6g rotation %.6g centrifugal %.6g movement %.6g, bones %08X %08X %08X %08X\n",
+                        b.repulsive->strength, b.repulsive->rotationFactor, b.repulsive->centrifugalInfluence,
+                        b.repulsive->movementInfluence, b.repulsive->adaptToSkeletonBone[0], b.repulsive->adaptToSkeletonBone[1],
+                        b.repulsive->adaptToSkeletonBone[2], b.repulsive->adaptToSkeletonBone[3]);
+        if (b.door) std::printf("    door: rotation %.6g centrifugal %.6g\n", b.door->rotationStrength, b.door->centrifugalStrength);
+        if (b.floating)
+            std::printf("    floating: density %.6g, %zu visual, %zu sound effects\n", b.floating->density, b.floating->visualFx.size(),
+                        b.floating->soundFx.size());
+        for (const motion::Shape& s : b.shapes) {
+            std::printf("    %s gm %d snd %u", shapeType(s.type), i32(s.gameMaterialId), s.soundMaterialId);
+            switch (s.type) {
+                case motion::Shape::Sphere: std::printf(" r %.6g", s.radius); break;
+                case motion::Shape::Box: printVec(" he", s.halfExtents); break;
+                case motion::Shape::Capsule: std::printf(" r %.6g hl %.6g", s.radius, s.halfLength); break;
+                default: std::printf(" geo %s", keyName(lib, s.geoKey).c_str()); break;
+            }
+            std::printf(", flags %#x, group %u rules %#llx local %u/%#x query %#llx\n", s.flags, s.collisionGroup,
+                        (unsigned long long)s.collisionRules, s.localGroup, s.localRules, (unsigned long long)s.queryFlags);
+            const f32* m = s.transformInBody;
+            std::printf("      in body: X (%.4f %.4f %.4f) Y (%.4f %.4f %.4f) Z (%.4f %.4f %.4f) T (%.4f %.4f %.4f)\n", m[0], m[1],
+                        m[2], m[4], m[5], m[6], m[8], m[9], m[10], m[12], m[13], m[14]);
+        }
+    }
+    std::printf("%zu constraints\n", f.constraints.size());
+    for (const motion::Constraint& c : f.constraints) {
+        std::printf("  %s %u -> %u (owner %s, rank %u)", constraintType(c.type), c.baseBodyIndex, c.attachedBodyIndex,
+                    keyName(lib, c.ownerKey).c_str(), c.attachedModifierRank);
+        printVec(" anchor base", c.anchorOnBase);
+        printVec(" attached", c.anchorOnAttached);
+        std::printf("\n   ");
+        printVec(" axis base", c.axisOnBase);
+        printVec(" attached", c.axisOnAttached);
+        printVec(" secondary base", c.secondaryOnBase);
+        printVec(" attached", c.secondaryOnAttached);
+        if (c.type == motion::Constraint::Hinge)
+            std::printf("\n    limits %.6g .. %.6g (use %u)", c.minLimit, c.maxLimit, c.useLimits);
+        if (c.type == motion::Constraint::Spherical)
+            std::printf("\n    cones %.6g / %.6g, twist %.6g (use %u)", c.coneLimit1, c.coneLimit2, c.twistLimit, c.useTwistLimit);
+        std::printf("\n");
+    }
+    std::printf("%zu effectors\n", f.effectors.size());
+    for (const motion::Effector& e : f.effectors) {
+        std::printf("  effector %u: spawn %u, extract %u, timer %u (random %u), contact %u [", e.id, e.canBeUsedAtSpawn,
+                    e.extractBonesAfterApply, e.applyOnTimer, e.applyOnTimerRandomDeadline, e.applyOnContact);
+        for (size_t i = 0; i < e.applyOnContactBodies.size(); i++) std::printf("%s%u", i ? " " : "", e.applyOnContactBodies[i]);
+        std::printf("]\n");
+        for (const motion::Configuration& c : e.configurations) {
+            std::printf("    bodies [");
+            for (size_t i = 0; i < c.bodies.size(); i++) std::printf("%s%u", i ? " " : "", c.bodies[i]);
+            std::printf("] mode %d motors %.6g mass %.6g damping %.6g / %.6g group %u:%u evolution %d goal %.6g in %.6g s\n",
+                        c.immediateMoveMode, c.immediateMotorsStrength, c.immediateMass, c.immediateLinearDamping,
+                        c.immediateAngularDamping, c.immediateCollisionGroupChange, c.immediateCollisionGroup, c.evolutionType,
+                        c.evolutionMotorsStrengthGoal, c.evolutionDuration);
+        }
+    }
+}
+
+void printBody(const big::Library& lib, motion::PhysicsBody& w, u32 objectKey) {
+    mot::Body& b = w.library();
+    std::printf("  body %u", w.index());
+    if (objectKey) std::printf(" of %s", lib.nameOf(objectKey).c_str());
+    std::printf(": %s%s%s%s%s, flags %#x, serial %u\n", b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
+                (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", b.enabled() ? "" : " disabled",
+                w.canSleep() ? "" : " never-sleeps", w.flags, b.proxy.serial);
+    if (mot::RigidBody* r = w.rigid()) {
+        std::printf("    mass %.6g (inverse %.6g) volume %.6g density %.6g", r->mass(), r->inverseMass(), r->volume(), w.density());
+        printVec(" com", r->localCenterOfMass());
+        const mot::Matrix3& I = r->inertia();
+        std::printf("\n    inertia (%.6g %.6g %.6g / %.6g %.6g %.6g / %.6g %.6g %.6g)\n", I.row[0].x, I.row[0].y, I.row[0].z,
+                    I.row[1].x, I.row[1].y, I.row[1].z, I.row[2].x, I.row[2].y, I.row[2].z);
+        std::printf("    damping %.6g / %.6g (library %.9g / %.9g), sleep %.6g / %.6g / %.6g%s\n", w.linearDamping(),
+                    w.angularDamping(), r->linearDamping[0], r->angularDamping, r->sleepThresholds[0], r->sleepThresholds[1],
+                    r->sleepThresholds[2], b.gravityDisabled() ? ", no gravity" : "");
+    }
+    const mot::Transform& t = b.transform();
+    std::printf("    at (%.4f %.4f %.4f) X (%.4f %.4f %.4f) Y (%.4f %.4f %.4f), box (%.3f %.3f %.3f) .. (%.3f %.3f %.3f)\n", t.t.x,
+                t.t.y, t.t.z, t.x.x, t.x.y, t.x.z, t.y.x, t.y.y, t.y.z, b.proxy.aabb.min.x, b.proxy.aabb.min.y,
+                b.proxy.aabb.min.z, b.proxy.aabb.max.x, b.proxy.aabb.max.y, b.proxy.aabb.max.z);
+    for (const mot::ShapeEntry& e : b.entries()) {
+        if (!e.shape) continue;
+        std::printf("    %s mass %.6g group %u rules %#llx local %#x/%#x query %#llx%s%s%s%s\n", libraryShape(e.shape->type()), e.mass,
+                    groupIndex(e.group), (unsigned long long)e.rules, e.localGroup, e.localRules,
+                    (unsigned long long)e.queryFlags, (e.flags & mot::ShapeEntry::Collidable) ? " collidable" : "",
+                    (e.flags & mot::ShapeEntry::Detects) ? " detects" : "", (e.flags & mot::ShapeEntry::Reports) ? " reports" : "",
+                    (e.flags & mot::ShapeEntry::Flag10) ? " 0x10" : "");
+    }
+}
+
+}  // namespace
+
+int motionCheck(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t files = 0, exact = 0, failed = 0, entries = 0;
+    std::map<std::string, size_t> counts;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
+            entries++;
+            if (!seen.insert(e.key).second) continue;
+            try {
+                const motion::File f = motion::parseFile(res::Resource(archive->read(e)));
+                files++;
+                exact += f.trailingBytes == 0;
+                if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
+                for (const motion::Body& b : f.bodies) {
+                    counts[std::string("body ") + bodyType(b.type)]++;
+                    for (const motion::Shape& s : b.shapes) counts[std::string("shape ") + shapeType(s.type)]++;
+                }
+                for (const motion::Constraint& c : f.constraints) counts[std::string("constraint ") + constraintType(c.type)]++;
+                counts["effectors"] += f.effectors.size();
+                if (!f.constraints.empty()) counts["files with constraints"]++;
+            } catch (const core::LoadError& err) {
+                failed++;
+                std::printf("%08X %s: %s\n", e.key, e.name.c_str(), err.what());
+            }
+        }
+    }
+    std::printf("%zu .mtn (%zu index entries): %zu read to their last byte, %zu failed\n", files, entries, exact, failed);
+    for (const auto& [name, n] : counts) std::printf("  %-24s %zu\n", name.c_str(), n);
+    return failed || exact != files ? 1 : 0;
+}
+
+void motionListFile(const big::Library& lib, u32 key) {
+    std::printf("%s\n", keyName(lib, key).c_str());
+    std::unique_ptr<motion::Modifier> m;
+    motion::Physics physics;
+    motion::Physics* previous = motion::Physics::instance();
+    motion::Physics::setInstance(&physics);
+    try {
+        m = motion::Modifier::level(lib, key, 0, core::Mat4::identity());
+    } catch (const core::LoadError& e) {
+        std::printf("  error: %s\n", e.what());
+        motion::Physics::setInstance(previous);
+        return;
+    }
+    printFile(lib, m->file());
+    std::printf("as made (at the identity, in world 0):\n");
+    motion::PhysicsEntity* entity = m->entity();
+    for (size_t i = 0; entity && i < entity->bodyCount(); i++) printBody(lib, entity->body(i), 0);
+    m.reset();
+    motion::Physics::setInstance(previous);
+}
+
+void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, const std::string& filter) {
+    motion::Physics physics;
+    motion::Physics* previous = motion::Physics::instance();
+    motion::Physics::setInstance(&physics);
+    std::vector<std::unique_ptr<motion::Modifier>> modifiers;
+    for (const k3d::SceneMotionObject& o : objects) {
+        try {
+            modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
+        } catch (const core::LoadError& e) {
+            LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
+        }
+    }
+    size_t bodies = 0;
+    for (auto& m : modifiers) bodies += m->entity() ? m->entity()->bodyCount() : 0;
+    std::printf("%zu MOTION components, %zu bodies in world 0 (%zu entities)\n", modifiers.size(), bodies,
+                physics.world(0).library().entities().size());
+    for (auto& m : modifiers) {
+        if (!filter.empty() && lib.nameOf(m->objectKey()).find(filter) == std::string::npos) continue;
+        std::printf("%s (%s)\n", lib.nameOf(m->objectKey()).c_str(), lib.nameOf(m->fileKey()).c_str());
+        for (size_t i = 0; m->entity() && i < m->entity()->bodyCount(); i++) printBody(lib, m->entity()->body(i), 0);
+    }
+    modifiers.clear();
+    motion::Physics::setInstance(previous);
+}
+
+void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter) {
+    for (const auto& o : objects.all()) {
+        const std::string name = lib.nameOf(o->key());
+        if (!filter.empty() && name.find(filter) == std::string::npos) continue;
+        for (size_t mi = 0; mi < o->modifierCount(motion::kComponent); mi++) {
+            auto* m = dynamic_cast<motion::Modifier*>(o->modifier(motion::kComponent, mi));
+            if (!m || !m->entity()) continue;
+            for (size_t i = 0; i < m->entity()->bodyCount() && i < m->bodyCount(); i++) {
+                motion::PhysicsBody& w = m->entity()->body(i);
+                const motion::Body& data = m->body(i).data();
+                const core::Mat4 bm = w.matrix();
+                std::string bone;
+                if (data.linkedEntityType == 1 && m->skeleton() && m->skeleton()->skeleton().find(data.boneChannel) >= 0) {
+                    const core::Mat4 g = mth::mulAffine(m->skeleton()->bone(data.boneChannel), o->matrix);
+                    f32 d = 0;
+                    for (int k : {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14}) d = std::max(d, std::fabs(bm.m[k] - g.m[k]));
+                    bone = core::format(" bone %08X d %.2e", data.boneChannel, d);
+                }
+                const mot::Body& b = w.library();
+                u32 group = 0;
+                for (const mot::ShapeEntry& e : b.entries())
+                    if (e.shape) {
+                        group = groupIndex(e.group);
+                        break;
+                    }
+                std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s g%u at %.5f,%.5f,%.5f%s\n", frame, time, name.c_str(), mi, i,
+                            b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
+                            (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off", group, bm.m[12],
+                            bm.m[13], bm.m[14], bone.c_str());
+            }
+        }
+    }
+}
+
+}  // namespace tools

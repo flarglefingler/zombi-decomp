@@ -1,5 +1,7 @@
 #include "mth/matrix.h"
 
+#include "mth/sse.h"
+
 namespace mth {
 
 core::Mat4 invertAffine(const core::Mat4& a) {
@@ -64,6 +66,34 @@ void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b) {
         for (int j = 0; j < 3; j++) r[3 * i + j] = (a.m[4 * i] * b.m[j] + a.m[4 * i + 1] * b.m[4 + j]) + a.m[4 * i + 2] * b.m[8 + j];
     for (int i = 0; i < 3; i++)
         for (int j = 0; j < 3; j++) out.m[4 * i + j] = r[3 * i + j];
+}
+
+void orthonormalize(core::Mat4& m) {
+    // 0xB6B760 (packed: each lane computed alike; the w lanes follow the same arithmetic)
+    const f32 A[4] = {m.m[0], m.m[1], m.m[2], m.m[3]};
+    const f32 C[4] = {m.m[8], m.m[9], m.m[10], m.m[11]};
+    // t = C·A.yzx − A·C.yzx, Y' = t.yzx (Z × X)
+    const f32 t[4] = {C[0] * A[1] - A[0] * C[1], C[1] * A[2] - A[1] * C[2], C[2] * A[0] - A[2] * C[0],
+                      C[3] * A[3] - A[3] * C[3]};
+    const f32 Y[4] = {t[1], t[2], t[0], t[3]};
+    // u = A·Y'.yzx − Y'·A.yzx, Z' = u.yzx (X × Y')
+    const f32 u[4] = {A[0] * Y[1] - Y[0] * A[1], A[1] * Y[2] - Y[1] * A[2], A[2] * Y[0] - Y[2] * A[0],
+                      A[3] * Y[3] - Y[3] * A[3]};
+    const f32 Z[4] = {u[1], u[2], u[0], u[3]};
+    // The squared lengths: X's and Y''s (x + y) + z, Z''s x + (y + z)
+    const f32 nX = (A[0] * A[0] + A[1] * A[1]) + A[2] * A[2];
+    const f32 nY = (Y[0] * Y[0] + Y[1] * Y[1]) + Y[2] * Y[2];
+    const f32 nZ = Z[0] * Z[0] + (Z[1] * Z[1] + Z[2] * Z[2]);
+    auto refine = [](f32 n) {
+        const f32 r = rsqrtps(n);
+        return (0.5f - (r * r) * (0.5f * n)) * r + r;
+    };
+    const f32 sX = refine(nX), sZ = refine(nZ), sY = refine(nY);
+    for (int i = 0; i < 4; i++) {
+        m.m[i] = A[i] * sX;
+        m.m[4 + i] = Y[i] * sY;
+        m.m[8 + i] = Z[i] * sZ;
+    }
 }
 
 }  // namespace mth

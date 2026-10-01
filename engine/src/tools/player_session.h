@@ -18,6 +18,7 @@
 #include "k3d/scene.h"
 #include "k3d/texture_projector_manager.h"
 #include "lyn/user_manager.h"
+#include "motion/physics.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
@@ -122,6 +123,8 @@ public:
     // registry since the start) paths over.
     void loadNavigation(const std::vector<u32>& worldKeys);
     const navigation::Implementation& navigation() const { return navigation_; }
+    // MOTION's manager, its worlds and the run-time objects' entities in them (tools)
+    const motion::Physics& motion() const { return motion_; }
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
@@ -208,6 +211,9 @@ private:
     // listeners when its object goes)
     std::unique_ptr<fire::Manager> fire_;
     std::unique_ptr<fire::Interface> fireInterface_;
+    // MOTION's manager (motion/physics.h): before the objects, whose MOTION modifiers' entities
+    // are in its worlds
+    motion::Physics motion_;
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
     wor::Objects objects_;

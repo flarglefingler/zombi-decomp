@@ -1,0 +1,28 @@
+#include "mot/shape_box.h"
+
+#include <cmath>
+
+namespace mot {
+
+Aabb ShapeBox::aabb(const Transform& w) const {
+    // 0x8ED420: per world axis (|X_i|·hx + |Y_i|·hy) + |Z_i|·hz round the centre
+    const Vec3& h = halfExtents;
+    const Vec3 e{(std::fabs(w.x.x) * h.x + std::fabs(w.y.x) * h.y) + std::fabs(w.z.x) * h.z,
+                 (std::fabs(w.x.y) * h.x + std::fabs(w.y.y) * h.y) + std::fabs(w.z.y) * h.z,
+                 (std::fabs(w.x.z) * h.x + std::fabs(w.y.z) * h.y) + std::fabs(w.z.z) * h.z};
+    return {w.t - e, w.t + e};
+}
+
+f32 ShapeBox::volume() const {
+    // 0x879EF0: ((hx·8)·hy)·hz
+    return ((halfExtents.x * 8.0f) * halfExtents.y) * halfExtents.z;
+}
+
+Matrix3 ShapeBox::unitInertia() const {
+    // 0x8799B0: c = V·0.33333334; (hz² + hy²)·c, (hz² + hx²)·c, (hy² + hx²)·c
+    const f32 x2 = halfExtents.x * halfExtents.x, y2 = halfExtents.y * halfExtents.y, z2 = halfExtents.z * halfExtents.z;
+    const f32 c = volume() * 0.33333334f;
+    return {{{(z2 + y2) * c, 0, 0}, {0, (z2 + x2) * c, 0}, {0, 0, (y2 + x2) * c}}};
+}
+
+}  // namespace mot

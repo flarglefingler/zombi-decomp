@@ -1,0 +1,91 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "core/types.h"
+#include "mot/world.h"
+
+// A physics world (the engine's wrapper, 0x7311B0 -> 0x7302E0, 0x104 bytes, vtable 0xCA2360;
+// docs/formats/motion.md 3): the library's world, its step mode and the lists its frame walks.
+// The manager (motion/physics.h) makes two: "Physics Main World" (the .mtn entities) and "Physics
+// Zde World" (the .zde zones, whose stand-in is zde/world.h).
+namespace motion {
+
+class PhysicsBody;
+class PhysicsEntity;
+
+class PhysicsWorld {
+public:
+    // 0x7311B0: the library world (0x877890), gravity (0, 0, −20) (vt+0x28 0x731710 -> 0x877B90)
+    explicit PhysicsWorld(std::string name);
+    ~PhysicsWorld();
+    PhysicsWorld(const PhysicsWorld&) = delete;
+    PhysicsWorld& operator=(const PhysicsWorld&) = delete;
+
+    mot::World& library() { return library_; }
+    const mot::World& library() const { return library_; }
+
+    // 0x7317A0: the frame of `dt` seconds by the step mode (+0xEC): mode 0 n = +0xFC substeps of
+    // dt/n; modes 1 to 3 the fixed step +0xF0 (docs/formats/motion.md 3). Each: the pre-frame, per
+    // substep the pre-substep, the library's step and the post-substep, then the post-frame.
+    void step(f32 dt);
+
+    u32 flags = 0;          // +8: 1 enabled (0x645850 sets it)
+    u32 stepMode = 0;       // +0xEC
+    f32 fixedStep = 0.02f;  // +0xF0
+    u32 maxSteps = 3;       // +0xFC (0x645850: Main 2, Zde 1)
+    f32 substep = 0;        // +0xF4: the current h
+    f32 remainder = 0;      // +0xF8
+    u32 steps = 0;          // +0x100: this frame's substeps
+
+    // The lists (each a vector with unique entries, kept in insertion order: 0x72C920 adds at the
+    // end, 0x72E7F0 erases in place). The entities' (0x72F9A0):
+    std::vector<PhysicsEntity*> preFrame;     // +0xC: their keyframed bodies' drive
+    std::vector<PhysicsEntity*> postFrame;    // +0x1C: the write-back
+    std::vector<PhysicsEntity*> analysis;     // +0x2C: contact analysis
+    std::vector<PhysicsEntity*> sounds;       // +0x3C: contact sounds
+    std::vector<PhysicsEntity*> extraction;   // +0x4C
+    // The bodies' (0x729E10):
+    std::vector<PhysicsBody*> contactReports; // +0x5C
+    std::vector<PhysicsBody*> overlapReports; // +0x6C
+    std::vector<PhysicsBody*> repulsive;      // +0x7C
+    std::vector<PhysicsBody*> door;           // +0x8C
+    std::vector<PhysicsBody*> floating;       // +0x9C
+    std::vector<PhysicsBody*> buoyancy;       // +0xAC
+
+    template <class T>
+    static bool listAdd(std::vector<T*>& list, T* p);     // 0x72C920 and the like
+    template <class T>
+    static bool listRemove(std::vector<T*>& list, T* p);  // 0x72E7F0 and the like
+
+private:
+    void preFrame_(f32 dt);    // 0x731070
+    void preSubstep(f32 h);    // 0x731140
+    void substep_(f32 h);      // 0x731EE0
+    void postSubstep();        // 0x730FD0
+    void postFrame_(f32 dt);   // 0x730AE0
+
+    mot::World library_;  // +4
+};
+
+template <class T>
+bool PhysicsWorld::listAdd(std::vector<T*>& list, T* p) {
+    for (T* q : list)
+        if (q == p) return false;
+    list.push_back(p);
+    return true;
+}
+
+template <class T>
+bool PhysicsWorld::listRemove(std::vector<T*>& list, T* p) {
+    for (auto it = list.begin(); it != list.end(); ++it) {
+        if (*it != p) continue;
+        list.erase(it);
+        return true;
+    }
+    return false;
+}
+
+}  // namespace motion

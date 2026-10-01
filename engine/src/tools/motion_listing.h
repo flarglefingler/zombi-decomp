@@ -1,0 +1,38 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "core/types.h"
+
+namespace big {
+class Library;
+}
+namespace k3d {
+struct SceneMotionObject;
+}
+namespace wor {
+class Objects;
+}
+
+// zd_physics's MOTION listings (tools only; docs/formats/motion.md 11, package 1's check).
+namespace tools {
+
+// --motion-check: every .mtn in the archives read (motion/file.h); how many read to their last
+// byte, with the counts by body, shape and constraint type. Returns the exit code.
+int motionCheck(const big::Library& library);
+// --motion <file>: one .mtn as read, then as the engine makes it (its entity's bodies in a
+// manager of their own, at the identity: their library kind, mass, inertia, groups and rules)
+void motionListFile(const big::Library& library, u32 mtnKey);
+// --motion-level: the level's MOTION components made as the level's entities (each in world 0 at
+// its object's matrix): per body its object, kind, mass, transform and shapes' groups
+void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+                     const std::string& filter);
+
+// zd_player --motion: each MOTION body of the world's run-time objects (`filter`: those whose
+// object's name contains it), one line each: its object, index, kind, move state, the first
+// shape's group, its position, and for a bone-linked body the largest difference between its
+// matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet)
+void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter);
+
+}  // namespace tools

@@ -1,30 +1,85 @@
 #pragma once
 
 #include <memory>
+#include <optional>
+#include <vector>
 
 #include "big/archive.h"
 #include "motion/file.h"
 #include "obj/modifier.h"
 
+namespace mot {
+class MeshData;
+}
+namespace skl {
+class Modifier;
+}
+
 // The MOTION modifier (component class 0x44, .mtn; vtable 0xCA3CD8, loader 0x7C8320 through
-// 0x7C8270): an object's rigid bodies, zones and ragdoll in "Physics Main World"
-// (docs/formats/motion.md 3). [I] MOTION isn't simulated (docs/formats/motion.md 7): the modifier
-// keeps its file, whose bone-linked bodies the queries' stand-in places at their bones (the
-// zombies' body parts the cricket bat hits, physics/queries.h; docs/deviations.md T37).
+// 0x7C8270; docs/formats/motion.md 3): an object's rigid bodies, zones and ragdoll in "Physics
+// Main World". Its file is shared between the objects that have it; each modifier in the world has
+// its own physics side: its entity (+0x40), its bodies (+0x34, motion/motion_body.h), made when it
+// enters the world (AfterLoading 0x7C8150) and put in the world at its object's init (0x7506C0),
+// when the physics manager exists (motion/physics.h).
 namespace motion {
+
+class MotionBody;
+class PhysicsEntity;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file)
-        : obj::Modifier(kComponent, fileKey, objectKey), file_(std::move(file)) {}
+    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const File> file, const big::Library* library);
+    // A copy has the file, not the physics side, which it makes when it enters the world
+    Modifier(const Modifier& o);
+    ~Modifier() override;
     // Reads the .mtn (motion/file.h). Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 mtnKey, u32 objectKey);
+    // [I] A level object's MOTION component when the engine's world doesn't run its object (the
+    // scene's objects, k3d::Scene::motionObjects; docs/deviations.md T22): no object, `world` its
+    // object's world matrix. Its physics side is made at once and put in the world (as the level's
+    // load and init would).
+    static std::unique_ptr<Modifier> level(const big::Library& library, u32 mtnKey, u32 objectKey, const core::Mat4& world);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 
     const File& file() const { return *file_; }
 
+    // AfterLoading (0x7C8150) when it enters the world: the entity (0x750B60 -> 0x750BE0), the
+    // skeleton (0x752120), the bodies made with the entity's lists frozen (0x750C90(1)), then
+    // thawed
+    void enterWorld() override;
+    // vt+0x1C (0x7506C0): the activation at its object's init: the skeleton, the entity's
+    // activation frame, each body on its target (0x740350), then into the world (0x750780)
+    void init() override;
+
+    PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
+    size_t bodyCount() const { return bodies_.size(); }
+    MotionBody& body(size_t i) { return *bodies_[i]; }
+    skl::Modifier* skeleton() const { return skeleton_; }  // +0x2C
+
+    // 0x7521D0: each body's drive (0x741220) with the frame dt
+    void prePhysics(f32 dt);
+
+    // Its object's matrix (0x638CD0 of obj +0x74: the transform with its scale) and the same
+    // without the scale (0xB652B0: the rotation rows), and the scale (0x4B5C50). [I] The engine's
+    // objects keep one matrix, scale included: the rotation is its rows normalised when their
+    // lengths aren't 1 within 1e−6, the scale those lengths
+    core::Mat4 objectMatrix() const;
+    core::Mat4 objectRotationMatrix() const;
+    core::Vec3 objectScale() const;
+    // A .geo's mesh data for its shapes (motion/geometry.h)
+    std::shared_ptr<const mot::MeshData> meshData(u32 geoKey) const;
+
 private:
+    void createPhysics();  // 0x750C90 with the lists frozen
+    void addToWorld();     // 0x750780
+    void removeFromWorld();  // 0x751E80
+
     std::shared_ptr<const File> file_;
+    const big::Library* library_ = nullptr;
+    std::optional<core::Mat4> levelMatrix_;
+    std::unique_ptr<PhysicsEntity> entity_;
+    std::vector<std::unique_ptr<MotionBody>> bodies_;
+    skl::Modifier* skeleton_ = nullptr;
 };
 
 }  // namespace motion

@@ -1,0 +1,138 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "abi/physics.h"
+#include "core/math.h"
+#include "motion/physics_shape.h"
+
+// A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
+// 4.2): the library body it owns, its .mtn body, its entity, its shapes, its flags and what the
+// engine keeps beside the library (the damping as set, the zones' sensibilities). It is the
+// physics::zd_Body the gamecode gets from an entity (vt+0x28).
+namespace mot {
+class Body;
+class RigidBody;
+}  // namespace mot
+
+namespace motion {
+
+class MotionBody;
+class PhysicsEntity;
+
+class PhysicsBody final : public physics::zd_Body {
+public:
+    // 0x7237B0 (flags 0x803; the sensibilities 0.4, 0.4, 1, 1), bound to its library body
+    PhysicsBody(std::unique_ptr<mot::Body> library, PhysicsEntity& entity);
+    ~PhysicsBody();
+    PhysicsBody(const PhysicsBody&) = delete;
+    PhysicsBody& operator=(const PhysicsBody&) = delete;
+
+    mot::Body& library() { return *library_; }
+    const mot::Body& library() const { return *library_; }
+    mot::RigidBody* rigid();  // null for a static body
+    PhysicsEntity& entity() const { return entity_; }
+    MotionBody* motionBody = nullptr;  // +4: its .mtn body (null for one made by the gamecode)
+
+    // vt+8 (0x725990): the body's index in its entity
+    u32 index() const;
+    // vt+0xC (0x726450 -> 0x878B70): the library body isn't movable
+    bool isStatic() const;
+    // The shapes (vt+0x10 count, vt+0x14 shape i)
+    std::vector<std::unique_ptr<PhysicsShape>>& shapes() { return shapes_; }
+
+    // vt+0x20 / +0x28 (0x729610 -> 0x880100, 0x728F50 -> 0x87FFF0): a velocity, set unless the body
+    // sleeps and `wake` is clear; with `wake` the body woken. Nothing on a static body
+    void setLinearVelocity(core::Vec3 v, bool wake);
+    void setAngularVelocity(core::Vec3 w, bool wake);
+    core::Vec3 linearVelocity() const;   // vt+0x24 (0x725A50; zero for a static body)
+    core::Vec3 angularVelocity() const;  // vt+0x2C (0x725540)
+
+    // vt+0x40 / +0x44 (0x7296B0 -> 0x880160; 0x725B10): the mass (not on a static body)
+    void setMass(f32 m);
+    f32 mass() const;
+    // vt+0x48 (0x729040): the mass density × 1000 × the volume
+    void setDensity(f32 density);
+    // vt+0x4C (0x7257D0): mass / (volume × 1000), 0.05 without a volume
+    f32 density() const;
+    // vt+0x50 (0x725F60 -> 0x8EC100): the volumetric shapes' volume (0 for a static body)
+    f32 volume() const;
+    // vt+0x54 (0x729650 -> 0x880050): the centre of mass in the body; vt+0x60 (0x728B60 ->
+    // 0x87FFA0): computed from the shapes (0x8EC9A0)
+    void setLocalCenterOfMass(core::Vec3 c);
+    void setAutomaticCenterOfMass();
+
+    // vt+0x68 / +0x70 (0x729520 -> 0x729580, 0x728EC0): the damping as the .mtn gives it (+0x18..
+    // +0x24), into the library as 1 − 10^(−6·clamp(d, 0, 1)) (0x724D90)
+    void setLinearDamping(f32 d);
+    void setAngularDamping(f32 d);
+    f32 linearDamping() const { return linearDamping_[0]; }  // vt+0x6C (0x725A10)
+    f32 angularDamping() const { return angularDamping_; }   // vt+0x74 (0x725500)
+
+    // vt+0x78 / +0x7C (0x729CB0 -> 0x878CC0, 0x725F00): the world matrix (rows X, Y, Z, T; the
+    // library body woken when its entity is in a world)
+    void setMatrix(const core::Mat4& m);
+    core::Mat4 matrix() const;
+    // 0x729C50: the teleport (the same, from a 3x4)
+    void teleport(const core::Mat4& m) { setMatrix(m); }
+    // vt+0x84 (0x725C20 -> 0x8789F0): the body's origin
+    core::Vec3 position() const;
+
+    void setGravityDisabled(bool on);  // vt+0xB0 (0x7292F0 -> 0x878C60)
+    void setCanSleep(bool on);         // vt+0xB8 (0x728E60 -> 0x878B90)
+    bool canSleep() const;             // vt+0xBC
+    // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds (out
+    // of a floating zone, which keeps its own: +0xA4.. [I] no floating zone yet)
+    void setSleepingLinearVelocity(f32 v);
+    void setSleepingAngularVelocity(f32 v);
+    void setSleepingStillDuration(f32 t);
+    bool asleep() const;               // vt+0xD8 (0x726410: library state 2)
+
+    // vt+0xDC / +0xE0 (0x729120, 0x7261B0): the enable (flag 1), then 0x729D10: the library body
+    // enabled while flags 2, 1 and 0x800 (inserted) are all set, and the lists
+    void setEnabled(bool on);
+    bool enabled() const { return flags & 1; }
+    // 0x752160: the inserted flag (0x800), then 0x729D10
+    void setInserted(bool on);
+    // 0x729D10
+    void updateActive();
+    void setFlag4(bool on);                  // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 [open]
+    void setContactReports(bool on);         // vt+0xEC (0x79B930): flag 8
+    bool contactReports() const { return flags & 8; }  // vt+0xF0
+    void setEffectorOnContact(bool on);      // 0x79B9B0: flag 0x10
+    // vt+0xFC (0x729350 -> 0x880090): the keyframed switch; each shape's ragdoll group swapped
+    // (0x79FD00, 0x7A0320), the lists; leaving it, the bodies it overlaps ignored (0x726080, [I]
+    // package 3); the joints' refresh (0x72A700)
+    void setKeyframed(bool on);
+    bool keyframed() const;  // vt+0x100 (0x7261E0 -> 0x87FE10)
+    void setIgnoreOverlapOnUnkeyframe(bool on);  // 0x729A10: flag 0x2000 (the .mtn flag 0x800)
+    void setFlag1000(bool on);                    // 0x728FF0: the library's +0x6E bit 6
+    // +0x10: the joint to its parent (the joint's attached body). [I] Package 3
+    bool parentJointMotorised() const { return false; }  // 0x726230
+
+    // 0x729E10(removing): the world's body lists (contact reports, overlaps, the zones)
+    void updateLists(bool removing);
+
+    // +0x14: 1 enabled, 2 (set at the creation), 4 (vt+0xE4), 8 contact reports, 0x10 effector on
+    // contact, 0x40 overlaps, 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone,
+    // 0x800 inserted, 0x2000 the .mtn flag 0x800, 0x4000 a capsule following the skeleton, 0x8000
+    // door zone
+    u32 flags = 0x803;
+    // +0x88 .. +0x94: the shoot, floating, repulsive and door zones' sensibilities
+    f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
+
+    // --- physics::zd_Body ---
+    void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
+    void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
+    void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
+
+private:
+    std::unique_ptr<mot::Body> library_;  // +0xC
+    PhysicsEntity& entity_;               // +8
+    std::vector<std::unique_ptr<PhysicsShape>> shapes_;
+    f32 linearDamping_[3] = {0, 0, 0};  // +0x18
+    f32 angularDamping_ = 0;            // +0x24
+};
+
+}  // namespace motion

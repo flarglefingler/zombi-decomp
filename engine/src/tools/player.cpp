@@ -62,6 +62,10 @@
 // effect object's rabbids::SFX_ParticuleAutoDestroy ("gore fxN state from -> to": 5 stopped, 4
 // waiting to start, 3 alive, 2 decaying, 1 ending, 0 done) and per destruction ("gore fxN
 // destroyed"); fxN numbers the effect objects in the order they were spawned.
+// --motion [NAME] prints on each row every MOTION body of the run-time objects (those whose object's
+// name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
+// group, its position, and for a bone-linked body the largest difference between its matrix and its
+// bone's world matrix (docs/formats/motion.md 11, package 1).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
@@ -83,6 +87,7 @@
 #include "act/node_blend.h"
 #include "act/node_item.h"
 #include "cob/cob.h"
+#include "tools/motion_listing.h"
 #include "motion/world.h"
 #include "obj/game_object.h"
 #include "core/log.h"
@@ -122,6 +127,8 @@ int main(int argc, char** argv) {
     std::string zombieFilter;
     bool melee = false;
     bool gore = false;
+    bool motionRows = false;
+    std::string motionFilter;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
@@ -180,6 +187,9 @@ int main(int argc, char** argv) {
             melee = true;
         } else if (a == "--gore") {
             gore = true;
+        } else if (a == "--motion") {
+            motionRows = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
         } else if (a == "--give") {
             give = value();
         } else if (a == "--paf") {
@@ -791,6 +801,7 @@ int main(int argc, char** argv) {
             if (zombies) zombiesCheck(frame);
             if (frame % u32(every) == 0) {
                 print(frame);
+                if (motionRows) tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter);
                 if (zombies)
                     for (const zd_ZombieState& z : lastZombies)
                         if (z.status >= 0) zombieRow(frame, z);

@@ -39,6 +39,7 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 
 PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
+    motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
     physics_.setCollision(collision);
@@ -245,13 +246,14 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // and plays the animation's sound signals); and before the frame renders (0x63BC00) the
     // visible objects' modifiers' vt+0x3C (0x63B910: the action kits drop the signals that ended)
     // and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
-    // and frame order. [I] The physics step (0x647E00, MOTION) and the other events (2, 6, 3, 4:
-    // nothing hooks them) aren't run.
+    // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();
-    // [I] The queries the gamecode queued in the asynchronous context 1 (the zombies' obstacle
-    // avoidance rays, read on the next frame: 0x1026FAE0) run at the physics step; what runs them in
-    // the exe (its worker, 0x87EA90) isn't traced
+    // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h), then the queries the
+    // gamecode queued in the asynchronous context 1 (iface vt+0xFC(1): the zombies' obstacle
+    // avoidance rays, read on the next frame, 0x1026FAE0). [I] What runs those in the exe (its
+    // worker, 0x87EA90) isn't traced
+    motion_.update(dt);
     physics_.zd_QueriesRun(1);
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();

@@ -14,6 +14,13 @@ struct Shape;
 u64 groupQueryFlags(u32 group);
 u64 queryFlags(const Shape& shape);
 
+// The collision groups' rules (the physics object's +0x28 + 8g, filled by 0x6460A0 from the 20 x 20
+// table at 0xDA7838: bit c when the cell (min(g, c), max(g, c)) is 1; 0x6451C0 reads them;
+// docs/formats/motion.md 3). Groups past 19: none.
+u64 groupRules(u32 group);
+// A shape's rules: the group's with m_flags 0x8 (0x7A82A0 at the load, 0x7A7BE0), else the file's
+u64 collisionRules(const Shape& shape);
+
 constexpr u64 kDefaultQueryMask = 0x52801;
 
 }  // namespace motion

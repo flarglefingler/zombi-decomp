@@ -18,5 +18,9 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b);
 // 0x4B0D20: the 3x3 of a × b into out's 3x3 (out[i][j] = (a[i][0]·b[0][j] + a[i][1]·b[1][j]) +
 // a[i][2]·b[2][j]); the rest of out untouched.
 void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b);
+// 0xB6B760: the rotation rows orthonormalised in place, lane by lane: Y' = Z × X, Z' = X × Y', each
+// row scaled by its rsqrtps with a Newton step ((0.5 − r²·(0.5·n))·r + r; mth/sse.h); the squared
+// lengths summed (x + y) + z, Z's as x + (y + z). T is kept.
+void orthonormalize(core::Mat4& m);
 
 }  // namespace mth

@@ -1,0 +1,19 @@
+#pragma once
+
+#include "mot/shape.h"
+
+// The sphere (type 0x8002, vtable 0xCB2400, 0x1C bytes: +0x18 the radius; made by 0x87A970 from the
+// .mtn's sphere shape).
+namespace mot {
+
+class ShapeSphere final : public Shape {
+public:
+    explicit ShapeSphere(f32 radius) : Shape(Sphere), radius(radius) {}
+    Aabb aabb(const Transform& world) const override;  // 0x8EF400
+    f32 volume() const override;                       // 0x879F60
+    Matrix3 unitInertia() const override;              // 0x879BB0
+
+    f32 radius;  // +0x18
+};
+
+}  // namespace mot

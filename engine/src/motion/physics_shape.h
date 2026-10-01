@@ -1,0 +1,46 @@
+#pragma once
+
+#include "core/types.h"
+
+// A body wrapper's shape (the engine's shape wrapper, 0x18 bytes: 0x735770 for a sphere, 0x735DB0
+// a capsule, ...; its handle at +8 is the library body and the entry's index): what the .mtn
+// shape's properties go through into the library's entry (0x7A7020 at the creation).
+namespace motion {
+
+class PhysicsBody;
+struct Shape;
+
+class PhysicsShape {
+public:
+    PhysicsShape(PhysicsBody& body, u32 entry, const Shape& data) : body_(body), entry_(entry), data_(data) {}
+
+    PhysicsBody& body() const { return body_; }
+    u32 entry() const { return entry_; }  // the library entry's index (+0xC)
+    const Shape& data() const { return data_; }
+
+    // vt+0x34 (0x736040 -> 0x79FE10): the group's bit (0x87B1D0); with `fromTable` the group's
+    // rules from the manager's table (0x735B60 -> 0x79FF60); then the ragdoll's swap for the body's
+    // keyframed state (0x7A0320)
+    void setGroup(u32 group, bool fromTable);
+    // vt+0x38: the group (the highest bit of the entry's group, 0x87AB10)
+    u32 group() const;
+    // 0x7A0320: a shape in group 4 on a keyframed body goes to 5, one in 5 on a body that isn't
+    // goes to 4, each with its table rules (docs/formats/motion.md 3)
+    void swapRagdollGroup(bool keyframed);
+    void setRules(u64 rules);          // vt+0x40 (0x79FF60 -> 0x87B6B0)
+    void setLocalGroup(u32 group);     // vt+0x48 (0x79FEB0 -> 0x87B390: the bit 1 << group)
+    void setLocalRules(u32 rules);     // vt+0x50 (0x79FF10 -> 0x87B430)
+    void setQueryFlags(u64 flags);     // vt+0x58 (0x7A0180 -> 0x87B640)
+    // vt+0x68 (0x79FFB0 -> 0x87B290): the entry's collision detection. [I] Switching it on also
+    // makes the body ignore what it overlaps (0x726080), which isn't implemented
+    void setDetects(bool on);
+    void setReports(bool on);          // vt+0x60 (0x7A01E0 -> 0x87B2C0)
+    void setFlag10(bool on);           // vt+0x70 (0x7A0040 -> 0x87B330)
+
+private:
+    PhysicsBody& body_;
+    u32 entry_;
+    const Shape& data_;
+};
+
+}  // namespace motion

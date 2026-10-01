@@ -10,6 +10,11 @@
 //   --dyn <file or key>     the .dyn (default Puppet_HM_First($38D)_0.dyn, the live player's)
 //   --quiet                 only the first and last frames
 //   --dump text             the world triangles of the COBs whose object name contains the text
+//   --motion-check          every .mtn read to its last byte (motion/file.h), with the counts
+//   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
+//                           joints, effectors; the library's masses, groups and rules)
+//   --motion-level [text]   the level's MOTION components made as entities in world 0 (those whose
+//                           object name contains the text; all with an empty text)
 //
 // Every frame it does what rabbids::Steering (0x1027FB50) pushes into the player's DYN
 // (docs/formats/physics.md 2.6, docs/player.md "Into the DYN"): friction (10, 10, 1), friction
@@ -30,6 +35,7 @@
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
+#include "tools/motion_listing.h"
 #include "wor/group.h"
 
 namespace {
@@ -89,8 +95,9 @@ int main(int argc, char** argv) {
         return 2;
     }
     const std::string dataDir = argv[1];
-    std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName;
-    bool list = false, quiet = false, run = false;
+    std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
+    bool list = false, quiet = false, run = false, motionCheck = false, listMotionLevel = false;
+    std::vector<std::string> motionFiles;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
     core::Vec3 wanted{0, 0, 0};
     u32 crossMask = 0x40000002;  // the player's (0x10072500)
@@ -106,6 +113,13 @@ int main(int argc, char** argv) {
             list = true;
         } else if (a == "--dump") {
             dumpName = value();
+        } else if (a == "--motion-check") {
+            motionCheck = true;
+        } else if (a == "--motion") {
+            motionFiles.push_back(value());
+        } else if (a == "--motion-level") {
+            listMotionLevel = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') motionLevel = argv[++i];
         } else if (a == "--quiet") {
             quiet = true;
         } else if (a == "--pos") {
@@ -129,6 +143,18 @@ int main(int argc, char** argv) {
     }
 
     big::Library lib(dataDir);
+    if (motionCheck) return tools::motionCheck(lib);
+    for (const std::string& name : motionFiles) {
+        char* end = nullptr;
+        u32 key = u32(std::strtoul(name.c_str(), &end, 16));
+        if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, name, ".mtn");
+        if (!key) {
+            std::fprintf(stderr, "no .mtn %s\n", name.c_str());
+            return 1;
+        }
+        tools::motionListFile(lib, key);
+    }
+    if (!motionFiles.empty() && worlds.empty() && wog.empty()) return 0;
     if (!wog.empty()) {
         char* end = nullptr;
         u32 key = u32(std::strtoul(wog.c_str(), &end, 16));
@@ -157,6 +183,7 @@ int main(int argc, char** argv) {
                         i.active ? "" : " INACTIVE", i.boxMin.x, i.boxMin.y, i.boxMin.z, i.boxMax.x, i.boxMax.y, i.boxMax.z);
         }
     }
+    if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
     if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
         for (const cob::Instance& i : world.instances) {
             if (i.name.find(dumpName) == std::string::npos) continue;

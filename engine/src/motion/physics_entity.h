@@ -1,0 +1,83 @@
+#pragma once
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "abi/physics.h"
+#include "mot/entity.h"
+
+// A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
+// 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
+// the frame's lists need. It is the physics::zd_Entity the gamecode gets for an MTN modifier
+// (physics::Interface vt+0x2C).
+namespace mot {
+class Body;
+}
+
+namespace motion {
+
+class Modifier;
+class PhysicsBody;
+class PhysicsWorld;
+
+class PhysicsEntity final : public physics::zd_Entity {
+public:
+    // 0x72CE40(name, world index): the library entity (0x877D10)
+    PhysicsEntity(std::string name, u32 worldIndex);
+    ~PhysicsEntity();
+    PhysicsEntity(const PhysicsEntity&) = delete;
+    PhysicsEntity& operator=(const PhysicsEntity&) = delete;
+
+    Modifier* owner = nullptr;  // +4: the MTN modifier (vt+4)
+    mot::Entity& library() { return library_; }
+
+    // A body made for it (0x7250B0 / 0x724F00): its wrapper, which the entity keeps, and the
+    // library body joins the library entity (0x8E43B0)
+    PhysicsBody& addBody(std::unique_ptr<mot::Body> body);
+
+    // vt+0x14 (0x72DFA0): its library entity is in a world
+    bool inWorld() const { return library_.world() != nullptr; }
+    // vt+0x10: the world wrapper while inserted (+0x14), else null
+    PhysicsWorld* world() const { return world_; }
+    // The manager's world of its index (0x645820(+0x10)), which its lists are kept in
+    PhysicsWorld& managerWorld() const;
+    // vt+0x18 (0x72CC50): into its world: the library's (0x877A30), the lists, each body's lists
+    void addToWorld();
+    // vt+0x1C (0x72E3F0): out of it, the lists emptied
+    void removeFromWorld();
+    // 0x72F9A0: the world's entity lists (docs/formats/motion.md 3, The lists)
+    void updateLists();
+
+    // +0xC: the lists frozen (while the physics side is made, 0x750C90)
+    bool listsFrozen() const { return frozen_; }
+    void setListsFrozen(bool on) { frozen_ = on; }
+
+    // The pre-frame drive (the world's +0xC list): the owner's 0x7521D0
+    void prePhysics(f32 dt);
+
+    u32 activationFrame = 0;  // +0x158: the manager's physics frame at the activation
+    // +0x16C: m_skeletonExtractionPeriod (−1: none)
+    f32 skeletonExtractionPeriod = -1;
+    bool contactAnalyze = false;  // +0x18
+    bool soundsOnContacts = false;  // +0x15C
+
+    size_t bodyCount() const { return bodies_.size(); }   // vt+0x24 (0x72DC90)
+    PhysicsBody& body(size_t i) { return *bodies_[i]; }    // vt+0x28 (0x72DCB0)
+
+    // --- physics::zd_Entity ---
+    u32 zd_BodyCountGet() const override { return u32(bodies_.size()); }
+    physics::zd_Body* zd_BodyGet(u32 i) override;
+    // vt+0x48 (0x72CD40 -> 0x7A0DA0): an effector command. [I] The effectors are the engine's
+    // ragdoll's package (docs/formats/motion.md 11, 4): nothing yet
+    void zd_Command(i32 command, f32 value) override;
+
+private:
+    mot::Entity library_;  // +8
+    u32 worldIndex_ = 0;   // +0x10
+    PhysicsWorld* world_ = nullptr;  // +0x14
+    bool frozen_ = false;            // +0xC
+    std::vector<std::unique_ptr<PhysicsBody>> bodies_;
+};
+
+}  // namespace motion

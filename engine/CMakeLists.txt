@@ -105,6 +105,24 @@ add_library(zd_engine STATIC
   src/motion/collision_group.cpp
   src/motion/world.cpp
   src/motion/modifier.cpp
+  src/motion/geometry.cpp
+  src/motion/motion_body.cpp
+  src/motion/physics.cpp
+  src/motion/physics_world.cpp
+  src/motion/physics_entity.cpp
+  src/motion/physics_body.cpp
+  src/motion/physics_shape.cpp
+  src/mot/world.cpp
+  src/mot/entity.cpp
+  src/mot/body.cpp
+  src/mot/rigid_body.cpp
+  src/mot/shape_sphere.cpp
+  src/mot/shape_box.cpp
+  src/mot/shape_capsule.cpp
+  src/mot/shape_convex.cpp
+  src/mot/shape_mesh.cpp
+  src/mot/mesh_data.cpp
+  src/crt/libm.cpp
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
@@ -239,6 +257,13 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
                             src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/act/magic_box.cpp src/mth/matrix.cpp
                             src/mth/matrix_interp.cpp src/skl/modifier.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
+set_source_files_properties(src/motion/motion_body.cpp src/motion/physics.cpp src/motion/physics_world.cpp
+                            src/motion/physics_entity.cpp src/motion/physics_body.cpp src/motion/physics_shape.cpp
+                            src/mot/world.cpp src/mot/entity.cpp src/mot/body.cpp src/mot/rigid_body.cpp
+                            src/mot/shape_sphere.cpp src/mot/shape_box.cpp src/mot/shape_capsule.cpp
+                            src/mot/shape_convex.cpp src/mot/shape_mesh.cpp src/mot/mesh_data.cpp src/crt/libm.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -433,7 +458,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/tools/player_session.cpp src/tools/input_script.cpp)
+add_library(zd_play STATIC src/tools/player_session.cpp src/tools/input_script.cpp src/tools/motion_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine)
 add_dependencies(zd_play rabbids)
 
@@ -446,7 +471,7 @@ add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
-add_executable(zd_physics src/tools/physics.cpp)
+add_executable(zd_physics src/tools/physics.cpp src/tools/motion_listing.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
