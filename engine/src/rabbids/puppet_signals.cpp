@@ -93,8 +93,8 @@ void Puppet::signalsPlay() {
     // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
     // random stop timer, +0xF8), 1007 (vt+0x120, unless
     // +0x282 / +0x285), 3000 (0x10276080), 4000 / 5000 / 7000 (vt+0x58 / +0x5C / +0x60); and
-    // 0x10071D10's and 0x10074860's lists (0x1772, 0x3F5, 0x177D, 0xFA1, 0x3F4, 0x177B, 0x1774,
-    // 6000) that set the actor's flags and the camera's
+    // 0x10071D10's lists (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) that set the actor's flags
+    // (its 0xFA1, the camera's death flag, and 0x10074860's 6000 are the first-person puppet's)
 }
 
 void Puppet::signalSoundsForget() {

@@ -267,7 +267,8 @@ void PlayableActor::hudDeath() {
     // 0x100DD790's HUD part, the game flags' bit 6 clear: the current crosshair hidden, the loot log
     // emptied (0x1012E070), the hit indicators' counts (+0xD6C, +0xD5C: [I] not mirrored, none) and
     // the hit screen's time cleared, the hit screen hidden (0x1012FCD0(0)); (+0xCAC = 1, +0xCA8 =
-    // 1.0: [I] what reads them isn't traced). The player manager's HUD flags (+0x11E8) lose 2 and
+    // 1.0: the dead update's one-second timer, 0x100DDCC0, for the AI manager's random line,
+    // 0x102A8290: [I] not mirrored). The player manager's HUD flags (+0x11E8) lose 2 and
     // gain 4, which the controller's next update turns into the d-pad inventory's reset (0x100EBD30)
     if (manager_) manager_->hudFlagsSet((manager_->hudFlags() & ~2u) | 4u);
     zd_Hud* h = hud();
