@@ -16,7 +16,7 @@ Roles 18 and 22 on VFX objects aren't components: they're the editor links `mh_P
 
 ## Which systems start on their own
 
-A system starts when its world loads, and each element whose flags have `0x4` emits at once. Gamecode starts, stops and tunes the others (`PAR_SubFX_*` script functions, object activation), and it duplicates the one-shots of the `_kit_VFX*` library worlds (impacts, blood, explosions). In the map `_VFX` worlds, 452 of the 480 particle objects are self-starting endless loops and 20 are driven by an `.ai` component.
+A system starts when its world loads, and each element whose flags have `0x4` emits at once. Gamecode starts, stops and tunes the others (`PAR_SubFX_*` script functions, object activation), and it duplicates the one-shots of the `_kit_VFX*` library worlds (impacts, blood, explosions): effect objects whose AI, `rabbids::SFX_ParticuleAutoDestroy`, destroys them once their systems are dead ([../gameplay/gore.md](../gameplay/gore.md) 2.3). In the map `_VFX` worlds, 452 of the 480 particle objects are self-starting endless loops and 20 are driven by an `.ai` component.
 
 The engine draws a system when its object has no `.ai` component and some element has flag `0x4`, and only runs those elements. Elements whose emitter has `PARFlags 0x8` never emit on their own: they spawn from their parents' transfers (below).
 

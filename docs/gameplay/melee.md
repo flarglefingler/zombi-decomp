@@ -192,7 +192,7 @@ A hit list entry (`0x28` bytes): the entity, body-part records (`0x24` bytes: fl
 ### 5.1 The bat's paf (H2H vt+`0x10C` `0x10065AF0`, per new entity) [V]
 
 ```
-no entity: once per shot a stimulus at the hit (0x1028E1F0); return
+no entity: once per shot the environment's impact effect (SFXManager 0x1028E1F0, gore.md 6.2); return
 mdf = the target's rank-0 modifier (its puppet's object, or its object)
 dmg = attack.m_Damage_Normal (× m_Damage_CoefByDistance(|hit − P|) when set)
 the primary attack on a zombie: the record's body part = 6 (Head), always
@@ -245,7 +245,7 @@ With the bat (65: medium) a second hit within 1.5 s stays medium, the third is h
 
 ## 6. The finishing blow [V]
 
-`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill itself isn't traced [I].
+`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill's head smash is the zombie puppet's vt+`0x5C` (`0x100861D0`: the rumble, the head cut, `m_FinishHim_SFXTemplate`; [gore.md](gore.md) 4.2); its damage isn't traced [I].
 
 ## 7. The player's health
 
