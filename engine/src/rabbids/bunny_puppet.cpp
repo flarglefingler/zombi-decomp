@@ -10,14 +10,28 @@ namespace rabbids {
 
 namespace {
 constexpr i64 kSkeleton = 6, kZde = 0x13;
+constexpr i64 kPushed = 5005;  // 0x138D
 }  // namespace
 
 BunnyPuppet::BunnyPuppet(const reflx::View& values)
     : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
-    // 0x10085A50 (its fields m_Type, bZombie, m_needToUsedPushedAnim, m_HatEjection_ImpulsionFactor
-    // and the Wii U scales aren't read yet)
+    // 0x10085A50 (its fields m_Type, bZombie, m_HatEjection_ImpulsionFactor and the Wii U scales
+    // aren't read yet)
     kind_ = 0;
     shouldCrawlFactor_ = values.f32Field("m_ShouldCrawl_Factor").value_or(0.0f);
+    needToUsePushedAnim_ = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
+}
+
+void BunnyPuppet::signals() {
+    // 0x10086420
+    Puppet::signals();  // 0x10271420
+    zd_MDF* kit = actions_.kit();  // +0xE4
+    if (!kit) return;
+    pushedId_ = -1;
+    if (!needToUsePushedAnim_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, kPushed);
+    for (i64 i = 0; i < n; i++) pushedId_ = i32(ai.ACT_CurSignalIdIdGet(kit, kPushed, i));
 }
 
 BunnyPuppet::~BunnyPuppet() {

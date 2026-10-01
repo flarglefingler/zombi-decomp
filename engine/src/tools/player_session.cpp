@@ -1,6 +1,7 @@
 #include "tools/player_session.h"
 
 #include <cctype>
+#include <cmath>
 #include <string>
 
 #include "cam/view.h"
@@ -262,6 +263,19 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
     if (fire_) fire_->advance(dt);
+}
+
+int PlayerSession::spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg) {
+    int moved = 0;
+    const f32 yaw = yawDeg * 0.017453292f;
+    const core::Vec3 sight{std::cos(yaw), std::sin(yaw), 0.0f}, banking{0.0f, 0.0f, 1.0f};
+    for (const zd_ZombieState& z : zombies()) {
+        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos) continue;
+        z.spawner->zd_PosSet(&pos);
+        z.spawner->zd_SightBankingSet(&sight, &banking);
+        moved++;
+    }
+    return moved;
 }
 
 void PlayerSession::setSound(snd::System* system) {

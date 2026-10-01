@@ -252,6 +252,10 @@ private:
     bool finishHimBegin();
     void finishHimUse();
     void finishHimEnd();
+    // 0x100953D0 (bunny_actor_push.cpp): during a push reaction's window (the puppet's pushed id
+    // `id`), each zombie whose body zone the puppet's soft collision zone overlaps, once, gets a
+    // paf: 0x8002 in the id-1 part with the velocity toward it above 0.9, else 0x8004
+    void pushNeighbours(i32 id);
 
     // The reflected fields this code reads (0x1009BF30)
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
@@ -313,6 +317,7 @@ private:
     f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
+    std::vector<zd_OBJRef*> pushed_;  // +0xE64: the objects a push window has pushed (references)
 };
 
 }  // namespace rabbids
