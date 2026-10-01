@@ -2,10 +2,12 @@
 // use, the current interaction, whether the manager may select for the actor.
 
 #include "rabbids/behaviour_commode.h"
+#include "rabbids/behaviour_finish_him.h"
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
 #include "rabbids/behaviour_slide.h"
+#include "rabbids/behaviour_table.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/door.h"
 #include "rabbids/interactive_callback.h"
@@ -72,7 +74,21 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             startDirect(h, std::make_unique<zd_BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
             break;
         }
-        case 6:
+        case 6: {
+            // A zombie's finishing blow (its m_finishHimCallback): behaviour 0x53 (0x100D87F0: the
+            // actor's table's, or the class 0x1031AC84) with the template (0x100E2770)
+            std::unique_ptr<zd_Behaviour> made = zd_PlayerBehaviourTable().create(0x53);
+            std::unique_ptr<zd_BehaviourFinishHim> b;
+            if (auto* f = dynamic_cast<zd_BehaviourFinishHim*>(made.get())) {
+                made.release();
+                b.reset(f);
+            } else {
+                b = std::make_unique<zd_BehaviourFinishHim>();
+            }
+            b->templateSet(t);
+            startDirect(h, std::move(b));
+            break;
+        }
         case 7:
         case 8:  // other templates (not mirrored)
             break;

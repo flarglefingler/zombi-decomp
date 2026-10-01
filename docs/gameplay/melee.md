@@ -208,44 +208,130 @@ the push on the head: the body part cleared
 
 ### 5.3 The zombie's side [V]
 
-`BunnyActor` vt+`0x160` (`0x10097F20`): the special types' immunities, the detector learns the attacker (`0x10258810`: detected at once when it had no target), then the Actor's dispatch by type (`0x10255510`): `0x1000` → behaviour `0xF`; `0x80000` → killed; **`0x100`, `0x8000`, `0x2000`, `0x100000`, `0x20000`, `0x10000` → vt+`0x120`** (the bat's `0x100032` and the boots' `0x8000` both); … vt+`0x120` (`0x10095BF0` → Actor `0x10254630`): with the puppet standing (not in categories 7, 2 or 3) and its action without flag 8: health ≤ 0 → behaviour **8** (the death reaction), else behaviour **7** (the hit reaction; enter `0x10260650`, update `0x10261E20`); otherwise 8, or 9 when the puppet is ragdolled (`0x10276530`). They're priority 5 and abort the brain's behaviour ([zombies.md](zombies.md) 4.3); the Entity's own death (behaviour 2) follows from health 0 ([zombies.md](zombies.md) 4.4).
+`BunnyActor` vt+`0x160` (`0x10097F20`): the special types' immunities, the detector learns the attacker (`0x10258810`: detected at once when it had no target), then the Actor's dispatch by type (`0x10255510`): `0x1000` → behaviour `0xF`; `0x80000` → killed; **`0x100`, `0x8000`, `0x2000`, `0x100000`, `0x20000`, `0x10000` → vt+`0x120`** (the bat's `0x100032` and the boots' `0x8000` both), started directly. vt+`0x120` (`0x10095BF0`: `+0xEA8`, then the Actor's `0x10254630`) picks the hit behaviour on the puppet (vt+`0x94(0)`): standing (not in categories 7, 2 or 3, a crawler included) with an action without custom flag 8: health ≤ 0 → behaviour **8**, else **7**; otherwise **9** when a ragdoll may run (`0x10276530`: `m_bAuthorizeRagdoll`, and one runs already, `+0x280` / `+0x284`, or the enemy manager's ragdolls, `+0x298`, are under its cap, `+0x29C`, physics::Interface vt+`0x10C`'s `RagdollMaxCount`), else 8. The zombie's table makes them (`0x10090620`: 7 `0x10090CC0`, 8 `0x10090DD0`, 9 `0x10090DA0`): one class, the hit reaction (`0x98` bytes, `0x1025FD60`), under three vtables: **7** (`0x103464F4`, init `0x10262650` with 1: the reaction plays), **8** (`0x103243A8`, init `0x10262780`: the reaction isn't played, no turn) and **9** (`0x103243DC`, `0xA0` bytes, init `0x10262730`, enter `0x10261440`, update `0x10261ED0`). Priority 5 on channels 6 (8: none), they abort the brain's behaviour ([zombies.md](zombies.md) 4.3); a second hit stops the first (equal priorities: its update is aborted, the new one enters the next frame). The Entity's own death (behaviour 2) follows from health 0 ([zombies.md](zombies.md) 4.4).
 
-**The hit's enter** (`0x10260650`):
+**The hit's enter** (`0x10260650`; the zombie's: it reads the `BunnyActor` of the actor's object, `0x10049490`):
 
 ```
-bone = Spine; a zombie hit by anything but a push (0x8000): bone = the records' (0x102668E0)
-headshot = bone == Head; leg = a leg bone and standing; armour by the zombie's flags
-headshot, no armour: unless type & 0x100000: damage × m_Damage_HeadshotMultiplier (3); rage += 1/headshots
-armour: damage × m_Armored_ArmorFactor
-apply (0x1025FDE0); level = the combo meter (below)
-a leg hit that isn't a knock-down: random > m_DamageHitLegFallProbability (0.5) → the leg falls [I: the sense]
-a melee weapon (types 6, 0x15, 0x16) on a standing zombie: health / max < m_Melee_HitCombo_PercentLife[0] (0.3)
-     → stance category 0x23, < [1] (0.5) → 0x22 (puppet vt+0x120)
-the reaction: actor vt+0x140 (0x10096850) → a generic action, a sound; the impulse and ragdoll (0x10267A00), blood
+a hit on the ground (category 6): omniscient (detector vt+0x150(1, −1))
+bone = Head with +0x8A, else Spine, or the records' (0x102668E0) for anything but a push (0x8000);
+     an explosion's (0x1000) own kill / level / bone (0x10254B90, 0x10254A90, 0x102673F0), one that
+     doesn't kill becomes a push
+headshot = bone == Head; leg = a leg bone and standing (category 0)
+the armour (m_Armored +0x4F8, cleared by the reset): 1 the head or Neck: the helmet comes off (0x1008CA20)
+     once its damage (+0x4F4) passes its maximum (0x10260200), damage counted; 2 Spine / Spine1; 4 the
+     forearms; 8 the legs → +0x89
+no armour (or an explosion): a headshot × m_Damage_HeadshotMultiplier (3) unless type & 0x100000, and
+     the rage + 1 / m_RageSettings[speed category − 1].m_HeadshotsToEnrage (0x10098340); armour: × m_Armored_ArmorFactor
+wasDead = the health at 0; the play (0x1000E600); +0x78 = the death generic (vt+0x144, 0x100011); apply (0x1025FDE0)
+dead = the health at 0 now; down = dead; level = the combo meter (graded damage, fatal = an explosion or wasDead)
+dead: a medium level is drawn light or heavy (the generator: odd 3, even 1); decap = headshot without armour
+cut = no armour and (decap, or heavy off the spine, or a headshot while the combo animates)
+a player (type 0x15) sender, killed by the head or a type 0x100000: its 0x100DC660 within its +0xB68 (the blood on its view)
+cut: the head's part is HeadDeform1 (0x64C9BE01) unless dead; a headshot ejects the hat (0x1008CA20);
+     unless +0xD2E: the part cut (0x102663C0, when not yet: m_CharacterVFX's m_bCanGetDismembered) with
+     the sound 0x35 (head) / 0x32, or a projectile's (weapon type 4) stuck (0x102668B0)
+turn (+0x8B): alive, standing, and a push (9), a kick (0x8020), a medium or heavy hit or a leg's
+     → the pending sight (+0xD4) the attacker's way (front: dot(dir, sight) < 0, the dir reversed), or
+     away; on a ladder the dir less 1.5 × the sight; a jammer turns on the spot (+0x90)
+fall: armour 2 (level 1), a jammer front + 2 (level 1); else a leg hit, not cut, alive: the generator
+     (0x10116070) above m_DamageHitLegFallProbability (0.5) → 1
+the reaction: vt+0x140(paf, level, down, headshot, cut, bone, armour, front, fall) → generic, sound, switch
+decap: the blood splash (0x102657C0, gore.md 3.4), the puppet's own sounds muted (0x10274FB0(0)); else, not a push:
+     a melee weapon (6, 0x15, 0x16): the stance (0x10096E90: standing, not yet in 0x22 / 0x23, health /
+     max < m_Melee_HitCombo_PercentLife[0] (0.3) → 0x23, < [1] (0.5) → 0x22, vt+0x120); a generic that
+     maps to action 0x70 there is 0x80044 in deep water or 1 time in 5 (0x10046D90(0, 5))
+     damage and a weapon type: m_CharacterVFX's hit effect (0x10267A00, gore.md 3.2) and, animated without armour,
+     the blood splash on the wall behind (0x102657C0)
++0x78 = the generic (−1 when wasDead)
+alive before: animated with a generic: play it (b2: not down, or +0xE78); down: lying (category 2);
+     down or a leg hit without a fall, when a ragdoll may run: +0x283 = +0x284 = 1, ragdoll commands
+     0x32 (0) and 0x33 (0.9 × the generic's length, 0x10273300), lying
+     not animated: +0x10 = the puppet's generic when it's a hit's (0x80000 bit)
+the sound (alive, or a melee hit, or armour): vt+0x98 without a switch, else vt+0x94 with switch 0 / 8;
+     killed now by the body with a non-melee weapon: 0x15
 ```
 
-So the bat's hits are flat 65s: the head is marked but type `0x100000` skips the multiplier.
+So the bat's hits are flat 65s: the head is marked but type `0x100000` skips the multiplier; and since every bat hit is a headshot while the combo animates, the first one cuts `HeadDeform1` (the scalp: `Zmb_Gen_Sfx_Hit_Scalp_Off`) and the killing one the head.
+
+**The update** (`0x10261E20`): the base's (`0x10261D10`: done once the generic or the action has played; killed standing with another death generic, that one played lying), then a jammer's turn at up to π rad/s. 8's is the same; 9's (`0x10261ED0`) waits for the body to rest (vt+`0xB4`: its speed under 1e-7, or the ragdoll's rest with `+0x282`) after 1 s, or 5 s. 9's enter: the hit's, then, animated, the action frozen and stopped (`0x1025BF00`, `0x1025BFC0`), lying, `+0x284`, the ragdoll command `0x35` and the paf's impulse on the first record's body.
+
+The zombie's table holds two more of the family, outside the hits [V]: **`0xD`** (`0x88` bytes, vtable `0x10324374`), built by the actor's vt+`0x124` (`0x10254890`, init `0x10262900`: a damage, weapon type −1; its caller isn't traced), whose enter (`0x10261830`) applies it and plays `CharacterVFX`'s hit effect at level 1 on `Spine` ([gore.md](gore.md) 3.1); and **`0xE`** (`0xB8` bytes, vtable `0x10324478`), the landing after a fall (the actor's update `0x10253210` → `0x102526B0`), whose enter (`0x10261630`) plays `0x8002C` / `0x8002D` (back / front) and, when the landing kills (health 0), the blood splash at its own position. Neither is mirrored (deviations.md T38).
 
 **Apply** (`0x1025FDE0`): the attacker's damage statistic; a damage power-up's boost; type bit `0x800000` kills outright; else `health = max(0, health − damage)` (the head's health with a headshot and `m_UseHeadHealth`) through vt+`0xE0`; killed → vt+`0x15C`(type); statistics and achievements.
 
 **The combo meter** (`0x10254900`; Actor fields `+0x1D4`.., run time `+0x35C` timer, `+0x360` no-animation timer, `+0x364` count, `+0x368` level):
 
 ```
-level = 3 if dead or dmg > m_DamageCombo_HeavyHitThreshold (120), 2 if > Medium (50), else 1
-animate &= dead or the no-animation timer is 0
+level = 3 if fatal or dmg > m_DamageCombo_HeavyHitThreshold (120), 2 if > Medium (50), else 1
+animate &= down or the no-animation timer is 0
 current < level: count = 1, current = level, animate
-elif animate: count += 1; past LightHitNumber (3) → 2; past Medium (2) → 3; past Heavy (1) → "down" (dead flag), 0
+elif animate: count += 1; past LightHitNumber (3) → 2; past Medium (2) → 3; past Heavy (1) → down, 0
+     (the level returned is the one held)
 timers by level: combo LightHitTimer / Medium / Heavy (1 / 1.5 / 2 s); with animate the no-animation timer
      0.2 / 0.3 / 0.5 s
 ```
 
-With the bat (65: medium) a second hit within 1.5 s stays medium, the third is heavy, a fourth within 2 s overflows into the "down" flag (the knock-down [I]). Zombie values (`Zombie_Actor.reflx`): thresholds 10 / **50** / **120**, counts 3 / 2 / 1, timers 1 / 1.5 / 2 s, no-animation 0.2 / 0.3 / 0.5 s, leg fall 0.5, headshot × 3, `m_DeathDuration` 6, `m_AutoDeathTimer` 3.
+With the bat (65: medium) a second hit within 1.5 s stays medium, the third is heavy, a fourth within 2 s (after the heavy's 0.5 s) overflows into **down**: the knock-down, which the reaction takes as a death (the hit map's dead keys) while the health stays. Zombie values (`Zombie_Actor.reflx`): thresholds 10 / **50** / **120**, counts 3 / 2 / 1, timers 1 / 1.5 / 2 s, no-animation 0.2 / 0.3 / 0.5 s, leg fall 0.5, headshot × 3, combo stance 0.3 / 0.5, `m_HeadshotsToEnrage` 200 / 1 / …, `m_DeathDuration` 6, `m_AutoDeathTimer` 3; the puppet's `m_bAuthorizeRagdoll` 1, `m_CharacterVFX.m_bCanGetDismembered` 1.
 
-**The reactions** (`0x10096850`; F = the attacker in front, `dot(paf dir, zombie sight) < 0` [I]): a melee hit on a standing zombie → generic **`0x8002E`** (front) / **`0x80045`** (back); armour → `0x80052` / `0x80053`; the push → `0x80025` / `0x80026` (other push types `0x80028`…`0x8002B`); a ragdolled zombie → `0x80025` / `0x80026`; a zombie on the ground: dead `0x100020`, else level > 1 ? `0x80043` : `0x80030`; deaths through `0x100CEEF0`(level, dead, bone, F, leg). Sounds on the zombie's kit: headshot `0x53` (melee) / `0x50`; dead `0x28`; alive `0x14`; pushed `0x33`. The generic ids map to the zombie kit's hit, combo and death actions ([zombies.md](zombies.md) 7.4).
+**The reactions** (vt+`0x140`, `0x10096850`; F the attacker in front): a cut head on a dead headshot (decap) hides the head's objects (`+0xDD4`, `+0xE5C`, `+0xEF0`: none on the campaign's zombies). Then, without `+0xE78`, on the enemy puppet: a kick (type `0x8020`) `0x80025`; on a ladder `0x80025` / `0x80026`; else no weapon type: dead `0x100011` / `0x100013`; an explosion `0x100019` / `0x10001A`; alive with a push (9): `0x8002A` / `0x8002B` (type `0x8004`), `0x80028` / `0x80029` (`0x8002`), `0x8002A` (`0x8008`), `0x80028` (`0x8010`), else **`0x80025` / `0x80026`**; alive with a melee weapon: **`0x8002E` / `0x80045`** (armour standing with its hat on: `0x80052` / `0x80053`); a dead jammer nothing; otherwise **the hit map** (puppet `0x100CEEF0`: `+0x94C`, the global `0x10273EF0` that the puppet's generic actions' fill `0x100872F0` writes, 90 keys {level, back, bone, dead, fall}: for each bone the light, medium and heavy hits front and back `0x80001`…`0x80024`, the falls 2 / 3 `0x80031`…`0x80042`, the legs' falls 1 `0x80046`…`0x80051`, and the deaths light and heavy front and back `0x100001`…`0x100018`; `0x80000` without a key). With `+0xE78`: dead `0x100020`, else `0x80043` / `0x80030` by the level. The sounds (the zombie's kit): a headshot **`0x53`** (alive, melee: `Wea_Imp_Bat_Zmb_Alive`) or `0x50` (`Wea_Imp_Bat_Zmb_Dead_Body`) with switch 0 the weapon's family (melee 2); armour `0x19` / `0x1A`; decap `0x51`; dead `0x28` (a burn `0x2C`); pushed `0x33` with switch 8 the attacker's weapon in use; alive `0x14` (`0x18`).
+
+The generics resolve in the puppet's category ([zombies.md](zombies.md) 7.4): `0x8002E` is 106–109 `HIT_Melee_Front_Combo_01` (and variations) standing, 111 `Combo_02` in 34, 112 `Combo_03` (113 its water variant) in 35, 114 `Combo_04` crawling (4); their list 1007 signals set the stance: `Combo_01` 34 → 0, `Combo_02` 35 → 0, `Combo_03` and `Combo_04` 4 (**the zombie crawls**). Every hit's magic box throws the body back (`Combo_01` 2.70 m, `HIT_KICK_FRONT_HEAVY` 2.99 m, its variation 2.49 m).
+
+**Knock-down and getting up.** A knock-down plays a death animation (the hit map's dead key: `DEATH_*`, or 150 crawling) and lays the body down (category 2, a random lying child); the hit behaviour ends with the animation, the brain finds it not upright and starts **behaviour `0x31`** ([zombies.md](zombies.md) 4.4, state `0x10`), whose enter (`0x10263520`) turns the idle generic into the get-up: the lying pose of the ragdoll's body 5 (`0x100CEF30` → `0x10276320`: its matrix's rows' z against ±0.7071: X up 0x17, Y down 0x12 (front), Y up 0x13 (back), else Z's sign 0x15 / 0x14, else 2), generic 0 there (1 crawling): `LYING_{FRONT,BACK,LEFT,RIGHT}_TO_STANDUP` (421–426), whose list 1007 runs 28 → 7 → 0. The brain carries on once it's upright.
+
+**The ragdoll.** The traced switch to the ragdoll is the hit enter's fall (`0x102612E9`): on a knock-down or a death (or a leg hit without a fall) with a ragdoll allowed, `+0x283` and `+0x284` set, the effector command **`0x32`** at the hit and **`0x33`** with 0.9 × the death action's length (`0x10276080` → the ragdoll's MOTION component, index 1, physics vt+`0x2C` → the entity's vt+`0x48`: the `.mtn`'s effector configurations 50 and 51), the body laid down; and the actions' list 3000 signals (`0x10271420`: `DEATH_Front_Heavy_Head_var1` / `_var2` send 50 and 51 at 0.033 s, the get-ups 52; 0x3C, 0x33 and 0x35 lay the body down), behaviour 9's `0x35` and the finishing blow's kill (6). Commands 0x32 / 0x34 / 0x36 / 0x3D clear `+0x285`, 0x33 / 0x35 / 0x3C / 0x3E set it (list 1007 is ignored while it's set).
 
 ## 6. The finishing blow [V]
 
-`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill's head smash is the zombie puppet's vt+`0x5C` (`0x100861D0`: the rumble, the head cut, `m_FinishHim_SFXTemplate`; [gore.md](gore.md) 4.2); its damage isn't traced [I].
+A zombie that is down (lying, crawling, crouched: not standing) and alive offers the player a finishing blow: hold the left mouse (action 22) for 0.3 s within 3 m of its head. The player's body is pulled onto the zombie's head through the finishing action, the zombie freezes (and plays its own reaction when it has one), the head is smashed a third of the way in, and the blow's end kills the zombie.
+
+**The callback.** `BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6; `Zombie_Actor.reflx`): `m_Button` 3 (action 22, the left mouse; the additional button 2 has no action), `m_Press` 1 (a hold) for `m_InteractionDuration` 0.3 s, `m_Range` 3, `m_Angle` 270 (the cone round the zombie's sight), `m_AllowedAngle` 60, `m_PositionGlobal` (0, 0, 0.5), `m_Reach_Position`, the line of sight checked, `m_AnimToPlay` `0x1000003`. The reset (`0x1009B940`) gives it the actor's modifier and object (`0x1015E270`), resets it (vt+`0x10`) and hooks five delegates (this and a method each):
+
+| Slot | Method | What |
+|---|---|---|
+| `+0x168` (vt+`0xC0`, `0x1015DB00`: anded with the base's) | `0x10095720` | the player's actor not in a crouch area's interaction (vt+`0x134`) and within 0.5 m of the zombie in height |
+| `+0x178` (vt+`0xF0`, `0x1015E210`: the manager's last test) | `0x10097AE0` | a ray (query mask `0x800`, world 0, one hit) from the zombie's position 0.5 m up along the difference to the player's actor's position hits nothing |
+| `+0x188` (vt+`0xC4`, the begin) | `0x10098AD0` | the brain frozen (its `0x10096320`: the handle's behaviour killed, event 9: state 8, behaviour `0x59`), the puppet's soft collision off (`0x10012C80(0)`) |
+| `+0x198` (vt+`0xC8`, the use) | `0x10099080` | with the generic `0x1000003` in its category (`0x1025BCF0`: 439 `Interaction_FinishHim` in categories 0, 4, 7, 18 and 28, 115 in 37), behaviour `0x3E` plays it once (`0x10092E90`, `0x10091DB0(0x1000003, 0, 1, −1)`), started directly |
+| `+0x1A8` (vt+`0xCC`, `0x1015E3E0`: the end, then the base's clears) | `0x100991A0` | the kill (below) |
+
+**Its offer**, each frame in the eye-point update (`0x1009A930`, before the Entity's update; the callback's own update `0x1015D790` after it): its base direction the zombie's sight, its base point the eye (the head) 0.2 m up, its point's height 0; enabled when the puppet isn't in category 0 or 3 (or the E78 kind's `+0xE74` is 2), the zombie is alive (health above 0, or vt+`0x180`: reviving on its head's health), its head is on (`CharacterVFX`'s cut set, `0x10266D00`), the callback isn't in use, its death isn't over (vt+`0x18C`: `m_DeathDuration` within the time since the death), `+0xE8B` and `+0xD2E` are clear, it wears no helmet (`m_Armored` bit 0), and a ray 0.5 m down from its `Head` bone (1 m during action `0x71`; the puppet's object ignored) hits: the base point is then the hit 0.2 m up, so the template's point is 0.7 m above the floor under the head. The loot's callback (`+0xE5C`, the object's `rabbids::AI_InteractiveObjectCallback`) can hold it back while in use. A crawler's head rides close to 0.5 m: its offer comes and goes from frame to frame.
+
+**The player's side.** The interactive objects' manager selects it like any template; with it selected, a press of the left mouse only shoves (or swings) when it's quick (`m_Footkick_MaxInputTimeWhenInteraction`, `m_Shoot_MaxInputTimeWhenInteraction`), and a 0.3 s hold uses it: `StartInteraction` (`0x100E0190`) type 6 starts **behaviour `0x53`** (vtable `0x1031AC84`, `0x18` bytes, `0x100D87F0` / `0x100E2770`: the template `+0xC`, its object's reference `+8`; prio 5, channels `0x13`, blocked `0x32`).
+
+```
+enter (0x100F7A40), with the template's object there:
+    interactions allowed by m_CanUseInteractiveTemp (+0xF60); the view mode 2 (0.2 s)
+    the template used (vt+0xC8: the zombie's use); its generic 0x1000003 played (32 FinishHim)
+    the soft collision's excluded bits 6; the actor follows the puppet (+0x1A4 = 2)
+update (0x100FF360): aborted once the template's gone from the manager (0x102B5260)
+    the actor's vt+0x78(1), the template's refresh (vt+0xBC)
+    anchor = the zombie puppet's head matrix (vt+0xF4 = 0x1008D5A0: the Head bone after the physics)
+             brought onto the zombie object's ground (into its frame, 0x100246B0; z dropped; back)
+    time = (the action's the wanted one and not waiting for its request) ? ratio × length : 0
+    B = SnapBox1 at that time in the action (ACT_ActionItemBonePosGet 2698, item 0) · the body's matrix P
+    R = P · B⁻¹ (0x1005F560)
+    B turned about P's position, about Z, by the signed angle from B's horizontal offset to the
+      anchor's (0x10300540, 0x102FF610), then put on the anchor;  T = R · B
+    k = min(1, 3.33 × ratio)²
+    the position: P's lerped toward T's by max(6 dt, k) (within 0..1); the rotation slerped by
+      max(8 dt, k) (0x102FEFB0)
+    moved at all: for each of the first three DYN spheres that are there and on, a ray (mask 0x1002,
+      world 0, context 2, the puppet's un-collided objects ignored) from its centre now to its
+      centre at T, lengthened by its size; the move cut to the nearest hit's distance / the ray's
+      length (0 within the size)
+    the body placed (vt+0xD8): T's position, its Y the sight and the look, its Z the up
+    the zombie not playing 0x1000003 (+0x21C), alive, and k = 1: its puppet's vt+0x5C(1), every frame
+    the generic played again when it changed; done once it isn't waiting and has played (0x1025BEE0,
+      0x1025BEA0)
+exit (0x100F96D0): the follow off; the template's use over (vt+0xCC: the kill); interactions allowed;
+    the view mode back; the soft collision's bits cleared
+```
+
+The zombie puppet's vt+`0x5C(1)` (`0x100861D0`) is the head smash: the pad's rumble, `CUT(Head)` and `0x10267630` (`m_FinishHim_SFXTemplate` on `Neck`, once: its `+0x1BB`) ([gore.md](gore.md) 4.2). A zombie that plays its own `Interaction_FinishHim` (439) smashes through that action's list-5000 signal 1; the player's behaviour does it only for the others (a lying zombie in any pose but 18: from ratio 0.3 to the end, each frame).
+
+**The zombie's side.** The brain's state 8 (`0x100B7BA0`) starts **behaviour `0x59`** resumable (vtable `0x10324200`, `0x14` bytes; prio 5, channels `0x12`, blocked `0x12`): its enter (`0x100916B0`) keeps the action's speed (at least 0.01), its update (`0x100919D0`) slows the current action to 0.01 over 0.1 s and never ends, its exit (`0x10091760`) puts the speed back. Behaviour `0x3E` (vtable `0x103241CC`, `0x1C` bytes; prio 5, channels 0, blocked 2) is the play-action base with its exit (`0x1000E720`). **The kill** (`0x100991A0`, the blow's end, done or aborted): the head smashed when it's still on; `+0x2C4` cleared (vt+`0x180` off); with a player (`0x102DB610`), a paf of type **`0x800000`** (it kills outright, `0x1025FDE0`) from the first player's actor, direction (0, 0, −1), the zombie's health as its damage, no impulse, at the puppet's position, weapon type 9, one empty record (`0x1001D380(0)`), handed to behaviour 9 (`0x10262730(paf, 0)`: not animated) started directly; then the brain's release (`0x100990E0`: the handle's behaviour killed, event `0x12`: the active state). The dead zombie then takes its death behaviour 2 and stays where it lies.
 
 ## 7. The player's health
 
@@ -275,14 +361,14 @@ With health and its maximum in place, the heartbeat of [../player.md](../player.
 
 - **Swing**: `PC_Weapon.snk` 82 `Wea_Mel_Bat_MoveX_Strike` (the animation's signal), 80 `_Hold`, 81 `_Release`; 84 `Wea_Imp_Bat_Zmb_Gen_Head_Explo` in the combo finish.
 - **Voice** (kit 1): 46 `ONO_EFF_PUSHBACK`, 47 `ONO_EFF_KICKBAT`, 48 `ONO_EFF_PRE_KICKBAT`, 45 `ONO_FINISHINGM`, 30 `ONO_ISHIT_GEN`, 31 `ONO_ISBITTEN`, 35 `ONO_DIE`, 54 `ONO_ISGRAB`, 55–57 the struggle.
-- **Effects**: `VFX_Blood_Zombies_CricketBat`, `VFX_Impact_CricketBat_{Concrete,Glass,Metal,Mud,Water,Wood}`, the bat puppet's particles (`CricketBat_{Heavy,Light}_{Hand,Weapon}_1.pam`), chosen through `rabbids::SFXManager` (`m_MeleeSFX`) and the zombie's `CharacterVFX::m_Hit_SFXTemplates`.
+- **Effects**: `VFX_Blood_Zombies_CricketBat`, `VFX_Impact_CricketBat_{Concrete,Glass,Metal,Mud,Water,Wood}`, the bat puppet's particles (`CricketBat_{Heavy,Light}_{Hand,Weapon}_1.pam`), chosen through `rabbids::SFXManager` (`m_MeleeSFX`) and the zombie's `CharacterVFX::m_Hit_SFXTemplates`. The zombie's hit calls them through its puppet's `m_CharacterVFX` (`+0x5D4`): `0x10267A00` (the hit effect, [gore.md](gore.md) 3.2: the weapon type's blood templates, a burn's and an armour's, the hole `0x10267F70` (`MATANIM_AddHole`, empty on PC), and the wound handed to the `Shape_Manager` by `0x10271400` (channel `0xF` for a heavy hit)), `0x102657C0` (a ray 5 m behind the hit for the blood decal on the wall), the dismemberment (`0x102663C0`: the cut bones' set `+0x2D0`, the limb objects), the hat (`0x1008CA20`), the head's blow (the zombie puppet's vt+`0x5C`, `0x100861D0`: the head cut and `0x10267630`), and the player's view splatter (`0x100DC660`). Blood and gore are their own stage ([gore.md](gore.md); its `CharacterVFX` replaces the hooks one for one): the engine records the calls (zd_player `--melee`'s `effects` lines) and keeps the cut bones' set.
 - **The noise**: each swing emits a 10 m, 2 s hearing stimulus ([zombies.md](zombies.md) 5.8).
 
 ## 9. What the engine has and lacks
 
 **Has**: the player's behaviours and their scheduling, `PlayAction` and the per-frame request, signals (list 1001 reaches `P+0x144` once the puppet's `0x10271420` reads it), `ACT_CurNumSignalsGet`, the IK, the tables (`TBL_*` for the outfit), sound kits, `physics::Interface` rays and sphere sweeps.
 
-**Lacked** before stage 1 (now done, 12, but for the finishing blow `0x53` and the zombie's reactions; the weapon puppet's visual hangs on the bone with a rigid table link, not skinned):
+**Lacked** before stage 1 (now done, 12, but for the finishing blow `0x53`; the zombie's reactions came with round 3; the weapon puppet's visual hangs on the bone with a rigid table link, not skinned):
 
 | Area | Missing |
 |---|---|
@@ -298,9 +384,9 @@ Stage 1 goes with [zombies.md](zombies.md)'s stage 1 (its packages 9 and 10); si
 2. ~~**The bat in hand**~~ Done (12), given by the tools (deviations.md #7): the H2H and `Weapon_Puppet` objects from `_kit_PC_weapons`, the take-out (`SetWeapon`: `TBL_LinkCreate` on `RightProp1`, the entity's father), `ACT_KitMerge` (flags 0, 20..100, the empty slots), the arms' `Weapon_Baseball_Move` and idle; given at the spawn as a stand-in for the pickup (a temporary difference). Check: the kit's slots after the merge (21–29… empty); a render with the bat in the right hand.
 3. ~~**Aim and swing**~~ Done (12): the weapon controller's swing and push paths, behaviours `0x32`, `0x3F`, `0x2B`, the weapon's machine (charging 0, shooting), the strain and push speed curves, the stamina drains, the "Win" switch, the voices 46 / 47, the 0.3 s buffer and the 0.35 s push lock-out. Check: right + left at full stamina: 40 from the next frame, its speed curve per frame (0.9 → …), 1.267 s scaled; stamina −0.13/s; left alone: 46.
 4. ~~**The sweep and the paf**~~ Done (12; the stand-in sweeps the zombie's ragdoll capsules, `Zombie_puppet_skeleton.mtn`, at their bones: deviations.md T37): the capsule shape and sweep in `physics::Interface` (vt+`0xCC`, +`0x94`), against the COBs and the zombie's capsules (`Fixed_Part_capsule_6.mtn` as a stand-in for its MOTION bodies until MOTION exists), the two-entity cap, the line of sight, the records; the paf (65, head marked, the critical roll with the DLL's random table). Check: a swing at a zombie 1 m in front hits once in the 0.333–0.533 s window; behind the player nothing.
-5. **The zombie's reactions and death** ([zombies.md](zombies.md) package 10; the queue, the dispatch, the hit enter's damage, the apply and the combo meter are done, 12 and T38): the queue, dispatch, hit enter, apply, combo meter, the generic reactions `0x8002E` / `0x80045`, the death behaviours. Check: six hits kill (350 − 6 × 65 < 0), the reactions' levels per the meter.
+5. ~~**The zombie's reactions and death**~~ Done (round 3, 12): behaviours 7 / 8 / 9 (the hit reaction's whole enter and update), the reaction vt+`0x140` with the hit map, the melee combo's stance, the knock-down and the get-up (`0x31`), the death animations, the ragdoll's traced switch with no ragdoll (T38). Check: four bat hits make a crawler (the combo stances), six kill; four within the combo's timers knock it down, and it gets up.
 
-Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs), the push's effect on zombies, the pickup (`PickableObject`), the effects and blood, the grab's struggle, the player's death camera and the zombified respawn, the other melee weapons.
+Later: the downward strike (55) and the finishing blow (`0x53`), the pickup (`PickableObject`), the effects and blood, the grab's struggle, the player's death camera and the zombified respawn, the other melee weapons.
 
 ## 11. Open questions
 
@@ -309,7 +395,7 @@ Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs
 3. The capsule setter's argument order (vt+`0xC`), and how the physics library's mask `0x52801` treats the zombies' bodies (the stand-in: their shapes' query flags against the mask).
 4. The body-part index ↔ the zombie's MOTION bodies: the stand-in takes the hit body's index in its component and the component's index as its kind (deviations.md T37), which `0x1025C0A0` reads back.
 5. The finishing blow's kill; the player's death camera and the zombified respawn (`PlayerZombieSpawner`).
-6. The knock-down (the combo's overflow) and the stance categories `0x22` / `0x23`, against the zombie animation set.
+6. ~~The knock-down and the stance categories~~: answered (5.3): the overflow passes as dead to the reaction, which plays a death animation on a living zombie; `0x22` / `0x23` pick the combo's stronger actions, the last ones making it crawl.
 7. The bat's pickup (`rabbids::PickableObject`) and the inventory.
 
 ## 12. In the engine
@@ -318,7 +404,7 @@ Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs
 
 - The paf (`rabbids/paf.h`): the message, its listeners (`0x100106E0`, `0x10010840`) and the send (`0x10010780`). The actors listen on their puppet's rank-0 modifier while active (`0x102553C0` / `0x10255420`), queue what arrives (`0x10254000`: merged by type, weighted by damage), and their update (`0x10253210`) sorts the queue, normalises the direction, applies `m_DamageCoefFromDotDir`, and hands each paf to vt+`0x160`; the dispatch by type (`0x10255510`) starts the hit behaviour for the hit types; the death behaviour starts once dead; the combo timers count down. The combo meter is `0x10254900`.
 - The player: health 100 (`m_HealthMax_Story`), set health with the protected state's clamp (`0x10255280`), the receiver (`0x100E16D0`) with behaviour 8 (`0x100F7450` → `0x100F7240`: the damage, the voices), the death (behaviour 2, `0x10262980` / `0x10262D80`, and `0x100DD790`'s death action and view mode), the fall damage and the heartbeat (`0x100DB340`).
-- The zombie: its receiver (`0x10097F20` → `0x10255510`) and its hit behaviour's damage part (T38): the bone from the body parts (`0x102668E0`), the headshot multiplier unless type `0x100000`, the apply, the combo meter.
+- The zombie: its receiver (`0x10097F20` → `0x10255510`) and its hit behaviours (round 3, below).
 - Check: `zd_player --wog M01M02_SafeHouseRoomSASS --input "720 ." --every 60 --paf 0x1008001,20,2` (a paf of 20 every 2 s): health 80, 60, 40, 20; the heartbeat's item 34 from 20 (with its snapshot, `--sound`); the voices `MC_Fol_IsHit_Rd` and `ONO_ISHIT_GEN` with each hit; at 0 dead, behaviour 2, the death action.
 
 **The weapons, the swing and the shove** (stage 1, package 2; `rabbids/weapon_entity*`, `weapon_puppet`, `attack_type`, `weapon_hits.h`, `playable_actor_weapon.cpp`, `player_controller_weapon.cpp`, `behaviour_aim*`, `behaviour_shoot`, `behaviour_melee_attack`, `behaviour_push`; `physics/capsule_cast`):
@@ -331,10 +417,25 @@ Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs
 - **Checks** (`tools/regress.sh`: `player_shove`, `player_bat_swing`, `melee_zombie`, `melee_miss`, `bat_raised`, `bat_swing`):
   - The shove (`--input "30 .;5 LMB;90 ."`): behaviour `0x2B` from the press (frame 31), 46 `Weapon_Pickaxe_Push` (W00 without a weapon, 1.233 s at speed 1 with full stamina, `PC_Fol_Push_Rd`), its list 1001 at 0.233 s (frame 46) shoots the boots' push: their kick (0.533 s) sweeps the zone's capsule (radius 0.167, half-length 0.23, 1.41 m forward from 1.14 m up) on the 5 frames of the kick's list 1001; the stamina −0.1/s (1 → 0.875 over 1.25 s); at the subway zombie the paf is type `0x8000`, damage 0, impulse 65.
   - The bat (`--give WPN_BaseballBat_Entity --input "60 .;40 RMB;2 RMB+LMB;100 RMB"`): the take-out, the bat's states 7 → 9 and its puppet's Wait; the aim from frame 61 (47, `Wea_Mel_Bat_MoveX_Hold`); the swing from the press (frame 101): the stimulus, the bat's state 12 (shooting) and its puppet's Shoot, action 40 at 0.907, 0.846, 0.804, 0.780 then 1.10 through the hit window and back to ~1.0 (`Strain_AnimSpeedRatio_Default` × the stamina factor 0.45), `PC_Fol_Short_Low` at 0 s and `Wea_Mel_Bat_MoveX_Strike` at 0.267 s (frame 119), the sweeps on the 12 frames of list 1001 (frames 123–134); the stamina −0.13/s (1 → 0.829 over the 1.3 s swing); the shot ends with the bat puppet's 1.233 s Shoot, the swing with 40, the aim's end on the release (48, `Wea_Mel_Bat_MoveX_Release`).
-  - The subway zombie (`melee_zombie`: 1.2 m in front, three swings): the first hit at frame 125, a paf of type `0x100032`, damage 65, impulse 20, weapon type 6, the body part the head (6) on the ragdoll's MOTION component (kind 1), and the zombie's health 350 → 285 (bone Head, no multiplier, combo level 2); then 41 `Strike_Win` and `ONO_EFF_KICKBAT`; the second and third swings hit the head too, 65 each (health 220, then 155). A critical (65 + 99,999.9: health 0, level 3, down) comes from the gamecode's random table's draw, which the zombies' looks draw from before it (`Shape_Manager`'s picks, the characters manager's lists): with the heads picked (zombies.md) none of the three swings rolls one, with `--local-second 4` or at the default second (before the heads were picked, which moved the draws, the second swing rolled one).
+  - The subway zombie (`melee_zombie`: 1.2 m in front, three swings): the first hit at frame 125, a paf of type `0x100032`, damage 65, impulse 20, weapon type 6, the body part the head (6) on the ragdoll's MOTION component (kind 1), and the zombie's health 350 → 285 (bone Head, no multiplier, combo level 2); then 41 `Strike_Win` and `ONO_EFF_KICKBAT`. The hit throws it 2.7 m back (its reaction, 5.3), so the second and third swings miss. A critical (65 + 99,999.9: health 0, level 3, down) comes from the gamecode's random table's draw, which the zombies' looks draw from before it (`Shape_Manager`'s picks, the characters manager's lists).
   - A miss: 2.6 m away (`melee_miss`) the sweeps find nothing; the zombie behind the player is hit by the sweep and left out (the dot with the sight).
   - Renders: the bat raised in the right hand (`bat_raised`) and mid-swing (`bat_swing`).
 
 **The HUD** ([../formats/fire.md](../formats/fire.md) 7.5; `rabbids/playable_actor_hud.cpp`, `rabbids/weapon_entity_crosshair.cpp`): a hit's hit screen (2 s, `m_HitScreen_Duration`) and the health bar (its frame `trunc(100 − ratio × 99)`, held while hurt, hidden at death); the weapon in hand drives the HUD's crosshair: the bat's `viseur0`, a dot at the centre, alpha 1 standing and aiming, fading while walking forward, its frame kicked by each swing (the regression's `player_paf_hud`, `player_bat_hud`, `player_shove_hud`, `hud_health_hit`, `bat_raised`).
 
-Not mirrored: deviations.md T37 (the paf types other than the hits, the camera of a hit, the hit indicators, the game flow's part of a death, the fire-arms', the HUD's and the pad's parts of the weapons, the interest manager, the downward strike's object filters, the aim's input coefficients) and T38 (the zombie's hit reactions). The pickup (`rabbids::PickableObject` in M01a) and the inventory aren't mirrored: the tools give the bat (deviations.md #7).
+Not mirrored: deviations.md T37 (the paf types other than the hits, the camera of a hit, the hit indicators, the game flow's part of a death, the fire-arms', the HUD's and the pad's parts of the weapons, the downward strike's object filters, the aim's input coefficients). The pickup (`rabbids::PickableObject` in M01a) and the inventory aren't mirrored: the tools give the bat (deviations.md #7).
+
+**The zombie's hits** (round 3; `rabbids/behaviour_hit_reaction*`, `behaviour_wait_upright`, `bunny_actor_damage.cpp`, `hit_action_map`, `puppet_ragdoll.cpp`, `puppet_signals.cpp`, `bunny_puppet_generic_actions.cpp`):
+
+- **Mirrored**: the Actor's choice of the hit behaviour (`0x10254630`), behaviours 7, 8 and 9 in the zombie's table (5.3: the whole enter, the update, 9's enter and update), the zombie's reaction (vt+`0x140`), the hit map (90 keys, filled with the generic actions), the melee combo's stance (`0x10096E90`), a headshot's rage (`0x10098340`), the armour's branch, the cut bones' set, the turn to the attacker (the enemy puppet's pending sight), the leg's fall, the knock-down, the not-upright wait `0x31` (`0x10263520`, the lying pose `0x100CEF30` / `0x10276320`) that the brain's state `0x10` starts (its generic actions now come from the table's factory, `0x1025D300`), the sounds; the puppet's signal lists 1007 (the stance), 3000 (the ragdoll's commands) and 5000 (vt+`0x5C`: the zombie's head blow), with `ACT_CurSignalLengthGet` (2333); the ragdoll's gate and commands (`0x10276530`, `0x10276080`) against the enemy manager's cap (`+0x29C` from physics::Interface vt+`0x10C`).
+- **The ragdoll** (T38): MOTION isn't simulated, so physics::Interface vt+`0x10C` answers 0 (as the engine option `RagdollMaxCount` without a value): no ragdoll may run, and the gamecode takes its own paths without one: hits on a lying zombie are behaviour 8 (9 needs a ragdoll), a fall or a death lies down with the animation playing to its end and holding its last pose, the body staying where the animation left it (no collision: the death's soft collision off, behaviour 2). The traced switch (5.3: `0x32` / `0x33` at the hit, list 3000) is where the ragdoll goes once MOTION exists.
+- **Blood and gore** (T38): recorded (8), not drawn.
+- **The finishing blow** (6; `rabbids/bunny_actor_finish_him.cpp`, `behaviour_finish_him`, `behaviour_finish_him_freeze`, `behaviour_play_generic`, `bunny_controller_finish_him.cpp`, the callback's three new delegates, `ACT_ActionItemBonePosGet` 2698, `DYN_ZDMLocalPosGet` 442, `DYN_ZDMSizeGet` 444, the ray's length): the offer, the five delegates, `StartInteraction`'s type 6, behaviours `0x53`, `0x59` and `0x3E`, the kill. [I] Not mirrored: the loot's and the serum's callbacks (`+0xE5C`, `m_takeSerumCallback` `+0x8D0`), the E78 kind, the pad's rumble (deviations.md T38).
+- **Tools**: zd_player `--melee` prints a `hit` line per hit a zombie takes (its behaviour, the generic action, the combo's level, down, the fall, the side, the bone, the damage, the health, the combo meter), a line when its action, stance or behaviours change, and the effects' calls; `--zombie NAME` keeps one zombie; `--zpaf type,damage,weaponType,part,start,period,count` (zd_viewer `--play-zpaf`) sends the nearest living zombie pafs from the player, a test switch (deviations.md #7).
+- **Checks** (`tools/regress.sh`: `zombie_fight`, `zombie_combo`, `zombie_kill`, `zombie_shove`, `zombie_finish`, `zombie_finish_lying`, `melee_zombie`, renders `zombie_death_fall`, `zombie_death_down`, `zombie_finish_blow`):
+  - The fight (`zombie_fight`, the bat, walking up after each hit, the subway zombie, which punches and grabs between the hits; the first wait 56 frames, so that the gamecode's random table draws no critical): 350 → 285 (106 `Combo_01`, stance 34 then 0, thrown back; `Zmb_Gen_Sfx_Hit_Scalp_Off` and `Wea_Imp_Bat_Zmb_Alive`), 220 (106), 155 (stance 0x22: 111 `Combo_02`, 35 then 0), 90 (stance 0x23: 112 `Combo_03`: it crawls, category 4), then, looking down, 25 (114 `Combo_04`, crawling), and the **sixth hit kills** (65: dead, the head cut (decap, `Wea_Imp_Bat_Zmb_Head_Explo`), the crawl's death 150, lying in 19, behaviour 2 from the next frame); a later hit on the body is behaviour 8. A critical (65 + 99,999.9) kills at any hit: with a first wait of 57 to 66 frames it comes at the second to the fourth. While the crawler offers the finishing blow (6), the swings fire on the quick press's release (`m_Shoot_MaxInputTimeWhenInteraction`).
+  - Four chained hits (`zombie_combo`: 65 every 0.55 s): combo 2/1, 2/2, 3/1 (112: crawling), then **down** (0/0) at 90 health: the knock-down's death animation (150, lying 19); when it ends the brain's state `0x10` starts `0x31`: the lying pose (body 5: front, 0x12), `LYING_FRONT_TO_STANDUP` (421: 28, 7, then 0), and the chase again.
+  - A killing hit standing (`zombie_kill`, 400): the hit map's heavy head death (`0x100016` → 133 `DEATH_Front_Heavy_Head_var2`, 3.57 s, its list 3000's 50 / 51 at 0.033 s with no ragdoll, its 1007 → 2), behaviour 2, the pose kept after the animation, the brain at `0x12`; renders `zombie_death_fall` (2.5 s: falling) and `zombie_death_down` (7.5 s: on the floor).
+  - The shove on the zombie (`zombie_shove`): paf `0x8000` (bone Spine, level 1) → `0x80025`, 101 or 102 `HIT_KICK_FRONT_HEAVY` (a variation pick; stance 35 then 0), thrown 2.3 m back, no damage.
+  - The finishing blow on the crawler (`zombie_finish`: three pafs of 95 from the player 2.5 s apart (`--zpaf`, no critical's draw), then a walk up and the left mouse held while the blow is offered): 255, 160 (stance 0x22), 65 (stance 0x23: 112 `Combo_03`, a crawler, category 4) at 8.2 s, its offer coming and going with its head's ray; the hold's 0.3 s; behaviour `0x53` at 9.73 s (32 `FinishHim`, 1.43 s with the bat; the body turned from −90° to −75° and pulled so that its `SnapBox1` sits on the head); the zombie frozen (state 8, `0x59`) and playing 439 `Interaction_FinishHim` (`0x3E`), whose list 5000 smashes the head at 10.33 s (`CUT(Head)`, the head blow: one call), the strike's sounds (`Wea_Mel_Bat_MoveX_Strike` 10.10 s, `Wea_Imp_Bat_Zmb_Head_Explo` and `Zmb_Gen_Sfx_BatHeadExploCrunch` 10.27 s); the end at 11.17 s kills it (paf `0x800000`, behaviour 9, health 65 → 0, death behaviour 2), the brain released. Render `zombie_finish_blow`: the bat on the crawler's head. (Before the zombies' attacks were merged in, the same blow followed four real swings, the fourth making the crawler; the attacks' draws now give a critical on the second.)
+  - On a lying zombie (`zombie_finish_lying`: the combo's knock-down at 4.72 s, health 90, lying pose 20, which has no `0x1000003`): the zombie doesn't react, so the player's behaviour smashes the head itself from ratio 0.3 on, every frame (60 calls of the head blow's hook; `0x10267630` itself spawns once); the kill at 6.58 s. In pose 18 the zombie reacts as the crawler does.

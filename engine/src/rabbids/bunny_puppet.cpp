@@ -24,6 +24,13 @@ BunnyPuppet::~BunnyPuppet() {
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
 }
 
+void BunnyPuppet::effectSignal(i32 id) {
+    // 0x100861D0
+    if (id != 1) return;
+    boneCutOff(0x07C159A2);                // 0x102663C0(Head)
+    zd_EffectHook("head blow 0x10267630");  // m_CharacterVFX's head effect
+}
+
 void BunnyPuppet::zd_Reset() {
     // vt+0x10 = 0x10276570
     forcedCategory_ = -1;  // (+0xACC, the init's; the reset's category draw reads it)

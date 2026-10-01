@@ -195,6 +195,7 @@ ENTRIES = [
     (2329, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed type-0 signal's id", None),
     (2330, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's type (0 an id, 1 a sound)", None),
     (2331, 'f32', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's weight (its anim's share of the pose)", None),
+    (2333, 'f32', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's length (s)", None),
     (2334, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed signal's flags (1 in, 2 out, 4 cut)", None),
     (2336, 'i64', 'zd_MDF* kit, i64 list, i64 index', "the action a crossed signal's anim plays for", None),
     (2344, 'i64', 'zd_MDF* table, i64 channel, zd_OBJ* object',

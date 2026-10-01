@@ -14,14 +14,17 @@
 // controller, the enemy manager's registration and its start behaviour), its frame (vt+0x48: the
 // speed category's draw, the sleeper switch, the rage; the Entity's update and the detector;
 // vt+0x4C: the controller's tick and the behaviours; vt+0x50: the command's resolution), the
-// scripted phases, and what its brain reads of it (rabbids/bunny_controller.h). Its specials (the
-// jammer, the screamer, the spitter, the explosive, the armored), its interactive callbacks, the
-// auto-injector and the sniff pose aren't mirrored (docs/deviations.md T32). docs/gameplay/
-// zombies.md 2, 4.
+// scripted phases, what its brain reads of it (rabbids/bunny_controller.h), its hits and the
+// finishing blow's callback (docs/gameplay/melee.md 5.3, 6). Its specials (the jammer, the screamer,
+// the spitter, the explosive, the armored), its loot and serum callbacks, the auto-injector and the
+// sniff pose aren't mirrored (docs/deviations.md T32, T38). docs/gameplay/zombies.md 2, 4.
 namespace rabbids {
 
 class zd_BunnyController;
 class BaseEnemy_Puppet;
+class zd_BehaviourHitReaction;
+class InteractiveCallback;
+struct zd_Player;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
@@ -76,16 +79,35 @@ public:
     // attacker, +0x410) is the perception's (docs/gameplay/zombies.md 10, package 8): not mirrored
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
-    // (7 standing and alive, 8, 9 ragdolled). [I] The zombie's table (0x10090620) and its hit
-    // behaviours are the next package's: the stand-in runs the damage part of 7's enter at once
-    // (rabbids/behaviour_hit_reaction.h; docs/deviations.md T38) and starts nothing
+    // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
     std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
+    // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
+    void hitAction(const zd_Paf& paf, zd_HitReaction& r) override;
+    // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
+    // [0] of its health, 0x22 below [1] (unless it's in one already); −1
+    i32 meleeComboCategory() const;
+    // 0x10098340: a headshot's rage, 1 / m_RageSettings[the speed category − 1].m_HeadshotsToEnrage
+    void rageHeadshot();
+    // The armour (none in the campaign's zombies): m_Armored (+0x4F8: 1 head, 2 spine, 4 forearms,
+    // 8 legs; the reset clears it and the helmet's damage, the tuning's armoured zombie sets it),
+    // m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
+    // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0; [I] Normal)
+    u32 armoured() const { return armour_; }
+    void armourClear(u32 bits) { armour_ &= ~bits; }
+    f32 armorFactor() const { return armorFactor_; }
+    f32 helmetDamage() const { return helmetDamage_; }
+    void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
+    f32 helmetMax() const { return helmetMax_; }
+    // +0xE78 (the "E78" kind: [I] the player's zombie, not mirrored: false) and +0xD2E ([I] its
+    // writer isn't traced: false)
+    bool e78() const { return false; }
+    bool d2e() const { return false; }
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }
     // vt+0x144 (0x100967A0): 0x100011
     i32 deathGeneric() const override { return 0x100011; }
-    // Tools: the stand-in's last hit (its bone, the damage after the headshot's multiplier, the
-    // combo's grade and overflow) and how many it took
+    // Tools: the last hit's reaction (its bone, the damage after the headshot's multiplier, the
+    // combo's grade, dead or knocked down, the generic action, the fall, the side) and how many
     struct zd_LastHit {
         u32 count = 0;
         u32 bone = 0;
@@ -93,8 +115,18 @@ public:
         i32 level = 0;
         bool down = false;
         bool headshot = false;
+        i32 behaviour = 0;
+        i32 generic = -1;
+        i32 fall = 0;
+        bool front = true;
     };
     const zd_LastHit& zd_lastHit() const { return lastHit_; }
+    void zd_HitRecord(const zd_BehaviourHitReaction& b);
+    // --- The finishing blow (bunny_actor_finish_him.cpp; docs/gameplay/melee.md 6) ---
+    // m_finishHimCallback (+0x660, an InteractiveCallback of template type 6) offered to the player
+    // (its +0xA1, the eye-point update's)
+    bool finishHimOffered() const;
+    InteractiveCallback* finishHim() const { return finishHim_.get(); }
 
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
@@ -208,6 +240,18 @@ private:
     void sleeperSet(bool on);
     // 0x10098430: the rage by the speed category, and the run's start at full rage
     void rageUpdate(f32 dt);
+    // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
+    // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
+    // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
+    // (+0x168, 0x10095720), the last test (+0x178, 0x10097AE0), the begin (+0x188, 0x10098AD0), the
+    // use (+0x198, 0x10099080) and the end (+0x1A8, 0x100991A0: the kill)
+    void finishHimReset();
+    void finishHimRefresh();
+    bool finishHimTest(zd_Player* player) const;
+    bool finishHimLastTest(zd_Player* player) const;
+    bool finishHimBegin();
+    void finishHimUse();
+    void finishHimEnd();
 
     // The reflected fields this code reads (0x1009BF30)
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
@@ -262,7 +306,13 @@ private:
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
+    f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife
+    u32 armour_ = 0;             // +0x4F8 m_Armored
+    f32 armorFactor_ = 0;        // +0x4E8 m_Armored_ArmorFactor
+    f32 helmetDamage_ = 0;       // +0x4F4 m_Armored_HeadShotDamage
+    f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
+    std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
 };
 
 }  // namespace rabbids

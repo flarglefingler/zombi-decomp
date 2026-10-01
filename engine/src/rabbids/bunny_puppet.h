@@ -60,6 +60,19 @@ public:
     // vt+0x124 (0x10086570): the category a placement gives back: 0, or 4 (crawling) when the
     // crawl-ahead test failed (+0xAC8 clear)
     i32 categoryDefault() const override { return standRoom_ ? 0 : 4; }
+    // vt+0x5C (0x100861D0): list 5000's id 1, the head's blow (the finishing blow's): the pad's
+    // rumble (0x102BE6B0, [I] no pad), the head cut off (0x102663C0) and its effect (0x10267630,
+    // [I] gore: recorded); the other ids nothing
+    void effectSignal(i32 id) override;
+    // 0x1008CA20: the hat comes off once (+0xACA): its shape object duplicated, thrown by
+    // m_HatEjection_ImpulsionFactor along the hit and up (MOTION); [I] recorded only (gore and
+    // MOTION aren't mirrored)
+    void hatEject() {
+        if (hatEjected_) return;
+        hatEjected_ = true;
+        zd_EffectHook("hat ejection 0x1008CA20 (when it wears one)");
+    }
+    bool hatEjected() const { return hatEjected_; }  // +0xACA
 
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
@@ -88,6 +101,7 @@ private:
     void animationStep(f32 dt);
 
     i32 forcedCategory_ = -1;  // +0xACC
+    bool hatEjected_ = false;  // +0xACA
     zd_MDF* zde4_ = nullptr;   // +0xA60
     User user_;                // +0xA40
     f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor

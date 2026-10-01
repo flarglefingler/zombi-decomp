@@ -8,6 +8,7 @@
 #include "rabbids/ai_manager.h"
 #include "rabbids/ai_spawner_template.h"
 #include "rabbids/base_enemy_puppet.h"
+#include "rabbids/base_enemy_puppet.h"
 #include "rabbids/behaviour_path_move.h"
 #include "rabbids/bunny_actor.h"
 #include "rabbids/bunny_controller.h"
@@ -144,6 +145,34 @@ public:
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
     }
+    bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return false;
+        const core::Vec3 at = m->puppet()->position();
+        const BunnyActor* best = nullptr;
+        f32 bestD = 0.0f;
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr;
+            if (!a || !a->puppet() || !a->alive()) continue;
+            const core::Vec3 p = a->puppet()->position();
+            const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
+            if (!best || d < bestD) best = a, bestD = d;
+        }
+        if (!best) return false;
+        const Puppet& p = *best->puppet();
+        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        core::Vec3 pos = p.position();
+        if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
+        zd_PafBodyPart record;
+        if (part >= 0) {
+            record.flags = zd_PafBodyPart::flagsOf(1, u8(part), true);
+            record.position = pos;
+            record.count = 1;
+        }
+        zd_PafSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
+                   nullptr);
+        return true;
+    }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
         for (const zd_Paf& paf : zd_PafsTake()) {
@@ -257,6 +286,18 @@ public:
             s.lastHitLevel = a->zd_lastHit().level;
             s.lastHitDown = a->zd_lastHit().down;
             s.lastHitHeadshot = a->zd_lastHit().headshot;
+            s.lastHitBehaviour = a->zd_lastHit().behaviour;
+            s.lastHitGeneric = a->zd_lastHit().generic;
+            s.lastHitFall = a->zd_lastHit().fall;
+            s.lastHitFront = a->zd_lastHit().front;
+            s.comboLevel = a->comboLevel();
+            s.comboCount = a->comboCount();
+            s.finishHimEnabled = a->finishHimOffered();
+            if (auto* body = dynamic_cast<BaseEnemy_Puppet*>(a->enemyPuppet())) {
+                std::string hooks;
+                for (const char* h : body->zd_EffectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
+                std::snprintf(s.effects, sizeof(s.effects), "%s", hooks.c_str());
+            }
             const Puppet* p = a->puppet();
             if (!p) continue;
             s.puppet = p->object;

@@ -44,6 +44,11 @@ public:
     void tick(f32 dt);
     // vt+0xC (0x100B22E0): the point forgotten (+0x6C, +0x70, the detector's roaming point)
     void pointForget();
+    // The finishing blow's (rabbids/bunny_controller_finish_him.cpp; docs/gameplay/melee.md 6):
+    // 0x10096320, its begin: the handle's behaviour killed (0x10097990 with 1) and let go, event 9
+    // (state 8, the freeze); 0x100990E0, its end: the same with 0, event 0x12 (the active state)
+    void finishHimFreeze();
+    void finishHimRelease();
 
     // Tools
     const zd_StateMachine& machine() const { return machine_; }
@@ -116,6 +121,7 @@ private:
     // 0x100B2AC0 / 0x100B2BB0: the grabber's / puncher's slot taken or given back
     void slotSet(bool grabber, bool on);
     void unmirroredEnter(i32 state);  // the states whose behaviours aren't mirrored
+    void finishHimEnter();      // 8: 0x100B7BA0 (rabbids/bunny_controller_finish_him.cpp)
 
     BunnyActor& actor_;              // +4, +0x48
     zd_StateMachine machine_;        // +8

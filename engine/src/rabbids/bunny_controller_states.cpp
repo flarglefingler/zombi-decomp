@@ -32,8 +32,16 @@ bool targetable(const Entity* e) {
 
 std::unique_ptr<zd_BehaviourGenericAction> genericAction(i32 id, i32 generic, const zd_EntityCommand& cmd, bool b1,
                                                          bool b2, f32 duration) {
-    // The table's factory (0x1025D300) then 0x10263860
-    auto b = std::make_unique<zd_BehaviourGenericAction>(id);
+    // The table's factory (0x1025D300: the id's class, the not-upright wait's for 0x31) then
+    // 0x10263860
+    std::unique_ptr<zd_BehaviourGenericAction> b;
+    std::unique_ptr<zd_Behaviour> made = zd_BunnyBehaviourTable().create(id);
+    if (auto* g = dynamic_cast<zd_BehaviourGenericAction*>(made.get())) {
+        made.release();
+        b.reset(g);
+    } else {
+        b = std::make_unique<zd_BehaviourGenericAction>(id);
+    }
     b->configure(generic, -1, cmd, b1, b2, duration);
     return b;
 }
