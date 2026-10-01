@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "rabbids/hud_active_text.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -130,7 +130,7 @@ void ObstacleLow::promptShow(bool show) {
     if (!s) return;
     const std::string text = s->text();
     if (text.empty()) return;
-    zd_HudActiveTextSet(show, text);
+    zd_PromptToHud(*this, show, text);  // with its icon
 }
 
 }  // namespace rabbids

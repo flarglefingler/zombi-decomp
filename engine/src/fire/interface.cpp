@@ -1,0 +1,242 @@
+#include "fire/interface.h"
+
+#include "fire/as/action_queue.h"
+#include "fire/as/runtime.h"
+#include "fire/as/stage_object.h"
+#include "fire/manager.h"
+#include "fire/movie_clip.h"
+#include "fire/player.h"
+#include "fire/text_field.h"
+
+namespace fire {
+
+namespace {
+constexpr u32 kFlag80 = 0x80, kActive = 0x10, kDrawn = 0x100;  // the players' +0x18
+constexpr u32 kMovieFlag2 = 2, kMovieRuns = 4;                    // the movies' word (+0x30 -> +8)
+}  // namespace
+
+Interface::Interface(Manager& manager) : manager_(manager) {
+    manager_.setFsCommandSink([this](u16 player, const std::vector<std::string>& args) { fsCommand(player, args); });
+}
+
+Interface::~Interface() { manager_.setFsCommandSink({}); }
+
+// 0x6E5540 -> 0x6E5580: the player by index (the manager's +0x224, count +0x228), its movie's
+// event call (0xAB2A80 -> 0xAD27A0 -> ExtendedEvents' dispatch, 0xB0FA70), true when its status
+// isn't negative. [I] A movie without a listener of the event takes it too (the status isn't
+// traced past 0xAB2A80); one already running a script refuses it (0xAD27A0) isn't mirrored.
+bool Interface::zd_EventCall(u32 player, const char* name, u16 count, const char* const* args) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    std::vector<std::string> strings;
+    for (u16 i = 0; i < count; i++) strings.emplace_back(args && args[i] ? args[i] : "");
+    const bool sent = p && p->player;
+    if (sent) p->player->event(name ? name : "", strings);
+    if (eventLog_) eventLog_(player, name ? name : "", strings, sent);
+    return sent;
+}
+
+// 0x6E52D0 / 0x6E4450 / 0x6E57B0 -> 0x63E710(set, clear) on the player's +0x18
+void Interface::zd_PlayerFlag80Set(u32 player, bool on) {
+    if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kFlag80 : p->flags & ~kFlag80;
+}
+void Interface::zd_PlayerActiveSet(u32 player, bool on) {
+    if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kActive : p->flags & ~kActive;
+}
+bool Interface::zd_PlayerActiveGet(u32 player) {
+    const Manager::PlayerSlot* p = manager_.player(player);
+    return p && (p->flags & kActive);
+}
+void Interface::zd_PlayerDrawnSet(u32 player, bool on) {
+    if (Manager::PlayerSlot* p = manager_.player(player)) p->flags = on ? p->flags | kDrawn : p->flags & ~kDrawn;
+}
+bool Interface::zd_PlayerDrawnGet(u32 player) {
+    const Manager::PlayerSlot* p = manager_.player(player);
+    return p && (p->flags & kDrawn);
+}
+
+// 0x6E44C0 / 0x6E4AE0 / 0x6E5700: the word of the player's movie (shared by the players of one
+// movie: HUD.feu's 3 and 4)
+void Interface::zd_MovieRunSet(u32 player, bool on) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieRuns : m->flags & ~kMovieRuns;
+}
+bool Interface::zd_MovieRunGet(u32 player) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    const Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr;
+    return m && (m->flags & kMovieRuns);
+}
+void Interface::zd_MovieFlag2Set(u32 player, bool on) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    if (Manager::MovieSlot* m = p ? manager_.movieOf(*p) : nullptr) m->flags = on ? m->flags | kMovieFlag2 : m->flags & ~kMovieFlag2;
+}
+
+// 0x6E4C00: the player's +0x28
+bool Interface::zd_PlayerMovieLoaded(u32 player) {
+    const Manager::PlayerSlot* p = manager_.player(player);
+    return p && p->player;
+}
+
+void Interface::zd_PlayerDisplaySet(u32 player, i16 display) {
+    if (Manager::PlayerSlot* p = manager_.player(player)) p->display = display;  // 0x629770
+}
+
+i32 Interface::zd_MovieElementCreate(u32 player, const char* name) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    return p ? manager_.elementCreate(*p, name ? name : "") : -1;  // 0x6E45E0
+}
+
+bool Interface::zd_MovieElementRemove(u32 player, i32 element) {
+    Manager::PlayerSlot* p = manager_.player(player);
+    return p && manager_.elementRemove(*p, element);  // 0x6E4650
+}
+
+namespace {
+
+// 0x6E48A0 then the element's checks (0xAB46F0...: its entry's object and its movie alive): the
+// object and its player's runtime, or none
+struct Target {
+    DisplayObject* object = nullptr;
+    as::Runtime* rt = nullptr;
+};
+
+Target target(Manager& manager, u32 player, i32 element) {
+    Manager::PlayerSlot* p = manager.player(player);
+    if (!p) return {};
+    DisplayObject* o = manager.elementObject(*p, element);
+    as::Runtime* rt = p->player ? p->player->runtime() : nullptr;
+    if (!o || !rt) return {};
+    return {o, rt};
+}
+
+// FIRe's native property setter (0xAC0CC0 -> 0xAD49E0 -> 0xAFDAE0). [I] The scripts' display
+// property setter stands in for it (fire/as/stage_object.h): the units are the same (_x in
+// pixels, _xscale in percent, _alpha 0-100, _rotation in degrees), its own clamps and caches
+// aren't traced (docs/deviations.md T30 (10)).
+bool set(const Target& t, const char* property, as::Value value) {
+    return as::setDisplayProperty(*t.rt, *t.object, property, value);
+}
+
+}  // namespace
+
+// 0x6E4F10 -> 0x70DCE0 -> 0xAB46F0: property 0x1A, both coordinates
+bool Interface::movieElementSetPosXY(u32 player, i32 element, f32 x, f32 y) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    return set(t, "_x", as::Value(f64(x))) && set(t, "_y", as::Value(f64(y)));
+}
+
+// 0x6E4FD0 -> 0x70DD50 -> 0xAB49B0: property 0x1B, both scales x 100
+bool Interface::movieElementSetScale(u32 player, i32 element, f32 x, f32 y) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    return set(t, "_xscale", as::Value(f64(x) * 100.0)) && set(t, "_yscale", as::Value(f64(y) * 100.0));
+}
+
+// 0x6E5030 -> 0x70DD90 -> 0xAB4B90: property 0x1C, the width and the height
+bool Interface::movieElementSetSize(u32 player, i32 element, f32 width, f32 height) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    return set(t, "_width", as::Value(f64(width))) && set(t, "_height", as::Value(f64(height)));
+}
+
+// 0x6E4F70: radians x 57.295776 -> 0x70DD20 -> 0xAB4910: property 10
+bool Interface::movieElementSetRotation(u32 player, i32 element, f32 radians) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    return set(t, "_rotation", as::Value(f64(radians * 57.295776f)));
+}
+
+// 0x6E5230 -> 0x70DE00 -> 0xAB4E80: property 7
+bool Interface::movieElementSetVisible(u32 player, i32 element, bool visible) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    return set(t, "_visible", as::Value(visible ? 1.0 : 0.0));
+}
+
+// 0x6E4EB0 -> 0x70DCB0 -> 0xAB4200: refused (0xFFFFFFF4) outside 0..1, else property 6 x 100
+bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
+    const Target t = target(manager_, player, element);
+    if (!t.object) return false;
+    const f64 a = f64(alpha);
+    if (!(a <= 1.0 && a >= 0.0)) return false;
+    return set(t, "_alpha", as::Value(a * 100.0));
+}
+
+// 0x6E51E0 -> 0x70DDD0 -> 0xAB4C30 -> 0xAC0D90. [I] A text field's htmlText (0xAD4E50 isn't
+// read); nothing for another object
+bool Interface::movieElementSetText(u32 player, i32 element, const char* text) {
+    const Target t = target(manager_, player, element);
+    if (!t.object || t.object->kind() != DisplayObject::Kind::TextField) return false;
+    static_cast<TextField*>(t.object)->setHtmlText(text ? text : "");
+    return true;
+}
+
+namespace {
+// 0xAD4280: a frame from 1 to the clip's count (else refused): stopped (0xAE0530), to frame − 1
+// (0xAEC650), playing again when asked (0xAEAFD0). [I] Its frame's scripts run before the call
+// returns (as the event call's handlers' do); FIRe's refusal while a script runs (its +0xD44
+// count) isn't mirrored.
+bool gotoFrame(const Target& t, i32 frame, bool play) {
+    if (!t.object || t.object->kind() != DisplayObject::Kind::MovieClip) return false;
+    MovieClip& clip = *static_cast<MovieClip*>(t.object);
+    if (frame <= 0 || u32(frame) > clip.frameCount()) return false;
+    clip.stop();
+    clip.gotoFrame(u32(frame - 1));
+    if (play) clip.play();
+    t.rt->queue().run(*t.rt);
+    return true;
+}
+}  // namespace
+
+bool Interface::movieElementGotoFrame(u32 player, i32 element, i32 frame, bool play) {
+    return gotoFrame(target(manager_, player, element), frame, play);  // 0x6E4DD0 -> 0x70D3C0 -> 0xAB4030
+}
+
+// 0x6E4E40 -> 0x70D3F0 -> 0xAB40C0 -> 0xAD4340. [I] The label's frame, then as a frame
+bool Interface::movieElementGotoFrameLabel(u32 player, i32 element, const char* label, bool play) {
+    const Target t = target(manager_, player, element);
+    if (!t.object || t.object->kind() != DisplayObject::Kind::MovieClip) return false;
+    const std::optional<u32> f = static_cast<MovieClip*>(t.object)->labelFrame(label ? label : "");
+    return f && gotoFrame(t, i32(*f + 1), play);
+}
+
+bool Interface::isMovieElementValid(u32 player, i32 element) {
+    return target(manager_, player, element).object != nullptr;  // 0x6E4990 -> 0xAB41E0
+}
+
+bool Interface::isMovieElementVisible(u32 player, i32 element) {
+    const Target t = target(manager_, player, element);  // 0x6E49E0 -> 0xAB3F70: property 7
+    return t.object && t.object->visible();
+}
+
+// 0x6E5490: a registered listener (its +4 not −1) is refused with 2, a full table with 3; else
+// the first free slot (the interface's free list, +0x28 / +0x2C [I: lowest first])
+i32 Interface::zd_ListenerAdd(FIRe::zd_Listener* listener) {
+    if (listener->slot != -1) return 2;
+    for (size_t i = 0; i < listeners_.size(); i++)
+        if (!listeners_[i]) {
+            listeners_[i] = listener;
+            listener->slot = i32(i);
+            return 0;
+        }
+    return 3;
+}
+
+// 0x6E5890
+bool Interface::zd_ListenerRemove(FIRe::zd_Listener* listener) {
+    if (listener->slot == -1) return true;
+    listeners_[size_t(listener->slot)] = nullptr;
+    listener->slot = -1;
+    return false;
+}
+
+// 0x6E5350: each listener in slot order (the ones with a slot) gets the player's index (its
+// +0x14), the count and the arguments as strings
+void Interface::fsCommand(u16 player, const std::vector<std::string>& args) {
+    std::vector<const char*> argv;
+    for (const std::string& a : args) argv.push_back(a.c_str());
+    for (FIRe::zd_Listener* l : listeners_)
+        if (l && l->slot != -1) l->zd_FsCommand(player, u16(argv.size()), argv.data());
+}
+
+}  // namespace fire

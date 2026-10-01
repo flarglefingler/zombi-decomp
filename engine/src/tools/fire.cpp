@@ -2,7 +2,7 @@
 //
 //   --check                 read every .feu, .ffd and .fir in the archives and print what each
 //                           holds (the counts tools/zombi/feu.py, ffd.py and fir.py print)
-//   --movie <name or key>   one movie: its header and counts, then with
+//   --movie <name or key>   one movie, a static view (no scripts): its header and counts, then with
 //     --frame N             the root at frame N (1-based) instead of the first
 //     --set "path:prop=value,...;..."   movie element properties (fire/movie_element.h), as ZD_FIRE_SET
 //     --advance seconds     the player's clock run that long first, at 60 engine frames a second
@@ -11,18 +11,42 @@
 //                           place on the stage (pixels), matrix and colour transform
 //     --draws               what the player hands the render device, draw by draw, for a display
 //                           of the stage's size
+//   --run <name or key> [steps...]   one movie with its ActionScript (stage 3), the steps in order:
+//     --frames N            run N of the movie's frames (the engine's clock at 60 Hz)
+//     --seconds S           run the clock S seconds
+//     --event NAME [ARG...] the gamecode's event call: NAME's ExtendedEvents listeners get
+//                           onEvent(ARG...) (the arguments up to the next --option; '' is an
+//                           empty one)
+//     --set "..."           movie element properties, as for --movie
+//     --tree [PATH]         the display list (from an instance path)
+//     --draws               the draws
+//     --get PATH.NAME       a member of the object at an instance path, as the scripts see it
+//     --events              the events the movie listens to, with their listener counts
+//     --wallclock           getTimer from the wall clock (FIRe's) rather than the engine's
+//   --run-swf FILE [steps...]   an uncompressed SWF file's ActionScript, as --run, its trace() output
+//                           printed as Flash prints it (for testing the runtime against other
+//                           players' test files)
+//   --run-all N             every movie with its ActionScript, N frames each: its objects, the
+//                           events it listens to and the script errors it hit
+//   The movie's trace() output (ZD_FIRE_TRACE=1: also every action; 2: the calls and events),
+//   its fscommand2 calls and the script errors it hit are printed.
 
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
+#include <cmath>
 #include <cstdlib>
 #include <string>
 #include <vector>
 
 #include "big/archive.h"
 #include "core/log.h"
+#include "fire/as/conversions.h"
+#include "fire/as/extended_events.h"
+#include "fire/as/runtime.h"
+#include "fire/as/stage_object.h"
 #include "fire/font.h"
-#include "fire/manager.h"
+#include "fire/manager_file.h"
 #include "fire/movie.h"
 #include "fire/movie_clip.h"
 #include "fire/movie_element.h"
@@ -202,11 +226,165 @@ private:
     bool masked_ = false;
 };
 
+
+std::string valueText(fire::as::Runtime& rt, const fire::as::Value& v) {
+    using T = fire::as::Value::Type;
+    switch (v.type()) {
+        case T::String: return "\"" + v.string() + "\"";
+        case T::Object: {
+            fire::as::Object* o = v.object();
+            if (o->cls() == fire::as::Object::Class::Stage) {
+                auto* so = static_cast<fire::as::StageObject*>(o);
+                return so->display() ? "[clip " + fire::as::displayPath(*so->display()) + "]" : "[removed clip]";
+            }
+            return o->isFunction() ? "[function]" : "[object]";
+        }
+        default: return rt.toString(v);
+    }
+}
+
+// A trace line as Flash's log has it: each CR a line break, a lone surrogate U+FFFD
+std::string flashTraceLine(const std::string& text) {
+    std::u16string u = fire::as::toUtf16(text);
+    for (size_t k = 0; k < u.size(); k++) {
+        const bool high = u[k] >= 0xD800 && u[k] < 0xDC00, low = u[k] >= 0xDC00 && u[k] < 0xE000;
+        if (high && k + 1 < u.size() && u[k + 1] >= 0xDC00 && u[k + 1] < 0xE000) {
+            k++;
+        } else if (high || low) {
+            u[k] = 0xFFFD;
+        } else if (u[k] == '\r') {
+            u[k] = '\n';
+        }
+    }
+    return fire::as::toUtf8(u);
+}
+
+// --run: the movie with its scripts, the steps in order
+int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, int argc, char** argv, int i, bool flashTrace) {
+    bool wall = false;
+    for (int k = i; k < argc; k++)
+        if (std::string(argv[k]) == "--wallclock") wall = true;
+    fire::Player player(movie, lib, "English", true, [&](fire::as::Runtime& rt) {
+        if (flashTrace)
+            rt.setTraceSink([](const std::string& t) { std::printf("%s\n", flashTraceLine(t).c_str()); });
+        else
+            rt.setTraceSink([](const std::string& t) { std::printf("trace: %s\n", t.c_str()); });
+        rt.flashTrace = flashTrace;
+    });
+    player.useEngineClock(!wall);
+    fire::as::Runtime& rt = *player.runtime();
+    player.setFsCommand2Handler([&player](const std::string& c, const std::vector<std::string>& args) {
+        std::printf("frame %u: fscommand2 %s", player.framesRun(), c.c_str());
+        for (const std::string& a : args) std::printf(" \"%s\"", a.c_str());
+        std::printf("\n");
+    });
+    std::printf("loaded: %zu objects, %zu errors\n", rt.heap().size(), rt.errorCount());
+    const f32 dt = 1.0f / 60.0f;
+    for (; i < argc; i++) {
+        const std::string a = argv[i];
+        auto value = [&]() -> std::string {
+            if (i + 1 >= argc) {
+                LOG_ERROR("%s needs a value", a.c_str());
+                std::exit(2);
+            }
+            return argv[++i];
+        };
+        if (a == "--frames") {
+            const u32 n = u32(std::max(0, std::atoi(value().c_str())));
+            const u32 target = player.framesRun() + n;
+            while (player.framesRun() < target) player.advance(dt);
+            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(), player.timerMs() / 1000.0, player.timerMs());
+        } else if (a == "--seconds") {
+            const f32 sec = f32(std::atof(value().c_str()));
+            for (f32 t = 0; t + 1e-6f < sec; t += dt) player.advance(dt);
+            std::printf("frame %u (%.3f s, getTimer %u)\n", player.framesRun(), player.timerMs() / 1000.0, player.timerMs());
+        } else if (a == "--event") {
+            const std::string name = value();
+            std::vector<std::string> args;
+            // '' stands for an empty argument (for scripts that can't pass one)
+            while (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
+                const std::string arg = argv[++i];
+                args.push_back(arg == "''" ? std::string() : arg);
+            }
+            const bool sent = player.event(name, args);
+            std::printf("frame %u: event %s(", player.framesRun(), name.c_str());
+            for (size_t k = 0; k < args.size(); k++) std::printf("%s\"%s\"", k ? ", " : "", args[k].c_str());
+            std::printf(") %s\n", sent ? "sent" : "no listener");
+        } else if (a == "--set") {
+            fire::applyElementSettings(player.root(), value());
+        } else if (a == "--tree") {
+            fire::DisplayObject* from = &player.root();
+            if (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
+                const std::string path = argv[++i];
+                from = player.root().find(path);
+                if (!from) {
+                    std::printf("tree %s: no such instance\n", path.c_str());
+                    continue;
+                }
+            }
+            // the matrix down to `from`
+            std::vector<const fire::DisplayObject*> chain;
+            for (const fire::DisplayObject* d = from->parent(); d; d = d->parent()) chain.push_back(d);
+            fire::Matrix m;
+            for (auto it = chain.rbegin(); it != chain.rend(); ++it) m = m * (*it)->matrix();
+            std::printf("tree at frame %u:\n", player.framesRun());
+            printTree(*movie, *from, m, 0);
+        } else if (a == "--draws") {
+            const fire::Rect& st = movie->stage();
+            PrintDevice device(u32((st.xMax - st.xMin) / 20), u32((st.yMax - st.yMin) / 20));
+            player.draw(device);
+        } else if (a == "--get") {
+            const std::string path = value();
+            const size_t dot = path.find_last_of('.');
+            fire::DisplayObject* d = dot == std::string::npos ? &player.root() : player.root().find(path.substr(0, dot));
+            const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
+            if (!d) {
+                std::printf("get %s: no such instance\n", path.c_str());
+                continue;
+            }
+            fire::as::Value v = fire::as::objectOf(rt, d).object()->get(rt, name);
+            std::printf("get %s = %s\n", path.c_str(), valueText(rt, v).c_str());
+        } else if (a == "--events") {
+            for (const auto& [name, n] : rt.extendedEvents().events()) std::printf("listens to %s (%zu)\n", name.c_str(), n);
+        } else if (a == "--wallclock") {
+        } else {
+            LOG_ERROR("--run: unknown step %s", a.c_str());
+            return 2;
+        }
+    }
+    std::printf("script errors: %zu\n", rt.errorCount());
+    for (const std::string& e : rt.errorMessages()) std::printf("  %s\n", e.c_str());
+    return 0;
+}
+
+// --run-all: each movie's scripts for some frames, what they made and the errors they hit
+int runAll(const big::Library& lib, u32 frames) {
+    int failures = 0;
+    for (const auto& [name, key] : filesOf(lib, ".feu")) {
+        try {
+            std::shared_ptr<const fire::Movie> movie = loadMovie(lib, key);
+            fire::Player player(movie, lib, "English", true);
+            player.useEngineClock(true);
+            fire::as::Runtime& rt = *player.runtime();
+            const size_t loadErrors = rt.errorCount();
+            while (player.framesRun() < frames) player.advance(1.0f / 60.0f);
+            std::printf("%08X %-28s %u frames: %zu objects, listens to %zu events, %zu script errors (%zu at load)\n", key,
+                        name.c_str(), player.framesRun(), rt.heap().size(), rt.extendedEvents().events().size(), rt.errorCount(),
+                        loadErrors);
+            for (const std::string& e : rt.errorMessages()) std::printf("  %s\n", e.c_str());
+        } catch (const std::exception& e) {
+            std::printf("%08X %s: FAILED: %s\n", key, name.c_str(), e.what());
+            failures++;
+        }
+    }
+    return failures ? 1 : 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key]\n");
+        std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -223,6 +401,39 @@ int main(int argc, char** argv) {
             }
             return argv[++i];
         };
+        if (a == "--run-all") return runAll(lib, u32(std::max(0, std::atoi(value().c_str()))));
+        if (a == "--run") {
+            const std::string name = value();
+            const u32 key = keyOf(lib, name, ".feu");
+            if (!key) {
+                LOG_ERROR("--run %s: no such movie", name.c_str());
+                return 2;
+            }
+            try {
+                return runMovie(lib, loadMovie(lib, key), argc, argv, i + 1, false);
+            } catch (const std::exception& e) {
+                std::printf("%08X: FAILED: %s\n", key, e.what());
+                return 1;
+            }
+        }
+        if (a == "--run-swf") {
+            const std::string path = value();
+            std::FILE* f = std::fopen(path.c_str(), "rb");
+            if (!f) {
+                LOG_ERROR("--run-swf %s: can't open", path.c_str());
+                return 2;
+            }
+            std::vector<u8> bytes;
+            u8 buf[65536];
+            for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) bytes.insert(bytes.end(), buf, buf + n);
+            std::fclose(f);
+            try {
+                return runMovie(lib, std::make_shared<fire::Movie>(std::move(bytes)), argc, argv, i + 1, true);
+            } catch (const std::exception& e) {
+                std::printf("%s: FAILED: %s\n", path.c_str(), e.what());
+                return 1;
+            }
+        }
         if (a == "--check") check = true;
         else if (a == "--movie") movieArg = value();
         else if (a == "--frame") frame = u32(std::max(1, std::atoi(value().c_str())));

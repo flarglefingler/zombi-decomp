@@ -1,6 +1,6 @@
 // rabbids::Weapon_Entity_HandToHand's hit tests, its shooting updates' vt+0x148 (0x100676D0): the
 // bat's capsule along its bone (0x10066970) and the push's from the zone (0x100676F0), both
-// through physics::Interface's capsule sweep (vt+0xCC, vt+0x94; docs/deviations.md T33 for the
+// through physics::Interface's capsule sweep (vt+0xCC, vt+0x94; docs/deviations.md T37 for the
 // stand-in that answers them). docs/gameplay/melee.md 4.2, 4.3.
 
 #include <algorithm>

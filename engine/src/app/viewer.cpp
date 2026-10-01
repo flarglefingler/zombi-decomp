@@ -47,6 +47,7 @@
 #include "dyn/dyn.h"
 #include "fire/movie.h"
 #include "fire/movie_clip.h"
+#include "fire/debug_run.h"
 #include "fire/movie_element.h"
 #include "fire/player.h"
 #include "k3d/scene.h"
@@ -115,7 +116,9 @@ u32 findByName(const big::Library& lib, const std::string& text, const std::stri
 // root at that frame (1-based), drawn over every frame; ZD_FIRE_SET sets movie element properties
 // ("path:prop=value,...;...", fire/movie_element.h), ZD_FIRE_SOLO=path hides everything beside the
 // path's clips, ZD_FIRE_ADVANCE=seconds runs its clock first. Without ActionScript the movie shows
-// its timelines' own state.
+// its timelines' own state; ZD_FIRE_SCRIPTS=1 runs it (its classes, frame scripts, tweens), and
+// ZD_FIRE_RUN="frames N;event NAME ARG,...;..." (fire/debug_run.h, which implies the scripts) runs
+// frames and sends it the gamecode's events first, on the engine's clock (getTimer included).
 std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const std::string& spec) {
     std::string name = spec;
     u32 frame = 1;
@@ -134,10 +137,14 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
         auto bytes = library.read(key);
         if (!bytes) throw core::LoadError("not in the archives");
         std::shared_ptr<const fire::Movie> movie = fire::Movie::fromResource(res::Resource(std::move(*bytes)));
-        auto player = std::make_unique<fire::Player>(movie, library);
+        const char* run = std::getenv("ZD_FIRE_RUN");
+        const bool scripts = run || std::getenv("ZD_FIRE_SCRIPTS");
+        auto player = std::make_unique<fire::Player>(movie, library, "English", scripts);
+        if (run) player->useEngineClock(true);  // the steps run at once: getTimer follows the frames
         player->root().gotoFrame(frame - 1);
         if (const char* t = std::getenv("ZD_FIRE_ADVANCE"))  // at 60 engine frames a second
             for (f32 s = 0, end = f32(std::atof(t)); s + 1e-6f < end; s += 1.0f / 60.0f) player->advance(1.0f / 60.0f);
+        if (run) fire::runDebugSteps(*player, run);
         if (const char* path = std::getenv("ZD_FIRE_SOLO")) {
             // along the path, every other child hidden
             fire::MovieClip* clip = &player->root();
@@ -271,8 +278,11 @@ public:
                 fallWarned_ = true;
             }
             camera_ = playerCamera(*play_.player);
+            // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
+            if (!hud_) renderer_.setFire(play_.player->fireDrawn(0));
         } else {
             updateFreeFly(dt, in);
+            if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
         }
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
@@ -314,13 +324,12 @@ public:
             const core::Mat4& pm = p.puppetMatrix();
             const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
             const zd_PlayerState st = p.state();
-            // The interaction's prompt stands in for the HUD's active text (docs/deviations.md T23)
+            // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(status_, sizeof(status_),
                           "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f° · fov %.1f° · "
-                          "%s%s%sEsc leaves",
+                          "Esc leaves",
                           fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
-                          st.pitch / kDegToRad, camera_.fovY / kDegToRad, st.prompt[0] ? "[E] " : "", st.prompt,
-                          st.prompt[0] ? " · " : "");
+                          st.pitch / kDegToRad, camera_.fovY / kDegToRad);
             return status_;
         }
         // The camera as --camera takes it, so a view can be reproduced exactly.
@@ -646,7 +655,7 @@ int main(int argc, char** argv) {
     }
     std::unique_ptr<fire::Player> hud;
     if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
-    if (hud) renderer.setFire(hud.get());
+    if (hud) renderer.setFire({hud.get()});
 
     render::Camera camera;
     camera.position = scene.focus + core::Vec3{-8, -8, 4};
@@ -744,68 +753,66 @@ int main(int argc, char** argv) {
                 return 1;
             }
             tools::PlayerSession& player = *playState.player;
+            // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
+            player.fireUseEngineClock(true);
             spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
             giveWeapon(player, library, playState.give);
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
-            // Per frame, the view and the run-time objects' lights (the torch)
-            std::vector<render::Camera> cams{playerCamera(player)};
-            std::vector<std::vector<k3d::LightItem>> lightItems{player.lightItems()};
-            std::vector<std::vector<k3d::VisualItem>> visualItems{player.visualItems()};  // the first-person body
-            std::vector<std::vector<k3d::ObjectPlacement>> placements{player.placements()};  // the doors
-            for (const tools::InputStep& step : steps) {
-                for (u32 i = 0; i < step.frames; i++) {
-                    player.frame(dt, step.input);
-                    cams.push_back(playerCamera(player));
-                    lightItems.push_back(player.lightItems());
-                    visualItems.push_back(player.visualItems());
-                    placements.push_back(player.placements());
-                    if (log) {
-                        const core::Vec3 v = player.puppetDyn().speed();
-                        const core::Mat4& pm = player.puppetMatrix();
-                        const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
-                        const render::Camera& c = cams.back();
-                        LOG_INFO("play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
-                                 cams.size() - 1, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x,
-                                 c.position.y, c.position.z, c.yaw / kDegToRad, player.state().pitch, c.fovY / kDegToRad);
-                    }
+            // The input frame by frame
+            std::vector<const io::Input*> inputs;
+            for (const tools::InputStep& step : steps)
+                for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
+            size_t played = 0;
+            // One frame of the player, the renderer's clocks keeping pace
+            auto playFrame = [&]() {
+                player.frame(dt, *inputs[played++]);
+                renderer.advance(dt);
+                particles.update(dt);
+                if (log) {
+                    const core::Vec3 v = player.puppetDyn().speed();
+                    const core::Mat4& pm = player.puppetMatrix();
+                    const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
+                    const render::Camera c = playerCamera(player);
+                    LOG_INFO("play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
+                             played, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x, c.position.y,
+                             c.position.z, c.yaw / kDegToRad, player.state().pitch, c.fovY / kDegToRad);
                 }
-            }
+            };
+            // What the renderer draws of it: the run-time objects' lights (the torch), the
+            // first-person body, the doors and FIRe's players (the HUD, unless ZD_FIRE draws a
+            // movie of its own)
+            auto showPlayer = [&]() {
+                renderer.setLightItems(player.lightItems());
+                renderer.setVisualItems(player.visualItems());
+                renderer.setObjectPlacements(player.placements());
+                if (!hud) renderer.setFire(player.fireDrawn(0));
+            };
             if (playShots > 0) {
+                // Every Nth frame rendered as it's played (out_000.png: the spawn)
                 const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
                 std::vector<render::Camera> shots;
                 std::vector<std::string> paths;
-                for (size_t i = 0; i < cams.size(); i += playShots) {
-                    shots.push_back(cams[i]);
+                for (size_t i = 0; i <= inputs.size(); i += playShots) {
+                    shots.push_back(playerCamera(player));
                     char path[1024];
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
                 }
-                renderer.setLightItems(lightItems[0]);
-                renderer.setVisualItems(visualItems[0]);
-                renderer.setObjectPlacements(placements[0]);
+                showPlayer();
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
-                    for (u32 k = 0; k < playShots; k++) {
-                        renderer.advance(dt);
-                        particles.update(dt);
-                    }
-                    renderer.setLightItems(lightItems[i * playShots]);
-                    renderer.setVisualItems(visualItems[i * playShots]);
-                    renderer.setObjectPlacements(placements[i * playShots]);
+                    for (u32 k = 0; k < playShots && played < inputs.size(); k++) playFrame();
+                    showPlayer();
+                    shots[i] = playerCamera(player);  // the sequence reads frame i's camera after its tick
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
                 return 0;
             }
-            for (size_t i = 1; i < cams.size(); i++) {
-                renderer.advance(dt);
-                particles.update(dt);
-            }
-            camera = cams.back();
-            renderer.setLightItems(lightItems.back());
-            renderer.setVisualItems(visualItems.back());
-            renderer.setObjectPlacements(placements.back());
+            while (played < inputs.size()) playFrame();
+            camera = playerCamera(player);
+            showPlayer();
         }
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;

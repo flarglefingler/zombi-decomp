@@ -28,4 +28,17 @@ std::string StringStruct::text() const {
     return s ? s : "";
 }
 
+u32 StringStruct::user0() const {
+    // 0x10010C50: vt+0x20, then vt+0x30 (vt+0x2C with a sub-entry) when the rank isn't −1, then
+    // vt+0x3C. [I] With a rank of −1 the exe asks vt+0x3C of the file's iterator as vt+0x20 left
+    // it; taken as no entry
+    if (!owner) return 0;
+    zd_OBJ* o = g_ai_EngineInterface->zd_ObjectGet(owner);
+    if (!o) return 0;
+    zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
+    if (!txt || !g_TeXTs_DialogSDK_Interface) return 0;
+    if (txdRank == -1) return 0xFFFFFFFFu;
+    return g_TeXTs_DialogSDK_Interface->zd_EntryUser0Get(txt, txtRank, txdRank, subRank);
+}
+
 }  // namespace rabbids

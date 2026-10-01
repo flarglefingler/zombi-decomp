@@ -14,6 +14,7 @@ namespace rabbids {
 class CharactersCyclingManager;
 class EnemyManager;
 class EntityManager;
+class GameManager;
 class InteractiveObjectsManager;
 class SoundManager;
 
@@ -32,8 +33,8 @@ public:
     // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
     // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
     // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the entity,
-    // enemy, sound and interactive objects' managers exist here; the slots of the others are empty
-    // and skipped.
+    // game, enemy, sound and interactive objects' managers exist here; the slots of the others are
+    // empty and skipped.
     void zd_Update(f32 dt) override;
 
     // +0x40, set by the manager's attach (its vt+0x0C, 0x102A5770)
@@ -43,6 +44,10 @@ public:
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
+
+    // +0x44, set by the manager's attach (its vt+0x0C, 0x10289E20)
+    GameManager* game() const { return game_; }
+    void gameSet(GameManager* m) { game_ = m; }
 
     // +0x58, set by the manager's attach (its vt+0x0C, 0x102A77A0)
     EntityManager* entities() const { return entities_; }
@@ -58,6 +63,7 @@ private:
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     EntityManager* entities_ = nullptr;  // +0x58
+    GameManager* game_ = nullptr;        // +0x44
     EnemyManager* enemies_ = nullptr;    // +0x54
     SoundManager* sound_ = nullptr;  // +0x40
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C

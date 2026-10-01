@@ -96,6 +96,14 @@ public:
     // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
     // (0x69EBC0). The others ignore it.
     virtual void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
+    // A table's (tbl/modifier.h), for the volume of a skinned visual it links (0x63EDD0): the bone
+    // hash of its link to `object` (0x6A0BA0: the first link whose object it is; 0xFF for none), and
+    // its skeleton (+0x3C). The others: 0xFF and null.
+    virtual u32 zd_LinkChannel(const GameObject& object) const {
+        (void)object;
+        return 0xFF;
+    }
+    virtual skl::Modifier* zd_TableSkeleton() const { return nullptr; }
 
     // MDF_Seti / MDF_Setf / MDF_Getf (669 / 668 / 656: 0x7542A0, 0x7540F0, 0x753020) call the
     // modifier's vt+0x7C / +0x80 / +0x8C with a key: the parameter in the low 16 bits, the index

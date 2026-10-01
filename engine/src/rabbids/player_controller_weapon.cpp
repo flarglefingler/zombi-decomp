@@ -7,7 +7,7 @@
 // fire-arms' paths (behaviour 0x20, the continuous fire, the reload's and the shotguns'), the game
 // flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its enabled masks (taken as
 // enabled), the game flow's sequence check (0x10288D60), and the actions after the aim's (the
-// weapon switch, the scope, the reload). docs/deviations.md T33.
+// weapon switch, the scope, the reload). docs/deviations.md T37.
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/behaviour_aim.h"

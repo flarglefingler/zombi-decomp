@@ -67,7 +67,7 @@ std::vector<Weapon_Entity::zd_Stimulus>& stimuliEmitted() {
 
 // 0x10295490: a stimulus posted to the interest manager (InterestManager's emit: the position, the
 // timer, the radius, the priority and the pathfinding radius, its type, the emitting object).
-// [I] The interest manager isn't mirrored (docs/deviations.md T33): the call is kept and logged
+// [I] The interest manager isn't mirrored (docs/deviations.md T37): the call is kept and logged
 // for the tools
 void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
     Weapon_Entity::zd_Stimulus e = s;

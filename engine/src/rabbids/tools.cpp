@@ -2,6 +2,7 @@
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
 #include <cstdio>
+#include <string>
 
 #include "abi/tools.h"
 #include "rabbids/ai_manager.h"
@@ -11,7 +12,9 @@
 #include "rabbids/shape_manager.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
-#include "rabbids/hud_active_text.h"
+#include "rabbids/game_flow.h"
+#include "rabbids/game_manager.h"
+#include "rabbids/hud.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
 #include "rabbids/paf.h"
@@ -78,7 +81,12 @@ public:
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
         s.animSpeed = p.animationSpeed();
-        std::snprintf(s.prompt, sizeof(s.prompt), "%s", zd_HudActiveText().c_str());
+        if (const zd_Hud* hud = zd_GameHud()) {
+            std::string prompt;
+            for (size_t i = 0; i < 4; i++)
+                if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
+            std::snprintf(s.prompt, sizeof(s.prompt), "%s", prompt.c_str());
+        }
         if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects())
             s.selectedObject = am->interactiveObjects()->selection(0).object;
         const PlayableActor& actor = *m->actor();
@@ -182,6 +190,14 @@ public:
     }
 
     void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
+
+    void zd_GameStart() override {
+        zd_GameFlow& flow = zd_GameFlow::instance();
+        flow.firePlayersOff();
+        flow.setupEnter();
+        flow.inGameEnter();
+    }
+    void zd_GameUpdate(f32 dt) override { zd_GameFlow::instance().inGameUpdate(dt); }
 
     i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;

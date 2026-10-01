@@ -57,7 +57,7 @@ public:
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8, 9 ragdolled). [I] The zombie's table (0x10090620) and its hit
     // behaviours are the next package's: the stand-in runs the damage part of 7's enter at once
-    // (rabbids/behaviour_hit_reaction.h; docs/deviations.md T34) and starts nothing
+    // (rabbids/behaviour_hit_reaction.h; docs/deviations.md T38) and starts nothing
     std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }

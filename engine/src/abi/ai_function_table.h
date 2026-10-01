@@ -108,7 +108,9 @@ struct AIFunctionTable {
     void* zd_unused_747_747[1];
     f32 (*MTH_FloatCurveMaxXGet)(zd_MTH_tt_Curve* curve);  // 748, exe 0x64F820: the curve's last x
     f32 (*MTH_FloatCurveMaxYGet)(zd_MTH_tt_Curve* curve);  // 749, exe 0x64F8A0: the curve's largest y
-    void* zd_unused_750_1051[302];
+    void* zd_unused_750_760[11];
+    i64 (*MTH_FloatNullEpsilon)(f32 value);  // 761, exe 0x6503D0: 1 when |value| <= 0.0001 (0xC94B14), else 0
+    void* zd_unused_762_1051[290];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
     void* zd_unused_1054_1060[7];
@@ -305,6 +307,7 @@ static_assert(offsetof(AIFunctionTable, MDF_Seti) == 669 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingInitGet) == 1061 * sizeof(void*));

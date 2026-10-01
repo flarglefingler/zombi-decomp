@@ -234,7 +234,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
     if (collisionMode) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (navMode) encodeNavMesh(cb, output, cam, w, h);          // ZD_SHOW_NAVMESH (debug.mm)
-    if (firePlayer) encodeFire(cb, output, w, h);               // the HUD (fire.mm)
+    if (!firePlayers.empty()) encodeFire(cb, output, w, h);     // the HUD (fire.mm)
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
@@ -442,16 +442,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
         for (int k = 0; k < 2; k++) {
             for (const DrawItem& d : *lists[k]) {
-                if (logItems) {
-                    // ZD_LOG_ITEMS: each run-time item's draw, whether its sectors are reached and
-                    // it's inside the volume they're seen through, and whether it's in the frustum
+                if (!capture && !logItems.empty() && logItem(d.objectKey)) {
+                    // ZD_LOG_ITEMS: each run-time item's draw in the main view: drawn, or culled
+                    // because none of its sectors is reached, or it's outside the volumes they're
+                    // seen through, or outside the frustum
                     const k3d::SectorList& sl = sectorLists[d.sectors];
                     std::string s;
                     for (u8 i = 0; i < sl.count; i++) s += core::format("%s%u", i ? "," : "", sl.sector[i]);
-                    LOG_INFO("item %08X sectors [%s] reached %d accepted %d frustum %d centre %.3f %.3f %.3f radius %.3f",
-                             d.objectKey, s.c_str(), sectorView.sees(sl) ? 1 : 0, sectorVisible(d) ? 1 : 0,
-                             frustum.overlaps(d.center, d.radius * 1.001f + 0.01f) ? 1 : 0, d.center.x, d.center.y, d.center.z,
-                             d.radius);
+                    const bool reached = sectorView.sees(sl), accepted = sectorVisible(d);
+                    const bool inFrustum = frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
+                    LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",
+                             library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
+                             library ? library->nameOf(d.mtaKey).c_str() : "?", d.layer, k == 0 ? "opaque" : "alpha-tested",
+                             !reached ? "culled: no sector reached" : !accepted ? "culled: outside the sectors' volumes"
+                                                                    : !inFrustum ? "culled: outside the frustum" : "drawn",
+                             s.c_str(), d.center.x, d.center.y, d.center.z, d.radius);
                 }
                 if (!visible(frustum, d)) continue;
                 [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
@@ -734,6 +739,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     }
 
     if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
+    if (const char* spec = std::getenv("ZD_SHADOW_DUMP")) dumpShadowMaps(spec);
     if (std::getenv("ZD_LIST_LODS")) {  // the levels the last frame drew
         updateLods(cam.position, cam.fovY);
         for (size_t i = 0; i < lodGroups.size(); i++) {
@@ -833,7 +839,7 @@ void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector
     impl_->setNavMesh(meshes, path);
 }
 
-void Renderer::setFire(fire::Player* player) { impl_->firePlayer = player; }
+void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }
 

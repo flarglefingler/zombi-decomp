@@ -52,6 +52,10 @@ GameObject* GameObject::duplicate() {
     for (const auto& m : modifiers_) o->modifierAdd(m->copy());
     for (const auto& m : o->modifiers_) m->enterWorld();
     for (const auto& m : o->modifiers_) m->init();
+    // OBJ_Duplicate (0x6CE3F0): the copy (0x633320, which leaves +0x18's 0x100 and 0x200 clear:
+    // no table link), then the initialisation of the objects made since (0x632560 -> 0x632250),
+    // which queues every change flag but 0x80 for the flush (+0x6C)
+    world_.changed(*o, kInitChanges);
     return o;
 }
 

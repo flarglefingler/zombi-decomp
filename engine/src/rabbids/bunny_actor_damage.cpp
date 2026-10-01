@@ -19,7 +19,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
 std::unique_ptr<zd_Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {
     // 0x10095BF0
     hitReceived_ = true;
-    // [I] Stand-in for 0x10254630 and the zombie's hit behaviours (docs/deviations.md T34): the
+    // [I] Stand-in for 0x10254630 and the zombie's hit behaviours (docs/deviations.md T38): the
     // damage part of behaviour 7's enter (0x10260650) at once, on a behaviour made for it and not
     // scheduled
     zd_BehaviourHitReaction h;

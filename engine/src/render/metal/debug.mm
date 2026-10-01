@@ -1,4 +1,4 @@
-// Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH and ZD_ENV_DUMP.
+// Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, ZD_ENV_DUMP and ZD_SHADOW_DUMP.
 #include "render/metal/renderer_impl.h"
 
 #include "cob/cob.h"
@@ -404,6 +404,43 @@ void Renderer::Impl::dumpEnvCaptures(const std::string& prefix) {
         }
         const std::string path = prefix + std::to_string(e.light) + ".png";
         if (writePng(path, image.data(), s * 6, s * 5, true)) LOG_INFO("renderer: %s's capture in %s", e.name.c_str(), path.c_str());
+    }
+}
+
+// ZD_SHADOW_DUMP=prefix[:text] (debug): each spot shadow map with a resolution this frame (its
+// corner of the slice), of the lights whose object's name contains the text, as a grey image: the
+// depths stretched over the range the map holds (black nearest), white where nothing was drawn.
+void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
+    const size_t colon = spec.find(':');
+    const std::string prefix = spec.substr(0, colon), filter = colon == std::string::npos ? "" : spec.substr(colon + 1);
+    for (size_t i = 0; i < shadowJobs.size(); i++) {
+        const ShadowJob& s = shadowJobs[i];
+        const std::string name = library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]) : "?";
+        if (!s.resolution || (!filter.empty() && name.find(filter) == std::string::npos)) continue;
+        const u32 n = s.resolution;
+        id<MTLBuffer> buf = [device newBufferWithLength:size_t(n) * n * 4 options:MTLResourceStorageModeShared];
+        id<MTLCommandBuffer> cb = [queue commandBuffer];
+        id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+        [blit copyFromTexture:shadowMaps sourceSlice:i sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                   sourceSize:MTLSizeMake(n, n, 1) toBuffer:buf destinationOffset:0 destinationBytesPerRow:n * 4
+         destinationBytesPerImage:size_t(n) * n * 4];
+        [blit endEncoding];
+        [cb commit];
+        [cb waitUntilCompleted];
+        const f32* d = static_cast<const f32*>(buf.contents);
+        f32 lo = 1, hi = 0;
+        for (size_t k = 0; k < size_t(n) * n; k++)
+            if (d[k] < 1.0f) lo = std::min(lo, d[k]), hi = std::max(hi, d[k]);
+        std::vector<u8> image(size_t(n) * n * 4);
+        for (size_t k = 0; k < size_t(n) * n; k++) {
+            const u8 v = d[k] >= 1.0f ? 255 : u8(std::clamp((d[k] - lo) / std::max(hi - lo, 1e-9f), 0.0f, 1.0f) * 230.0f);
+            image[4 * k] = image[4 * k + 1] = image[4 * k + 2] = v;
+            image[4 * k + 3] = 255;
+        }
+        const std::string path = prefix + name + "_" + std::to_string(i) + ".png";
+        if (writePng(path, image.data(), n, n, true))
+            LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(), n, s.position.x,
+                     s.position.y, s.position.z, path.c_str());
     }
 }
 

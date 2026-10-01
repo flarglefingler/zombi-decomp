@@ -57,17 +57,22 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
         vi.instanceColorRgba(du.instanceColor);
         std::copy(vi.extra, vi.extra + 3, du.extraParam);
-        // The culling volume: the .geo's stored volume (the visual's +0x10, which the visual
-        // instance shares at +0x60 and the visual modifier's vt+0x4C returns, 0x7DDE10) through the
-        // item's own matrix (vi +0x20), not the skinned draw's. A sector's items are kept when that
-        // box is inside the volume the sector was seen through (0x47D820 -> 0xB70D30: the .geo's
-        // box through the item's matrix; formats/world.md, Per view), tested here as the sphere
-        // around it, as for the scene's instances. A skinned mesh's stored box covers its
-        // animated poses (the arms 01: z 0.51 to 2.06 m, y -0.60 to 0.70, where their bind pose
-        // spans z 1.16 to 1.53, y -0.14 to 0.12): culled by the bind pose's bounds, the arms
-        // vanished in the vault while the animation held them in front of the camera.
+        // The culling volume: the visual instance's (+0x60, which the visual modifier's vt+0x4C
+        // returns, 0x7DDE10) through the item's own matrix (vi +0x20), not the skinned draw's. A
+        // sector's items are kept when that box is inside the volume the sector was seen through
+        // (0x47D820 -> 0xB70D30: the box through the item's matrix; formats/world.md, Per view),
+        // tested here as the sphere around it, as for the scene's instances. The instance's volume
+        // is the .geo's stored one (the visual's +0x10), or, for a skinned visual of an object a
+        // table links on a bone (the outfits' parts, the zombies' heads), that box moved into the
+        // bone's space (0x63EDD0, k3d/visual_modifier.h): the object sits at the bone, and the
+        // stored box, in the skeleton's object's space, would land a bone's height too high (the
+        // head linked to Neck: its box 1.5 m above the head, out of the view at close range). A
+        // skinned mesh's stored box covers its animated poses (the arms 01: z 0.51 to 2.06 m, y
+        // -0.60 to 0.70, where their bind pose spans z 1.16 to 1.53, y -0.14 to 0.12): culled by
+        // the bind pose's bounds, the arms vanished in the vault while the animation held them in
+        // front of the camera.
         const core::Mat4& cullMatrix = it.transform;
-        const k3d::RenderMesh::Volume& vol = mesh->render.volume;
+        const k3d::RenderMesh::Volume& vol = it.volume;
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)
         const bool stored = vol.sphere ? vol.radius > 0.0f : (vol.half.x > 0.0f || vol.half.y > 0.0f || vol.half.z > 0.0f);
@@ -108,12 +113,37 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;
-        bool batchQueued = false;
+        const bool log = !logItems.empty() && logItem(it.objectKey);
+        if (log) {
+            // ZD_LOG_ITEMS: the item as collected: its LOD level, volume and culling sphere
+            auto lod = assets->lodSet(vi.visualKey);
+            int levels = 1;
+            if (lod) {
+                levels = 0;
+                for (u32 l : lod->levels) levels += l != 0;
+            }
+            LOG_INFO("item %s (%s, draw mask %08X): %s level 0 of %d drawn (%s), %s; volume %s, centre %.3f %.3f %.3f "
+                     "radius %.3f",
+                     library->nameOf(it.objectKey).c_str(), library->nameOf(vi.visualKey).c_str(), it.drawMask,
+                     lod ? "LOD set," : "mesh,", levels, lod ? "the first level only, T21" : "one level",
+                     skinned ? "skinned" : "rigid",
+                     !stored ? "the vertices' bounds"
+                     : it.volumeBone ? core::format("in bone %08X's space (0x63EDD0)", it.volumeBone).c_str()
+                                     : "the visual's own",
+                     center.x, center.y, center.z, radius);
+        }
         for (size_t p = 0; p < gm->parts.size(); p++) {
             const k3d::MeshPart& part = gm->parts[p];
             const u32 mtaKey = list && part.materialId < list->size() ? (*list)[part.materialId] : 0;
-            if (list && !mtaKey) continue;  // an empty slot: not drawn
+            if (list && !mtaKey) {  // an empty slot: not drawn
+                if (log) LOG_INFO("  part %zu: no material, not drawn", p);
+                continue;
+            }
             auto mta = mtaKey ? assets->material(mtaKey) : nullptr;
+            // Each part of the depth batch casts once (its layers share the draw), as the scene's
+            // (scene.mm, addInstance): together they are the batch's merged range, which the game
+            // draws in one call (0x5A6580)
+            bool batchQueued = false;
             for (int layer : drawnLayers(mtaKey, *assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, *assets);
                 DrawItem item{gm, &part, mat, white, du, center, radius, it.objectKey, mtaKey, layer};
@@ -126,8 +156,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 // The spot shadow maps (pass 2), as addInstance: the depth batch once, material-less,
                 // or a part whose .mta casts (+0x18 bit 2), solid or through its mask
+                const char* shadowRoute = "no shadow: the draw mask lacks 0x400000";
                 if (castsShadow) {
+                    shadowRoute = "no shadow: not in the depth batch, its material lacks the shadow flag";
                     if (part.depthBatch) {
+                        shadowRoute = "shadow: in the depth batch (cast with the part's first layer)";
                         if (!batchQueued) {
                             DrawItem b = item;
                             b.cull = maskCull;
@@ -138,9 +171,20 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     } else if (mta && mta->castsSpotShadow() && !mat->sfx && !mat->smog && !mat->decal && !mat->sky) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
+                        shadowRoute = mat->shadowMask ? "shadow: its material, through its mask" : "shadow: its material, solid";
+                    } else if (mta && mta->castsSpotShadow()) {
+                        shadowRoute = "no shadow: a SplashRabbids, smog, decal or sky layer";
                     }
                 }
-                if (!mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend) {
+                const bool gbuffer = !mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend;
+                if (log)
+                    LOG_INFO("  part %zu (%u indices%s) %s layer %d: %s; %s", p, part.indexCount,
+                             part.depthBatch ? ", depth batch" : "", library->nameOf(mtaKey).c_str(), layer,
+                             !gbuffer ? "not drawn (a forward, SplashRabbids, decal or sky layer, T21)"
+                             : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
+                                                                  : "G-buffer, opaque",
+                             shadowRoute);
+                if (gbuffer) {
                     (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;
                 } else if (logged.emplace((u64(mtaKey) << 8) | u64(layer), true).second) {
@@ -153,6 +197,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             }
         }
     }
+}
+
+bool Renderer::Impl::logItem(u32 objectKey) const {
+    // ZD_LOG_ITEMS: 1 every item, else those whose object's name contains the text
+    return library && (logItems == "1" || library->nameOf(objectKey).find(logItems) != std::string::npos);
 }
 
 void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,

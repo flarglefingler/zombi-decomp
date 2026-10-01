@@ -47,9 +47,12 @@ class PlayerManager;
 // A player: one of the PlayerManager's four slots (+0x10C8 + 8i, "active" +0x10C4 + 8i; its class
 // isn't reflected, its methods are around 0x10199xxx–0x1019Axxx: zd_). What the interactions read
 // of it [V]: +0x18 a state (1: the selection skips it), +0x34 its controller (the input), +0x38 its
-// camera, +0x44 its actor, whose +0x328 points back.
+// camera, +0x44 its actor, whose +0x328 points back; the HUD its +0x30, its controller's device
+// type (0x101990B0 copies it from the controller's +0x2C54 with the pad's index into +0x2C).
 struct zd_Player {
     i32 state = 0;                              // +0x18
+    i32 pad = 0;                                // +0x2C
+    i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
     CAM_PlayableActorCamera* camera = nullptr;  // +0x38
     PlayableActor* actor = nullptr;             // +0x44
@@ -59,9 +62,13 @@ class PlayerManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::PlayerManager";
 
-    // Mng_Player's values: the bindings and the model objects.
+    // Mng_Player's values: the bindings, the pads' tables and the model objects.
     explicit PlayerManager(const reflx::View& manager);
     ~PlayerManager() override;
+    // vt+0x10 (0x102DDC30): [I] of the players' and lists' reset, only the keyboard's: its action
+    // table filled once (0x100016A0 for each slot's actions, +0x10B0) with the keyboard's layout
+    // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)
+    void zd_Reset() override;
     void zd_Init() override;
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
@@ -91,8 +98,29 @@ public:
     // down or up since the last frame (IO_KeyboardKeyJustPressed / JustReleased,
     // IO_MouseButtonJustPressed / JustReleased), not Tab with a Shift held
     bool changed(u32 action) const { return action < action::kCount && changed_[action]; }
-    // Player slot i (0..3), null when empty: single player has slot 0
+    // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
+    // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+
+    // --- the controller's input map, which the manager stands in for ([I] docs/deviations.md T10)
+    // +0x2C54: the device type that picks the pad table of the HUD's icons (0x1012F200): the game's
+    // start (0x1019CF30 -> 0x1019CDE0) makes player 0 type 1 in the campaign
+    i32 inputType() const { return inputType_; }
+    // The group of the device type's pad table holding the action (0x1012C800 / 0x1012C770 for
+    // types 1, 2, 3, 0x1012F490 for 4, 0x1012F4E0 for 5: the groups in order, each one's actions
+    // from its last), −1 for none
+    i32 padGroup(i32 type, i32 action) const;
+    // 0x100017C0: the name of the key the action is bound to on the keyboard, in the layout's
+    // table (DLL 0x10355200, 128 a layout): "NONE" when unbound, "~TBL~" for a slot without a name
+    const char* keyName(i32 action) const;
+    // 0x10001E90: the keys' names to the movies that show them (setKeyMappingEvent to players 2,
+    // 8, 1 and 4, setGuideKeyMappingEvent to 1, setTuteKeyMappingEvent to 4)
+    void keyMappingSend() const;
+    // The controller's update (vt+0x3C, 0x10197FE0) starts with 0x101990B0: the platform the
+    // movies' buttons are drawn for, sent to the ten players with setInitalizeEvent when it
+    // changed (+0x2C5C, −1 at first) or is forced (+0x2C60): 0 for the keyboard; a pad's glyph set
+    // + 1 while a pad is used
+    void initializeEventSend();
 
     // The doors list (+0x1118, count +0x111C): the doors register on their first update (flag 0x20,
     // 0x10152090) and leave it when destroyed (0x101546C0)
@@ -110,6 +138,18 @@ private:
     void readActions();
 
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
+    // The pads' tables: per button group, the actions it drives (m_PadMapping_Xbox360Pad +0x8B0,
+    // m_PadMapping_WiiUPaddle +0xE80, m_PadMapping_WiiUDRC +0xA70, m_PadMapping_WiiUMoteWithNunchuck
+    // +0xD20)
+    std::vector<std::vector<u32>> padXbox360_, padWiiUPaddle_, padWiiUDRC_, padWiiUMote_;
+    // The keyboard's action table (+0x210: per action, the key slot, −1 unbound) and layout
+    // (+0x42C), filled once (+0x10B0)
+    std::vector<i32> keyTable_;
+    i32 keyLayout_ = 0;
+    bool keyTableFilled_ = false;
+    i32 inputType_ = 1;          // the controller's +0x2C54
+    i32 lastPlatform_ = -1;      // +0x2C5C
+    i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     PlayableActor* actor_ = nullptr;

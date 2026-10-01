@@ -56,7 +56,7 @@ void Entity::puppetFromTemplate() {
     const bool copy = !(ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr);
     // [I] A template the engine reads on demand (a kit world's object, as the weapons' puppets in
     // _kit_PC_weapons: the kit worlds aren't loaded, docs/deviations.md T10) has no instance of its
-    // class: for a copy, the copy's instance tells whether it's a puppet (docs/deviations.md T33)
+    // class: for a copy, the copy's instance tells whether it's a puppet (docs/deviations.md T37)
     Puppet* p = nullptr;
     if (!fromTemplate && copy && model) {
         p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));

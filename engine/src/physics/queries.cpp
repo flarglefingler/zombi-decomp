@@ -78,7 +78,7 @@ struct Queries::Params final : zd_QueryParams {
 struct Queries::Hit final : zd_CastHit {
     // [I] The surface of the MOTION stand-in's hit on the same segment (motion/world.h), 0 when it
     // hits nothing; a level collision object isn't a run-time object: none. A capsule sweep's hit
-    // of a run-time object's body: that object, its body's kind and index (docs/deviations.md T33)
+    // of a run-time object's body: that object, its body's kind and index (docs/deviations.md T37)
     u32 zd_MaterialGet() const override { return material; }
     zd_OBJ* zd_ObjectGet() const override { return object; }
     u8 zd_BodyKindGet() const override { return kind; }
@@ -90,7 +90,7 @@ struct Queries::Hit final : zd_CastHit {
     uintptr_t shape = 0;
 };
 
-// [I] MOTION isn't simulated (T33): a run-time object's MOTION component answers with its bodies
+// [I] MOTION isn't simulated (T37): a run-time object's MOTION component answers with its bodies
 // as the capsule sweep sees them: a bone-linked body at its bone, the others at the object; their
 // collision has nothing to switch.
 struct Queries::Body final : zd_Body {
@@ -226,7 +226,7 @@ zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_Ca
 }
 
 void Queries::capsuleCast(const Cast& c) {
-    // [I] The library's capsule cast stand-in (docs/deviations.md T33): each shape's first contact
+    // [I] The library's capsule cast stand-in (docs/deviations.md T37): each shape's first contact
     // with the capsule (its segment, centre ± axis × half-length, and its radius) moving along
     // delta, nearest first, at most maxHits
     const core::Vec3 p0 = c.origin - c.axis * c.halfLength, p1 = c.origin + c.axis * c.halfLength;

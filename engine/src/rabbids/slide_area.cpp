@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "rabbids/hud_active_text.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -139,11 +139,11 @@ bool SlideArea::canInteract(zd_Player* player) {
 }
 
 void SlideArea::promptShow(bool show) {
-    // 0x1017B6E0 (the icon, 0x1012F200 for the action's glyph, isn't kept: hud_active_text.h)
+    // 0x1017B6E0: its text to the HUD with its icon
     if (!user()) return;
     const std::string text = text_.text();
     if (text.empty()) return;
-    zd_HudActiveTextSet(show, text);
+    zd_PromptToHud(*this, show, text);
 }
 
 }  // namespace rabbids

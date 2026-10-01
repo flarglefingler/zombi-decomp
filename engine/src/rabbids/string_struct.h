@@ -25,6 +25,11 @@ struct StringStruct {
     // OBJ_MDFGet), L"MISSING OASIS ID" for a rank of −1; empty without an owner, a modifier or a
     // line. [I] The owner is resolved through ai::EngineInterface's stand-in (docs/deviations.md T9).
     std::string text() const;
+
+    // 0x10010C50: its text entry's +0x3C (TeXTs::DialogSDK vt+0x3C, mu16_User0: 1 for the prompts
+    // that are messages, "Locked Door"...), through the same chain as text(); 0 without an owner
+    // or a text modifier, 0xFFFFFFFF without an entry
+    u32 user0() const;
 };
 
 }  // namespace rabbids

@@ -16,6 +16,8 @@
 #include "rabbids/enum_mta_manager.h"
 #include "rabbids/enum_object_manager.h"
 #include "rabbids/enum_skin_set_manager.h"
+#include "rabbids/fire_manager.h"
+#include "rabbids/game_manager.h"
 #include "rabbids/scanner_pickable.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/ladder.h"
@@ -48,6 +50,7 @@ slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
 snf::Interface* g_snf_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
+FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -69,6 +72,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
     g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
     g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
+    g_FIRe_FIRe_Interface = static_cast<FIRe::FIRe_Interface*>(registry.zd_InterfaceGet("FIRe::FIRe_Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -107,5 +111,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Weapon_Entity>();             // 0x1005AD70
     registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
+    registerClass<GameManager>();               // 0x1028A1F0
+    registerClass<FireManager>();               // 0x102F3760
     return 0;
 }

@@ -2,6 +2,7 @@
 
 #include "abi/ai_engine_interface.h"
 #include "abi/ai_function_table.h"
+#include "abi/fire.h"
 #include "abi/lyn_user_manager.h"
 #include "abi/physics.h"
 #include "abi/reflx.h"
@@ -25,5 +26,6 @@ extern slib::ai* g_slib_ai;                                                  // 
 extern snk::Interface* g_snk_Interface;                                      // 0x1039A11C
 extern snf::Interface* g_snf_Interface;                                      // 0x1039A120
 extern TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface;                        // (named by tools/ghidra)
+extern FIRe::FIRe_Interface* g_FIRe_FIRe_Interface;                          // 0x10397C80
 
 }  // namespace rabbids

@@ -32,9 +32,11 @@ struct zd_PlayerState {
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
     f32 animSpeed = 0;           // the speed its weights use (+0x264)
-    // The interactions (docs/player.md, Interactions): the prompt the HUD would show (UTF-8, empty
-    // for none), the object of player 0's selection (0 none) and of the actor's current
-    // interaction (+0xE40), the actor's crouch area (+0xC90) and the interaction behaviours running
+    // The interactions (docs/player.md, Interactions): the prompts in the HUD's active text slots
+    // (UTF-8; the slots of icons 5, 4, 1 and 2 that hold one, joined by " / "; empty for none; a
+    // message, icon 10, isn't in a slot), the object of player 0's selection (0 none) and of the
+    // actor's current interaction (+0xE40), the actor's crouch area (+0xC90) and the interaction
+    // behaviours running
     char prompt[64] = {};
     zd_OBJ* selectedObject = nullptr;
     zd_OBJ* interactionObject = nullptr;
@@ -139,7 +141,7 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
-    // Its hits (docs/deviations.md T34: the damage part of its hit reaction): how many, the last
+    // Its hits (docs/deviations.md T38: the damage part of its hit reaction): how many, the last
     // one's bone (0x102668E0's hash), damage after the headshot multiplier, the combo's grade and
     // overflow, whether it was a headshot
     u32 hits = 0;
@@ -196,6 +198,12 @@ public:
     virtual bool zd_PlayerWeaponGive(u32 entityKey) = 0;
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
+    // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
+    // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
+    // state's enter (0x1019F280: the HUD's players on, the HUD's start); every frame before the
+    // object pass, the in-game state's update (0x1019EFF0: the HUD's update)
+    virtual void zd_GameStart() = 0;
+    virtual void zd_GameUpdate(f32 dt) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

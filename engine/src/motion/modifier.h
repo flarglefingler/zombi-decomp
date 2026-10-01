@@ -10,7 +10,7 @@
 // 0x7C8270): an object's rigid bodies, zones and ragdoll in "Physics Main World"
 // (docs/formats/motion.md 3). [I] MOTION isn't simulated (docs/formats/motion.md 7): the modifier
 // keeps its file, whose bone-linked bodies the queries' stand-in places at their bones (the
-// zombies' body parts the cricket bat hits, physics/queries.h; docs/deviations.md T33).
+// zombies' body parts the cricket bat hits, physics/queries.h; docs/deviations.md T37).
 namespace motion {
 
 class Modifier final : public obj::Modifier {

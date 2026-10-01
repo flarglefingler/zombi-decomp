@@ -79,6 +79,19 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
             if (auto a = b.keyElement("m_BindedActions", i)) bindings_[s].push_back(*a);
     }
     if (slots != 128) LOG_WARN("rabbids::PlayerManager: %zu keyboard slots, expected 128", slots);
+    // The pads' tables: per button group, its actions (the HUD's icons, 0x1012F200)
+    auto pad = [&](const char* name, std::vector<std::vector<u32>>& out) {
+        out.resize(mng.arraySize(name));
+        for (size_t g = 0; g < out.size(); g++) {
+            const reflx::View b = mng.element(name, g);
+            for (size_t i = 0, n = b.arraySize("m_BindedActions"); i < n; i++)
+                if (auto a = b.keyElement("m_BindedActions", i)) out[g].push_back(*a);
+        }
+    };
+    pad("m_PadMapping_Xbox360Pad", padXbox360_);
+    pad("m_PadMapping_WiiUPaddle", padWiiUPaddle_);
+    pad("m_PadMapping_WiiUDRC", padWiiUDRC_);
+    pad("m_PadMapping_WiiUMoteWithNunchuck", padWiiUMote_);
 }
 
 PlayerManager::~PlayerManager() {
@@ -216,6 +229,8 @@ void PlayerManager::readActions() {
 }
 
 ControlInput PlayerManager::controlInput() {
+    // The controller's update (vt+0x3C, 0x10197FE0) first: the platform to the movies
+    initializeEventSend();
     readActions();
     ControlInput c;
     // Keys to stick (0x10004860): W beats S, D beats A

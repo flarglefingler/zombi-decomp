@@ -41,7 +41,7 @@ public:
     zd_World* zd_WorldGet(i32 index) override;
     // vt+0x2C: [I] MOTION isn't simulated: a run-time MOTION component's (motion::Modifier) bodies,
     // a bone-linked one at its bone as the capsule sweep sees it, the others at the object, with
-    // no collision to switch (docs/deviations.md T33); none for another modifier
+    // no collision to switch (docs/deviations.md T37); none for another modifier
     zd_Entity* zd_EntityGet(zd_MDF* motion) override;
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
     zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,

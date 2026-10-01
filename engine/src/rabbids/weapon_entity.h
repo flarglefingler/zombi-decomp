@@ -126,7 +126,7 @@ public:
     const zd_StateMachine& machine() const { return machine_; }
     i32 puppetAction() const { return puppetAction_; }  // +0x47C
     // Tools: the stimuli the shots emitted (0x10295490's calls; the interest manager isn't
-    // mirrored, docs/deviations.md T33), taken
+    // mirrored, docs/deviations.md T37), taken
     struct zd_Stimulus {
         core::Vec3 position;
         i32 type = 0;
