@@ -83,7 +83,8 @@ enum class CharacterType : u8 { Shape, MorphShape, Sprite, EditText, Bitmap, Fon
 
 class Movie {
 public:
-    // Throws core::LoadError.
+    // Throws core::LoadError. An uncompressed SWF ("FWS") is read as a FIRe movie too (zd_fire's
+    // tests of the ActionScript runtime)
     explicit Movie(std::vector<u8> swf);
     static std::unique_ptr<Movie> fromResource(const res::Resource& resource);
 

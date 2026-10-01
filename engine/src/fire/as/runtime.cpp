@@ -71,11 +71,12 @@ f64 Runtime::toNumber(const Value& v) {
     return NAN;
 }
 
-// ToString, SWF 7+: a boxed string is its string, a clip its path, another object its toString
-// ("[type Object]" or "[type Function]" when that gives no string)
+// ToString: undefined "undefined" (SWF 7+; "" before), a boxed string its string, a clip its
+// path, another object its toString ("[type Object]" or "[type Function]" when that gives no
+// string)
 std::string Runtime::toString(const Value& v) {
     switch (v.type()) {
-        case Value::Type::Undefined: return "undefined";
+        case Value::Type::Undefined: return swfVersion_ >= 7 ? "undefined" : "";
         case Value::Type::Null: return "null";
         case Value::Type::Boolean: return v.boolean() ? "true" : "false";
         case Value::Type::Number: return numberToString(v.number());

@@ -17,9 +17,11 @@ namespace fire::as {
 class Runtime;
 class Value;
 
-// gotoAndStop / gotoAndPlay's argument (Ruffle's goto_frame, MIT): a whole number is a frame
-// (1-based; <= 0 does nothing, past the end the last), anything else as a string a frame number
-// or a label; `play` sets whether the clip plays; `sceneBias` (GotoFrame2) is added to a number
+// GotoFrame2's frame (0xB1F510 -> 0xAFCAB0), gotoAndStop's and gotoAndPlay's [I: the methods
+// as the action]: made a string, a whole decimal integer is the frame (1-based, wrapping), else a
+// label (any case); nothing happens without one or for a number < 1 (the clip doesn't even stop);
+// else stop, the goto (0xAEC650) with `sceneBias` added, and play if `play`. A path ("clip:3")
+// isn't supported.
 void gotoFrameValue(Runtime& rt, MovieClip& clip, const Value& frame, bool play, u16 sceneBias);
 void gotoFrameNumber(Runtime& rt, MovieClip& clip, i32 frame1);
 void gotoLabel(Runtime& rt, MovieClip& clip, const std::string& label);

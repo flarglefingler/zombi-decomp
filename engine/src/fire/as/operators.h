@@ -18,5 +18,7 @@ bool strictEquals(const Value& a, const Value& b);
 Value abstractLess(Runtime& rt, const Value& a, const Value& b);
 // object instanceof ctor: ctor.prototype on the object's __proto__ chain (or an interface)
 bool instanceOf(Runtime& rt, const Value& object, const Value& ctor);
+// An object's own stored `prototype`, made an object (instanceof's, ImplementsOp's)
+Object* ownPrototype(Runtime& rt, Object* o);
 
 }  // namespace fire::as

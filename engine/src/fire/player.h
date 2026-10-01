@@ -34,7 +34,9 @@ public:
     // The fonts' .ffd files are read through the library, for `language` (tag 251's language
     // names; "English" picks FetteMitD's 44D05544). `scripts`: run the movie's ActionScript (its
     // classes, frame scripts and events); without, a static view of its timelines (stages 1-2).
-    Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language = "English", bool scripts = false);
+    // `setup`: called with the runtime before the root's first frame runs (a tool's trace sink)
+    Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language = "English", bool scripts = false,
+           const std::function<void(as::Runtime&)>& setup = {});
     ~Player();
 
     const Movie& movie() const { return *movie_; }

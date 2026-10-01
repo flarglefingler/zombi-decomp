@@ -87,6 +87,10 @@ public:
     // A method by name, called with this object (undefined if there's none)
     Value callMethod(Runtime& rt, const std::string& name, std::span<const Value> args);
 
+    // A prototype's interfaces (ImplementsOp's: the interfaces' prototypes), which instanceof
+    // follows
+    std::vector<Object*>& interfaces() { return interfaces_; }
+
     void trace(Tracer& t) override;
 
 protected:
@@ -100,6 +104,7 @@ protected:
 private:
     friend class StageObject;
     PropertyMap props_;
+    std::vector<Object*> interfaces_;
 };
 
 // A primitive boxed by new String / Number / Boolean or for a method call

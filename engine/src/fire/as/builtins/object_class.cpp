@@ -11,13 +11,16 @@ namespace fire::as {
 void installObjectClass(Runtime& rt, Object* global) {
     Runtime::Classes& c = rt.classes();
     Object* proto = c.objectProto;
-    // new Object(): the new object; Object(v): v as an object, a new one for undefined / null
+    // Object(v): v as an object, for undefined / null a new one without a prototype (it traces
+    // "[type Object]"); new Object(v): v as an object, else the new object (Ruffle's, MIT)
     NativeFunction* ctor = rt.makeNative(
         [](Runtime& rt, const Value&, Args args) -> Value {
-            Object* o = arg(args, 0).isNullish() ? rt.makeObject() : rt.toObject(arg(args, 0));
-            return Value(o);
+            return Value(arg(args, 0).isNullish() ? rt.heap().make<Object>() : rt.toObject(arg(args, 0)));
         },
-        [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, proto);
+        [](Runtime& rt, const Value& thisVal, Args args) -> Value {
+            return arg(args, 0).isNullish() ? thisVal : Value(rt.toObject(arg(args, 0)));
+        },
+        proto);
     c.object = ctor;
     global->define("Object", Value(static_cast<Object*>(ctor)), kDontEnum);
 

@@ -174,6 +174,9 @@ void merge(GotoPlace& cur, const GotoPlace& next) {
 // Flash's goto, after Ruffle's run_goto (core/src/display_object/movie_clip.rs, MIT) [I: FIRe's
 // own goto isn't traced]
 void MovieClip::gotoFrame(u32 target) {
+    // past the end: the last frame without its scripts (0xAE5E30 seeks to the frame before with
+    // actions off, then can't step to the target; Ruffle's run_goto: "actions don't run")
+    const bool hitTarget = target < frameCount();
     target = std::min(target, frameCount() - 1);
     if (target == frame_) return;
     const bool rewind = target < frame_;
@@ -256,7 +259,7 @@ void MovieClip::gotoFrame(u32 target) {
     frame_ = target;
     for (const GotoPlace& c : commands)
         if (c.frame < target) apply(c);
-    if (host_)
+    if (host_ && hitTarget)
         for (const ControlTag& t : def_.frames[target])
             if (const DoAction* a = std::get_if<DoAction>(&t)) host_->frameScript(*this, a->code);
     for (const GotoPlace& c : commands)

@@ -43,12 +43,14 @@ struct Player::Host : as::Host {
     Player& player;
 };
 
-Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language, bool scripts)
+Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language, bool scripts,
+               const std::function<void(as::Runtime&)>& setup)
     : movie_(std::move(movie)), library_(library), language_(std::move(language)), loadedAtUs_(wallClockUs()) {
     if (scripts) {
         host_ = std::make_unique<Host>(*this);
         runtime_ = std::make_unique<as::Runtime>(*host_, movie_->version());
         scripts_ = std::make_unique<as::TimelineScripts>(*runtime_);
+        if (setup) setup(*runtime_);
     }
     root_ = std::make_unique<MovieClip>(*movie_, 0, movie_->root(), scripts_.get());
     if (scripts_) scripts_->created(*root_);

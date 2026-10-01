@@ -120,11 +120,9 @@ void Object::set(Runtime& rt, const std::string& name, const Value& value) {
         for (Object* o = this; o; o = o->proto().object()) {
             const Property* p = o->props_.find(name);
             if (p && p->isVirtual) {
-                if (Function* setter = p->setter) {
-                    setter->call(rt, thisVal, std::span<const Value>(&value, 1), 0);
-                    return;
-                }
-                break;
+                // without a setter, the value goes nowhere (no own property shadows the getter)
+                if (Function* setter = p->setter) setter->call(rt, thisVal, std::span<const Value>(&value, 1), 0);
+                return;
             }
         }
     }
@@ -188,6 +186,7 @@ void Object::trace(Tracer& t) {
         t.mark(p.getter);
         t.mark(p.setter);
     }
+    for (Object* i : interfaces_) t.mark(i);
 }
 
 }  // namespace fire::as

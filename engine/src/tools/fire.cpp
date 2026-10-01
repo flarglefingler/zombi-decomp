@@ -23,6 +23,9 @@
 //     --get PATH.NAME       a member of the object at an instance path, as the scripts see it
 //     --events              the events the movie listens to, with their listener counts
 //     --wallclock           getTimer from the wall clock (FIRe's) rather than the engine's
+//   --run-swf FILE [steps...]   an uncompressed SWF file's ActionScript, as --run, its trace() output
+//                           printed as Flash prints it (for testing the runtime against other
+//                           players' test files)
 //   --run-all N             every movie with its ActionScript, N frames each: its objects, the
 //                           events it listens to and the script errors it hit
 //   The movie's trace() output (ZD_FIRE_TRACE=1: also every action; 2: the calls and events),
@@ -38,6 +41,7 @@
 
 #include "big/archive.h"
 #include "core/log.h"
+#include "fire/as/conversions.h"
 #include "fire/as/extended_events.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
@@ -239,16 +243,36 @@ std::string valueText(fire::as::Runtime& rt, const fire::as::Value& v) {
     }
 }
 
+// A trace line as Flash's log has it: each CR a line break, a lone surrogate U+FFFD
+std::string flashTraceLine(const std::string& text) {
+    std::u16string u = fire::as::toUtf16(text);
+    for (size_t k = 0; k < u.size(); k++) {
+        const bool high = u[k] >= 0xD800 && u[k] < 0xDC00, low = u[k] >= 0xDC00 && u[k] < 0xE000;
+        if (high && k + 1 < u.size() && u[k + 1] >= 0xDC00 && u[k + 1] < 0xE000) {
+            k++;
+        } else if (high || low) {
+            u[k] = 0xFFFD;
+        } else if (u[k] == '\r') {
+            u[k] = '\n';
+        }
+    }
+    return fire::as::toUtf8(u);
+}
+
 // --run: the movie with its scripts, the steps in order
-int runMovie(const big::Library& lib, u32 key, int argc, char** argv, int i) {
-    std::shared_ptr<const fire::Movie> movie = loadMovie(lib, key);
+int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, int argc, char** argv, int i, bool flashTrace) {
     bool wall = false;
     for (int k = i; k < argc; k++)
         if (std::string(argv[k]) == "--wallclock") wall = true;
-    fire::Player player(movie, lib, "English", true);
+    fire::Player player(movie, lib, "English", true, [&](fire::as::Runtime& rt) {
+        if (flashTrace)
+            rt.setTraceSink([](const std::string& t) { std::printf("%s\n", flashTraceLine(t).c_str()); });
+        else
+            rt.setTraceSink([](const std::string& t) { std::printf("trace: %s\n", t.c_str()); });
+        rt.flashTrace = flashTrace;
+    });
     player.useEngineClock(!wall);
     fire::as::Runtime& rt = *player.runtime();
-    rt.setTraceSink([](const std::string& t) { std::printf("trace: %s\n", t.c_str()); });
     player.setFsCommand2Handler([&player](const std::string& c, const std::vector<std::string>& args) {
         std::printf("frame %u: fscommand2 %s", player.framesRun(), c.c_str());
         for (const std::string& a : args) std::printf(" \"%s\"", a.c_str());
@@ -386,9 +410,27 @@ int main(int argc, char** argv) {
                 return 2;
             }
             try {
-                return runMovie(lib, key, argc, argv, i + 1);
+                return runMovie(lib, loadMovie(lib, key), argc, argv, i + 1, false);
             } catch (const std::exception& e) {
                 std::printf("%08X: FAILED: %s\n", key, e.what());
+                return 1;
+            }
+        }
+        if (a == "--run-swf") {
+            const std::string path = value();
+            std::FILE* f = std::fopen(path.c_str(), "rb");
+            if (!f) {
+                LOG_ERROR("--run-swf %s: can't open", path.c_str());
+                return 2;
+            }
+            std::vector<u8> bytes;
+            u8 buf[65536];
+            for (size_t n; (n = std::fread(buf, 1, sizeof buf, f)) > 0;) bytes.insert(bytes.end(), buf, buf + n);
+            std::fclose(f);
+            try {
+                return runMovie(lib, std::make_shared<fire::Movie>(std::move(bytes)), argc, argv, i + 1, true);
+            } catch (const std::exception& e) {
+                std::printf("%s: FAILED: %s\n", path.c_str(), e.what());
                 return 1;
             }
         }

@@ -127,6 +127,8 @@ public:
     std::shared_ptr<const ConstantPool> constantPool;
     // The running script function (arguments.caller)
     ScriptFunction* currentCallee = nullptr;
+    // The running code's `this` (a function that preloads or suppresses its own takes it)
+    const Value* currentThis = nullptr;
     // RandomNumber and Math.random: [I] a fixed-seed generator (FIRe's, 0xB32E70, isn't traced),
     // so that runs repeat
     u32 random();
@@ -140,6 +142,9 @@ public:
     // goes to the trace sink when one is set (FIRe itself drops it: action 0x26 is Pop, 0xB201F0)
     int traceLevel() const { return traceLevel_; }
     void setTraceSink(std::function<void(const std::string&)> sink) { traceSink_ = std::move(sink); }
+    // Trace as Flash does it (the value's ToString to the sink) rather than FIRe's Pop: for running
+    // other SWF files' tests (zd_fire --run-swf)
+    bool flashTrace = false;
     void traceOutput(const std::string& text);
     u32 callDepth = 0;
 

@@ -1,6 +1,7 @@
 #include "fire/as/operators.h"
 
 #include <cmath>
+#include <vector>
 
 #include "fire/as/conversions.h"
 #include "fire/as/object.h"
@@ -9,7 +10,9 @@
 namespace fire::as {
 
 Value add2(Runtime& rt, const Value& a, const Value& b) {
-    const Value pa = rt.toPrimitive(a), pb = rt.toPrimitive(b);
+    // the right operand (the stack's top) made primitive first (FIRe's 0xB231E0, as Flash)
+    const Value pb = rt.toPrimitive(b);
+    const Value pa = rt.toPrimitive(a);
     if (pa.isString() || pb.isString()) return Value(rt.toString(pa) + rt.toString(pb));
     return Value(rt.toNumber(pa) + rt.toNumber(pb));
 }
@@ -74,15 +77,31 @@ Value abstractLess(Runtime& rt, const Value& a, const Value& b) {
     return Value(x < y);
 }
 
+// An object's own stored `prototype` (no getter, not inherited: Ruffle's Object::prototype)
+Object* ownPrototype(Runtime& rt, Object* o) {
+    const Property* p = o ? o->properties().find("prototype") : nullptr;
+    return p && !p->isVirtual ? rt.toObject(p->value) : nullptr;
+}
+
+// An object (never a primitive) against the class's own `prototype` (the class and the prototype
+// made objects): each prototype of the chain, and depth first the interfaces (prototypes) each
+// one implements (Ruffle's Value::instance_of and is_instance_of, MIT)
 bool instanceOf(Runtime& rt, const Value& object, const Value& ctor) {
     Object* o = object.object();
-    Object* c = ctor.object();
-    if (!o || !c) return false;
-    Object* proto = c->get(rt, "prototype").object();
+    if (!o) return false;
+    Object* proto = ownPrototype(rt, rt.toObject(ctor));
     if (!proto) return false;
+    std::vector<Object*> stack;
     int guard = 0;
-    for (Object* p = o->proto().object(); p && guard < 256; p = p->proto().object(), guard++)
-        if (p == proto) return true;
+    for (Object* p = o->proto().object(); p && guard < 4096; p = p->proto().object()) {
+        stack.push_back(p);
+        while (!stack.empty() && guard++ < 4096) {
+            Object* i = stack.back();
+            stack.pop_back();
+            if (i == proto) return true;
+            stack.insert(stack.end(), i->interfaces().begin(), i->interfaces().end());
+        }
+    }
     return false;
 }
 

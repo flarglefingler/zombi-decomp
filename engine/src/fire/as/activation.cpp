@@ -96,9 +96,12 @@ void Activation::runClipCode(Runtime& rt, StageObject* clip, std::span<const u8>
     Scope* scope = rt.heap().make<Scope>(global, Scope::Kind::Target, clip);
     if (rt.traceLevel() >= 2) LOG_INFO("fire as: %s on %s", what, displayPath(*clip->display()).c_str());
     Activation a(rt, scope, Value(clip), clip, rt.swfVersion(), rt.constantPool, rt.globalRegisters, 4);
+    const Value* callerThis = rt.currentThis;
+    rt.currentThis = &a.this_;
     rt.callDepth++;
     a.run(code);
     rt.callDepth--;
+    rt.currentThis = callerThis;
 }
 
 // Ruffle's Avm1Function::exec (core/src/avm1/function.rs, MIT): a closure (SWF 6+) over the scope
@@ -120,11 +123,13 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     Object* locals = rt.heap().make<Object>();
     Scope* scope = rt.heap().make<Scope>(fn.scope(), Scope::Kind::Local, locals);
     std::vector<Value> registers(code.registerCount);
-    Activation a(rt, scope, thisVal, base, fn.swfVersion(), fn.pool(), code.v2 ? registers.data() : rt.globalRegisters,
-                 code.v2 ? code.registerCount : 4);
-    // [I] Ruffle gives a function that preloads or suppresses `this` its caller's `this` for
-    // GetVariable("this"); the movies' DefineFunction2s never read `this` by name, so it's the call's
+    // A function that preloads or suppresses `this` reads its caller's by name (Ruffle's
+    // is_this_inherited, MIT; [I] with no script running, _global, as Ruffle's from_nothing)
     const u16 f = code.flags;
+    const bool inherited = f & (FunctionCode::kPreloadThis | FunctionCode::kSuppressThis);
+    const Value localThis = !inherited ? thisVal : rt.currentThis ? *rt.currentThis : Value(rt.global());
+    Activation a(rt, scope, localThis, base, fn.swfVersion(), fn.pool(), code.v2 ? registers.data() : rt.globalRegisters,
+                 code.v2 ? code.registerCount : 4);
     u8 r = 1;
     auto preload = [&](const Value& v) {
         if (r < registers.size()) registers[r] = v;
@@ -165,11 +170,14 @@ Value Activation::runFunction(Runtime& rt, ScriptFunction& fn, const Value& this
     }
     if (rt.traceLevel() >= 2) LOG_INFO("fire as: call %s(%zu args)", code.name.empty() ? "<anonymous>" : code.name.c_str(), args.size());
     ScriptFunction* callerCallee = rt.currentCallee;
+    const Value* callerThis = rt.currentThis;
     rt.currentCallee = &fn;
+    rt.currentThis = &a.this_;
     rt.callDepth++;
     const Value result = a.run(code.code);
     rt.callDepth--;
     rt.currentCallee = callerCallee;
+    rt.currentThis = callerThis;
     return result;
 }
 
@@ -364,6 +372,9 @@ void Activation::setTarget(const std::string& target) {
 }
 
 Value Activation::callValue(const Value& fn, const Value& thisVal, Args args, u8 depth, const std::string& name) {
+    // `super(args)` called by name (CallFunction "super"): the constructor above (Ruffle's
+    // SuperObject::call)
+    if (fn.object() && fn.object()->cls() == Object::Class::Super) return static_cast<SuperObject*>(fn.object())->construct(rt_, args);
     Function* f = fn.object() ? fn.object()->asFunction() : nullptr;
     if (!f) {
         if (rt_.traceLevel() >= 2) LOG_INFO("fire as: %s is not a function", name.c_str());
@@ -477,11 +488,11 @@ Value Activation::run(std::span<const u8> code) {
                 }
                 break;
             }
-            case 0x8C: {  // GoToLabel
+            case 0x8C: {  // GoToLabel: stop and goto, if the label is there (0xB201F0's 0x8C)
                 Reader r{payload};
                 const std::string label = r.cstr();
                 if (MovieClip* c = targetMovieClip()) {
-                    c->stop();
+                    if (c->labelFrame(label)) c->stop();
                     gotoLabel(rt_, *c, label);
                 }
                 break;
@@ -575,7 +586,10 @@ Value Activation::run(std::span<const u8> code) {
                 break;
             case 0x26: {  // Trace: FIRe pops the value and prints nothing (0xB201F0: case 0x26 is 0x17)
                 const Value v = pop();
-                if (rt_.traceLevel() >= 1) rt_.traceOutput(v.isString() ? v.string() : describe(rt_, v));
+                if (rt_.flashTrace)
+                    rt_.traceOutput(v.isUndefined() ? "undefined" : rt_.toString(v));  // (Flash: always "undefined")
+                else if (rt_.traceLevel() >= 1)
+                    rt_.traceOutput(v.isString() ? v.string() : describe(rt_, v));
                 break;
             }
             case 0x4C: {  // PushDuplicate
@@ -902,10 +916,19 @@ Value Activation::run(std::span<const u8> code) {
                 push(instanceOf(rt_, object, ctor) ? object : Value::null());
                 break;
             }
-            case 0x2C: {  // ImplementsOp: interfaces don't change instanceof in these movies [I]
-                pop();
-                const i32 n = rt_.toInt32(pop());
-                for (i32 i = 0; i < n && !stack_.empty(); i++) pop();
+            case 0x2C: {  // ImplementsOp: the interfaces' prototypes on the constructor's
+                // (instanceof follows them; SWF 7+; a count that's an object is 0, primitives
+                // aren't made objects: Ruffle's action_implements_op, MIT)
+                Object* ctor = pop().object();
+                const Value countVal = pop();
+                const i32 count = countVal.isObject() ? 0 : rt_.toInt32(countVal);
+                const i32 n = std::min<i32>(std::max(count, 0), i32(stack_.size()));
+                if (n <= 0) break;
+                std::vector<Object*> interfaces;
+                for (i32 i = 0; i < n; i++)
+                    if (Object* proto = ownPrototype(rt_, pop().object())) interfaces.push_back(proto);
+                if (rt_.swfVersion() >= 7)
+                    if (Object* proto = ownPrototype(rt_, ctor)) proto->interfaces() = std::move(interfaces);
                 break;
             }
             case 0x69: {  // Extends

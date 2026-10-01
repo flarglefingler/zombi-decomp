@@ -10,6 +10,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
+#include <optional>
 
 #include "fire/as/builtins/builtins.h"
 #include "fire/as/conversions.h"
@@ -66,13 +67,28 @@ MovieClip* attach(Runtime& rt, MovieClip& parent, std::unique_ptr<DisplayObject>
     return clip;
 }
 
-// A goto's string as a frame number (Rust's f64 parse in Ruffle's goto_frame): the whole string
-// a decimal number, else NaN
-f64 frameNumberOf(const std::string& s) {
-    if (s.empty() || std::isspace(u8(s[0]))) return NAN;
-    char* end = nullptr;
-    const f64 v = std::strtod(s.c_str(), &end);
-    return end && *end == 0 ? v : NAN;
+// FIRe's number scan (0xAF3340, lenient): spaces, a sign, then a digit (or '.' and a digit)
+bool startsWithNumber(const std::string& s) {
+    size_t i = 0;
+    while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) i++;
+    if (i < s.size() && (s[i] == '+' || s[i] == '-')) i++;
+    if (i < s.size() && std::isdigit(u8(s[i]))) return true;
+    return i + 1 < s.size() && s[i] == '.' && std::isdigit(u8(s[i + 1]));
+}
+
+// FIRe's strict integer parse (0xAF3480, base 10): spaces, a sign, then only digits, wrapping
+std::optional<i32> strictInteger(const std::string& s) {
+    size_t i = 0;
+    while (i < s.size() && (s[i] == ' ' || s[i] == '\t' || s[i] == '\r' || s[i] == '\n')) i++;
+    bool negative = false;
+    if (i < s.size() && (s[i] == '+' || s[i] == '-')) negative = s[i++] == '-';
+    if (i >= s.size()) return std::nullopt;
+    u32 v = 0;
+    for (; i < s.size(); i++) {
+        if (!std::isdigit(u8(s[i]))) return std::nullopt;
+        v = v * 10 + u32(s[i] - '0');
+    }
+    return i32(negative ? 0u - v : v);
 }
 
 using ClipFn = Value (*)(Runtime& rt, MovieClip& clip, Args args);
@@ -97,28 +113,22 @@ void gotoLabel(Runtime& rt, MovieClip& clip, const std::string& label) {
 }
 
 void gotoFrameValue(Runtime& rt, MovieClip& clip, const Value& frame, bool play, u16 sceneBias) {
-    if (play)
-        clip.play();
-    else
-        clip.stop();
-    i32 target = 0;
-    if (frame.isNumber() && frame.number() == std::trunc(frame.number())) {
-        target = rt.toInt32(frame);
-    } else {
-        const std::string s = rt.toString(frame);
-        if (s.find_first_of(":.") != std::string::npos && !s.empty() && !std::isdigit(u8(s[0])))
-            rt.error("goto: frame paths ('%s') aren't supported", s.c_str());
-        const f64 n = frameNumberOf(s);
-        if (!std::isnan(n)) {
-            target = as::toInt32(n);
-        } else if (auto f = clip.labelFrame(s)) {
-            target = i32(*f) + 1;
-        } else {
-            return;
-        }
+    const std::string s = rt.toString(frame);
+    if (!startsWithNumber(s) && s.find_first_of(":/.") != std::string::npos) {
+        rt.error("goto: frame paths ('%s') aren't supported", s.c_str());
+        return;
     }
-    target = target - 1 + i32(sceneBias) + 1;
-    if (target > 0) clip.gotoFrame(u32(target - 1));
+    i32 frame0;
+    if (const auto n = strictInteger(s))
+        frame0 = i32(u32(*n) - 1);
+    else if (const auto f = clip.labelFrame(s))
+        frame0 = i32(*f);
+    else
+        return;
+    if (frame0 < 0) return;
+    clip.stop();
+    clip.gotoFrame(u32(frame0) + sceneBias);
+    if (play) clip.play();
 }
 
 void nextFrame(Runtime& rt, MovieClip& clip) {

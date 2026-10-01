@@ -30,17 +30,32 @@ std::string escape(const std::string& s) {
     return out;
 }
 
+// unescape (ASnative 100, 1), Flash's as Ruffle has it (MIT): %XX a byte; a '%' drops what
+// follows it up to two hex digits, and the first other character after it; '+' a space; the
+// bytes then read as UTF-8
 std::string unescape(const std::string& s) {
     std::string out;
-    for (size_t i = 0; i < s.size(); i++) {
-        if (s[i] == '%' && i + 2 < s.size() + 0 && std::isxdigit(u8(s[i + 1])) && i + 2 < s.size() && std::isxdigit(u8(s[i + 2]))) {
-            out.push_back(char(std::stoi(s.substr(i + 1, 2), nullptr, 16)));
-            i += 2;
-        } else if (s[i] != '%') {
-            out.push_back(s[i]);
+    int remain = 0;
+    std::string hex;
+    for (char c : s) {
+        if (c == '%') {
+            remain = 2;  // (the digits so far kept: "%4%41" makes 0x441, not a byte, dropped)
+        } else if (remain > 0 && std::isxdigit(u8(c))) {
+            hex.push_back(c);
+            if (--remain == 0) {
+                u32 v = 0;
+                for (char h : hex) v = std::min<u32>(v * 16 + u32(std::isdigit(u8(h)) ? h - '0' : (h | 0x20) - 'a' + 10), 0x100);
+                if (v < 0x100) out.push_back(char(v));
+                hex.clear();
+            }
+        } else if (remain > 0) {
+            remain = 0;
+            hex.clear();
+        } else {
+            out.push_back(c == '+' ? ' ' : c);
         }
     }
-    return out;
+    return toUtf8(toUtf16(out));
 }
 
 void setFlags(Property& p, u32 set, u32 clear) { p.attributes = u8(((p.attributes & ~clear) | set) & 7); }

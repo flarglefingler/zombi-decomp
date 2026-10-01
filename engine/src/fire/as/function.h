@@ -33,12 +33,12 @@ public:
     // `new`: an object whose __proto__ is `prototype`, with __constructor__ (DontEnum), the
     // function run on it (a native constructor's result is the result)
     Value construct(Runtime& rt, Args args);
-    // The constructor run on an existing object (a registered class on a clip; `super()`)
+    // The constructor run on an existing object (a registered class on a clip)
     void constructOn(Runtime& rt, Object* object, Args args, u8 depth = 1);
+    // As a constructor (`super()`): the native constructor if there's one, else the function
+    virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) { return call(rt, thisVal, args, depth); }
 
 protected:
-    // As a constructor: the native constructor if there's one, else the function
-    virtual Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) { return call(rt, thisVal, args, depth); }
     virtual bool nativeConstructor() const { return false; }
 };
 
@@ -50,9 +50,9 @@ public:
     NativeFunction(Value proto, NativeFn fn, NativeFn ctor = nullptr)
         : Function(std::move(proto)), fn_(std::move(fn)), ctor_(std::move(ctor)) {}
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
+    Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
 
 protected:
-    Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
     bool nativeConstructor() const override { return ctor_ != nullptr; }
 
 private:
