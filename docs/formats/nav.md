@@ -1,8 +1,8 @@
 # Navmeshes (`.nav`, `.nmo`)
 
-The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a navigation middleware linked into the exe: Recast-style generation in the editor, A* over triangles at run time. This page is the data side: the files, how they reach Pilot, and which ones a level state ends up with. The gamecode's side (`navigation::Interface`, the path requests, the links the doors and obstacles add) is in [../gameplay/zombies.md](../gameplay/zombies.md), Navigation.
+The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a navigation middleware linked into the exe: Recast-style generation in the editor, A* over triangles at run time. This page has the files, how they reach Pilot, which ones a level state ends up with, and what Pilot does with them when the gamecode asks for a path (3.2 to 3.5). The gamecode's side (`navigation::Interface`, the path requests, the links the doors and obstacles add) is in [../gameplay/zombies.md](../gameplay/zombies.md), Navigation; the engine's implementation in 3.6.
 
-**Conventions.** [V] = read in the exe's code (address given) or checked on the data (all files unless said); [I] = inferred. Addresses are `ZOMBI.exe`. The reader is [tools/zombi/nav.py](../../tools/zombi/nav.py) (`python -m tools.zombi.nav <Data> <key>`): it reads all 116 readable files to their last byte, 131 Pilot meshes, 168,912 vertices, 176,019 triangles, 76 LyN navlinks, 28 master files [V].
+**Conventions.** [V] = read in the exe's code (address given) or checked on the data (all files unless said); [I] = inferred. Addresses are `ZOMBI.exe`. The reader is [tools/zombi/nav.py](../../tools/zombi/nav.py) (`python -m tools.zombi.nav <Data> <key>`): it reads all 120 files to their last byte, 142 Pilot meshes, 201,274 vertices, 209,782 triangles, 76 LyN navlinks, 31 master files [V].
 
 ## 1. What a `.nav` is
 
@@ -12,14 +12,14 @@ The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a 
 
 | Layer | Name | Agent radius / height | Cell size / height | Meshes in the data |
 |---|---|---|---|---|
-| 0 | ZombieBasic | 0.45 / 0.95 | 0.05 / 0.05 (0.045 in 2 files) | 48 |
+| 0 | ZombieBasic | 0.45 / 0.95 | 0.05 / 0.05 (0.045 in 2 files) | 52 |
 | 1 | — | 0.3 / 1.8 | 0.125 / 0.1 | 1 |
 | 2 | — | 1.1 / 2.8 | 0.2 / 0.1 | 2 |
 | 3 | — | 2.0 / 3.6 | 0.2 / 0.1 | 2 |
 | 4 | — | 0.3 / 2.0 | 0.2 / 0.1 | 0 |
 | 5 | Rain | 0 / 100 | 0.2 / 0.1 | 3 |
-| 6 | MiniMap | 0.1 / 0.75 | 0.125 / 0.1 | 32 |
-| 7 | Sound | 0.2 / 0.75 | 0.125 / 0.1 | 43 |
+| 6 | MiniMap | 0.1 / 0.75 | 0.125 / 0.1 | 35 |
+| 7 | Sound | 0.2 / 0.75 | 0.125 / 0.1 | 47 |
 
   Layer 0 is the zombies' (the brain's requests carry `m_PathFindLayer`, 0 for zombies; [../gameplay/zombies.md](../gameplay/zombies.md)) [I: by the name and the layer value; the request's layer byte is traced, Pilot's use of it isn't]. Layer 7 carries the sound-propagation links (the doors' second `Crossable_Gen`, [../gpe/doors.md](../gpe/doors.md)). Objects' `mu8_generateNavmeshLayerMask` (bit i = layer i: doors `0xE0`, so layer 0 is generated through doorways) is read and discarded by the object loader (`0x6E9CF5`): it matters only to the editor [V].
 
@@ -58,7 +58,7 @@ Every generation value is read with a null destination (the `xor reg, reg; je` p
 Read by `navigation::EditorInterface` vt+`0xC` (`0xBC6340`; global `DAT_00DBC3D8`, implementation vtable `0xD13528`): u16 `nbNavmeshes`, u16 `version` (3 in every file; below 3 nothing is read). Each navmesh goes through `Pilot::NavMeshManager` vt+8 (`0x40B8D0`) into the `Pilot::NavMesh` load (`0x427570`) by a stream adapter (vtable `0xD1C758`: bools are u32 on disk; all little-endian):
 
 ```
-u32 version (137 in all 131 meshes; < 0x82 refused)       u64 mesh id (an id already registered: refused)
+u32 version (137 in all 142 meshes; < 0x82 refused)       u64 mesh id (an id already registered: refused)
 u32 areaTypeSize (must be 1)                                u32 n, n × u64                                   [empty]
 u32 tile set (0xFFFFFFFF; else nx, ny, origin, size, tile x, y)                                             [none]
 u16 multistate id, u16 stage (0 / 0xFFFF); with both: u32 n, n × (u16, u16)                                 [none]
@@ -74,9 +74,11 @@ u32 n edge records (0x404780)                                                   
 f32 agent radius, agent height, cell size, cell height; bool; u8 layer; bool; bool
 ```
 
-Shipped meshes [V data]: neighbour i shares the edge (vᵢ, vᵢ₊₁) (374,492 of 374,492 internal references), no reference to another mesh; counter-clockwise from +Z (176,015 of 176,019 triangles: 3 clockwise, 1 degenerate); area type 0 ("Default Area") but 11 triangles of 1 ("Nemesis"); the mask byte 1, or 4 in two flat patches of the Tower of London (`ADD19DD8`, `ADD11AB7`). The traversal test (`0x413EDD`..`0x413F16`) makes a triangle impassable with edge-flag bit 3, compares the area type against an area mask (with edge-flag bit 4) and the mask byte against the caller's mask [V code; the callers' masks aren't traced].
+Shipped meshes [V data]: neighbour i shares the edge (vᵢ, vᵢ₊₁) (446,904 of 446,904 internal references), no reference to another mesh; counter-clockwise from +Z (209,777 of 209,782 triangles: 4 clockwise, 1 degenerate); a vertex's valence is the number of triangles using it (201,274 of 201,274); area type 0 ("Default Area") but 11 triangles of 1 ("Nemesis"); the mask byte 1, or 4 in two flat patches of the Tower of London (`ADD19DD8`, `ADD11AB7`). The traversal test (`0x413EDD`..`0x413F16`) makes a triangle impassable with edge-flag bit 3, compares the area type against an area mask (with edge-flag bit 4) and the mask byte against the caller's mask: a request's `AreaType` byte, the gamecode's +0x3C (3.2, 3.3) [V code].
 
 ## 3. At run time
+
+### 3.1 Registration
 
 1. **Start**: `navigation::Implementation` (constructor `0xB99A30`, vtable `0xD1242C`, the gamecode's interface) makes Pilot's `NavMeshManager` (`DAT_00DF8320`), `ActorManager` (`DAT_00DF831C`), `Pathfinder` (`DAT_00DF8318`), `GlobalNavLinksManager` (`DAT_00DF8314`) and a thread pool (`0x403980`), and builds the spatial partitioner around the origin, 1,500 m (`0x40AE10`) [V].
 2. **Resource load** (`0x76A690`): each navmesh of the blob is created and registered at once; the ids go to the modifier's list (`+0x8C`) [V].
@@ -88,6 +90,68 @@ So a level state's navigation is the union of its worlds' **master** `.nav` mesh
 
 **Script natives** of the class: `NAV_BuildNavmesh` (a no-op in the shipped exe) and `NAV_enableNavlink` (`0x833410` → `navigation::Interface` vt+`0x20`); the DLL calls neither [V].
 
+A mesh gets the next index of `NavMeshManager` when its id is first seen (vt+`0x30` = `0x40CD50`); a triangle's id is `(mesh index << 16) | triangle`, and the triangles' neighbour references hold such ids (`0x4066A0`) [V]. EditorInterface vt+`0x10` (`0xBA0530`), which Attach asks, answers true for an id destroyed as above and for a mesh that exists and whose actor, if any, exists [V].
+
+### 3.2 A path (the path object's compute, `0xBC4820`) [V]
+
+The gamecode's request (`0x58` bytes, [../gameplay/zombies.md](../gameplay/zombies.md) 6.1) becomes Pilot's (`0xE0` bytes, constructor `0x4011D0`, filled by `0xBC4D90`): two **endpoints** (`0x50` bytes each, constructor `0x401510`; the field names are the navlink side's serializer's, `0x401620`):
+
+| Endpoint field | Offset | Default (`0x401510`) | From the request |
+|---|---|---|---|
+| position | +0 | 0 | the start / the destination (w 0) |
+| direction | +0x10 | (0, 0, −1) | −up (each lane's sign flipped) |
+| `Surface` | +0x20 | −1 | +0x38 (1): tested against a mesh's kind (+0x11C, 1) |
+| `Backlength` | +0x24 | 1.0 | — |
+| `Length` | +0x28 | 2.0 | 2.0 |
+| `Radius` | +0x2C | 0.5 | +0x34 |
+| `NavlinkType` | +0x30 | −1 | (sign-extended +0x40 << 32) \| +0x44 |
+| `NavLinkState` | +0x38 | −1 | (+0x48 << 16) \| 1 |
+| `HintNavIndex` | +0x3C | −1 | the path object's last path's first / last triangle (+0x44 / +0x48, set after each compute by `0xBC5170`) |
+| `MinHeight` | +0x40 | 0 | — |
+| `Layer` | +0x44 | 0 | +0x3D |
+| `PatchType` | +0x45 | 0xFF | 0 |
+| `AreaType` | +0x46 | 0xFF | +0x3C (a mask the triangles' mask byte must share) |
+| flags | +0x47 | 0x0C | — (bit 0 `RejectBackface`, bit 1 `InactiveMesh`, bits 2–3 `HintTriSide`) |
+
+Then the request's +0xA0 = the gamecode's "partial" byte, +0xA1 = 1 (the start located whatever its triangle's area type and mask), +0xA4 a list of triangles to avoid (empty). `0xBC4060` would build a **cost filter** (`0xBD3620`) from the request's entries when the request's vt+4 says so; the DLL's request answers false (`0x1000B910`), so the Pathfinder's own filter (+8, vtable `0xD23E1C`) is used: its cost between two points and its estimate to the goal are both the straight 3D distance (`0x413CD0`), its goal the destination's triangle ([../known-bugs.md](../known-bugs.md) #44). The custom filter would multiply a step's distance by an area entry's factor when either triangle's mask byte shares its mask, and by each "zone" entry's own factor (`0xBD39C0`); its link-state entries price links (vt+0x10, `0xBD3D00`).
+
+`Pathfinder` vt+0 (`0x4166F0`): both ends located (3.3; the start fails: 3, the destination: 4), the filter's goal set, the A\* run (3.4), its result mapped (the table at `0x4168AC`): reached → **0**, no path → **1** (with the partial flag, a partial path in the result), out of nodes → 7, a path that couldn't be built → 8. Then vt+0x14 (`0x4142C0`) turns the result's corridor into the points (3.5); the path object keeps them and their length, and "has a path" when there's a corridor and it converted.
+
+### 3.3 Locating an end (`NavMeshManager` vt+`0xB8`, `0x40D810`) [V]
+
+1. **The hint's mesh** first (`0x4111A0`): the mesh of the hint's high half, located on without the near search.
+2. **The meshes near it** (`0x40F9B0` → the NavMeshOrganizer, `0x423590`): those of layer mask `1 << Layer` met by the endpoint's segment, `Backlength` behind it to `Length` ahead. Each is located on (`NavMesh` vt+`0x84`, below) with the near search; the hint's mesh, already tried, is only near-searched, and last (moved to the list's end). The nearest point a ray found and the nearest the near search found compete by their squared distance to the endpoint, the ray's winning ties. (The candidate's "inside" flag isn't reset between meshes, so a near point after another mesh's ray hit counts as inside.)
+3. **On one mesh** (`0x428110`): the endpoint is moved `Backlength` back along its direction and its `Length` grown by as much (`0x42C8B0`, which skips a mesh whose kind shares no bit with `Surface`, or without triangles), so for a request the ray runs from 1 m above the point to 2 m below it.
+   - **The ray** (`0x4286F0`): with a hint, its triangle (the hint's low half, taken as a triangle of whichever mesh is searched) then its three neighbours (`0x428800`, `0x428350`), the first hit kept, at any distance along the ray (`Length` isn't tested there: in a sweep of 3,000 paths with one path object, one start 4.85 m above a floor snapped down to it through the last path's hint). Otherwise the TrianglePartitioner's quadtree gives the triangles near the point (a square of half-size `Radius` when the direction is within 5° of vertical, `0x428970` → `0x44A2D0`), and each passable one (below) is hit-tested (`0x428C80`): a point that is one of its vertices is taken as it is (its distance along the ray left unset, so the point comes out at FLT_MAX along the ray: an edge case); otherwise a box test in XY when the direction is straight up or down (`0x434500`), then the ray against the triangle, projected on its plane's dominant axis (Badouel, `0x4078C0`; parallel within 1e-6 refused). The nearest hit within `Length` wins; a later one must be nearer by 1e-4. The point is the endpoint plus the direction times that distance.
+   - **The near search** (`0x429260`, when the ray found nothing and the caller allows it): among the same candidates (or, without them, the quadtree's cells around the point, `0x429700` / `0x4297D0` / `0x429910`), the passable triangle at the smallest squared distance from the (moved) endpoint (`0x407B00`, Eberly's region test); the point is the nearest point of **its edges** (`0x434450`, not of its interior) moved toward its centre by half the way or 0.02 m, whichever is less (`0x429470`); it's kept when within `Radius` of the endpoint's segment (`0x4075D0`).
+   - **Passable** (`0x428CB6`): edge-flag bit 3 clear; with bit 4, the area type within `PatchType` (`(area ^ p) & ~p` zero); the mask byte sharing a bit with `AreaType`.
+
+The projection the gamecode asks for (the path object's +0x30, `0xBC45B0`) is this locate (`NavMeshManager` vt+`0xB4`, `0x40DCE0`) of its position with its layer, area mask and radius (5 m by default), the located point returned.
+
+### 3.4 The A\* (`AStarWithFanning`, `0x418FB0`) [V]
+
+A node is a triangle reached at a point, its **apex** (`0x60`-byte nodes from a pool of 2,000, in 128 buckets by the triangle's low 7 bits, `0x41A460`; out of nodes: code 3). g is the length of the way through the apexes, f = g + the straight distance from the apex to the goal. The start's node (the located start, never in the open list) is expanded at once (`0x434E60`): the edge the line to the goal leaves the start's triangle by (`0x434BE0`: the first of edges 0, 1, 2 it crosses, `0x413610`) is entered at the start's apex (at the crossing when the next triangle's mask byte differs); each other edge at its vertex on that edge (with no such edge, at its vertex nearer the goal in XY); a fresh node each. Then, until the open list is empty or something ends it, its head is taken and expanded (`0x4192D0`, `0x419830`): the goal's triangle → the corridor built from the parents (`0x41A220`), done; otherwise each of its three edges (`0x4355F0`), when the neighbour can be entered (`0x436CE0`: it exists, isn't avoided, isn't impassable, its area and mask allowed as in 3.3 but from the current triangle, and isn't the parent's triangle):
+
+- the node's apex is a vertex of the edge (`0x436240`) → the neighbour keeps the apex, at the node's g and f (`0x436330`);
+- the line from the apex to the goal crosses the edge (`0x413610`, in XY, ends included) → the neighbour keeps the apex (`0x4364D0`), or, where the mask byte changes, the apex moves to the crossing (`0x436620`);
+- otherwise the apex moves to the edge's vertex with the smaller cost plus estimate (the second on a tie, `0x436880`).
+
+A neighbour's existing node is updated only when the new f is lower by more than 0.001, or within it and with a parent shorter by more than one node; at a crossing the parent's f is compared, not the new one ([../known-bugs.md](../known-bugs.md) #45). A node that keeps its parent's apex goes to the **head** of the open list (`0x436FA0`; one already in it isn't moved, [../known-bugs.md](../known-bugs.md) #46); the others are inserted by f, before those of equal f (`0x436F10`). The goal is recognised when its node is taken: the straight crossings run depth first and the turns best first. No path: with the request's partial flag, the reached triangle whose centre is nearest the goal (squared; the first of equals, bucket by bucket) gives a corridor that ends at that centre (`0x4198F0`).
+
+Navlinks are edges of the A\* too (`0x435BE0`, the triangle's links in GlobalNavLinksManager; `0x4357E0` expands a link node); the Safe House's navmeshes have none.
+
+### 3.5 The points (`Pathfinder` vt+`0x14`, `0x4142C0`) [V]
+
+The located start is the first point; the corridor is cut at its links, each run of triangles string-pulled from the last point to the next link's entry or the end (`0x417D40`). Its **portals** (`0x418640`): the start, the edges between consecutive triangles (`NavMeshManager` vt+`0xCC`: the shared edge's two vertices in the first triangle's winding, `0x40E620`), the end; each carries the normal of the triangle before it (`NavMesh` vt+`0x74`: (v2 − v1) × (v0 − v1) normalised, `0x429C60`) and the triangle beyond it. **The funnel** (`0x415750`, the simple stupid funnel): an apex and two sides a and b; each portal's b is tested against the funnel about the apex portal's normal (`0x418540`: inside when strictly between the sides, within 1e-6 counting as outside): inside, b tightens; over side a, a's point is emitted and becomes the apex, and the scan restarts after its portal; then its a likewise (over side b, b's point). A side equal to the apex (within a squared 1.0000001e-6) always tightens; a point equal to the last one emitted isn't emitted again. The end is added unless the last point is it (within 1e-6, in the same triangle). Points carry the triangle beyond their portal. The length is the sum of the segments (`0x4181D0`).
+
+The side tests are 3D, about the normal of the apex's triangle, so where the corridor climbs a slope from a tilted apex triangle the path's XY projection can cut a corner of the corridor slightly (on the Safe House's subway stairs, about 0.1 m past the edge from (−19.45, 6.24) to (−17.83, 3.29)) [V by running the engine's transcription].
+
+### 3.6 In the engine
+
+`engine/src/nav` is LyN's NAV modifier (the file, `nav_file.cpp`; the world modifier with its AfterLoading and Attach, `modifier.cpp`; the `.nmo`, read only, `nmob.cpp`); `engine/src/navigation` LyN's glue (`navigation::Implementation`, the gamecode's interface; the path object, `path.cpp`; `navigation::EditorImplementation`); `engine/src/pilot` the middleware (the mesh and its locate, the manager, the A\*, its open list and node map, the Pathfinder and its corners, the links' registry), compiled without fused multiply-adds, in the exe's lane order (`pilot/vec4.h`). What isn't reproduced, [I] in the code ([../deviations.md](../deviations.md) T31): the quadtree and the mesh organizer (the triangles or meshes whose box meets the query stand in, in index order: only ties between equal hits can differ), navlinks in the A\* and the funnel (registered and answered, not searched), moving meshes and actors (the Ravens Flat elevator's meshes are released), the RSQRTPS estimate, and the point–triangle distance's operation order. `zd_nav` loads a level state's `.nav` files and asks paths of the interface ([../engine.md](../engine.md)); `ZD_SHOW_NAVMESH` draws a layer and a path in zd_viewer.
+
+**The Safe House subway** (`M01M02_SafeHouseSUBtoSafeHouseSAS1`) [V engine]: `5111458B`'s three meshes registered (layer 0: 3,216 triangles in 128 connected pieces, the largest of 1,146 holds the subway, the hub and the room), `ADD112CB`'s destroyed. From the roaming spawner (3.992, 2.135, 56.021) the start is triangle 1700 at z 55.55; to (−20, 8, 61.3) on the hub, up the stairs, 7 points and 29.698 m; to (−60, −5, 58.5) in the room, 123 triangles, 414 nodes, 17 points, 73.237 m. 200 random pairs in the largest piece: all reached.
+
 ## 4. `.nmo`: moving navmeshes
 
 An **object** modifier of class `0x51` ("Navmesh Mobile Obstacle", resource type 148 `NMOB`, loader `0x76C890`): u16 `m_id` (a Pilot actor id), f32 `m_MinimumDelayToCheckToApplyToNavmesh`, f32 `m_MaxAllowedErrorBeforeApplyToNavmesh`, f32 `m_MinimumDelayToApplyExactPositionToNavmesh`, u32 `m_affectedLayerMask` (36 bytes) [V]. At AfterLoading it creates a Pilot actor with that id (EditorInterface vt+`0x28`) and pushes its object's matrix (vt+`0x3C`) [V]; navmeshes whose actor id matches ride it (`0x42B440` returns the actor's matrix). Four files: the Ravens Flat elevator (`GHE_Asc_Base_Motion_1.nmo`, id 31349, mask `0x41`: the two moving meshes of `BrickLane_CommonRavensFlat.nav` on layers 0 and 6) and three multiplayer puppets [V data].
@@ -97,14 +161,14 @@ An **object** modifier of class `0x51` ("Navmesh Mobile Obstacle", resource type
 | Level state | The master `.nav` | Layer 0 |
 |---|---|---|
 | `M01M02_*` | `5111458B` in `MSafeHouseRo_M01a_ActivateLights_LD` (752,176 bytes; layers 0, 6, 7) | 3,386 vertices, 3,216 triangles (5,067 m²), x −96.5…55.5, y −52.5…54.8, z 41.2…65.0: the room, the hub and the subway |
-| `M03M04_*` | `DAD00B9D` in `MSafeHouseRo_M03_ResistHorde_LD` | unread (below) |
-| `M09_*`, `M11_*`, `M15_*`, `M16_*`, `REVISIT` | `ADD11F5F`, `ADD11F90` (+ `ADD11FC1`), `ADD1201F`, `ADD11B77`, `ADD12BC1` | the same layer-0 mesh; layers 6 and 7 differ |
+| `M03M04_*` | `DAD00B9D` in `MSafeHouseRo_M03_ResistHorde_LD` (layers 0 and 7) | the same layer-0 mesh (3,386 / 3,216) |
+| `M09_*`, `M11_*`, `M15_*`, `M16_*`, `REVISIT` | `ADD11F5F`, `ADD11F90` (+ `ADD11FC1`, master too), `ADD1201F`, `ADD11B77`, `ADD12BC1` | the same layer-0 mesh; layers 6 and 7 differ |
 
 The other Safe House worlds' `.nav` (`SafeHouse_Common`'s `ADD12BEF`, `MSafeHouse_Topo_LD`'s `5111271B`: 1,797 bytes, empty; `MSafeHouseSu_TopoSAS1_LD`'s `ADD112CB`: three small meshes owned by `DEC_SAS_Metro_SurfaceExit.obj`, not master) contribute nothing at run time [V data + 3.3]. The spawner the first zombie stage uses, `LD_Spawner_Scripted_Roaming_00` at (3.992, 2.135, 56.021), is on `5111458B`'s layer 0 [V].
 
 ## 6. Open questions
 
-1. Four files sit in layout-type-2 archives whose unlisted chunk neither `tools/zombi/bfz.py` nor `engine/src/big/archive.cpp` maps: `ADD11DFE`, `ADD11FC1`, `ADD120F7`, `DAD00B9D` (the M03 Safe House nav).
-2. Pilot's post-load building (`0x42B590`, `0x42C5F0`, `0x40BBD0`), the triangles' mask byte and edge flags, and the mesh fields that are empty or constant in the data (`+0x118`, `+0x11C`, the lists).
-3. Whether two master navs loaded together (the M11 Safe House state: `ADD11F90` and `ADD11FC1`) both stay registered [I: different mesh ids, so no refusal].
+1. Pilot's post-load building (`0x42B590`, `0x42C5F0`, `0x40BBD0`: the TrianglePartitioner's quadtree among it), the triangles' mask byte (what sets the 4s, what the gamecode's masks mean) and edge flags, and the mesh fields that are empty or constant in the data (`+0x118`, `+0x11C`, the lists).
+2. Navlinks in the A\* (`0x435BE0`, `0x4357E0`) and the funnel (`0x4165D0`, `0x416040`), and what a Pilot link is (`0xB9A5F0` → `NavMeshManager` vt+`0x7C`): its two sides located, the record the info call reads (+8, +0x18, +0x25).
+3. Two master navs loaded together (the M11 Safe House state: `ADD11F90` and `ADD11FC1`, both master, with the same layer-0 triangles under different mesh ids) both stay registered, so layer 0 holds two copies of the mesh; which one a request's end lands on is NavMeshManager vt+`0xB8`'s choice [I: its tie-break isn't traced].
 4. The registry entry's `0xFF` / `0xA` / 1 fields and the header flags `0x5`.

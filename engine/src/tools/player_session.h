@@ -15,6 +15,9 @@
 #include "io/input.h"
 #include "k3d/scene.h"
 #include "lyn/user_manager.h"
+#include "nav/modifier.h"
+#include "navigation/editor_implementation.h"
+#include "navigation/implementation.h"
 #include "physics/queries.h"
 #include "snd/slib_ai.h"
 #include "snd/snf_interface.h"
@@ -101,6 +104,11 @@ public:
         levelObjects_ = objects;
         objects_.setPlaced(placed);
     }
+    // The level state's navigation: its worlds' .nav world modifiers, loaded in the worlds' order
+    // as the world load does (nav/modifier.h), whose master navmeshes navigation::Interface (in the
+    // registry since the start) paths over.
+    void loadNavigation(const std::vector<u32>& worldKeys);
+    const navigation::Implementation& navigation() const { return navigation_; }
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
@@ -143,6 +151,9 @@ private:
     snd::SnkInterface snk_;
     snd::SnfInterface snf_;
     txt::DialogSdk texts_;
+    navigation::Implementation navigation_;
+    navigation::EditorImplementation navEditor_{navigation_};
+    std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
     ai::InterfaceRegistry registry_;

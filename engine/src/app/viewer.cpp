@@ -36,6 +36,9 @@
 #include <vector>
 
 #include "cob/cob.h"
+#include "nav/modifier.h"
+#include "navigation/editor_implementation.h"
+#include "navigation/implementation.h"
 #include "motion/world.h"
 #include "core/log.h"
 #include "dyn/dyn.h"
@@ -598,6 +601,35 @@ int main(int argc, char** argv) {
     // over the frame (debug.mm)
     cob::World collision = cob::buildWorld(library, scene.collisionObjects);
     if (std::getenv("ZD_SHOW_COLLISION")) renderer.setCollision(&collision);
+    // ZD_SHOW_NAVMESH=<layer>: the level state's navigation (its worlds' .nav world modifiers, as
+    // the world load registers them: nav/modifier.h) drawn over the frame, and with
+    // ZD_NAV_PATH=x,y,z:x,y,z a path asked of navigation::Interface as the zombies ask it (the
+    // behaviour's retry: radius 0.5, partial) (debug.mm)
+    navigation::Implementation navigation;
+    navigation::EditorImplementation navEditor(navigation);
+    std::vector<std::unique_ptr<nav::Modifier>> navModifiers;
+    if (const char* layerText = std::getenv("ZD_SHOW_NAVMESH")) {
+        for (u32 w : worlds)
+            for (auto& m : nav::Modifier::loadWorld(library, w, navEditor)) navModifiers.push_back(std::move(m));
+        std::vector<core::Vec3> pathPoints;
+        if (const char* spec = std::getenv("ZD_NAV_PATH")) {
+            navigation::zd_PathRequest req;
+            if (std::sscanf(spec, "%f,%f,%f:%f,%f,%f", &req.start.x, &req.start.y, &req.start.z, &req.dest.x, &req.dest.y,
+                            &req.dest.z) == 6) {
+                req.radius = 0.5f;
+                req.layer = u8(std::max(0, std::atoi(layerText)));
+                navigation::zd_Path* path = navigation.zd_PathNew();
+                const i32 code = path->zd_Compute(&req);
+                navigation::zd_PathPoint pt;
+                for (bool ok = path->zd_PointFirst(&pt); ok; ok = path->zd_PointNext(&pt)) pathPoints.push_back(pt.pos);
+                LOG_INFO("ZD_NAV_PATH: code %d, %zu points, %.3f m", code, pathPoints.size(), path->zd_LengthGet());
+                path->zd_Release();
+            } else {
+                LOG_WARN("ZD_NAV_PATH: x,y,z:x,y,z");
+            }
+        }
+        renderer.setNavMesh(&navigation.meshes(), pathPoints);
+    }
     std::unique_ptr<fire::Player> hud;
     if (const char* spec = std::getenv("ZD_FIRE")) hud = makeFirePlayer(library, spec);
     if (hud) renderer.setFire(hud.get());
@@ -647,6 +679,7 @@ int main(int argc, char** argv) {
         playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects);
+        playState.player->loadNavigation(worlds);
         playState.player->setMotion(&motion);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());

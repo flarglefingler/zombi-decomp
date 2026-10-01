@@ -9,9 +9,9 @@ Layout (all little-endian). Fields marked "pad" are always 0x7F7F7F7F.
     0x0C u32      3
     0x10 u32      chunk size (0x80000)
     0x14 u32      3
-    0x18 u32      1
-    0x1C u32      1
-    0x20 u32      1, or 2 in 18 archives (see "Type 2" below)
+    0x18 u32      file table blocks (1)
+    0x1C u32      folder table blocks (1)
+    0x20 u32      chunk table blocks: 1, or 2 in 18 archives (see "Chunk table blocks" below)
     0x24 u32      pad
     0x28 u64      file table offset
     0x30 u64      folder table offset
@@ -21,7 +21,7 @@ Layout (all little-endian). Fields marked "pad" are always 0x7F7F7F7F.
     0x48 u32      chunk table capacity (number of rows, including unused ones)
     0x4C u32      file count (again)
     0x50 u32      folder count (again)
-    0x54 u32      chunk count (unreliable in type 2 archives)
+    0x54 u32      chunk count (over every block)
     0x58 u32[4]   0xFFFFFFFF
     0x68 u32      0xE11B27E3 in every archive
     0x6C ...      zero
@@ -32,7 +32,7 @@ Layout (all little-endian). Fields marked "pad" are always 0x7F7F7F7F.
                 {char[0x40] name, u64 size, u64 0, u64 flags (0x80), u32 prev index (-1 for the first), pad}
   Folder table: u32 count, pad, u64 -1,
                 then per folder {char[0x40] name ("Root"), ..., u32 last file index, ...}
-  Chunk table:  u32 rows, pad, u64 (-1, or another value in type 2),
+  Chunk table:  blocks of {u32 rows, pad, u64 the next block's offset (-1 after the last)},
                 then per row {u64 unpacked offset, u64 file offset, u64 checksum, u32 size, u32 packed size}.
                 Unused rows are filled with 0xF8. Each chunk is a raw LZO1X block.
 
@@ -42,9 +42,11 @@ first chunk is the header and tables, stored uncompressed. File data lives in ch
 The key is the real identity of a file. Names are not unique: localized voice lines,
 for example, share a name and differ by key. Always resolve references by key.
 
-Type 2 (header 0x20 == 2): some files' offsets are not mapped by the chunk table
-(there's an unlisted chunk in the file). Until the engine's loader is reversed, reads
-of those files raise BfzUnmappedError instead of returning wrong data.
+Chunk table blocks (the exe's 0xC1BCE0): header 0x20 blocks are chained from 0x38 by each
+block's next offset; rows are taken from each block until the chunk count (0x54) is reached.
+18 archives have two blocks, the second mapping the files the first doesn't (the .nav of four
+mission worlds among them). A read the chunks don't cover raises BfzUnmappedError (none in the
+shipped data).
 """
 
 import struct
@@ -109,9 +111,18 @@ class BfzArchive:
             table = f.read(24 * n_files)
             names = f.read(0x60 * n_files)
 
-            f.seek(chunks_off)
-            rows = struct.unpack("<I", f.read(16)[:4])[0]
-            chunk_table = f.read(32 * rows)
+            # The chunk table's blocks (0xC1BCE0): rows are taken until the chunk count is reached.
+            blocks, = struct.unpack_from("<I", header, 0x20)
+            chunk_count, = struct.unpack_from("<I", header, 0x54)
+            chunk_rows = []
+            block_off = chunks_off
+            for _ in range(blocks):
+                f.seek(block_off)
+                rows, _pad, next_off = struct.unpack("<IIQ", f.read(16))
+                table_rows = f.read(32 * rows)
+                use = min(rows, max(0, chunk_count - len(chunk_rows)))
+                chunk_rows += [table_rows[32 * i : 32 * (i + 1)] for i in range(use)]
+                block_off = next_off
 
         self.entries = []
         for i in range(n_files):
@@ -122,8 +133,8 @@ class BfzArchive:
             self.entries.append(BfzEntry(i, key, name, offset, size, flags))
 
         self.chunks = []
-        for i in range(rows):
-            row = struct.unpack_from("<QQQII", chunk_table, 32 * i)
+        for raw_row in chunk_rows:
+            row = struct.unpack("<QQQII", raw_row)
             if row[3] == UNUSED_ROW:
                 continue
             self.chunks.append(BfzChunk(*row))

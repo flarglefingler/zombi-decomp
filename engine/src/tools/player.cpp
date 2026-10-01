@@ -156,6 +156,7 @@ int main(int argc, char** argv) {
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects);
+    player.loadNavigation(worlds);
     // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
     const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
     player.setMotion(&motion);

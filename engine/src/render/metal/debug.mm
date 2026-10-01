@@ -1,7 +1,8 @@
-// Debug output: ZD_PICK, ZD_SHOW_COLLISION and ZD_ENV_DUMP.
+// Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH and ZD_ENV_DUMP.
 #include "render/metal/renderer_impl.h"
 
 #include "cob/cob.h"
+#include "pilot/nav_mesh_manager.h"
 
 namespace render {
 
@@ -190,33 +191,152 @@ void Renderer::Impl::setCollision(const cob::World* world) {
         collisionMeshes.push_back(m);
         triangles += vertices.size() / 3;
     }
-    if (!collisionPipeline) {
-        NSError* error = nil;
-        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-        pd.vertexFunction = fn("zd/debug/collision", "vs_Collision");
-        pd.fragmentFunction = fn("zd/debug/collision", "ps_Collision");
-        pd.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
-        pd.colorAttachments[0].blendingEnabled = YES;
-        pd.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
-        pd.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
-        pd.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
-        pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
-        pd.depthAttachmentPixelFormat = kDepthFormatMtl();
-        collisionPipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!collisionPipeline) {
-            LOG_ERROR("collision pipeline: %s", error.localizedDescription.UTF8String);
-            collisionMode = 0;
-            return;
-        }
-        MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
-        dd.depthCompareFunction = MTLCompareFunctionLessEqual;
-        dd.depthWriteEnabled = NO;
-        collisionDepthTest = [device newDepthStencilStateWithDescriptor:dd];
-        dd.depthCompareFunction = MTLCompareFunctionAlways;
-        collisionDepthAlways = [device newDepthStencilStateWithDescriptor:dd];
+    if (!makeCollisionPipeline()) {
+        collisionMode = 0;
+        return;
     }
     LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles", collisionMode, collisionMeshes.size(),
              triangles);
+}
+
+// The overlays' pipeline (zd/debug/collision.metal): a tinted fill or a wireframe, blended over
+// the frame, with or without the scene's depth.
+bool Renderer::Impl::makeCollisionPipeline() {
+    if (collisionPipeline) return true;
+    NSError* error = nil;
+    MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+    pd.vertexFunction = fn("zd/debug/collision", "vs_Collision");
+    pd.fragmentFunction = fn("zd/debug/collision", "ps_Collision");
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+    pd.colorAttachments[0].blendingEnabled = YES;
+    pd.colorAttachments[0].sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
+    pd.colorAttachments[0].destinationRGBBlendFactor = MTLBlendFactorOneMinusSourceAlpha;
+    pd.colorAttachments[0].sourceAlphaBlendFactor = MTLBlendFactorZero;
+    pd.colorAttachments[0].destinationAlphaBlendFactor = MTLBlendFactorOne;
+    pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+    collisionPipeline = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+    if (!collisionPipeline) {
+        LOG_ERROR("collision pipeline: %s", error.localizedDescription.UTF8String);
+        return false;
+    }
+    MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
+    dd.depthCompareFunction = MTLCompareFunctionLessEqual;
+    dd.depthWriteEnabled = NO;
+    collisionDepthTest = [device newDepthStencilStateWithDescriptor:dd];
+    dd.depthCompareFunction = MTLCompareFunctionAlways;
+    collisionDepthAlways = [device newDepthStencilStateWithDescriptor:dd];
+    return true;
+}
+
+// ZD_SHOW_NAVMESH=<layer>: the registered navmeshes of that layer (pilot::NavMeshManager) over the
+// finished frame, a translucent fill and a wireframe: teal, a little lighter or darker from one
+// triangle to the next; orange where the mask byte isn't 1, purple where the area type isn't 0, grey
+// where the triangle is impassable. The path in red, a ribbon with a 0.6 m post at each point,
+// drawn over everything.
+// ZD_NAVMESH_DEPTH=0 draws through everything; by default the scene's depth hides what's behind it.
+void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
+    const char* v = std::getenv("ZD_SHOW_NAVMESH");
+    navMode = false;
+    if (!v || !meshes) return;
+    const u32 layer = u32(std::max(0, std::atoi(v)));
+    const char* depth = std::getenv("ZD_NAVMESH_DEPTH");
+    navDepthTest = !(depth && std::atoi(depth) == 0);
+    struct Vertex {
+        f32 position[3];
+        u8 color[4];
+    };
+    std::vector<Vertex> vertices;
+    size_t triangles = 0, count = 0;
+    for (const pilot::NavMesh* m : meshes->meshes()) {
+        if (m->layer() != layer) continue;
+        count++;
+        for (u32 i = 0; i < m->triangleCount(); i++) {
+            const pilot::Triangle& t = *m->triangle(u16(i));
+            const u8 shade = u8((i * 37u) % 50u);
+            u8 rgb[3] = {u8(30 + shade), u8(190 + shade / 2), u8(200 + shade / 2)};
+            if (t.flags & 8) rgb[0] = rgb[1] = rgb[2] = 128;
+            else if (t.areaType != 0) rgb[0] = 170, rgb[1] = 60, rgb[2] = 220;
+            else if (t.mask != 1) rgb[0] = 255, rgb[1] = 150, rgb[2] = 40;
+            for (u32 k : t.v) {
+                const pilot::Vec4& p = m->vertex(k);
+                vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
+            }
+            triangles++;
+        }
+    }
+    // the path as a ribbon 0.1 m wide, 5 cm over its points, and a post at each point
+    std::vector<Vertex> lines;
+    auto quad = [&lines](core::Vec3 a, core::Vec3 b, core::Vec3 c, core::Vec3 d) {
+        for (const core::Vec3& p : {a, b, c, a, c, d}) lines.push_back({{p.x, p.y, p.z}, {255, 30, 30, 255}});
+    };
+    const core::Vec3 lift{0, 0, 0.05f};
+    for (size_t i = 0; i < path.size(); i++) {
+        const core::Vec3 a = path[i] + lift;
+        quad(a + core::Vec3{-0.04f, 0, 0}, a + core::Vec3{0.04f, 0, 0}, a + core::Vec3{0.04f, 0, 0.6f},
+             a + core::Vec3{-0.04f, 0, 0.6f});
+        quad(a + core::Vec3{0, -0.04f, 0}, a + core::Vec3{0, 0.04f, 0}, a + core::Vec3{0, 0.04f, 0.6f},
+             a + core::Vec3{0, -0.04f, 0.6f});
+        if (i + 1 < path.size()) {
+            const core::Vec3 b = path[i + 1] + lift;
+            core::Vec3 side{-(b.y - a.y), b.x - a.x, 0};
+            const f32 l = core::length(side);
+            side = l > 0 ? side * (0.05f / l) : core::Vec3{0.05f, 0, 0};
+            quad(a - side, b - side, b + side, a + side);
+        }
+    }
+    if (!makeCollisionPipeline()) return;
+    const core::Mat4 identity;
+    auto upload = [&](const std::vector<Vertex>& data, CollisionMesh* out) {
+        out->count = u32(data.size());
+        out->vertices = data.empty() ? nil
+                                     : [device newBufferWithBytes:data.data() length:data.size() * sizeof(Vertex)
+                                                          options:MTLResourceStorageModeShared];
+        copyMatrix(identity, out->model);
+    };
+    upload(vertices, &navMesh);
+    upload(lines, &navPath);
+    navMode = true;
+    LOG_INFO("renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points", layer, count, triangles,
+             path.size());
+}
+
+void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
+                                   u32 h) {
+    MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+    p.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    p.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    p.colorAttachments[0].storeAction = MTLStoreActionStore;
+    p.depthAttachment.texture = depthRT;  // the G-buffer's depth
+    p.depthAttachment.loadAction = MTLLoadActionLoad;
+    p.depthAttachment.storeAction = MTLStoreActionDontCare;
+    id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: navmesh");
+    const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    setPassViewProj(proj, cam.view());
+    [enc setRenderPipelineState:collisionPipeline];
+    [enc setCullMode:MTLCullModeNone];
+    struct Uniforms {
+        f32 modelViewProj[16];
+        f32 tint[4];
+    };
+    auto draw = [&](const CollisionMesh& m, bool wire, f32 fill, f32 lines) {
+        if (!m.vertices || !m.count) return;
+        Uniforms u{};
+        worldViewProj(m.model, u.modelViewProj);
+        u.tint[0] = wire ? 0.0f : fill;
+        u.tint[1] = lines;
+        [enc setTriangleFillMode:wire ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
+        [enc setVertexBuffer:m.vertices offset:0 atIndex:0];
+        [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
+        [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
+    };
+    [enc setDepthStencilState:navDepthTest ? collisionDepthTest : collisionDepthAlways];
+    [enc setDepthBias:-4.0f slopeScale:-2.0f clamp:0];  // over the floors the navmesh lies on
+    draw(navMesh, false, 0.35f, 0.0f);
+    draw(navMesh, true, 0.0f, 0.8f);
+    [enc setDepthStencilState:collisionDepthAlways];
+    draw(navPath, false, 1.0f, 0.0f);
+    [enc endEncoding];
 }
 
 void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,

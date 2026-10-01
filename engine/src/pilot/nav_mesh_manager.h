@@ -1,0 +1,59 @@
+#pragma once
+
+#include <memory>
+#include <unordered_map>
+#include <vector>
+
+#include "pilot/nav_mesh.h"
+
+namespace res {
+class Reader;
+}
+
+// Pilot::NavMeshManager (0x9C bytes, constructor 0x40A8C0, vtable 0xD238F8; the exe's singleton
+// DAT_00DF8320, made by navigation::Implementation's constructor through 0x403980): the registered
+// navmeshes by id and by index, the locate of a request's endpoint on them, and the edges the
+// pathfinder's portals are.
+namespace pilot {
+
+class NavMeshManager {
+public:
+    NavMeshManager();
+    ~NavMeshManager();
+
+    // vt+8 (0x40B8D0): a navmesh read from a .nav's Pilot blob and registered. Its id, or ~0 when
+    // it's refused (an id already registered: "Try to load a NavMesh with an already registered
+    // MeshID…", 0x427605) or can't be read, the rest of the blob then unread (0xBC6340).
+    u64 load(res::Reader& r);
+    // vt+0x10 (0x40B2F0 → 0x40B3E0): the mesh of that id destroyed; false when there's none
+    bool destroy(u64 id);
+
+    // vt+0x2C: the index of an id, 0xFFFF if it never had one; vt+0x30 (0x40CD50): the index,
+    // the next slot when the id is new
+    u16 indexOf(u64 id) const;
+    u16 indexFor(u64 id);
+    // vt+0x28 (0x40FF50) / 0x40C480: a mesh by id, by index (null when destroyed or unknown)
+    const NavMesh* mesh(u64 id) const;
+    const NavMesh* meshByIndex(u16 index) const;
+    // 0x40FDD0: the mesh of a triangle id; 0x40DFF0 / vt+0xC0 (0x40DF40): the triangle
+    const NavMesh* meshOf(u32 tri) const { return meshByIndex(u16(tri >> 16)); }
+    const Triangle* triangle(u32 tri) const;
+    // Every registered mesh, by index.
+    std::vector<const NavMesh*> meshes() const;
+
+    // vt+0xB8 (0x40D810): `endpoint` located on the meshes of its layer, into `out`; with
+    // `allowNear`, the nearest point within the endpoint's radius when no triangle is under it.
+    bool locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear) const;
+    // vt+0xCC (0x40E620): the edge triangle `a` shares with `b`, its two vertices in a's winding;
+    // false when they aren't neighbours.
+    bool portal(u32 a, u32 b, Vec4* left, Vec4* right) const;
+
+private:
+    // 0x40F9B0 → NavMeshOrganizer (0x423590): the meshes of the endpoint's layer near it.
+    void query(const PathEndpoint& endpoint, std::vector<const NavMesh*>* out) const;
+
+    std::vector<std::unique_ptr<NavMesh>> byIndex_;  // +0x1C, null once destroyed
+    std::unordered_map<u64, u16> indices_;
+};
+
+}  // namespace pilot

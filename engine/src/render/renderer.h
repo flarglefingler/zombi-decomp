@@ -19,6 +19,10 @@ class Player;
 
 // Renderer interface. The only backend is Metal (render/metal/renderer.mm and the files next to
 // it); Objective-C types cross this header as void* so engine code stays plain C++.
+namespace pilot {
+class NavMeshManager;
+}
+
 namespace render {
 
 // Z-up free camera, matching the game's coordinate system.
@@ -56,6 +60,11 @@ public:
     // every frame, tinted by what the DYN makes of each face (debug.mm). Without the variable this
     // does nothing. The world must outlive the renderer's use.
     void setCollision(const cob::World* world);
+    // Debugging (ZD_SHOW_NAVMESH=<layer>; ZD_NAVMESH_DEPTH=0 draws through everything): the
+    // registered navmeshes of that layer drawn over every frame, tinted by their triangles' flags,
+    // and `path` (a path's points) in red (debug.mm). Without the variable this does nothing. The
+    // manager must outlive the renderer's use.
+    void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
     // A FIRe player drawn over every frame from now on, after the post chain (render/metal/fire.mm;
     // docs/formats/fire.md), or none. The player must outlive the renderer's use. Without one the
     // frame is unchanged.

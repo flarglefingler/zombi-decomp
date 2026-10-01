@@ -67,17 +67,32 @@ Archive::Archive(std::filesystem::path path) : path_(std::move(path)) {
         e.name.assign(reinterpret_cast<const char*>(name), strnlen(reinterpret_cast<const char*>(name), 0x40));
     }
 
-    u32 rows = core::readU32(f.read(chunksOff, 4).data());
-    std::vector<u8> chunkTable = f.read(chunksOff + 16, size_t(rows) * 32);
-    for (u32 i = 0; i < rows; i++) {
-        const u8* row = &chunkTable[size_t(i) * 32];
-        Chunk c;
-        c.unpackedOffset = core::readU64(row);
-        c.fileOffset = core::readU64(row + 8);
-        c.size = core::readU32(row + 24);
-        c.packedSize = core::readU32(row + 28);
-        if (c.size == kUnusedChunkRow) continue;
-        chunks_.push_back(c);
+    // The chunk table is a chain of blocks (0xC1BCE0): header +0x20 blocks from +0x38, each
+    // {u32 rows, pad, u64 the next block's offset} and its rows, of which only as many are taken
+    // as the archive's chunk count (+0x54) leaves. One block in 513 archives, two in 18 (their
+    // second block maps the files the first doesn't: the .nav of four Safe House and Ravens Flat
+    // mission worlds among them).
+    const u32 blocks = core::readU32(&header[0x20]);
+    const u32 chunkCount = core::readU32(&header[0x54]);
+    u64 blockOff = chunksOff;
+    u32 taken = 0;
+    for (u32 b = 0; b < blocks; b++) {
+        std::vector<u8> blockHeader = f.read(blockOff, 16);
+        const u32 rows = core::readU32(blockHeader.data());
+        std::vector<u8> chunkTable = f.read(blockOff + 16, size_t(rows) * 32);
+        const u32 use = std::min(rows, chunkCount - std::min(chunkCount, taken));
+        for (u32 i = 0; i < use; i++) {
+            const u8* row = &chunkTable[size_t(i) * 32];
+            Chunk c;
+            c.unpackedOffset = core::readU64(row);
+            c.fileOffset = core::readU64(row + 8);
+            c.size = core::readU32(row + 24);
+            c.packedSize = core::readU32(row + 28);
+            if (c.size == kUnusedChunkRow) continue;
+            chunks_.push_back(c);
+        }
+        taken += use;
+        blockOff = core::readU64(blockHeader.data() + 8);
     }
     std::sort(chunks_.begin(), chunks_.end(),
               [](const Chunk& a, const Chunk& b) { return a.unpackedOffset < b.unpackedOffset; });

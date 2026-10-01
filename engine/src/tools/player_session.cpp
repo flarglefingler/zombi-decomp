@@ -47,6 +47,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
+    registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     snd::nativesSet(&slibAi_, &snk_);
     library_ = std::make_unique<ai::Library>("librabbids.dylib", registry_);
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
@@ -153,6 +154,12 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
         LOG_WARN("player: %s: %s", worldName, e.what());
     }
     return n;
+}
+
+void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
+    const big::Library& library = objects_.library();
+    for (u32 w : worldKeys)
+        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) navModifiers_.push_back(std::move(m));
 }
 
 std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,

@@ -19,7 +19,7 @@ Research for the player's first fight: the cricket bat in hand, the swing and th
 ## 1. Summary
 
 - **The bat** is `WPN_BaseballBat_Entity.obj` (the cricket bat: its textures are `M01_CricketBat*`): a hand-to-hand weapon entity with a first-person puppet hung on the `RightProp1` bone; in hand, its kit `HumanFPSActionKit_Melee.ack` replaces the arms' actions 20–100 (`ACT_KitMerge`). The story doesn't start with it: it's a pickup in the Safe House (`PFB_Pick_Weapon_BaseballBat`, M01a) [V data].
-- **On PC, the swing is aim + attack**: hold the right mouse (aim: the bat raised) and left-click; left-click alone is the shove (the push), which uses a separate "front kick" weapon [V code; worth a check in the game, 11].
+- **On PC, the swing is aim + attack**: hold the right mouse (aim: the bat raised) and left-click; left-click alone is the shove (the push), which uses a separate "front kick" weapon [V code; confirmed in retail by the user, 2026-10-01: left click without aiming shoves, with any melee weapon, any gun or none; right click readies a melee weapon or aims a gun, and left click then strikes or fires].
 - **The swing** (behaviour `0x3F`) plays action 40 (`Strike_Loose`, 1.267 s; a downward strike at a zombie on the ground when looking down), drains stamina at 0.13/s, and its speed follows the stamina. Hits are tested only while the animation's signal list **1001** is live (0.333–0.533 s): a **capsule swept along the bat** (radius 0.2, from the tip 1.2 m along it) between last frame's pose and this one, at most two entities per swing, each needing a clear line of sight.
 - **Damage**: a flat **65** per hit (the bat's paf always marks the head, but its type suppresses the headshot multiplier), so a 350-health zombie takes six; a critical roll by distance (8 % at 0 m, 35 % at 1.3–1.6 m) adds 99,999.9 and kills at once. The paf is queued in the zombie's Entity and starts its hit reaction (behaviour 7) or its death (8); a combo meter grades the reactions (65 is a medium hit; the fourth quick hit knocks it down).
 - **The player** has **100** health; a zombie's punch takes 20 (× 0.625 Easy, × 1.5 Survivor), its bite 110. The player's hit is behaviour 8 (generic `0x80000`, action 80 `Weapon_Hit`), the heartbeat starts below 20, death at 0.
@@ -303,7 +303,7 @@ Later: the downward strike (55) and the finishing blow (`0x53`, with knock-downs
 
 ## 11. Open questions
 
-1. **The PC controls**: the swing needs action 7 (aim) held: right mouse + left click; left click alone pushes. Traced in code (`0x100F1FD9`..`0x100F2083`), but surprising enough to check in the game; and whether the enabled masks mean "enabled" or "active this frame".
+1. **The PC controls** — answered: the swing needs action 7 (aim) held: right mouse + left click; left click alone pushes (traced in `0x100F1FD9`..`0x100F2083`, confirmed in retail by the user: the shove works with any weapon or none; with a gun, right click aims and left click fires). Still open: whether the enabled masks mean "enabled" or "active this frame".
 2. When the weapon's AI updates relative to the player puppet's signal read (the capsule test needs list 1001 that frame).
 3. The capsule setter's argument order (vt+`0xC`), and how the physics library's mask `0x52801` treats the zombies' bodies.
 4. The body-part index ↔ the zombie's MOTION bodies.
