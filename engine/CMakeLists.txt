@@ -104,6 +104,7 @@ add_library(zd_engine STATIC
   src/k3d/lensflare.cpp
   src/k3d/light.cpp
   src/k3d/light_modifier.cpp
+  src/k3d/skin.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
   src/k3d/scene.cpp
@@ -138,6 +139,8 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
                             src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/mth/matrix.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, k3d/skin.h).
+set_source_files_properties(src/k3d/skin.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,

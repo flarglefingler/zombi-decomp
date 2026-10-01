@@ -348,7 +348,7 @@ The vertex format ID is a component bitmask. The layout comes from the engine's 
 | `0x8`, `0x8000` | colour 0, colour 1 | `UBYTE4N` |
 | `0x10` | normal | `UBYTE4N`: bytes 0,1,2 → (b − 127.5) / 127.5 |
 | `0x20` | tangent | `UBYTE4N` |
-| `0x40` | blend weights/indices | not handled yet |
+| `0x40` | blend weights, then 4 bone indices (skinned meshes: [visual.md](visual.md#skinned-meshes)) | weights `UBYTE4N` when `id & 0x800`, else `FLOAT4`; indices `UBYTE4` |
 
 `0xC83F` (99% of meshes) is 32 bytes: position, uv0, uv1, colour 0, colour 1, normal, tangent.
 

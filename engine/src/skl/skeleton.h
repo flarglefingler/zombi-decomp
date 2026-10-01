@@ -33,10 +33,16 @@ public:
     const edge::Skeleton* edge() const { return edge_ ? &*edge_ : nullptr; }
     // Index of the bone with this hash, or -1 (0x635660).
     int find(u32 hash) const;
+    // The bind pose's inverse per bone (skn+0x38): each bone's matrix in the object's space at bind
+    // (skn+0x18: its local times its parent's, 0x4B0EE0; a root's local) inverted (0x4B0A90), at
+    // the end of the load (0x635D20). A skinned mesh's vertices are in the object's space at bind,
+    // and its palette takes them to the bones' (k3d/skin.h).
+    const std::vector<core::Mat4>& invBind() const { return invBind_; }
 
 private:
     std::vector<Bone> bones_;
     std::vector<i32> parents_;
+    std::vector<core::Mat4> invBind_;
     std::optional<edge::Skeleton> edge_;
 };
 
