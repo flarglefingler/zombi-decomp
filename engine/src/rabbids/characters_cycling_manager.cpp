@@ -8,6 +8,7 @@
 #include "rabbids/enum_object_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/local_time.h"
+#include "rabbids/bunny_puppet.h"
 #include "rabbids/puppet.h"
 #include "rabbids/random.h"
 #include "rabbids/shape_manager.h"
@@ -164,7 +165,7 @@ zd_OBJ* CharactersCyclingManager::bodyMake(const std::vector<i32>& familySet, i3
     }
     // The voice, for a rabbids::BunnyPuppet (0x1002DCE0, hash 0xC69212B6): male unless the outfit is
     // 2 (the female one) of a family other than 0x1B (the BeefEaters, whose 2 is "Blue")
-    if (AIManager::instance() && instanceOf<Puppet>(body)) voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
+    if (AIManager::instance() && instanceOf<BunnyPuppet>(body)) voiceMerge(body, fixedPart, id != 2 || family == 0x1B, false);
     return body;
 }
 

@@ -26,6 +26,9 @@ public:
     // not there yet; then, with a kit, the actions after it whose item 0 has custom bit 0x80 (its
     // variations, 0x100D12F0).
     void add(zd_MDF* kit, u32 generic, i32 action, i32 category, bool reuse);
+    // 0x100D1650: the entry (generic, category) made or emptied, its reuse flag set, then `action`
+    // and its variations added (0x100D12F0)
+    void replace(zd_MDF* kit, u32 generic, i32 action, i32 category, bool reuse);
     // 0x100D14C0: the action of `generic` for a puppet of `category`: the entry (generic, category),
     // else (generic & 0xFFFF0000, category); one of its actions (a gamecode random pick when it
     // has several, or *pick when the entry reuses it and `pick` is given; the pick stored in

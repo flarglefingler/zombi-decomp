@@ -256,6 +256,9 @@ add_library(rabbids SHARED
   src/rabbids/zombi_tunning.cpp
   src/rabbids/ai_spawner_template.cpp
   src/rabbids/bunny_actor.cpp
+  src/rabbids/base_enemy_puppet.cpp
+  src/rabbids/bunny_puppet.cpp
+  src/rabbids/bunny_puppet_generic_actions.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -278,7 +281,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/door_blocker.cpp src/rabbids/behaviour_commode.cpp
                             src/rabbids/enum_object_manager.cpp src/rabbids/enum_list_enum_manager.cpp
                             src/rabbids/shape_manager.cpp src/rabbids/ai_spawner_template.cpp
-                            src/rabbids/bunny_actor.cpp
+                            src/rabbids/bunny_actor.cpp src/rabbids/base_enemy_puppet.cpp src/rabbids/bunny_puppet.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

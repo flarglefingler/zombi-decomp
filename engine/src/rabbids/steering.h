@@ -42,6 +42,9 @@ public:
     // (rabbids/random.h). [I] What they drive (0x102824B0's re-rolls) isn't mirrored yet: only the
     // table's cursor moves.
     void initVariations();
+    // 0x1027F580's first part: the five variations' ticks (0x102824B0), with the generator's three
+    // steps each time one's timer runs out (rabbids/random.h)
+    void tickVariations(f32 dt);
 
     // --- The update (FUN_1027F580, from the puppet's update 0x10074AE0) ---
     // FUN_10280C60: the velocity is what the DYN measured after the last apply (walls included).
@@ -111,8 +114,12 @@ public:
 private:
     struct SpeedBlock {  // STEERING_SPEED_MAX_* and its SpeedVariation_* (CruisingSpeedVariation, 0x34 bytes)
         f32 max = 0;
+        f32 timerMin = 0, timerMax = 0;    // +0x00 / +0x04 TimerMin / TimerMax
+        f32 coeffMin = 1, coeffMax = 1;    // +0x08 / +0x0C CoeffMin / CoeffMax
+        f32 periodMin = 0, periodMax = 0;  // +0x18 / +0x1C RotationPeriodMin / RotationPeriodMax
         f32 coeff = 1;   // the variation's current coefficient (+0x24); CoeffMin..CoeffMax
         f32 timer = 0;   // +0x20 CurrentTimer
+        f32 sine = 0;    // +0x28: the sine of its phase (the wobble's)
         f32 period = 10; // +0x2C (the constructor 0x10282C30)
         f32 phase = 0;   // +0x30
     };

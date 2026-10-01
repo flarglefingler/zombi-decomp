@@ -61,6 +61,7 @@ RENDERS=(
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
 )
 
 # name | tool and arguments (the data directory is added after the tool)

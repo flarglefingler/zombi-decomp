@@ -6,6 +6,7 @@
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/ai_spawner_template.h"
 #include "rabbids/bunny_actor.h"
+#include "rabbids/bunny_puppet.h"
 #include "rabbids/crossable_gen.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
@@ -99,5 +100,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<BunnyActor>();                // 0x1009BF30
+    registerClass<BunnyPuppet>();               // 0x1008E5E0
     return 0;
 }

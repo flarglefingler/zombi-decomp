@@ -1,5 +1,6 @@
 #include "rabbids/bunny_actor.h"
 
+#include "rabbids/base_enemy_puppet.h"
 #include "rabbids/enemy_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet.h"
@@ -60,7 +61,25 @@ void BunnyActor::zd_Update1(f32 dt) {
 
 void BunnyActor::zd_Update2(f32 dt) {
     // 0x10253CB0 (vt+0x130, 0x10095790: [I] taken as true)
+    idleStandIn();
     behaviours_.update(dt);
+}
+
+void BunnyActor::idleStandIn() {
+    // [I] Stands in for the brain (docs/deviations.md T32): its Idle state (0x100B6E10) starts
+    // behaviour 0 (0x10263860 with generic 0x10000, no action, b1 0, b2 1, mode 4), whose start
+    // (0x10263630 -> 0x1000E600) turns 0x10000 into 0x10000 + the puppet's speed category (+0x944:
+    // 0, 1 or 2), stops the puppet's action (0x1025BFC0, vt+0x12C) and plays the generic action
+    // (0x1000EC20 -> 0x1025BF90, vt+0x140); its update (0x102636F0) ends once the generic action is
+    // done (0x1025BEA0 -> 0x102734D0), and the Idle state starts it again. Here: the same play
+    // whenever the last one is done.
+    auto* p = dynamic_cast<BaseEnemy_Puppet*>(puppet_);
+    if (!p) return;
+    const i32 c = p->speedCategory();
+    const i32 generic = c == 1 ? 0x10001 : c == 2 ? 0x10002 : 0x10000;
+    if (!p->actions().genericDone(generic)) return;
+    p->stopAction(p->actions().action());
+    p->playGenericAction(generic, false, true, 0);
 }
 
 void BunnyActor::zd_Update3(f32) {

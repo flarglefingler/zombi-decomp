@@ -281,6 +281,7 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // fixed coefficient) measures what the DYN did this frame, then follows the target while the
     // puppet has a command (0x10272BF0; 0x10282610's wobble is off for the player's blocks), or
     // slows down
+    steering_.tickVariations(dt);
     steering_.measure(dyn_);
     if (hasCommand())
         steering_.goTo(target_, position(), dt);  // (category 3 would take 0x10281FF0)

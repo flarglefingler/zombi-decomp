@@ -66,16 +66,17 @@ void Steering::load(const reflx::View& s) {
     auto block = [&](const char* max, const char* variation) {
         SpeedBlock b;
         b.max = t.f(max);
-        // CruisingSpeedVariation: the coefficient is re-rolled between CoeffMin and CoeffMax
-        // every TimerMin..TimerMax s (FUN_102824B0). Every player block has 1 and 1.
+        // CruisingSpeedVariation (0x34 bytes, registration near 0x10282D02): the coefficient is
+        // re-rolled between CoeffMin and CoeffMax every TimerMin..TimerMax s (FUN_102824B0), 1 from
+        // the constructor (0x10282C30). Every player block has 1 and 1. (RotationAngleMaxCurve, +0x10,
+        // the target's wobble with a command, 0x10282610: [I] not mirrored, the zombies' steering)
         Tuning v(s.structField(variation), variation);
-        b.coeff = v.f("CoeffMin");
-        if (v.f("CoeffMax") != b.coeff)
-            LOG_WARN("steering: %s varies (%g..%g); the random variation isn't implemented", variation, b.coeff,
-                     v.f("CoeffMax"));
-        // (RotationAngleMaxCurve, +0x10: the target's wobble with a command, 0x10282610)
-        if (s.structField(variation).keyField("RotationAngleMaxCurve").value_or(0))
-            LOG_WARN("steering: %s has a RotationAngleMaxCurve; the wobble (0x10282610) isn't implemented", variation);
+        b.timerMin = v.f("TimerMin");
+        b.timerMax = v.f("TimerMax");
+        b.coeffMin = v.f("CoeffMin");
+        b.coeffMax = v.f("CoeffMax");
+        b.periodMin = v.f("RotationPeriodMin");
+        b.periodMax = v.f("RotationPeriodMax");
         return b;
     };
     normal_ = block("STEERING_SPEED_MAX_NORMAL", "SpeedVariation_Normal");
@@ -102,7 +103,34 @@ void Steering::load(const reflx::View& s) {
     slopeGravity_ = curveGet(s.keyField("SlopeGravityCurve").value_or(0));
     gravity_ = t.v("DYN_GRAVITY");
     forceNoDyn_ = t.b("m_bSteering_ForceNoDYN");
-    if (t.b("m_bSteering_UseBezier")) LOG_WARN("steering: m_bSteering_UseBezier isn't implemented");
+    // (the zombies' steering has it: said once, not for each zombie)
+    static bool bezierSaid = false;
+    if (t.b("m_bSteering_UseBezier") && !bezierSaid) {
+        LOG_WARN("steering: m_bSteering_UseBezier isn't implemented");
+        bezierSaid = true;
+    }
+}
+
+void Steering::tickVariations(f32 dt) {
+    // 0x1027F580's five 0x102824B0: the timer down by dt, the sine at its phase; at 0 the timer, the
+    // coefficient and the period re-rolled with the gamecode's generator (three steps), the phase
+    // kept continuous
+#pragma clang fp contract(off)
+    SpeedBlock* blocks[5] = {&normal_, &run_, &climbing_, &crawling_, &aiming_};
+    const f32 k = 7.62945273891e-06f;  // (the DLL's single-precision operations, no fused multiply-adds)
+    for (SpeedBlock* b : blocks) {
+        const f32 t = b->timer - dt;
+        b->timer = t;
+        const f32 f = (t * 6.2831855f) / b->period + b->phase;
+        b->sine = std::sin(f);
+        if (t <= 0.0f) {
+            b->timer = f32(i32(g_zd_Random.step())) * (b->timerMax - b->timerMin) * k + b->timerMin;
+            b->coeff = f32(i32(g_zd_Random.step())) * (b->coeffMax - b->coeffMin) * k + b->coeffMin;
+            const f32 p = f32(i32(g_zd_Random.step())) * (b->periodMax - b->periodMin) * k + b->periodMin;
+            b->period = p;
+            b->phase = f - (b->timer * 6.2831855f) / p;
+        }
+    }
 }
 
 void Steering::initVariations() {

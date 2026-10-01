@@ -146,6 +146,18 @@ public:
     void afterPhysics(f32 dt);
 
 protected:
+    // vt+0x10 (0x10276570): the request's state cleared, the category tree built (45 entries: 8, 9,
+    // 14, 15 random children of 6, 16, 17, 41, 43 its others; 10, 11, 12, 24, 25, 26 random children
+    // of 0, 13, 27, 34, 35 its others; 38, 39, 40 random children of 27; 18..21 random children of 2,
+    // 22, 23, 29..32, 42, 44 its others; 28 a child of 7; each parent marked as having children),
+    // then the category set to 0 (vt+0x120), the sounds into the own list (+0x1C8), the object's
+    // visuals' draw mask bit 0x1000000 cleared (VIS_DrawMaskSet), the ground timer 0.1 s and the
+    // speeds and rates 0. [I] The first-person puppet's reset isn't run (as before the bases): the
+    // player's category tree stays empty and its ground timer 0 at the start.
+    void puppetReset();
+    // The tree's has-children flags (+0x134's +5), for vt+0x120's tests (0x10272110) and its random
+    // children (0x10271E30 with the random flag +4)
+    std::vector<u8> categoryRandom_, categoryHasChildren_;
     // vt+0x54: the animation's signals (Puppet 0x10271420, puppet_signals.cpp); the first-person
     // puppet's 0x10074860 adds its lower body's
     virtual void signals() { signalsPlay(); }

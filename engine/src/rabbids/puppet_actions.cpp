@@ -24,7 +24,7 @@ f32 ratio(f32 x, f32 a, f32 b) {
 
 }  // namespace
 
-void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap) {
+void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstAction) {
     // 0x10275DC0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     kit_ = ai.OBJ_MDFGet(object, kActionKit, 0);
@@ -34,6 +34,8 @@ void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap) {
     if (kit_) {
         ai.ACT_TreeClear(kit_);
         node_ = ai.ACT_NodeAdd(kit_, 0, kNodeAction, 0);
+        // (0x100864C0: the compass rose's init, 0x1026CD30, then the node's first action)
+        if (firstAction >= 0) ai.ACT_NodeActionSet(kit_, 0, node_, firstAction, 0);
     }
     if (u32(node_) != u32(-1)) ai.ACT_CurActionNodeSet(kit_, node_);
     stop(action_);  // vt+0x12C (0x10072350 -> 0x10273800)

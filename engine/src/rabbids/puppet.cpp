@@ -40,6 +40,42 @@ i32 Puppet::genericLookup(i32 generic) const {
     return map ? map->lookup(u32(generic), category_, categoryParents_, nullptr) : -1;
 }
 
+void Puppet::puppetReset() {
+    // 0x10276570
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    actions_.cancel();
+    // The category tree: {parent, random, has children} x 45 (0x10276C50 with {-1, 0, 0})
+    categoryParents_.assign(45, -1);
+    categoryRandom_.assign(45, 0);
+    categoryHasChildren_.assign(45, 0);
+    struct E {
+        i32 index, parent;
+        bool random;
+    };
+    const E entries[] = {
+        {8, 6, true},   {9, 6, true},   {14, 6, true},  {15, 6, true},  {16, 6, false}, {41, 6, false},
+        {43, 6, false}, {17, 6, false}, {10, 0, true},  {11, 0, true},  {12, 0, true},  {13, 0, false},
+        {24, 0, true},  {25, 0, true},  {26, 0, true},  {34, 0, false}, {35, 0, false}, {27, 0, false},
+        {38, 27, true}, {39, 27, true}, {40, 27, true}, {18, 2, true},  {19, 2, true},  {20, 2, true},
+        {21, 2, true},  {22, 2, false}, {42, 2, false}, {44, 2, false}, {23, 2, false}, {29, 2, false},
+        {30, 2, false}, {31, 2, false}, {32, 2, false}, {28, 7, false},
+    };
+    for (const E& e : entries) {
+        categoryParents_[size_t(e.index)] = e.parent;
+        categoryRandom_[size_t(e.index)] = e.random ? 1 : 0;
+    }
+    for (size_t i = 0; i < categoryParents_.size(); i++)
+        if (categoryParents_[i] != -1) categoryHasChildren_[size_t(categoryParents_[i])] = 1;
+    categorySet(0);  // vt+0x120
+    soundsAlways_ = true;  // +0x1C8
+    // The object's own visuals' draw mask bit 0x1000000 cleared
+    const i64 n = ai.OBJ_MdfCountGet(object);
+    for (i64 r = 0; r < n; r++)
+        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, 0, 0x1000000);
+    groundTimer_ = 0.1f;  // +0x234
+    speed_ = yawSpeed_ = pitchSpeed_ = 0;  // +0x264, +0x268, +0x26C
+}
+
 void Puppet::playGenericAction(i32 generic, bool b1, bool b2, i32 flags) {
     // vt+0x140 (0x10273790): the generic id's kit action for the puppet's category (+0x130, its
     // parents +0x134), played through vt+0x128 without the variation pick (the map picked)

@@ -37,6 +37,14 @@ void GenericActionMap::add(zd_MDF* kit, u32 generic, i32 action, i32 category, b
     }
 }
 
+void GenericActionMap::replace(zd_MDF* kit, u32 generic, i32 action, i32 category, bool reuse) {
+    // 0x100D1650
+    Entry& e = entries_[{generic, category}];
+    e.reuse = reuse;
+    e.actions.clear();
+    add(kit, generic, action, category, reuse);
+}
+
 const GenericActionMap::Entry* GenericActionMap::find(u32 generic, i32 category) const {
     auto it = entries_.find({generic, category});
     return it == entries_.end() ? nullptr : &it->second;

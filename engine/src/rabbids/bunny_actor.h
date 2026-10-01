@@ -71,6 +71,9 @@ protected:
     void zd_Update3(f32 dt) override;
 
 private:
+    // [I] The brain's Idle state's behaviour 0 stood in for (docs/deviations.md T32): the puppet's
+    // generic idle (0x10000 + its speed category) played whenever the last one is done
+    void idleStandIn();
 
     // The reflected fields this code reads (0x1009BF30)
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
