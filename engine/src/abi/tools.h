@@ -269,6 +269,10 @@ public:
     // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
+    // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
+    // set on the living zombie of a spawner, as a script would set it (zd_player --omniscient): a
+    // test switch to send a zombie after the player through doors and links. False without one.
+    virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

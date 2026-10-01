@@ -336,7 +336,7 @@ Checked in the engine (`player_door_field`): from (−76.6, 11.156), the eye 0.8
 
 ### 9.3 Effects
 
-Opening, closing and resting play no particles. Smashing uses the dust templates loaded at start (`VFX_Dust_WoodDoor1_Step1..3`, `…Metal…`, `0x1001DD40`) [V].
+Opening, closing and resting play no particles. The zombies' hits use the dust templates loaded at start (`0x10157260`: `VFX_Dust_WoodDoor1_Step1..3`, `VFX_Dust_MetalDoor1_Step1..3`, keys `0x4BD03ADA`, `…AF5`, `…AF7`, `…B3D`, `…B41`, `…B45`, shared by the doors, `0x1001DD40`): the first two for the shake's parts, the third for the burst (11.5) [V].
 
 ## 10. Sectors [V]
 
@@ -395,7 +395,14 @@ Opened and Closed rewrite `m_InitialState` (1 / 2 by direction, 0) and call `0x1
 
 ### 11.5 Zombies
 
-Closed's update (`0x10153D40`) accumulates the hits of zombies on the door (`D+0x644`, `0x10152ED0`), shakes it (`m_Shake_*`, `0x101563C0`), and past `m_breaking1PartTime` + `m_breaking2PartTime` + the damage it either destroys it (`m_SmashDestroy`: event 8 → Destroyed) or bursts it open (the smash motion, item 4, the dust effect by type, `0x10155E20` duplicating the broken door). Metal doors (type 1) don't break. Opening a door into enemies (`rabbids::BaseEnemy_Puppet`) in its zone on the swing side hits them (`0x10010780`: paf `0x8020`, strength 40, kind 6) [V]. The navigation link (`0x1014BA20` / `0x1014BA40`) tells NPCs the door is passable, heavy doors after `m_NavlinkHeavyDoorDelay`.
+A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `rabbids/door_zombies.cpp`) [V]:
+
+- **A metal, fake or locked door** (type ≠ 0, or the locks' needed damage `0x10152ED0` < 0): the hits add up in `+0x640`; past 7 the zombies are held off (`+0x688`) for 10 s (the update's timer, `+0x68C`, which then clears both): the path follower fails there and won't claim the link meanwhile. Each hit (the zombie's hit window, its puppet's signal list 1001; latched in `+0x65C`) plays Boom (item 6).
+- **A wooden door**: once a frame (flag `0x400`, which the late update sets), the damage `+0x644` grows by the zombie's rate × dt (1, or `m_Evolve_DoorBreakCoeff` for an evolved zombie); each hit plays Boom through the first part (`m_breaking1PartTime` with the locks' strength) and Crac past it; each lock takes its share (`0x1016D1D0`, the barricades' boards: [I] not mirrored, T45).
+- **The shake** (`0x101563C0`, the end of Closed's update): the curve and the dust template by the damage's part (`m_Shake_Slight` and the first dust through the first part, `m_Shake_Heavy` and the second through the second); a hit starts a shake (flag `0x800`, the timer `+0x60C`, Shake, item 5, tracked) that moves the door along its sight, away from the stored position, by the curve from its initial position until the curve's last x (1 cm for the slight, 5 cm for the heavy in the Safe House's wooden doors), with a copy of the dust at its first move (`0x10155E20`: at the door, its sight the initial X reversed, applied and rendered). Moving's enter puts a shaken door back.
+- **Giving way**: past `m_breaking1PartTime` + the locks' strength + `m_breaking2PartTime`, a door of type ≠ 1 is destroyed (`m_SmashDestroy`: event 8 → Destroyed) or bursts open: the open without an opener (`0x10156000`) turns it away from the stored position (then cleared), the smash flags and the enemies' hits (`+0x65D`), Explo (item 4), the third dust's copy. The path follower sees it open and plays `DOOR_LOOP_END`.
+
+Opening a door into enemies (`rabbids::BaseEnemy_Puppet`) in its zone on the swing side hits them (`0x10010780`: paf `0x8020`, strength 40, kind 6) [V; not mirrored, T27 (5)]. The navigation link (`0x1014BA20` / `0x1014BA40`, [../gameplay/zombies.md](../gameplay/zombies.md) 6.2): type 1 with flag 1 while open, `0x200` with flag 2 while closed, flag 4 while the zombies are held off, one-way while a commode holds the door (`0x1014C760`).
 
 ## 12. Implementation plan
 
@@ -498,7 +505,7 @@ Gamecode:
 10. Missions (`DAT_1039602C`), which pick each DynLoading object's entry and switch the dormant ones on; the save.
 
 ### Stage 6: zombies
-Hits, shakes, breaking and destroying, the dust, navigation links, the AI's sound navigation, the push-back fast close.
+Hits, shakes, breaking and destroying, the dust, navigation links, the AI's sound navigation, the push-back fast close. **Done** with the zombies' round 4 (11.5; [../gameplay/zombies.md](../gameplay/zombies.md) 6.2): the zombies' hits, the hold-off, the shake and its sound, the dust's copies, the burst away from the zombie, the navigation and sound links built and placed. Check (`zombie_door_bash`, `subway_door_bash`): the subway's roamer bashes `GPE_Door_WoodSafehouse($DAD)_0` open in 3.5 s. Left: the barricades' damage and the burst's hits on the enemies in the zone (T27, T45), `CallbackPaf`.
 
 ## 13. Open questions
 

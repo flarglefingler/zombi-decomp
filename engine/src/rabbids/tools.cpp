@@ -174,6 +174,16 @@ public:
                    nullptr);
         return true;
     }
+    bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
+            if (!a || !a->alive()) return false;
+            a->omniscientSet(1, -1.0f);  // vt+0x150
+            return true;
+        }
+        return false;
+    }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
         for (const zd_Paf& paf : zd_PafsTake()) {

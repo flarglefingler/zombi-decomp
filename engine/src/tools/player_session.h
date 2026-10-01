@@ -163,6 +163,8 @@ public:
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
     // (docs/deviations.md 7); how many were moved.
     int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
+    // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
+    bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
     // The effects' events since the last call (zd_player --gore)

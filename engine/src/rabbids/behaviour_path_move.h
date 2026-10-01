@@ -19,13 +19,17 @@
 // current and next waypoints, +0x2B4 / +0x2B8 the recompute and stuck timers, +0x2BD a point,
 // +0x2BE the path complete, +0x2BF more points, +0x2D4 the outcome (0 running, 1 done, 2 failed,
 // 3 aborted), +0x2D8.. the turn, +0x2E8 the crossing state (0 follow, 1 an action toward the
-// puppet's default category, 2 the turn), +0x2F4 the action it plays. The navigation links'
-// states (1's link actions, 3, 4, 5 the door bash) aren't mirrored: the paths hold no links yet
-// (docs/formats/nav.md 3.6). docs/gameplay/zombies.md 6.3.
+// puppet's default category, 2 the turn, 3 a link's actions, 5 a door's bash), +0x2F4 the action
+// it plays. A link on the path (a point that starts one, its rabbids::Crossable_Gen by client id)
+// is claimed and crossed by its type's steps (the actor's vt+0xF8) or, a closed door, bashed.
+// [I] A link's NET (+0x2C0's nodes, +0x298 / +0x2A0, crossing state 4) isn't mirrored: the engine
+// loads no NET. docs/gameplay/zombies.md 6.2, 6.3.
 namespace rabbids {
 
 class Actor;
 class BaseEnemy_Puppet;
+class Crossable_Gen;
+class Door;
 
 class zd_BehaviourPathMove : public zd_Behaviour {
 public:
@@ -61,6 +65,15 @@ protected:
     void turnUpdate(f32 dt);                        // 0x100A8A60
     void command();                                 // 0x100A8BA0
     void follow(f32 dt, bool playing, f32* blend);  // 0x100A9B60
+    // The links (behaviour_path_move_links.cpp)
+    bool claim();                    // 0x100A8720
+    void release();                  // 0x100A7D10
+    bool linkPlay();                 // 0x100A7C70
+    void linkUpdate(f32 dt);         // 0x100A9860
+    void doorBash(f32 dt);           // 0x100A9900
+    core::Vec3 linkDir() const;      // 0x100A75A0
+    void linkStart();                // 0x100A7E40's start of a link at the current point
+    void linkSkipOpen();             // 0x100A7E40's walk-on links
 
     i32 id_;
     zd_EntityCommand command_;  // +8
@@ -86,8 +99,13 @@ protected:
     f32 turnLeft_ = 0;               // +0x2DC
     f32 turnBlend_ = 1;              // +0x2E0
     f32 turnScale_ = 0;              // +0x2E4
+    zd_OBJ* linkObject_ = nullptr;   // +0x2A8: the claimed link's object
+    Crossable_Gen* link_ = nullptr;  // +0x2AC
+    Door* door_ = nullptr;           // +0x2B0: its object's door
     i32 crossing_ = 0;               // +0x2E8
+    i32 linkType_ = -1;              // +0x2F0
     i32 action_ = -1;                // +0x2F4
+    i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
 };
 
 }  // namespace rabbids

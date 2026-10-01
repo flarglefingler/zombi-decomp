@@ -235,6 +235,7 @@ public:
     // +0x144 / +0x145: signal lists 1001 (a hit's window) and 1008 live at the last signals' read
     // (0x10271420, from the actor's AfterPhysics_CB)
     bool hitSignal() const { return hitSignal_; }
+    bool signal1008() const { return signal1008_; }
     // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
     // 0x10273F90: in water (+0x28C) deeper than `depth`

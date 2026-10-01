@@ -39,6 +39,6 @@ void EditorImplementation::release(const std::vector<u64>& ids) {
     }
 }
 
-bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.zd_LinkCreate(&desc); }
+bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.linkMake(desc); }  // vt+0x60 -> 0xB9A5F0
 
 }  // namespace navigation

@@ -53,7 +53,7 @@ struct zd_PathPoint {
     core::Vec3 up{0, 0, 1};         // +0xC: (0, 0, 1) through a moving navmesh's frame
     u32 kind = 1;                   // +0x18: the navmesh's kind
     u32 isLink = 0;                 // +0x1C: the point starts a navlink
-    u32 linkSide = 0;               // +0x20
+    u32 linkTypeHigh = 0;           // +0x20: the link's type's high half (0 for every link)
     u32 unknown24 = 0;              // +0x24 (not written)
     u64 linkClientId = ~u64(0);     // +0x28: the navlink's client id (a Crossable_Gen's)
     u32 index = 0;                  // +0x30: set by the getters

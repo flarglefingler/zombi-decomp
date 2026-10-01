@@ -7,12 +7,13 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
-//              [--play-zplace name,x,y,z,yawDeg]] [--local-second N]
+//              [--play-zplace name,x,y,z,yawDeg] [--play-omniscient NAME]] [--local-second N]
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
 //   zombie; --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
-//   spawns: test switches, docs/deviations.md 7)
+//   spawns; --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
+//   player as a script's omniscience would: test switches, docs/deviations.md 7)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -40,6 +41,7 @@
 #include <filesystem>
 #include <fstream>
 #include <regex>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -493,6 +495,7 @@ int main(int argc, char** argv) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
+    std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
@@ -530,6 +533,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-zpaf") playZpaf = value();
         else if (a == "--play-zplace") playZplace.push_back(value());
         else if (a == "--play-paf") {
@@ -794,6 +798,7 @@ int main(int argc, char** argv) {
             for (const tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
+            std::set<zd_OBJ*> omniscientDone;
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
             // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
@@ -810,6 +815,14 @@ int main(int argc, char** argv) {
                     if (played == size_t(std::lround((zStart + f32(k) * zPeriod) / dt)))
                         player.zombiePaf(zType, zDamage, zWeapon, zPart);
                 player.frame(dt, *inputs[played++]);
+                // --play-omniscient: each matching spawner's zombie made omniscient once it lives
+                if (!playOmniscient.empty())
+                    for (const zd_ZombieState& z : player.zombies()) {
+                        if (!z.actor || omniscientDone.count(z.spawner)) continue;
+                        if (library.nameOf(obj::GameObject::from(z.spawner)->key()).find(playOmniscient) == std::string::npos)
+                            continue;
+                        if (player.zombieOmniscient(z.spawner)) omniscientDone.insert(z.spawner);
+                    }
                 renderer.advance(dt);
                 particles.update(dt);
                 if (log) {

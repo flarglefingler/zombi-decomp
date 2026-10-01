@@ -1,6 +1,6 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
+//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
 //           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--gore]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -41,6 +41,9 @@
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
 // name contains NAME there before the first frame, so their zombies spawn there: a test switch
 // (docs/deviations.md 7).
+// --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
+// omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
+// player through the navigation links and doors: a test switch (docs/deviations.md 7).
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // --melee (docs/gameplay/melee.md) adds a line per row with the player's health, its maximum, dead,
@@ -75,6 +78,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -99,7 +103,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--hud] [--melee] "
+                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME] [--gore]\n");
         return 2;
     }
@@ -120,6 +124,7 @@ int main(int argc, char** argv) {
     bool fields = false;
     bool zombies = false;
     std::string zombieFilter;
+    std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
     u32 pafType = 0;
@@ -176,6 +181,8 @@ int main(int argc, char** argv) {
         } else if (a == "--zombie") {
             zombies = true;
             zombieFilter = value();
+        } else if (a == "--omniscient") {
+            omniscientFilter = value();
         } else if (a == "--melee") {
             melee = true;
         } else if (a == "--gore") {
@@ -521,6 +528,7 @@ int main(int argc, char** argv) {
     };
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
+    std::set<zd_OBJ*> omniscientDone;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
     auto zombieShown = [&](const zd_ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
@@ -739,6 +747,16 @@ int main(int argc, char** argv) {
                 }
             player.frame(dt, step.input);
             frame++;
+            // --omniscient: each matching spawner's zombie made omniscient once, when it lives
+            if (!omniscientFilter.empty())
+                for (const zd_ZombieState& z : player.zombies()) {
+                    if (!z.actor || omniscientDone.count(z.spawner)) continue;
+                    if (objName(z.spawner).find(omniscientFilter) == std::string::npos) continue;
+                    if (player.zombieOmniscient(z.spawner)) {
+                        omniscientDone.insert(z.spawner);
+                        std::printf("%6u %7.3f zombie %s omniscient\n", frame, frame * dt, objName(z.spawner).c_str());
+                    }
+                }
             if (melee) pafsCheck(frame);
             if (gore) goreCheck(frame);
             if (sound) {
