@@ -233,6 +233,12 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
                                         : v.element(part.substr(0, br), std::strtoul(part.c_str() + br + 1, nullptr, 10));
         }
         std::printf("%-50s", path.c_str());
+        if (const size_t br = field.find('['); br != std::string::npos) {  // a packed value array's element
+            const auto e = v.keyElement(field.substr(0, br), std::strtoul(field.c_str() + br + 1, nullptr, 10));
+            if (e) std::printf(" %u (0x%X)\n", *e, *e);
+            else std::printf(" (absent)\n");
+            continue;
+        }
         if (auto f = v.f32Field(field)) std::printf(" f32 %g  u32 %u (0x%08X)", *f, *v.u32Field(field), *v.u32Field(field));
         else if (auto k = v.vec3Field(field)) std::printf(" vec3 (%g, %g, %g)", k->x, k->y, k->z);
         else if (auto u = v.u32Field(field)) std::printf(" %u (0x%X)", *u, *u);
