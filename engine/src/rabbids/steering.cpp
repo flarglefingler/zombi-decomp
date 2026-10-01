@@ -670,13 +670,14 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
 void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {
     // FUN_1027FB50. Two "special" states: the first (category 3, wall climbing; custom flag
     // 0x8000; the puppet's +0x282; +0x23D) drops the ground snap, the vertical speed kept and the
-    // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's +0x145; +0x1B4)
-    // turns gravity and the feet sphere off. [I] The puppet's +0x282 and +0x145 are taken as 0 for
-    // the player (their writers aren't traced).
+    // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's signal list 1008
+    // is live, +0x145: a zombie's fall landing; +0x1B4) turns gravity and the feet sphere off. [I]
+    // The puppet's +0x282 is taken as 0 (its writer isn't traced).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const bool climbing = mode == Mode::WallClimbing;  // FUN_102720B0(3)
     const bool special1 = climbing || (bits & 0x8000u) != 0 || noGravityFrame;
-    const bool special2 = (bits & 0x800u) != 0 || climbing || noGravityHold_;
+    const bool signal1008 = puppet_ && puppet_->signal1008();
+    const bool special2 = (((bits & 0x800u) != 0 || climbing) && !signal1008) || noGravityHold_;
     // The ground snap, once the puppet has been off the ground for its grace time
     if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;

@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "core/log.h"
+#include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
@@ -183,6 +184,21 @@ core::Vec3 HumanPuppetFPS::look() {
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
     return look_;
+}
+
+void HumanPuppetFPS::cameraSignals() {
+    // 0x10071D10: list 4001's count on the action kit (+0xE4), then with the actor's playable actor
+    // (vt+0xAC -> vt+0x12C) and its player's camera (0x100723A0: the player's +0x38 slots, the
+    // camera's class; the actor's +0xBC4 here, the same camera), each signal with flag 1
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
+    PlayableActor* pa = actor();
+    CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
+    if (!cam) return;
+    for (i64 i = 0; i < n; i++)
+        if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
 }
 
 bool HumanPuppetFPS::signalNow(i64 list) const {

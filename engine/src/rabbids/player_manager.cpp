@@ -71,6 +71,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     Tuning m(mng, kClassName);
     actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
+    loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
@@ -99,7 +100,13 @@ PlayerManager::~PlayerManager() {
     if (g_instance == this) g_instance = nullptr;
 }
 
-void PlayerManager::zd_Init() { g_instance = this; }
+void PlayerManager::zd_Init() {
+    g_instance = this;
+    // vt+0x14 (0x102DD2B0): of its work, the sound helper (+0x11A4) on m_LoadingSoundBank's object
+    // (+0x1018, 0x10039B30), which the camera's death flag plays from (0x10191E10). [I] The rest
+    // (the lists, the localisation and dialog banks, +0x1198 = 99) isn't mirrored
+    loadingSounds_.init(g_ai_EngineInterface->zd_ObjectGet(loadingSoundBank_));
+}
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
 
@@ -219,7 +226,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);
-    camera_->update();
+    camera_->update(0.0f);
     spawned_ = true;
 }
 

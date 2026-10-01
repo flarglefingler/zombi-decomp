@@ -316,6 +316,25 @@ public:
     // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
+    // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
+    // set on the living zombie of a spawner, as a script would set it (zd_player --omniscient): a
+    // test switch to send a zombie after the player through doors and links. False without one.
+    virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
+    // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
+    // gore.md 7.1) switched on or off on a target's visuals with the gamecode's helper (0x1005C470,
+    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (the first visual of its
+    // table's shape objects, its head and its accessory, the objects the Shape_Manager's channel map
+    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does), 2
+    // the first-person arms (the player's puppet's table's shape objects of region 4, 0x1027A8C0, which
+    // 0x100DC660's channel call 0x1027B550(0xE, 1, 4) takes);
+    // switched on, the levels' clocks restart (param 0x1C = 0), as the decay and the player's blood do. A
+    // test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7). How many
+    // levels matched; -1 without the target.
+    virtual i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) = 0;
+    // On the target the last set switched: the first of the levels it matched that's on (MATANIM_GetInt
+    // 0x10000001) and whose object renders, as 0x1027AB70 reads one: its clock, threshold and opacity
+    // (MATANIM_GetFloat 0x1C, 0x1D, 0x1E). False without one.
+    virtual bool zd_MatAnimChannelGet(f32 out[3]) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

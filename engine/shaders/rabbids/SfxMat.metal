@@ -1,6 +1,7 @@
 // SplashRabbids, after rabbids/SfxMat.fx: the general VFX material (water, rain sheets, fog
 // cards, spider webs, light glows, particles). One vertex stage per geometry kind, FW_vs_Main for
-// meshes and FW_vs_Main_Particle for the particles' quads, feeding the techniques' pixel stages
+// meshes (FW_vs_Main_Skinning for skinned ones) and FW_vs_Main_Particle for the particles' quads,
+// feeding the techniques' pixel stages
 // (each vertex stage also stands in for GM_vs_Main and BackBufferCopy_vs_Main, whose outputs are
 // a part of FW_vs_Main's):
 //   FW_ps_Main              tech_Forward: alpha, premultiplied, additive or One/One (pipeline
@@ -18,6 +19,7 @@
 // is dropped. The output is clamped to what the packed target can hold.
 
 #include "include/CommonReg.h"
+#include "include/OpGeom.h"
 #include "include/ReadGBuffer.h"
 #include "include/forwardLighting.h"
 #include "rabbids/smog.h"
@@ -272,6 +274,30 @@ vertex SfxVertexOut FW_vs_Main(VertexIn in [[stage_in]],
     v.uv1 = in.uv1;
     v.color = in.color;
     v.lifetime = 0.0;  // meshes have no particle age in NORMAL.w
+    return sfxVertex(v, frame, u, lights);
+}
+
+// FW_vs_Main with USE_GEOM1, for the skinned meshes of run-time objects (a material animation
+// instance's layers on a zombie's outfit, render/metal/visual_items.mm): the position, normal and
+// tangent through the blend of the vertex's bones (include/OpGeom.h), then FW_vs_Main as it is. The PC
+// cache's skinned forward variants do the same (e.g. VS key 0x01240200014800AE, the putrefaction's
+// define set: OpGeomPos on the decompressed position, then VS_Object_param; 0x01240200020860AE, lit:
+// the skinned normal normalised, then through the world matrix and normalised again).
+vertex SfxVertexOut FW_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
+                                        constant FrameUniforms& frame [[buffer(1)]],
+                                        constant SfxUniforms& u [[buffer(2)]],
+                                        constant GpuLight* lights [[buffer(3)]],
+                                        constant float4* palette [[buffer(kSkinPaletteBuffer)]]) {
+    float4 skin[3];
+    skinningMat(palette, in.geom0, in.geom1, skin);
+    SfxVertexIn v;
+    v.position = opGeomPos(in.position, skin);
+    v.normal = opGeomDirection(in.normal, skin);
+    v.tangent = float4(opGeomDirection(in.tangent.xyz, skin), in.tangent.w);
+    v.uv0 = in.uv0;
+    v.uv1 = in.uv1;
+    v.color = in.color;
+    v.lifetime = 0.0;
     return sfxVertex(v, frame, u, lights);
 }
 

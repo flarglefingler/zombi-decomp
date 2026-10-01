@@ -88,11 +88,19 @@ int AStarWithFanning::pushStart(const PathRequest& req, const NavIndex& start, P
 int AStarWithFanning::step(const PathRequest& req, PathResult* result) {
     // 0x4192D0: the head expanded
     AStarNode* node = open_.pop();
-    // [I] a link node's mesh (0x413D80) isn't reproduced: no link node is made (expandLinks)
-    const u16 meshIndex = (node->flags & kLinkNode) ? u16(0xFFFF) : u16(node->tri >> 16);
+    // A link node's mesh: its first triangle ancestor's (0x413D80; none, 0xFFFF)
+    u16 meshIndex = u16(node->tri >> 16);
+    if (node->flags & kLinkNode) {
+        meshIndex = 0xFFFF;
+        for (const AStarNode* p = node->parent; p; p = p->parent)
+            if (!(p->flags & kLinkNode)) {
+                meshIndex = u16(p->tri >> 16);
+                break;
+            }
+    }
     const NavMesh* mesh = meshes_.meshByIndex(meshIndex);
     if (!mesh) return 3;
-    if (node->flags & kLinkNode) return 0;  // 0x4357E0 [I]
+    if (node->flags & kLinkNode) return expandLinkNode(node, *mesh);  // 0x4357E0
     return expandTriangle(node, *mesh, req, result);
 }
 
@@ -355,10 +363,109 @@ int AStarWithFanning::expandEdge(AStarNode* node, const NavMesh& mesh, const Tri
     return turnAtVertex(existing, node, mesh, next, verts, p0, p1);
 }
 
-int AStarWithFanning::expandLinks(AStarNode*, const NavMesh&, const PathRequest&) {
-    // 0x435BE0: the navlinks of the node's triangle (GlobalNavLinksManager 0x41D210) as edges.
-    // [I] Not reproduced yet: no link is searched (docs/deviations.md); with none on the triangle
-    // the exe returns 0 too
+void AStarWithFanning::setApex(AStarNode* n, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex,
+                               u32 pointTri, u64 link) {
+    // 0x4361D0: the node's point, whether it's a link's end (flag 2), its vertex id, the triangle
+    // it's placed for and the link it's an end of (+0x38)
+    n->pos = pos;
+    n->posWorld = posWorld;
+    n->flags = u8((n->flags & ~kApexFlag) | (apexFlag ? kApexFlag : 0));
+    n->vertex = vertex;
+    n->pointTri = pointTri;
+    n->extra[0] = u32(link);
+    n->extra[1] = u32(link >> 32);
+}
+
+int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& req) {
+    // 0x435BE0: the links leaving the node's triangle (GlobalNavLinksManager 0x41D210), in their
+    // order: active, of a type the request allows, with the state bits it needs, from side 0 when
+    // one-way, to a far triangle on a mesh of its surface that isn't avoided ([V] the far
+    // triangle's area, mask and impassable bit, and the link's layer, aren't tested:
+    // docs/known-bugs.md #68). Each makes or improves the link's node at the near end: g to there,
+    // f with the straight jump to the far end and the estimate from it (no fixed cost)
+    const GlobalNavLinksManager* links = meshes_.links();
+    if (!links) return 0;
+    const u32 tri = node->tri;
+    const std::vector<NavLink*>* list = links->departures(mesh.index(), u16(tri));
+    if (!list) return 0;
+    for (NavLink* link : *list) {
+        if (!(link->flags & 2)) continue;
+        const u64 rt = req.start.navlinkType;
+        if (((u32(rt) & link->typeLo) | (u32(rt >> 32) & link->typeHi)) == 0) continue;
+        if ((link->state & req.start.navLinkState) != req.start.navLinkState) continue;
+        // (+0xB4, the links to avoid: always empty)
+        const int side = link->side[0].tri == tri ? 0 : (link->side[1].tri == tri ? 1 : -1);
+        if (side < 0) continue;  // (its list holds only its own triangles' links)
+        if ((link->flags & 1) && side != 0) continue;
+        const NavLink::Side& nearSide = link->side[side];
+        const NavLink::Side& farSide = link->side[1 - side];
+        const NavMesh* farMesh = meshes_.meshOf(farSide.tri);
+        if (!farMesh) continue;
+        if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
+        // ([I] every loaded mesh is active, vt+0)
+        if (avoided(req, farSide.tri)) continue;
+        // A point link (kind 0) on static meshes: the near and far ends' points
+        const Vec4& P = nearSide.p0;
+        const Vec4& Pw = nearSide.p0;
+        const Vec4& Q = farSide.p0;
+        const f32 c1 = filter_->cost(node->pos, P);
+        const f32 g = node->g + c1;
+        const f32 lc = filter_->cost(Pw, Q);  // vt+0x10 (0x413CB0 → vt+0xC)
+        const f32 h = filter_->estimate(Q, goalWorld_);
+        const f32 f = (h + lc) + g;
+        AStarNode* n = nodes_.find(true, kNoTriangle, link->id);  // by its Pilot id alone
+        if (n) {
+            if (!better(f, node, n)) continue;
+        } else {
+            // 0x436E80
+            n = nodes_.alloc();
+            if (!n) return 3;
+            nodes_.insert(n, u32(link->id));
+            n->flags |= kLinkNode;
+            n->link = link->id;
+        }
+        n->g = g;  // (without the jump, which f holds)
+        n->depth = u16(node->depth + 1);
+        n->parent = node;
+        n->f = f;
+        setApex(n, P, Pw, true, (u32(mesh.index()) << 16) | u32(side), tri, link->id);
+        open_.insertSorted(n);  // 0x436F10
+    }
+    return 0;
+}
+
+int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
+    // 0x4357E0: the far end's triangle reached at the far end's point, over the jump. The far node
+    // is tested against the link node's f, not the new one (known-bugs.md #66, as #45 at a crossing),
+    // and its vertex id takes the departure mesh's index (#67)
+    if (!(ln->flags & kLinkNode)) return 3;
+    const GlobalNavLinksManager* links = meshes_.links();
+    const NavLink* link = links ? links->find(ln->link) : nullptr;
+    if (!link) return 3;
+    if (!(ln->flags & kApexFlag)) return 3;
+    const u32 side = u16(ln->vertex);
+    const u32 far = 1 - side;
+    const u32 farTri = link->side[far].tri;
+    if (!meshes_.meshByIndex(u16(farTri >> 16))) return 0;
+    AStarNode* t = nodes_.find(false, farTri, ~u64(0));
+    if (t) {
+        if (!better(ln->f, ln, t)) return 0;
+    } else {
+        t = nodeFor(nullptr, farTri);  // 0x436ED0
+        if (!t) return 3;
+    }
+    const Vec4& A = link->side[far].p0;
+    const Vec4& B = link->side[far].p0;
+    const Vec4& C = link->side[side].p0;
+    const f32 lc = filter_->cost(C, B);
+    const f32 g = ln->g + lc;
+    const f32 h = filter_->estimate(B, goalWorld_);
+    t->parent = ln;
+    t->depth = u16(ln->depth + 1);
+    t->g = g;
+    t->f = h + g;
+    setApex(t, A, B, true, (u32(mesh.index()) << 16) | far, farTri, link->id);
+    open_.insertSorted(t);
     return 0;
 }
 

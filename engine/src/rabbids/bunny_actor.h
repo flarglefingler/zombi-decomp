@@ -151,6 +151,17 @@ public:
     // `direction` (0x6000001, or 0x5000002 alerted; + 1 / 3 by 90°, + 2 / 4 by 180° past 60° / 150°
     // when the puppet has it), the turn it makes (±π/2, ±π, 0) and the angle; −1 without one
     i32 turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* angle) const;
+    // --- The navigation links' crossing (bunny_actor_links.cpp) ---
+    // vt+0xF8 (0x10096F80): the kit action of a link type's step `sub`, −1 for none: a door
+    // (0x200) DOOR_LOOP_1, _2, _END; 0x10 / 0x20 the ladder-like 0x1EA / 0x1EB; 2, 4, 8, 0x40,
+    // 0x80 from 0x10097020 (the climbs' random variant, +0xE60)
+    i32 linkAction(i32 type, i32 sub);
+    // vt+0xFC (0x1009AF80): a step ends early: its action has custom flag 8 and signal list 1008
+    // now, and the puppet touches the ground (vt+0xCC -> the puppet's vt+0x164)
+    bool linkActionDone();
+    // vt+0xE4 (0x100967B0): the door bash's damage rate, m_Evolve_DoorBreakCoeff for an evolved
+    // zombie (+0xD25), else 1
+    f32 doorBreakRate() const;
     // The attack's decision's values (0x100B3160)
     f32 prepareGrabDistance() const { return prepareGrabDistance_; }  // +0xB6C m_DistanceThresholdForPrepareGrab
     f32 avoidHeightMinGrab() const { return avoidHeightMinGrab_; }    // +0xB60 m_AvoidHeightMin_Grab
@@ -289,6 +300,7 @@ private:
     f32 prepareGrabCoolDown_ = 0;           // +0xB74
     f32 repelCoolDown_ = 0;                 // +0xB78
     f32 biteDamage_ = 0;                    // +0x59C
+    f32 evolveDoorBreakCoeff_ = 1;          // +0x550 m_Evolve_DoorBreakCoeff
     zd_MTH_tt_Curve* prepareTurnCurve_ = nullptr;  // +0xBA0
     f32 jammerPunchDamage_ = 0;  // +0x49C
     bool lethalPunch_ = false;   // +0xD2D
@@ -303,6 +315,7 @@ private:
     f32 rage_ = 0;               // +0xE40
     bool inRageRadius_ = false;  // +0xE44
     f32 idleExtra_ = 1;          // +0xE54
+    i32 linkVariant_ = 0;        // +0xE60: the climb's variant, or −1 a drop from a crawl
     bool sleeper_ = false;       // +0xE89
     i32 itemPolicy_ = 0;         // +0xEDC
     bool screamerSpawned_ = false;  // +0xD18

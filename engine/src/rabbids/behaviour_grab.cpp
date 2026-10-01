@@ -6,6 +6,7 @@
 #include "rabbids/behaviour_play_generic.h"
 #include "rabbids/behaviour_table.h"
 #include "rabbids/bunny_actor.h"
+#include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/entity_command.h"
 #include "rabbids/game_manager.h"
 #include "rabbids/hud.h"
@@ -205,22 +206,27 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     const bool kills = !spared(*pa);
                     i32 g;
                     bool done;
+                    // The kills and a crawler's (out of a crouch area, killing or not): the
+                    // player's camera (vt+0x12C -> +0xBC4) to its mode 2, attached to the bone
+                    // (0x10193630(0))
+                    CAM_PlayableActorCamera* cam = pa->camera();
                     if (!crouchArea_) {
                         pair(zombie, true, *player, kills ? 0x20000C : 0x20000B, f, 4, true, &paired_);
                         if (!crawling) {
                             g = !kills ? 0x20000B : (bunny && bunny->jammer()) ? 0x20001B : 0x20000C;
                             done = !kills;
+                            if (kills && cam) cam->thirdPersonRequest(0);
                         } else {
                             g = kills ? (zombieDeep ? 0x200049 : 0x20000E) : 0x20000D;
                             done = !kills;
+                            if (cam) cam->thirdPersonRequest(0);
                         }
                     } else {
                         g = kills ? 0x200026 : 0x200024;
                         done = !kills;
+                        if (kills && cam) cam->thirdPersonRequest(0);
                         pair(zombie, true, *player, g, f, 4, true, &paired_);
                     }
-                    // (the kills and a crawler's: the camera's mode 2, 0x10193630(0) on the
-                    // player's +0xBC4: [I] the camera's modes aren't mirrored)
                     pair(*player, false, zombie, g, f, 5, done, nullptr);
                     phase_ = 5;
                 }

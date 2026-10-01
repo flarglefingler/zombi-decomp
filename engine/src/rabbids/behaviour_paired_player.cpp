@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/entity_command.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/steering.h"
@@ -15,7 +16,7 @@ namespace {
 
 bool letsGo(i32 g, bool& cameraBack) {
     // 0x100F9B20's two sets: the first also puts the camera back to its mode 1 (0x101935F0(0) on
-    // the actor's +0xBC4; [I] the camera's modes aren't mirrored)
+    // the actor's +0xBC4)
     switch (g) {
         case 0x200003: case 0x200004: case 0x200008: case 0x200007: case 0x20000C:
         case 0x20001B: case 0x20000E: case 0x200049: case 0x20000D:
@@ -142,6 +143,9 @@ void zd_BehaviourPairedPlayer::exit(bool) {
     Puppet* p = owner_->puppet();
     const bool raise = 0.0f < owner_->health() && !(pa && pa->inCrouchArea()) && !(p && p->zd_InDeepWater());
     auto* partner = dynamic_cast<Actor*>(zd_EntityOfRef(partner_));  // 0x10090330
+    // (the puppet's update delegates cleared above) The first set: the camera back to the first
+    // person (vt+0x12C -> +0xBC4, 0x101935F0(0))
+    if (cameraBack && pa && pa->camera()) pa->camera()->firstPersonRequest(false);
     sharedLib::SoftCol* s = p ? p->softColGet() : nullptr;
     if (release || !partner || partner->health() <= 0.0f) {
         if (s) s->excludedSet(0, 6);

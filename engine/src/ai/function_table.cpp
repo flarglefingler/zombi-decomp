@@ -4,6 +4,7 @@
 #include "cam/view.h"
 #include "dyn/natives.h"
 #include "io/input.h"
+#include "k3d/material_anim_natives.h"
 #include "k3d/natives.h"
 #include "mth/float.h"
 #include "mth/float_curve.h"
@@ -63,6 +64,15 @@ AIFunctionTable build() {
     t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
     t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
     t.VIS_DrawMaskSet = k3d::VIS_DrawMaskSet;
+    t.VIS_MaterialGet = k3d::VIS_MaterialGet;
+    t.MAT_SubCountGet = k3d::MAT_SubCountGet;
+    t.MATANIM_CreateInstanceAnim = k3d::MATANIM_CreateInstanceAnim;
+    t.MATANIM_GetFloat = k3d::MATANIM_GetFloat;
+    t.MATANIM_GetInt = k3d::MATANIM_GetInt;
+    t.MATANIM_SetFloat = k3d::MATANIM_SetFloat;
+    t.MATANIM_SetInt = k3d::MATANIM_SetInt;
+    t.MATANIM_CustomBitsGet = k3d::MATANIM_CustomBitsGet;
+    t.MATANIM_CustomBitsGetInst = k3d::MATANIM_CustomBitsGetInst;
     t.MDF_ControlApplySet = obj::MDF_ControlApplySet;
     t.OBJ_IsRender = obj::OBJ_IsRender;
     t.OBJ_OldPosGet = obj::OBJ_OldPosGet;

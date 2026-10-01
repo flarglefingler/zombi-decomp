@@ -1,6 +1,7 @@
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
+#include <algorithm>
 #include <cstdio>
 #include <string>
 
@@ -22,6 +23,7 @@
 #include "rabbids/hud.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
+#include "rabbids/mat_anim_group.h"
 #include "rabbids/paf.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
@@ -30,6 +32,7 @@
 #include "rabbids/weapon_entity_hand_to_hand.h"
 #include "rabbids/effect_bullet_impact.h"
 #include "rabbids/projectile_base.h"
+#include "rabbids/weapon_puppet.h"
 
 namespace rabbids {
 
@@ -204,9 +207,10 @@ public:
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
     }
-    bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
+    // The living zombie nearest the player (its body), for the test switches
+    const Puppet* nearestZombie() const {
         const PlayerManager* m = PlayerManager::instance();
-        if (!m || !m->actor() || !m->puppet()) return false;
+        if (!m || !m->puppet()) return nullptr;
         const core::Vec3 at = m->puppet()->position();
         const BunnyActor* best = nullptr;
         f32 bestD = 0.0f;
@@ -217,8 +221,14 @@ public:
             const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
             if (!best || d < bestD) best = a, bestD = d;
         }
-        if (!best) return false;
-        const Puppet& p = *best->puppet();
+        return best ? best->puppet() : nullptr;
+    }
+    bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return false;
+        const Puppet* body = nearestZombie();
+        if (!body) return false;
+        const Puppet& p = *body;
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         core::Vec3 pos = p.position();
         if (const auto* e = dynamic_cast<const BaseEnemy_Puppet*>(&p)) pos = e->headPosition();
@@ -231,6 +241,16 @@ public:
         zd_PafSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
                    nullptr);
         return true;
+    }
+    bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            BunnyActor* a = sp->zombieObject() ? const_cast<BunnyActor*>(sp->zombie()) : nullptr;
+            if (!a || !a->alive()) return false;
+            a->omniscientSet(1, -1.0f);  // vt+0x150
+            return true;
+        }
+        return false;
     }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
@@ -298,6 +318,84 @@ public:
         }
         return n;
     }
+
+    i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return -1;
+        std::vector<zd_OBJ*> objects;  // each one's first visual
+        if (target == 0) {
+            // The living zombie nearest the player: the objects the Shape_Manager's map takes (0x1027A4B0:
+            // its body's table's shape objects, its head, its accessory; OBJ_MDFGet(object, 3, 0) of each)
+            const Puppet* body = nearestZombie();
+            if (!body) return -1;
+            if (zd_MDF* table = body->table()) {
+                const i64 count = ai.TBL_NumShapeObjsGet(table);
+                std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
+                ai.TBL_ShapeObjsGet(table, shapes.data(), count);
+                for (zd_OBJ* o : shapes)
+                    if (o) objects.push_back(o);
+            }
+            if (const Shape_Manager* sm = instanceOf<Shape_Manager>(body->object)) {
+                if (zd_OBJ* head = sm->headObject()) objects.push_back(head);
+                if (zd_OBJ* accessory = sm->accessoryObject()) objects.push_back(accessory);
+            }
+        } else if (target == 2) {
+            // The first-person arms: the player's puppet's (the actor's +0xBC, vt+0x94(0)) table's shape
+            // objects of region 4, as its Shape_Manager's map holds them (0x1027A4B0 with 0x1027A8C0) and
+            // 0x100DC660's channel call takes them (0x1027B550(0xE, 1, 4))
+            const Puppet& body = *m->puppet();
+            const Shape_Manager* sm = instanceOf<Shape_Manager>(body.object);
+            zd_MDF* table = ai.OBJ_MDFGet(body.object, 7, 0);
+            if (!sm || !table) return -1;
+            const i64 count = ai.TBL_NumShapeObjsGet(table);
+            std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
+            ai.TBL_ShapeObjsGet(table, shapes.data(), count);
+            for (zd_OBJ* o : shapes)
+                if (o && (sm->regionOf(o, table) & 4)) objects.push_back(o);
+        } else {
+            // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
+            // 0x100DC660 reaches it
+            const Weapon_Entity* w = m->actor()->weaponInUse();
+            const Weapon_Puppet* wp = w ? w->weaponPuppet(0) : nullptr;
+            if (!wp) return -1;
+            objects.push_back(wp->object);
+        }
+        // 0x1005C470 with 0x100DC660's calls: the level on (SetInt 0x10000001) and its clock at 0 (SetFloat
+        // 0x1C); off, the switch alone (0x10010E20's). The levels matched are kept for the reads.
+        matAnimLevels_.clear();
+        i32 matched = 0;
+        for (zd_OBJ* o : objects) {
+            std::vector<zd_MatAnimCall> calls{zd_MatAnimSetIntCall(0x10000001, on ? 1 : 0)};
+            if (on) calls.push_back(zd_MatAnimSetFloatCall(0x1C, 0.0f));
+            calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
+            matched += zd_MatAnimGroupApply(o, 0, channel, calls, false);
+        }
+        return matched;
+    }
+    bool zd_MatAnimChannelGet(f32 out[3]) override {
+        // As 0x1027AB70 reads one: the first level that's on (MATANIM_GetInt 0x10000001) of an object
+        // that renders (OBJ_IsRender)
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        for (const MatAnimLevel& l : matAnimLevels_) {
+            if (!ai.OBJ_IsRender(l.object) || ai.MATANIM_GetInt(l.inst, l.level, 0x10000001) != 1) continue;
+            out[0] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1C);
+            out[1] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1D);
+            out[2] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1E);
+            return true;
+        }
+        return false;
+    }
+
+private:
+    // zd_MatAnimChannelSet's matches: the object, the instance and the level
+    struct MatAnimLevel {
+        zd_OBJ* object = nullptr;
+        i64 inst = 0, level = 0;
+    };
+    std::vector<MatAnimLevel> matAnimLevels_;
+
+public:
 
     i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;

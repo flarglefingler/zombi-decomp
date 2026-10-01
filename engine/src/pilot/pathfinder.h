@@ -35,6 +35,7 @@ private:
     // pathfinder_corners.cpp
     struct Portal;
     bool corners(const PathResult& result, f32* length, std::vector<PathPoint>* points) const;
+    void linkExit(const PathResult& result, u32 i, std::vector<PathPoint>* points) const;  // 0x4165D0
     void funnel(const Vec4& startWorld, const Vec4& startLocal, const Vec4& end, const PathResult& result, u32 first,
                 u32 last, u64 link, std::vector<PathPoint>* points) const;
     void portals(const PathResult& result, u32 first, u32 last, const Vec4& start, const Vec4& end,

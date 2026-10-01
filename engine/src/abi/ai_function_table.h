@@ -95,7 +95,17 @@ struct AIFunctionTable {
     i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)
     void* zd_unused_590_590[1];
     void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
-    void* zd_unused_592_651[60];
+    void* zd_unused_592_619[28];
+    i64 (*MATANIM_CreateInstanceAnim)(zd_MDF* visual, i64 sub);  // 620, exe 0x7D5460: the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one (0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it
+    f32 (*MATANIM_GetFloat)(i64 inst, i64 level, i64 param);  // 621, exe 0x7D5A60: a layer's float parameter (0x499C30: the class's vt+0x68; SplashRabbids 0x1C the clock, 0x1D the threshold, 0x1E the opacity), -1 without an instance
+    i64 (*MATANIM_GetInt)(i64 inst, i64 level, i64 param);  // 622, exe 0x7D5BC0: a layer's integer parameter (0x499D00: 0x10000001 active, 0x10000002 the layer count, else the class's vt+0x78), -1 without an instance
+    void* zd_unused_623_624[2];
+    void (*MATANIM_SetFloat)(i64 inst, i64 level, i64 param, f32 value);  // 625, exe 0x7D6E30: a layer's (-1: every layer's) float parameter, through the render list (command 4, 0x4997B0)
+    void* zd_unused_626_627[2];
+    void (*MATANIM_SetInt)(i64 inst, i32 level, i64 param, i32 value);  // 628, exe 0x7D7000: 0x10000001: a layer (-1: every layer) on or off, else the class's integer parameter, through the render list (command 7, 0x499850)
+    void* zd_unused_629_648[20];
+    i64 (*MAT_SubCountGet)(zd_MAT* mat);  // 649, exe 0x7D7620: how many entries the .mat has (+0xA)
+    void* zd_unused_650_651[2];
     void (*MDF_ControlApplySet)(zd_MDF* modifier, i64 apply);  // 652, exe 0x752A30: the modifier's apply flag 2 set or cleared (its vt+0x9C on a change)
     void (*MDF_ControlRenderSet)(zd_MDF* modifier, i64 render);  // 653, exe 0x752BE0: the modifier's render flag 8 set or cleared (its vt+0xA0 on a change while its object renders)
     void* zd_unused_654_654[1];
@@ -199,7 +209,9 @@ struct AIFunctionTable {
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
     void* zd_unused_1618_1692[75];
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
-    void* zd_unused_1694_1828[135];
+    void* zd_unused_1694_1757[64];
+    zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
+    void* zd_unused_1759_1828[70];
     i64 (*ZDE_CustomBitsGet)(zd_MDF* zde);  // 1829, exe 0x7E1490: the zone's custom bits (+0x38)
     void (*ZDE_CustomBitsSet)(zd_MDF* zde, i64 set, i64 clear);  // 1830, exe 0x809440: the zone's custom bits |= set, then &= ~clear
     void* zd_unused_1831_1832[2];
@@ -279,7 +291,8 @@ struct AIFunctionTable {
     i64 (*ACT_NodeActionNextGet)(zd_MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
     void* zd_unused_2697_2697[1];
     i64 (*ACT_ActionItemBonePosGet)(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);  // 2698, exe 0x7F67A0: the bone's own transform (its channels, by hash) in the item's track list at `time` past its start; 1 for a track-list item, 0 otherwise
-    void* zd_unused_2699_2700[2];
+    i64 (*MATANIM_CustomBitsGet)(zd_MDF* visual, i64 sub, i64 level);  // 2699, exe 0x7D5880: the group (+0x14) of level `level` of the instance the .mat entry `sub` would have (0x4D2610: the .mta's layers, then its libraries'), 0 for none
+    void* zd_unused_2700_2700[1];
     i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
     i64 (*TBL_LinkExists)(zd_MDF* table, i64 link);  // 2703, exe 0x73A380: the link exists
@@ -287,7 +300,9 @@ struct AIFunctionTable {
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
     void* zd_unused_2712_2717[6];
     i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
-    void* zd_unused_2719_2726[8];
+    void* zd_unused_2719_2719[1];
+    i64 (*MATANIM_CustomBitsGetInst)(zd_MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
+    void* zd_unused_2721_2726[6];
 };
 
 // The table has a slot for every index of AIFunctionsMapping.txt.
@@ -344,6 +359,12 @@ static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustPressed) == 585 * size
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustReleased) == 586 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonPressed) == 589 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseMove) == 591 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnim) == 620 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_GetFloat) == 621 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_GetInt) == 622 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_SetFloat) == 625 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_SetInt) == 628 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MAT_SubCountGet) == 649 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_ControlApplySet) == 652 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_ControlRenderSet) == 653 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_GetType) == 655 * sizeof(void*));
@@ -408,6 +429,7 @@ static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsGet) == 1829 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsSet) == 1830 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_GetMax) == 1833 * sizeof(void*));
@@ -456,10 +478,12 @@ static_assert(offsetof(AIFunctionTable, TBL_ShapeObjsGet) == 2694 * sizeof(void*
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsTransition) == 2695 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionNextGet) == 2696 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemBonePosGet) == 2698 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGet) == 2699 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 2702 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkExists) == 2703 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));
 
 }  // namespace ai

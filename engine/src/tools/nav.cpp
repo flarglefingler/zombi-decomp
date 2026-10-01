@@ -199,7 +199,7 @@ int main(int argc, char** argv) {
     }
     const auto registered = navigation.meshes().meshes();
     std::printf("%zu worlds, %zu .nav, %zu meshes registered, %zu navlinks\n", worlds.size(), modifiers.size(),
-                registered.size(), navigation.links().links().size());
+                registered.size(), navigation.links().count());
     if (listMeshes) {
         for (const pilot::NavMesh* m : registered) {
             std::printf("  mesh %016llX index %u layer %u: %u vertices, %u triangles, actor %d, box ",
