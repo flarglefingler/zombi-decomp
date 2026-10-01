@@ -11,8 +11,9 @@
 // crosses the shared edge (or the apex is the edge's vertex), and otherwise turns at the edge's
 // vertex that makes the shorter way, or at the crossing where the mask byte changes. g is the
 // length of the path through the apexes, f adds the straight distance to the goal. Nodes that keep
-// their parent's apex go to the head of the open list, the others by f. The result is the corridor
-// of triangles (docs/formats/nav.md 3.3).
+// their parent's apex go to the head of the open list, the others by f. A triangle's navlinks are
+// edges too: a link node at the near end, then the far end's triangle. The result is the corridor
+// of triangles and links (docs/formats/nav.md 3.4, 3.7).
 namespace pilot {
 
 class NavMesh;
@@ -41,6 +42,9 @@ private:
     int expandTriangle(AStarNode* node, const NavMesh& mesh, const PathRequest& req, PathResult* result);
     int expandEdge(AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 edge, const PathRequest& req);
     int expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& req);
+    int expandLinkNode(AStarNode* node, const NavMesh& mesh);
+    static void setApex(AStarNode* n, const Vec4& pos, const Vec4& posWorld, bool apexFlag, u32 vertex, u32 pointTri,
+                        u64 link);
     bool canEnter(const AStarNode* node, const NavMesh& mesh, const Triangle& tri, u32 next, const PathRequest& req) const;
     bool areaAllows(const Triangle& from, const Triangle& to, const PathRequest& req) const;
     bool pointIsEdgeVertex(const AStarNode* node, const NavMesh& mesh, const u32 edge[2]) const;

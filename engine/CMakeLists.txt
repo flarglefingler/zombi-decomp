@@ -95,6 +95,7 @@ add_library(zd_engine STATIC
   src/pilot/pathfinder.cpp
   src/pilot/pathfinder_corners.cpp
   src/pilot/global_nav_links_manager.cpp
+  src/pilot/nav_link_builder.cpp
   src/navigation/implementation.cpp
   src/navigation/path.cpp
   src/navigation/editor_implementation.cpp
@@ -249,7 +250,7 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/pilot/nav_mesh.cpp src/pilot/nav_mesh_locate.cpp src/pilot/geometry.cpp
-                            src/pilot/nav_mesh_manager.cpp src/pilot/astar_with_fanning.cpp src/pilot/pathfinder.cpp
+                            src/pilot/nav_mesh_manager.cpp src/pilot/astar_with_fanning.cpp src/pilot/pathfinder.cpp src/pilot/nav_link_builder.cpp
                             src/pilot/pathfinder_corners.cpp src/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
@@ -270,6 +271,7 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor.cpp
   src/rabbids/playable_actor_flash_light.cpp
   src/rabbids/cam_playable_actor_camera.cpp
+  src/rabbids/cam_playable_actor_camera_modes.cpp
   src/rabbids/player_manager.cpp
   src/rabbids/player_manager_keys.cpp
   src/rabbids/characters_cycling_manager.cpp
@@ -372,7 +374,9 @@ add_library(rabbids SHARED
   src/rabbids/enum_mta_manager.cpp
   src/rabbids/enum_skin_set_manager.cpp
   src/rabbids/door.cpp
+  src/rabbids/crossable_gen.cpp
   src/rabbids/door_states.cpp
+  src/rabbids/door_zombies.cpp
   src/rabbids/door_blocker.cpp
   src/rabbids/sound_manager.cpp
   src/rabbids/sound_area_for_manager.cpp
@@ -381,6 +385,7 @@ add_library(rabbids SHARED
   src/rabbids/zombi_tunning.cpp
   src/rabbids/ai_spawner_template.cpp
   src/rabbids/bunny_actor.cpp
+  src/rabbids/bunny_actor_links.cpp
   src/rabbids/base_enemy_puppet.cpp
   src/rabbids/bunny_puppet.cpp
   src/rabbids/bunny_puppet_generic_actions.cpp
@@ -394,6 +399,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_generic_action.cpp
   src/rabbids/behaviour_delayed_action.cpp
   src/rabbids/behaviour_path_move.cpp
+  src/rabbids/behaviour_path_move_links.cpp
   src/rabbids/behaviour_chase.cpp
   src/rabbids/behaviour_move_and_play.cpp
   src/rabbids/behaviour_scripted_move.cpp
@@ -418,7 +424,8 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/crouch_area.cpp src/rabbids/obstacle_low.cpp
                             src/rabbids/slide_area.cpp src/rabbids/behaviour_slide.cpp
                             src/rabbids/interactive_callback.cpp src/rabbids/ladder.cpp src/rabbids/behaviour_ladder.cpp
-                            src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp
+                            src/rabbids/door.cpp src/rabbids/door_states.cpp src/rabbids/entity.cpp src/rabbids/crossable_gen.cpp
+                            src/rabbids/door_zombies.cpp src/rabbids/behaviour_path_move_links.cpp
                             src/rabbids/door_blocker.cpp src/rabbids/behaviour_commode.cpp
                             src/rabbids/enum_object_manager.cpp src/rabbids/enum_list_enum_manager.cpp
                             src/rabbids/shape_manager.cpp src/rabbids/ai_spawner_template.cpp
@@ -433,6 +440,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_prepare_attack.cpp src/rabbids/behaviour_punch.cpp
                             src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
                             src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
+                            src/rabbids/cam_playable_actor_camera.cpp src/rabbids/cam_playable_actor_camera_modes.cpp
                             src/rabbids/puppet_effects.cpp src/rabbids/sfx_particule_auto_destroy.cpp
                             src/rabbids/sfx_manager.cpp src/rabbids/sound_manager.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
