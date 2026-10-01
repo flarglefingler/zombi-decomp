@@ -113,6 +113,18 @@ void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
     ownersValid_ = false;
 }
 
+core::Mat4 Modifier::local(u32 boneHash) const {
+    const int b = skeleton_.find(boneHash);  // 0x635660
+    return b < 0 ? core::Mat4::identity() : locals_[size_t(b)];
+}
+
+void Modifier::localSet(u32 boneHash, const core::Mat4& m) {
+    const int b = skeleton_.find(boneHash);
+    if (b < 0) return;
+    locals_[size_t(b)] = m;  // 0x476350
+    ownersValid_ = false;
+}
+
 core::Vec3 Modifier::boneTranslation(u32 boneHash) {
     const core::Mat4 m = bone(boneHash);
     return {m.m[12], m.m[13], m.m[14]};

@@ -1,6 +1,7 @@
 #include "rabbids/behaviour_death.h"
 
 #include "rabbids/actor.h"
+#include "rabbids/base_enemy_puppet.h"
 #include "rabbids/puppet.h"
 #include "rabbids/soft_col.h"
 
@@ -14,6 +15,8 @@ void zd_BehaviourDeath::enter(bool) {
     f50_ = 0.0f;
     owner_->deathStart();  // vt+0x1A8
     started_ = false;
+    // The enemy puppet's (vt+0xA4) blood mouth stopped (its m_CharacterVFX's 0x10265500)
+    if (auto* e = dynamic_cast<BaseEnemy_Puppet*>(owner_->enemyPuppet())) e->effects().mouthStop();
     if (Puppet* p = owner_->puppet())
         if (sharedLib::SoftCol* s = p->softColGet()) s->applySet(false);  // vt+0xE0, 0x10012C80(0)
 }

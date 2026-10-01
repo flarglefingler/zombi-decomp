@@ -26,8 +26,9 @@ public:
     // visuals' draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds and rates 0
     void zd_Reset() override;
     // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
-    // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60);
-    // [I] vt+0x18C's effects and the anti-penetration bones' lists aren't mirrored
+    // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60),
+    // vt+0x18C(1) (the effects started: their visual id, the category 0, the blood mouth); [I] the
+    // anti-penetration bones' lists aren't mirrored
     void zd_Init() override;
     // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
     // the action kit, Callback_AfterDyna_Update on the DYN, Callback_AfterPhysics_Update on the
@@ -61,8 +62,8 @@ public:
     // crawl-ahead test failed (+0xAC8 clear)
     i32 categoryDefault() const override { return standRoom_ ? 0 : 4; }
     // vt+0x5C (0x100861D0): list 5000's id 1, the head's blow (the finishing blow's): the pad's
-    // rumble (0x102BE6B0, [I] no pad), the head cut off (0x102663C0) and its effect (0x10267630,
-    // [I] gore: recorded); the other ids nothing
+    // rumble (0x102BE6B0, [I] no pad), the head cut off (0x102663C0) and smashed (0x10267630); the
+    // other ids nothing
     void effectSignal(i32 id) override;
     // vt+0x54 (0x10086420): the Puppet's signals (0x10271420), then with a kit the pushed id
     // (+0xA64) −1, and with m_needToUsedPushedAnim (+0xA49) the id of the last signal of list 5005
@@ -92,8 +93,8 @@ private:
     static void callbackAfterAnim(ai::Model* puppet);
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
-    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0). [I] Its anti-penetration, look-at,
-    // effects and water ray aren't mirrored.
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the head's matrices, the effects'
+    // update. [I] Its anti-penetration, look-at and water ray aren't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the

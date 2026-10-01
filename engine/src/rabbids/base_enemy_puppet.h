@@ -4,6 +4,7 @@
 #include <utility>
 #include <vector>
 
+#include "rabbids/character_vfx.h"
 #include "rabbids/compass_rose.h"
 #include "rabbids/hit_action_map.h"
 #include "rabbids/obstacle_avoidance.h"
@@ -76,21 +77,15 @@ public:
     // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
     // (vt+0x124 is 4)
     bool lyingPoseSet();
-    // The calls to the effects (m_CharacterVFX +0x5D4: the blood, 0x10267A00, 0x102657C0, 0x10267630,
-    // 0x10265D90), the dismemberment (0x102663C0, 0x102668B0) and the hat (0x1008CA20) the zombie's
-    // hits make, recorded for the tools: [I] blood and gore aren't mirrored (docs/deviations.md T38)
+    // The effects (m_CharacterVFX, +0x5D4: rabbids/character_vfx.h): the hits' blood, the splash,
+    // the head's stages, the cut limbs and their set, the blood mouth
+    CharacterVFX& effects() { return effects_; }
+    const CharacterVFX& effects() const { return effects_; }
+    // What the zombie's effects and hits call that isn't mirrored (the player's blood 0x100DC660,
+    // the wound 0x10271400, the hole, the ragdoll's body, the hat's ejection 0x1008CA20), recorded
+    // for the tools (zd_player --melee's effects)
     void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
     std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }
-    // The effects' dismemberment (m_CharacterVFX's sets +0x2D0, +0x2D8): 0x10266D00 a bone cut off,
-    // 0x10266D50 a bone holding a projectile; 0x102663C0 cuts one off when m_bCanGetDismembered
-    // (+0x2D) and it isn't yet, 0x102668B0 sticks one. [I] Only the sets are kept: the limbs'
-    // objects, the stumps and their effects aren't mirrored (gore, docs/deviations.md T38)
-    bool boneCut(u32 bone) const { return std::find(cutBones_.begin(), cutBones_.end(), bone) != cutBones_.end(); }
-    bool boneStuck(u32 bone) const { return std::find(stuckBones_.begin(), stuckBones_.end(), bone) != stuckBones_.end(); }
-    void boneCutOff(u32 bone);
-    void boneStick(u32 bone) {
-        if (!boneStuck(bone)) stuckBones_.push_back(bone);
-    }
 
 protected:
     // 0x100D0490: the Puppet's init (0x10275DC0, through initActions with the class's map and
@@ -98,7 +93,7 @@ protected:
     // the look-at's caches, the steering's init (0x102827D0: its puppet and DYN, the DYN's gravity 0
     // and sphere 0 off, sphere 1 too for a rabbids::BunnyPuppet, the puppet's vt+0xB8 with the DYN,
     // its ten table draws), the obstacle avoidance's (0x1026FE80) and the soft collision's
-    // (0x100130E0). [I] The effects' (0x1026B410) isn't mirrored.
+    // (0x100130E0); the effects' between the steering's and the obstacle avoidance's (0x1026B410).
     void baseEnemyInit(PuppetActions::GenericMapGet genericMap, i32 firstAction, bool bunny);
     // vt+0x74 (0x100D0200, after the DYN applied, Callback_AfterDyna_Update): with +0x271, the
     // sight steering turns the object to the target's sight (0x1027F1E0 -> 0x1027E6E0), the
@@ -121,10 +116,8 @@ protected:
     i32 speedCategory_ = 0;     // +0x944
     bool closeRange_ = false;   // +0x948
     bool sightSteering_ = true; // +0x271 (1 from the constructor's 0x100 at +0x270)
+    CharacterVFX effects_;      // +0x5D4: m_CharacterVFX
     std::vector<const char*> zd_effectHooks_;
-    bool canDismember_ = false;     // +0x5D4 + 0x2D: m_CharacterVFX's m_bCanGetDismembered
-    std::vector<u32> cutBones_;     // +0x5D4 + 0x2D0
-    std::vector<u32> stuckBones_;   // +0x5D4 + 0x2D8
 };
 
 }  // namespace rabbids

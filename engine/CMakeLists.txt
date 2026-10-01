@@ -263,6 +263,9 @@ add_library(rabbids SHARED
   src/rabbids/sfx_particule_auto_destroy.cpp
   src/rabbids/sfx_manager.cpp
   src/rabbids/puppet_effects.cpp
+  src/rabbids/character_vfx.cpp
+  src/rabbids/character_vfx_hits.cpp
+  src/rabbids/character_vfx_cut.cpp
   src/rabbids/gore_log.cpp
   src/rabbids/tools.cpp
   src/rabbids/steering.cpp
@@ -456,6 +459,7 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/cam_playable_actor_camera.cpp src/rabbids/cam_playable_actor_camera_modes.cpp
                             src/rabbids/puppet_effects.cpp src/rabbids/sfx_particule_auto_destroy.cpp
                             src/rabbids/sfx_manager.cpp src/rabbids/sound_manager.cpp
+                            src/rabbids/character_vfx.cpp src/rabbids/character_vfx_hits.cpp src/rabbids/character_vfx_cut.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

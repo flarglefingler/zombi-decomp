@@ -128,6 +128,10 @@ AIFunctionTable build() {
     t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
     t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;
     t.SKL_OwnerTranslationSet = skl::SKL_OwnerTranslationSet;
+    t.SKL_LocalGet = skl::SKL_LocalGet;
+    t.SKL_LocalSet = skl::SKL_LocalSet;
+    t.SKL_GlobalHorizonGet = skl::SKL_GlobalHorizonGet;
+    t.SKL_RankByChannelGet = skl::SKL_RankByChannelGet;
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
     t.ACT_ActionExists = act::ACT_ActionExists;
     t.ACT_CurActionNodeSet = act::ACT_CurActionNodeSet;
@@ -186,6 +190,7 @@ AIFunctionTable build() {
     t.DYN_ZDMFlagsGet = dyn::DYN_ZDMFlagsGet;
     t.MDF_IDGet = obj::MDF_IDGet;
     t.MTH_FloatCos = mth::MTH_FloatCos;
+    t.MTH_FloatRand = mth::MTH_FloatRand;
     t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
     t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
     t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;

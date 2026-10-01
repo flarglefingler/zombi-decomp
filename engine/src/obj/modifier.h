@@ -104,6 +104,8 @@ public:
         return 0xFF;
     }
     virtual skl::Modifier* zd_TableSkeleton() const { return nullptr; }
+    // A table's: the link to `object`, which is being deleted, undone (0x632690). The others: nothing.
+    virtual void zd_LinkForget(const GameObject& object) { (void)object; }
 
     // MDF_Seti / MDF_Setf / MDF_Getf (669 / 668 / 656: 0x7542A0, 0x7540F0, 0x753020) call the
     // modifier's vt+0x7C / +0x80 / +0x8C with a key: the parameter in the low 16 bits, the index

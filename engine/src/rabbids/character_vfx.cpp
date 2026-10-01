@@ -1,0 +1,176 @@
+#include "rabbids/character_vfx.h"
+
+#include "rabbids/base_enemy_puppet.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/puppet.h"
+#include "rabbids/random.h"
+
+namespace rabbids {
+
+namespace {
+constexpr i64 kVisual = 3, kSkeleton = 6, kTable = 7;
+constexpr u32 kHead = 0x07C159A2;
+}  // namespace
+
+CharacterVFX::CharacterVFX(const reflx::View& v) {
+    // 0x10264C00: the fields' defaults (the ids −1, the bones 0, m_bCanGetDismembered 1, ...), then
+    // one value of the table: the special zombies' check's first period
+    specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
+    // The registration's fields (0x1026BB30) over the defaults
+    visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
+    boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
+    boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
+    canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
+    canDismember_ = v.boolField("m_bCanGetDismembered").value_or(true);
+    for (size_t i = 0; i < v.arraySize("m_Hit_SFXTemplates"); i++)
+        hits_.push_back(HitEntry::read(v.element("m_Hit_SFXTemplates", i)));
+    headshot_ = v.keyField("m_Headshot_SFXTemplate").value_or(0);
+    headshotJapan_ = v.keyField("m_Headshot_SFXTemplate_JAPAN").value_or(0);
+    halfHeadshot_ = v.keyField("m_HalfHeadshot_SFXTemplate").value_or(0);
+    halfHeadshotJapan_ = v.keyField("m_HalfHeadshot_SFXTemplate_JAPAN").value_or(0);
+    bloodspurt_ = v.keyField("m_Headshot_Bloodspurt_SFXTemplate").value_or(0);
+    bloodSplash_ = v.keyField("m_BloodSplash_SFXTemplate").value_or(0);
+    bloodMouth_ = v.keyField("m_BloodMouth_SFXTemplate").value_or(0);
+    bloodMouthBone_ = v.u32Field("m_BloodMouth_BoneId").value_or(0);
+    spreadTimerMin_ = v.f32Field("m_BloodMouthSpread_TimerMin").value_or(0.0f);
+    spreadTimerMax_ = v.f32Field("m_BloodMouthSpread_TimerMax").value_or(0.0f);
+    for (size_t i = 0; i < v.arraySize("m_Dismemberment_Templates"); i++)
+        dismemberment_.push_back(Dismemberment::read(v.element("m_Dismemberment_Templates", i)));
+    pendulumProbability_ = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
+    finishHim_ = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
+    finishHimJapan_ = v.keyField("m_FinishHim_SFXTemplate_JAPAN").value_or(0);
+    for (size_t i = 0; i < v.arraySize("m_ProjectedTexture"); i++)
+        projectedTextures_.push_back(v.keyElement("m_ProjectedTexture", i).value_or(0));
+}
+
+void CharacterVFX::init(Puppet* puppet) {
+    // 0x1026B410
+    specialTimer_ = 0;  // +0x33C (and +0x354, +0x340, +0x32C..+0x334, +0x318, +0x34C, +0x356: the
+                        // special zombies' and the burning's, [I] not kept)
+    puppet_ = puppet;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    skeleton_ = ai.OBJ_MDFGet(puppet->object, kSkeleton, 0);
+    table_ = ai.OBJ_MDFGet(puppet->object, kTable, 0);
+}
+
+void CharacterVFX::hook(const char* what) {
+    if (auto* p = dynamic_cast<BaseEnemy_Puppet*>(puppet_)) p->zd_EffectHook(what);
+}
+
+void CharacterVFX::clear(bool start) {
+    // 0x10269930. (0x10265B20 the burning's end, 0x10267340 the electrified's, +0x1B8 the current
+    // visual and material ids: [I] none of them runs here)
+    if (headOff_) {
+        headOff_ = false;
+        Puppet::effectDestroy(headshotFx_);
+        Puppet::effectDestroy(bloodspurtFx_);
+    }
+    if (halfHeadShown_) {
+        halfHeadShown_ = false;
+        Puppet::effectDestroy(halfHeadFx_);
+    }
+    if (headSmashed_) {
+        headSmashed_ = false;
+        Puppet::effectDestroy(headSmashFx_);
+    }
+    // 0x10267F10, 0x10265A00: the hits' and the splashes' effects
+    for (zd_OBJRef*& r : hitFx_) Puppet::effectDestroy(r);
+    hitFx_.clear();
+    for (zd_OBJRef*& r : splashFx_) Puppet::effectDestroy(r);
+    splashFx_.clear();
+    if (mouthOn_) {
+        Puppet::effectDestroy(mouthFx_);
+        Puppet::effectDestroy(mouthSpreadFx_);
+        mouthOn_ = false;
+    }
+    // (+0x26C the puddle's, +0x1C0 its trigger: never made; 0x102697F0 the stuck projectiles' list:
+    // [I] empty, no such weapon)
+    if (decaying_) {
+        decaying_ = false;
+        enabled_ = false;  // (+0x274 the decay's effect: [I] the decay isn't mirrored)
+    }
+    // 0x10266DF0: the cut and stuck sets emptied, the cut limbs' effects destroyed
+    cut_.clear();
+    stuck_.clear();
+    for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
+    cutFx_.clear();
+    // (0x10268930 the special zombies' objects; channel 0x3D off (0x102742D0): [I] package 6)
+    // Every visual of the object hidden by its id (0x102753E0); (channels 0xC, 0xD, 0xB, 2 and 1
+    // off for each: [I] package 6)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* o = puppet_->object;
+    const i64 n = ai.OBJ_MdfCountGetByType(o, kVisual);
+    for (i64 i = 0; i < n; i++) {
+        zd_MDF* m = ai.OBJ_MDFGet(o, kVisual, i);
+        if (zd_MDF* byId = ai.OBJ_MDFGetByID(o, kVisual, ai.MDF_IDGet(m))) ai.MDF_ControlRenderSet(byId, 0);
+    }
+    if (start) {
+        if (zd_MDF* m = ai.OBJ_MDFGetByID(o, kVisual, visualNormal_)) ai.MDF_ControlRenderSet(m, 1);
+        enabled_ = true;
+        mouthStart();
+    }
+}
+
+void CharacterVFX::update(f32 dt) {
+    // 0x1026AC20 (see the header for what isn't mirrored)
+    shrink();       // 0x10266F00
+    mouthUpdate(dt);  // 0x10265540
+}
+
+void CharacterVFX::shrink() {
+    // 0x10266F00: the scale matrix (0x103004A0 with (0.01, 0.01, 0.01)) times each cut bone's local
+    // matrix: its rotation rows scaled, its translation kept
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (u32 bone : cut_) {
+        core::Mat4 m;
+        ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &m);
+        for (int r = 0; r < 3; r++)
+            for (int c = 0; c < 3; c++) m.m[4 * r + c] = 0.01f * m.m[4 * r + c];
+        m.m[3] = m.m[7] = m.m[11] = 0;
+        m.m[15] = 1;
+        ai.SKL_LocalSet(skeleton_, i64(u64(bone)), &m);
+    }
+}
+
+void CharacterVFX::mouthStart() {
+    // 0x10265430
+    if (mouthOn_ || decaying_ || !enabled_ || boneCut(kHead)) return;
+    mouthOn_ = true;
+    mouthFx_ = puppet_->effectSpawn(bloodMouth_, bloodMouthBone_, nullptr, false);
+    Puppet::effectActiveSet(mouthSpreadFx_, false);  // 0x10272890(+0x268, 0)
+    spreadTimer_ = 0;
+    mouthTimer_ = (spreadTimerMax_ - spreadTimerMin_) * g_zd_RandomTable.next() + spreadTimerMin_;
+}
+
+void CharacterVFX::mouthUpdate(f32 dt) {
+    // 0x10265540
+    bool spreading = false;
+    if (mouthOn_) {
+        spreading = 0.0f < spreadTimer_;
+        if (spreading) {
+            f32 t = spreadTimer_ - dt;
+            if (t < 0.0f) t = 0.0f;
+            spreadTimer_ = t;
+        } else {
+            f32 t = mouthTimer_ - dt;
+            if (t < 0.0f) t = 0.0f;
+            mouthTimer_ = t;
+            if (t == 0.0f) {
+                const f32 r = g_zd_RandomTable.next();
+                spreadTimer_ = 1.0f;
+                mouthTimer_ = (spreadTimerMax_ - spreadTimerMin_) * r + spreadTimerMin_;
+            }
+        }
+    }
+    Puppet::effectActiveSet(mouthSpreadFx_, spreading);  // 0x10272890(+0x268): never made
+}
+
+void CharacterVFX::mouthStop() {
+    // 0x10265500
+    if (!mouthOn_) return;
+    Puppet::effectDestroy(mouthFx_);
+    Puppet::effectDestroy(mouthSpreadFx_);
+    mouthOn_ = false;
+}
+
+}  // namespace rabbids
