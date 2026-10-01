@@ -40,7 +40,7 @@ private:
     Runtime& rt_;
     std::map<u64, MovieClip*> clips_;  // by serial: the execution order is the reverse
     std::unordered_set<u16> initsRun_;
-    u32 instanceCounter_ = 0;
+    u32 instanceCounter_ = 1;
 };
 
 }  // namespace fire::as

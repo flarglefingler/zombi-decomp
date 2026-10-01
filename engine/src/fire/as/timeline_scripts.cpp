@@ -12,8 +12,8 @@
 
 namespace fire::as {
 
-// A clip or text field without an instance name gets "instanceN", N counting from 0 in the
-// player (Flash's; Ruffle's set_default_instance_name, MIT) [I: FIRe's counter isn't traced]
+// A clip or text field without an instance name gets "instanceN", N counting from 1 in the
+// player (Flash's, as Ruffle's default_names test has it, MIT) [I: FIRe's counter isn't traced]
 void TimelineScripts::created(DisplayObject& d) {
     if (d.kind() != DisplayObject::Kind::MovieClip && d.kind() != DisplayObject::Kind::TextField) return;
     if (d.parent() && d.name().empty()) d.setName("instance" + std::to_string(instanceCounter_++));
