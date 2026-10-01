@@ -44,6 +44,19 @@ public:
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
     void boneTranslationSet(u32 boneHash, core::Vec3 t);
+    // Every bone's owner matrix, the owners recomputed first when a set left them out of date (the
+    // matrix buffer skl+0x4C + skl[0x48]·0xC, which the skinned visuals read: k3d/skin.h).
+    const std::vector<core::Mat4>& owners();
+
+    // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's
+    // world matrix, the Hips bone's world position (the object's own without a Hips) and this
+    // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::zd_SkinPlace). The buffer flip
+    // (+0x66, 0x6382A0) isn't mirrored: there's one buffer.
+    void stateChange(u32 flags) override;
+    // 0x638050: binds an object's skinned visuals to this skeleton (0x63DA50: each of the object's
+    // modifiers' vt+0x44 with the bone count, the matrix buffer, the inverse bind poses (skn+0x38)
+    // and the bones' hashes; obj::Modifier::zd_SkinBind).
+    void bind(obj::GameObject& object);
 
 private:
     // 0x638420: the owner matrices from the locals, down the parents.

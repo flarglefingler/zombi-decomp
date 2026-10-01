@@ -9,6 +9,7 @@
 #include "core/log.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
+#include "k3d/visual_modifier.h"
 #include "lyn/user_manager.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
@@ -17,6 +18,7 @@
 #include "wor/world.h"
 #include "txt/modifier.h"
 #include "zde/modifier.h"
+#include "tbl/modifier.h"
 
 namespace wor {
 
@@ -43,6 +45,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     o->matrix = file.transform.matrix();
     o->applyRank = file.applyPrio;
     o->customBits = file.customBitsInit;  // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
+    o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
     o->sectoExceptions = file.sectoExceptions;
     // The run-time control flags (0x632250): the file's, with bit 0x20 (render) from 0x10
@@ -89,6 +92,22 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case k3d::kComponentVisual:
+                try {
+                    o->modifierAdd(k3d::VisualModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case tbl::kComponent:
+                try {
+                    o->modifierAdd(tbl::Modifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -228,7 +247,9 @@ void Objects::pass(f32 dt) {
         m->callbacksRun(ai::kCallbackAfterApply);
     }
     std::vector<obj::GameObject*> order;
-    for (const auto& o : objects_) order.push_back(o.get());
+    // (a table's shape objects are applied by their table, tbl/modifier.h)
+    for (const auto& o : objects_)
+        if (!o->zd_appliedByOwner && !o->destroyed) order.push_back(o.get());
     std::stable_sort(order.begin(), order.end(),
                      [](const obj::GameObject* a, const obj::GameObject* b) { return a->applyRank < b->applyRank; });
     for (obj::GameObject* o : order) o->apply(dt);
@@ -245,8 +266,20 @@ void Objects::prepare() {
     // 0x63B9C0 -> 0x63D8B0 on each visible object: its modifiers whose flags have 0x2002, vt+0x3C.
     // [I] Every object in the world, every modifier: the visible objects' lists (+0x453C, by
     // sector) and the modifier flags aren't mirrored
-    for (const auto& o : objects_)
+    // (a table's shape objects get theirs from their table, 0x69E7C0)
+    for (size_t i = 0; i < objects_.size(); i++) {
+        obj::GameObject* o = objects_[i].get();
+        if (o->zd_appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
+    }
+}
+
+void Objects::destroy(obj::GameObject& o) {
+    // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
+    // pending changes are dropped; the world drops it at the next flush.
+    o.destroyed = true;
+    o.pendingChanges = 0;
+    changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
 }
 
 void Objects::changed(obj::GameObject& o, u32 flags) {
@@ -262,22 +295,42 @@ void Objects::flush() {
     for (obj::GameObject* o : list) {
         const u32 c = o->pendingChanges;
         if (c & ~1u) o->stateChange(c & ~1u);
-        if (c & 7) place(*o);  // 0x63E1E0
+        if (c & 7) place(*o, true);  // 0x63E1E0
         if (c & 1) o->stateChange(c & 1);
         o->pendingChanges = 0;
     }
+    // The destroyed objects go (0x614290's queue)
+    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 
-void Objects::place(obj::GameObject& o) const {
+void Objects::place(obj::GameObject& o, bool changes) const {
     // 0x63E1E0: an object without a secto mask stays in sector 0 unless its exceptions add
     // sectors; with one, the sectors its volume overlaps. [I] The volume from its modifiers (the
-    // object's +0x64, 0x63DB30 flag 4) isn't computed: its position is queried.
+    // object's +0x64, 0x63DB30 flag 4) isn't computed: its position is queried. A table's shape
+    // object (+0x18 & 0x200) isn't placed: it has its owner's sectors (tbl/modifier.h).
+    if (o.zd_ownerSectors) return;
+    const k3d::SectorList before = o.sectors;
     const core::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
     if (sectors_ && !sectors_->empty()) {
         o.sectors = sectors_->objectSectors(o.sectoMask, o.sectoExceptions, nullptr, false, pos);
     } else {
         o.sectors = k3d::SectorList{};
     }
+    // A change hands the modifiers 0x101 (registered again in the new sectors). [I] Not at load
+    // (the engine's first placement isn't the exe's 0x610030 path)
+    const bool same = before.count == o.sectors.count &&
+                      std::equal(before.sector, before.sector + before.count, o.sectors.sector);
+    if (changes && !same) o.stateChange(0x101);
+}
+
+std::vector<k3d::VisualItem> Objects::visualItems() const {
+    std::vector<k3d::VisualItem> items;
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->registered()) items.push_back(v->item());
+    }
+    return items;
 }
 
 std::vector<k3d::LightItem> Objects::lightItems() const {

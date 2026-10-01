@@ -318,6 +318,7 @@ struct GpuMesh {
     id<MTLBuffer> vertices;
     id<MTLBuffer> indices;
     std::vector<k3d::MeshPart> parts;
+    id<MTLBuffer> blend;  // a skinned mesh's k3d::BlendVertex stream (visual_items.mm), nil otherwise
 };
 
 // shaders/rabbids/SfxMat.metal feature bits (the SfxMat.fx defines).
@@ -477,6 +478,10 @@ struct DrawItem {
     i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
     u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
+    // A run-time object's skinned draw (visual_items.mm): its palette (3 float4 per skin bone), nil
+    // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
+    id<MTLBuffer> palette = nil;
+    f32 maxZ = 1;
 };
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
@@ -801,6 +806,31 @@ struct Renderer::Impl {
     void recordLight(const k3d::SceneLight& sl, const k3d::Light& l);
     void addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3d::Assets& assets);
     void collectLightItems();
+
+    // The run-time objects' visual items (Renderer::setVisualItems; visual_items.mm): the
+    // first-person body's parts, skinned with this frame's palettes. Their draws are made every
+    // frame (collectVisualItems) into lists of their own, which the G-buffer and the spot shadow
+    // maps draw after the scene's. A draw with a depth range (draw mask 0x100) draws with the
+    // viewport's MaxZ below 1 (0x5A5B80), and the frame's depth readers then take a copy with the
+    // range undone (zReadRT, encodeGBufferDepth).
+    std::vector<k3d::VisualItem> visualItems;
+    std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
+    std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
+    size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
+    bool itemDepthRange = false;   // a drawn item has a depth range this frame
+    id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
+    id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
+    id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
+    MTLVertexDescriptor* skinnedVertexDescriptor;
+    // The depth the G-buffer's readers take (GBufferZRead's): depthRT, or zFixRT when the frame
+    // drew items with a depth range
+    id<MTLTexture> zReadRT, zFixRT;
+    void collectVisualItems(f32 cameraDepthFactor);
+    const GpuMesh* uploadSkinnedMesh(u32 key, const k3d::RenderMesh& mesh);
+    // A run-time item's draw: drawItem, with the blend stream and palette of a skinned one and its
+    // depth range over the viewport `w` x `h`.
+    void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w, u32 h);
+    void encodeGBufferDepth(id<MTLCommandBuffer> cb);
 
     void buildShaftMesh();
     void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);

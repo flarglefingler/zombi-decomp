@@ -8,6 +8,7 @@
 #include "obj/natives.h"
 #include "skl/natives.h"
 #include "snd/natives.h"
+#include "tbl/natives.h"
 #include "time/time.h"
 #include "zde/natives.h"
 
@@ -60,6 +61,11 @@ AIFunctionTable build() {
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
+    t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
+    t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
+    t.TBL_SetShape = tbl::TBL_SetShape;
+    t.TBL_ObjGetById = tbl::TBL_ObjGetById;
+    t.TBL_NumShapesGet = tbl::TBL_NumShapesGet;
     t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
     t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;

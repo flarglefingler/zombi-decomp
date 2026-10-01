@@ -78,6 +78,9 @@ public:
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
     std::vector<k3d::LightItem> lightItems() const;
+    // The visual items the objects registered (the first-person body's parts), for the renderer
+    // (render::Renderer::setVisualItems), as they are after the last frame.
+    std::vector<k3d::VisualItem> visualItems() const;
     // The loaded sectors, which the objects are placed in (wor::Objects::setSectors).
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those

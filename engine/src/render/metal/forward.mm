@@ -100,7 +100,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     };
     const core::Vec3 forward = cam.forward();
     auto viewDepth = [&](core::Vec3 p) { return core::dot(p - cam.position, forward); };
-    postDepth = depthRT;  // until a forward draw may write depth
+    postDepth = zReadRT;  // GBufferZRead's, until a forward draw may write depth
     std::vector<Entry> entries;
     entries.reserve(blend.size() + particleDraws.size());
     bool anySfx = !particleDraws.empty();
@@ -120,7 +120,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     if (entries.empty() && !shaftsThisFrame) return;
     if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
         id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
-        [be copyFromTexture:depthRT toTexture:sceneDepthRT];
+        [be copyFromTexture:zReadRT toTexture:sceneDepthRT];
         postDepth = sceneDepthRT;
         [be endEncoding];
     }

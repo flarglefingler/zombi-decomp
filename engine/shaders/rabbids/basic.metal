@@ -11,6 +11,7 @@
 // ZD_PC_NORMALS is set).
 
 #include "include/CommonReg.h"
+#include "include/OpGeom.h"
 #include "include/ReadGBuffer.h"
 #include "include/forwardLighting.h"
 #include "rabbids/basic.h"
@@ -44,26 +45,48 @@ static inline float4 getRgbao(constant DrawUniforms& draw, GBufferVertexOut in, 
     return rgbao;
 }
 
+// GM_vs_Main's body, from the object-space position, normal and tangent (GET_INSTANCE_POS_NRM_TGT's
+// result: the vertex's own, or skinned)
+static inline GBufferVertexOut gbufferVertex(float3 position, float3 normal, float4 tangent, float2 uv0, float2 uv1,
+                                             float4 color, constant DrawUniforms& draw) {
+    GBufferVertexOut out;
+    float4 world = draw.model * float4(position, 1.0);
+    out.position = draw.modelViewProj * float4(position, 1.0);
+    out.worldPos = world.xyz;
+    out.normal = (draw.model * float4(normal, 0.0)).xyz;
+    // ComputeBumpVectorVS: binormal = cross(normal, tangent) * tangent.w
+    float3 n = normalize(out.normal);
+    float3 t = normalize((draw.model * float4(tangent.xyz, 0.0)).xyz);
+    out.tangent = t;
+    out.binormal = cross(n, t) * tangent.w;
+    out.uv0 = uv0 * draw.uvScale.xy;
+    out.uv1 = uv1;
+    out.color = color;
+    out.fade = out.position.w * out.position.w * draw.decalFade.x + draw.decalFade.y;
+    return out;
+}
+
 // GM_vs_Main. The CrackDirt decals draw through it too (the z fade is theirs, crackDirt.fx
 // vs_GM_CrackDirt), and so does the ZD_PICK pass.
 vertex GBufferVertexOut GM_vs_Main(VertexIn in [[stage_in]],
                                    constant FrameUniforms& frame [[buffer(1)]],
                                    constant DrawUniforms& draw [[buffer(2)]]) {
-    GBufferVertexOut out;
-    float4 world = draw.model * float4(in.position, 1.0);
-    out.position = draw.modelViewProj * float4(in.position, 1.0);
-    out.worldPos = world.xyz;
-    out.normal = (draw.model * float4(in.normal, 0.0)).xyz;
-    // ComputeBumpVectorVS: binormal = cross(normal, tangent) * tangent.w
-    float3 n = normalize(out.normal);
-    float3 t = normalize((draw.model * float4(in.tangent.xyz, 0.0)).xyz);
-    out.tangent = t;
-    out.binormal = cross(n, t) * in.tangent.w;
-    out.uv0 = in.uv0 * draw.uvScale.xy;
-    out.uv1 = in.uv1;
-    out.color = in.color;
-    out.fade = out.position.w * out.position.w * draw.decalFade.x + draw.decalFade.y;
-    return out;
+    return gbufferVertex(in.position, in.normal, in.tangent, in.uv0, in.uv1, in.color, draw);
+}
+
+// GM_vs_Main with USE_GEOM1 (a skinned mesh, include/OpGeom.h): the position, normal and tangent
+// through the vertex's bones first (OpGeomPosNrmTgt), then as GM_vs_Main. A skinned draw's model
+// matrix is the skeleton's object's (k3d::VisualItem).
+vertex GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
+                                            constant FrameUniforms& frame [[buffer(1)]],
+                                            constant DrawUniforms& draw [[buffer(2)]],
+                                            constant float4* palette [[buffer(kSkinPaletteBuffer)]]) {
+    float4 skin[3];
+    skinningMat(palette, in.geom0, in.geom1, skin);
+    const float3 position = opGeomPos(in.position, skin);
+    const float3 normal = opGeomDirection(in.normal, skin);
+    const float4 tangent = float4(opGeomDirection(in.tangent.xyz, skin), in.tangent.w);
+    return gbufferVertex(position, normal, tangent, in.uv0, in.uv1, in.color, draw);
 }
 
 // GM_ps_Main's body, after PS_ComputeAlbedo's diffuse. Without USE_UV1_PARAMS the shader uses
@@ -90,7 +113,10 @@ static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, consta
     GBufferOut out;
     out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
     out.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
-    out.normal = float4(n, 0.0);
+    // w: what the draw's depth range takes off (zd: 1 - MaxZ, 0 for the full range), so the
+    // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there
+    // instead (ReadGBuffer.fxh, SEPARATE_DEPTH 0 on PC), which a depth range doesn't change
+    out.normal = float4(n, draw.params.w);
     out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap, samp), 1.0);
     return out;
 }

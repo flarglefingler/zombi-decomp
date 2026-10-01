@@ -1,6 +1,7 @@
 #include "skl/skeleton.h"
 
 #include "core/log.h"
+#include "mth/matrix.h"
 
 namespace skl {
 
@@ -29,6 +30,17 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         if (b.parent >= i32(i)) throw core::LoadError(core::format(".skn: bone %u's parent %d comes after it", i, b.parent));
         s.parents_.push_back(b.parent);
         s.bones_.push_back(std::move(b));
+    }
+    // The end of the load (0x636850..0x63692A): per bone, its bind matrix in the object's space
+    // (skn+0x18: a root's local copied, 0x476350; else local x the parent's, 0x4B0EE0) and its
+    // inverse (0x4B0A90) pushed onto skn+0x38. Computed here, before the rest is read: they
+    // depend on the bones alone.
+    std::vector<core::Mat4> global(count);
+    s.invBind_.reserve(count);
+    for (u32 i = 0; i < count; i++) {
+        const i32 p = s.parents_[i];
+        global[i] = p < 0 ? s.bones_[i].local : mth::mul(s.bones_[i].local, global[size_t(p)]);
+        s.invBind_.push_back(mth::invertAffine(global[i]));
     }
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
     if (r.readU32()) {

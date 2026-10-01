@@ -1,9 +1,11 @@
 #pragma once
 
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "core/math.h"
+#include "k3d/skin.h"
 #include "res/resource.h"
 
 // Visuals (.geo / .lod, tag VISU). Loader zd_VISU_LoadCallback (0x54ABC0): visual type,
@@ -86,6 +88,9 @@ struct GeometricMesh {
     u16 visFlags = 0;
     u32 version = 0;
     u32 flags = 0;
+    // Its Skin mesh modifier (the only mesh modifier read; k3d/skin.h), when it's skinned: 267
+    // meshes, all with the vertex format 0x487B (docs/formats/visual.md, Skinned meshes).
+    std::shared_ptr<const Skin> skin;
     std::vector<core::Vec3> points, normals, tangents, binormals;
     std::vector<u32> colors;
     std::vector<core::Vec2> uv1, uv2;
@@ -128,6 +133,9 @@ struct VisualInstance {
     u32 visualKey = 0;         // .geo / .lod
     u32 materialListKey = 0;   // .mat
     u32 drawMask = 0;          // fileDrawMask
+    // +0xAC: with draw mask 0x100, the render instance's viewport MaxZ is 1 - min(0.05 x this,
+    // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; render/metal/visual_items.mm)
+    f32 depthFactor = 0;
     u8 zList = 0, lightMask = 0, postRenderMask = 0, lightmapGroup = 0;
     u32 instanceFlags = 0;
     f32 extra[3] = {};         // +0xD8: f3_ExtraParam (USE_INSTANCECOLOR2 multiplies the vertex colour by it)
@@ -149,6 +157,14 @@ struct Vertex {
     f32 color[4];    // colour 0 (f4_Color1 in basic.fx, f4_Col in crackDirt.fx), raw 0..1
 };
 
+// A skinned vertex's blend data (the vertex format's bit 0x40): up to four indices into the
+// skin's bone list (BLENDWEIGHT1, UBYTE4) and their weights (BLENDWEIGHT0; the shipped meshes'
+// UBYTE4N bytes / 255 sum to 1).
+struct BlendVertex {
+    f32 weights[4];
+    u8 indices[4];
+};
+
 struct MeshPart {
     u32 firstIndex = 0;
     u32 indexCount = 0;
@@ -158,6 +174,7 @@ struct MeshPart {
 
 struct RenderMesh {
     std::vector<Vertex> vertices;
+    std::vector<BlendVertex> blend;  // per vertex, for a skinned mesh's skinned draws (buildSkinnedRenderMesh)
     std::vector<u32> indices;
     std::vector<MeshPart> parts;
     core::Vec3 boundsMin, boundsMax;
@@ -171,7 +188,11 @@ struct RenderMesh {
     } volume;
 };
 
-// Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh.
+// Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh. A
+// skinned mesh gets its CPU mesh (its bind pose, as an unbound skin draws).
 RenderMesh buildRenderMesh(const GeometricMesh& mesh);
+// A skinned mesh's GPU vertices with their blend data, for the draws a skeleton poses; empty when
+// the mesh has no skin or its GPU data isn't read.
+RenderMesh buildSkinnedRenderMesh(const GeometricMesh& mesh);
 
 }  // namespace k3d

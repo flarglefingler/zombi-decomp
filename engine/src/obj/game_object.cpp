@@ -40,6 +40,7 @@ GameObject* GameObject::duplicate() {
     o->matrix = matrix;
     o->applyRank = applyRank;
     o->customBits = customBits;
+    o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;
     o->sectors = sectors;
@@ -106,6 +107,13 @@ void GameObject::zd_ControlRenderSet(bool render) {
     const u32 before = control;
     control = (control & kControlRender) ? (control | kControlRendered) : (control & ~kControlRendered);
     if ((before & kControlRendered) != (control & kControlRendered)) stateChange(1);
+}
+
+void GameObject::zd_ControlApplySet(bool apply) {
+    // 0x6CD450 -> 0x632BA0 when bit 8 changes
+    const u32 before = control;
+    control = apply ? (control | kControlApply) : (control & ~kControlApply);
+    if (before != control) control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
 }
 
 void GameObject::stateChange(u32 changes) {

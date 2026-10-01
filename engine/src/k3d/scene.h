@@ -34,6 +34,10 @@ public:
     struct Mesh {
         RenderMesh render;
         u32 materialListKey = 0;  // the .mat this mesh references
+        // A skinned mesh's skin, and its GPU vertices with their blend data for the draws a
+        // skeleton poses (`render` is its bind pose, as the scene draws it)
+        std::shared_ptr<const Skin> skin;
+        RenderMesh skinned;
     };
 
     std::shared_ptr<const Mesh> mesh(u32 visualKey);  // follows .lod to its first level
@@ -121,6 +125,26 @@ struct LightItem {
     SceneLight placed;   // placed.light: the .lig as loaded
     f32 multiplier = 0;  // LIG +0xB0 now
     u32 flags = 0;       // LIG +0xA4 now
+};
+
+// A visual item of a run-time object (its visual modifier's, k3d/visual_modifier.h): the visual
+// instance placed by its object. It exists while it's registered with the visibility manager,
+// which is while its object shows its visuals (0x63F550); the renderer draws the registered items
+// every frame like the scene's instances (Renderer::setVisualItems). A skinned mesh a skeleton
+// bound (the first-person body's parts) draws with the skeleton's object's matrix and this frame's
+// palette instead (docs/formats/visual.md, Skinned meshes).
+struct VisualItem {
+    u32 objectKey = 0;           // its object's .obj (its model's, for a copy)
+    u32 viiKey = 0;
+    std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
+    core::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
+    u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
+    SectorList sectors;          // its object's sectors
+    // The skin binding (vi +0xB0, 0x4D3200), when a skeleton bound the mesh's skin
+    bool skinned = false;
+    core::Mat4 skinTransform;    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
+    core::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
+    std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
 };
 
 // A lens flare placed by its object.

@@ -6,6 +6,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/shape_manager.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -29,6 +30,11 @@ constexpr i32 kSlotKeys[128] = {
 // The survivor whose copy becomes the first-person puppet. [I] The save picks it; the Casual
 // template stands in (docs/deviations.md T3).
 constexpr const char* kSurvivorTemplate = "Casual_First_H_M_Reg_Test.obj";
+// The survivor's shape (the actor's spawn data, +0xFB4, from the save). [I] The M01a save's
+// outfit stands in: the arms 01 and the lower body 00 (Casual_First_H_M_Reg.grp ids 1 and 10),
+// which only shape 18 (First_Casual_H_M_Reg_18) of Casual_First_H_M_Reg_Test.shp has
+// (docs/deviations.md T19).
+constexpr i32 kSurvivorShape = 18;
 
 PlayerManager* g_instance = nullptr;
 
@@ -128,6 +134,11 @@ bool PlayerManager::createPlayer() {
     player_.camera = camera;
     player_.actor = actor;
     actor->setPlayer(&player_);
+    // The puppet's outfit (SetupPuppets' end, 0x100E4CE8..0x100E4D4C): the survivor's
+    // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
+    // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
+    // [I] The spawn data comes from the save: its shape stands in (docs/deviations.md T19).
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) shapes->zd_PuppetSetup(puppet->object, kSurvivorShape, 1);
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;

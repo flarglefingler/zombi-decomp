@@ -8,6 +8,8 @@
 // does nothing (reads give 0 or null).
 namespace obj {
 
+void OBJ_ControlApplySet(zd_OBJ* object, i64 apply);              // 0x6CD450
+void OBJ_ControlRenderSet(zd_OBJ* object, i64 render);            // 0x6CD6A0 -> 0x63E620
 i64 OBJ_ApplyRankGet(zd_OBJ* object);                             // 0x6CC910
 void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank);                  // 0x6CC9B0
 i64 OBJ_CustomBitsGet(zd_OBJ* object);                            // 0x6CDA30: +0x20

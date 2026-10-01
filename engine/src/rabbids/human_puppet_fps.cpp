@@ -383,27 +383,33 @@ void HumanPuppetFPS::ik(f32 dt) {
         cam = rolled * spine.inverse() * cam;  // CamProp1 rides on Spine2
         spine = rolled;
     }
-    // 0x10076760: the crouch's arm offset and clock (human_puppet_fps_crouch.cpp). (The arm
-    // offsets, the rotation lag and the strafe tilt move only Spine2, the arms: 0x10076760 restores
-    // CamProp1, and Spine2's set isn't mirrored. It also advances the landing time, below.)
+    // 0x10076760: the crouch's clock, and its "_Camera" curves' offset of the arms
+    // (human_puppet_fps_crouch.cpp). [I] That offset, the rotation lag and the strafe tilt, which
+    // move Spine2 with CamProp1 restored, aren't applied (docs/deviations.md T20). It also advances
+    // the landing time, below.
     core::Vec3 arms;
     crouchClock(dt, arms);
 
     // The view's pitch, times the view mode's blend (written back): Spine2 turns so that CamProp1
-    // turns about owner X through the camera point (FUN_103000A0), then Spine2 slides forward and
-    // down, carrying the camera
+    // turns about owner X through the camera point (FUN_103000A0 on CamProp1, then Spine2 =
+    // Spine2 x CamProp1^-1 x the turned CamProp1), then Spine2 slides forward and down; set into
+    // the skeleton (SKL_OwnerSet(Spine2)), it carries the arms, the head and CamProp1 under it,
+    // where the camera reads it. [I] The inverse is core::Mat4's (the DLL's FUN_1005F560 is an
+    // affine one by cofactors) and the products' arithmetic order isn't the DLL's; the run roll,
+    // which the game sets into the skeleton before (SKL_OwnerRotationSet(Spine2) in 0x10078E90),
+    // reaches it only through this set (docs/deviations.md T20).
     const f32 p = (viewMode_ == 0 ? viewBlend_ : 1.0f - viewBlend_) * pitch_;
     pitch_ = p;
     const f32 c = std::cos(p), s = std::sin(p);
+    const core::Mat4 spineInCam = cam.inverse() * spine;  // Spine2 in CamProp1's frame
     for (int axis = 0; axis < 3; axis++) {
         const core::Vec3 a = column(cam, axis);
         setColumn(cam, axis, {a.x, a.y * c - a.z * s, a.y * s + a.z * c});
     }
-    cam.at(1, 3) -= p * 0.2f;
-    cam.at(2, 3) -= (1.0f - c) * 0.2f;
-    // CamProp1 into the skeleton (SKL_OwnerSet), where the camera reads it. [I] Spine2's own set
-    // isn't mirrored: nothing reads it until the arms are drawn.
-    ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
+    spine = cam * spineInCam;
+    spine.at(1, 3) -= p * 0.2f;
+    spine.at(2, 3) -= (1.0f - c) * 0.2f;
+    ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
 
     // 0x10076760: the landing curves' clock
     if (0.0f <= landT_) {

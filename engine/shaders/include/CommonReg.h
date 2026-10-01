@@ -57,7 +57,8 @@ struct DrawUniforms {
     float4 lmScale;    // PS_LMScale; w = 1 when the draw has a lightmap
     float4 lmOffset;   // PS_LMOffset
     float4 sh[4];      // PS_SHData c0..c3 (packed units)
-    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: unused
+    float4 params;     // x: 1 = USE_SH, y: alpha threshold, z: 1 = USE_UV1_PARAMS, w: 1 - the viewport's MaxZ
+                       // the draw takes (draw mask 0x100: the first-person arms), 0 for the full range
     float4 diffuseMultiplier;  // f4_Diffuse1Multiplier
     float4 rimParams;  // f4_RimParams: power, mul, normal tweening, spec cube intensity
     uint4 features;    // x: RGBAO mode (1 AO, 2 self-illumination, 3 both), y: RGBAO on the second UV set, z: USE_RIM,

@@ -1,0 +1,172 @@
+// The run-time objects' visual items (k3d::VisualItem, Renderer::setVisualItems): the first-person
+// body's parts. Their draws are made every frame from the items as the last frame left them, like
+// the scene's instances (scene.mm, addInstance) but with the skinned mesh and its palette when a
+// skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
+// 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
+// shadow maps after the scene's casters. What isn't the game's yet: docs/deviations.md T21.
+#include "render/metal/renderer_impl.h"
+
+#include <bit>
+
+namespace render {
+
+const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh& rm) {
+    auto [it, inserted] = skinnedMeshes.try_emplace(key);
+    GpuMesh& gm = it->second;
+    if (inserted) {
+        gm.vertices = [device newBufferWithBytes:rm.vertices.data() length:rm.vertices.size() * sizeof(k3d::Vertex)
+                                         options:MTLResourceStorageModeShared];
+        gm.indices = [device newBufferWithBytes:rm.indices.data() length:rm.indices.size() * sizeof(u32)
+                                        options:MTLResourceStorageModeShared];
+        gm.blend = [device newBufferWithBytes:rm.blend.data() length:rm.blend.size() * sizeof(k3d::BlendVertex)
+                                      options:MTLResourceStorageModeShared];
+        gm.parts = rm.parts;
+    }
+    return &gm;
+}
+
+// The frame's draws of the visual items. cameraDepthFactor: the camera's +0x120 (the settings'
+// camera block +0xDC, 0x4A0C50), for the depth range of the items whose .vii has none.
+void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
+    itemOpaque.clear();
+    itemMask.clear();
+    itemShadowSolid.clear();
+    itemShadowMasked.clear();
+    sectorLists.resize(sceneSectorLists);
+    itemDepthRange = false;
+    if (!assets) return;
+    static std::unordered_map<u64, bool> logged;  // what isn't drawn yet, once per material layer
+    for (const k3d::VisualItem& it : visualItems) {
+        const k3d::VisualInstance& vi = *it.vi;
+        auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
+        if (!mesh) continue;
+        // Helper geometry (no material list at all) isn't drawn, as the scene's (k3d/scene.cpp).
+        // [I] A .lod's other levels aren't picked: the first is drawn (every first-person part's
+        // set has one level).
+        if (!mesh->materialListKey && !vi.materialListKey) continue;
+        const bool skinned = it.skinned && !mesh->skinned.vertices.empty();
+        const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
+        if (rm.vertices.empty()) continue;
+        const GpuMesh* gm = skinned ? uploadSkinnedMesh(vi.visualKey, rm) : &uploadMesh(vi.visualKey, *mesh);
+
+        // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
+        // (0x529FF0 -> the Skin modifier's vt+0x34, 0x51A490), else the item's (0x4D3E70)
+        const core::Mat4 model = skinned ? it.skinTransform : it.transform;
+        DrawUniforms du{};
+        copyMatrix(model, du.model);
+        du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
+        vi.instanceColorRgba(du.instanceColor);
+        std::copy(vi.extra, vi.extra + 3, du.extraParam);
+        const core::Vec3 localCenter = (rm.boundsMin + rm.boundsMax) * 0.5f;
+        const core::Vec3 center = model.transformPoint(localCenter);
+        f32 radius = 0;
+        for (int c = 0; c < 8; c++) {
+            const core::Vec3 corner{(c & 1) ? rm.boundsMax.x : rm.boundsMin.x, (c & 2) ? rm.boundsMax.y : rm.boundsMin.y,
+                                    (c & 4) ? rm.boundsMax.z : rm.boundsMin.z};
+            radius = std::max(radius, core::length(model.transformPoint(corner) - center));
+        }
+        // SH from the probe cloud for a dynamic instance without a lightmap (0x529FF0 -> 0x4D04E0):
+        // at the binding's position (its Hips) when it has one, else the bounds' centre
+        if (it.dynamicState >= 3 && probeCloud && probeCloud->probeCloud &&
+            probeCloud->probeCloud->sample(skinned ? it.skinPosition : center, du.sh))
+            du.params[0] = 1;
+        // The depth range (draw mask 0x100, 0x4D3E70 / 0x497E30): +0xBC = 1 - min(0.05 x f, 0.999),
+        // f the .vii's +0xAC, or the camera's +0x120 when that's 0; the draw sets it as the
+        // viewport's MaxZ (0x5A5B80 / 0x5A5EC0 / 0x5A6200 -> 0x5A24D0, SetViewport)
+        f32 maxZ = 1;
+        if (vi.drawMask & 0x100) {
+            const f32 f = vi.depthFactor != 0.0f ? vi.depthFactor : cameraDepthFactor;
+            const f32 t = f * 0.05f;
+            const f32 cut = t - 0.999f < 0.0f ? t : 0.999f;
+            maxZ = 1.0f - cut;
+            du.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.metal)
+        }
+        id<MTLBuffer> palette = nil;
+        if (skinned) {
+            const size_t bytes = std::max<size_t>(it.palette.size() * sizeof(f32), 16);
+            palette = it.palette.empty() ? [device newBufferWithLength:bytes options:MTLResourceStorageModeShared]
+                                         : [device newBufferWithBytes:it.palette.data() length:bytes options:MTLResourceStorageModeShared];
+        }
+        const u32 sectors = sectorListIndex(it.sectors);
+        const u8 maskCull = (vi.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
+        const bool castsShadow = (vi.drawMask & 0x400000) != 0;
+        // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
+        const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
+        auto list = listKey ? assets->materialList(listKey) : nullptr;
+        bool batchQueued = false;
+        for (size_t p = 0; p < gm->parts.size(); p++) {
+            const k3d::MeshPart& part = gm->parts[p];
+            const u32 mtaKey = list && part.materialId < list->size() ? (*list)[part.materialId] : 0;
+            if (list && !mtaKey) continue;  // an empty slot: not drawn
+            auto mta = mtaKey ? assets->material(mtaKey) : nullptr;
+            for (int layer : drawnLayers(mtaKey, *assets)) {
+                const GpuMaterial* mat = gpuMaterial(mtaKey, layer, *assets);
+                DrawItem item{gm, &part, mat, white, du, center, radius, it.objectKey, mtaKey, layer};
+                item.zList = vi.zList;
+                item.lightMask = vi.lightMask;
+                item.castsShadow = castsShadow;
+                item.sectors = sectors;
+                item.palette = palette;
+                item.maxZ = maxZ;
+                if (!(mta && mta->doubleSided())) item.cull = maskCull;
+                // The spot shadow maps (pass 2), as addInstance: the depth batch once, material-less,
+                // or a part whose .mta casts (+0x18 bit 2), solid or through its mask
+                if (castsShadow) {
+                    if (part.depthBatch) {
+                        if (!batchQueued) {
+                            DrawItem b = item;
+                            b.cull = maskCull;
+                            b.spotShadow = 1;
+                            itemShadowSolid.push_back(b);
+                            batchQueued = true;
+                        }
+                    } else if (mta && mta->castsSpotShadow() && !mat->sfx && !mat->smog && !mat->decal && !mat->sky) {
+                        item.spotShadow = 2;
+                        (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
+                    }
+                }
+                if (!mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend) {
+                    (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
+                    itemDepthRange |= maxZ < 1.0f;
+                } else if (logged.emplace((u64(mtaKey) << 8) | u64(layer), true).second) {
+                    // [I] A run-time item's forward, SplashRabbids, decal or sky layer isn't drawn
+                    // yet (none of the first-person body's materials has one)
+                    LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
+                             assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(mtaKey).c_str(),
+                             mat->sfx ? "SplashRabbids" : mat->decal ? "decal" : mat->sky ? "sky" : mat->smog ? "smog" : "forward");
+                }
+            }
+        }
+    }
+}
+
+void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,
+                                    u32 w, u32 h) {
+    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(w), double(h), 0, double(d.maxZ)}];
+    if (d.palette) {
+        [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
+        [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+    }
+    drawItem(enc, d, stats, bindTextures);
+    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(w), double(h), 0, 1}];
+}
+
+// The G-buffer's depth for its readers when a drawn item had a depth range (zd/core/gbufferDepth.metal).
+void Renderer::Impl::encodeGBufferDepth(id<MTLCommandBuffer> cb) {
+    if (!zFixRT || zFixRT.width != depthRT.width || zFixRT.height != depthRT.height)
+        zFixRT = makeTarget(MTLPixelFormat(kDepthFormat), u32(depthRT.width), u32(depthRT.height));
+    MTLRenderPassDescriptor* p = [MTLRenderPassDescriptor renderPassDescriptor];
+    p.depthAttachment.texture = zFixRT;
+    p.depthAttachment.loadAction = MTLLoadActionDontCare;
+    p.depthAttachment.storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "G-buffer depth");
+    [enc setRenderPipelineState:gbufferDepthPass];
+    [enc setDepthStencilState:depthAlwaysWrite];
+    [enc setFragmentTexture:depthRT atIndex:0];
+    [enc setFragmentTexture:normalRT atIndex:1];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+    zReadRT = zFixRT;
+}
+
+}  // namespace render
