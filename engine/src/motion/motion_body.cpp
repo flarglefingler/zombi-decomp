@@ -7,6 +7,7 @@
 #include "mot/shape_mesh.h"
 #include "mot/shape_sphere.h"
 #include "motion/collision_group.h"
+#include "motion/game_materials.h"
 #include "motion/geometry.h"
 #include "motion/modifier.h"
 #include "motion/physics_body.h"
@@ -68,10 +69,11 @@ void MotionBody::createShapes() {
                 shape = std::make_unique<mot::ShapeCapsule>(s.halfLength, s.radius);
                 break;
             case Shape::Mesh: {  // 0x7A7430 -> 0x736A80 -> 0x881D10, the object's scale (0x881F10)
-                std::shared_ptr<const mot::MeshData> mesh = owner_.meshData(s.geoKey);
-                if (!mesh) continue;
-                auto m = std::make_unique<mot::ShapeMesh>(mesh);
+                std::shared_ptr<const MeshGeometry> geometry = owner_.meshGeometry(s.geoKey);
+                if (!geometry || !geometry->data) continue;
+                auto m = std::make_unique<mot::ShapeMesh>(geometry->data);
                 m->scale = owner_.objectScale();
+                setTriangleMaterials(*m, *geometry);
                 shape = std::move(m);
                 break;
             }
@@ -101,10 +103,46 @@ void MotionBody::createShapes() {
         ps.setLocalGroup(s.localGroup);
         ps.setLocalRules(s.localRules);
         ps.setQueryFlags(queryFlags(s));
+        // 0x7A8750: the .gml's material of its game-material id (null, the default record's
+        // handle, for an id the list lacks or without a list)
+        if (auto gml = owner_.gameMaterials())
+            w.library().entries()[entry].shape->material = gml->find(s.gameMaterialId);
+        else
+            w.library().entries()[entry].shape->material = nullptr;
         const bool meshOfMovable = s.type == Shape::Mesh && !w.isStatic();
         if (!meshOfMovable) ps.setDetects(!(s.flags & 1));
         if (!meshOfMovable) ps.setReports(!(s.flags & 2));
         if (!w.isStatic() && volumetric) ps.setFlag10(s.flags & 4);  // 0x7433E0
+    }
+}
+
+void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& geometry) {
+    // 0x7A7A10, with a .gml and the .geo: each triangle's game material (0x511E00), the distinct
+    // library materials in the order met (0x736D90 -> 0x881E60), each triangle's pick written at
+    // its index within its element (known-bugs.md #64: the elements after the first overwrite the
+    // first ones' picks; [I] the slots never written read 0), then each kept triangle's pick from
+    // its original index (0x881810)
+    std::shared_ptr<const GameMaterials> gml = owner_.gameMaterials();
+    if (!gml) return;
+    size_t total = 0;
+    for (const auto& e : geometry.materialIds) total += e.size();
+    std::vector<u32> pick(total, 0);
+    std::vector<const mot::Material*> table;
+    for (const auto& element : geometry.materialIds) {
+        for (size_t t = 0; t < element.size(); t++) {
+            const mot::Material* m = gml->find(element[t]);
+            size_t k = 0;
+            while (k < table.size() && table[k] != m) k++;
+            if (k == table.size()) table.push_back(m);
+            pick[t] = u32(k);
+        }
+    }
+    mesh.triangleMaterials = std::move(table);
+    const mot::MeshData& data = *mesh.data;
+    mesh.triangleMaterial.resize(data.triangles().size());
+    for (size_t i = 0; i < data.triangles().size(); i++) {
+        const u32 original = data.originalIndex(u32(i));
+        mesh.triangleMaterial[i] = u8(original < pick.size() ? pick[original] : 0);
     }
 }
 

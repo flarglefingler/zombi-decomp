@@ -7,11 +7,16 @@
 // 0xCA2EBC, the zones 0xCA2ED8 / 0xCA2EF4 / 0xCA2F10; docs/formats/motion.md 1c, 4.3): its data,
 // its modifier, its body wrapper (+0x10), and what the engine does with it each frame: its target
 // (the object or its bone), the drive toward it, the evolutions.
+namespace mot {
+class ShapeMesh;
+}
+
 namespace motion {
 
 class Modifier;
 class PhysicsBody;
 class PhysicsEntity;
+struct MeshGeometry;
 
 class MotionBody {
 public:
@@ -45,6 +50,7 @@ public:
 private:
     void applyProperties();  // 0x73E0F0
     void createShapes();     // each shape's vt+8 (0x7A75D0, 0x7A71F0, 0x7A72A0, 0x7A7430, 0x7A7360)
+    void setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& geometry);  // 0x7A7A10
 
     Modifier& owner_;   // +0x14
     const Body& data_;

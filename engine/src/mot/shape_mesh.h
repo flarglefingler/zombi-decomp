@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "mot/mesh_data.h"
 #include "mot/shape.h"
@@ -17,7 +18,17 @@ public:
     Aabb aabb(const Transform& world) const override;  // 0x8F38B0
 
     std::shared_ptr<const MeshData> data;  // +0x18
+    // +0x1C / +0x20: the materials its triangles pick, and +0x24 / +0x28 the pick of each kept
+    // triangle (0x881E60 -> 0x8818B0, 0x881810); empty when it has none (the shape's own material)
+    std::vector<const Material*> triangleMaterials;
+    std::vector<u8> triangleMaterial;
     Vec3 scale{1, 1, 1};                   // +0x2C
+
+    // The material of a kept triangle (the contacts' 0x90C6D0 / 0x90B4C0)
+    const Material* materialOf(u32 triangle) const {
+        if (triangleMaterial.empty()) return material;
+        return triangleMaterials[triangleMaterial[triangle]];
+    }
 };
 
 }  // namespace mot

@@ -4,6 +4,7 @@
 #include <unordered_map>
 
 #include "core/log.h"
+#include "motion/game_materials.h"
 #include "motion/geometry.h"
 #include "motion/motion_body.h"
 #include "motion/physics.h"
@@ -142,6 +143,16 @@ core::Vec3 Modifier::objectScale() const {
 std::shared_ptr<const mot::MeshData> Modifier::meshData(u32 geoKey) const {
     if (!library_ || !geoKey) return nullptr;
     return loadMeshData(*library_, geoKey);
+}
+
+std::shared_ptr<const MeshGeometry> Modifier::meshGeometry(u32 geoKey) const {
+    if (!library_ || !geoKey) return nullptr;
+    return loadMeshGeometry(*library_, geoKey);
+}
+
+std::shared_ptr<const GameMaterials> Modifier::gameMaterials() const {
+    if (!library_ || !file_->gmlKey) return nullptr;
+    return loadGameMaterials(*library_, file_->gmlKey);
 }
 
 }  // namespace motion

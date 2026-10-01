@@ -106,6 +106,7 @@ add_library(zd_engine STATIC
   src/motion/world.cpp
   src/motion/modifier.cpp
   src/motion/geometry.cpp
+  src/motion/game_materials.cpp
   src/motion/motion_body.cpp
   src/motion/physics.cpp
   src/motion/physics_world.cpp
@@ -122,7 +123,25 @@ add_library(zd_engine STATIC
   src/mot/shape_convex.cpp
   src/mot/shape_mesh.cpp
   src/mot/mesh_data.cpp
+  src/mot/closest_point_triangle.cpp
+  src/mot/collide_triangle_sphere.cpp
+  src/mot/collide_triangle_capsule.cpp
+  src/mot/mesh_patch_filter.cpp
+  src/mot/collide_mesh_sphere.cpp
+  src/mot/collide_mesh_capsule.cpp
+  src/mot/collision_dispatcher.cpp
+  src/mot/rotation.cpp
+  src/mot/manifold.cpp
+  src/mot/contact_record.cpp
+  src/mot/broadphase.cpp
+  src/mot/narrowphase.cpp
+  src/mot/island.cpp
+  src/mot/island_manager.cpp
+  src/mot/solver_rows.cpp
+  src/mot/solver_contacts.cpp
+  src/mot/solver.cpp
   src/crt/libm.cpp
+  src/crt/qsort.cpp
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
@@ -269,6 +288,13 @@ set_source_files_properties(src/motion/motion_body.cpp src/motion/physics.cpp sr
                             src/mot/world.cpp src/mot/entity.cpp src/mot/body.cpp src/mot/rigid_body.cpp
                             src/mot/shape_sphere.cpp src/mot/shape_box.cpp src/mot/shape_capsule.cpp
                             src/mot/shape_convex.cpp src/mot/shape_mesh.cpp src/mot/mesh_data.cpp src/crt/libm.cpp
+                            src/mot/closest_point_triangle.cpp src/mot/collide_triangle_sphere.cpp
+                            src/mot/collide_triangle_capsule.cpp src/mot/mesh_patch_filter.cpp
+                            src/mot/collide_mesh_sphere.cpp src/mot/collide_mesh_capsule.cpp
+                            src/mot/collision_dispatcher.cpp src/mot/rotation.cpp src/mot/manifold.cpp
+                            src/mot/contact_record.cpp src/mot/broadphase.cpp src/mot/narrowphase.cpp
+                            src/mot/island.cpp src/mot/island_manager.cpp src/mot/solver_rows.cpp
+                            src/mot/solver_contacts.cpp src/mot/solver.cpp src/crt/qsort.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -477,7 +503,7 @@ add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
-add_executable(zd_physics src/tools/physics.cpp src/tools/motion_listing.cpp)
+add_executable(zd_physics src/tools/physics.cpp src/tools/motion_listing.cpp src/tools/motion_drop.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

@@ -13,6 +13,8 @@
 //   --motion-check          every .mtn read to its last byte (motion/file.h), with the counts
 //   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
 //                           joints, effectors; the library's masses, groups and rules)
+//   --motion-drop           the zombie ragdoll's hips and a thigh dropped from 1 m above --pos onto
+//                           the level's MOTION meshes, a line per library step (tools/motion_drop.h)
 //   --motion-level [text]   the level's MOTION components made as entities in world 0 (those whose
 //                           object name contains the text; all with an empty text)
 //
@@ -35,6 +37,7 @@
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
+#include "tools/motion_drop.h"
 #include "tools/motion_listing.h"
 #include "wor/group.h"
 
@@ -96,7 +99,7 @@ int main(int argc, char** argv) {
     }
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
-    bool list = false, quiet = false, run = false, motionCheck = false, listMotionLevel = false;
+    bool list = false, quiet = false, run = false, motionCheck = false, listMotionLevel = false, motionDrop = false;
     std::vector<std::string> motionFiles;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
     core::Vec3 wanted{0, 0, 0};
@@ -117,6 +120,8 @@ int main(int argc, char** argv) {
             motionCheck = true;
         } else if (a == "--motion") {
             motionFiles.push_back(value());
+        } else if (a == "--motion-drop") {
+            motionDrop = true;
         } else if (a == "--motion-level") {
             listMotionLevel = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionLevel = argv[++i];
@@ -184,6 +189,15 @@ int main(int argc, char** argv) {
         }
     }
     if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
+    if (motionDrop) {
+        const u32 ragdoll = findByName(lib, "Fixed_Part_skeleton", ".mtn");
+        if (!ragdoll) {
+            std::fprintf(stderr, "no Fixed_Part_skeleton.mtn\n");
+            return 1;
+        }
+        tools::motionDrop(lib, scene.motionObjects, ragdoll, pos, frames, dt);
+        return 0;
+    }
     if (!dumpName.empty()) {  // --dump text: the world triangles of the COBs whose object name contains it
         for (const cob::Instance& i : world.instances) {
             if (i.name.find(dumpName) == std::string::npos) continue;

@@ -13,8 +13,10 @@
 namespace mot {
 
 class Entity;
+class Island;
 class Shape;
 class World;
+struct ContactRecord;
 
 // A shape on a body (0x8E56D0's entry, 0x30 bytes)
 struct ShapeEntry {
@@ -109,9 +111,28 @@ public:
     u8 flags6E = 0;
     // +0x18: a rigid body's still timer (0x8ED270)
     f32 sleepTimer = 0;
-    // The island it's in (+8; mot/island_manager.h), −1 none
-    i32 island = -1;
+    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; mot/island.h)
+    Island* island = nullptr;
+    u16 islandSlot = 0xFFFF;
+    // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)
+    std::vector<ContactRecord*> records;
     void* userData = nullptr;  // the engine's body wrapper (+0x14 in the exe)
+
+    // The rigid body's vt+0x14 (0x8EBB80) / +0x10 (0x8EC160): awake (the state's low bits and the
+    // still timer cleared) / asleep (state 2, the velocities zeroed, its contacts' manifolds freed).
+    // A static body has neither.
+    virtual void activate() {}
+    virtual void deactivate() {}
+    // vt+8 (0x8EC3F0) / vt+0xC (0x8ED270): the position integration and the still timer
+    virtual void integrate(f32 h) { (void)h; }
+    virtual void updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
+        (void)h, (void)duration, (void)linear, (void)angular;
+    }
+    // 0x891AA0's mass step: a rigid body that stopped being keyframed gets its centre of mass and
+    // inertia (0x8EC9A0, 0x8ECB10), its +0x6E flag 0x10 cleared (set while it's keyframed)
+    virtual void keyframedMassProperties() {}
+    // The proxy's state +0x4B & 0xF: 0 awake, 1 ready to sleep, 2 asleep
+    u8 sleepState() const { return proxy.state & 0xF; }
 
 protected:
     Transform transform_;  // +0x20

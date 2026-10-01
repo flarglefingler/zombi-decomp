@@ -128,9 +128,12 @@ void Body::updateAabb() {
 }
 
 void Body::setKeyframed(bool on) {
-    // 0x8E6BA0 -> 0x8E54B0 (the flag; 0x8782E0, the proxy's refresh), then each entry collidable
-    // when volumetric or keyframed
-    if (keyframed() != on) proxy.flags = u8(on ? proxy.flags | Proxy::Keyframed : proxy.flags & ~Proxy::Keyframed);
+    // 0x8E6BA0 -> 0x8E54B0 (the flag; the listeners' event 8 on, 9 off, 0x8782E0), then each entry
+    // collidable when volumetric or keyframed
+    if (keyframed() != on) {
+        proxy.flags = u8(on ? proxy.flags | Proxy::Keyframed : proxy.flags & ~Proxy::Keyframed);
+        if (World* w = world()) w->bodyKeyframed(*this, on);
+    }
     for (ShapeEntry& e : entries_) {
         const bool collidable = (e.flags & ShapeEntry::Volumetric) || on;
         e.flags = u8((e.flags & ~ShapeEntry::Collidable) | (collidable ? ShapeEntry::Collidable : 0));

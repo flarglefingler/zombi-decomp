@@ -25,6 +25,8 @@ namespace motion {
 
 class MotionBody;
 class PhysicsEntity;
+struct GameMaterials;
+struct MeshGeometry;
 
 class Modifier final : public obj::Modifier {
 public:
@@ -66,8 +68,11 @@ public:
     core::Mat4 objectMatrix() const;
     core::Mat4 objectRotationMatrix() const;
     core::Vec3 objectScale() const;
-    // A .geo's mesh data for its shapes (motion/geometry.h)
+    // A .geo's mesh data for its shapes, with its triangles' game materials (motion/geometry.h)
     std::shared_ptr<const mot::MeshData> meshData(u32 geoKey) const;
+    std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
+    // Its .gml's materials (the header's key, +0x44; motion/game_materials.h), null without one
+    std::shared_ptr<const GameMaterials> gameMaterials() const;
 
 private:
     void createPhysics();  // 0x750C90 with the lists frozen

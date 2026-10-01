@@ -18,6 +18,18 @@ public:
     u32 addShape(std::unique_ptr<Shape> shape, const Transform& local) override;
     void setKeyframed(bool on) override;
 
+    void keyframedMassProperties() override;
+    void activate() override;    // 0x8EBB80
+    void deactivate() override;  // 0x8EC160
+    // 0x8EC3F0: the centre of mass moved by v·h, the rotation turned by ω·h about it (0x8E7FE0,
+    // 0x8E8540) and re-orthonormalised (X, then Y less its X part, Z = X × Y, Y = Z × X), all in
+    // scalar single precision
+    void integrate(f32 h) override;
+    // 0x8ED270: the still timer against the body's thresholds (−1: the world's): reset when the
+    // body never sleeps or moves at least as fast as either; else it runs, and past the duration the
+    // body is ready to sleep (state 1)
+    void updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) override;
+
     // 0x8EC100: the volumetric entries' volumes summed
     f32 volume() const;
     // 0x880160 -> 0x8EC930: every volumetric entry's mass scaled by m / the old mass, the mass and

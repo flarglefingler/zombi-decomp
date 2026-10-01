@@ -149,6 +149,7 @@ TEXTS=(
   "motion_zombie_bones|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
+  "motion_drop|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-drop --frames 400"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"

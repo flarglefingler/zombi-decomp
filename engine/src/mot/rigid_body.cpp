@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "mot/contact_record.h"
+#include "mot/rotation.h"
 #include "mot/shape.h"
 #include "mot/world.h"
 
@@ -83,6 +85,78 @@ u32 RigidBody::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
 
 void RigidBody::setKeyframed(bool on) { Body::setKeyframed(on); }
 
+void RigidBody::keyframedMassProperties() {
+    if (keyframed()) {
+        flags6E |= MassPending;
+        return;
+    }
+    updateCenter();
+    updateInertia();
+    flags6E &= u8(~MassPending);
+}
+
+void RigidBody::activate() {
+    proxy.state &= 0xF0;
+    sleepTimer = 0;
+}
+
+void RigidBody::deactivate() {
+    proxy.state = u8((proxy.state & 0xF2) | 2);
+    angularVelocity = {0, 0, 0};
+    linearVelocity = {0, 0, 0};
+    // Its contacts' manifolds freed (0x8FC7E0 on each record of its list)
+    for (ContactRecord* r : records) r->clear();
+}
+
+void RigidBody::integrate(f32 h) {
+    Transform& t = transform_;
+    const Vec3 c = com_;
+    // The centre of mass in the world: T + ((Y·cy + X·cx) + Z·cz) per component
+    const Vec3 cw{t.t.x + ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z), t.t.y + ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
+                  t.t.z + ((t.y.z * c.y + t.x.z * c.x) + t.z.z * c.z)};
+    const Vec3 w = angularVelocity;
+    const f32 speed = std::sqrt((w.x * w.x + w.y * w.y) + w.z * w.z);
+    if (1.1920929e-07f < speed) {
+        const f32 angle = speed * h;
+        const f32 inv = 1.0f / std::sqrt((w.y * w.y + w.x * w.x) + w.z * w.z);
+        const Matrix3 q = axisAngle({w.x * inv, w.y * inv, w.z * inv}, angle);
+        const Matrix3 r = product({{t.x, t.y, t.z}}, q);
+        // Gram–Schmidt
+        Vec3 x = r.row[0], y = r.row[1];
+        const f32 xi = 1.0f / std::sqrt((x.y * x.y + x.x * x.x) + x.z * x.z);
+        x = {x.x * xi, x.y * xi, x.z * xi};
+        const f32 d = (x.y * y.y + x.x * y.x) + x.z * y.z;
+        y = {y.x - x.x * d, y.y - x.y * d, y.z - x.z * d};
+        Vec3 z{x.y * y.z - x.z * y.y, x.z * y.x - x.x * y.z, x.x * y.y - x.y * y.x};
+        const f32 zi = 1.0f / std::sqrt((z.y * z.y + z.x * z.x) + z.z * z.z);
+        z = {z.x * zi, z.y * zi, z.z * zi};
+        y = {z.y * x.z - z.z * x.y, z.z * x.x - x.z * z.x, x.y * z.x - z.y * x.x};
+        t.x = x;
+        t.y = y;
+        t.z = z;
+    }
+    // T = (v·h + c_w) − R·c, R·c per component (Y·cy + X·cx) + Z·cz
+    const Vec3 v = linearVelocity;
+    const Vec3 p{v.x * h + cw.x, v.y * h + cw.y, v.z * h + cw.z};
+    t.t = {p.x - ((t.y.x * c.y + t.x.x * c.x) + t.z.x * c.z), p.y - ((t.y.y * c.y + t.x.y * c.x) + t.z.y * c.z),
+           p.z - ((t.y.z * c.y + t.x.z * c.x) + t.z.z * c.z)};
+}
+
+void RigidBody::updateSleepTimer(f32 h, f32 duration, f32 linear, f32 angular) {
+    const f32 lin = sleepThresholds[0] == -1.0f ? linear : sleepThresholds[0];
+    const f32 ang = sleepThresholds[1] == -1.0f ? angular : sleepThresholds[1];
+    const Vec3 v = linearVelocity, w = angularVelocity;
+    if (!(flags6E & NeverSleeps) && (v.x * v.x + v.y * v.y) + v.z * v.z < lin * lin &&
+        (w.x * w.x + w.y * w.y) + w.z * w.z < ang * ang) {
+        sleepTimer = sleepTimer + h;
+        const f32 dur = sleepThresholds[2] == -1.0f ? duration : sleepThresholds[2];
+        if (dur < sleepTimer) proxy.state = u8((proxy.state & 0xF1) | 1);
+        return;
+    }
+    sleepTimer = 0;
+    proxy.state &= 0xF0;
+}
+
 f32 RigidBody::volume() const {
     // 0x8EC100
     f32 v = 0;
@@ -119,7 +193,7 @@ void RigidBody::updateCenter() {
 void RigidBody::updateInertia() {
     // 0x8ECB10: per volumetric entry, its unit inertia × its mass / its volume, the parallel-axis
     // term of its centre's offset d from the body's centre of mass added in the shape's frame,
-    // with the off-diagonal terms' sign flipped (+m·d_i·d_j; docs/known-bugs.md #71), then turned
+    // with the off-diagonal terms' sign flipped (+m·d_i·d_j; docs/known-bugs.md #73), then turned
     // into the body's frame (Lᵀ·I·L) and summed; then the inverse (0x8ED050)
     if (!entries_.empty()) {
         inertia_ = {};

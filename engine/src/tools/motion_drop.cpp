@@ -1,0 +1,100 @@
+#include "tools/motion_drop.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <memory>
+#include <string>
+
+#include "big/archive.h"
+#include "core/log.h"
+#include "k3d/scene.h"
+#include "mot/body.h"
+#include "mot/contact_record.h"
+#include "mot/island.h"
+#include "mot/rigid_body.h"
+#include "mot/world.h"
+#include "motion/modifier.h"
+#include "motion/motion_body.h"
+#include "motion/physics.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
+#include "motion/physics_world.h"
+#include "mth/matrix.h"
+
+namespace tools {
+
+namespace {
+
+u32 points(const mot::Body& b) {
+    u32 n = 0;
+    for (const mot::ContactRecord* r : b.records)
+        for (const auto& s : r->manifolds)
+            if (s.manifold->flags & mot::Manifold::Active) n += s.manifold->count;
+    return n;
+}
+
+void row(const char* name, const mot::RigidBody& b) {
+    const mot::Transform& t = b.transform();
+    std::printf(" | %s z %.6f vz %.6f state %u pts %u", name, t.t.z, b.linearVelocity.z, b.sleepState(), points(b));
+    if (std::getenv("ZD_DROP_DEBUG"))
+        std::printf(" v (%.4f %.4f) w (%.4f %.4f %.4f) timer %.3f flags %02X thr %.2f %.2f %.2f", b.linearVelocity.x, b.linearVelocity.y,
+                    b.angularVelocity.x, b.angularVelocity.y, b.angularVelocity.z, b.sleepTimer, b.flags6E,
+                    b.sleepThresholds[0], b.sleepThresholds[1], b.sleepThresholds[2]);
+}
+
+}  // namespace
+
+void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects, u32 key, core::Vec3 drop,
+                int frames, f32 dt) {
+    motion::Physics physics;
+    motion::Physics* previous = motion::Physics::instance();
+    motion::Physics::setInstance(&physics);
+    std::vector<std::unique_ptr<motion::Modifier>> modifiers;
+    for (const k3d::SceneMotionObject& o : objects) {
+        try {
+            modifiers.push_back(motion::Modifier::level(lib, o.mtnKey, o.objectKey, o.transform));
+        } catch (const core::LoadError& e) {
+            LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
+        }
+    }
+    // The ragdoll's file as a level component at the identity, its bodies but the hips (0) and the
+    // right thigh (1) disabled, those two made physical and placed
+    std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
+    motion::PhysicsEntity& entity = *ragdoll->entity();
+    for (size_t i = 2; i < entity.bodyCount(); i++) entity.body(i).setEnabled(false);
+    motion::PhysicsBody& hips = entity.body(0);
+    motion::PhysicsBody& thigh = entity.body(1);
+    for (motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
+    core::Mat4 at;
+    at.m[12] = drop.x, at.m[13] = drop.y, at.m[14] = drop.z + 1.0f;
+    hips.setMatrix(at);
+    at.m[12] = drop.x + 1.0f;
+    thigh.setMatrix(at);
+    for (motion::PhysicsBody* b : {&hips, &thigh}) {
+        b->setLinearVelocity({0, 0, 0}, true);
+        b->setAngularVelocity({0, 0, 0}, true);
+    }
+    mot::World& world = physics.world(0).library();
+    const auto& h = static_cast<const mot::RigidBody&>(hips.library());
+    const auto& t = static_cast<const mot::RigidBody&>(thigh.library());
+    std::printf("%zu MOTION components; dropped at (%.3f, %.3f, %.3f) + 1 m: hips (sphere) and thigh (capsule) at x + 1\n",
+                modifiers.size(), drop.x, drop.y, drop.z);
+    std::printf("hips mass %g, thigh mass %g; steps of %g s\n", h.mass(), t.mass(), dt * 0.5f);
+    int quiet = -1;
+    for (int f = 0; f < frames; f++) {
+        for (int sub = 0; sub < 2; sub++) {
+            world.step(dt * 0.5f);
+            std::printf("frame %d.%d", f, sub);
+            row("hips", h);
+            row("thigh", t);
+            std::printf("\n");
+        }
+        if (quiet < 0 && h.sleepState() == 2 && t.sleepState() == 2) quiet = 2;
+        if (quiet >= 0 && quiet-- == 0) break;
+    }
+    ragdoll.reset();
+    modifiers.clear();
+    motion::Physics::setInstance(previous);
+}
+
+}  // namespace tools
