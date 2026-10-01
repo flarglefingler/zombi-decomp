@@ -18,6 +18,7 @@
 #include "rabbids/door.h"
 #include "rabbids/game_flow.h"
 #include "rabbids/game_manager.h"
+#include "rabbids/gore_log.h"
 #include "rabbids/hud.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
@@ -136,9 +137,7 @@ public:
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
-            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order, 0};
-        for (const Effect_BulletImpact::zd_SfxRequest& r : Effect_BulletImpact::zd_SfxRequestsTake())
-            if (n < max) out[n++] = {2, r.object, r.position, r.normal, 0, 0, i32(r.material), r.weaponType};
+            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order};
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
@@ -282,6 +281,15 @@ public:
         flow.inGameEnter();
     }
     void zd_GameUpdate(f32 dt) override { zd_GameFlow::instance().inGameUpdate(dt); }
+
+    i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) override {
+        i32 n = 0;
+        for (const zd_GoreEvent& e : zd_GoreLogTake()) {
+            if (n >= max) break;
+            out[n++] = e;
+        }
+        return n;
+    }
 
     i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;

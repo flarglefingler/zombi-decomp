@@ -304,6 +304,13 @@ void Queries::capsuleCast(const Cast& c) {
             h.normal = core::dot(d, d) > 0.0f ? core::normalize(d) : bestNormal;
             h.distance = distanceOf(best.time);
             h.shape = reinterpret_cast<uintptr_t>(inst);
+            // [I] The physics world's static meshes, which the COBs stand in for here, can lie a few
+            // centimetres off them (the Safe House's concrete pillar's face 4.6 cm in front of its
+            // COB's): the contact is moved along its normal onto the MOTION mesh triangle a probe
+            // finds there (10 cm either side), whose surface it takes (motionSurface); its distance
+            // is kept (docs/deviations.md T37 (1))
+            core::Vec3 onMesh;
+            if (motionSurface(h, h.position + h.normal * 0.1f, h.normal * -0.2f, c.mask, &onMesh)) h.position = onMesh;
             out.push_back(h);
         }
     }
@@ -389,6 +396,17 @@ zd_OBJ* Queries::levelObjectOf(const cob::Instance& inst) {
     return o.get();
 }
 
+bool Queries::motionSurface(Hit& h, core::Vec3 from, core::Vec3 delta, u64 mask, core::Vec3* point) const {
+    h.material = 0;
+    h.gameMaterial = 0;
+    motion::World::Hit m;
+    if (!motion_ || !motion_->rayCast(from, delta, mask, m)) return false;
+    h.material = m.soundMaterial;      // 0x645540
+    h.gameMaterial = m.gameMaterial;   // 0x645280
+    if (point) *point = m.point;
+    return true;
+}
+
 void Queries::rayCast(const Cast& c) {
     // [I] The library's ray (0x7336A0) isn't reimplemented: a stand-in with the hits nearest first,
     // at most maxHits (docs/deviations.md T8, T16, T37):
@@ -400,8 +418,12 @@ void Queries::rayCast(const Cast& c) {
     //   object's MOTION mesh shapes are known and none answers the ray's mask (the commodes' groups
     //   0 and 13 never answer an interaction's mask 1; docs/gpe/commodes.md). Of instances crossed
     //   at the same distance, the last in the world's order first. Each hit's surface and game
-    //   material are the MOTION stand-in's first crossing (T16) on the segment from the previous
-    //   COB hit (from the origin for the first); its object the level object's (levelObjectOf)
+    //   material are those of the first MOTION mesh triangle the ray itself crosses from the
+    //   previous COB hit (from the origin for the first; motionSurface, the capsule sweep's
+    //   reading): a COB can stand where the ray's mask sees no MOTION mesh (the Safe House room's
+    //   LD surfaces, group 0, 0.68 m in front of its render wall), so the probe is the ray's own
+    //   line, not the contact's surroundings; its point stays the COB's [I]; its object the level
+    //   object's (levelObjectOf)
     if (collision_) {
         std::vector<u32> ignored = c.ignored;
         if (motion_)
@@ -422,11 +444,7 @@ void Queries::rayCast(const Cast& c) {
             h.normal = r.normal;
             h.distance = r.fraction * length;
             h.object = levelObjectOf(*r.cob);
-            motion::World::Hit m;
-            if (motion_ && motion_->rayCast(c.origin + c.delta * from, c.delta * (1.0f - from), c.mask, m)) {
-                h.material = m.soundMaterial;
-                h.gameMaterial = m.gameMaterial;
-            }
+            motionSurface(h, c.origin + c.delta * from, c.delta * (1.0f - from), c.mask, nullptr);
             from = r.fraction;
             out.push_back(h);
         }

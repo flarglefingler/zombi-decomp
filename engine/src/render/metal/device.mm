@@ -333,6 +333,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     }
     for (u32 b = 0; b < 3; b++)
         for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(vd, b, t);
+    setupTextureProjection();
 
     MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];
     dd.depthCompareFunction = MTLCompareFunctionLess;

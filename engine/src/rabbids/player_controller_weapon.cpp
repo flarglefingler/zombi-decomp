@@ -9,7 +9,7 @@
 // fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
 // shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
 // enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
-// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T42.
+// after the aim's (the weapon switch, the scope, the reload). docs/deviations.md T37, T44.
 
 #include "rabbids/ai_manager.h"
 #include "rabbids/behaviour_aim.h"
@@ -111,7 +111,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
         } else {
             if (swing_.null() && a.canDo(0x20, false)) fire = true;
             // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
-            // and resumed: [I] not mirrored, docs/deviations.md T42)
+            // and resumed: [I] not mirrored, docs/deviations.md T44)
         }
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {

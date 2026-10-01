@@ -1,7 +1,6 @@
 #include "rabbids/effect_bullet_impact.h"
 
 #include <cmath>
-#include <utility>
 
 #include "abi/physics.h"
 #include "rabbids/bunny_actor.h"
@@ -11,16 +10,10 @@
 #include "rabbids/paf.h"
 #include "rabbids/projectile_base.h"
 #include "rabbids/puppet.h"
+#include "rabbids/sfx_manager.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
-
-namespace {
-std::vector<Effect_BulletImpact::zd_SfxRequest>& sfxRequests() {
-    static std::vector<Effect_BulletImpact::zd_SfxRequest> r;
-    return r;
-}
-}  // namespace
 
 Effect_BulletImpact::Effect_BulletImpact(const reflx::View& values)
     : Effect_Base(values.base("rabbids::Effect_Base"), kClassName) {
@@ -68,11 +61,10 @@ void Effect_BulletImpact::apply(core::Vec3 offset, const zd_WeaponPafRecord& rec
             hit = o;
         }
     }
-    // The impact's visual and sound: the SFX manager (0x1028E1F0: the object, the point, the
-    // record's normal and material, the weapon type). [I] rabbids::SFXManager isn't mirrored yet
-    // (docs/gameplay/gore.md 13, package 2; docs/gameplay/firearms.md 12, package 7): the request is
-    // kept for the tools
-    sfxRequests().push_back({hit, record_.position, record_.normal, record_.material, weaponType2_});
+    // The impact's visual and sound: the SFX manager (0x1028E1F0) with the object, the point (+0xB0),
+    // the record's normal (+0x3C) and material (+4), the weapon type (+0x12C)
+    if (SFXManager* sfx = SFXManager::instance())
+        sfx->impact(hit, record_.position, record_.normal, i32(record_.material), weaponType2_);
     target(offset, b->impulse());  // 0x1003C2E0 with the projectile's +0x21C
 }
 
@@ -137,12 +129,6 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     // The paf (0x10010780): the record's body part, the offset as its direction (not normalised),
     // the impulse, the owner, the point, the weapon type (+0x60), +0x74
     zd_PafSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part, nullptr);
-}
-
-std::vector<Effect_BulletImpact::zd_SfxRequest> Effect_BulletImpact::zd_SfxRequestsTake() {
-    std::vector<zd_SfxRequest> r = std::move(sfxRequests());
-    sfxRequests().clear();
-    return r;
 }
 
 }  // namespace rabbids

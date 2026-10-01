@@ -1,0 +1,100 @@
+#include "vfx/modifier.h"
+
+#include <utility>
+
+#include "core/log.h"
+#include "obj/game_object.h"
+#include "vfx/natives.h"
+#include "wor/objects.h"
+
+namespace vfx {
+
+Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def)
+    : obj::Modifier(kComponent, fileKey, objectKey), def_(std::move(def)) {}
+
+std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 parKey, u32 objectKey) {
+    auto bytes = library.read(parKey);
+    if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", parKey));
+    auto def = std::make_shared<const ParticleSystemDef>(parseParticleSystem(res::Resource(std::move(*bytes))));
+    return std::make_unique<Modifier>(parKey, objectKey, std::move(def));
+}
+
+std::unique_ptr<obj::Modifier> Modifier::copy() const {
+    auto m = std::make_unique<Modifier>(fileKey(), objectKey(), def_);
+    m->setId(id());
+    return m;
+}
+
+void Modifier::enterWorld() {
+    obj::GameObject* o = owner();
+    if (!o || system_) return;
+    wor::Objects& world = o->world();
+    system_ = std::make_unique<ParticleSystem>(
+        systemMake(*def_, objectKey(), fileKey(), o->matrix, world.assets(), world.emitterDefs(), false, world.zd_ParticleSeed()));
+}
+
+void Modifier::stateChange(u32 changes) {
+    // 0x7E9C00
+    const obj::GameObject* o = owner();
+    if (!o) return;
+    if ((changes & 2) && system_) systemPlace(*system_, o->matrix);  // 0x849990 on each, 0x4C2B90
+    if (changes & 1) {
+        // 0x4DCC80(registered, the object's sectors +0x3C, their count +0x4C)
+        const bool show = (o->flags & obj::GameObject::kFlagVisuals) != 0 && rendered();
+        registered_ = show && system_ != nullptr;
+        sectors_ = registered_ ? o->sectors : k3d::SectorList{};    }
+}
+
+void Modifier::zd_RenderUpdate(f32 dt) {
+    if (!registered_ || !system_) return;
+    if (!started_) {
+        // [I] The first update: its prewarm (mf32_SimTimeInit, in steps of at most 1/30 s), as the
+        // scene's systems have theirs at the load
+        started_ = true;
+        systemPrewarm(*system_, ParticleWorld::kStep);
+    }
+    if (dt > 0.0f) systemStep(*system_, dt);
+}
+
+void Modifier::zd_Seti(u64 key, i64 value) {
+    // 0x7ECF40
+    if (!system_ || def_->slotCount == 0) return;
+    const u32 param = u32(key & 0xFFFF);
+    const i64 index = i64(key >> 16);
+    if (param >= 0x32 && param <= 0x37) return;  // the modifier's own: 0x32..0x34 nothing, [I] 0x35..0x37
+    for (Emitter& e : system_->emitters) subFxSeti(e, param, index, value);
+}
+
+i64 Modifier::zd_Geti(u64 key) const {
+    // 0x7ECAB0
+    if (def_->slotCount == 0) return 0;
+    const u32 param = u32(key & 0xFFFF);
+    const u32 index = u32(key >> 16) & 0xFF;  // (a byte)
+    switch (param) {
+        case 0x32: return def_->slotCount;  // +0x198
+        case 0x33:                          // +0x2C[index]
+            if (system_)
+                for (const Emitter& e : system_->emitters)
+                    if (e.element.slot == index) return i64(reinterpret_cast<intptr_t>(&e));
+            return 0;
+        case 0x34: return 0;   // [I] 0x75A0A0(index)
+        case 0x35: return 0;   // +0x30: no sub-system is selected
+        case 0x36: return -1;  // the selected one's +8, -1 without
+        case 0x37: return -1;  // its slot, -1 without
+        case 0x3B: return 0;   // [I] every sub-system's 0x3B (0x84A030 has no such case: 0)
+        default: break;
+    }
+    if (!system_ || system_->emitters.empty()) return 0;
+    // (+0x30 null: the first slot's sub-system, when it has one)
+    const Emitter& first = system_->emitters.front();
+    return first.element.slot == 0 ? subFxGeti(first, param, i64(key >> 16)) : 0;
+}
+
+bool Modifier::allDead() const {
+    if (!system_) return true;
+    for (const Emitter& e : system_->emitters)
+        if (!emitterDead(e)) return false;
+    return true;
+}
+
+}  // namespace vfx

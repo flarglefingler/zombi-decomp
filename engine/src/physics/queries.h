@@ -27,9 +27,9 @@ class Objects;
 // gamecode makes of the physics library. [I] MOTION, the library's world, isn't implemented
 // (docs/formats/motion.md): world 0's rays hit the collision objects the DYNs walk on instead
 // (cob::World::rayCastEach; docs/deviations.md T8), and so do its sphere sweeps
-// (cob::World::sphereCast); a ray's hit on them reads its surface (vt+0xC) and game material
-// (vt+0x10) from the level's static MOTION mesh bodies the same segment crosses (motion::World;
-// T16). Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
+// (cob::World::sphereCast); a ray's or a capsule sweep's contact on them reads its surface
+// (vt+0xC) and game material (vt+0x10) from the level's static MOTION mesh bodies (motion::World;
+// T16, motionSurface): those the ray itself crosses, those at a sweep's contact. Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
 // objects' bone-linked MOTION bodies (a zombie's ragdoll, motion/modifier.h) placed at their bones
 // (physics/capsule_cast.h), several hits nearest first. Queries run when their context's queries
 // are run (vt+0xFC), as in the exe.
@@ -94,6 +94,13 @@ private:
     using BodyShapeFn = std::function<void(const obj::GameObject&, size_t, size_t, size_t, const motion::Shape&, core::Vec3,
                                            core::Vec3)>;
     void bodyShapesEach(const Cast& c, const BodyShapeFn& fn) const;
+    // [I] A collision object's contact (T8) read on the physics world's static mesh it stands for:
+    // the first MOTION mesh triangle (motion::World, T16) the probe `from` → `from + delta` crosses
+    // (the cast's mask), whose surface's sound id (vt+0xC, 0x645540) and game material (vt+0x10,
+    // 0x645280) the hit takes, 0 and 0 without one; its point when there's one. The one reading of
+    // the rays' and the capsule sweeps' surfaces, each with its probe (docs/deviations.md T16,
+    // T37 (1))
+    bool motionSurface(Hit& h, core::Vec3 from, core::Vec3 delta, u64 mask, core::Vec3* point) const;
     // A body hit's object, kind, part, sound id and game material, and the shape it tells apart
     static void bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s);
     // [I] The object a ray's hit on a collision object gives (vt+0x14), standing in for the level

@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--ray ...] [--ray-eye ...]
+//           [--paf type,damage,period] [--give NAME] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -62,11 +62,18 @@
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
 // movie element's property the gamecode sets ("frame time hud player element.property = value",
 // "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
+// --gore (docs/gameplay/gore.md 13) prints the effects as the gamecode makes them: a line per effect
+// object spawned ("gore spawn fxN template by object bone pos X Y Z": its template, the object of
+// the puppet that spawned it, the bone it's linked to and its matrix), per state change of an
+// effect object's rabbids::SFX_ParticuleAutoDestroy ("gore fxN state from -> to": 5 stopped, 4
+// waiting to start, 3 alive, 2 decaying, 1 ending, 0 done) and per destruction ("gore fxN
+// destroyed"); fxN numbers the effect objects in the order they were spawned.
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
 // next to the executable), run through the engine (tools/player_session.h).
 
 #include <algorithm>
+#include <unordered_map>
 #include <bit>
 #include <functional>
 #include <map>
@@ -99,7 +106,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
                              "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--hud] [--melee] "
-                             "[--paf type,damage,period] [--give NAME]\n");
+                             "[--paf type,damage,period] [--give NAME] [--gore]\n");
         return 2;
     }
     big::Library lib(argv[1]);
@@ -120,6 +127,7 @@ int main(int argc, char** argv) {
     bool zombies = false;
     std::string zombieFilter;
     bool melee = false;
+    bool gore = false;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
@@ -186,6 +194,8 @@ int main(int argc, char** argv) {
             zombieFilter = value();
         } else if (a == "--melee") {
             melee = true;
+        } else if (a == "--gore") {
+            gore = true;
         } else if (a == "--give") {
             give = value();
         } else if (a == "--paf") {
@@ -705,17 +715,11 @@ int main(int argc, char** argv) {
             }
         }
         // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
-        // flight's first update left them), the SFX manager's requests (not mirrored yet)
-        for (const zd_BulletInfo& b : player.bullets()) {
-            if (b.kind == 2)
-                std::printf("%6u %7.3f impact sfx (not mirrored) on %s at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f mat %d wt %d\n", f,
-                            f * dt, objName(b.object).c_str(), b.position.x, b.position.y, b.position.z, b.dir.x, b.dir.y,
-                            b.dir.z, b.order, b.weaponType);
-            else
-                std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f,
-                            f * dt, b.kind == 1 ? "impact" : "launch", objName(b.object).c_str(), b.position.x, b.position.y,
-                            b.position.z, b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
-        }
+        // flight's first update left them; its effects with --gore)
+        for (const zd_BulletInfo& b : player.bullets())
+            std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f, f * dt,
+                        b.kind == 1 ? "impact" : "launch", objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
+                        b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
@@ -763,6 +767,59 @@ int main(int argc, char** argv) {
             phys.zd_RayRelease(r);
         }
     };
+    // --gore: the effects' events of this frame, one line each
+    std::unordered_map<const zd_OBJ*, u32> effectIds;
+    u32 effectCount = 0;
+    auto goreCheck = [&](u32 f) {
+        for (const zd_GoreEvent& e : player.goreEvents()) {
+            auto id = [&]() -> u32 {
+                auto it = effectIds.find(e.object);
+                return it == effectIds.end() ? 0 : it->second;
+            };
+            switch (e.kind) {
+                case zd_GoreEvent::kSpawn:
+                    effectIds[e.object] = ++effectCount;
+                    std::printf("%6u %7.3f gore spawn fx%u %s by %s bone %08X pos %.4f,%.4f,%.4f X %.4f,%.4f,%.4f "
+                                "Y %.4f,%.4f,%.4f Z %.4f,%.4f,%.4f\n",
+                                f, f * dt, effectCount, lib.nameOf(e.templateKey).c_str(), objName(e.owner).c_str(), e.bone,
+                                e.position.x, e.position.y, e.position.z, e.axisX.x, e.axisX.y, e.axisX.z, e.axisY.x, e.axisY.y,
+                                e.axisY.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
+                    break;
+                case zd_GoreEvent::kState:
+                    std::printf("%6u %7.3f gore fx%u state %d -> %d\n", f, f * dt, id(), e.from, e.to);
+                    break;
+                case zd_GoreEvent::kDestroy:
+                    std::printf("%6u %7.3f gore fx%u destroyed\n", f, f * dt, id());
+                    effectIds.erase(e.object);
+                    break;
+                case zd_GoreEvent::kProjector:
+                    std::printf("%6u %7.3f gore fx%u projector %d %s size %.4f roll %.4f near %.3f far %.3f alpha %.3f origin "
+                                "%.4f,%.4f,%.4f dir %.4f,%.4f,%.4f\n",
+                                f, f * dt, id(), e.projector, lib.nameOf(e.templateKey).c_str(), e.size, e.roll, e.nearPlane,
+                                e.farPlane, e.alpha, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z);
+                    break;
+                case zd_GoreEvent::kProjectorAlpha:
+                    std::printf("%6u %7.3f gore fx%u projector %d alpha %.4f\n", f, f * dt, id(), e.projector, e.alpha);
+                    break;
+                case zd_GoreEvent::kProjectorRelease:
+                    std::printf("%6u %7.3f gore fx%u projector %d released%s\n", f, f * dt, id(), e.projector,
+                                e.to ? " at once" : "");
+                    break;
+                case zd_GoreEvent::kImpact:
+                    // (an impact's copy is spawned before the impact's line: name it now)
+                    if (e.object && e.templateKey && !effectIds.count(e.object)) effectIds[e.object] = ++effectCount;
+                    std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
+                                "count %d\n",
+                                f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
+                                e.weaponType, e.position.x, e.position.y, e.position.z, e.axisZ.x, e.axisZ.y, e.axisZ.z, e.count);
+                    break;
+                case zd_GoreEvent::kRetire:
+                    std::printf("%6u %7.3f gore fx%u retired (count %d)\n", f, f * dt, id(), e.count);
+                    break;
+                default: break;
+            }
+        }
+    };
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
@@ -778,6 +835,7 @@ int main(int argc, char** argv) {
             frame++;
             if (melee) pafsCheck(frame);
             if (!probes.empty()) probesCheck(frame);
+            if (gore) goreCheck(frame);
             if (sound) {
                 // The sounds the gamecode started this frame (with the Material switch of their kit
                 // and the globals 10, the fall's height, and 11, the speed, as the frame left

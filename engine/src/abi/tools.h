@@ -101,16 +101,15 @@ struct zd_ShotInfo {
     zd_ShotRecordInfo records[8];
 };
 
-// A bullet's launch and impact, and an impact's request to the SFX manager (docs/gameplay/
-// firearms.md 4.3, 4.4), for zd_player --melee.
+// A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for zd_player --melee (the
+// impact's effects: --gore).
 struct zd_BulletInfo {
-    i32 kind = 0;              // 0 launched, 1 its impact, 2 the SFX manager's request
-    zd_OBJ* object = nullptr;  // the bullet (0, 1), the object hit (2)
+    i32 kind = 0;              // 0 launched, 1 its impact
+    zd_OBJ* object = nullptr;  // the bullet
     core::Vec3 position;
-    core::Vec3 dir;            // the flight's direction (0, 1), the record's normal (2)
-    f32 speed = 0, life = 0;   // (0, 1)
-    i32 order = 0;             // the record's order (0, 1), its material (2)
-    i32 weaponType = 0;        // (2)
+    core::Vec3 dir;            // the flight's direction
+    f32 speed = 0, life = 0;
+    i32 order = 0;             // the record's order
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
@@ -124,6 +123,31 @@ struct zd_PafInfo {
     u16 partFlags = 0;         // its first body-part record's flags (bits 1-2 the kind, from 3 the part)
     core::Vec3 partNormal;
     u32 partMaterial = 0;
+};
+
+// An effect's event (docs/gameplay/gore.md 13), for zd_player --gore: an effect object spawned (a
+// copy of a kit's template, rabbids::Puppet's 0x102728D0), an effect object's state change
+// (rabbids::SFX_ParticuleAutoDestroy: 5 stopped, 4 waiting to start, 3 alive, 2 decaying, 1 ending,
+// 0 done) and its destruction; an effect object's projector made, faded and released; an impact on
+// the environment (rabbids::SFXManager: the template it picked, or none) and the cap's retirement.
+struct zd_GoreEvent {
+    enum Kind : i32 {
+        kSpawn = 0, kState = 1, kDestroy = 2, kProjector = 3, kProjectorAlpha = 4, kProjectorRelease = 5, kImpact = 6,
+        kRetire = 7
+    };
+    i32 kind = kSpawn;
+    zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
+    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it
+    u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
+    u32 bone = 0;               // spawn: the bone it's linked to (0 none)
+    core::Vec3 position, axisX, axisY, axisZ;  // spawn, impact: its matrix (an impact's: its position)
+    i32 from = 0, to = 0;       // state: the change
+    // projector: its handle and the description's full size, roll, near and far planes and alpha;
+    // alpha: the alpha set; release: with `now` in `to`
+    i32 projector = -1;
+    f32 size = 0, roll = 0, nearPlane = 0, farPlane = 0, alpha = 0;
+    // impact: the game material, the weapon type and the SFX manager's count after it (+0x8B8)
+    i32 material = -1, weaponType = -1, count = 0;
 };
 
 // A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.
@@ -276,8 +300,7 @@ public:
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
     // The fire-arms' presses and shots since the last call, at most `max`; how many.
     virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
-    // The bullets' launches and impacts and the impacts' SFX requests since the last call, at most
-    // `max`; how many.
+    // The bullets' launches and impacts since the last call, at most `max`; how many.
     virtual i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) = 0;
     // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
     // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
@@ -285,6 +308,9 @@ public:
     // object pass, the in-game state's update (0x1019EFF0: the HUD's update)
     virtual void zd_GameStart() = 0;
     virtual void zd_GameUpdate(f32 dt) = 0;
+    // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
+    // many (the rest dropped).
+    virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

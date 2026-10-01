@@ -21,6 +21,8 @@
 #include "snd/kit_modifier.h"
 #include "wor/world.h"
 #include "txt/modifier.h"
+#include "vfx/modifier.h"
+#include "vfx/particles.h"
 #include "zde/modifier.h"
 #include "tbl/modifier.h"
 
@@ -37,6 +39,8 @@ i32 modifierId(const big::Library& library, u32 key) {
     }
 }
 }  // namespace
+
+Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classes) : library_(library), classes_(classes) {}
 
 Objects::~Objects() = default;
 
@@ -177,6 +181,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
+            case vfx::kComponent:
+                try {
+                    o->modifierAdd(vfx::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
         }
         o->modifiers().back()->setId(modifierId(library_, ref.key));
@@ -194,6 +206,30 @@ obj::GameObject* Objects::model(u32 key) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
     return models_.emplace(key, std::move(o)).first->second.get();
+}
+
+size_t Objects::loadTemplateWorld(u32 worldKey) {
+    size_t n = 0;
+    try {
+        auto bytes = library_.read(worldKey);
+        if (!bytes) throw core::LoadError("not in the archives");
+        const wor::World world = wor::parse(worldKey, res::Resource(std::move(*bytes)));
+        for (u32 o : world.objectKeys)
+            if (model(o)) n++;
+    } catch (const std::exception& e) {
+        LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
+    }
+    return n;
+}
+
+k3d::Assets& Objects::assets() {
+    if (!assets_) assets_ = std::make_unique<k3d::Assets>(library_);
+    return *assets_;
+}
+
+vfx::EmitterDefs& Objects::emitterDefs() {
+    if (!emitterDefs_) emitterDefs_ = std::make_unique<vfx::EmitterDefs>();
+    return *emitterDefs_;
 }
 
 obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
@@ -429,7 +465,12 @@ void Objects::flush() {
         if (c & 1) o->stateChange(c & 1);
         o->pendingChanges = 0;
     }
-    // The destroyed objects go (0x614290's queue)
+    // The destroyed objects go (0x614290's queue). Their deletion (0x6311A0) first runs each of their
+    // modifiers' callbacks of 0xDFFFF (0x630940: an effect object's BeforeDestroy_CB). [I] Its other
+    // work (0x6103D0, the callbacks of 0xEFFFF with control flag 0x1000000) isn't mirrored
+    for (const auto& o : objects_)
+        if (o->destroyed)
+            for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 
@@ -465,6 +506,23 @@ std::vector<k3d::VisualItem> Objects::visualItems() const {
                 items.push_back(v->item());
     }
     return items;
+}
+
+std::vector<vfx::ParticleItem> Objects::particleItems() const {
+    std::vector<vfx::ParticleItem> items;
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* p = dynamic_cast<const vfx::Modifier*>(m.get()); p && p->registered()) items.push_back(p->item());
+    }
+    return items;
+}
+
+void Objects::renderUpdate(f32 dt) {
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers()) m->zd_RenderUpdate(dt);
+    }
 }
 
 std::vector<k3d::LightItem> Objects::lightItems() const {

@@ -1,6 +1,5 @@
 #pragma once
 
-#include <vector>
 
 #include "rabbids/effect_base.h"
 
@@ -24,16 +23,6 @@ public:
     // vt+0x58 (0x1003C820)
     void apply(core::Vec3 offset, const zd_WeaponPafRecord& record, bool autoDelete, Entity* owner, i32 weaponType,
                zd_OBJ* projectile, i32 a9, bool a10) override;
-
-    // Tools (zd_player --melee): the SFX manager's requests (0x1028E1F0, not mirrored yet) since the
-    // last take: the object hit, the point, the normal, the material, the weapon type
-    struct zd_SfxRequest {
-        zd_OBJ* object = nullptr;
-        core::Vec3 position, normal;
-        u32 material = 0;
-        i32 weaponType = 0;
-    };
-    static std::vector<zd_SfxRequest> zd_SfxRequestsTake();
 
 private:
     // 0x1003C2E0: the target (the record's entity's object, its puppet's, or what a ray from the
