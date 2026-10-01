@@ -167,6 +167,21 @@ AIFunctionTable build() {
     t.ZDE_LayerSet = zde::ZDE_LayerSet;
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
+    // Melee (docs/gameplay/melee.md, stage 1)
+    t.ACT_KitMerge = act::ACT_KitMerge;
+    t.ACT_ActionDurationGet = act::ACT_ActionDurationGet;
+    t.IO_KeyboardKeyJustPressed = io::IO_KeyboardKeyJustPressed;
+    t.IO_KeyboardKeyJustReleased = io::IO_KeyboardKeyJustReleased;
+    t.IO_MouseButtonJustPressed = io::IO_MouseButtonJustPressed;
+    t.IO_MouseButtonJustReleased = io::IO_MouseButtonJustReleased;
+    t.OBJ_HieSetFather = obj::OBJ_HieSetFather;
+    t.OBJ_HieResetFather = obj::OBJ_HieResetFather;
+    t.OBJ_RejoinAndOrient = obj::OBJ_RejoinAndOrient;
+    t.TIME_Elapsed = time_::TIME_Elapsed;
+    t.TBL_LinkOffsetSet = tbl::TBL_LinkOffsetSet;
+    t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
+    t.ZDE_GetMin = zde::ZDE_GetMin;
+    t.ZDE_GetMax = zde::ZDE_GetMax;
     return t;
 }
 

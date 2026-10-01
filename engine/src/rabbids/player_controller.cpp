@@ -31,7 +31,7 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.stateAdd(kExplore, kRoot, {}, [this](f32) { exploreExit(); }, [this](f32 dt) { exploreUpdate(dt); });
     machine_.stateAdd(kIdle, kExplore);
     machine_.stateAdd(kIdleSlowing, kIdle);
-    machine_.stateAdd(kIdleStopped, kIdle, [this](f32) { idleStoppedEnter(); });
+    machine_.stateAdd(kIdleStopped, kIdle, [this](f32 dt) { idleStoppedEnter(dt); });
     machine_.stateAdd(kWalk, kExplore, [this](f32) { walkState(); }, exit, [this](f32) { walkState(); });
     machine_.stateAdd(kRun, kExplore, {}, exit, [this](f32) { runState(); });
     machine_.stateAdd(kCrouchIn, kExplore, {}, exit, [this](f32) { crouchInState(); });
@@ -125,12 +125,15 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
         zd_BehaviourHandle h;
         actor_.startResumable(h, 0x3C);
     }
-    // (+0xC18.. the input copied for the actor; 0x100F1A90, the explore's actions: the weapon,
-    // the push... not mirrored)
+    // (+0xC18.. the input copied for the actor: not mirrored.) The explore's actions: the weapon's
+    // (0x100F1A90), then the controller's move and turn factors emptied (+0x7C, +0x6C)
+    weaponControl(dt);
+    actor_.modifiersClear();
 }
 
-void zd_PlayerController::idleStoppedEnter() {
-    // 0x100EE540: (the explore's actions, 0x100F1A90) then stand-still 0x1B started, without CanDo
+void zd_PlayerController::idleStoppedEnter(f32 dt) {
+    // 0x100EE540: the explore's actions (0x100F1A90) then stand-still 0x1B started, without CanDo
+    weaponControl(dt);
     zd_BehaviourHandle h;
     actor_.startResumable(h, 0x1B);
 }

@@ -52,7 +52,9 @@ Body readBody(res::Reader& r) {
     b.type = r.readU32();
     r.skip(5 * 4);  // m_sleepingLinearVelocity, _AngularVelocity, _StillDuration, m_linearDamping, m_angularDamping
     const u32 shapes = r.readU32();
-    r.skip(3 * 4);  // m_linkedEntityType, m_boneChannel, m_parentBodyIndex
+    b.linkedEntityType = r.readU32();
+    b.boneChannel = r.readU32();
+    r.skip(4);  // m_parentBodyIndex
     r.skip(r.readU32() * 4);  // the children
     r.skip(9 * 4);  // m_mass, m_density, m_localCenterOfMass, the zones' sensibilities (shoot, floating, repulsive, door)
     b.flags = r.readU32();

@@ -1,5 +1,6 @@
 #include "tbl/modifier.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/log.h"
@@ -114,10 +115,14 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     if (!copy) return nullptr;
     copy->zd_appliedByOwner = true;
     copy->zd_ownerSectors = true;
-    copy->zd_tableLink = obj::GameObject::TableLink{owner};  // +0x18 | 0x100, +0x58
+    copy->zd_tableLink = obj::GameObject::TableLink{owner, skeleton_};  // +0x18 | 0x100, +0x58
+    copy->flags |= obj::GameObject::kFlagTableShape;                     // +0x18 | 0x200
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
+    // The second initialisation (0x632250, the link made) recomputes its rendered bit (0x632D10):
+    // rendered only while this table's owner is
+    copy->zd_RenderedUpdate();
     return copy;
 }
 
@@ -159,6 +164,12 @@ void Modifier::stateChange(u32 flags) {
     // 0x69EF20, flag 0x100
     if (!(flags & 0x100) || !owner()) return;
     for (const Link& l : links_) {
+        if (l.type == 1) {
+            // [I] A rigid link's object follows its owner's sectors (linkCreate)
+            l.object->sectors = owner()->sectors;
+            l.object->stateChange(0x101);
+            continue;
+        }
         if ((l.type & 1) || !(l.object->control & 2)) continue;
         l.object->sectors = owner()->sectors;
         l.object->stateChange(flags);
@@ -167,7 +178,7 @@ void Modifier::stateChange(u32 flags) {
 
 u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     // 0x6A0580: +0x18 | 0x100 and +0x58 first
-    o.zd_tableLink = obj::GameObject::TableLink{owner()};
+    o.zd_tableLink = obj::GameObject::TableLink{owner(), skeleton_};
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
@@ -184,7 +195,15 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
         o.stateChange(4);
     }
     o.zd_ownerSectors = true;
-    if (owner()) o.sectors = owner()->sectors;
+    if (owner()) {
+        const k3d::SectorList before = o.sectors;
+        o.sectors = owner()->sectors;
+        // [I] A rigid link's object (a weapon's puppet on its holder's bone) shows where its owner
+        // is: its visuals registered again in the owner's sectors (0x101, as a placement's change),
+        // which the exe's placement of linked objects (not traced) would do
+        const bool same = before.count == o.sectors.count && std::equal(before.sector, before.sector + before.count, o.sectors.sector);
+        if (type == 1 && !same) o.stateChange(0x101);
+    }
     const u32 serial = nextSerial_++;
     links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
     return serial;
@@ -201,10 +220,27 @@ void Modifier::linkDestroy(u32 serial) {
         }
 }
 
+void Modifier::linkOffsetSet(u32 serial, const core::Mat4& offset) {
+    // TBL_LinkOffsetSet (0x73A740): the link found by its serial (0xB9F5D0), its offset (+0x14)
+    // copied (0x476350)
+    for (Link& l : links_)
+        if (l.serial == serial) {
+            l.offset = offset;
+            return;
+        }
+}
+
 bool Modifier::linkExists(u32 serial) const {
     for (const Link& l : links_)
         if (l.serial == serial) return true;
     return false;
+}
+
+void Modifier::zd_RenderChanged(bool) {
+    // vt+0xA0 (0x69E920): vt+0x40(1), then each shape link's object's rendered bit again (0x632D10)
+    stateChange(1);
+    for (const Link& l : links_)
+        if (!(l.type & 1)) l.object->zd_RenderedUpdate();
 }
 
 u32 Modifier::zd_LinkChannel(const obj::GameObject& object) const {

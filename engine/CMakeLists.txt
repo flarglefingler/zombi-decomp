@@ -84,6 +84,7 @@ add_library(zd_engine STATIC
   src/dyn/modifier.cpp
   src/dyn/natives.cpp
   src/physics/queries.cpp
+  src/physics/capsule_cast.cpp
   src/pilot/nav_mesh.cpp
   src/pilot/nav_mesh_locate.cpp
   src/pilot/geometry.cpp
@@ -103,6 +104,7 @@ add_library(zd_engine STATIC
   src/motion/file.cpp
   src/motion/collision_group.cpp
   src/motion/world.cpp
+  src/motion/modifier.cpp
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
@@ -309,6 +311,25 @@ add_library(rabbids SHARED
   src/rabbids/human_puppet_fps_lower_body.cpp
   src/rabbids/entity.cpp
   src/rabbids/actor.cpp
+  src/rabbids/actor_damage.cpp
+  src/rabbids/paf.cpp
+  src/rabbids/behaviour_action.cpp
+  src/rabbids/behaviour_hit.cpp
+  src/rabbids/behaviour_hit_reaction.cpp
+  src/rabbids/behaviour_player_hit.cpp
+  src/rabbids/behaviour_death.cpp
+  src/rabbids/playable_actor_health.cpp
+  src/rabbids/bunny_actor_damage.cpp
+  src/rabbids/attack_type.cpp
+  src/rabbids/weapon_entity.cpp
+  src/rabbids/weapon_entity_hand_to_hand.cpp
+  src/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
+  src/rabbids/weapon_puppet.cpp
+  src/rabbids/behaviour_aim.cpp
+  src/rabbids/behaviour_shoot.cpp
+  src/rabbids/behaviour_melee_attack.cpp
+  src/rabbids/behaviour_push.cpp
+  src/rabbids/player_controller_weapon.cpp
   src/rabbids/actor_detector.cpp
   src/rabbids/puppet.cpp
   src/rabbids/local_time.cpp

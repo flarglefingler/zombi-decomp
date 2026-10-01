@@ -27,5 +27,10 @@ i64 ZDE_CustomBitsGet(zd_MDF* zde);
 void ZDE_CustomBitsSet(zd_MDF* zde, i64 set, i64 clear);
 // 1845, 0x80A1C0: the zone's layer (+0x30), its body moved to it (0x75E5D0)
 void ZDE_LayerSet(zd_MDF* zde, i64 layer);
+// The zone's shape in its object's space: its centre (1839, 0x80A300), and a box's min and max from
+// the centre (1834 / 1833, 0x809DC0 / 0x809C80; a sphere's: its radius, 0, 0)
+void ZDE_LocalPosGet(zd_MDF* zde, core::Vec3* out);
+void ZDE_GetMin(zd_MDF* zde, core::Vec3* out);
+void ZDE_GetMax(zd_MDF* zde, core::Vec3* out);
 
 }  // namespace zde

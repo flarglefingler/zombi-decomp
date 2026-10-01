@@ -2,12 +2,15 @@
 
 #include "rabbids/behaviour.h"
 
-// Behaviour 2, an entity's death (the shared class: vtable 0x1031A388, 0x58 bytes, factory
-// 0x1000D9D0; the zombies' table: priority 5, channels 1, blocked 1): started directly by the
-// Entity's update once the actor is dead (Actor::deathCheck, 0x10253210), it never ends by itself
-// (the decay, behaviour 3, aborts it). Its enter and its update switch the puppet's soft collision
-// off, so a dead body no longer pushes or blocks anyone. docs/gameplay/zombies.md 4.4, 6.5;
-// docs/gameplay/melee.md.
+// The death, behaviour 2 (0x58 bytes, vtable 0x1031A388, made by the table's 0x1000D9D0 or the
+// default of 0x1019AF50; prio 5, channels 1, blocked 1): the actor's update starts it once the actor
+// is dead (rabbids/actor.h). Its enter (0x10262980) sets the health to 0, calls the actor's death
+// start (vt+0x1A8: the player's 0x100DD790, its death action; the zombie's 0x10095D50) and switches
+// the puppet's soft collision off, which its update (0x10262D80) does again every frame, so a dead
+// body no longer pushes or blocks anyone; it runs until aborted (the decay, behaviour 3). [I] What
+// the game flow does with a dead player (vt+0x184 / +0x1AC / +0x1B0: the death's camera, the
+// zombified respawn) and a zombie's ragdoll and cadaver aren't mirrored. docs/gameplay/melee.md
+// 7.1; docs/gameplay/zombies.md 4.4, 6.5.
 namespace rabbids {
 
 class zd_BehaviourDeath final : public zd_Behaviour {
@@ -21,18 +24,18 @@ public:
     void enter(bool resumed) override;
     // 0x10262D80: (vt+0x184 / +0x1B0 once, vt+0x1AC: [I] not mirrored) the puppet's soft collision
     // off again and its custom bit 8 set (0x10012C80(0), 0x10012CC0(8, 0)); the ragdoll's part
-    // (+8 >= 1: none here); running, or aborted (3) when asked. [I] The puppet put in category 2
-    // when its signal list 6006 is crossed (vt+0x94(0)'s vt+0x64(0x1776)) isn't mirrored
+    // (+8 >= 1: none here); the puppet in category 2 when its signal list 6006 is crossed now
+    // (vt+0x94(0)'s vt+0x64(0x1776)); running, or aborted (3) when asked
     i32 update(f32 dt, bool abort) override;
     // 0x10262D00: the puppet's own sound list stopped (0x10274FF0 on +0x1B4); (vt+0x1B4, nothing;
     // vt+0x1C0 unless behaviour 3 is running: [I] not mirrored, the decay isn't)
     void exit(bool aborted) override;
 
 private:
-    i32 ragdoll_ = 0;      // +8: the ragdoll's state (0 none)
-    i32 f0C_ = -1;         // +0xC
-    f32 f50_ = 0;          // +0x50
-    bool started_ = false; // +0x54: vt+0x184's latch
+    i32 state_ = 0;         // +8: the ragdoll's state (0 none)
+    i32 f0C_ = -1;          // +0xC
+    f32 f50_ = 0;           // +0x50
+    bool started_ = false;  // +0x54: vt+0x184's latch
 };
 
 }  // namespace rabbids

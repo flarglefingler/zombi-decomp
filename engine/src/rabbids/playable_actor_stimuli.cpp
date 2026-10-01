@@ -21,8 +21,9 @@ void PlayableActor::activated() {
     // and path radius m_Stimuli_SmellDistance, priority 2), its nemesis smell (0x10000, priority 4)
     // and its noise (0x10, radii 0, priority 2; [I] the game flag bit 6 with mode 1 that skips it
     // is taken as clear), permanent and following it; then itself hooked as the world's event 7
-    // "OnSectoReinit" (0x1000B220: [I] not mirrored, the tools don't reinit the sectors). (0x102553C0
-    // and 0x10288AD0 first: [I] not mirrored.)
+    // "OnSectoReinit" (0x1000B220: [I] not mirrored, the tools don't reinit the sectors). First the
+    // Actor's (0x102553C0: its paf callback) and 0x10288AD0 ([I] not mirrored)
+    Actor::activated();
     InterestManager* im = InterestManager::instance();
     if (!im) return;
     const core::Vec3 p = object->zd_PosGet();

@@ -5,6 +5,7 @@
 #include "rabbids/entity.h"
 #include "rabbids/generic_action_map.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/weapon_entity.h"
 
 namespace rabbids {
 
@@ -183,8 +184,9 @@ core::Mat4 Puppet::boneOrIdentity(u32 hash) const {
 void Puppet::groundTimerUpdate(f32 dt) {
     // vt+0x160 (0x10272690): the ground timer, the DYN's ground report with a grace time: 0.1 s
     // while it reports ground, counting down to 0 otherwise. (It also keeps the report's normal
-    // and speed, +0x238 / +0x244, which nothing here reads yet.)
-    if (g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0)
+    // and speed, +0x238 / +0x244, which nothing here reads yet.) Without a DYN (a weapon's puppet):
+    // 0.1 s.
+    if (!dyn_ || g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0)
         groundTimer_ = 0.1f;
     else
         groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
@@ -207,6 +209,63 @@ void Puppet::afterPhysics(f32) {
     // vt+0x80 (0x10275160): vt+0x54 (the signals), 0x10275000, vt+0x7C (0x1019F8A0: nothing)
     signals();
     signalSoundsForget();
+}
+
+f32 Puppet::actionDuration(i32 action) const {
+    // 0x102731E0
+    const i32 a = actions_.resolve(action);  // vt+0x148
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return 0.0f;
+    if (g_AIFunctionTable->ACT_ActionExists(kit, a) == 0) return 0.0f;
+    return g_AIFunctionTable->ACT_ActionDurationGet(kit, a, -1);
+}
+
+void Puppet::weaponFieldsRead(const reflx::View& v) {
+    // 0x10276CF0's m_Weapon_AttachmentBoneIndexes (3 bone hashes), m_Debug_Scale, m_Debug_WeaponScale
+    for (size_t i = 0; i < 3 && i < v.arraySize("m_Weapon_AttachmentBoneIndexes"); i++)
+        attachBones_[i] = v.keyElement("m_Weapon_AttachmentBoneIndexes", i).value_or(u32(-1));
+    debugScale_ = v.f32Field("m_Debug_Scale").value_or(1.0f);
+    debugWeaponScale_ = v.f32Field("m_Debug_WeaponScale").value_or(1.0f);
+}
+
+void Puppet::weaponSet(Weapon_Entity* w) {
+    // 0x10275AF0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (!table_ || !skeleton_) {
+        weapon_ = w;
+        return;
+    }
+    if (weaponLink_ != -1) {
+        if (ai.TBL_LinkExists(table_, weaponLink_) != 0) ai.TBL_LinkDestroy(table_, weaponLink_);
+        weaponLink_ = -1;
+    }
+    if (weapon_) weapon_->attachTo(nullptr);  // vt+0x12C(0)
+    if (!w) {
+        weapon_ = nullptr;
+        return;
+    }
+    const i32 index = w->attachIndex();  // 0x10053460
+    const u32 bone = 0 <= index && index < 3 ? attachBones_[index] : u32(-1);
+    Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(kind_) : nullptr;  // vt+0x94(+0x288)
+    if (wp && ai.SKL_BoneExists(skeleton_, bone) != 0) {
+        weaponLink_ = ai.TBL_LinkCreate(table_, bone, wp->object);
+        // FUN_103004A0 on the identity (DAT_1035C090): a uniform scale
+        const f32 s = debugWeaponScale_ / debugScale_;
+        core::Mat4 offset = core::Mat4::identity();
+        offset.m[0] = offset.m[5] = offset.m[10] = s;
+        ai.TBL_LinkOffsetSet(table_, weaponLink_, &offset);
+    }
+    w->attachTo(this);  // vt+0x12C(this)
+    weapon_ = w;
+}
+
+bool Puppet::hasAction(i32 action, bool withItems) const {
+    // 0x10272F90
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return true;
+    const bool exists = g_AIFunctionTable->ACT_ActionExists(kit, action) != 0;
+    if (!withItems) return exists;
+    return exists && 0 < g_AIFunctionTable->ACT_ActionItemsNbGet(kit, action);
 }
 
 }  // namespace rabbids

@@ -56,6 +56,7 @@ BunnyActor::BunnyActor(const reflx::View& values)
     speedCategory_ = speedCategoryInit_;
     keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
+    damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
 }
 
 BunnyActor::~BunnyActor() = default;
@@ -131,10 +132,7 @@ void BunnyActor::zd_Update1(f32 dt) {
     }
     // (0x1009A930: the eye point and the MDF +0xE5C's control, [I] not mirrored)
     // 0x10257C30: the Entity's update, then the detector when the brain asked (+0x3CC)
-    entityUpdate(dt);  // 0x10253210 -> 0x1025B790
-    // (0x10253210 runs on while +0x2F8, which the constructor 0x100933C0 sets: the material under
-    // the actor (0x10255B50) and the damage queue aren't mirrored here; the death's start is)
-    deathCheck(dt);
+    actorUpdate(dt);  // 0x10253210: 0x1025B790, the pafs, the death's start
     if (run_) {
         ignoreDecay(dt);       // 0x102592E0
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)

@@ -52,6 +52,13 @@ public:
     Tree& tree() { return tree_; }                    // +0xFF0
     const Kit* kit() const { return kit_.get(); }      // +0x2C
     const ActionTable& table() const { return table_; }  // +0x38, +0xFE0
+    // ACT_KitMerge (0x8062D0): the source component's actions `from`..`to` (at most 999) into this
+    // table: each slot (null ones included) unless flags 1 and the slot is set, or flags 2 and the
+    // source's is empty. The source's kit is kept (the exe addrefs each action, DAT_00DB9258
+    // vt+0x1C). [I] The bookkeeping of the replaced slots (+0xFD8, 0x857EC0, 0xB7DBF0) and the
+    // listeners told of the change (+0xFF8's vt+4 with the visitor 0xCADE24) aren't mirrored: a
+    // node keeps playing the action it has
+    void merge(const Modifier& source, u32 flags, u32 from, u32 to);
     const skl::Modifier* skeletonModifier() const { return skeleton_; }  // +0xFEC
     Node* currentNode = nullptr;                      // +0x10B4: ACT_CurActionNodeSet's node
 
@@ -59,6 +66,7 @@ private:
     std::shared_ptr<const Kit> kit_;   // +0x2C
     u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
     ActionTable table_;
+    std::vector<std::shared_ptr<const Kit>> merged_;  // the kits whose actions merge() put in
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;

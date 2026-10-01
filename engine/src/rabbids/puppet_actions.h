@@ -68,6 +68,14 @@ public:
     void speedSet(i32 action, f32 speed) {
         if (action_ == action) speed_ = speed;
     }
+    f32 speed() const { return speed_; }  // +0xFC
+    // 0x10273610: a ratio for the node to take at the next request (+0x100)
+    void ratioSet(f32 ratio) { ratio_ = ratio; }
+    // (0x10273850's part) the generic action asked for forgotten (+0x21C = -1)
+    void genericForget() { generic_ = -1; }
+    // vt+0x148 (0x10076290 -> 0x10272CB0): the kit action `action` resolves to (a random pick among
+    // its variations, which steps the gamecode's random numbers)
+    i32 resolve(i32 action) const { return pick(action); }
 
     // --- PlayGenericAction (0x10273790), with the puppet's PlayAction (vt+0x128) between ---
     // Its first part: with a map (+0x218), the kit action of `generic` for the category (+0xEC,
@@ -119,7 +127,6 @@ public:
     bool b1() const { return b1_; }               // +0xF5: the steering keeps following the command (0x10272BF0)
     bool b2() const { return b2_; }               // +0xF6: the action's custom flags (and magic box) outlast its end
     i32 generic() const { return generic_; }      // +0x21C
-    void genericClear() { generic_ = -1; }
     f32 timer() const { return timer_; }          // +0xF8
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     zd_MDF* kit() const { return kit_; }          // +0xE4

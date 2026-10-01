@@ -36,6 +36,9 @@
 #include "rabbids/sound_area_for_manager.h"
 #include "rabbids/sound_bank_object.h"
 #include "rabbids/sound_manager.h"
+#include "rabbids/weapon_entity.h"
+#include "rabbids/weapon_entity_hand_to_hand.h"
+#include "rabbids/weapon_puppet.h"
 
 namespace rabbids {
 
@@ -110,6 +113,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
+    registerClass<Weapon_Entity>();             // 0x1005AD70
+    registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
+    registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
     return 0;

@@ -19,6 +19,16 @@ Actor::Actor(const reflx::View& values, const char* className)
     pathFindRecomputeCoef_ = curveGet(values.keyField("m_PathFindRecomputeCoef").value_or(0));
     pathFindLayer_ = values.i32Field("m_PathFindLayer").value_or(0);
     alwaysLookingAtTarget_ = values.boolField("m_IsAlwaysLookingAtTarget").value_or(false);
+    headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
+    damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
+    const char* level[3] = {"Light", "Medium", "Heavy"};
+    for (int i = 0; i < 3; i++) {
+        const std::string l = level[i];
+        comboThreshold_[i] = values.f32Field("m_DamageCombo_" + l + "HitThreshold").value_or(0.0f);
+        comboNumber_[i] = values.u32Field("m_DamageCombo_" + l + "HitNumber").value_or(0);
+        comboTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitTimer").value_or(0.0f);
+        comboNoAnimTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitNoAnimTimer").value_or(0.0f);
+    }
 }
 
 u32 Actor::pathLinkTypes() const {
@@ -49,24 +59,24 @@ void Actor::actorReset() {
     fallReference_ = 0;
 }
 
-void Actor::healthSet(f32 value, bool head, bool) {
-    // 0x10255280's end: +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
+void Actor::healthSet(f32 value, bool head, bool notify) {
+    // 0x10255280. A playable actor (vt+0x12C) is clamped first: in the protected state
+    // (0x101242B0: the game flow's +0x106B, [I] 0, or player 0's first-person puppet ignoring pafs,
+    // 0x10273FC0) not below the current value; else at least 1 with the game flow's +0x106C ([I]
+    // 0). With `notify` the hurt feedback (0x102558A0 -> 0x102BE6B0: the pad's m_Rumble_Hit; no
+    // pad: nothing).
+    if (Entity* p = zd_PlayableGet()) {
+        const Puppet* pp = p->puppet();
+        const bool protectedState = pp && pp->zd_PafImmune();
+        if (protectedState) {
+            const f32 current = healthOf(head);
+            if (value - current < 0.0f) value = current;
+        }
+        (void)notify;
+    }
+    // +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
     f32& h = head && useHeadHealth_ ? headHealth_ : health_;
     h = value < 0.0f ? 0.0f : value;
-}
-
-void Actor::deathCheck(f32) {
-    // 0x10253210's part (from 0x10253699)
-    if (!dead()) return;
-    const zd_BehaviourSlot* s = table_->slot(2);
-    if (!s || !s->factory) return;
-    if ((s->channels & behaviours_.mask()) != s->channels) return;
-    if (isRunning(2) || !canDo(2, true)) return;  // 0x1025DA10, 0x1025DA60(.., 1)
-    deathTime_ = 0.0f;
-    zd_BehaviourHandle h;
-    startDirect(h, table_->create(2));  // 0x1019AF50 -> the table's factory; 0x10253F60
-    h.release();                        // 0x10024360
-    // (vt+0x1C4: nothing for the zombie)
 }
 
 void Actor::behavioursInit(const zd_BehaviourTable& table, u32 mask) {

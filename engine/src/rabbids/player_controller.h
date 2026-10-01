@@ -28,7 +28,7 @@ public:
 private:
     void exploreUpdate(f32 dt);    // 0xB's update (0x100ED280)
     void exploreExit();            // 0x100ED260
-    void idleStoppedEnter();       // 0xE's enter (0x100EE540)
+    void idleStoppedEnter(f32 dt); // 0xE's enter (0x100EE540)
     void walkState();              // 0xF's enter and update (0x100EE020)
     void runState();               // 0x10's update (0x100EE100)
     void crouchInState();          // 0x11's update (0x100ED620)
@@ -37,6 +37,8 @@ private:
     void ladderEnter();            // 7's enter (0x100EDA60)
     void ladderUpdate(f32 dt);     // 7's update (0x100EDB40)
     bool stopped() const;          // 0x100ED7E0
+    // 0x100F1A90 (player_controller_weapon.cpp): the swing, the push and the aim
+    void weaponControl(f32 dt);
 
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4
@@ -45,6 +47,13 @@ private:
     f32 ladderMouseX_ = 0, ladderMouseY_ = 0;
     bool uturnLatch_ = false;       // +0x1AC
     bool runLatch_ = false;         // +0x1F0: the pad's run button (no pad: stays 0)
+    // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)
+    f32 attackTime_ = 0;            // +0x58: how long the attack has been held (−1 not held)
+    f32 pushTime_ = 0;              // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)
+    zd_BehaviourHandle swing_;      // +0x88: the swing's behaviour (0x3F)
+    f32 attackPress_ = -1.0f;       // +0x8C: TIME_Get at the attack's press, −1 none
+    zd_BehaviourHandle push_;       // +0x94: the push's behaviour (0x2B)
+    f32 pushPress_ = -1.0f;         // +0x98: TIME_Get at the push's press, −1 none
     const ControlInput* in_ = nullptr;  // this frame's input
 };
 

@@ -143,6 +143,22 @@ public:
         return out;
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
+    // zd_player --paf: a paf sent to the player (abi/tools.h)
+    void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
+    // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
+    bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
+    // The stimuli the weapons' shots emitted since the last call
+    std::vector<zd_StimulusInfo> stimuli() const {
+        std::vector<zd_StimulusInfo> out(64);
+        out.resize(size_t(tools_->zd_StimuliGet(out.data(), i32(out.size()))));
+        return out;
+    }
+    // The pafs the gamecode sent since the last call (zd_player --melee)
+    std::vector<zd_PafInfo> pafs() const {
+        std::vector<zd_PafInfo> out(256);
+        out.resize(size_t(tools_->zd_PafsGet(out.data(), i32(out.size()))));
+        return out;
+    }
 
     // FIRe (docs/formats/fire.md 8): the manager of the .fir's players, which the gamecode drives
     // through FIRe::FIRe_Interface (in the registry since the start); the frame advances them

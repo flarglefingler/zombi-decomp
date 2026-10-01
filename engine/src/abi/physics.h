@@ -43,6 +43,22 @@ protected:
     ~zd_SphereSweep() = default;
 };
 
+// A capsule sweep's shape (vtable 0xC949B4, made by vt+0xCC, released by vt+0xD0): the cricket
+// bat's and the push's hit tests (docs/gameplay/melee.md 4.2, 4.3).
+class zd_CapsuleSweep {
+public:
+    // vt+0xC: a capsule of `radius` round the segment through `centre` along `axis` (± halfLength),
+    // swept along the unit `direction` over `length`. [I] The order of the setter's arguments is
+    // the one the two callers (0x10066970, 0x100676F0) push them in
+    virtual void zd_Set(const core::Vec3* axis, f32 radius, f32 halfLength, const core::Vec3* centre,
+                        const core::Vec3* direction, f32 length) = 0;
+    // vt+0x10: committed into the library's descriptor before the cast.
+    virtual void zd_Commit() = 0;
+
+protected:
+    ~zd_CapsuleSweep() = default;
+};
+
 // A query's filter (vtable 0xC94A20; default query mask 0x52801).
 class zd_QueryParams {
 public:
@@ -68,6 +84,13 @@ public:
     virtual u32 zd_MaterialGet() const = 0;
     // vt+0x14: the object whose body was hit (body vt+4 -> the modifier's +0x20).
     virtual zd_OBJ* zd_ObjectGet() const = 0;
+    // The hit body's kind (the body, +4, its vt+0xC: a byte, bits 1-2 of a hit record's flags) and
+    // the hit shape's part (the shape, +8, its vt+8: a byte, the record's body part from bit 3);
+    // the shape itself (+8), which the gamecode tells hits apart by. [I] What the two methods read
+    // isn't traced (docs/gameplay/melee.md 4.4)
+    virtual u8 zd_BodyKindGet() const = 0;
+    virtual u8 zd_ShapePartGet() const = 0;
+    virtual const void* zd_ShapeGet() const = 0;
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28
@@ -96,6 +119,9 @@ class zd_Body {
 public:
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void zd_CollisionSet(bool on) = 0;
+    // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
+    // 0x1025C0A0)
+    virtual void zd_PositionGet(core::Vec3* out) const = 0;
 
 protected:
     ~zd_Body() = default;
@@ -123,11 +149,16 @@ public:
     // vt+0x8C: a sphere sweep against a world, queued like the rays (the crouch's headroom test).
     virtual zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
                                                zd_QueryParams* params) = 0;
+    // vt+0x94 (0x7331B0): a capsule sweep against a world, queued like the rays (the melee hit tests).
+    virtual zd_Result* zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
+                                                zd_QueryParams* params) = 0;
     virtual void zd_ResultRelease(zd_Result* result) = 0;         // vt+0xB8
     virtual zd_Ray* zd_RayNew() = 0;                               // vt+0xBC (0x6441A0)
     virtual void zd_RayRelease(zd_Ray* ray) = 0;                   // vt+0xC0
     virtual zd_SphereSweep* zd_SphereSweepNew() = 0;               // vt+0xC4
     virtual void zd_SphereSweepRelease(zd_SphereSweep* sweep) = 0; // vt+0xC8
+    virtual zd_CapsuleSweep* zd_CapsuleSweepNew() = 0;               // vt+0xCC (0x6440A0)
+    virtual void zd_CapsuleSweepRelease(zd_CapsuleSweep* sweep) = 0; // vt+0xD0
     virtual zd_QueryParams* zd_QueryParamsNew() = 0;               // vt+0xF4 (0x643FA0)
     virtual void zd_QueryParamsRelease(zd_QueryParams* params) = 0;  // vt+0xF8
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.

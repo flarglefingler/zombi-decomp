@@ -235,6 +235,36 @@ i64 ACT_ActionItemsNbGet(zd_MDF* kit, i64 action) {
     return a ? i64(a->items.size()) : 0;
 }
 
+void ACT_KitMerge(zd_MDF* kit, zd_MDF* source, i64 flags, i64 from, i64 to) {
+    // 95, 0x7FBC10 -> 0x8062D0 on the kit component, with the source component
+    Modifier* k = kitOf(kit);
+    const Modifier* s = kitOf(source);
+    if (!k || !s || from < 0) return;
+    k->merge(*s, u32(flags), u32(from), to < 0 ? 0 : u32(to));
+}
+
+f32 ACT_ActionDurationGet(zd_MDF* kit, i64 action, i64 item) {
+    // 1956, 0x7F5EE0: every item's (0x8071F0) with item -1, else that item's (0x8367B0): its
+    // repeats × (its span's end − start) / f32_FreqMul, 0 for a speed at most 0. The span
+    // (0x8368F0): its track list's duration from 0; [I] a sub-range by signal list 60000 (its byte
+    // +0x10 not 0xFF with the track list's flag 2) and a tree item's (its root's vt+0x20) aren't
+    // mirrored: 0 for a tree item
+    Modifier* k = kitOf(kit);
+    const Action* a = k ? actionOf(*k, action) : nullptr;
+    if (!a) return 0.0f;
+    auto length = [](const Item& it) {
+        const f32 end = it.trl ? it.trl->duration() : 0.0f;
+        if (it.freqMul <= 0.0f) return 0.0f;
+        return (f32(it.repeats) * (end - 0.0f)) / it.freqMul;
+    };
+    if (item == -1) {
+        f32 sum = 0.0f;
+        for (const Item& it : a->items) sum = length(it) + sum;
+        return sum;
+    }
+    return u64(item) < a->items.size() ? length(a->items[size_t(item)]) : 0.0f;
+}
+
 // --- The signals the anims crossed (act/cur_signals.h). The exe finds the list (0x787100) and
 // reads the index-th signal without a check; here a list or index that isn't there gives 0. ---
 

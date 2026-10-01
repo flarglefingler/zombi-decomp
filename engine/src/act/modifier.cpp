@@ -1,5 +1,7 @@
 #include "act/modifier.h"
 
+#include <algorithm>
+
 #include "core/log.h"
 #include "edge/blend.h"
 #include "obj/game_object.h"
@@ -34,6 +36,15 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
     const u32 defaultSkeleton = r.readU32();
     std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
     return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton);
+}
+
+void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
+    // 0x8062D0
+    for (u32 i = from; i <= to && i < kActionSlots; i++) {
+        if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || source.table_.actions[i] != nullptr))
+            table_.actions[i] = source.table_.actions[i];
+    }
+    if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end()) merged_.push_back(source.kit_);
 }
 
 void Modifier::enterWorld() {

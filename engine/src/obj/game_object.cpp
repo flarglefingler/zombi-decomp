@@ -51,11 +51,13 @@ GameObject* GameObject::duplicate() {
     o->control = control;
     for (const auto& m : modifiers_) o->modifierAdd(m->copy());
     for (const auto& m : o->modifiers_) m->enterWorld();
-    for (const auto& m : o->modifiers_) m->init();
     // OBJ_Duplicate (0x6CE3F0): the copy (0x633320, which leaves +0x18's 0x100 and 0x200 clear:
     // no table link), then the initialisation of the objects made since (0x632560 -> 0x632250),
-    // which queues every change flag but 0x80 for the flush (+0x6C)
+    // which queues every change flag but 0x80 for the flush (+0x6C) before its modifiers' init
+    // (vt+0x1C): the object is flushed before the objects its init makes (a table's shape
+    // objects, whose lights and visuals read their owner's, 0x63DB30)
     world_.changed(*o, kInitChanges);
+    for (const auto& m : o->modifiers_) m->init();
     return o;
 }
 
@@ -108,13 +110,28 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
 }
 
 void GameObject::zd_ControlRenderSet(bool render) {
-    // 0x710F60 -> 0x63E620: control bit 0x20 set or cleared, then 0x632D10: bit 0x40 follows it
-    // (and the fathers' render bits, which these objects don't have); when 0x40 changes, 0x630B40
-    // runs 0x63DB30(1) at once.
+    // 0x710F60 -> 0x63E620: control bit 0x20 set or cleared, then 0x632D10
     control = render ? (control | kControlRender) : (control & ~kControlRender);
+    zd_RenderedUpdate();
+}
+
+void GameObject::zd_RenderedUpdate() {
+    // 0x632D10
+    bool rendered = (control & kControlRender) != 0;
+    // (the hierarchy fathers' loop, +0x60: [I] not mirrored)
+    for (const GameObject* o = this; o && (o->flags & kFlagTableShape) && rendered;) {
+        o = o->zd_tableLink ? o->zd_tableLink->owner : nullptr;  // +0x58[0]
+        if (!o) break;
+        const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;  // the owner's +0x58[1]
+        if ((skeleton && !skeleton->rendered()) || !(o->control & kControlRendered)) rendered = false;
+    }
     const u32 before = control;
-    control = (control & kControlRender) ? (control | kControlRendered) : (control & ~kControlRendered);
-    if ((before & kControlRendered) != (control & kControlRendered)) stateChange(1);
+    control = rendered ? (control | kControlRendered) : (control & ~kControlRendered);
+    if ((before & kControlRendered) == (control & kControlRendered)) return;
+    // 0x630B40: 0x63DB30(1), then vt+0xA0 on each modifier with its render flag (+0xC & 8)
+    stateChange(1);
+    for (const auto& m : modifiers_)
+        if (m->rendered()) m->zd_RenderChanged(rendered);
 }
 
 void GameObject::zd_ControlApplySet(bool apply) {
@@ -139,10 +156,20 @@ void GameObject::stateChange(u32 changes) {
         // Its lights and visuals show when it's asked to render (control 0x20, or the global
         // show-all bit, DAT_00D32724 +8 & 4) and nothing hides it: the hide-all bits (+0x18 &
         // 0xC000, 0x6B3310), control flag 0x1000 (which moves the visuals bit to 0x800000), a
-        // father or group that doesn't show them, its world's flag 1. None of those is set on the
-        // objects here. [I] The show-all bit is taken as clear.
-        const bool shows = (control & kControlRender) != 0;
-        flags = shows ? (flags | kFlagLights | kFlagVisuals) : (flags & ~(kFlagLights | kFlagVisuals));
+        // hierarchy father (+0x60) or group (+0x54) that doesn't show them, a table's owner that
+        // doesn't (below). [I] The show-all bit is taken as clear; the father's and the group's
+        // tests aren't mirrored (the hierarchy's only children, the hand-to-hand weapons' entities,
+        // WPN_Boots01_Entity and WPN_BaseballBat_Entity, have no lights or visuals).
+        bool lights = (control & kControlRender) != 0, visuals = lights;
+        // A table's shape object (+0x18 & 0x200): its owner's (+0x58[0]) lights and visuals bits,
+        // and its link's skeleton modifier (+0x58[1]) rendered (+0xC & 8)
+        if ((flags & kFlagTableShape) && zd_tableLink && zd_tableLink->owner) {
+            if (!(zd_tableLink->owner->flags & kFlagLights)) lights = false;
+            if (!(zd_tableLink->owner->flags & kFlagVisuals)) visuals = false;
+            if (zd_tableLink->skeleton && !zd_tableLink->skeleton->rendered()) lights = visuals = false;
+        }
+        flags = lights ? (flags | kFlagLights) : (flags & ~kFlagLights);
+        flags = visuals ? (flags | kFlagVisuals) : (flags & ~kFlagVisuals);
     }
     for (const auto& m : modifiers_) m->stateChange(changes);
     // (flag 4: the object's bounding volume from its modifiers', vt+0x4C; not needed yet)
@@ -157,9 +184,8 @@ void GameObject::zd_ControlSet(u32 set, u32 clear) {
     if ((before & kControlApplied) != (control & kControlApplied))
         for (const auto& m : modifiers_)
             if (m->applied()) m->zd_ApplyChanged((control & kControlApplied) != 0, false);
-    // 0x632D10: 0x40 follows 0x20; a change runs 0x63DB30(1)
-    control = (control & kControlRender) ? (control | kControlRendered) : (control & ~kControlRendered);
-    if ((before & kControlRendered) != (control & kControlRendered)) stateChange(1);
+    // 0x632D10
+    zd_RenderedUpdate();
 }
 
 void GameObject::zd_MdfMerge(zd_OBJ* from, i32 type, i32 id) {

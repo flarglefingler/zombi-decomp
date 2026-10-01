@@ -64,10 +64,13 @@ RENDERS=(
   "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_navmesh|ZD_SHOW_NAVMESH=0 ZD_NAV_PATH=3.992,2.135,56.021:-20,8,61.3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --camera 10,-12,63,140,-30"
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
+  "bat_raised||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_BaseballBat_Entity --play-input 60~.;45~RMB"
+  "bat_swing||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;24~RMB"
   "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
+  "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
 )
 
 # name | tool and arguments (the data directory is added after the tool)
@@ -109,6 +112,11 @@ TEXTS=(
   "zombie_smell|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
   "zombie_voices|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
+  "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
+  "player_shove|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~. --every 5 --melee --sound"
+  "player_bat_swing|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~. --every 4 --melee --sound"
+  "melee_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;30~. --every 60 --melee --zombies"
+  "melee_miss|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,4.7,55.5,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 50 --melee"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

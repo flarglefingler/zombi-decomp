@@ -9,6 +9,7 @@
 #include "rabbids/tuning.h"
 #include "rabbids/matrix.h"
 #include "rabbids/vector.h"
+#include "rabbids/weapon_entity.h"
 
 namespace rabbids {
 
@@ -30,6 +31,7 @@ void setColumn(core::Mat4& m, int c, core::Vec3 v) {
 HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     Tuning t(puppet, kClassName);
     kind_ = 1;  // +0x288: first person [I] (SetupPuppets' camera mode, 0x100E47B0, isn't traced)
+    weaponFieldsRead(puppet.base("rabbids::Puppet"));
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     softCol_.load(puppet.structField("m_SoftCol"));
@@ -237,13 +239,30 @@ void HumanPuppetFPS::zd_Update(f32 dt) {
     // frame. With collision it may put back the old transform's rotation (a contact's matrix is
     // the old transform moved, docs/formats/physics.md 2.4): the old transform is last frame's
     // end, which already has last frame's turn.
-    // vt+0x160 (0x10272690): the ground timer
+    // vt+0x4C (0x10271390): the kit merge when asked (+0x2A8 -> vt+0x190), then vt+0x160
+    // (0x10272690): the ground timer
+    if (kitMergeRequested_) kitMerge();
     groundTimerUpdate(dt);
     // vt+0x6C (0x1007AEC0): the turn and the pitch; then vt+0x78 (0x1007A8A0) the animation's
     // action and its weights, for the action kit (component 9), which applies next, then its
     // callback.
     updateLook(dt);
     animationUpdate(dt);
+}
+
+void HumanPuppetFPS::kitMerge() {
+    // vt+0x190 (0x10074960): the request cleared; the kit of the weapon held (its object's action
+    // kit of ID 5, OBJ_MDFGetByID) merged into the puppet's over actions 20 to 100, every slot
+    // (ACT_KitMerge flags 0: the weapon kit's empty slots empty the puppet's); with the game flags'
+    // bit 12 also its kit of ID 7's filled slots (flags 2: [I] the flags are 0). Without a weapon,
+    // the kit of the object the actor's playable vt+0x208(1) gives, else the puppet's own
+    // ([I] vt+0x208 isn't traced: its own, which changes nothing)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MDF* kit = actions_.kit();
+    kitMergeRequested_ = false;
+    zd_MDF* source = kit;
+    if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, 0xF, 5);
+    if (source) ai.ACT_KitMerge(kit, source, 0, 20, 100);
 }
 
 void HumanPuppetFPS::animationUpdate(f32 dt) {

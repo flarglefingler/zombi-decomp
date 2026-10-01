@@ -6,39 +6,46 @@
 #include "rabbids/behaviour_manager.h"
 #include "rabbids/behaviour_table.h"
 #include "rabbids/entity.h"
+#include "rabbids/paf.h"
 
 // rabbids::Actor (hash 0xF3DCCF95, size 0x378, registration 0x10256C30, constructor 0x10256C10;
 // base rabbids::Entity): an entity that moves through behaviours, the player's (rabbids::
 // PlayableActor) and the zombies' (through rabbids::ActorDetector, rabbids::BunnyActor). It holds the
 // health (m_Health +0x1B4, its maximum +0x2C0), the controller (+0x2F0: the machine that starts
 // the behaviours; the player's is rabbids/player_controller.h), the behaviour manager (+0x320) and
-// its table (+0x324), and the fall's reference height (+0x304). Its reflected fields are the
-// damage's (the combo, the explosions, the burn), the death's (m_DeathDuration, m_DecayDuration,
-// m_KeepCadaver) and the path finding's (m_PathFindLayer, m_PathFindRecomputeCoef): what's
-// mirrored reads them where it uses them. docs/player.md, The actor's behaviours;
-// docs/gameplay/zombies.md 2.1; docs/gameplay/melee.md.
+// its table (+0x324), the fall's reference height (+0x304) and the damage: the pafs it receives
+// (rabbids/paf.h), queued and dispatched by its update, and the combo meter its hits are graded
+// with (actor_damage.cpp). Its reflected fields are the damage's (the headshot, the combo, the
+// explosions, the burn), the death's (m_DeathDuration, m_DecayDuration, m_KeepCadaver) and the
+// path finding's (m_PathFindLayer, m_PathFindRecomputeCoef): what's mirrored reads them where it
+// uses them. docs/player.md, The actor's behaviours; docs/gameplay/zombies.md 2.1;
+// docs/gameplay/melee.md 5.
 namespace rabbids {
 
 class Actor : public Entity {
 public:
     Actor(const reflx::View& values, const char* className);
 
+    // vt+0xAC (0x100DF6B0): itself
+    Entity* zd_ActorGet() override { return this; }
+
     // --- Health ---
     // +0x1B4 m_Health: the reflected value, then the health (vt+0xE0 writes it)
     f32 health() const { return health_; }
-    // +0x2C0: the maximum, m_Health as the reset (0x10256AC0) found it
+    // 0x10255200: the health, the head's (+0x1B8) with `head` and m_UseHeadHealth
+    f32 healthOf(bool head) const { return head && useHeadHealth_ ? headHealth_ : health_; }
+    // +0x2C0: the maximum, m_Health as the reset (0x10256AC0) found it (0x10255240)
     f32 maxHealth() const { return maxHealth_; }
     // vt+0xE0 (0x10255280): the health set (head health +0x1B8 with `head` and m_UseHeadHealth),
-    // at least 0. [I] The player's clamps (0x101242B0's game state, the game flow's +0x106C at 1,
-    // the maximum) and vt+0x12C's death notice (0x102558A0, with `notify`) aren't mirrored.
+    // at least 0. With a playable actor (vt+0x12C) first: in a protected state (0x101242B0) not
+    // below the current value, else at least 1 with the game flow's +0x106C; with `notify`, the
+    // hurt feedback (0x102558A0: the pad's m_Rumble_Hit). [I] The game flow's flags (+0x106B,
+    // +0x106C) are taken as 0 (docs/deviations.md T12) and there's no pad.
     virtual void healthSet(f32 value, bool head, bool notify);
     // 0x1019A350: alive (+0x1B4 > 0)
     bool alive() const { return health_ > 0.0f; }
-    // vt+0x114 (the zombie's 0x1006D5A0): dead, the health (0x10255200(0)) or the head health when
-    // it's used (0x10255200(1)) at 0
-    bool dead() const { return health_ == 0.0f || (useHeadHealth_ ? headHealth_ : health_) == 0.0f; }
-    // vt+0x1A8: the death behaviour's start hook (the zombie's 0x10095D50); nothing by default
-    virtual void deathStart() {}
+    // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
+    virtual bool dead() const { return healthOf(false) == 0.0f || healthOf(true) == 0.0f; }
 
     // --- The behaviours (+0x320; docs/player.md, Behaviours) ---
     const zd_BehaviourManager& behaviours() const { return behaviours_; }
@@ -100,15 +107,8 @@ public:
         (void)walls, (void)actors, (void)strict;
         return false;
     }
-
-    // 0x10253210's death part (the Entity's update while +0x2F8, which the zombie's constructor
-    // sets): dead (vt+0x114) with a table slot 2 whose channels the manager's mask holds, not
-    // running and allowed (0x1025DA60, forced): the time dead (+0x2F4) to 0, behaviour 2 started
-    // directly from the table (0x1019AF50, 0x10253F60) and its handle let go, then vt+0x1C4
-    // (nothing for the zombie). [I] Already dying: the time dead (vt+0x188), the death's duration
-    // (vt+0x18C) and the decay (behaviour 3, vt+0x19C) or the cadaver kept (vt+0x178) aren't
-    // mirrored: a body stays
-    void deathCheck(f32 dt);
+    // 0x1025DE10 on the manager (the aim's 0x100DC1F0 sets and clears channel 0x40)
+    void behaviourMaskSet(u32 mask) { behaviours_.maskSet(mask); }
 
     // vt+0xB0 (0x10255A20): the puppet placed at the actor (0x1025C910); with `full`, the
     // behaviours of channel 2 killed (0x1025DB70); the fall's reference at the actor's height
@@ -116,10 +116,72 @@ public:
     void puppetPlace(bool full, bool still, bool cut) override;
     f32 fallReference() const { return fallReference_; }  // +0x304
 
+    // --- Damage (actor_damage.cpp; docs/gameplay/melee.md 5) ---
+    // vt+0x110 (0x10254000): a paf queued for the next update (+0x34C): with damage over 0.0001
+    // its direction and position weighted by it; one of the same type already queued this frame
+    // takes its sums (direction, damage, impulse, position) and its first record instead
+    void pafQueue(const zd_Paf& paf);
+    // vt+0x160: a paf from the queue (the base: the dispatch by type, 0x10255510; the player's
+    // 0x100E16D0, the detector's 0x10258810, the zombie's 0x10097F20)
+    virtual void pafReceive(const zd_Paf& paf) { pafDispatch(paf); }
+    // vt+0x120 (0x10254630): the hit behaviour for a paf of the hit types (7 standing and alive, 8
+    // dead or not standing, 9 ragdolled), made from the table or the class's default; the dispatch
+    // starts it directly. Null when the table has none mirrored.
+    virtual std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf);
+    // vt+0x15C (0x1006DC40): killed by a paf of that type (+0x358)
+    virtual void killed(u32 type) { killedBy_ = type; }
+    // vt+0x164 (the player's 0x10005B70: nothing; the zombie's 0x10097F00): the damage an
+    // attacker did
+    virtual void damageDone(Actor* attacker, f32 damage, bool killed) {
+        (void)attacker, (void)damage, (void)killed;
+    }
+    // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound)
+    virtual void hitAction(const zd_Paf& paf, i32 level, bool dead, i32& generic, i32& sound) {
+        (void)paf, (void)level, (void)dead;
+        generic = -1;
+        sound = -1;
+    }
+    // vt+0x144: the generic action a dead hit turns into (the player's 0x100F69D0: -1; the
+    // zombie's 0x100967A0: 0x100011)
+    virtual i32 deathGeneric() const { return -1; }
+    // vt+0x1A8: the death's start (behaviour 2's enter; the player's 0x100DD790)
+    virtual void deathStart() {}
+    // 0x1019AF50: the death behaviour (2) the update starts once the actor is dead: the table's,
+    // else the default (vtable 0x1031A388)
+    virtual std::unique_ptr<zd_Behaviour> deathBehaviour();
+    // 0x10254900: the combo meter's level for a hit of `damage` (1 light, 2 medium, 3 heavy:
+    // above m_DamageCombo_MediumHitThreshold / _HeavyHitThreshold, or `fatal`); the hits counted at
+    // the level held, a level up past m_DamageCombo_*HitNumber of them, `down` set when the heavy
+    // level overflows; `animate` kept only while the no-animation timer is out (or `down`); the
+    // combo and no-animation timers set by the level
+    i32 comboGrade(f32 damage, bool fatal, bool& down, bool& animate);
+    // The combo meter's state (+0x35C timer, +0x360 no-animation timer, +0x364 count, +0x368 level)
+    f32 comboTime() const { return comboTime_; }
+    f32 noAnimTime() const { return noAnimTime_; }
+    u32 comboCount() const { return comboCount_; }
+    i32 comboLevel() const { return comboLevel_; }
+    f32 headshotMultiplier() const { return headshotMultiplier_; }  // +0x1C0 m_Damage_HeadshotMultiplier
+    u32 killedBy() const { return killedBy_; }                       // +0x358
+
 protected:
     // The reset's part (0x10256AC0, after the Entity's 0x1025CE00): the maximum health from
     // m_Health (+0x2C0), the fall's reference (+0x304) 0
     void actorReset();
+    // The Entity's update as the actors run it (0x10253210, from their vt+0x48): the Entity's own
+    // (0x1025B790); while the actor takes damage (+0x2F8), the queued pafs dispatched and the
+    // death started; the combo's timers counted down. [I] The ground material's damage
+    // (0x10255B50, m_GMat_Check), the handles +0x314 / +0x318, the fall's start and the effects'
+    // timers (0x10255AC0) aren't mirrored; the fall's reference is the player's (PlayableActor::
+    // fallReferenceUpdate, called after)
+    void actorUpdate(f32 dt);
+    // 0x10255510: a paf by its type: 0x80000 kills (vt+0x1A4), 0x100 / 0x8000 / 0x2000 / 0x100000
+    // / 0x20000 / 0x10000 the hit behaviour (vt+0x120, started directly). [I] The explosions
+    // (0x1000), 0x400, 0x4000, 0x40000 and 0x200's own paths aren't mirrored.
+    void pafDispatch(const zd_Paf& paf);
+    // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
+    // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
+    void activated() override;
+    void deactivated() override;
 
     // vt+0x104's part (the player's 0x100E00A0, the zombie's 0x10097960): the table (+0x324) and
     // the manager's channel mask (0x1025DE10)
@@ -138,7 +200,35 @@ protected:
     bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
     f32 maxHealth_ = 0;               // +0x2C0
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
-    f32 deathTime_ = 0;               // +0x2F4: the time dead
+    bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
+
+private:
+    // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)
+    // when +0x2C8
+    static void callbackPaf(ai::Model* instance, const zd_Paf& paf);
+    // 0x10253210's dispatch: the queue sorted by damage (0x1006C1A0 with 0x102554F0), each paf's
+    // direction normalised (else the sight reversed), its damage × m_DamageCoefFromDotDir
+    // (dot(−dir, sight)), its position divided back by the damage, vt+0x160; then vt+0x168 with
+    // the frame's largest damage
+    void pafsDispatch();
+
+    // The reflected damage fields (0x10256C30)
+    f32 headshotMultiplier_ = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
+    zd_MTH_tt_Curve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
+    f32 comboThreshold_[3] = {};                 // +0x1D4 m_DamageCombo_{Light,Medium,Heavy}HitThreshold
+    u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber
+    f32 comboTimer_[3] = {};                     // +0x1EC m_DamageCombo_*HitTimer
+    f32 comboNoAnimTimer_[3] = {};               // +0x1F8 m_DamageCombo_*HitNoAnimTimer
+    // State
+    std::vector<zd_Paf> pafs_;                   // +0x34C (count +0x350)
+    bool pafFrame_ = false;                      // +0x308: a paf was dispatched this frame
+    f32 pafMax_ = 0;                             // +0x30C: its largest damage
+    bool pafReceived_ = false;                   // +0x32D
+    u32 killedBy_ = 0;                           // +0x358 (vt+0x15C)
+    f32 comboTime_ = 0;                          // +0x35C
+    f32 noAnimTime_ = 0;                         // +0x360
+    u32 comboCount_ = 0;                         // +0x364
+    i32 comboLevel_ = 0;                         // +0x368
 };
 
 }  // namespace rabbids

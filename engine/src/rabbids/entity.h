@@ -3,6 +3,7 @@
 #include "abi/ai_model.h"
 #include "core/math.h"
 #include "rabbids/entity_command.h"
+#include "rabbids/entity_handle.h"
 #include "rabbids/sound_kit_player.h"
 #include "reflx/reflection.h"
 
@@ -36,6 +37,11 @@ public:
 
     zd_SoundKitPlayer& sounds() { return sounds_; }
     i32 type() const { return type_; }  // +0x54 m_type (9 the zombies, 0x15 the player)
+    // 0x10259B20: the entity's handle (+0x198 / +0x19C: its object's reference and itself, made the
+    // first time, 0x102A7070)
+    zd_EntityHandle handle();
+    // +0x1A0: the object and the AI modifier apply (0x1025B980, kept by the update)
+    bool active() const { return active_; }
 
     // --- The puppet (+0xBC) ---
     Puppet* puppet() const { return puppet_; }
@@ -45,6 +51,9 @@ public:
     // vt+0xAC -> vt+0x12C: the playable actor (itself for rabbids::PlayableActor, 0x100DF6B0), none
     // for the others (0x1005E910)
     virtual Entity* zd_PlayableGet() { return nullptr; }
+    // vt+0xAC: the actor (itself for the rabbids::Actor classes, 0x100DF6B0), none for the others
+    // (0x1005E910)
+    virtual Entity* zd_ActorGet() { return nullptr; }
 
     // --- The move command (+0xC0; rabbids/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's
@@ -67,6 +76,14 @@ public:
     // vt+0x60: the look reset (rabbids::PlayableActor's 0x100E1670; nothing for the others,
     // 0x1019F8A0)
     virtual void lookReset(bool on) { (void)on; }
+    // vt+0xA4: an enemy's puppet (rabbids::BunnyActor's 0x101A69D0: its +0xBC); none for the others
+    // (0x1005E910). The weapons' pafs and the hit reactions tell the zombies by it
+    virtual Puppet* enemyPuppet() const { return nullptr; }
+    // vt+0xD0 (0x10201320 for every class here): a weapon of that type can hit it
+    virtual bool zd_HittableBy(i32 weaponType) const {
+        (void)weaponType;
+        return true;
+    }
 
     // --- The follow (+0x1A4) ---
     // The follow mode: 0 the entity follows the puppet's move and the command steers it; 2 (the
@@ -104,10 +121,13 @@ protected:
     // 0x1025B980: active while the object and the AI modifier apply; becoming active calls vt+0xB8,
     // inactive vt+0xBC
     void activeUpdate();
-    virtual void activated() {}    // vt+0xB8 (the player's 0x100E1020: its stimuli)
-    virtual void deactivated() {}  // vt+0xBC
     // vt+0xC4: the apply and render rank the reset sets (the door's 0x100A09B0: 30)
     virtual i32 rank() const = 0;
+    // vt+0xB8 / vt+0xBC: the entity became active / inactive (0x1025B980; nothing for the doors:
+    // 0x100543A0 / 0x101FFEF0; the actors' 0x102553C0 / 0x10255420; the player's 0x100E1020: its
+    // stimuli)
+    virtual void activated() {}
+    virtual void deactivated() {}
     // 0x1025C910: the puppet placed at the entity: a target block (0x100909D0) with the entity's
     // position, sight and banking (vt+0x18, +0x2C, +0x34), the speed and the cruise speed the
     // entity's vt+0x6C or 0 when `still`, placed rather than moved with `cut` (+0x51), given to the
@@ -133,7 +153,13 @@ private:
     // applied and rendered (vt+0x58 with 0x101)
     static void spawnCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);
 
+    // 0x1025BB10: the puppet from m_aiPuppetObject: its object's rabbids::Puppet (0x10140E70), a copy
+    // of the object (OBJ_Duplicate) when this entity is itself a copy; linked both ways
+    // (0x10274B00), then vt+0xC8 with the old one
+    void puppetFromTemplate();
+
     u32 puppetKey_ = 0;      // +0x4C m_aiPuppetObject (an object reference)
+    zd_EntityHandle handle_; // +0x198 / +0x19C
     i32 type_ = -1;          // +0x54 m_type
     bool active_ = false;    // +0x1A0: the object and the AI modifier apply (0x1025B980)
     core::Vec3 position_;    // +0x68: the position the after-physics keeps (for the AI's perception)

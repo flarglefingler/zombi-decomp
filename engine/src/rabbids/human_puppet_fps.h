@@ -130,6 +130,11 @@ public:
     // [I] This puppet is the first-person one (+0x288 = 1, from SetupPuppets' camera mode,
     // 0x100E47B0, not traced) and has no other.
     const HumanPuppetFPS* puppetOfType(int type) const { return type == 0 || type == kind_ ? this : nullptr; }
+    Puppet* puppetOfKind(int kind) override { return kind == 0 || kind == kind_ ? this : nullptr; }
+    // vt+0x184 (0x1007A840): a shot was fired (+0x75C; [I] its reader, the recoil's, isn't mirrored)
+    void shotFeedbackSet() { shotFeedback_ = true; }
+    // vt+0x190 (0x10074960): the kit merge (rabbids/human_puppet_fps.cpp)
+    void kitMerge();
 
     f32 airTime() const { return airTime_; }  // +0x734
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
@@ -225,6 +230,7 @@ private:
     f32 spinTime_ = 0;       // +0x7C0
     u8 scuffCount_ = 0;      // +0x7C4: steps left before the next scuff (the frequency at the init)
 
+    bool shotFeedback_ = false;  // +0x75C
     // State (the puppet's kind, +0x288, is 1: first person)
     core::Mat4 headCache_;  // +0x6D8
     f32 pitch_ = 0;         // +0x6A0

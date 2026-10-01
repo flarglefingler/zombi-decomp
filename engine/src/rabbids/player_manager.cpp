@@ -156,6 +156,8 @@ bool PlayerManager::createPlayer() {
         shapes->shapeIndexSet(kSurvivorShape);
         shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
     }
+    // 0x100E2BD0, after SetupPuppets: the front kick's weapon (the push's boots)
+    actor->frontKickCreate();
     actor_ = actor;
     puppet_ = puppet;
     camera_ = camera;
@@ -182,14 +184,19 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
     actor_->object->zd_MatrixSetM44(&m);
     actor_->placed();
-    // [I] The game flow's spawn applies the player's objects, which their files leave out of the
-    // object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43: no
-    // control bit 4): the entity manager's duplicate (0x102DC1D0) and the actor's spawn (vt+0x58,
-    // 0x1025C850 -> vt+0x54) aren't traced for the player (docs/deviations.md T10); their apply is
-    // switched on here, their render left as their files have it
+    // The game flow's spawn applies and renders the player's objects, which their files leave out
+    // of the object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43:
+    // no control bit 4) and the survivor out of the render (no bit 0x10): the actor's spawn is its
+    // vt+0x58 (0x100E2BD0: the weapons, then 0x1025C850), which ends in vt+0x54 (0x1025B820:
+    // the actor's apply and render, then the puppet's vt+0x84, the first-person puppet's
+    // 0x10071BF0: its object's apply and render). The survivor's table's shape objects, the
+    // first-person arms, render only while the puppet does (0x632D10, 0x63DB30). [I] Who calls
+    // vt+0x58 for the player and with what (the entity manager's duplicate, 0x102DC1D0) isn't
+    // traced (docs/deviations.md T10): apply and render are taken as 1, and the actor's placement
+    // above stands in for the rest of 0x1025C850; 0x10071BF0's slave puppet and Shape_Manager's
+    // 0x10278EB0 (the head and accessory, none in first person) aren't mirrored
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    ai.OBJ_ControlApplySet(actor_->object, 1);
-    ai.OBJ_ControlApplySet(puppet_->object, 1);
+    actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);
     camera_->update();
     spawned_ = true;
@@ -206,12 +213,23 @@ void PlayerManager::readActions() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
+    changed_.fill(false);
+    // The "changed" test (0x10001840 | 0x10001960): just pressed or just released; Tab doesn't
+    // count with a Shift held (DAT_10355078 = 9 with DAT_10355080 / 84 = 160 / 161)
+    const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
     for (size_t s = 0; s < bindings_.size() && s < 128; s++) {
         const i32 key = kSlotKeys[s];
         const bool down = key > 0 ? ai.IO_KeyboardKeyPressed(key) != 0 : key < 0 ? ai.IO_MouseButtonPressed(-key) != 0 : false;
-        if (!down) continue;
-        for (u32 a : bindings_[s])
-            if (a < action::kCount) held_[a] = true;
+        bool changed = false;
+        if (key > 0)
+            changed = (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) && !(key == 9 && shift);
+        else if (key < 0)
+            changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
+        for (u32 a : bindings_[s]) {
+            if (a >= action::kCount) continue;
+            if (down) held_[a] = true;
+            if (changed) changed_[a] = true;
+        }
     }
 }
 
