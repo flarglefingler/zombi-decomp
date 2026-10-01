@@ -2,7 +2,10 @@
 #include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_delayed_action.h"
 #include "rabbids/behaviour_generic_action.h"
+#include "rabbids/behaviour_hit_reaction_down.h"
+#include "rabbids/behaviour_hit_reaction_ragdoll.h"
 #include "rabbids/behaviour_move_and_play.h"
+#include "rabbids/behaviour_not_upright.h"
 #include "rabbids/behaviour_path_move.h"
 #include "rabbids/behaviour_scripted_move.h"
 #include "rabbids/behaviour_table.h"
@@ -29,14 +32,14 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         // 0x1025D380(id, factory, prio, channels, blocked), in 0x10090620's order
         table.add(0x00, &generic<0x00>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
         table.add(0x14, &generic<0x14>, 2, 0x15, 0x10);  // the detection reactions (0x10090F90)
-        table.add(0x31, nullptr, 2, 0x15, 0x10);         // the not-upright wait (enter 0x10263520)
+        table.add(0x31, &make<zd_BehaviourNotUpright>, 2, 0x15, 0x10);  // the not-upright wait (0x10090FC0)
         table.add(0x06, &generic<0x06>, 1, 0x15, 0x10);
         table.add(0x01, nullptr, 5, 0x01, 0xB7);
         table.add(0x02, &make<zd_BehaviourDeath>, 5, 0x01, 0x01);  // the death (0x1000D9D0)
         table.add(0x03, nullptr, 6, 0xBF, 0xBF);  // the decay
-        table.add(0x07, nullptr, 5, 0x06, 0x06);  // the hit reactions (docs/gameplay/melee.md)
-        table.add(0x08, nullptr, 5, 0x00, 0x00);
-        table.add(0x09, nullptr, 5, 0x06, 0x06);
+        table.add(0x07, &make<zd_BehaviourHitReaction>, 5, 0x06, 0x06);         // the hit reaction (0x10090CC0)
+        table.add(0x08, &make<zd_BehaviourHitReactionDown>, 5, 0x00, 0x00);     // dead or down (0x10090DD0)
+        table.add(0x09, &make<zd_BehaviourHitReactionRagdoll>, 5, 0x06, 0x06);  // into the ragdoll (0x10090DA0)
         table.add(0x0A, nullptr, 5, 0x00, 0x00);
         table.add(0x0B, nullptr, 5, 0x06, 0x06);
         table.add(0x0C, nullptr, 5, 0x02, 0x02);

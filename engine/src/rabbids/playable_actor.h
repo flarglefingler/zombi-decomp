@@ -97,9 +97,9 @@ public:
     // paf's direction (0x100E31B0: its CAM_PlayableActorCamera effect) and type 0x200's +0xF80
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
-    void hitAction(const zd_Paf&, i32, bool, i32& generic, i32& sound) override {
-        generic = 0x80000;
-        sound = -1;
+    void hitAction(const zd_Paf&, zd_HitReaction& r) override {
+        r.generic = 0x80000;
+        r.sound = -1;
     }
     // vt+0x144 (0x100F69D0): none
     i32 deathGeneric() const override { return -1; }

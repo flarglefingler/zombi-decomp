@@ -22,6 +22,24 @@
 // docs/gameplay/melee.md 5.
 namespace rabbids {
 
+// What a hit's enter hands the actor's reaction (vt+0x140) and gets back (0x10260650's locals):
+// the combo's severity, dead or knocked down, the headshot, a cut, the bone, the armour, the
+// attacker in front, the fall; the generic action to play, the sound item and its switch.
+struct zd_HitReaction {
+    i32 level = 0;
+    bool dead = false;
+    bool headshot = false;
+    bool cut = false;
+    u32 bone = 0;
+    bool armour = false;
+    bool front = true;
+    i32 fall = 0;
+    i32 generic = -1;         // out
+    i32 sound = -1;           // out
+    i32 switchValue = -1;     // out
+    i32 switchVariable = -1;  // out: −1 plays without a switch (vt+0x98), else vt+0x94
+};
+
 class Actor : public Entity {
 public:
     Actor(const reflx::View& values, const char* className);
@@ -135,11 +153,12 @@ public:
     virtual void damageDone(Actor* attacker, f32 damage, bool killed) {
         (void)attacker, (void)damage, (void)killed;
     }
-    // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound)
-    virtual void hitAction(const zd_Paf& paf, i32 level, bool dead, i32& generic, i32& sound) {
-        (void)paf, (void)level, (void)dead;
-        generic = -1;
-        sound = -1;
+    // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
+    // zombie's 0x10096850)
+    virtual void hitAction(const zd_Paf& paf, zd_HitReaction& r) {
+        (void)paf;
+        r.generic = -1;
+        r.sound = -1;
     }
     // vt+0x144: the generic action a dead hit turns into (the player's 0x100F69D0: -1; the
     // zombie's 0x100967A0: 0x100011)
@@ -161,6 +180,7 @@ public:
     u32 comboCount() const { return comboCount_; }
     i32 comboLevel() const { return comboLevel_; }
     f32 headshotMultiplier() const { return headshotMultiplier_; }  // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 legFallProbability() const { return legFallProbability_; }  // +0x1D0 m_DamageHitLegFallProbability
     u32 killedBy() const { return killedBy_; }                       // +0x358
 
 protected:
@@ -214,6 +234,7 @@ private:
 
     // The reflected damage fields (0x10256C30)
     f32 headshotMultiplier_ = 0;                 // +0x1C0 m_Damage_HeadshotMultiplier
+    f32 legFallProbability_ = 0;                 // +0x1D0 m_DamageHitLegFallProbability
     zd_MTH_tt_Curve* damageCoefFromDotDir_ = nullptr;  // +0x1C8 m_DamageCoefFromDotDir
     f32 comboThreshold_[3] = {};                 // +0x1D4 m_DamageCombo_{Light,Medium,Heavy}HitThreshold
     u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber

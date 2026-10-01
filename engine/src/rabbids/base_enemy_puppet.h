@@ -1,6 +1,11 @@
 #pragma once
 
+#include <algorithm>
+#include <utility>
+#include <vector>
+
 #include "rabbids/compass_rose.h"
+#include "rabbids/hit_action_map.h"
 #include "rabbids/obstacle_avoidance.h"
 #include "rabbids/puppet.h"
 #include "rabbids/soft_col.h"
@@ -55,6 +60,31 @@ public:
     // soft collision pushed, +0x524)
     bool blocked(bool walls, bool actors, bool strict) const;
 
+    // --- The hit reactions (docs/gameplay/melee.md 5.3) ---
+    // 0x100CEEF0: the hit map's (+0x94C, rabbids/hit_action_map.h) generic action for the key,
+    // 0x80000 without one
+    i32 hitGeneric(const zd_HitKey& key) const;
+    // 0x100CEF30 (the not-upright wait's enter, rabbids/behaviour_not_upright.h): lying (category
+    // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.7071:
+    // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
+    // (vt+0x124 is 4)
+    bool lyingPoseSet();
+    // The calls to the effects (m_CharacterVFX +0x5D4: the blood, 0x10267A00, 0x102657C0, 0x10267630,
+    // 0x10265D90), the dismemberment (0x102663C0, 0x102668B0) and the hat (0x1008CA20) the zombie's
+    // hits make, recorded for the tools: [I] blood and gore aren't mirrored (docs/deviations.md T38)
+    void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
+    std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }
+    // The effects' dismemberment (m_CharacterVFX's sets +0x2D0, +0x2D8): 0x10266D00 a bone cut off,
+    // 0x10266D50 a bone holding a projectile; 0x102663C0 cuts one off when m_bCanGetDismembered
+    // (+0x2D) and it isn't yet, 0x102668B0 sticks one. [I] Only the sets are kept: the limbs'
+    // objects, the stumps and their effects aren't mirrored (gore, docs/deviations.md T38)
+    bool boneCut(u32 bone) const { return std::find(cutBones_.begin(), cutBones_.end(), bone) != cutBones_.end(); }
+    bool boneStuck(u32 bone) const { return std::find(stuckBones_.begin(), stuckBones_.end(), bone) != stuckBones_.end(); }
+    void boneCutOff(u32 bone);
+    void boneStick(u32 bone) {
+        if (!boneStuck(bone)) stuckBones_.push_back(bone);
+    }
+
 protected:
     // 0x100D0490: the Puppet's init (0x10275DC0, through initActions with the class's map and
     // tree; the tree's build, vt+0x114, inits the compass rose), the sounds' bone (+0x1CC = Neck),
@@ -84,6 +114,10 @@ protected:
     i32 speedCategory_ = 0;     // +0x944
     bool closeRange_ = false;   // +0x948
     bool sightSteering_ = true; // +0x271 (1 from the constructor's 0x100 at +0x270)
+    std::vector<const char*> zd_effectHooks_;
+    bool canDismember_ = false;     // +0x5D4 + 0x2D: m_CharacterVFX's m_bCanGetDismembered
+    std::vector<u32> cutBones_;     // +0x5D4 + 0x2D0
+    std::vector<u32> stuckBones_;   // +0x5D4 + 0x2D8
 };
 
 }  // namespace rabbids

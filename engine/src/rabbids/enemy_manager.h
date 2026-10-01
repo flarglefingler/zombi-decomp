@@ -65,6 +65,10 @@ public:
     i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
+    // The ragdolls: how many run (+0x298) and the cap (+0x29C, physics::Interface vt+0x10C's
+    // RagdollMaxCount, read by the reset 0x10292110), which the puppets' 0x10276530 compare
+    u32 ragdolls() const { return ragdolls_; }
+    u32 ragdollMax() const { return ragdollMax_; }
 
 private:
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
@@ -79,6 +83,8 @@ private:
     std::vector<Enemy> dead_;   // +0x174
     i32 typeCounts_[32] = {};   // +0x194
     u32 registrations_ = 0;     // +0x278
+    u32 ragdolls_ = 0;          // +0x298
+    u32 ragdollMax_ = 0;        // +0x29C
 };
 
 }  // namespace rabbids

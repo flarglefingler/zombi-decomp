@@ -166,14 +166,21 @@ struct zd_ZombieState {
     f32 rage = 0;
     i32 puppetSpeedCategory = 0;  // the puppet's +0x944
     f32 maxSpeed = 0;
-    // Its hits (docs/deviations.md T38: the damage part of its hit reaction): how many, the last
-    // one's bone (0x102668E0's hash), damage after the headshot multiplier, the combo's grade and
-    // overflow, whether it was a headshot
+    // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
+    // damage after the headshot multiplier, the combo's grade, dead or knocked down, a headshot, its
+    // behaviour (7, 8, 9), the generic action it played, the fall, the attacker in front; the combo
+    // meter (its level and count), the effects' calls since the last read (blood, gore: recorded)
     u32 hits = 0;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
     i32 lastHitLevel = 0;
     bool lastHitDown = false, lastHitHeadshot = false;
+    i32 lastHitBehaviour = 0, lastHitGeneric = -1, lastHitFall = 0;
+    bool lastHitFront = true;
+    i32 comboLevel = 0;
+    u32 comboCount = 0;
+    char effects[256] = {};
+    bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
@@ -215,6 +222,11 @@ public:
     // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
     // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
     virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;
+    // A paf of `type`, `damage` and `weaponType` sent from the player to the living zombie nearest to it
+    // (its body's rank-0 modifier, along the player's sight, at the body's head), with one body-part
+    // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
+    // hit (zd_player --zpaf). False without a zombie.
+    virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.

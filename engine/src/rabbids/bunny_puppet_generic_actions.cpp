@@ -2,10 +2,56 @@
 // which PlayGenericAction (vt+0x140, Puppet 0x10273790) reads. docs/gameplay/zombies.md 7.4.
 #include "rabbids/bunny_puppet.h"
 #include "rabbids/generic_action_map.h"
+#include "rabbids/hit_action_map.h"
 
 namespace rabbids {
 
 namespace {
+
+constexpr u32 kSpine = 0x530EC1CB, kHead = 0x07C159A2, kLeftLeg = 0x060DF401, kRightLeg = 0x863D09FC;
+constexpr u32 kLeftForeArm = 0x89B93A80, kRightForeArm = 0x7257A1AA;
+
+// 0x100872F0's hit map entries in order (its 90 calls of 0x10086020, among the adds below):
+// {severity, from behind, bone, dead, fall} -> the generic action. [V: transcribed from the calls'
+// stack stores]
+constexpr struct {
+    i32 level, back;
+    u32 bone;
+    bool dead;
+    i32 fall;
+    i32 generic;
+} kHitActions[] = {
+    {1, 0, kLeftForeArm, false, 0, 0x80001}, {1, 1, kLeftForeArm, false, 0, 0x80004}, {2, 0, kLeftForeArm, false, 0, 0x80002},
+    {2, 1, kLeftForeArm, false, 0, 0x80005}, {3, 0, kLeftForeArm, false, 0, 0x80003}, {3, 1, kLeftForeArm, false, 0, 0x80006},
+    {1, 0, kLeftForeArm, false, 2, 0x80031}, {1, 1, kLeftForeArm, false, 2, 0x80037}, {1, 0, kLeftForeArm, false, 3, 0x8003D},
+    {1, 0, kLeftForeArm, true, 0, 0x100001}, {1, 1, kLeftForeArm, true, 0, 0x100003}, {3, 0, kLeftForeArm, true, 0, 0x100002},
+    {3, 1, kLeftForeArm, true, 0, 0x100004}, {1, 0, kRightForeArm, false, 0, 0x80007}, {1, 1, kRightForeArm, false, 0, 0x8000A},
+    {2, 0, kRightForeArm, false, 0, 0x80008}, {2, 1, kRightForeArm, false, 0, 0x8000B}, {3, 0, kRightForeArm, false, 0, 0x80009},
+    {3, 1, kRightForeArm, false, 0, 0x8000C}, {1, 0, kRightForeArm, false, 2, 0x80032}, {1, 1, kRightForeArm, false, 2, 0x80038},
+    {1, 0, kRightForeArm, false, 3, 0x8003E}, {1, 0, kRightForeArm, true, 0, 0x100005}, {1, 1, kRightForeArm, true, 0, 0x100007},
+    {3, 0, kRightForeArm, true, 0, 0x100006}, {3, 1, kRightForeArm, true, 0, 0x100008}, {1, 0, kLeftLeg, false, 0, 0x8000D},
+    {1, 1, kLeftLeg, false, 0, 0x80010}, {2, 0, kLeftLeg, false, 0, 0x8000E}, {2, 1, kLeftLeg, false, 0, 0x80011},
+    {3, 0, kLeftLeg, false, 0, 0x8000F}, {3, 1, kLeftLeg, false, 0, 0x80012}, {1, 0, kLeftLeg, false, 2, 0x80033},
+    {1, 1, kLeftLeg, false, 2, 0x80039}, {1, 0, kLeftLeg, false, 3, 0x8003F}, {1, 0, kLeftLeg, true, 0, 0x100009},
+    {1, 1, kLeftLeg, true, 0, 0x10000B}, {3, 0, kLeftLeg, true, 0, 0x10000A}, {3, 1, kLeftLeg, true, 0, 0x10000C},
+    {1, 0, kRightLeg, false, 0, 0x80013}, {1, 1, kRightLeg, false, 0, 0x80016}, {2, 0, kRightLeg, false, 0, 0x80014},
+    {2, 1, kRightLeg, false, 0, 0x80017}, {3, 0, kRightLeg, false, 0, 0x80015}, {3, 1, kRightLeg, false, 0, 0x80018},
+    {1, 0, kRightLeg, false, 2, 0x80034}, {1, 1, kRightLeg, false, 2, 0x8003A}, {1, 0, kRightLeg, false, 3, 0x80040},
+    {1, 0, kRightLeg, true, 0, 0x10000D}, {1, 1, kRightLeg, true, 0, 0x10000F}, {3, 0, kRightLeg, true, 0, 0x10000E},
+    {3, 1, kRightLeg, true, 0, 0x100010}, {1, 0, kSpine, false, 0, 0x80019}, {1, 1, kSpine, false, 0, 0x8001C},
+    {2, 0, kSpine, false, 0, 0x8001A}, {2, 1, kSpine, false, 0, 0x8001D}, {3, 0, kSpine, false, 0, 0x8001B},
+    {3, 1, kSpine, false, 0, 0x8001E}, {1, 0, kSpine, false, 2, 0x80035}, {1, 1, kSpine, false, 2, 0x8003B},
+    {1, 0, kSpine, false, 3, 0x80041}, {1, 0, kSpine, true, 0, 0x100011}, {1, 1, kSpine, true, 0, 0x100013},
+    {3, 0, kSpine, true, 0, 0x100012}, {3, 1, kSpine, true, 0, 0x100014}, {1, 0, kHead, false, 0, 0x8001F},
+    {1, 1, kHead, false, 0, 0x80022}, {2, 0, kHead, false, 0, 0x80020}, {2, 1, kHead, false, 0, 0x80023},
+    {3, 0, kHead, false, 0, 0x80021}, {3, 1, kHead, false, 0, 0x80024}, {1, 0, kHead, false, 2, 0x80036},
+    {1, 1, kHead, false, 2, 0x8003C}, {1, 0, kHead, false, 3, 0x80042}, {1, 0, kHead, true, 0, 0x100015},
+    {1, 1, kHead, true, 0, 0x100017}, {3, 0, kHead, true, 0, 0x100016}, {3, 1, kHead, true, 0, 0x100018},
+    {1, 0, kLeftLeg, false, 1, 0x80046}, {1, 1, kLeftLeg, false, 1, 0x8004C}, {2, 0, kLeftLeg, false, 1, 0x80048},
+    {2, 1, kLeftLeg, false, 1, 0x8004E}, {3, 0, kLeftLeg, false, 1, 0x8004A}, {3, 1, kLeftLeg, false, 1, 0x80050},
+    {1, 0, kRightLeg, false, 1, 0x80047}, {1, 1, kRightLeg, false, 1, 0x8004D}, {2, 0, kRightLeg, false, 1, 0x80049},
+    {2, 1, kRightLeg, false, 1, 0x8004F}, {3, 0, kRightLeg, false, 1, 0x8004B}, {3, 1, kRightLeg, false, 1, 0x80051},
+};
 
 // 0x100872F0's adds in order: {replace, generic id, kit action, category, reuse}. replace: 0x100D1650
 // (the entry emptied first, its reuse flag set), else 0x100D13F0 (added to the entry, made with the
@@ -166,17 +212,20 @@ constexpr struct {
 }  // namespace
 
 GenericActionMap* BunnyPuppet::genericActionsGet(zd_MDF* kit) {
-    // 0x100872F0: the global map 0 (0x10273CF0), filled once (0x100D1490: while it's empty) from the
-    // kit (the variations of each action, 0x100D12F0). (The hit map, +0x94C, 0x10273EF0 and its 90
-    // keys, waits for the melee.)
+    // 0x100872F0: the global map 0 (0x10273CF0) and the hit map (0x10273EF0, the puppet's +0x94C),
+    // filled once (0x100D1490: while the first is empty) from the kit (the variations of each
+    // action, 0x100D12F0) and the hit map's 90 keys
     GenericActionMap& map = GenericActionMap::get(0);
-    if (map.empty())
+    if (map.empty()) {
         for (const auto& e : kGenericActions) {
             if (e.replace)
                 map.replace(kit, e.generic, e.action, e.category, e.reuse);
             else
                 map.add(kit, e.generic, e.action, e.category, e.reuse);
         }
+        zd_HitActionMap& hits = zd_HitActionMap::get();
+        for (const auto& h : kHitActions) hits.set({h.level, h.back, h.bone, h.dead, h.fall}, h.generic);
+    }
     return &map;
 }
 

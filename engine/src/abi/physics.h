@@ -122,6 +122,9 @@ public:
     // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
     // 0x1025C0A0)
     virtual void zd_PositionGet(core::Vec3* out) const = 0;
+    // vt+0x7C: the body's world matrix (rows X, Y, Z, T; the zombie's lying pick reads its body 5's
+    // rows, 0x10276320)
+    virtual void zd_MatrixGet(core::Mat4* out) const = 0;
 
 protected:
     ~zd_Body() = default;
@@ -132,6 +135,9 @@ class zd_Entity {
 public:
     virtual u32 zd_BodyCountGet() const = 0;  // vt+0x24
     virtual zd_Body* zd_BodyGet(u32 i) = 0;   // vt+0x28
+    // vt+0x48: an effector command of the ragdoll (the .mtn's effector configurations, ids 50-62:
+    // the puppet's 0x10276080, the event 0xE path to 0x7A0DA0) with a value (its evolution's time)
+    virtual void zd_Command(i32 command, f32 value) = 0;
 
 protected:
     ~zd_Entity() = default;
@@ -163,6 +169,9 @@ public:
     virtual void zd_QueryParamsRelease(zd_QueryParams* params) = 0;  // vt+0xF8
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.
     virtual void zd_QueriesRun(i32 context) = 0;
+    // vt+0x10C (0x645530): RagdollMaxCount (DAT_00D32700, 5 by default; the engine option
+    // `RagdollMaxCount:N`, a bare `RagdollMaxCount` 0), the enemy manager's ragdoll cap (+0x29C)
+    virtual u32 zd_RagdollMaxCountGet() const = 0;
 
 protected:
     ~Interface() = default;

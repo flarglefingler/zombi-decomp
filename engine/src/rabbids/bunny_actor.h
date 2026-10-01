@@ -22,6 +22,7 @@ namespace rabbids {
 
 class zd_BunnyController;
 class BaseEnemy_Puppet;
+class zd_BehaviourHitReaction;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
 // name isn't known): where to go and how fast, the stance, the wait animations to pick from, the
@@ -73,16 +74,35 @@ public:
     // attacker, +0x410) is the perception's (docs/gameplay/zombies.md 10, package 8): not mirrored
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
-    // (7 standing and alive, 8, 9 ragdolled). [I] The zombie's table (0x10090620) and its hit
-    // behaviours are the next package's: the stand-in runs the damage part of 7's enter at once
-    // (rabbids/behaviour_hit_reaction.h; docs/deviations.md T38) and starts nothing
+    // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
     std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
+    // vt+0x140 (0x10096850): the generic action and the sound a hit plays (bunny_actor_damage.cpp)
+    void hitAction(const zd_Paf& paf, zd_HitReaction& r) override;
+    // 0x10096E90: a melee hit's stance on a standing zombie: 0x23 below m_Melee_HitCombo_PercentLife
+    // [0] of its health, 0x22 below [1] (unless it's in one already); −1
+    i32 meleeComboCategory() const;
+    // 0x10098340: a headshot's rage, 1 / m_RageSettings[the speed category − 1].m_HeadshotsToEnrage
+    void rageHeadshot();
+    // The armour (none in the campaign's zombies): m_Armored (+0x4F8: 1 head, 2 spine, 4 forearms,
+    // 8 legs), m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
+    // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0; [I] Normal)
+    u32 armoured() const { return armour_; }
+    void armourClear(u32 bits) { armour_ &= ~bits; }
+    f32 armorFactor() const { return armorFactor_; }
+    f32 helmetDamage() const { return helmetDamage_; }
+    void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
+    f32 helmetMax() const { return helmetMax_; }
+    bool jammer() const { return jammer_; }  // +0x478 m_RadarJammer_Enabled
+    // +0xE78 (the "E78" kind: [I] the player's zombie, not mirrored: false) and +0xD2E ([I] its
+    // writer isn't traced: false)
+    bool e78() const { return false; }
+    bool d2e() const { return false; }
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }
     // vt+0x144 (0x100967A0): 0x100011
     i32 deathGeneric() const override { return 0x100011; }
-    // Tools: the stand-in's last hit (its bone, the damage after the headshot's multiplier, the
-    // combo's grade and overflow) and how many it took
+    // Tools: the last hit's reaction (its bone, the damage after the headshot's multiplier, the
+    // combo's grade, dead or knocked down, the generic action, the fall, the side) and how many
     struct zd_LastHit {
         u32 count = 0;
         u32 bone = 0;
@@ -90,8 +110,16 @@ public:
         i32 level = 0;
         bool down = false;
         bool headshot = false;
+        i32 behaviour = 0;
+        i32 generic = -1;
+        i32 fall = 0;
+        bool front = true;
     };
     const zd_LastHit& zd_lastHit() const { return lastHit_; }
+    void zd_HitRecord(const zd_BehaviourHitReaction& b);
+    // m_finishHimCallback (+0x660) offered to the player (its +0xA1). [I] The callback isn't built
+    // yet (the finishing blow's package): false
+    bool finishHimOffered() const { return false; }
 
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
@@ -222,6 +250,12 @@ private:
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
+    f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife
+    f32 headshotsToEnrage_[3] = {};  // m_RageSettings[i].m_HeadshotsToEnrage (+0xC58 + i × 0x14)
+    u32 armour_ = 0;             // +0x4F8 m_Armored
+    f32 armorFactor_ = 0;        // +0x4E8 m_Armored_ArmorFactor
+    f32 helmetDamage_ = 0;       // +0x4F4 m_Armored_HeadShotDamage
+    f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
 };
 

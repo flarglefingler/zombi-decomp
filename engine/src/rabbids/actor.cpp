@@ -20,6 +20,7 @@ Actor::Actor(const reflx::View& values, const char* className)
     pathFindLayer_ = values.i32Field("m_PathFindLayer").value_or(0);
     alwaysLookingAtTarget_ = values.boolField("m_IsAlwaysLookingAtTarget").value_or(false);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
+    legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
     damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
     const char* level[3] = {"Light", "Medium", "Heavy"};
     for (int i = 0; i < 3; i++) {

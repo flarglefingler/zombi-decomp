@@ -15,7 +15,38 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) {
     softCol_.load(values.structField("m_SoftCol"));
     avoidance_.load(values.structField("m_ObstacleAvoidance"));
     headBone_ = values.structField("m_CharacterVFX").u32Field("m_BoneId_Head").value_or(0);
+    canDismember_ = values.structField("m_CharacterVFX").boolField("m_bCanGetDismembered").value_or(false);
     footstepEffectLoad(values.base("rabbids::Puppet"));
+    ragdollFieldRead(values.base("rabbids::Puppet"));
+}
+
+i32 BaseEnemy_Puppet::hitGeneric(const zd_HitKey& key) const {
+    // 0x100CEEF0: the map (+0x94C) found (0x100D0760), the entry's +0x24; 0x80000 at its end
+    i32 generic = 0;
+    return zd_HitActionMap::get().find(key, &generic) ? generic : 0x80000;
+}
+
+void BaseEnemy_Puppet::boneCutOff(u32 bone) {
+    // 0x102663C0 (on m_CharacterVFX): with m_bCanGetDismembered and the bone not cut yet, the bone
+    // (and the bones it carries: the leg's foot, 0x10265370's pairs) cut. [I] Kept as the set only
+    if (!canDismember_ || boneCut(bone)) return;
+    cutBones_.push_back(bone);
+    zd_EffectHook("dismemberment 0x102663C0");
+}
+
+bool BaseEnemy_Puppet::lyingPoseSet() {
+    // 0x100CEF30
+    const bool crawling = categoryDefault() == 4;  // vt+0x124
+    if (!category(2)) return crawling;
+    switch (stanceFromBody(5, 0.70710677f, -0.70710677f, 0.70710677f)) {  // 0x10276320
+        case 1: categorySet(0x17); break;
+        case 3: categorySet(0x12); break;
+        case 4: categorySet(0x13); break;
+        case 5: categorySet(0x15); break;
+        case 6: categorySet(0x14); break;
+        default: categorySet(2); break;
+    }
+    return crawling;
 }
 
 bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {

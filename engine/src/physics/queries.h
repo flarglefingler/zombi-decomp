@@ -58,6 +58,10 @@ public:
     zd_QueryParams* zd_QueryParamsNew() override;
     void zd_QueryParamsRelease(zd_QueryParams* params) override;
     void zd_QueriesRun(i32 context) override;
+    // vt+0x10C: [I] 0, as the engine option `RagdollMaxCount` without a value gives: MOTION isn't
+    // simulated, so the gamecode takes its paths without a ragdoll (the enemy manager's cap,
+    // docs/deviations.md T38)
+    u32 zd_RagdollMaxCountGet() const override { return 0; }
 
 private:
     struct Ray;

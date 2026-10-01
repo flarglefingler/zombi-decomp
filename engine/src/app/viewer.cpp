@@ -5,9 +5,11 @@
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon]] [--local-second N]
+//              [--play-give weapon] [--play-zpaf type,damage,weaponType,part,start,period,count]]
+//             [--local-second N]
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
-//   pickup, docs/gameplay/melee.md 12)
+//   pickup, docs/gameplay/melee.md 12; --play-zpaf: zd_player's --zpaf, pafs from the player to the
+//   nearest living zombie, a test switch)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -486,6 +488,7 @@ int main(int argc, char** argv) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
+    std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
     i32 localSecond = 0;    // --local-second N (zd_player's)
 
     for (int i = 1; i < argc; i++) {
@@ -519,6 +522,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-zpaf") playZpaf = value();
         else if (a == "--local-second") localSecond = std::atoi(value().c_str());
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
@@ -764,8 +768,18 @@ int main(int argc, char** argv) {
             for (const tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
+            // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
+            u32 zType = 0;
+            f32 zDamage = 0, zStart = 0, zPeriod = 0;
+            i32 zWeapon = -1, zPart = -1, zCount = 0;
+            if (!playZpaf.empty())
+                std::sscanf(playZpaf.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zType), &zDamage, &zWeapon,
+                            &zPart, &zStart, &zPeriod, &zCount);
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
+                for (i32 k = 0; k < zCount; k++)
+                    if (played == size_t(std::lround((zStart + f32(k) * zPeriod) / dt)))
+                        player.zombiePaf(zType, zDamage, zWeapon, zPart);
                 player.frame(dt, *inputs[played++]);
                 renderer.advance(dt);
                 particles.update(dt);

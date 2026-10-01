@@ -205,6 +205,24 @@ i32 Puppet::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, 
     return instance;
 }
 
+void Puppet::playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+                         i32 kitRank) {
+    // 0x10274E90
+    if (!soundsAlways_ && &list == &ownSounds_) return;
+    sounds_.play(list, item, at, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);  // 0x10039F00
+    soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);                                   // 0x10039E00
+    if (followMode_ != 0)  // 0x10039CE0
+        for (i32 instance : list.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+}
+
+void Puppet::soundsAlwaysSet(bool on) {
+    // 0x10274FB0
+    soundsAlways_ = on;
+    if (on) return;
+    soundListStop(ownSounds_);                        // 0x1003A440
+    playSoundAt(0x52, ownSounds_, object, -1, -1, 0);  // (kept from playing by the flag)
+}
+
 void Puppet::afterPhysics(f32) {
     // vt+0x80 (0x10275160): vt+0x54 (the signals), 0x10275000, vt+0x7C (0x1019F8A0: nothing)
     signals();

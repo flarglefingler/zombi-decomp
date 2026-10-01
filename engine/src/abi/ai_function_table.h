@@ -229,7 +229,8 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalIdIdGet)(zd_MDF* kit, i64 list, i64 index);  // 2329, exe 0x7F9880: a crossed type-0 signal's id
     i64 (*ACT_CurSignalTypeGet)(zd_MDF* kit, i64 list, i64 index);  // 2330, exe 0x7F9CD0: a crossed signal's type (0 an id, 1 a sound)
     f32 (*ACT_CurSignalWeightGet)(zd_MDF* kit, i64 list, i64 index);  // 2331, exe 0x7F9ED0: a crossed signal's weight (its anim's share of the pose)
-    void* zd_unused_2332_2333[2];
+    void* zd_unused_2332_2332[1];
+    f32 (*ACT_CurSignalLengthGet)(zd_MDF* kit, i64 list, i64 index);  // 2333, exe 0x7F8D30: a crossed signal's length (s)
     i64 (*ACT_CurSignalFlagsGet)(zd_MDF* kit, i64 list, i64 index);  // 2334, exe 0x7F88F0: a crossed signal's flags (1 in, 2 out, 4 cut)
     void* zd_unused_2335_2335[1];
     i64 (*ACT_CurSignalInvokingActionGet)(zd_MDF* kit, i64 list, i64 index);  // 2336, exe 0x7F8B20: the action a crossed signal's anim plays for
@@ -405,6 +406,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurNumSignalsGet) == 2328 * sizeof(v
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalIdIdGet) == 2329 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalTypeGet) == 2330 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalWeightGet) == 2331 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalLengthGet) == 2333 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalFlagsGet) == 2334 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkCreate) == 2344 * sizeof(void*));

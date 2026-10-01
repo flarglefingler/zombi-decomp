@@ -1,5 +1,6 @@
 #include "rabbids/bunny_actor.h"
 
+#include <bit>
 #include <cmath>
 
 #include "core/log.h"
@@ -51,7 +52,14 @@ BunnyActor::BunnyActor(const reflx::View& values)
         const reflx::View r = values.element("m_RageSettings", i);
         rageSettings_[i] = {r.f32Field("m_Radius").value_or(0.0f), r.f32Field("m_TimeToEnrage").value_or(0.0f),
                             r.f32Field("m_TimeToCoolDown").value_or(0.0f)};
+        headshotsToEnrage_[i] = r.f32Field("m_HeadshotsToEnrage").value_or(0.0f);
     }
+    for (size_t i = 0; i < 2; i++)
+        percentLife_[i] = std::bit_cast<f32>(values.keyElement("m_Melee_HitCombo_PercentLife", i).value_or(0));
+    armour_ = values.u32Field("m_Armored").value_or(0);
+    armorFactor_ = values.f32Field("m_Armored_ArmorFactor").value_or(0.0f);
+    helmetDamage_ = values.f32Field("m_Armored_HeadShotDamage").value_or(0.0f);
+    helmetMax_ = values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
     jammer_ = t.b("m_RadarJammer_Enabled");
     speedCategory_ = speedCategoryInit_;
     keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);

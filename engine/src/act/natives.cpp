@@ -302,6 +302,12 @@ f32 ACT_CurSignalWeightGet(zd_MDF* kit, i64 list, i64 index) {
     return s ? s->weight : 0.0f;
 }
 
+f32 ACT_CurSignalLengthGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F8D30: the copied signal's +4, its m_length
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? s->signal->length : 0.0f;
+}
+
 i64 ACT_CurSignalFlagsGet(zd_MDF* kit, i64 list, i64 index) {
     // 0x7F88F0: +0x18 (1 in, 2 out, 4 cut)
     const zd_CurSignal* s = curSignalOf(kit, list, index);
