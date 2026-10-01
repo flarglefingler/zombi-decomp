@@ -7,8 +7,8 @@
 #include "rabbids/tuning.h"
 
 // rabbids::PlayableActor's side of the zombies' attacks: the slots a zombie takes while it
-// prepares a grab or a punch (+0xE50, +0xE54), whether it may attack (0x100DCF70), and the dodge's
-// window with its HUD text. docs/gameplay/zombies.md 4.4.
+// prepares a grab or a punch (+0xE50, +0xE54), whether it may attack (0x100DCF70), the dodge's
+// window with its HUD text, and the grab's level (m_grabBiteParams). docs/gameplay/zombies.md 4.4.
 namespace rabbids {
 
 namespace {
@@ -21,6 +21,35 @@ void PlayableActor::attackedLoad(const reflx::View& actor) {
     Tuning t(actor, kClassName);
     grabInvincibility_ = t.f("m_TimeAfterGrab_Invicibility");
     sinceGrab_ = grabInvincibility_;
+    // m_grabBiteParams (+0x934)
+    const size_t n = actor.arraySize("m_grabBiteParams");
+    for (size_t i = 0; i < n; ++i) {
+        Tuning e(actor.element("m_grabBiteParams", i), "rabbids::PlayableActor::GrabBiteParams");
+        grabBiteParams_.push_back({e.f("m_timeToReturnToPreviousLevel"), e.b("m_displayBloodScreen")});
+    }
+}
+
+void PlayableActor::grabLetGo() {
+    // 0x100F9B20's part: +0xE4E = 1; the grabber's reference released (+0xE50); +0xE5C = min(+0xE5C
+    // + 1, the count − 1) (unsigned: with no params, + 1); +0xE60 = 0
+    grabber_ = nullptr;
+    const u32 last = u32(grabBiteParams_.size()) - 1u;
+    const u32 up = grabLevel_ + 1u;
+    grabLevel_ = up < last ? up : last;
+    sinceGrab_ = 0.0f;
+}
+
+void PlayableActor::grabLevelUpdate() {
+    // 0x100DB340 (0x100DBDC4..0x100DBE81)
+    const u32 count = u32(grabBiteParams_.size());
+    if (grabLevel_ != 0 && attackable(nullptr)) {  // 0x100DCF70(0)
+        const f32 t = grabLevel_ < count ? grabBiteParams_[grabLevel_].returnTime : 0.0f;
+        if (t < sinceGrab_) {
+            grabLevel_ = grabLevel_ - 1u;
+            if (grabLevel_ >= count || !grabBiteParams_[grabLevel_].bloodScreen) hitScreenTimer_ = 0.0f;  // +0xD74
+        }
+    }
+    if (grabLevel_ < count && grabBiteParams_[grabLevel_].bloodScreen && hitScreenTimer_ < 10.0f) hitScreenTimer_ = 10.0f;
 }
 
 bool PlayableActor::attackable(zd_OBJ* zombie) const {

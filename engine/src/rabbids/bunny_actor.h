@@ -146,6 +146,8 @@ public:
     const zd_Avoid& avoidGrab() const { return avoidGrab_; }
     const zd_Avoid& avoidPunch() const { return avoidPunch_; }
     f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
+    f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
+    f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
     zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }  // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
@@ -234,6 +236,8 @@ private:
     zd_Avoid avoidGrab_;         // +0xB54..+0xB70
     zd_Avoid avoidPunch_;        // +0xBAC..+0xBC4
     f32 prepareGrabCoolDown_ = 0;           // +0xB74
+    f32 repelCoolDown_ = 0;                 // +0xB78
+    f32 biteDamage_ = 0;                    // +0x59C
     zd_MTH_tt_Curve* prepareTurnCurve_ = nullptr;  // +0xBA0
     f32 jammerPunchDamage_ = 0;  // +0x49C
     bool lethalPunch_ = false;   // +0xD2D

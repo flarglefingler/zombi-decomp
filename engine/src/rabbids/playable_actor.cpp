@@ -173,6 +173,7 @@ void PlayableActor::zd_Update(f32 dt) {
     // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
     sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
+    grabLevelUpdate();
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours

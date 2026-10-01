@@ -2,8 +2,11 @@
 #include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_delayed_action.h"
 #include "rabbids/behaviour_generic_action.h"
+#include "rabbids/behaviour_grab.h"
 #include "rabbids/behaviour_move_and_play.h"
+#include "rabbids/behaviour_paired_bunny.h"
 #include "rabbids/behaviour_path_move.h"
+#include "rabbids/behaviour_play_generic.h"
 #include "rabbids/behaviour_prepare_attack.h"
 #include "rabbids/behaviour_punch.h"
 #include "rabbids/behaviour_scripted_move.h"
@@ -60,12 +63,12 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x1D, &make<zd_BehaviourChase>, 3, 0x0B, 0x0B);         // the chase
         table.add(0x1F, nullptr, 3, 0x13, 0x13);
         table.add(0x24, &make<zd_BehaviourDelayedAction>, 2, 0x00, 0xB7);  // the start's
-        table.add(0x39, nullptr, 4, 0x00, 0xB7);  // the grab
+        table.add(0x39, &make<zd_BehaviourGrab>, 4, 0x00, 0xB7);  // the grab-bite (0x10091110)
         table.add(0x52, nullptr, 4, 0x00, 0xB7);
         table.add(0x5C, nullptr, 4, 0x00, 0xB4);
         table.add(0x3B, &prepare<0x3B>, 3, 0x13, 0x12);  // the prepare grab (0x10091330)
-        table.add(0x3D, nullptr, 4, 0x00, 0xB7);
-        table.add(0x3E, nullptr, 5, 0x00, 0x02);
+        table.add(0x3D, &make<zd_BehaviourPairedBunny>, 4, 0x00, 0xB7);  // the paired action (0x10091270)
+        table.add(0x3E, &make<zd_BehaviourPlayGeneric>, 5, 0x00, 0x02);  // a generic action (0x10090EF0)
         table.add(0x10, nullptr, 5, 0x06, 0x06);  // the wolf trap
         table.add(0x41, &generic<0x41>, 5, 0xB7, 0xB7);
         table.add(0x40, &generic<0x40>, 5, 0xB7, 0xB7);

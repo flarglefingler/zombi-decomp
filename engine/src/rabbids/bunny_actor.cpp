@@ -59,6 +59,8 @@ BunnyActor::BunnyActor(const reflx::View& values)
                    t.f("m_AvoidHeightMin_Punch"), t.f("m_AvoidIsPossibleTime_Punch"), t.f("m_StartQTETime_Punch"),
                    t.b("m_DebugPreparePunch")};
     prepareGrabCoolDown_ = t.f("m_PrepareGrabCoolDownTime");
+    repelCoolDown_ = t.f("m_PrepareGrab_RepelCooldown");
+    biteDamage_ = t.f("m_DamageFirstattack");
     prepareTurnCurve_ = curveGet(t.key("m_PrepareGrab_RotationSpeedCoeffCurve"));
     jammerPunchDamage_ = t.f("m_JammerDamageFirstattack_Punch");
     jammer_ = t.b("m_RadarJammer_Enabled");

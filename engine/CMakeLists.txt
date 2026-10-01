@@ -325,6 +325,10 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_prepare_attack.cpp
   src/rabbids/behaviour_punch.cpp
   src/rabbids/behaviour_wait_upright.cpp
+  src/rabbids/behaviour_grab.cpp
+  src/rabbids/behaviour_paired_action.cpp
+  src/rabbids/behaviour_paired_bunny.cpp
+  src/rabbids/behaviour_paired_player.cpp
   src/rabbids/playable_actor_attacked.cpp
   src/rabbids/playable_actor_health.cpp
   src/rabbids/bunny_actor_damage.cpp
@@ -405,6 +409,8 @@ set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbi
                             src/rabbids/behaviour_generic_action.cpp src/rabbids/actor_detector_perception.cpp
                             src/rabbids/interest_manager.cpp src/rabbids/playable_actor_stimuli.cpp
                             src/rabbids/behaviour_prepare_attack.cpp src/rabbids/behaviour_punch.cpp
+                            src/rabbids/behaviour_grab.cpp src/rabbids/behaviour_paired_action.cpp
+                            src/rabbids/behaviour_paired_bunny.cpp src/rabbids/behaviour_paired_player.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

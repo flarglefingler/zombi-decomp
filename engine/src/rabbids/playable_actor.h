@@ -214,6 +214,11 @@ public:
     void avoidWindowClose();
     // 0x100DF320 then 0x100E2460(0): the dodge's success (+0xE4C) taken
     bool avoidTake();
+    // 0x100F9B20's part, when the player's paired action lets a grab go: the grabber released
+    // (+0xE50), the grab's level (+0xE5C) up, at most the last of m_grabBiteParams, the time since
+    // the last grab (+0xE60) 0 (and +0xE4E = 1, which nothing reads)
+    void grabLetGo();
+    u32 grabLevel() const { return grabLevel_; }  // +0xE5C
 
     // 0x100DF1E0: the push's speed without a weapon's curve: (m_Footkick_AnimSpeedRatioCurve(ratio)
     // − 1) × strain + 1
@@ -350,6 +355,19 @@ private:
     zd_OBJRef* grabber_ = nullptr; // +0xE50
     zd_OBJRef* puncher_ = nullptr; // +0xE54
     f32 sinceGrab_ = 0;            // +0xE60: the time since the last grab (0x100DB340 adds dt)
+    // m_grabBiteParams (+0x934: +0x938 the data, +0x93C the count), GrabBiteParams of 0x3C bytes
+    // (registration 0x100E8440): m_timeToReturnToPreviousLevel (+0x34), m_displayBloodScreen
+    // (+0x38); m_delayStrugglingTime (+0) and m_repelZombieParam (+4) are the struggle's (not read)
+    struct zd_GrabBiteParams {
+        f32 returnTime = 0;
+        bool bloodScreen = false;
+    };
+    std::vector<zd_GrabBiteParams> grabBiteParams_;
+    u32 grabLevel_ = 0;            // +0xE5C: the grabs survived lately (0 from the constructor 0x100E7E7E)
+    // 0x100DB340's part after the invincibility: the level down once the time since the last grab
+    // passes its m_timeToReturnToPreviousLevel (while attackable), the blood screen (the hit screen's
+    // time 10) held at a level with m_displayBloodScreen
+    void grabLevelUpdate();
 
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0

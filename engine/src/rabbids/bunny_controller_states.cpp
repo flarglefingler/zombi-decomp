@@ -2,6 +2,7 @@
 
 #include "core/log.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/behaviour_grab.h"
 #include "rabbids/behaviour_punch.h"
 #include "rabbids/behaviour_wait_upright.h"
 #include "rabbids/behaviour_prepare_attack.h"
@@ -889,6 +890,18 @@ void zd_BunnyController::prepareGrabUpdate() {
         return;
     }
     machine_.dispatch(8);
+}
+
+void zd_BunnyController::grabStart() {
+    // 0x100B0510: the target (+0x5C's first object's actor, none when its actor, vt+0xAC, is dead);
+    // behaviour 0x39 (the table's, else a fresh one) configured with it (0x100AE6F0), started
+    // resumable into +0x58
+    Entity* t = target(false);
+    if (t)
+        if (auto* a = dynamic_cast<Actor*>(t->zd_ActorGet()); a && a->health() <= 0.0f) t = nullptr;
+    auto b = std::make_unique<zd_BehaviourGrab>();
+    b->configure(t);
+    start(std::move(b));
 }
 
 void zd_BunnyController::grabEnter() {

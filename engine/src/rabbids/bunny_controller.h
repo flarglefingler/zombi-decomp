@@ -105,6 +105,7 @@ private:
     void punchExit();           // 0x100B68D0
     void prepareGrabEnter();    // 0x13: 0x100B8030
     void prepareGrabUpdate();   // 0x100B54F0
+    void grabStart();           // 0x100B0510: the transition 0x13 -> 0x14's action
     void grabEnter();           // 0x14: 0x100B7C60
     void grabUpdate();          // 0x100B5380
     void grabExit();            // 0x100B68C0
