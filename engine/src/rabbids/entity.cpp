@@ -1,5 +1,6 @@
 #include "rabbids/entity.h"
 
+#include "rabbids/class_registration.h"
 #include "rabbids/entity_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet.h"
@@ -15,21 +16,23 @@ Entity::Entity(const reflx::View& values, const char*) {
 void Entity::zd_Reset() {
     // 0x1025CE00. (BeforeDestroy_CB and ApplyOff_CB, hooked on the AI modifier with the ids
     // 0xEFFFF and 0x15FFFF, aren't: the engine fires neither event; docs/deviations.md T27)
-    if (active_) active_ = false;  // (vt+0xBC: nothing for the doors)
+    if (active_) {
+        active_ = false;
+        deactivated();  // vt+0xBC
+    }
     followMode_ = 0;               // vt+0xD4 (0x1006D420)
     puppet_ = nullptr;             // +0xBC
-    // (+0x198 / +0x19C, the entity manager's object reference, DAT_1035AD88 / 8C: not kept here)
+    handle_ = {};                  // +0x198 / +0x19C: the null handle (DAT_1035AD88 / 8C)
     const i64 r = rank();  // vt+0xC4
     g_AIFunctionTable->OBJ_ApplyRankSet(object, r);
     g_AIFunctionTable->OBJ_RenderRankSet(object, r);
 }
 
 void Entity::zd_Init() {
-    // 0x1025CAA0. 0x1025BB10: the puppet from m_aiPuppetObject (a copy of it when the entity is
-    // itself a copy). [I] Only the case of no such object is mirrored: the doors have none, and the
-    // zombie actor's (8AD00A0B in Zombie_Actor.reflx) isn't in the data, so +0xBC stays null and
-    // vt+0xC8 (0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150) does nothing; the spawn links the
-    // zombie's puppet after (0x1025C7C0).
+    // 0x1025CAA0: the puppet from m_aiPuppetObject (0x1025BB10; the doors have none, and the zombie
+    // actor's, 8AD00A0B in Zombie_Actor.reflx, isn't in the data: the spawn links the zombie's
+    // puppet after, 0x1025C7C0; the weapons' are their first-person puppets)
+    puppetFromTemplate();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsApply(object) != 0) {
         // Out of the world until it's spawned: not applied, rendered unless it's a copy (vt+0x54)
@@ -41,6 +44,40 @@ void Entity::zd_Init() {
         if (EntityManager* m = EntityManager::instance()) m->request(this, false, 1, this, &spawnCallback, 0, false);
     }
     sounds_.init(object);  // +0x78 (0x10039B30)
+}
+
+void Entity::puppetFromTemplate() {
+    // 0x1025BB10: the template's rabbids::Puppet (0x10140E70: the object's first AI instance of
+    // class 0x83535F61)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Puppet* fromTemplate = nullptr;
+    zd_OBJ* model = puppetKey_ ? g_ai_EngineInterface->zd_ObjectGet(puppetKey_) : nullptr;
+    if (model) fromTemplate = instanceOf<Puppet>(model);
+    if (!fromTemplate) puppetKey_ = 0;  // (the reference released)
+    Puppet* p = nullptr;
+    if (fromTemplate) {
+        if (ai.OBJ_IsDuplicated(object) == 0 && handle_.ref == nullptr && handle_.entity == nullptr) {
+            // The level's own entity: the template's puppet itself, unless another entity has it
+            p = fromTemplate;
+            if (p->entity() && p->entity() != this) p = nullptr;
+        } else {
+            // A copy: a copy of the template's object
+            p = instanceOf<Puppet>(ai.OBJ_Duplicate(model));
+        }
+    }
+    Puppet* old = puppet_;
+    if (old) old->setActor(nullptr);  // 0x10274B00(0)
+    puppet_ = p;
+    if (p) p->setActor(this);
+    // (vt+0xC8 with the old one: 0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150; the actors'
+    // 0x10255460 moves Callback_Paf to the new puppet. [I] Not mirrored: no entity here had one)
+}
+
+zd_EntityHandle Entity::handle() {
+    // 0x10259B20: made the first time (0x102A7070: the entity manager keeps the object's
+    // reference with the entity)
+    if (!handle_.ref && !handle_.entity) handle_ = {g_AIFunctionTable->OBJ_ObjRefGet(object), this};
+    return handle_;
 }
 
 void Entity::spawnCallback(ai::Model* owner, Entity*, Entity*, i32) {
@@ -78,7 +115,14 @@ void Entity::entityUpdate(f32) {
     // vt+0xB8 / vt+0xBC (nothing for the doors). Then the move command's reset (0x10259F00). (The
     // puppet's distance check, vt+0xB0 beyond 0.5 m, isn't mirrored.)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    active_ = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    const bool active = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    if (active != active_) {
+        active_ = active;
+        if (active)
+            activated();  // vt+0xB8
+        else
+            deactivated();  // vt+0xBC
+    }
     command_.reset();
 }
 

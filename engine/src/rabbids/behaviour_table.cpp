@@ -7,6 +7,8 @@
 #include "rabbids/behaviour_commode.h"
 #include "rabbids/behaviour_crouch_in.h"
 #include "rabbids/behaviour_crouched.h"
+#include "rabbids/behaviour_death.h"
+#include "rabbids/behaviour_player_hit.h"
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
@@ -35,8 +37,9 @@ struct Entry {
 // 0x1000CF80's 53 registrations (0x1025D380(id, factory, prio, channels, blocked)). The factories
 // of the behaviours that aren't mirrored are null: a start of one is dropped.
 constexpr Entry kEntries[] = {
-    {0x01, 5, 0x01, 0xB7, nullptr}, {0x02, 5, 0x01, 0x01, nullptr},  // 2: the death
-    {0x03, 6, 0xBF, 0xBF, nullptr}, {0x07, 5, 0x14, 0x14, nullptr}, {0x08, 5, 0x04, 0x04, nullptr},
+    {0x01, 5, 0x01, 0xB7, nullptr}, {0x02, 5, 0x01, 0x01, &make<zd_BehaviourDeath>},  // 2: the death (0x1000D9D0)
+    {0x03, 6, 0xBF, 0xBF, nullptr}, {0x07, 5, 0x14, 0x14, nullptr},  // 7: the hit, third person
+    {0x08, 5, 0x04, 0x04, &make<zd_BehaviourPlayerHit>},              // 8: the hit, first person (0x1000DB70)
     {0x10, 5, 0x00, 0x02, nullptr}, {0x11, 2, 0x03, 0x03, nullptr},
     {0x12, 1, 0x11, 0x10, &make<zd_BehaviourArms>},  // the arms' locomotion action
     {0x13, 2, 0x40, 0x40, nullptr},                  // the arms' with channel 0x40

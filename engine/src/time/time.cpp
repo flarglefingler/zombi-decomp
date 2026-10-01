@@ -22,4 +22,6 @@ f32 TIME_GetDT() { return g_dt; }
 
 f32 TIME_Get() { return g_clock; }
 
+i64 TIME_Elapsed(f32 since, f32 duration) { return duration <= g_clock - since ? 1 : 0; }
+
 }  // namespace time_

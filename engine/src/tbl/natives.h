@@ -1,6 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
+#include "core/math.h"
 
 // The TBL_* natives of the AI function table (abi/ai_function_table.h), on a table modifier
 // (tbl/modifier.h). A handle that isn't a table does nothing (reads give 0 or null).
@@ -14,5 +15,6 @@ i64 TBL_ShapeObjsGet(zd_MDF* table, zd_OBJ** out, i64 count);        // 2694, 0x
 i64 TBL_LinkCreate(zd_MDF* table, i64 channel, zd_OBJ* object);      // 2344, 0x73A010 -> 0x6A0580
 void TBL_LinkDestroy(zd_MDF* table, i64 link);                       // 2345, 0x73A1D0 -> 0x6A09F0
 i64 TBL_LinkExists(zd_MDF* table, i64 link);                         // 2703, 0x73A380
+void TBL_LinkOffsetSet(zd_MDF* table, i64 link, const core::Mat4* offset);  // 2346, 0x73A740
 
 }  // namespace tbl

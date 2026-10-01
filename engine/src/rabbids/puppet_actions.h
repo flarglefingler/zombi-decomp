@@ -68,6 +68,14 @@ public:
     void speedSet(i32 action, f32 speed) {
         if (action_ == action) speed_ = speed;
     }
+    f32 speed() const { return speed_; }  // +0xFC
+    // 0x10273610: a ratio for the node to take at the next request (+0x100)
+    void ratioSet(f32 ratio) { ratio_ = ratio; }
+    // (0x10273850's part) the generic action asked for forgotten (+0x21C = -1)
+    void genericForget() { generic_ = -1; }
+    // vt+0x148 (0x10076290 -> 0x10272CB0): the kit action `action` resolves to (a random pick among
+    // its variations, which steps the gamecode's random numbers)
+    i32 resolve(i32 action) const { return pick(action); }
 
     // --- PlayGenericAction (0x10273790), with the puppet's PlayAction (vt+0x128) between ---
     // Its first part: with a map (+0x218), the kit action of `generic` for the category (+0xEC,

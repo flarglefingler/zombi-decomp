@@ -38,6 +38,20 @@ public:
     virtual void playAction(i32 action, bool b1, bool b2, i32 flags) { actions_.play(action, b1, b2, flags); }
     // vt+0x12C (Puppet::StopAction 0x10273800)
     void stopAction(i32 action) { actions_.stop(action); }
+    // 0x10273850: the generic action asked for (+0x21C) forgotten and its action stopped, when
+    // it's `generic`
+    void stopGenericAction(i32 generic) {
+        if (actions_.generic() != generic) return;
+        actions_.genericForget();
+        stopAction(actions_.action());
+    }
+    // 0x102731E0: an action's length (ACT_ActionDurationGet of the kit action it resolves to,
+    // vt+0x148, every item), 0 without a kit or the action
+    f32 actionDuration(i32 action) const;
+    // 0x10273FC0: pafs don't touch it: +0x260 set (0x102713F0 ors flags in; [I] its callers aren't
+    // traced, 0 here), the game flow's sequences running (0x10288D60, [I] none), or signal list 1014
+    // live now
+    bool zd_PafImmune() const { return pafFlags_ != 0 || signalNow(0x3F6); }
     // vt+0x140 (0x10273790): plays the kit action its generic-action map gives `generic` for the
     // category (+0x130, its parents +0x134), through vt+0x128 without the variation pick
     void playGenericAction(i32 generic, bool b1, bool b2, i32 flags);
@@ -139,6 +153,10 @@ public:
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
     // Hook for the water (not implemented): +0x294 the depth.
     f32 waterDepth() const { return 0.0f; }
+    // 0x10273F90: in water (+0x28C) deeper than `depth`
+    bool waterDepthOver(f32 depth) const { return inWater_ && depth < waterDepth(); }
+    // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
+    bool zd_InDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
     // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that
@@ -209,6 +227,9 @@ protected:
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C
     bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor. [I] Its writer isn't traced
+    u32 pafFlags_ = 0;        // +0x260 (0x102713F0)
+    bool inWater_ = false;    // +0x28C ([I] the water isn't implemented: never set)
+    bool deepWater_ = false;  // +0x28D
     int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
 };
 

@@ -46,6 +46,11 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position);   // 0x6D0730
 void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3CA0
 void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3AB0
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier);                           // 0x753D60: +0x20
+// The hierarchy: the object follows a father (1091, 0x6CEA60), or no more (1090, 0x6CE9C0); it
+// takes another's transform (1124, 0x6D0C20)
+void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father);
+void OBJ_HieResetFather(zd_OBJ* object);
+void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to);
 
 // A modifier's parameters: the key the modifier's class answers is param | index << 16.
 f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C

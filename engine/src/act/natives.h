@@ -31,6 +31,8 @@ i64 ACT_NodeActionNextGet(zd_MDF* kit, i64 tree, i64 node);                     
 i64 ACT_TreeVarExists(zd_MDF* kit, i64 tree, i64 key);                                     // 2711
 i64 ACT_ItemCurGet(zd_MDF* kit);                                                           // 72
 i64 ACT_ActionItemsNbGet(zd_MDF* kit, i64 action);                                         // 1960
+void ACT_KitMerge(zd_MDF* kit, zd_MDF* source, i64 flags, i64 from, i64 to);              // 95
+f32 ACT_ActionDurationGet(zd_MDF* kit, i64 action, i64 item);                              // 1956
 
 // The signals the anims crossed this frame (act/cur_signals.h): `list` a list id (2000 sounds,
 // 1002 footsteps...), `index` one of its ACT_CurNumSignalsGet signals.

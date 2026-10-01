@@ -35,7 +35,7 @@ The component's tree is at `+0xFF0` (an `ACT_Tree`, constructor `0x6E6E80`), its
 
 Loader `0x806BA0`: `u32 numActions` (version ≥ 4), a 4-byte reference (version ≥ 2, 0 in every kit read), `u32 numSeps` and that many `0x104`-byte editor separators (version ≥ 3). The kit holds 0x200 action pointers; the reference table fills them: entry `{key, 0x10000001, role}` loads the `.act` `key` (`0x807460`) into slot `role`. The role is the **action number** the natives take (`ACT_CurSet`, `ACT_NodeActionSet`, `ACT_ActionExists`). `python -m tools.zombi.animation <Data> A8D000D5` lists them.
 
-Kits are merged at run time (`ACT_KitMerge`, 5.1): a weapon's kit (`HumanFPSActionKit_Melee.ack` `5AD048E5`, `..._WP01_Pistol.ack`, …; all in `Wor_F6000AAC`) takes the place of actions 20–100 ("Weapon_*"), **empty slots included** ([../gameplay/melee.md](../gameplay/melee.md) 2.3: `ACT_KitMerge`, ABI 95, exe `0x7FBC10` → `0x8062D0`) [V].
+Kits are merged at run time (`ACT_KitMerge`, 5.1): a weapon's kit (`HumanFPSActionKit_Melee.ack` `5AD048E5`, `..._WP01_Pistol.ack`, …; all in `Wor_F6000AAC`) takes the place of actions 20–100 ("Weapon_*"), **empty slots included** ([../gameplay/melee.md](../gameplay/melee.md) 2.3: `ACT_KitMerge`, ABI 95, exe `0x7FBC10` → `0x8062D0`) [V]. In the engine: `act::Modifier::merge` (the source kits kept alive by the destination), and `ACT_ActionDurationGet` (ABI 1956: an item's repeats × its track list's span / its speed, every item's sum for −1).
 
 ### 1.3 `.act`: actions (tag `ACT`, version 60) [V]
 

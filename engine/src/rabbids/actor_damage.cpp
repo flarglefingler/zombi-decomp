@@ -1,0 +1,230 @@
+// rabbids::Actor's damage: the pafs it receives (Callback_Paf on its puppet's rank-0 modifier),
+// queued (vt+0x110, 0x10254000) and dispatched by its update (0x10253210), the dispatch by type
+// (0x10255510), the death's start, and the combo meter its hits are graded with (0x10254900).
+// docs/gameplay/melee.md 5.2, 5.3.
+
+#include <algorithm>
+#include <cmath>
+
+#include "rabbids/actor.h"
+#include "rabbids/behaviour_table.h"
+#include "rabbids/curves.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/puppet.h"
+
+namespace rabbids {
+
+void Actor::activated() {
+    // vt+0xB8 (0x102553C0): with a puppet, Callback_Paf on its object's rank-0 modifier
+    // (0x100106E0). [I] slib::ai vt+0x140 with the puppet's object isn't mirrored.
+    if (!puppet_) return;
+    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+}
+
+void Actor::deactivated() {
+    // vt+0xBC (0x10255420): its record taken out (0x10010840)
+    if (!puppet_) return;
+    if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+}
+
+void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
+    // 0x102529E0 -> 0x102542A0: +0x32D, the paf queued (vt+0x110). [I] With +0x2C8 (the frozen
+    // flag) its vt+0x1A0(0) unfreezes it: not mirrored, nothing freezes an actor here.
+    Actor& a = *static_cast<Actor*>(instance);
+    a.pafReceived_ = true;
+    a.pafQueue(paf);
+}
+
+void Actor::pafQueue(const zd_Paf& in) {
+    // 0x10254000
+    zd_Paf p = in;
+    if (0.0001f < p.damage) {
+        p.dir = {p.dir.x * p.damage, p.dir.y * p.damage, p.dir.z * p.damage};
+        p.pos = {p.pos.x * p.damage, p.pos.y * p.damage, p.pos.z * p.damage};
+    }
+    // The last of the queue with the same type takes it in
+    zd_Paf* same = nullptr;
+    for (zd_Paf& q : pafs_)
+        if (q.type == p.type) same = &q;
+    if (same) {
+        same->dir = {same->dir.x + p.dir.x, same->dir.y + p.dir.y, same->dir.z + p.dir.z};
+        same->pos = {same->pos.x + p.pos.x, same->pos.y + p.pos.y, same->pos.z + p.pos.z};
+        same->damage = same->damage + p.damage;
+        same->impulse = same->impulse + p.impulse;
+        if (!p.parts.empty()) same->parts.push_back(p.parts.front());
+        return;
+    }
+    pafs_.push_back(std::move(p));
+}
+
+void Actor::pafsDispatch() {
+    // 0x10253210's part, while +0x2F8: +0x31C, +0x308 and +0x30C cleared; the queue sorted by
+    // damage (0x1006C1A0 with 0x102554F0: a.damage < b.damage). [I] The sort's order between equal
+    // damages is the C++ library's.
+    pafFrame_ = false;
+    pafMax_ = 0.0f;
+    std::sort(pafs_.begin(), pafs_.end(), [](const zd_Paf& a, const zd_Paf& b) { return a.damage < b.damage; });
+    const std::vector<zd_Paf> queue = std::move(pafs_);
+    pafs_.clear();
+    for (zd_Paf p : queue) {
+        pafFrame_ = true;
+        if (pafMax_ - p.damage < 0.0f) pafMax_ = p.damage;
+        const f32 len = std::sqrt(p.dir.y * p.dir.y + p.dir.x * p.dir.x + p.dir.z * p.dir.z);
+        if (0.0001f <= len) {
+            const f32 k = 1.0f / len;
+            p.dir = {k * p.dir.x, k * p.dir.y, k * p.dir.z};
+            if (damageCoefFromDotDir_) {
+                // × the curve at dot(−dir, the object's sight) (vt+0x2C)
+                const core::Vec3 s = object->zd_SightGet();
+                const f32 d = -p.dir.y * s.y + -p.dir.x * s.x + -p.dir.z * s.z;
+                p.damage = g_AIFunctionTable->MTH_FloatCurve(damageCoefFromDotDir_, d) * p.damage;
+            }
+        } else {
+            const core::Vec3 s = object->zd_SightGet();
+            p.dir = {-s.x, -s.y, -s.z};
+        }
+        if (0.0f < p.damage) {
+            const f32 k = 1.0f / p.damage;
+            p.pos = {p.pos.x * k, p.pos.y * k, p.pos.z * k};
+        }
+        pafReceive(p);  // vt+0x160
+    }
+    // (vt+0x168 with the largest damage: the player's 0x1019F8A0 does nothing, the zombie's
+    // 0x100974E0 only for a player's zombie; [I] not called)
+}
+
+void Actor::actorUpdate(f32 dt) {
+    // 0x10253210
+    entityUpdate(dt);  // 0x1025B790
+    if (damageable_) {
+        // (0x10255B50, the ground material's damage with m_GMat_Check, and the handles +0x314 /
+        // +0x318: [I] not mirrored)
+        pafsDispatch();
+        // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
+        // yet and allowed (0x1025DA60 forced): started directly (0x1019AF50), then vt+0x1C4
+        // (nothing for the player)
+        if (dead()) {
+            if (const zd_BehaviourSlot* s = zd_BehaviourSlotGet(2);
+                s && (s->channels & behaviours_.mask()) == s->channels && !isRunning(2) &&
+                behaviours_.canDo(s->priority, s->channels, s->blocked, true))
+                if (std::unique_ptr<zd_Behaviour> b = deathBehaviour()) {
+                    zd_BehaviourHandle h;
+                    startDirect(h, std::move(b));
+                }
+        }
+        // (the falls' starts and the fall reference: the player's, PlayableActor::
+        // fallReferenceUpdate)
+    }
+    // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
+    if (0.0f < comboTime_) {
+        comboTime_ = comboTime_ - dt;
+        if (comboTime_ <= 0.0f) {
+            comboTime_ = 0.0f;
+            comboCount_ = 0;
+            comboLevel_ = 0;
+        }
+    }
+    if (0.0f < noAnimTime_) {
+        f32 t = noAnimTime_ - dt;
+        if (t < 0.0f) t = 0.0f;
+        noAnimTime_ = t;
+    }
+}
+
+void Actor::pafDispatch(const zd_Paf& paf) {
+    // 0x10255510
+    const u32 t = paf.type;
+    std::unique_ptr<zd_Behaviour> b;
+    if (t & 0x1000) {
+        // (an explosion: behaviour 0xF or the default 0x98-byte one, 0x10262500. [I] Not mirrored)
+    } else if (t & 0x400) {
+        // (+0x318's behaviour, vt+0x11C; +0x31C the damage. [I] Not mirrored)
+    } else if (t & 0x80000) {
+        // (killed outright: vt+0x1A4, the statistics, the entity manager's destroy list. [I] Not
+        // mirrored: no paf of this type here)
+    } else if (t & 0x100) {
+        b = hitBehaviour(paf);  // vt+0x120
+    } else if (t & 0x4000) {
+        // (vt+0x124 with the damage and the sender. [I] Not mirrored)
+    } else if ((t & 0xA000) || (t & 0x100000) || (t & 0x20000)) {
+        b = hitBehaviour(paf);
+    } else if (t & 0x40000) {
+        // (0x10252700, 0x10262880. [I] Not mirrored)
+    } else if (t & 0x10000) {
+        b = hitBehaviour(paf);
+    }
+    if (b) {
+        zd_BehaviourHandle h;
+        startDirect(h, std::move(b));  // 0x10253F60
+    }
+    // (type 0x200, the burn: vt+0x118(paf, 0). [I] Not mirrored)
+}
+
+std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf&) {
+    // 0x10254630: with the puppet standing (not in categories 7, 2 or 3) and its action without
+    // custom flag 8: health at most 0 → behaviour 8 (0x10252660 / 0x10262780), else 7 (the class's
+    // 0x10092E50 / 0x10262650); otherwise 8, or 9 when the puppet is ragdolled (0x10276530).
+    // [I] The hit behaviours of the actors that use this (the zombies' 7, 8, 9, their table
+    // 0x10090620) are the next package's (docs/gameplay/zombies.md 10, package 10): none here.
+    return nullptr;
+}
+
+std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {
+    // 0x1019AF50: the table's behaviour 2, else the default death (0x58 bytes, vtable 0x1031A388).
+    // [I] Only the player's table is mirrored (rabbids/behaviour_table.h); the others' deaths are
+    // the next package's
+    return nullptr;
+}
+
+i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {
+    // 0x10254900
+    i32 level = 1;
+    if (fatal || (comboThreshold_[2] <= damage && damage != comboThreshold_[2]))
+        level = 3;
+    else if (comboThreshold_[1] <= damage && damage != comboThreshold_[1])
+        level = 2;
+    animate = animate && (down || noAnimTime_ == 0.0f);
+    const i32 cur = comboLevel_;
+    i32 r = level;
+    if (cur < level) {
+        comboCount_ = 1;
+        comboLevel_ = level;
+        animate = true;
+    } else if (animate) {
+        comboCount_ = comboCount_ + 1;
+        r = cur;
+        if (cur == 1) {
+            if (comboNumber_[0] < comboCount_) {
+                comboLevel_ = 2;
+                r = 2;
+                comboCount_ = 1;
+            }
+        } else if (cur == 2) {
+            if (comboNumber_[1] < comboCount_) {
+                comboLevel_ = 3;
+                r = 3;
+                comboCount_ = 1;
+            }
+        } else if (cur == 3 && comboNumber_[2] < comboCount_) {
+            down = true;
+            comboLevel_ = 0;
+            comboCount_ = 0;
+        }
+    }
+    // The timers by the level now held
+    switch (comboLevel_) {
+        case 1:
+        case 2:
+        case 3:
+            comboTime_ = comboTimer_[comboLevel_ - 1];
+            if (animate) noAnimTime_ = comboNoAnimTimer_[comboLevel_ - 1];
+            break;
+        default:
+            comboTime_ = 0.0f;
+            noAnimTime_ = 0.0f;
+            break;
+    }
+    return r;
+}
+
+}  // namespace rabbids

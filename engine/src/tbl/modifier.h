@@ -72,6 +72,8 @@ public:
     // object isn't destroyed
     void linkDestroy(u32 serial);
     bool linkExists(u32 serial) const;
+    // TBL_LinkOffsetSet (0x73A740): the link's offset from its bone (+0x14)
+    void linkOffsetSet(u32 serial, const core::Mat4& offset);
     // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
     // map's order
     std::vector<obj::GameObject*> shapeObjects() const {

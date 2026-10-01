@@ -85,6 +85,33 @@ public:
     void lookReset(bool on) override;
     // vt+0x12C (0x100DF6B0): itself
     Entity* zd_PlayableGet() override { return this; }
+
+    // --- Health (playable_actor_health.cpp; docs/gameplay/melee.md 7, docs/player.md, Heartbeat) ---
+    // vt+0x160 (0x100E16D0): a paf on the player: unless its type is 0x101, or the first-person
+    // puppet ignores pafs (0x10273FC0); alive: the hit behaviour (8 in first person, 0x57 for types
+    // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
+    // (0x100E26C0). [I] Its HUD and camera parts aren't mirrored: the hit indicator (0x100DF6C0),
+    // the hit and vomit screens (+0xD74, +0xD78: m_HitScreen_Duration), the camera's shake by the
+    // paf's direction (0x100E31B0: its CAM_PlayableActorCamera effect) and type 0x200's +0xF80
+    void pafReceive(const zd_Paf& paf) override;
+    // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
+    void hitAction(const zd_Paf&, i32, bool, i32& generic, i32& sound) override {
+        generic = 0x80000;
+        sound = -1;
+    }
+    // vt+0x144 (0x100F69D0): none
+    i32 deathGeneric() const override { return -1; }
+    // vt+0x114 (0x100E2810): the health 0, or +0xCDC at 1 ([I] its writer isn't traced: 0)
+    bool dead() const override { return healthOf(false) == 0.0f; }
+    // vt+0x1A8 (0x100DD790): the death action by what the puppet plays (2 standing; 7 with +0xC94;
+    // 3 to 6, 8 / 12 for the special actions; 9 / 11 / 12 in water); the view mode 2 over 0.2 s
+    // (vt+0x1C8). [I] The game flow's part (the HUD, the music, the death camera, the weapon's
+    // drop, the respawn) isn't mirrored
+    void deathStart() override;
+    // 0x1019AF50: the table's death (behaviour 2)
+    std::unique_ptr<zd_Behaviour> deathBehaviour() override;
+    // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools
+    const zd_SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
     // The first-person puppet (+0xBC, rabbids::Entity's), the camera (+0xBC4) and the manager
     // whose bindings the controller reads, set when the player is made (PlayerManager).
     HumanPuppetFPS* puppet() const { return static_cast<HumanPuppetFPS*>(puppet_); }
@@ -109,7 +136,7 @@ public:
     void runCommand();
     // 0x100E0780: the gait (the running zoom's curve follows it)
     void setGait(int gait);
-    // 0x100E0870: 0 running, 1 hand-to-hand bash, 2 push-back, 3 refill
+    // 0x100E0870: 0 running, 1 push-back (the shove), 2 hand-to-hand bash (the swing), 3 refill
     void updateStamina(int kind, f32 dt);
     // vt+0xE8 (0x10256320): the actor's and the puppet's positions within `tolerance` of `pos`,
     // what's along `up` left out
@@ -245,11 +272,22 @@ private:
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
     void fallReferenceUpdate();
+    // playable_actor_health.cpp: 0x100DB340's heartbeat (the start of every frame) and its fall's
+    // damage (after the landing)
+    void heartbeat();
+    void fallDamage();
+    // 0x100E77D0: the damage of a fall from that height (m_Fall_DamageFromHeight, 0 below 0). [I]
+    // The game flow's flags (DAT_10379DEC +0x40's protections, +0x106C's at least 1) are taken as 0
+    f32 fallDamageOf(f32 height) const;
 
     MoveTweakData tweak_;
+    f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
+    zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
+    zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
     // Stamina (normal, easy)
     f32 staminaLowThreshold_[2]{}, staminaNormalThreshold_[2]{}, staminaDrainRunning_[2]{};
+    f32 staminaDrainBash_[2]{}, staminaDrainPush_[2]{};  // the swing's and the shove's (0x100E0B50, 0x100E0BA0)
     f32 staminaRefill_[2]{}, staminaRefillLow_[2]{}, staminaDelay_[2]{}, staminaDelayLow_[2]{};
     zd_MTH_tt_Curve* zoomIn_ = nullptr;   // m_ViewTweaks_RunningStartZoomCurve
     zd_MTH_tt_Curve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve

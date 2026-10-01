@@ -14,6 +14,7 @@
 #include "rabbids/hud_active_text.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
+#include "rabbids/paf.h"
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/playable_actor.h"
@@ -83,7 +84,41 @@ public:
         if (const InteractiveTemplate* t = actor.currentTemplate()) s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
+        s.health = actor.health();
+        s.maxHealth = actor.maxHealth();
+        s.dead = actor.dead();
+        s.heartbeatItem = actor.heartbeatSounds().item;
         return s;
+    }
+    void zd_PlayerPafSend(u32 type, f32 damage) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!m || !m->actor() || !m->puppet()) return;
+        const HumanPuppetFPS& p = *m->puppet();
+        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
+        zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
+    }
+    i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
+        i32 n = 0;
+        for (const zd_Paf& paf : zd_PafsTake()) {
+            if (n >= max) break;
+            zd_PafInfo& i = out[n++];
+            i = zd_PafInfo{};
+            i.target = paf.target ? g_AIFunctionTable->MDF_OwnerGet(paf.target) : nullptr;
+            const Entity* sender = paf.sender.get();
+            i.sender = sender ? sender->object : nullptr;
+            i.type = paf.type;
+            i.damage = paf.damage;
+            i.impulse = paf.impulse;
+            i.pos = paf.pos;
+            i.dir = paf.dir;
+            i.weaponType = paf.weaponType;
+            if (!paf.parts.empty()) {
+                i.partFlags = paf.parts[0].flags;
+                i.partNormal = paf.parts[0].normal;
+                i.partMaterial = paf.parts[0].material;
+            }
+        }
+        return n;
     }
     i32 zd_DoorsGet(zd_DoorState* out, i32 max) override {
         const PlayerManager* m = PlayerManager::instance();
@@ -134,6 +169,12 @@ public:
             s.maxHealth = a->maxHealth();
             s.registered = a->registered();
             s.speedCategory = a->speedCategory();
+            s.hits = a->zd_lastHit().count;
+            s.lastHitBone = a->zd_lastHit().bone;
+            s.lastHitDamage = a->zd_lastHit().damage;
+            s.lastHitLevel = a->zd_lastHit().level;
+            s.lastHitDown = a->zd_lastHit().down;
+            s.lastHitHeadshot = a->zd_lastHit().headshot;
             const Puppet* p = a->puppet();
             if (!p) continue;
             s.puppet = p->object;

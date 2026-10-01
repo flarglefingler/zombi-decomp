@@ -192,6 +192,16 @@ void Modifier::linkDestroy(u32 serial) {
         }
 }
 
+void Modifier::linkOffsetSet(u32 serial, const core::Mat4& offset) {
+    // TBL_LinkOffsetSet (0x73A740): the link found by its serial (0xB9F5D0), its offset (+0x14)
+    // copied (0x476350)
+    for (Link& l : links_)
+        if (l.serial == serial) {
+            l.offset = offset;
+            return;
+        }
+}
+
 bool Modifier::linkExists(u32 serial) const {
     for (const Link& l : links_)
         if (l.serial == serial) return true;

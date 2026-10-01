@@ -1,8 +1,10 @@
 #include "rabbids/actor.h"
 
 #include "rabbids/behaviour_table.h"
+#include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
+#include "rabbids/puppet.h"
 
 namespace rabbids {
 
@@ -11,6 +13,16 @@ Actor::Actor(const reflx::View& values, const char* className) : Entity(values.b
     health_ = values.f32Field("m_Health").value_or(0.0f);
     headHealth_ = values.f32Field("m_HeadHealth").value_or(0.0f);
     useHeadHealth_ = values.boolField("m_UseHeadHealth").value_or(false);
+    headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
+    damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
+    const char* level[3] = {"Light", "Medium", "Heavy"};
+    for (int i = 0; i < 3; i++) {
+        const std::string l = level[i];
+        comboThreshold_[i] = values.f32Field("m_DamageCombo_" + l + "HitThreshold").value_or(0.0f);
+        comboNumber_[i] = values.u32Field("m_DamageCombo_" + l + "HitNumber").value_or(0);
+        comboTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitTimer").value_or(0.0f);
+        comboNoAnimTimer_[i] = values.f32Field("m_DamageCombo_" + l + "HitNoAnimTimer").value_or(0.0f);
+    }
 }
 
 void Actor::actorReset() {
@@ -21,8 +33,22 @@ void Actor::actorReset() {
     fallReference_ = 0;
 }
 
-void Actor::healthSet(f32 value, bool head, bool) {
-    // 0x10255280's end: +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
+void Actor::healthSet(f32 value, bool head, bool notify) {
+    // 0x10255280. A playable actor (vt+0x12C) is clamped first: in the protected state
+    // (0x101242B0: the game flow's +0x106B, [I] 0, or player 0's first-person puppet ignoring pafs,
+    // 0x10273FC0) not below the current value; else at least 1 with the game flow's +0x106C ([I]
+    // 0). With `notify` the hurt feedback (0x102558A0 -> 0x102BE6B0: the pad's m_Rumble_Hit; no
+    // pad: nothing).
+    if (Entity* p = zd_PlayableGet()) {
+        const Puppet* pp = p->puppet();
+        const bool protectedState = pp && pp->zd_PafImmune();
+        if (protectedState) {
+            const f32 current = healthOf(head);
+            if (value - current < 0.0f) value = current;
+        }
+        (void)notify;
+    }
+    // +0x1B8 with `head` and m_UseHeadHealth, else +0x1B4; never below 0
     f32& h = head && useHeadHealth_ ? headHealth_ : health_;
     h = value < 0.0f ? 0.0f : value;
 }
@@ -48,6 +74,17 @@ void Actor::startResumable(zd_BehaviourHandle& h, i32 id) {
     // +0x18 is null here.) The table's factory makes the behaviour that's scheduled.
     std::unique_ptr<zd_Behaviour> b = zd_BehaviourSlotGet(id) ? zd_BehaviourCreate(id) : nullptr;
     if (!b) {
+        h.release();
+        return;
+    }
+    b->actorSet(this);
+    behaviours_.schedule(h, std::move(b), true);
+}
+
+void Actor::startResumable(zd_BehaviourHandle& h, std::unique_ptr<zd_Behaviour> b) {
+    // 0x10253DA0 with a made object: dropped without a table slot. [I] Its serialize into the
+    // factory's fresh object isn't mirrored: the object itself is scheduled
+    if (!b || !zd_BehaviourSlotGet(b->id())) {
         h.release();
         return;
     }

@@ -119,6 +119,13 @@ public:
     bool zd_ownerSectors = false;
     // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
     bool destroyed = false;
+    // Its father in a hierarchy (+0xC's +8, set by 0x62F1D0: OBJ_HieSetFather) and its matrix in the
+    // father's space, which it follows. [I] The exe brings a child's transform block up to date
+    // from its father's when it's read (flag 0x8000000, 0x62F340; 0x62EC80 when set); here the
+    // world puts the child at local × father before the child applies (wor::Objects::pass), the
+    // local the child's matrix in the father's when it was set
+    GameObject* father = nullptr;
+    core::Mat4 hierarchyLocal;
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
     // modifier gets the flags (vt+0x40).
     void stateChange(u32 changes);

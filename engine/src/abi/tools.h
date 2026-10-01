@@ -40,6 +40,24 @@ struct zd_PlayerState {
     zd_OBJ* interactionObject = nullptr;
     zd_OBJ* crouchAreaObject = nullptr;
     char behaviours[64] = {};
+    // The health (docs/gameplay/melee.md 7): the actor's m_Health (+0x1B4) and its maximum
+    // (+0x2C0), dead (vt+0x114), the heartbeat list's item (+0xD3C, -1 none)
+    f32 health = 0, maxHealth = 0;
+    bool dead = false;
+    i32 heartbeatItem = -1;
+};
+
+// A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
+struct zd_PafInfo {
+    zd_OBJ* target = nullptr;  // the object of the modifier it was sent to
+    zd_OBJ* sender = nullptr;  // the sender entity's object (none: null)
+    u32 type = 0;
+    f32 damage = 0, impulse = 0;
+    core::Vec3 pos, dir;
+    i32 weaponType = 0;
+    u16 partFlags = 0;         // its first body-part record's flags (bits 1-2 the kind, from 3 the part)
+    core::Vec3 partNormal;
+    u32 partMaterial = 0;
 };
 
 // A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.
@@ -96,6 +114,14 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
+    // Its hits (docs/deviations.md T34: the damage part of its hit reaction): how many, the last
+    // one's bone (0x102668E0's hash), damage after the headshot multiplier, the combo's grade and
+    // overflow, whether it was a headshot
+    u32 hits = 0;
+    u32 lastHitBone = 0;
+    f32 lastHitDamage = 0;
+    i32 lastHitLevel = 0;
+    bool lastHitDown = false, lastHitHeadshot = false;
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
@@ -134,6 +160,11 @@ public:
     // The zombie spawners in the order they were made (their objects loaded), at most `max` into
     // `out`; how many.
     virtual i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) = 0;
+    // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
+    // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
+    virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;
+    // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
+    virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

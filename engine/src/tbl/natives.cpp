@@ -52,4 +52,8 @@ i64 TBL_LinkExists(zd_MDF* table, i64 link) {
     return t && t->linkExists(u32(link)) ? 1 : 0;
 }
 
+void TBL_LinkOffsetSet(zd_MDF* table, i64 link, const core::Mat4* offset) {
+    if (Modifier* t = obj::modifierOf<Modifier>(table, kComponent); t && offset) t->linkOffsetSet(u32(link), *offset);
+}
+
 }  // namespace tbl

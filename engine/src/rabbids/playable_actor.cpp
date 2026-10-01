@@ -37,6 +37,10 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor, kClassName
     tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
     if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
 
+    // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
+    damageable_ = true;
+    healthMaxStory_ = t.f("m_HealthMax_Story");
+    fallDamageCurve_ = curveGet(t.key("m_Fall_DamageFromHeight"));
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
     firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");
     firstMoveTime_ = t.f("m_FoleyWalkFirstMoveTime");
@@ -46,6 +50,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor, kClassName
         staminaLowThreshold_[e] = f("m_Stamina_LowTresholdPercentage");
         staminaNormalThreshold_[e] = f("m_Stamina_NormalTresholdPercentage");
         staminaDrainRunning_[e] = f("m_Stamina_DecreaseSpeedWhenRunning");
+        staminaDrainBash_[e] = f("m_Stamina_DecreaseSpeedWhenHandToHandBash");  // +0x7EC / +0x810
+        staminaDrainPush_[e] = f("m_Stamina_DecreaseSpeedWhenPushBack");        // +0x7F0 / +0x814
         staminaRefill_[e] = f("m_Stamina_IncreaseSpeedWhenIdle");
         staminaRefillLow_[e] = f("m_Stamina_IncreaseSpeedWhenIdleAndLow");
         staminaDelay_[e] = f("m_Stamina_DelayBeforeRefill");
@@ -100,10 +106,15 @@ PlayableActor::~PlayableActor() {
 }
 
 void PlayableActor::zd_Init() {
-    // 0x100E72C0 (after the base's, 0x102562C0): the torch; its other fields (the health, the
-    // actor's own sound helper) aren't mirrored. The behaviour table and the manager's channel
-    // mask, 0xBF (vt+0x104 = 0x100E00A0 -> 0x1025DE10; [I] where vt+0x104 is called isn't
-    // traced: here, before any behaviour starts)
+    // 0x100E72C0 (after the base's, 0x102562C0): the health's maximum (+0x2C0) m_HealthMax_Story
+    // (m_HealthMax_RTS with the game flags' bit 6, [I] 0: no game flow), the health set to it
+    // (vt+0xE0(max, 0, 0)); +0xE48, +0xE4C, +0xE64 cleared, +0xE60 m_TimeAfterGrab_Invicibility (not
+    // mirrored: nothing reads them here); the torch. (OBJ_ControlSet(0x40000) and the actor's own
+    // sound helper aren't mirrored.) The behaviour table and the manager's channel mask, 0xBF
+    // (vt+0x104 = 0x100E00A0 -> 0x1025DE10; [I] where vt+0x104 is called isn't traced: here,
+    // before any behaviour starts)
+    maxHealth_ = healthMaxStory_;
+    healthSet(maxHealth(), false, false);
     flashLightCreate();
     behaviours_.maskSet(0xBF);
 }
@@ -123,12 +134,14 @@ void PlayableActor::zd_Start() {
 void PlayableActor::zd_Update(f32 dt) {
     if (!manager_ || !puppet_ || !camera_ || !manager_->spawned()) return;
     // 0x10251910: vt+0x48, vt+0x4C, vt+0x50.
-    // vt+0x48 (0x100DB340): the landing (its heartbeat and sector update aren't mirrored), the
-    // Entity's update (0x10253210: the move command reset, 0x1025B790 -> 0x10259F00, then the fall's
-    // reference; its damage, death and reactions aren't mirrored), the breath (0x100E0D60), the
-    // running zoom (vt+0x204), then the arms' behaviour
+    // vt+0x48 (0x100DB340): the heartbeat, the landing (its sector update isn't mirrored) and the
+    // fall's damage, the Entity's update (0x10253210: the move command reset, 0x1025B790 ->
+    // 0x10259F00; the pafs dispatched, the death started; then the fall's reference), the breath
+    // (0x100E0D60), the running zoom (vt+0x204), then the arms' behaviour
+    heartbeat();
     landing(dt);
-    command_.reset();
+    fallDamage();
+    actorUpdate(dt);
     fallReferenceUpdate();
     breathe();
     updateRunningZoom(dt);
@@ -185,7 +198,8 @@ void PlayableActor::setGait(int gait) {
 }
 
 void PlayableActor::updateStamina(int kind, f32 dt) {
-    // 0x100E0870: 0 running, 1 hand-to-hand bash, 2 push-back, 3 refill
+    // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
+    // swing, 0x3F), 3 refill
     const int e = easy ? 1 : 0;
     f32 delta = 0;
     if (kind == 0) {
@@ -193,6 +207,10 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
         // 0x102DB5C0's object has +0x4CC > 0. [I] The game flags are taken as 0, as the torch's:
         // docs/deviations.md T12.)
         delta = -(staminaDrainRunning_[e] * dt);
+    } else if (kind == 1) {
+        delta = -(staminaDrainPush_[e] * dt);  // 0x100E0BA0
+    } else if (kind == 2) {
+        delta = -(staminaDrainBash_[e] * dt);  // 0x100E0B50
     } else if (kind == 3) {
         if (refillDelay_ <= 0.0f) {
             // (vt+0x12C first: 0x100DF6B0, which returns the actor and does nothing)

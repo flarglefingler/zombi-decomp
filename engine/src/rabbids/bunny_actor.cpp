@@ -20,6 +20,7 @@ BunnyActor::BunnyActor(const reflx::View& values)
     sleeperImmediate_ = t.f("m_sleeperImmediateDetectionDistance");
     speedCategory_ = speedCategoryInit_;
     keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);
+    damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
 }
 
 void BunnyActor::zd_Reset() {
@@ -56,7 +57,7 @@ void BunnyActor::zd_Start() {
 void BunnyActor::zd_Update1(f32 dt) {
     // 0x10094AC0
     if (puppet_ && speedCategory_ == 0) speedCategory_ = i32(g_zd_Random.step() % 3u + 1u);
-    entityUpdate(dt);  // 0x10253210 -> 0x1025B790
+    actorUpdate(dt);  // 0x10253210: 0x1025B790, the pafs
 }
 
 void BunnyActor::zd_Update2(f32 dt) {

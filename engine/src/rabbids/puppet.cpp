@@ -209,4 +209,13 @@ void Puppet::afterPhysics(f32) {
     signalSoundsForget();
 }
 
+f32 Puppet::actionDuration(i32 action) const {
+    // 0x102731E0
+    const i32 a = actions_.resolve(action);  // vt+0x148
+    zd_MDF* kit = actions_.kit();
+    if (!kit) return 0.0f;
+    if (g_AIFunctionTable->ACT_ActionExists(kit, a) == 0) return 0.0f;
+    return g_AIFunctionTable->ACT_ActionDurationGet(kit, a, -1);
+}
+
 }  // namespace rabbids

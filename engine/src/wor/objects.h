@@ -112,6 +112,10 @@ public:
     // object order, with this frame's skin palettes: the first-person body's parts.
     std::vector<k3d::VisualItem> visualItems() const;
 
+    // The objects in the world, in the order they came in (the physics queries' stand-in reads the
+    // run-time objects' MOTION bodies, physics/queries.h)
+    const std::vector<std::unique_ptr<obj::GameObject>>& all() const { return objects_; }
+
     // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
     // world drops it at the next flush. Its reference (OBJ_ObjRefGet) resolves to null from now on.
     void destroy(obj::GameObject& o);

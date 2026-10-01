@@ -13,6 +13,8 @@
 #include "k3d/light_modifier.h"
 #include "k3d/visual_modifier.h"
 #include "lyn/user_manager.h"
+#include "motion/modifier.h"
+#include "mth/matrix.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
@@ -157,6 +159,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<act::Modifier>(ref.key, key, nullptr, 0));
+                }
+                break;
+            case motion::kComponent:
+                try {
+                    o->modifierAdd(motion::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
             default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
@@ -345,7 +355,18 @@ void Objects::pass(f32 dt) {
             order.push_back(o.get());
     std::stable_sort(order.begin(), order.end(),
                      [](const obj::GameObject* a, const obj::GameObject* b) { return a->applyRank < b->applyRank; });
-    for (obj::GameObject* o : order) o->apply(dt);
+    for (obj::GameObject* o : order) {
+        // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
+        if (o->father) {
+            if (o->father->destroyed) {
+                o->father = nullptr;
+            } else {
+                const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
+                o->zd_MatrixSetM44(&m);
+            }
+        }
+        o->apply(dt);
+    }
     // (the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)
     if (users_) users_->objectPassEnd();  // 0x4632E0
 }

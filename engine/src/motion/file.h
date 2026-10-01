@@ -38,6 +38,8 @@ struct Shape {
 // A body (0x73F990, then its type's tail, vt+0x14).
 struct Body {
     u32 type = 0;  // 0 static, 1 / 2 dynamic, 3 floating zone, 4 repulsive zone, 5 door zone
+    u32 linkedEntityType = 0;  // m_linkedEntityType: 1 a ragdoll's bone body (docs/formats/motion.md 4)
+    u32 boneChannel = 0;       // m_boneChannel: that bone's name hash (the skeleton's channel id)
     u32 flags = 0;  // m_flags (+0xD8)
     std::vector<Shape> shapes;
 };

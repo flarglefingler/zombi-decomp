@@ -48,6 +48,33 @@ public:
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
+    // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
+    // vt+0x160 (0x10097F20): the special zombies' immunities and the ground's (+0x478, +0xD26,
+    // +0xE94: none here), then the ActorDetector's (0x10258810): the dispatch by type (0x10255510),
+    // and the detector learns its attacker. [I] The learning (0x102583B0, the detection of a player
+    // attacker, +0x410) is the perception's (docs/gameplay/zombies.md 10, package 8): not mirrored
+    void pafReceive(const zd_Paf& paf) override;
+    // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
+    // (7 standing and alive, 8, 9 ragdolled). [I] The zombie's table (0x10090620) and its hit
+    // behaviours are the next package's: the stand-in runs the damage part of 7's enter at once
+    // (rabbids/behaviour_hit_reaction.h; docs/deviations.md T34) and starts nothing
+    std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
+    // vt+0xA4 (0x101A69D0): its puppet
+    Puppet* enemyPuppet() const override { return puppet_; }
+    // vt+0x144 (0x100967A0): 0x100011
+    i32 deathGeneric() const override { return 0x100011; }
+    // Tools: the stand-in's last hit (its bone, the damage after the headshot's multiplier, the
+    // combo's grade and overflow) and how many it took
+    struct zd_LastHit {
+        u32 count = 0;
+        u32 bone = 0;
+        f32 damage = 0;
+        i32 level = 0;
+        bool down = false;
+        bool headshot = false;
+    };
+    const zd_LastHit& zd_lastHit() const { return lastHit_; }
+
     // State, for the tools
     i32 speedCategory() const { return speedCategory_; }  // +0x46C m_SpeedCategory
     f32 roamingRadius() const { return roamingRadius_; }  // +0xC10 m_RoamingRadius
@@ -91,6 +118,8 @@ private:
     bool hasPhase_ = false;
     i32 phaseStance_ = 0;
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
+    bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
+    zd_LastHit lastHit_;
 };
 
 }  // namespace rabbids

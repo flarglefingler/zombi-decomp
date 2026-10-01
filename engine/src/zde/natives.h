@@ -14,5 +14,10 @@ i64 ZDE_OverlapBvPos(zd_MDF* zde, const core::Vec3* position);
 // queued, then cleared, 0x63C8C0), at most `max` into `out`; how many. [I] The pairs are the
 // overlapping boxes of the zones' bodies (zde/world.h, docs/deviations.md T26).
 i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max);
+// The zone's shape in its object's space: its centre (1839, 0x80A300), and a box's min and max from
+// the centre (1834 / 1833, 0x809DC0 / 0x809C80; a sphere's: its radius, 0, 0)
+void ZDE_LocalPosGet(zd_MDF* zde, core::Vec3* out);
+void ZDE_GetMin(zd_MDF* zde, core::Vec3* out);
+void ZDE_GetMax(zd_MDF* zde, core::Vec3* out);
 
 }  // namespace zde

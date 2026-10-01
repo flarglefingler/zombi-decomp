@@ -5,8 +5,14 @@
 
 #include "cob/cob.h"
 #include "motion/collision_group.h"
+#include "motion/modifier.h"
 #include "motion/world.h"
+#include "mth/matrix.h"
+#include "mth/trmatrix.h"
 #include "obj/game_object.h"
+#include "physics/capsule_cast.h"
+#include "skl/modifier.h"
+#include "wor/objects.h"
 
 // The worlds are tags: world 0 is the one the rays can hit.
 struct physics::zd_World {
@@ -39,24 +45,49 @@ struct Queries::Sweep final : zd_SphereSweep {
     core::Vec3 origin, delta;
 };
 
+struct Queries::Capsule final : zd_CapsuleSweep {
+    void zd_Set(const core::Vec3* a, f32 r, f32 h, const core::Vec3* c, const core::Vec3* d, f32 l) override {
+        axis = *a;
+        radius = r;
+        halfLength = h;
+        centre = *c;
+        direction = *d;
+        length = l;
+    }
+    void zd_Commit() override {}
+    core::Vec3 axis, centre, direction;
+    f32 radius = 0, halfLength = 0, length = 0;
+};
+
 struct Queries::Params final : zd_QueryParams {
     void zd_Commit() override {}
     // [I] The objects' bodies are MOTION's; the collision objects the casts hit here stand in for
-    // them, so an ignored object's collision objects are left out (by its key)
+    // them, so an ignored object's collision objects are left out (by its key), and its own MOTION
+    // bodies (by the object)
     void zd_IgnoreObject(zd_OBJ* object) override {
-        if (object) ignored.push_back(obj::GameObject::from(object)->key());
+        if (!object) return;
+        ignored.push_back(obj::GameObject::from(object)->key());
+        ignoredObjects.push_back(object);
     }
     void zd_QueryMaskSet(u32 low, u32 high) override { mask = u64(low) | (u64(high) << 32); }
     std::vector<u32> ignored;
+    std::vector<const zd_OBJ*> ignoredObjects;
     u64 mask = motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
 };
 
 struct Queries::Hit final : zd_CastHit {
     // [I] The surface of the MOTION stand-in's hit on the same segment (motion/world.h), 0 when it
-    // hits nothing; the object: the level's collision objects aren't run-time objects, so none.
+    // hits nothing; a level collision object isn't a run-time object: none. A capsule sweep's hit
+    // of a run-time object's body: that object, its body's kind and index (docs/deviations.md T33)
     u32 zd_MaterialGet() const override { return material; }
-    zd_OBJ* zd_ObjectGet() const override { return nullptr; }
+    zd_OBJ* zd_ObjectGet() const override { return object; }
+    u8 zd_BodyKindGet() const override { return kind; }
+    u8 zd_ShapePartGet() const override { return part; }
+    const void* zd_ShapeGet() const override { return reinterpret_cast<const void*>(shape); }
     u32 material = 0;
+    zd_OBJ* object = nullptr;
+    u8 kind = 0, part = 0;
+    uintptr_t shape = 0;
 };
 
 struct Queries::Result final : zd_Result {
@@ -76,6 +107,11 @@ struct Queries::Cast {
     u64 mask = 0;
     std::vector<u32> ignored;
     Result* result = nullptr;
+    // A capsule sweep's (`capsule` set): its axis, half-length, centre, unit direction and length
+    bool capsule = false;
+    core::Vec3 axis;
+    f32 halfLength = 0, length = 0;
+    std::vector<const zd_OBJ*> ignoredObjects;
 };
 
 Queries::Queries() = default;
@@ -87,8 +123,16 @@ zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i
     auto* result = new Result;
     const Ray& r = *static_cast<Ray*>(ray);
     const Params* p = static_cast<Params*>(params);
-    queued_.push_back({context, world, r.origin, r.delta, -1.0f, maxHits, p ? p->mask : motion::kDefaultQueryMask,
-                       p ? p->ignored : std::vector<u32>{}, result});
+    Cast c;
+    c.context = context;
+    c.world = world;
+    c.origin = r.origin;
+    c.delta = r.delta;
+    c.maxHits = maxHits;
+    c.mask = p ? p->mask : motion::kDefaultQueryMask;
+    if (p) c.ignored = p->ignored;
+    c.result = result;
+    queued_.push_back(std::move(c));
     return result;
 }
 
@@ -97,14 +141,159 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
     auto* result = new Result;
     const Sweep& s = *static_cast<Sweep*>(sweep);
     const Params* p = static_cast<Params*>(params);
-    queued_.push_back({context, world, s.origin, s.delta, s.radius, maxHits, p ? p->mask : motion::kDefaultQueryMask,
-                       p ? p->ignored : std::vector<u32>{}, result});
+    Cast c;
+    c.context = context;
+    c.world = world;
+    c.origin = s.origin;
+    c.delta = s.delta;
+    c.radius = s.radius;
+    c.maxHits = maxHits;
+    c.mask = p ? p->mask : motion::kDefaultQueryMask;
+    if (p) c.ignored = p->ignored;
+    c.result = result;
+    queued_.push_back(std::move(c));
     return result;
+}
+
+zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
+                                             zd_QueryParams* params) {
+    auto* result = new Result;
+    const Capsule& s = *static_cast<Capsule*>(sweep);
+    const Params* p = static_cast<Params*>(params);
+    Cast c;
+    c.context = context;
+    c.world = world;
+    c.capsule = true;
+    c.origin = s.centre;
+    c.axis = s.axis;
+    c.halfLength = s.halfLength;
+    c.radius = s.radius;
+    c.delta = s.direction * s.length;
+    c.length = s.length;
+    c.maxHits = maxHits;
+    c.mask = p ? p->mask : motion::kDefaultQueryMask;
+    if (p) {
+        c.ignored = p->ignored;
+        c.ignoredObjects = p->ignoredObjects;
+    }
+    c.result = result;
+    queued_.push_back(std::move(c));
+    return result;
+}
+
+void Queries::capsuleCast(const Cast& c) {
+    // [I] The library's capsule cast stand-in (docs/deviations.md T33): each shape's first contact
+    // with the capsule (its segment, centre ± axis × half-length, and its radius) moving along
+    // delta, nearest first, at most maxHits
+    const core::Vec3 p0 = c.origin - c.axis * c.halfLength, p1 = c.origin + c.axis * c.halfLength;
+    std::vector<Hit>& out = c.result->hits;
+    auto distanceOf = [&](f32 time) { return time * c.length; };
+    // The level's collision objects (T8): one hit per instance, its nearest triangle's contact
+    if (collision_) {
+        const core::Vec3 e0 = p0 + c.delta, e1 = p1 + c.delta;
+        const f32 r = c.radius;
+        const core::Vec3 lo{std::min({p0.x, p1.x, e0.x, e1.x}) - r, std::min({p0.y, p1.y, e0.y, e1.y}) - r,
+                            std::min({p0.z, p1.z, e0.z, e1.z}) - r};
+        const core::Vec3 hi{std::max({p0.x, p1.x, e0.x, e1.x}) + r, std::max({p0.y, p1.y, e0.y, e1.y}) + r,
+                            std::max({p0.z, p1.z, e0.z, e1.z}) + r};
+        std::vector<const cob::Instance*> candidates;
+        collision_->query(lo, hi, candidates);
+        for (const cob::Instance* inst : candidates) {
+            if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || !inst->geometry) continue;
+            if (std::find(c.ignored.begin(), c.ignored.end(), inst->objectKey) != c.ignored.end()) continue;
+            const cob::Geometry& g = *inst->geometry;
+            bool found = false;
+            zd_CapsuleContact best;
+            core::Vec3 bestNormal;
+            for (const cob::Geometry::Element& el : g.elements)
+                for (const auto& t : el.triangles) {
+                    const core::Vec3 a = mth::mulPoint(inst->matrix, g.points[t[0]]);
+                    const core::Vec3 b = mth::mulPoint(inst->matrix, g.points[t[1]]);
+                    const core::Vec3 cc = mth::mulPoint(inst->matrix, g.points[t[2]]);
+                    if (std::max({a.x, b.x, cc.x}) < lo.x || std::min({a.x, b.x, cc.x}) > hi.x ||
+                        std::max({a.y, b.y, cc.y}) < lo.y || std::min({a.y, b.y, cc.y}) > hi.y ||
+                        std::max({a.z, b.z, cc.z}) < lo.z || std::min({a.z, b.z, cc.z}) > hi.z)
+                        continue;
+                    const core::Vec3 n = core::cross(b - a, cc - a);
+                    if (core::dot(n, n) == 0.0f) continue;
+                    zd_CapsuleContact k;
+                    if (!zd_SweepTriangle(p0, p1, c.delta, a, b, cc, r, k)) continue;
+                    if (found && !(k.time < best.time)) continue;
+                    best = k;
+                    bestNormal = core::normalize(n);
+                    found = true;
+                }
+            if (!found) continue;
+            Hit h;
+            h.position = best.onTarget;
+            const core::Vec3 d = best.onCapsule - best.onTarget;
+            h.normal = core::dot(d, d) > 0.0f ? core::normalize(d) : bestNormal;
+            h.distance = distanceOf(best.time);
+            h.shape = reinterpret_cast<uintptr_t>(inst);
+            out.push_back(h);
+        }
+    }
+    // The run-time objects' bone-linked MOTION bodies (m_linkedEntityType 1: a ragdoll's), at their
+    // bones (the skeleton's owner matrix through the object's), each shape whose query flags share
+    // a bit with the mask (motion/collision_group.h, [I] the library's test); capsules round their
+    // shape's Y axis (docs/formats/motion.md 2), spheres
+    if (objects_)
+        for (const auto& up : objects_->all()) {
+            const obj::GameObject& o = *up;
+            if (o.destroyed || !(o.control & obj::GameObject::kControlApplied)) continue;
+            if (std::find(c.ignoredObjects.begin(), c.ignoredObjects.end(), &o) != c.ignoredObjects.end()) continue;
+            auto* skeleton = static_cast<skl::Modifier*>(o.modifier(skl::kComponent, 0));
+            if (!skeleton) continue;
+            for (size_t mi = 0; mi < o.modifierCount(motion::kComponent); mi++) {
+                const auto* m = dynamic_cast<const motion::Modifier*>(o.modifier(motion::kComponent, mi));
+                if (!m) continue;
+                const std::vector<motion::Body>& bodies = m->file().bodies;
+                for (size_t bi = 0; bi < bodies.size(); bi++) {
+                    const motion::Body& body = bodies[bi];
+                    if (body.linkedEntityType != 1 || skeleton->skeleton().find(body.boneChannel) < 0) continue;
+                    const core::Mat4 bodyWorld = mth::mul(skeleton->bone(body.boneChannel), o.matrix);
+                    for (size_t si = 0; si < body.shapes.size(); si++) {
+                        const motion::Shape& s = body.shapes[si];
+                        if (!(motion::queryFlags(s) & c.mask)) continue;
+                        if (s.type != motion::Shape::Capsule && s.type != motion::Shape::Sphere) continue;
+                        const core::Mat4 w = mth::mul(s.transform(), bodyWorld);
+                        const core::Vec3 centre{w.m[12], w.m[13], w.m[14]};
+                        core::Vec3 q0 = centre, q1 = centre;
+                        if (s.type == motion::Shape::Capsule) {
+                            const core::Vec3 y = core::normalize(core::Vec3{w.m[4], w.m[5], w.m[6]});
+                            q0 = centre - y * s.halfLength;
+                            q1 = centre + y * s.halfLength;
+                        }
+                        zd_CapsuleContact k;
+                        if (!zd_SweepSegment(p0, p1, c.delta, q0, q1, c.radius + s.radius, k)) continue;
+                        Hit h;
+                        const core::Vec3 d = k.onCapsule - k.onTarget;
+                        const core::Vec3 n = core::dot(d, d) > 0.0f ? core::normalize(d) : core::Vec3{0, 0, 1};
+                        h.position = k.onTarget + n * s.radius;
+                        h.normal = n;
+                        h.distance = distanceOf(k.time);
+                        h.object = const_cast<obj::GameObject*>(&o);
+                        h.kind = u8(body.linkedEntityType & 3);
+                        h.part = u8(bi);
+                        h.material = s.soundMaterialId;
+                        h.shape = reinterpret_cast<uintptr_t>(&o) ^ (uintptr_t(mi + 1) << 20) ^ (uintptr_t(bi) << 8) ^ si;
+                        out.push_back(h);
+                    }
+                }
+            }
+        }
+    std::stable_sort(out.begin(), out.end(), [](const Hit& a, const Hit& b) { return a.distance < b.distance; });
+    if (out.size() > size_t(std::max(0, c.maxHits))) out.resize(size_t(std::max(0, c.maxHits)));
 }
 
 void Queries::zd_QueriesRun(i32 context) {
     for (const Cast& c : queued_) {
-        if (c.context != context || !c.world || c.world->index != 0 || !collision_ || c.maxHits < 1) continue;
+        if (c.context != context || !c.world || c.world->index != 0 || c.maxHits < 1) continue;
+        if (c.capsule) {
+            capsuleCast(c);
+            continue;
+        }
+        if (!collision_) continue;
         cob::World::RayHit hit;
         if (c.radius < 0.0f) {
             // [I] A ray against the COBs stands in for one against MOTION's bodies (T8), whose query
@@ -144,6 +333,8 @@ zd_Ray* Queries::zd_RayNew() { return new Ray; }
 void Queries::zd_RayRelease(zd_Ray* ray) { delete static_cast<Ray*>(ray); }
 zd_SphereSweep* Queries::zd_SphereSweepNew() { return new Sweep; }
 void Queries::zd_SphereSweepRelease(zd_SphereSweep* sweep) { delete static_cast<Sweep*>(sweep); }
+zd_CapsuleSweep* Queries::zd_CapsuleSweepNew() { return new Capsule; }
+void Queries::zd_CapsuleSweepRelease(zd_CapsuleSweep* sweep) { delete static_cast<Capsule*>(sweep); }
 zd_QueryParams* Queries::zd_QueryParamsNew() { return new Params; }
 void Queries::zd_QueryParamsRelease(zd_QueryParams* params) { delete static_cast<Params*>(params); }
 

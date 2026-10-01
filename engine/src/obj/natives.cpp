@@ -1,6 +1,7 @@
 #include "obj/natives.h"
 
 #include "dyn/modifier.h"
+#include "mth/matrix.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
 
@@ -13,6 +14,34 @@ void OBJ_ControlApplySet(zd_OBJ* object, i64 apply) {
 void OBJ_ControlRenderSet(zd_OBJ* object, i64 render) {
     // 0x63E620(0, 0x20) or (0x20, 0): the object's vt+0x74 does the same
     if (object) GameObject::from(object)->zd_ControlRenderSet(render != 0);
+}
+
+void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
+    // 1091, 0x6CEA60: the hierarchy made (zd_OBJ_CreateHierarchy) or the father changed (0x62F1D0:
+    // the transform brought up to date, out of the old father's children, into the new one's,
+    // 0x62EC80). [I] The child keeps its place: its local is its matrix in the father's space
+    if (!object) return;
+    GameObject& o = *GameObject::from(object);
+    if (!father) {
+        o.father = nullptr;
+        return;
+    }
+    GameObject& f = *GameObject::from(father);
+    o.father = &f;
+    o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
+}
+
+void OBJ_HieResetFather(zd_OBJ* object) {
+    // 1090, 0x6CE9C0: with a hierarchy, 0x62F1D0(0): out of its father's children, where it is
+    if (object) GameObject::from(object)->father = nullptr;
+}
+
+void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {
+    // 1124, 0x6D0C20: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000) and
+    // set as the object's (0x62F880(block, 1, 1): a matrix change)
+    if (!object || !to) return;
+    const core::Mat4 m = GameObject::from(to)->matrix;
+    GameObject::from(object)->zd_MatrixSetM44(&m);
 }
 
 i64 OBJ_ApplyRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
