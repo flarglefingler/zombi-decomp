@@ -502,6 +502,33 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             }
         }
     }
+    // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
+    // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
+    // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
+    // object with a depth range has such a layer)
+    if (!itemSfxOpaque.empty()) {
+        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
+        for (const DrawItem& d : itemSfxOpaque) {
+            if (!visible(frustum, d)) continue;
+            [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
+            const SfxMaterial& m = *d.material->sfx;
+            SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+            if (d.matAnim) {  // an instance's values (k3d/material_anim.h)
+                std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
+                u.color[3] = d.matAnim->colorAlpha;
+            }
+            bindSfx(enc, m, u, d.lightmap, nil);
+            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
+            if (d.palette) {
+                [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
+                [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+            }
+            drawIndexed(enc, d, stats);
+            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
+            depthRangeDrawn |= d.maxZ < 1.0f;
+        }
+    }
     // Particles with blend mode 0 (tech_GBuffer)
     if (!particleOpaque.empty() && !noParticles) {
         [enc setRenderPipelineState:psfxGBuffer];

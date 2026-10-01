@@ -859,11 +859,13 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
-    std::vector<DrawItem> itemBlend;  // their forward SplashRabbids layers (a material animation instance's)
+    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids layers
+    std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
     size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
     bool itemDepthRange = false;   // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
+    id<MTLRenderPipelineState> sfxGBufferSkinned;     // FW_vs_Main_Skinning with GM_ps_Main
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
     id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;

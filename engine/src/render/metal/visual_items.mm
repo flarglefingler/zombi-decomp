@@ -4,8 +4,10 @@
 // skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
 // 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
 // shadow maps after the scene's casters. A part whose .mat entry has a material animation instance
-// (k3d/material_anim.h) draws the instance's active layers instead of its material's, its forward
-// SplashRabbids ones in the forward pass. What isn't the game's yet: docs/deviations.md T21.
+// (k3d/material_anim.h) draws the instance's active layers instead of its material's. Its SplashRabbids
+// layers draw as the scene's do (the draw loop is the same for every render instance, 0x5A6EA0): blend
+// mode 0 in the G-buffer after the scene's (tech_GBuffer), the others in the forward pass, skinned
+// through FW_vs_Main_Skinning. What isn't the game's yet: docs/deviations.md T21.
 #include "render/metal/renderer_impl.h"
 
 #include <bit>
@@ -46,6 +48,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     itemOpaque.clear();
     itemMask.clear();
     itemBlend.clear();
+    itemSfxOpaque.clear();
     itemShadowSolid.clear();
     itemShadowMasked.clear();
     sectorLists.resize(sceneSectorLists);
@@ -214,20 +217,24 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
                         shadowRoute = mat->shadowMask ? "shadow: its material, through its mask" : "shadow: its material, solid";
                     } else if (mta && mta->castsSpotShadow()) {
+                        // [I] A SplashRabbids layer whose material casts (the scene's go through
+                        // tech_ZOnly or the mask, scene.mm): none of the run-time objects' does
                         shadowRoute = "no shadow: a SplashRabbids, smog, decal or sky layer";
                     }
                 }
                 const bool gbuffer = !mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend;
-                // An instance's forward SplashRabbids layer: the forward pass (encodeForward), with
-                // the instance's values. [I] Not one that refracts (its copy pass isn't made for
-                // items), and a material's own (no instance) still isn't drawn (T21)
-                const bool forward = !gbuffer && dl.anim && mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
+                // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
+                // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward). [I] Not one
+                // that refracts (the copy pass isn't made for items)
+                const bool sfxGBuffer = mat->sfx && mat->sfx->p.blendMode == 0;
+                const bool forward = !gbuffer && mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
                 if (log)
                     LOG_INFO("  part %zu (%u indices%s) %s layer %d%s: %s; %s", p, part.indexCount,
                              part.depthBatch ? ", depth batch" : "", library->nameOf(dl.mtaKey).c_str(), layer,
                              dl.anim ? " (an instance's)" : "",
-                             forward  ? "forward, SplashRabbids"
-                             : !gbuffer ? "not drawn (a forward, SplashRabbids, decal or sky layer, T21)"
+                             forward      ? "forward, SplashRabbids"
+                             : sfxGBuffer ? "G-buffer, SplashRabbids"
+                             : !gbuffer   ? "not drawn (a forward BasicRabbids, refracting SplashRabbids, decal or sky layer, T21)"
                              : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
                                                                   : "G-buffer, opaque",
                              shadowRoute);
@@ -236,9 +243,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     itemDepthRange |= maxZ < 1.0f;
                 } else if (forward) {
                     itemBlend.push_back(item);
+                } else if (sfxGBuffer) {
+                    itemSfxOpaque.push_back(item);
                 } else if (logged.emplace((u64(dl.mtaKey) << 8) | u64(layer), true).second) {
-                    // [I] A run-time item's forward, SplashRabbids, decal or sky layer isn't drawn
-                    // yet (none of the first-person body's materials has one)
+                    // [I] A run-time item's forward BasicRabbids, refracting SplashRabbids, decal or
+                    // sky layer isn't drawn yet (none of the first-person body's materials has one)
                     LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
                              assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(dl.mtaKey).c_str(),
                              mat->sfx ? "SplashRabbids" : mat->decal ? "decal" : mat->sky ? "sky" : mat->smog ? "smog" : "forward");
