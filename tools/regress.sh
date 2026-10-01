@@ -70,6 +70,7 @@ RENDERS=(
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
+  "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
 )
 
 # name | tool and arguments (the data directory is added after the tool)

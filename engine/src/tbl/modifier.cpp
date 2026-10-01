@@ -115,10 +115,14 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     if (!copy) return nullptr;
     copy->zd_appliedByOwner = true;
     copy->zd_ownerSectors = true;
-    copy->zd_tableLink = obj::GameObject::TableLink{owner};  // +0x18 | 0x100, +0x58
+    copy->zd_tableLink = obj::GameObject::TableLink{owner, skeleton_};  // +0x18 | 0x100, +0x58
+    copy->flags |= obj::GameObject::kFlagTableShape;                     // +0x18 | 0x200
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
+    // The second initialisation (0x632250, the link made) recomputes its rendered bit (0x632D10):
+    // rendered only while this table's owner is
+    copy->zd_RenderedUpdate();
     return copy;
 }
 
@@ -174,7 +178,7 @@ void Modifier::stateChange(u32 flags) {
 
 u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     // 0x6A0580: +0x18 | 0x100 and +0x58 first
-    o.zd_tableLink = obj::GameObject::TableLink{owner()};
+    o.zd_tableLink = obj::GameObject::TableLink{owner(), skeleton_};
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
@@ -230,6 +234,13 @@ bool Modifier::linkExists(u32 serial) const {
     for (const Link& l : links_)
         if (l.serial == serial) return true;
     return false;
+}
+
+void Modifier::zd_RenderChanged(bool) {
+    // vt+0xA0 (0x69E920): vt+0x40(1), then each shape link's object's rendered bit again (0x632D10)
+    stateChange(1);
+    for (const Link& l : links_)
+        if (!(l.type & 1)) l.object->zd_RenderedUpdate();
 }
 
 u32 Modifier::zd_LinkChannel(const obj::GameObject& object) const {
