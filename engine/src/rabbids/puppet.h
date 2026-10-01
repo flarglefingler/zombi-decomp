@@ -218,6 +218,12 @@ public:
     i32 lastMaterial() const { return lastMaterial_; }  // +0x1F4: the footsteps' last surface
     // +0x1B4: its own list (the voices some behaviours play through the actor)
     zd_SoundInstanceList& ownSoundList() { return ownSounds_; }
+    // 0x10274E90 (what the actor's vt+0x94 reaches): 0x10274DE0's play on another object, with the
+    // follow (0x10039CE0) on the list, without the recorded item
+    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // 0x10274FB0: whether the own list plays (+0x1C8); off, the list stopped (0x1003A440) and its
+    // item 0x52 asked for, which the off flag keeps from playing
+    void soundsAlwaysSet(bool on);
     // +0x144 / +0x145: signal lists 1001 (a hit's window) and 1008 live at the last signals' read
     // (0x10271420, from the actor's AfterPhysics_CB)
     bool hitSignal() const { return hitSignal_; }
@@ -227,6 +233,34 @@ public:
     bool waterDepthOver(f32 depth) const { return inWater_ && depth < waterDepth(); }
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
     bool zd_InDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
+
+    // --- The ragdoll (rabbids/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3) ---
+    // 0x10276530: a ragdoll may run: m_bAuthorizeRagdoll (+0x44), and one runs already (+0x280,
+    // +0x284) or the enemy manager's ragdolls (+0x298) are under its cap (+0x29C)
+    bool ragdollAllowed() const;
+    // 0x10276080: when allowed, an effector command to the ragdoll (the object's MOTION component of
+    // index 1, physics::Interface vt+0x2C -> the entity's vt+0x48) with a value (a list 3000
+    // signal's length, a time): 0x32 / 0x34 / 0x36 / 0x3D clear +0x285, 0x33 / 0x35 / 0x3C / 0x3E
+    // set it
+    void ragdollCommand(i32 command, f32 value);
+    // +0x283 / +0x284 (the hits' falls write both, the ragdolled hit +0x284, the not-upright wait
+    // clears both)
+    void ragdollFlagsSet(bool b283, bool b284) {
+        ragdoll283_ = b283;
+        ragdollUsed_ = b284;
+    }
+    bool ragdollUsed() const { return ragdollUsed_; }  // +0x284
+    // 0x10276320(body, up, down, side): the pose of the ragdoll's (MOTION component 1) body `body`
+    // by its matrix's rows' z (vt+0x7C): 1 row X above `up`, 2 below `down`, else 4 row Y at least
+    // `side`, 3 at most −`side`, else 5 / 6 by row Z's sign; 0 without the body ("Stance %s", a
+    // debug print)
+    i32 stanceFromBody(u32 body, f32 up, f32 down, f32 side) const;
+    // 0x10273300: the length of the action the generic-action map gives `generic` for the category
+    // (0x100D14C0, 0x102731E0); 0 without a map
+    f32 genericDuration(i32 generic) const;
+    // vt+0x5C: list 5000's signal (the animation's effect ids; nothing for the Puppet, BunnyPuppet's
+    // 0x100861D0)
+    virtual void effectSignal(i32 id) { (void)id; }
 
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
     // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that
@@ -317,6 +351,14 @@ protected:
     bool kitMergeRequested_ = false;   // +0x2A8
     bool hitSignal_ = false;           // +0x144
     bool signal1008_ = false;          // +0x145
+    // The ragdoll (puppet_ragdoll.cpp)
+    void ragdollFieldRead(const reflx::View& puppetBase);
+    bool authorizeRagdoll_ = false;    // +0x44 m_bAuthorizeRagdoll
+    bool ragdoll280_ = false;          // +0x280 ([I] its writer isn't traced: never set)
+    bool categoryLock_ = false;        // +0x282: list 1007 ignored ([I] its writer isn't traced)
+    bool ragdoll283_ = false;          // +0x283
+    bool ragdollUsed_ = false;         // +0x284
+    bool ragdollLimp_ = false;         // +0x285: list 1007 ignored too
 };
 
 }  // namespace rabbids

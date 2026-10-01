@@ -90,9 +90,34 @@ void Puppet::signalsPlay() {
     // rabbids/behaviour_push.h) and [I] 1008's reader isn't traced
     hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
     signal1008_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3F0);
+    // List 1007, unless +0x282: a signal of the puppet's kit action sets the category to its id
+    // (vt+0x120) unless the ragdoll went limp (+0x285) (the zombies' hits, kicks and get-ups)
+    if (!categoryLock_) {
+        const i64 n7 = ai.ACT_CurNumSignalsGet(kit, 0x3EF);
+        for (i64 i = 0; i < n7; i++) {
+            if (i32(ai.ACT_CurSignalInvokingActionGet(kit, 0x3EF, i)) != kitAction) continue;
+            const i32 id = i32(ai.ACT_CurSignalIdIdGet(kit, 0x3EF, i));
+            if (!ragdollLimp_) categorySet(id);
+        }
+    }
+    // List 3000: a signal of the kit action beginning (flag 1) sends its id to the ragdoll with its
+    // length (0x10276080; 0x3C only with +0x283), then 0x3C, 0x33 and 0x35 lay the puppet down
+    // (category 2)
+    const i64 n3 = ai.ACT_CurNumSignalsGet(kit, 3000);
+    for (i64 i = 0; i < n3; i++) {
+        if (i32(ai.ACT_CurSignalInvokingActionGet(kit, 3000, i)) != kitAction) continue;
+        if (!(u32(ai.ACT_CurSignalFlagsGet(kit, 3000, i)) & 1)) continue;
+        const i32 id = i32(ai.ACT_CurSignalIdIdGet(kit, 3000, i));
+        if (id == 0x3C && !ragdoll283_) continue;
+        ragdollCommand(id, ai.ACT_CurSignalLengthGet(kit, 3000, i));
+        if (id == 0x3C || id == 0x33 || id == 0x35) categorySet(2);
+    }
+    // List 5000: a signal beginning (flag 1) hands its id to vt+0x5C (the zombie's head blow)
+    const i64 n5 = ai.ACT_CurNumSignalsGet(kit, 5000);
+    for (i64 i = 0; i < n5; i++)
+        if (u32(ai.ACT_CurSignalFlagsGet(kit, 5000, i)) & 1) effectSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 5000, i)));
     // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
-    // random stop timer, +0xF8), 1007 (vt+0x120, unless
-    // +0x282 / +0x285), 3000 (0x10276080), 4000 / 5000 / 7000 (vt+0x58 / +0x5C / +0x60); and
+    // random stop timer, +0xF8), 4000 / 7000 (vt+0x58 / +0x60: the zombie's effects, 0x10086280); and
     // 0x10071D10's and 0x10074860's lists (0x1772, 0x3F5, 0x177D, 0xFA1, 0x3F4, 0x177B, 0x1774,
     // 6000) that set the actor's flags and the camera's
 }

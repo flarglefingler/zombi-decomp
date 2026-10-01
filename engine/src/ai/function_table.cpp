@@ -123,6 +123,7 @@ AIFunctionTable build() {
     t.ACT_CurSignalIdIdGet = act::ACT_CurSignalIdIdGet;
     t.ACT_CurSignalTypeGet = act::ACT_CurSignalTypeGet;
     t.ACT_CurSignalWeightGet = act::ACT_CurSignalWeightGet;
+    t.ACT_CurSignalLengthGet = act::ACT_CurSignalLengthGet;
     t.ACT_CurSignalFlagsGet = act::ACT_CurSignalFlagsGet;
     t.ACT_CurSignalInvokingActionGet = act::ACT_CurSignalInvokingActionGet;
     t.ACT_CurSignalSoundIdGet = act::ACT_CurSignalSoundIdGet;

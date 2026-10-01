@@ -265,6 +265,7 @@ add_library(rabbids SHARED
   src/rabbids/gmat_manager.cpp
   src/rabbids/human_puppet_fps_footsteps.cpp
   src/rabbids/puppet_signals.cpp
+  src/rabbids/puppet_ragdoll.cpp
   src/rabbids/playable_actor_landing.cpp
   src/rabbids/playable_actor_breath.cpp
   src/rabbids/playable_actor_explore.cpp
@@ -321,6 +322,12 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_action.cpp
   src/rabbids/behaviour_hit.cpp
   src/rabbids/behaviour_hit_reaction.cpp
+  src/rabbids/behaviour_hit_reaction_ragdoll.cpp
+  src/rabbids/hit_action_map.cpp
+  src/rabbids/behaviour_finish_him_freeze.cpp
+  src/rabbids/behaviour_finish_him.cpp
+  src/rabbids/bunny_controller_finish_him.cpp
+  src/rabbids/bunny_actor_finish_him.cpp
   src/rabbids/behaviour_player_hit.cpp
   src/rabbids/behaviour_death.cpp
   src/rabbids/behaviour_prepare_attack.cpp

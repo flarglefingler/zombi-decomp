@@ -118,6 +118,20 @@ struct Queries::Body final : zd_Body {
         const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
+    // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
+    // others' the object's
+    void zd_MatrixGet(core::Mat4* out) const override {
+        const obj::GameObject* o = modifier->owner();
+        if (!o) {
+            *out = core::Mat4::identity();
+            return;
+        }
+        *out = o->matrix;
+        const motion::Body& b = modifier->file().bodies[index];
+        auto* skeleton = static_cast<skl::Modifier*>(o->modifier(skl::kComponent, 0));
+        if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
+        *out = mth::mul(skeleton->bone(b.boneChannel), o->matrix);
+    }
     const motion::Modifier* modifier = nullptr;
     size_t index = 0;
 };
@@ -125,6 +139,8 @@ struct Queries::Body final : zd_Body {
 struct Queries::Entity final : zd_Entity {
     u32 zd_BodyCountGet() const override { return u32(bodies.size()); }
     zd_Body* zd_BodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
+    // [I] The effectors aren't simulated (no ragdoll is ever started: the cap is 0, vt+0x10C)
+    void zd_Command(i32, f32) override {}
     std::vector<Body> bodies;
 };
 

@@ -108,21 +108,29 @@ void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out) {
 
 i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out) {
     // 0x7F67A0: the item's track list (its +8 + item × 0x18 slot) played from its span's start
-    // (0x8368F0: 0; [I] a sub-range by signal list 60000 isn't mirrored, as ACT_ActionDurationGet)
-    // plus `time`, the bone found by its hash in the kit's skeleton (+0xFEC, 0x635660) and its
-    // channels evaluated alone (0x6E9490 -> 0x6E3BB0 -> 0x6E2C40, as the magic box's). [I] A
-    // skeleton without the bone leaves `out` as it was (the exe copies an uninitialised matrix);
-    // a tree item (no track list) returns 0 as the exe's does
+    // (0x8368F0: 0, or with the item's byte +0x10 not 0xFF and the track list's signals (m_Flags
+    // 2), the time of that signal of list 60000) plus `time`, the bone found by its hash in the
+    // kit's skeleton (+0xFEC, 0x635660) and its channels evaluated alone (0x6E9490 -> 0x6E3BB0 ->
+    // 0x6E2C40, as the magic box's). [I] A skeleton without the bone leaves `out` as it was (the
+    // exe copies an uninitialised matrix); a tree item (no track list) returns 0 as the exe's does
     Modifier* k = kitOf(kit);
     const Action* a = k ? actionOf(*k, action) : nullptr;
     if (!a || u64(item) >= a->items.size()) return 0;
     const Item& it = a->items[size_t(item)];
     if (!it.trlKey || !it.trl) return 0;
+    f32 start = 0.0f;
+    if (it.byte10 != 0xFF && (it.trl->flags() & 2) != 0) {
+        for (const anim::SignalList& l : it.trl->signalLists()) {
+            if (l.id != 60000) continue;
+            if (it.byte10 < l.signals.size()) start = l.signals[it.byte10].time;
+            break;
+        }
+    }
     if (!it.trl->hasAnimation() || !k->skeletonModifier()) return 1;
     const skl::Skeleton& s = k->skeletonModifier()->skeleton();
     const int b = s.find(u32(bone));
     if (b < 0 || !s.edge()) return 1;
-    *out = magicBoxSample(it.trl->animation(), *s.edge(), 0.0f + time, u32(b));
+    *out = magicBoxSample(it.trl->animation(), *s.edge(), start + time, u32(b));
     return 1;
 }
 
@@ -320,6 +328,12 @@ f32 ACT_CurSignalWeightGet(zd_MDF* kit, i64 list, i64 index) {
     // 0x7F9ED0: +0x20
     const zd_CurSignal* s = curSignalOf(kit, list, index);
     return s ? s->weight : 0.0f;
+}
+
+f32 ACT_CurSignalLengthGet(zd_MDF* kit, i64 list, i64 index) {
+    // 0x7F8D30: the copied signal's +4, its m_length
+    const zd_CurSignal* s = curSignalOf(kit, list, index);
+    return s ? s->signal->length : 0.0f;
 }
 
 i64 ACT_CurSignalFlagsGet(zd_MDF* kit, i64 list, i64 index) {

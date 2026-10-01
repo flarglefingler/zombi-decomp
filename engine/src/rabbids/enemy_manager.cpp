@@ -130,6 +130,9 @@ EnemyManager::~EnemyManager() {
 
 void EnemyManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->enemiesSet(this);
+    // (0x10292110's part, the reset: +0x298 = 0, +0x29C = physics::Interface vt+0x10C)
+    ragdolls_ = 0;
+    ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();
 }
 
 EnemyManager* EnemyManager::instance() {

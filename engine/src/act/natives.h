@@ -50,6 +50,7 @@ i64 ACT_CurNumSignalsGet(zd_MDF* kit, i64 list);                                
 i64 ACT_CurSignalIdIdGet(zd_MDF* kit, i64 list, i64 index);                                // 2329
 i64 ACT_CurSignalTypeGet(zd_MDF* kit, i64 list, i64 index);                                // 2330
 f32 ACT_CurSignalWeightGet(zd_MDF* kit, i64 list, i64 index);                              // 2331
+f32 ACT_CurSignalLengthGet(zd_MDF* kit, i64 list, i64 index);                              // 2333
 i64 ACT_CurSignalFlagsGet(zd_MDF* kit, i64 list, i64 index);                               // 2334
 i64 ACT_CurSignalInvokingActionGet(zd_MDF* kit, i64 list, i64 index);                      // 2336
 i64 ACT_CurSignalSoundIdGet(zd_MDF* kit, i64 list, i64 index);                             // 38

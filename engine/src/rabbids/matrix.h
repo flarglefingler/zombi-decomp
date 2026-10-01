@@ -4,7 +4,7 @@
 
 #include "core/math.h"
 
-// The DLL's matrix and quaternion helpers the torch's placement uses, with the DLL's single-
+// The DLL's matrix and quaternion helpers (the torch's placement, the finishing blow's), with the DLL's single-
 // precision operation order (the files that use them are built with -ffp-contract=off). A matrix
 // is the engine's transform block as core::Mat4 holds it: m[0..2] the X axis, m[4..6] Y, m[8..10] Z,
 // m[12..14] the translation.
@@ -188,6 +188,30 @@ inline core::Mat4 mulRows(const core::Mat4& A, const core::Mat4& B) {
     o[10] = (a[8] * b[2] + a[9] * b[6]) + a[10] * b[10];
     o[3] = o[7] = o[11] = 0.0f;
     o[15] = 1.0f;
+    return r;
+}
+
+// 0x100246B0 (thiscall: into `this`): the inverse of a rigid frame, its 3x3 transposed and the
+// translation −T taken back through it
+inline core::Mat4 rigidInverseRows(const core::Mat4& M) {
+    const f32* m = M.m;
+    core::Mat4 r;
+    f32* o = r.m;
+    o[0] = m[0];
+    o[5] = m[5];
+    o[10] = m[10];
+    o[1] = m[4];
+    o[2] = m[8];
+    o[4] = m[1];
+    o[6] = m[9];
+    o[8] = m[2];
+    o[9] = m[6];
+    const f32 tx = -m[12], ty = -m[13], tz = -m[14];
+    o[11] = o[7] = o[3] = 0.0f;
+    o[15] = 1.0f;
+    o[12] = (o[0] * tx + ty * m[1]) + m[2] * tz;
+    o[13] = (o[1] * tx + ty * o[5]) + m[6] * tz;
+    o[14] = (o[6] * ty + tx * o[2]) + o[10] * tz;
     return r;
 }
 

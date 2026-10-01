@@ -147,6 +147,8 @@ public:
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
     // zd_player --paf: a paf sent to the player (abi/tools.h)
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
+    // zd_player --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
+    bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
     // The stimuli the weapons' shots emitted since the last call

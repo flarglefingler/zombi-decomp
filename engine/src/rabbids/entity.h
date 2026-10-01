@@ -100,6 +100,8 @@ public:
     // vt+0x98 (0x1025C000): a sound of the entity, played by its puppet (Puppet::playSound); none
     // without one.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
+    // vt+0x94 (0x1025C020): the same on another object (the puppet's 0x10274E90)
+    void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 
     // vt+0x5C (0x100534E0): the eye, the puppet's vt+0xF0 (rabbids::PlayableActor's: its cached
     // CamProp1 position). [I] The others' aren't mirrored: the entity's position.
