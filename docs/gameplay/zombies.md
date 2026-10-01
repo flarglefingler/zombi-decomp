@@ -1,0 +1,802 @@
+# Zombies
+
+Research for the zombies milestone: what a zombie is made of, how it comes into the world, how it decides, perceives, finds its way, moves and animates, and what the engine needs for it. The player's side of the fight (the cricket bat, damage, both sides' health, the zombie's hit reactions) is [melee.md](melee.md); the navmesh files are [../formats/nav.md](../formats/nav.md). Sections:
+
+1. Summary
+2. The objects: classes, templates, components, the frame
+3. Spawning: spawners, managers, where the zombies are
+4. The brain
+5. Perception and the enemy manager
+6. Navigation and movement
+7. The body: animation, look-at, outfit, sounds
+8. Damage and death
+9. What the engine has and lacks
+10. Implementation plan
+11. Open questions
+
+**Conventions** (as [../player.md](../player.md)):
+- Addresses `0x10xxxxxx` are in the gamecode (`Rabbids.win32.f.dll`), the others in `ZOMBI.exe`. [V] = read in code or data; [I] = inferred, with the reason.
+- `A+0x…` is a field of the zombie's actor (`rabbids::BunnyActor`), `P+0x…` of its puppet (`rabbids::BunnyPuppet`), `C+0x…` of the actor's controller (the brain), `PA+0x…` of the player (`rabbids::PlayableActor`).
+- The values are the reflection data's ([../formats/reflection.md](../formats/reflection.md)): the actor's `Zombie_Actor.reflx` (`8AD01D7B`) over `rabbids_BunnyActor.rflxi` (`46D0258E`); the puppet's `Fixed_Part_Puppet_AI.reflx` (`38D0262C`) over `rabbids_BunnyPuppet.rflxi` (`46D025FA`); the spawner's over `rabbids_AI_Spawner_Template.rflxi` (`46D02593`).
+- The class names are the Rabbids games' (the engine and gamecode ZombiU was built from): "Bunny" is the zombie [V: the data's only users of these classes are the zombies and two leftover RTS-mode actors].
+
+## 1. Summary
+
+- **Two objects per zombie**, as for the player: an **actor** (`rabbids::BunnyActor`, the brain: perception, decisions, the move command), a copy of `Zombie_Actor.obj`, and a **puppet** (`rabbids::BunnyPuppet`, the body: steering, DYN, animation), a copy of a random outfit template with the zombie fixed part's components inserted. Apply ranks 30 and 31, between the player (10, 11) and the level's templates (32) [V / I, 2.3].
+- **Spawning** is data-driven: 1,304 `rabbids::AI_Spawner_Template` objects. A spawner whose object applies spawns by itself after `m_DelaiBeforeActivation`; scripts start the others by applying their object. At most one spawn per frame for the whole level; the entity manager places the zombie on the next frame (3).
+- **The brain** is a hierarchical state machine (the player controller's engine) over a table of 42 behaviours: a hub decides between idle, roaming, investigating, reacting to a stimulus, waking up, and **engaging** (chasing, then a prepare-punch or prepare-grab lunge with the player's dodge window, then the punch or the grab-bite). The first attack is always a punch (4).
+- **Perception**: vision is a 60° half-angle cone, 15 m, 3 m of height and a clear ray from 1 m above the feet; detection is instant and remembered 1 s, then a "last known position" stimulus. The high beam of the torch is seen within 9 m in its 15° cone. Hearing and smell are stimuli in the interest manager: the player smells within 4 m and, running, is heard within 8 m; footsteps make no noise. Every frame the enemy manager sets **MC_State** to Stress when an aware or attacking zombie is within 30 m of the player (5).
+- **Navigation** is Pilot's (middleware in the exe) through `navigation::Interface`: synchronous A* on the level state's master navmesh, layer 0 "ZombieBasic"; links (`rabbids::Crossable_Gen`) let zombies vault, climb, drop and bash doors (6).
+- **Movement follows the animation**: the locomotion action (picked from the zombie's speed category and walk style) sets the steering's top speed (its track list's speed), and its root motion gives the direction and speed. The steering curves toward each waypoint along a Bezier, wobbles, avoids other actors and obstacles and is pushed apart by soft collision (6.4, 6.5).
+- **Animation**: `ZombieActionKit.ack`, 590 actions, every one a single track list; one action node; a generic-action map per stance category; signal list 1001 marks an attack's hit window (7).
+- **Health 350**; the cricket bat does 65 a hit, so six hits, unless a distance-based critical kills at once ([melee.md](melee.md)).
+- **First stage**: the roaming zombie of `LD_Spawner_Scripted_Roaming_00` in the Safe House subway, which spawns without any script 0.6 s after `M01M02_SafeHouseSUBtoSafeHouseSAS1` loads (10).
+
+## 2. The objects
+
+### 2.1 Classes [V]
+
+| Class | Hash | Size | Registration | Constructor | Vtable | Base |
+|---|---|---|---|---|---|---|
+| `rabbids::BunnyActor` | `0xDDE20F06` | `0xEF8` | `0x1009BF30` | `0x100933C0` (factory `0x1009BE70`) | `0x10324760` (+4 `0x10328CEC`, +`0x30` `0x10330DCC`) | `ActorDetector` |
+| `rabbids::ActorDetector` | `0xB2130377` | `0x468` | `0x102594A0` | `0x102579E0` | `0x10345F80` | `Actor` |
+| `rabbids::Actor` | `0xF3DCCF95` | `0x378` | `0x10256C30` | | | `Entity` |
+| `rabbids::Entity` | `0x4C7B0298` | `0x1A8` | `0x1025D000` | `0x1025AEA0` | `0x10346358` | `AIBasic` |
+| `rabbids::BunnyPuppet` | `0xC69212B6` | `0xB20` | `0x1008E5E0` | `0x10085A50` | `0x10323A38` (+4 `0x10323BF8`, +`0xA40` its user-manager listener `0x10323C28`) | `BaseEnemy_Puppet` |
+| `rabbids::BaseEnemy_Puppet` | `0xCC47DB34` | `0xA40` | `0x100D07F0` (abstract: no constructor) | `0x100CDD80` | `0x10328838` | `Puppet` |
+| `rabbids::Puppet` | `0x83535F61` | `0x2B0` | `0x10276CF0` | `0x102708B0` | `0x10347290` | `AIBasic` |
+| `rabbids::AI_Spawner_Template` | `0x1AB0B55D` | `0x180` | `0x1023DEF0` | `0x1023C600` | `0x103434C8` | `AIBasic` |
+
+- The player shares these bases: `PlayableActor` is an `Actor` (its health is `Actor::m_Health`, `+0x1B4`; [melee.md](melee.md)), `HumanPuppetFPS` a `HumanPuppet` and so a `Puppet` (the action request `0x10273880`, `PlayAction` `0x10273710`, `PlayGenericAction` `0x10273790`, the signals `0x10271420`, the ground timer `0x10272690`, the steering class, [../formats/animation.md](../formats/animation.md) 5).
+- `GenericEnemy_Actor` / `_Puppet`, `BaseEnemy_Actor`, `NemesisActor` / `NemesisPuppet` are registered but no shipped `.ai` uses them; `BunnyActor`'s other users are two RTS-mode actors in `_kit_RTS_Objects` (`Collector_Actor.obj`, `GruntV2_Actor.obj`) [V data].
+- The registered fields: `tools.py fields <registration>` lists them; the ones the code below reads are named where they're used.
+
+### 2.2 The templates [V data]
+
+| Object (kit world) | Components (file order) | Use |
+|---|---|---|
+| `Zombie_Actor.obj` `8AD01D7A` (`_kit_NPC_rabbit` `F6000EF3`), control `0xDD1` | AI `BunnyActor` (`Zombie_Actor.reflx`), AI `AI_InteractiveObjectCallback` (`Zombie_Actor_Loot`, the loot), AI `ScannerPickable` | the actor every spawner copies (`m_ZombiActor`) |
+| `Zombie_Puppet_Fixed_Part_Ref.obj` `38D0262B` (`_kit_Zombie_Fixed_Part_Puppet` `38D0261A`) | [0] AI `BunnyPuppet` (`Fixed_Part_Puppet_AI.reflx`, ID 0), [1] SKL `Fixed_Part.skl` → `H_M_reg_Skelet.skn`, [2] ACI `Fixed_Part.aci` → `ZombieActionKit.ack` (`8AD01CA5`), [3] DYN `Fixed_Part.dyn`, [4–7] ZDE IDs 11, 4, 13, 14, [8] TBL → `Trader_Third_Z_M_Reg.grp`, [9] AI `SoundLimit` (ID 1), [10] MTN `Fixed_Part_capsule_6.mtn` (ID 0), [11] MTN `Fixed_Part_skeleton.mtn` (ID 1, the ragdoll), [12] AI `AimingHelper` (ID 2), [13] SKM `Zombie_Puppet_Fixed_Part.skm` (ID 1 → `Zmb_Gen_Sfx_Barrier_Empty.snk`) | the characters manager's `m_ZombiePuppetFixedPart`: its modifiers go into every zombie body |
+| outfit templates, e.g. `Casual_Third_Z_M_Reg_TEST.obj` `38D0192D`, `Casual_Third_Z_F_Reg($38D).obj`, `Casual_Third_Z_M_Fat($38D).obj` (`_kit_Zombie_Puppet` `38D018E1`), control `0x400C43` | SKL → `H_M_reg_Skelet.skn`, TBL → the outfit's `.grp` / `.shp`, AI `Shape_Manager` | a family's outfits, listed by an `EnumObjectManager` (`MNG_Casual_Z_Template.obj`, …) |
+| `SND_Zombie_Male_Basic_01..03.obj`, `SND_Zombie_Female_Basic.obj` (`_kit_interne`) | SKM ID 0 → `Zmb_Basic_Male_0N.snk` / `Zmb_Basic_Female_01.snk` | the voices (the characters manager's `m_SoundBanks` / `m_FemaleSoundBanks`) |
+| `Zombie_puppet.obj` `8AD01CA0` (`_kit_NPC_rabbit`) | a complete older body (`H_M_reg_Skeleton.skn`, 98 bones) | **unused**: nothing references it but its world |
+
+The fixed part's DYN (`zd_dump --dyn`): 5 iterations, wall cosine 0.6971 (overwritten, 6.4), max step 0.30; sphere 0 at (0, 0, 0.50) r 0.50 (flags 3) and sphere 1 at (0, 0, 1.35) r 0.35 (flags 6: walls only), both disabled in the file and enabled by the steering every frame [V].
+
+### 2.3 The puppet's components and the frame
+
+**Component order** of a spawned body [V: `0x102BD620`'s inserts simulated with `0x631F60`'s rule]: 0 the `BunnyPuppet` AI, 1 the skeleton (the outfit's), 2 the action kit, 3 the DYN, 4–7 the ZDEs 11/4/13/14, 8 the table (the outfit's), 9 `SoundLimit`, 10–11 the MTNs, 12 `AimingHelper`, 13 the outfit's `Shape_Manager`, then the voice's sound kit (merged by class order, `0x631E40`: its exact place isn't traced) and the fixed part's `.skm` (appended). The fixed part's own `.skl` and `.tbl` are **not** copied. Unlike the player's puppet (DYN, then AI), **the zombie's AI applies first**.
+
+**Apply ranks.** The actor's reset (`0x1025CE00`, reached from `BunnyActor`'s `0x1009B940`) sets its apply and render rank to its vt+`0xC4`, `0x100A09B0` = **30** (the file's 16 is overwritten) [V]; linking the puppet (`0x1025C7C0` → `0x10274B00`) sets the puppet's to the actor object's current rank + 1 (`OBJ_ApplyRankGet`) [V], so **31** if the duplicate's reset ran inside `OBJ_Duplicate` before the link, as the spawn path needs (3.1) [I]. The spawners are at 32 (1,302) or 31 (2).
+
+**One frame** [V; [../player.md](../player.md), Objects and frame order, for the shared parts]:
+
+1. The world's `rabbids::AIManager` (before every object): the managers, among them the entity manager (spawns and placements), the enemy manager (5.9) and the interest manager (stimuli decay, 5.8).
+2. **The actor** (rank 30; vt+`0x1C` = `0x10251910` → vt+`0x48` / +`0x4C` / +`0x50`):
+   - vt+`0x48` `0x10094AC0`: the speed category drawn once when 0, the sleeper switch, the rage, the eye point, the **Entity update** (`0x10253210`: the move command reset, the queued damage, the death chain), the **detector** when the brain asked for it last frame (5.2), the interactive callbacks (the finishing blow's), the sniff pose, the special types' timers;
+   - vt+`0x4C` `0x10257C80` → `0x10253CB0`: when the AI may think (vt+`0x130`), the **controller's tick** (the brain, 4.2), then the **behaviour manager** (the same as the player's);
+   - vt+`0x50` `0x10094640`: the command resolved into the puppet's target (`0x102531D0`), the special types' sounds and flicker.
+3. **The puppet** (rank 31), in its component order:
+   - its **AI** (vt+`0x4C` `0x10086180`): the ground timer, the movement step `0x1008DA80` (soft collision, obstacle avoidance, the max speed from the locomotion action, `Steering::update` `0x1027F580`: measure, wobble, Bezier GoTo, clamps), the animation step `0x1008DA20` (the action request `0x10273880`, then the compass rose that picks the locomotion action);
+   - its **action kit** applies; right after it `Callback_AfterAnim_Update` (`0x100859C0` → `0x10086720`) pushes the steering, with the root motion, into the DYN (`0x1027FAF0` → `0x1027FB50`);
+   - its **DYN** applies (with this frame's values: the reverse of the player's one-frame lag); right after it `Callback_AfterDyna_Update` (`0x100859F0` → vt+`0x74` = `0x100D0200`) turns the body toward the target's sight.
+4. The spawners (32), the camera (50).
+5. The world's event 1: the actor's `AfterPhysics_CB` (the actor follows the puppet; the puppet's animation signals, 7.5) and the puppet's own `Callback_AfterPhysics_Update` (`0x10085A20` → `0x100867A0`: anti-penetration on the hips, the look-at IK, its visual effects, the water ray). Their relative order isn't traced [I].
+
+### 2.4 Values
+
+| Item | Value | Where |
+|---|---|---|
+| Health (`m_Health`, Actor) | **350** (× 0.5 Easy, × 1.5 Survivor) | actor |
+| Detector type, distance, height, half-angle, memory | 3, **15 m**, 3 m, **60°**, 1 s | actor (ActorDetector block) |
+| Torch radius | 9 m | actor |
+| Reaction durations: sound / visual / smell / sleeper | 5–5 / 0.1–0.3 / 2–2.2 / 4–6 s | actor |
+| `m_AggressiveRadius` / `m_NormalRadius` | 6 / 8 m (speed category 2 inside 6 m, 1 beyond 8 m) | actor |
+| Prepare grab: distance, avoid type, avoid distance / angle / height, window, QTE start | 2 m, 3, 1.25 m / 30° / 0.3 m, 0.9 s, 0.2 s | actor |
+| Prepare punch: avoid type, distance / angle / height, window, QTE start | 3, 1.65 m / 40° / 1.5 m, 0.75 s, 0.2 s | actor |
+| Punch damage / grab-bite damage | **20** (× 0.625 Easy, × 1.5 Survivor) / **110** | actor |
+| `m_DistanceToLaunchFirstattack`, `m_MargeToLaunchFirstattack` | 1.5, 0.2 (the back-off distance) | actor |
+| `m_RoamingRadiusAfterAttack`, `m_DistanceFarSee` | 2 m, 30 m | actor (class) |
+| Rage (speed category 2) | within 30 m for 15 s, or 1 headshot, or 7 missed grabs → runs | actor `m_RageSettings[1]` |
+| Steering accel / decel, sight max speed, floor angle, min speed / traction | 8 / 10 m/s², 4 rad/s, 47°, 0.1 / 0.1 | puppet |
+| Obstacle avoidance: range, immediate, ray offset | 5 m, 1.5 m, 0.5 m | puppet |
+| Soft collision: bits, speed by penetration | 4, `SoftCol_SpeedByPenetrationRatio.crv` (1.5 at 0 → 0 at 1) | puppet |
+
+## 3. Spawning
+
+### 3.1 `rabbids::AI_Spawner_Template` [V]
+
+**Fields** (`0x1023DEF0`): `m_DelaiBeforeActivation` (`+0x30`, s), `zombi_type` (`+0x34`, a `ZombiTunning`, `0x10C` bytes, registration `0x1023EBD0`), `m_Save` (`+0x140`). `ZombiTunning`'s fields (at `+0x34` + their offset), with what the spawn does with them:
+
+| Offset | Field | Default | Use |
+|---|---|---|---|
+| `+0x00` | `m_SpeedCategory` | 0 | → actor `+0x46C` (4.5) |
+| `+0x24` | `m_sleeper_distance_reveil` | 0 | > 0: actor `m_sleeperDetectionDistance` = max(it, the immediate distance) |
+| `+0x28` | `m_RoamingRadius` | 0 | → actor `+0xC10` |
+| `+0x2C` / `+0x30` / `+0x34` | `Stance` / `Animation` / `m_Ragdoll` | 0 / −1 / 0 | the first scripted phase: the puppet's stance category, an animation, a ragdoll byte |
+| `+0x38` / `+0x3C` | `m_ScriptedPhase` / `m_SciptedPhasesList` | 0 / [] | 0: one phase from Stance / Animation; else the list (`SpanwerScriptedPhases`, `0xA0` bytes each) |
+| `+0x50` | `Omniscient` | 0 | actor vt+`0x150`(Omniscient, −1) (5.5) |
+| `+0x54` | `m_PerceptionCapacity` | 1126675 | **overwritten** at the spawn by the five stimuli flags |
+| `+0x58..+0x5C` | `m_Stimulus_vision / _Audition / _Smell / _FlashLight / _LastKnownPosition` | 1 each | capacity bits `0x100` / `0x10` / `0x1` / `0x2` / `0x2000` |
+| `+0x60..+0xA0` | special types (`m_Spitter`, `m_Explosif`, `m_Tank` + `m_WeakPoint`, `m_Armored` + `m_Armored_WithHelmet`, `m_Evolved`, `m_SuperZombie`, `m_StuckZombie` + type, `m_Screamer` + list + max, `m_bIsDoctor`) | 0 | each its own health, punch damage, headshot factor and stance category |
+| `+0xA4` / `+0xAC` | `m_Constraint` / `m_ConstraintLength` | null / 1 | the hanged zombies' rope |
+| `+0xB0` / `+0xB1` | `m_IgnoreSecto` / `m_KeepCadaver` | 0 | `OBJ_ControlSet(0x40000)` on actor and puppet (they update whatever the active sectors) / → actor `+0x234` |
+| `+0xB4` | `m_Door` | null | a spawn position next to a door (no data uses it) |
+| `+0xBC` | `m_ZombiActor` | null | the actor template (always `8AD01D7A`) |
+| `+0xC4` / `+0xC8` / `+0xD0` / `+0xE0` | `m_ZombieType` / `m_Template` / `m_FamilySet` / `m_ZombieSpecialType` | 0 / 0 / [] / 4 | type 0: a family from the set, an outfit (`m_Template`'s id, or random); type 1: `m_SpecialsZombies[special]` |
+| `+0xE4` / `+0xE8` | `m_ItemPolicy` / `m_Items` | 0 / [] | the loot |
+| `+0xFC` | `m_removeFromMusicSystem` | 0 | not counted by the enemy manager's stress (5.9) |
+| `+0x100` | `m_Offset` | 0 | |
+
+Run time: `+0x144` the status (−1 not spawned, 0 alive, 1 its zombie died, 2 gone or saved as done), `+0x148` the zombie object's reference, `+0x14C` its actor, `+0x154` "spawned by a horde", `+0x158` its own object's reference, `+0x15C` the delay timer, `+0x16C` "spawned by a screamer", `+0x170..+0x178` a pending perception change.
+
+**Life cycle** (vtable `0x103434C8`): reset `0x1023DD80` (status −1, the timer 0; a duplicated spawner doesn't save), init `0x1023DC60` (its object's reference; with `m_Save` and the save's `rabbids_save::SpawnerTemplate{dontRespawn}` for its id, status 2), start nothing, update vt+`0x1C` `0x1023DCB0`:
+
+```
+t = +0x15C
+if m_DelaiBeforeActivation <= t:
+    if !EntityManager.+0x30:                    // the frame's spawn lock, cleared by the entity manager's update
+        if status == -1: spawn() (0x1023CF20); EntityManager.+0x30 = 1
+        +0x15C = -1; post(); return             // stops counting once it tried
+if t >= 0: +0x15C = t + dt                      // locked: count on, try again next frame
+post()                                          // 0x1023DBF0: zombie object gone → 2; its health <= 0 → 1
+```
+
+So **one spawner spawns per frame** across the level, and a spawner runs only while its object applies and is active: applied at load when the file's control flags have `0x4` (`0x632250`), or later by a script; active when one of its sectors is active, or always with control `0x20000` (runtime `0x40000`, "ignore sectors", `0x602FE0`) or a sector mask of 0. The player raises the sectors around itself every frame (`ViD_SectoUpdateApply` in `0x100DB340`) [V].
+
+**The spawn** `0x1023CF20` (through the characters manager, the AI manager's `+0x8C`):
+
+```
+type 0: actorObj = ccm.0x102BCBE0(m_ZombiActor, m_FamilySet, m_Template)
+type 1: actorObj = ccm.0x102BCC80(m_ZombiActor, m_ZombieSpecialType)
+items: BunnyActor+0xEDC = m_ItemPolicy; 1 or 2: each (type, qty) given (0x10095380)
+EntityManager.0x102A70E0(entity, {this, 0x1023D390})      // the ready callback, next frame (3.2)
+
+0x102BCBE0: puppetObj = 0x102BCAB0(familySet, template)
+            actorObj  = OBJ_Duplicate(actor template)
+            actor.0x1025C7C0(puppetObj)              // actor +0xBC = the puppet; the puppet's ranks = the actor's + 1
+            puppet's Shape_Manager: 0x1027B110(-1, -1, 0, 0, 0, 0) (the picks), 0x10278FD0(0, puppetObj, 0, 1) (applied)
+0x102BCAB0: family = familySet[LCG() % count]                     // DAT_1035C010 = (x·0xF25 + 0x7385) & 0x1FFFF, ((x>>8)^x)
+            mng = ccm+0xC8 [familyToMng(family)]                   // 0x102BCEA0; the outfit managers registered themselves
+            outfit = template ? the entry of that id : weighted pick (the random table DAT_10397CA0)
+            puppetObj = outfit vt+0x80(0)                          // a copy
+            ccm.0x102BD620(fixed part, puppetObj)                  // ZDE 11@1, 4@2, 13@3, 14@4; MTN 0@6, 1@7; DYN@1; ACI@1;
+                                                                   // AI 1@8 (SoundLimit), 2@11 (AimingHelper), 0@0 (BunnyPuppet);
+                                                                   // OBJ_ControlOldPosSet(1); vt+0xB0 (the new modifiers' init)
+            Shape_Manager +0xB4 = familyToMng(family), +0xB8 = the outfit id
+            ccm.0x102BD720: the voice: m_SoundBanks[ccm+0xF8++ % 3] (male), m_FemaleSoundBanks[...] for outfit 2
+                            (except family 0x1B), an armored bank for armored; its kit merged (OBJ_MdfMergeById)
+```
+
+Families (`0x102BCEA0` → the manager's `m_MngId`) [V data]: 0 Cop (3 outfits), 1 ScotGuard, 2 Trader (2), 3 Chav (3), 5 **Casual** (1 male regular `Casual_Third_Z_M_Reg_TEST`, 2 female `Casual_Third_Z_F_Reg($38D)`, 3 male fat `Casual_Third_Z_M_Fat($38D)`, weights 1/1/1), 0x18 Military, 0x1A..0x1F Cook, BeefEater, Butler, OmegaGuard, OmegaMedic, Father, 0x20..0x22 RavenOfDee. Outfit ids 1 male regular, 2 female, 3 male fat. Special puppets (`m_SpecialsZombies`): 4 Nurse, 6–9 cadavers, 22 armored, 23 explosive, 25 spitter (`NEMESIS.obj`), 32 rotten, 33 screamer.
+
+**The ready callback** `0x1023D390` (run by the entity manager on the next frame, 3.2):
+
+```
+capacity (zombi_type +0x54) = vision?0x100 | audition?0x10 | smell?1 | flashlight?2 | lastKnownPos?0x2000
+pos = the spawner object's position, sight = its Y row       (a horde's: the entity's own position, sight (1,0,0))
+(a constraint: under its object; a door: +0x160)
+entity vt+0x58(1, pos, sight, 0x101)   // 0x1025C850: placed, the puppet with it (0x10255A20), applied and rendered
++0x14C = the actor; status 0; +0x148 = the zombie object
+zombie.0x100994A0(&zombi_type)         // takes the tuning, below
+the zombie's death hook (actor +0x2E0 list, 0x1023D7B0: status 1, and with m_Save the save's dontRespawn)
+```
+
+**What the zombie takes** (`BunnyActor 0x100994A0`; the block copied to `A+0xD30`): `m_SpeedCategory`; the sleeper distance; `m_RoamingRadius`; the special types (each sets the maximum health `+0x2C0`, `m_DamageFirstattack_Punch` `+0xBC8`, the headshot factor `+0x1C0` and a stance category with the puppet's vt+`0x120`); the perception (`+0x3D8` = the capacity; `0x10258BC0(capacity, 1)`; vt+`0x150`(Omniscient, −1)); `m_IgnoreSecto`; `m_KeepCadaver`; the scripted phases (with `m_ScriptedPhase` 0 and `Stance` ≠ −1: one phase {stance, [Animation], ragdoll}); a rope constraint; and last the **health**: vt+`0xE0`(`+0x2C0` × coefficient), 0.5 (`m_Health_EasyCoef`) with the game flow's Easy byte (`+0xAFD`), 1.5 (`m_Health_SurvivorCoef`) with its Survivor byte (`+0xAFE`), else 1. So a plain zombie has **350** (175, 525) [V code + data; the bytes' names I].
+
+**Scripts** [V]: there is no "spawn" exec. Sequencers (`rabbids::Sequencer_LD`, 797) start a spawner by applying its object (`Exec_GaoControlFlagSet`, `0x1001B760` → `0x100201C0`: mode 1 apply and render, 0 off) or its AI modifier (`Exec_MdfActive`); the spawner's own script interface is `Test_SpawnerTemplateStatusGet`, `Test_ZombieHasTarget`, `Test_ZombieScanState`, `Test_ZombieHealthRatio`, `Exec_RemoveSpawnedZombie`, `Exec_ChangeZombiPerception` (`0x1023CA30`), `Exec_WakeUpSleeper`, `Exec_PlayAnimation`, `Exec_DoHeadShot`, `Exec_ZombieInfoGet`, the jammer and screamer ones.
+
+### 3.2 The managers [V]
+
+All in the kit world `_kit_interne` (`F6000A09`); the world's AI modifier `rabbids::AIManager` (`0x102850A0`) runs them every frame before the objects, in this order: difficulty `+0x38`, **entity `+0x58`**, game `+0x44`, level `+0x3C`, tracking `+0x48`, SFX `+0x4C`, **enemy `+0x54`**, **interest `+0x50`**, the AI director (`0x1029FF80`), sound `+0x40`, then `+0x68`, `+0x5C`, `+0x64`, `+0x6C`, `+0x78`…`+0x98` (`0x10284E80`). The characters manager is `+0x8C` (not updated there).
+
+- **`rabbids::EntityManager`** (`Mng_Entity.obj`; registration `0x102A7C00`, size `0x70`, update vt+`0x4C` `0x102A7180`): `+0x30` the spawn lock (cleared first thing); `+0x34` a list of requests (`0x40` bytes: the entity, "duplicate it" or "this one", priority, count, the callback); at most 5 per frame (`0x102A71F0`, budget 5, 2 a duplicate): an entity not yet handled is made ready (its ready notice, `0x1025CC40`) and its callbacks run in the same update (`0x102A7310`); then the destroy list (`OBJ_DestroyRequest`). The doors use it too (the Entity's init, [../gpe/doors.md](../gpe/doors.md); deviations.md T27).
+- **`rabbids::CharactersCyclingManager`** (`MNG_CharactersCycling.obj` `38D00FCD`, reflx `38D00FCF`; `0x102BD9F0`, size `0x100`): `m_SoundBanks` `+0x30` (the 3 male voices), `m_FemaleSoundBanks` `+0x40`, `m_ArmoredSoundBanks` `+0x50`, `m_ZombieMales` `+0x60` (10 families, null puppets: unread by the spawn), `m_ZombiePuppetFixedPart` `+0x80` = `38D0262B`, `m_PlayerPuppetFixedPartThird` / `First` `+0x88` / `+0x90`, `m_SpecialsZombies` `+0x98`; run time `+0xC8` the outfit managers by id (an `EnumObjectManager`'s init `0x102C7AA0` registers type 1 there, type 4 heads at `+0xD8`, type 2 accessories at `+0xF0`), `+0xD0` [I: another map the shape picks read; its filler isn't traced], `+0xF4` the player's sound bank object, `+0xF8` / `+0xFC` the voices' round-robin counters.
+- **`rabbids::EnemyManager`** (`Mng_Enemy.obj`, reflx `6BD0067F`; `0x10293ED0`, size `0x2A0`): `ms_MaxCadaverCount` 8 (class 5), `ms_MaxNonCheapCadaverCount` 2, **`ms_StressMusicZombieDistance` 30**, `m_Intensity` (a curve), `m_EnemyManager_Struct` (13 null "Freaks_Level" references: a Rabbids leftover). A zombie registers on its actor's first apply (vt+`0x18` `0x1009B4D0` → `0x10291350`): {its object, AI modifier, position, state 1} into the alive list (`+0x164`), the count of its Entity type (`m_type` 9 for zombies) + 1. Its update is 5.9.
+- **`rabbids::InterestManager`** (`Mng_Interest.obj`; `0x10296F70`): the stimuli (5.8).
+- **`rabbids::AI_Horde`** (`0x10173320`; 25 objects, two in the Safe House M01a world): waves that call a spawner's spawn (`0x10171C00` → `0x1023CF20` with "horde" set and `m_Save` cleared) at random points in a radius.
+- **`rabbids::AIDirector`** (`AIDirector.obj`; `0x102A0AA0`): `m_isActive` 0 and no patterns in the data; it calls no spawn function: nothing in the campaign. **`QuickSpawner`**: no object in the data. **`DifficultyManager`**: only curves; the health and damage coefficients are `BunnyActor` fields.
+
+### 3.3 Where the zombies are [V data]
+
+1,304 spawners in 55 worlds, all with `m_ZombiActor` = `Zombie_Actor.obj`. **296 apply at load** (control flags with `0x4`), 1,008 wait for a script; 149 ignore sectors. 177 are special types (88 armored, 40 spitters, 33 explosive, 9 nurses, 3 screamers). `m_SpeedCategory` 1 ×780, 0 ×400, 3 ×77, 2 ×47; `Omniscient` 0 ×968, 1 ×222, 2 ×114; outfit random ×1,254. Stances (their names [I], from the spawners' names): 0 standing and roaming ×878; 2, 18–23, 29–32, 42 dead bodies; 4 crawlers ×54; 6, 8, 9, 14–17 sleepers; 7 crouching (eating) ×38; 11 the office zombie; 27 scripted ×12.
+
+| Area | Spawners | Applied at load | Roaming | Sleepers | Special |
+|---|---|---|---|---|---|
+| Buckingham | 335 | 160 | 149 | 26 | 47 |
+| Tower | 212 | 17 | 11 | 11 | 29 |
+| Church | 202 | 21 | 24 | 2 | 46 |
+| Ravens Flat | 190 | 17 | 60 | 0 | 22 |
+| Supermarket | 105 | 7 | 58 | 15 | 7 |
+| Gas Station | 73 | 26 | 63 | 2 | 10 |
+| Front (revisit) | 49 | 0 | 24 | 6 | 2 |
+| **Safe House** | 48 | 21 | 16 | 1 | 0 |
+| M12, Nightmare, Nursery | 34, 33, 23 | 11, 12, 4 | | | |
+
+**The Safe House.** `SafeHouse_Common` (`ADD09BF6`, in every Safe House level state) has 27 spawners, 21 of them applied at load (control `0x20C55`: applied, sectors ignored): `LD_Spawner_Scripted_Roaming_00` (`DAD023EC`, (3.992, 2.135, 56.021), the subway) and `_01` (`DAD023E9`, (−1.756, −9.298, 55.773)), both roaming radius 6, speed category 1, families [5, 2, 3], delay 0.6 s; `LD_Spawner_Scripted_office` (`DAD02058`, stance 11); 17 `LD_Spawner_Dead_01*` (stance 2, 23 or 42, ragdoll, kept cadavers, omniscient 1, delays 0.2–1 s) and the hanged man. The others wait for scripts: the sleeper, the super zombie, the M13 roamers, `Spawn_Mission_Hanged`. `MSafeHouseRo_M01a_ActivateLights_LD` has 7 more (the tutorial spawners and the horde's templates), all waiting for scripts.
+
+Scripts that name them: `SEQ_Walkthrough_Mission_01` (M01a world) applies Roaming_00, Roaming_01 and the office one again once an objective is active, the subway is loaded and the player enters the curtain zone `DAD01CCE` (redundant if they already apply), and makes the office zombie play `0x5000004` / `0x5000006` when the player enters its zones; `SEQ_Changeperception` blinds them after 45 s (vision capacity 0); `LD_MissionObj_SEQ` (M16) switches all 24 off once mission 15 is validated [V].
+
+## 4. The brain
+
+### 4.1 The controller [V]
+
+The actor's vt+`0x100` (`0x10095AE0`) makes its controller from `m_WhichController` (`+0x658`): 1 `0x100B92E0`, **0 → `0x100AFAD0`** (`0x170` bytes, vtable `0x103264C0`), 3 / 4 / 5 / 6 other classes (`0x102F7650`…, with the "first attack" box fields `m_Width/Length/HeightFirstattack` and `m_CooldownFirstattack`, which the default controller doesn't read). `m_WhichController` is 0 in every zombie, so the campaign's brain is the default controller. Its vtable: +4 the tick `0x100B2E20`, +8 the init `0x100B0D40` (builds and starts the machine, resets the detector), +`0xC` forget the point, +`0x14` the investigate behaviour, +`0x18` / +`0x1C` / +`0x20` the engage state's enter, update (**the attack decision `0x100B3160`**) and exit, +`0x24` "new stimulus?" (`0x100B4500`), +`0x28` the detector's best target (`0x10258260`).
+
+Its fields: `C+4` the actor, `C+8` the machine, `C+0x4C` home, **`C+0x58` the current state's behaviour handle**, `C+0x5C` the target, `C+0x60..+0x6C` the point to go to and its flag, `C+0x70` the stimulus it came from, `C+0x78` engage/investigate armed, `C+0x79` "don't react next pass", **`C+0x7C` the move command** (`0xC8` bytes, [../player.md](../player.md) The actor's behaviours), `C+0x144` the scripted phase, `C+0x148..+0x150` the idle timers, `C+0x155` "reset the roaming centre", `C+0x156` the roaming voice playing, `C+0x157` / `+0x158` registered as the player's grabber / puncher (`PA+0xE50` / `PA+0xE54`).
+
+**The tick** `0x100B2E20` (in vt+`0x4C`):
+
+```
+if no puppet or A+0x2C8: return
+target = C.target(alive); dist = |target − actor| or FLT_MAX
+if !A+0xE78 (not the special "E78" kind):
+    A+0x3CC = active(0x11) || (C+0x148 == 0 && active(7))      // run the detector next frame
+    if !active(0x11):
+        if C+0x58 && !ended(C+0x58): skip
+        elif CanDo(0x17, force) && !active(8): C+0x58 = none; dispatch 0x12      // → 0x11 → 0x19 (decide)
+    elif !active(8, 0x15, 0x13, 0x14, 0x1A, 0x1B) && C+0x58 ended:
+        aborted → dispatch 0x13 (→ 0x12);  failed → A+0xE54 = 1; dispatch 8 (→ idle)
+    jammer / screamer conditions → dispatch 0x1D / 0x20
+else: A+0x3CC = 1; dispatch 0xA once
+A+0xE44 = dist < m_RageSettings[cat − 1].m_Radius
+machine.tick(dt)            // 0x10014800: event 2, which no transition uses
+```
+
+### 4.2 The machine [V `0x100B0D40`]
+
+The player's hierarchical machine ([../player.md](../player.md), The actor's behaviours), with one more feature: four transitions carry an **action** (a delegate run between the exits and the enters, `0x10013890`, and run even when the target state is already active). It starts on the root's first child, `0x12`. Every state works the same way: its enter starts one behaviour resumably (`0x10253DA0`) into `C+0x58` and its update returns to the hub (event `0x19`) when that behaviour ends.
+
+| Id | Parent | Enter / exit / update | Role [names I] |
+|---|---|---|---|
+| 4 | — | | root |
+| `0x12` | 4 | `0x100B7D20` (kill the handle) | interrupted: the start, and after a behaviour was aborted (a hit reaction, death…) |
+| 7 | 4 | `0x100B8F00` / — / `0x100B6730` | **idle** |
+| 8 | 4 | `0x100B7BA0` (behaviour `0x59`) | frozen for the player's finishing blow |
+| 9 | 4 | `0x100B8D70` / `0x100B6A50` / `0x100B6080` | the special "E78" kind [I: the player zombie] |
+| `0x11` | 4 | `0x100B6A60` / `0x100B6A60` / `0x100B4590` | **active** superstate |
+| `0x19` | `0x11` | — / — / `0x100B4880` | **decide** (the hub; `0x11`'s default child) |
+| 6 | `0x11` | `0x100B8990` (behaviour `0x11`) / `0x100B6960` / `0x100B5C00` | **go to a point** (roam, investigate) |
+| 5 | `0x11` | `0x100B6FF0` (behaviour `0x1D`) / `0x100B68A0` / `0x100B4860` → `0x100B3160` | **engage** (chase and decide the attack) |
+| `0xC` | `0x11` | `0x100B6AA0` (behaviour `0x11` or `0x17`) / `0x100B6890` / `0x100B4720` | back off to attack distance, or a random taunt |
+| `0xB` | `0x11` | | empty (to enter 5 again) |
+| `0xE` | `0x11` | `0x100B7000` (behaviour `0x14`) / — / `0x100B4CD0` | **react** to a sight or sound |
+| `0xD` | `0x11` | `0x100B7630` (behaviour `0x14`) / — / `0x100B4FC0` | react to a smell |
+| `0xF` | `0x11` | `0x100B7460` (behaviour `0x14`) / — / `0x100B4D90` | a sleeper wakes |
+| `0x10` | `0x11` | `0x100B6E10` (behaviour `0x31`) / — / `0x100B47F0` | wait (not upright) |
+| `0x13` | `0x11` | `0x100B8030` (behaviour `0x3B`) / — / `0x100B54F0` | **prepare grab** |
+| `0x14` | `0x11` | `0x100B7C60` / `0x100B68C0` / `0x100B5380` | **grab** (its behaviour comes from the transition's action) |
+| `0x1A` | `0x11` | `0x100B8350` (behaviour `0x4D`) / — / `0x100B5620` | **prepare punch** |
+| `0x1B` | `0x11` | `0x100B8640` (behaviour `0x4E`) / `0x100B68D0` / `0x100B5740` | **punch** |
+| `0xA` | `0x11` | `0x100B8980` / `0x100B6940` / `0x100B58A0` | scripted phases |
+| `0x15` (`0x16`, `0x17`, `0x18`) | `0x11` | behaviours `0x40`, `0x41` | wolf trap |
+| `0x1C`, `0x1D`, `0x1E` | `0x11` | behaviours `0x50`, `0x55`, `0x5A` | jammer teleport, spitter spit, screamer scream |
+| `0x1F` | `0x11` | `0x100B7800` | unreachable (its event `0x24` is never sent) |
+
+Transitions (from → to on event; no guards): `0x11`→5 on 6, →`0xB` on `0xC`, →`0x19` on `0x19`; root → `0x1C` on `0x1D`, → `0x1E` on `0x20`, → 9 on `0xA`, → 8 on 9, → 7 on 8, → `0x12` on `0x13`, → `0x11` on `0x12`; 5 → `0x13` on `0x14`, → `0x14` on `0x1E` / `0x21` / `0x22` / `0x23` (actions `0x100B0640` / `0x100B0BB0` / `0x100B07C0` / `0x100B0A20`: the crouch-area and ladder grabs, behaviours `0x52` / `0x5C`), → `0x1D` on `0x1F`, → `0x1A` on `0x1A`, → `0xC` on `0xD`; `0x13` → `0x14` on `0x15` (action `0x100B0510`: behaviour `0x39`, the grab); `0x1A` → `0x1B` on `0x1B` (connects) and `0x1C` (whiffs); `0x1B` → `0x13` on `0x14`; `0x19` → `0xD` on `0xE`, → `0xE` on `0xF`, → `0xF` on `0x10`, → `0x10` on `0x11`, → `0x15` on `0x16`, → 6 on 7, → `0xA` on `0xB`; `0x16` → `0x17` on `0x17`.
+
+### 4.3 The behaviour table (`0x10090620`, 42 ids; channel mask `0xBF`, set by vt+`0x104` `0x10097960`) [V]
+
+The player's manager and scheduling ([../player.md](../player.md)); the ones the campaign zombie uses:
+
+| Id | Prio, ch, bl | Class (vtable) | Use |
+|---|---|---|---|
+| 0 | 2, `0xB7`, `0xB7` | generic action + command (`0x1034657C`; configure `0x10263860`, update `0x102636F0`) | idle, waits |
+| `0x14` | 2, `0x15`, `0x10` | the same family | the reactions (a generic action for a duration) |
+| `0x31` | 2, `0x15`, `0x10` | the same | wait until upright |
+| `0x11` | 2, 3, 2 | path move `0x100A68F0` (`0x10326280`) | go to a point, back off |
+| `0x1D` | 3, `0xB`, `0xB` | path move, update `0x100A0B90` (`0x10324514`) | **the chase** (and the speed category, 4.5) |
+| `0x17` | 2, `0x13`, `0x12` | generic + move (`0x103262C0`) | the back-off's taunt |
+| `0x3B` / `0x4D` | 3, `0x13`, `0x12` | prepare (`0x100AA910`; `0x10326310` / `0x10324680`) | prepare grab / punch |
+| `0x4E` | 3, `0x13`, `0x13` | punch (`0x1009FC90`, `0x10326048`) | the punch |
+| `0x39` | 4, 0, `0xB7` | grab (`0x100A19C0`, `0x1032611C`) | the grab-bite |
+| `0x52`, `0x5C` | 4, 0, `0xB7` / `0xB4` | `0x100A3660`, `0x100A4680` | the crouch-area and ladder grabs |
+| `0x24` | 2, 0, `0xB7` | (`0x10324234`) | started at the actor's start: action `0x4C` or none after a delay |
+| `0x23` | 3, 3, 2 | `0x100AD9F0` | a scripted phase's move |
+| `0x59` | 5, `0x12`, `0x12` | (`0x10324200`) | the finishing blow's freeze |
+| 7, 9, `0xF`; 8 | 5, 6, 6; 5, 0, 0 | the Actor's hit-reaction family (`0x1025FD60`) | **hit reactions; death by damage** ([melee.md](melee.md)) |
+| 2; 3; 1 | 5, 1, 1; 6, `0xBF`, `0xBF`; 5, 1, `0xB7` | shared Entity classes | **die**; decay and removal; revive |
+| `0x10`, `0x40`, `0x41` | 5 | | wolf trap |
+
+A hit reaction (priority 5, channels 6) conflicts with the chase (channels `0xB`), so it aborts the chase and the brain goes through `0x12` back to the hub.
+
+### 4.4 The states [V]
+
+**Idle (7)**, enter: t1 = rand + `A+0xE54` (then `A+0xE54` = 1), t2 = t1 + 5, t3 = t2 + 5 (the random table `DAT_10397CA0`); t1 ≤ 0: no idle behaviour; else stay, face the target or the point, behaviour 0 with generic `0x10000` (mode 1 when alerted, else 4). Update: the timers count down; when t1 is 0 and (t2 is 0 or the puppet can't move): a target that's reachable (`0x100B43F0`: within `m_DistanceThresholdForPrepareGrab`, or a navigation query succeeds), or t3 is 0, or no target and a roaming radius → back to the hub. The detector runs while idle only after t1 reached 0.
+
+**Decide (`0x19`)**, `0x100B4880`:
+
+```
+kill the handle if it's still running
+upright = puppet category 0 or 4; canReact = not crawling, not lying, not omniscient (detector type 2), and C+0x79 clear
+if wolf-trapped: dispatch 0x16; if scripted phases remain: dispatch 0xB
+fresh = vt+0x24(0x3113)                                // a new stimulus, or a new target
+react = canReact && fresh; ev = 0xE (smell by default)
+    stim = A+0x434: 0x2000 (last known position) → no reaction; 0x112 (sight, torch, sound) → ev 0xF
+    a sleeper (category 6): audition → no reaction; else ev 0x10
+if fresh or no point: take the detector's point (C+0x60, its stimulus C+0x70)
+target = the detector's best target (alive)
+if no target and no point and m_RoamingRadius > 0: ROAM: the roaming centre reset after a reaction or a fight;
+    0x10096480 picks a point (below); take it as the point
+if react: dispatch ev            // → 0xD smell, 0xE sight/sound, 0xF sleeper
+elif !upright: dispatch 0x11     // → wait
+elif no target: point ? 7 (→ go to point) : 8 (→ idle)
+elif the point is an interest point (0x1000) and the target is of type 0x22: 7
+else: dispatch 6                 // → ENGAGE
+```
+
+**Roaming** (`0x10096480`): a random point in the disc `m_RoamingRadius` around `m_RoamingCenter` (radius rand × R, angle rand × 2π − π, the random table); kept if a path to it computes (6.3); an `InterestPoint` near it with tickets may replace it (`0x10295C80`: go there and wait its `m_WaitingTime` facing its sight). The engage state sets `m_RoamingRadius` = `m_RoamingRadiusAfterAttack` (2 m) for good.
+
+**Go to a point (6)**: behaviour `0x11` to the point within 0.2 m, arriving at 0, running (the move's variant 1) when the stimulus has `0x113113`; with no stimulus (plain roaming) the roaming growl (puppet voice item 3) plays until arrival. On arrival a 5 s look-around (behaviour 0 with `0x10000`, or the interest point's wait), then the hub; a new stimulus on the way sends it back to the hub.
+
+**Reactions.** `0xE` (sight, torch, sound): stay facing the point; a generic detection action (`0x100972A0`: `0x6000001` turn, or `0x5000002` detect when the stimulus has `0x102`; +1 / +3 for a turn of ±90° (60°–150°), +2 / +4 for ±180°) for a random [`m_SoundDetection_Min`, `Max`] (5–5 s), or [`m_VisualDetection_Min`, `Max`] (0.1–0.3 s) only when the stimulus has `0x102` and the target is alive and **farther than `m_DistanceFarSee` (30 m)**; then the hub [V; I: it looks inverted, a quirk to keep]. `0xD` (smell): `0x5000001` for 2–2.2 s, cut short by a sight or sound. `0xF` (a sleeper): behaviour `0x14` with `0x10000` for 4–6 s; wakes at once (→ hub) when the target is within `m_sleeperImmediateDetectionDistance` (2 m) or isn't facing it within `m_sleeperPlayerAngleMax` (90°).
+
+**Engage (5)**: enter: `m_RoamingRadius` = 2 m; go to the target object (within 1e-4) facing it, behaviour `0x1D` (the chase, variant 1, flag 1). Update (unless crossing a link), `0x100B3160`:
+
+```
+target lost or changed → kill the handle; → hub
+d = |target − actor|; dz = target.z − actor.z; facing = cos2D(actor sight, direction to the target)
+the player: hitOK = alive; canGrab = PA.0x100DCF70(me): nobody else grabs (PA+0xE4F, PA+0xE50/E54 free or me), …
+            crouch / ladder grabs from their geometry (events 0x1E, 0x21, 0x22, 0x23)
+            0x100B2DA0: PA+0xCC4 (the anxious voice) when within m_Stimuli_EnemyAttackFeedbackDistance (30 m)
+if canGrab:
+    if d >= m_DistanceThresholdForPrepareGrab (2 m) or !hitOK or facing <= 0.7 or |dz| >= m_AvoidHeightMin_Punch (1.5):
+        keep chasing (if the chase ended: dispatch 0xC then 6); return
+    sweep (r 0.2) from actor + (0, 0, 0.5 | 1) to target + the same, both puppets and the player's weapon ignored
+    blocked → keep chasing
+    behind   = dot2D(normalize(actor − target), the target's forward) < m_ForbiddenGrabAngle (0.7)
+    lethal   = the target's health <= the punch damage (0x10096730: 20 × the difficulty's coefficient)
+    curve    = m_CurveToPunchFromPlayerHealth (Easy / Survivor variants)
+    punch    = forcePunch || behind || rand × 100 <= curve(the target's health)
+    forcePunch = the first attack (A+0xD2C, set at reset, cleared by the punch's exit), unless Survivor
+                 with m_ForceFirstPunch_Survivor 0; and the jammer / explosive / armored rules
+    if punch or |dz| >= m_AvoidHeightMin_Grab (0.3): dispatch 0x1A (→ prepare punch)
+    else dispatch 0x14 (→ prepare grab)
+else (someone else grabs the player, or not a player): within 2 m wait in place (generic 0x2000003)
+```
+
+**Back off (`0xC`)**: closer than `m_DistanceToLaunchFirstattack` − `m_MargeToLaunchFirstattack` (1.3 m): move to 1.5 m from the target, always facing it (`m_IsAlwaysLookingAtTarget`); else a 20 % chance of a taunt (behaviour `0x17`, generic `0x400000`).
+
+**Prepare punch / grab** (behaviours `0x4D` / `0x3B`, class `0x100AA910`): the lunge's generic action (`0x2000006` punch, `0x2000001` grab) is played at the rate that makes it last the avoid window (`m_AvoidIsPossibleTime_Punch` 0.75 s / `m_AvoidIsPossibleTime` 0.9 s); the player's dodge prompt starts at `m_StartQTETime` (0.2 s) (`PA.0x100E3130`); at the window's end the result is decided by the **avoid type** (3 for both: the player moved beyond the avoid distance (1.65 m / 1.25 m) or out of the angle (40° / 30°); 4–7 also count a push): avoided → the miss (generic `0x2000002`), rage + 1 / `m_MissedGrabsToEnrage`, a cooldown; else connected. Every frame the zombie faces the player, its turn rate scaled by `m_PrepareGrab_RotationSpeedCoeffCurve`. The puncher or grabber slot on the player (`PA+0xE54` / `+0xE50`) is held meanwhile, which is what makes the enemy manager count the zombie as attacking (5.9).
+
+**Punch (`0x1B`, behaviour `0x4E`, generic `0x20001A`)**: on the animation's hit (signal list 1001 through `P+0x144`, 7.5; the punch class's vt+`0x3C` `0x100A0500` [I: the exact frame]), when it connected: damage through the paf `0x10010780`(the player's rank-0 modifier, type `0x1008001`, the zombie's direction, **20**) ([melee.md](melee.md)); its exit clears "first attack".
+
+**Grab (`0x14`, behaviour `0x39`)**: a phase machine of paired generic actions on both actors (`0x200001`, `0x200005`, `0x200009`, `0x20000A`, `0x200018`, `0x200022`, `0x200023`), the player held (`PA` vt+`0xA8`), the struggle mini-game (`PlayableActor::GrabBiteParams`); the bite takes **110** health (lethal at the player's 100), else the zombie dies ([melee.md](melee.md)).
+
+**Death** (the Entity, not the brain) [V]: the Entity update (`0x10253210`) sees health 0 (vt+`0x114`) and starts **behaviour 2** (die) directly; after `m_DeathDuration` (6 s) behaviour 3 (decay, `m_DecayDuration`) unless the cadaver is kept; the enemy manager moves dead zombies to its cadaver list (at most 8, 2 "non-cheap"). The death behaviours abort the brain's handle.
+
+**Specials** (noted only): wolf traps; the jammer, screamer, spitter, explosive, armored, evolved (door coefficient `m_Evolve_DoorBreakCoeff`) and super zombies; the scripted phases (`m_ScriptPhases`: move to `m_Move_DestObj` at `m_Move_Speed`, play a wait animation, loop by a trigger).
+
+### 4.5 Speed category, rage and running [V]
+
+- **The speed category** (`P+0x944`, `0x100D01D0`) picks the locomotion animation (7.4): 0 roaming, 1 walking, 2 close range. The move behaviour's enter sets it from its variant (investigating 0 or 1, chasing 1); the chase's update (`0x100A0B90`): d < `m_AggressiveRadius` (6 m) → 2, d > `m_NormalRadius` (8 m) → 1, otherwise unchanged; the first switch to 2 plays voice item 7 unless the zombie is on the player's screen (`CAM_View3Dto2D`). The prepares and the punch set 2.
+- **`m_SpeedCategory`** (actor `+0x46C`; 0 → drawn once 1..3 with the LCG in vt+`0x48`) indexes `m_RageSettings`: `rage` (`A+0xE40`) for category 1 stays 0, for 3 is 1, for 2 grows by dt / 15 s while the target is within 30 m (else falls by dt / 20 s), + 1 per headshot, + 1/7 per missed grab. At rage 1 a standing zombie switches its stance category to `0x1B` (27, running: the Rage walk styles, 7.3). So the Safe House roamers (category 1) **always walk**.
+- `m_V1ToV2Limit`, `m_V2ToV3Limit` and `m_PercentToPunch` have no reader on the default controller's paths [I: no access at their offsets in `BunnyActor` and its behaviours; `0x100C4C90`, `0x100C5AD0`, `0x100C75D0` read the first two in another controller's states].
+
+### 4.6 Sounds the brain plays [V]
+
+Through the puppet's sound helper (`0x10274E90`(item, list, …), [../player.md](../player.md) How the player plays a sound) on the voice kit the spawn merged: item 3 the roaming growl (stopped on arrival, `0x10274FF0`), item 7 turning aggressive, `0x37` / `0x38` / `0x3A` the jammer; behaviour `0x17`'s configured item; the hit and death sounds of [melee.md](melee.md). Which kit rank they use isn't traced [I].
+
+### 4.7 State diagram
+
+```
+start → [0x12 interrupted] ─(CanDo 0x17)→ [0x11 ▸ 0x19 DECIDE] ◄────────────── every behaviour's end
+                                              │
+          wolf-trapped / phases left ─────────┼→ 0x15 / 0xA
+          fresh stimulus, can react ──────────┼→ 0xE sight-sound (5 s) | 0xD smell (2 s) | 0xF sleeper (4–6 s)
+          not upright ────────────────────────┼→ 0x10 wait
+          no target, a point (roam/investigate)┼→ 6 GO TO POINT (0.2 m, look around 5 s)
+          no target, no point ────────────────┼→ 7 IDLE (rand + 5 + 5 s) → 0x12
+          a live target ──────────────────────┴→ 5 ENGAGE (chase; category 1/2 at 8 m / 6 m)
+5 ENGAGE: d ≥ 2 m, facing ≤ 0.7, |dz| ≥ 1.5 or blocked → keep chasing
+          punch (first attack, from behind, or the health curve's roll) → 0x1A PREPARE PUNCH (0.75 s) → 0x1B PUNCH → hub
+          grab → 0x13 PREPARE GRAB (0.9 s, dodge from 0.2 s) → 0x14 GRAB (bite 110) → hub | idle
+          no behaviour → 0xC BACK OFF (to 1.5 m, or a taunt) → hub
+any time: hit reaction or death aborts the handle → 0x12
+```
+
+## 5. Perception and the enemy manager
+
+### 5.1 `rabbids::ActorDetector` [V]
+
+| Offset | Field | Zombie | Default |
+|---|---|---|---|
+| `+0x378` | `m_DetectorType` | 3 | 0 |
+| `+0x37C` / `+0x380` | `m_detectionDistance` / `m_detectionHeight` | 15 / 3 | 100 / 3 |
+| `+0x384` | `m_DistancebyDotProductCurve` | none | none |
+| `+0x38C` | `m_SightAngle` (degrees, a **half** angle) | 60 | 0 |
+| `+0x390` | `m_targetLifeTime` (the memory) | 1 | 0 |
+| `+0x398` | `m_detectFlashLight_Radius` | 9 | 50 |
+| `+0x39C..+0x3B0` | `m_Visual/Sound/SmellDetection_Min/MaxDuration` | 0.1 / 0.3, 5 / 5, 2 / 2.2 | |
+| `+0x3B8` | `m_PerceptionCapacity` (bits, 5.7) | 12563 = `0x3113` (replaced at the spawn by `0x2113`) | `0x113113` |
+
+`m_detectFlashLight`, `m_SmellCoefficient` and `m_AuditionCoefficient` are registered and never read [V: offset scan]. Run time: `+0x3CC` "run this frame" (written by the brain's tick), `+0x3E0` + 0xC·i per player {distance, memory timer, flags: 8 detected}, `+0x410` an attacker that isn't a player, `+0x414` the perceived stimulus' emitter entity, `+0x41C` the perceived position, `+0x428` the roaming point (`+0x463` its flag), **`+0x434` the perceived type** (0, `0x100` seen, 2 the torch, or the stimulus' type), `+0x438` its priority, `+0x43C` the habituation list, `+0x45C` the recheck delay = min(lifetime / 2, 1), `+0x462` "a stimulus this frame".
+
+### 5.2 The update (`0x10258C60`, vt+`0x204`, from vt+`0x48` when `+0x3CC`) [V]
+
+```
+omniscience timer (5.5)
+heard = 0; perceived = 0; stimulus entity = 0
+if alive: bits = InterestManager.mask by inhibition zones(capacity, pos)      // 0x10295AD0
+          InterestManager.select stimulus(bits, …)                             // 0x102955A0, 5.8
+for each valid player (at most 4; 0x102DB660):
+    if !(bits & 0x100) and !(bits & 2): forget everyone; continue
+    s = the player's slot
+    if s detected:
+        if the player is dead: forget
+        elif has a memory (lifetime >= 0):
+            s.timer += dt
+            if s.timer > lifetime: forget; post a stimulus {at the player's position now, life 5 s,
+                                    priority 1, type 0x2000, emitter and "only for" = this zombie}
+            elif s.timer > recheck: types 0–2: s.timer = 0; types 3, 4: if LOS(no cone): s.timer = 0
+        perceived = bits & 0x100 ? 0x100 : 2
+    if alive and not detected:
+        d = horizontal distance between the objects; dz = |Δz|
+        if bits & 0x100:
+            type 0: d < D and dz < H        1: d < curve(dot(dir, sight)) × D        2: always
+            type 3: d < D and dz < H and LOS(half-angle)       4: LOS(half-angle)
+            → detected: s.timer = 0; perceived = 0x100
+        if still not and bits & 2 and the torch test (5.4): detected; perceived = 2
+```
+
+**Detection is instant**: the first frame the test passes. Once detected, the cone and the distance no longer matter; after 0.5 s (the recheck) the ray is cast every frame, and after **1 s without a clear ray** the player is forgotten and a last-known-position stimulus is posted where the player is at that moment (a second loss within its 5 s keeps the first position, `0x10296000`). The cone's axis is the **Head** bone's horizontal sight (`0x100CF040`: `SKL_GlobalSightGet(Head 0x07C159A2)`, z dropped when |z| < 0.8, else the object's sight) [V].
+
+### 5.3 The line of sight (`0x10258600`) [V]
+
+```
+eyes: zombie object position + (0, 0, 1) → player object position + (0, 0, 1)
+if the half-angle isn't π and the angle to the player exceeds it: false
+physics::Interface ray (vt+0xBC, set (origin, delta)), params vt+0xF4 with query mask 0x801,
+    the player's first puppet object ignored; world 0 (vt+0x1C), vt+0x84 with maxHits 0, vt+0xFC
+visible = no result, or its vt+0x10 says no hit
+```
+The zombie's own bodies aren't ignored [V].
+
+### 5.4 The torch (`0x10257F20`) [V; refines [../player.md](../player.md), Zombie stimulus]
+
+The horizontal distance between the objects below `m_detectFlashLight_Radius` (9 m); the torch on with the **high beam** (`0x10180670`); the vector from the light to the zombie's **head** (the puppet's cached Head translation `P+0x99C`) inside the 15° cone (0.2618 rad, `0x10300CD0`); a ray from the light (default mask `0x52801`) ignoring the zombie's puppet and the player's puppets 1 and 2 must hit nothing.
+
+### 5.5 Omniscience and sleepers [V]
+
+- `SetOmniscient(mode, duration)` (vt+`0x150` `0x10257E80`): mode 1 → detector type 2 and capacity `0x113113`, every live player detected; mode 2 → blind and deaf (type −1, capacity 0); else the saved type and capacity, everyone forgotten. With a duration (scripts) only the type comes back when it runs out: the capacity stays `0x113113` (known-bugs.md #38).
+- A **sleeper** (puppet stance category 6 or 2; `0x10098940` on each change): detector type 0 at `m_sleeperDetectionDistance` (6 m, or the spawner's `m_sleeper_distance_reveil`), capacity vision and audition only (`0x110`), no ray, no cone, no torch; waking is the brain's state `0xF` (4.4).
+
+### 5.6 Who the zombie targets (`0x10258260`, the brain's vt+`0x28`) [V]
+
+The first detected player; else an attacker (`+0x410`); else the perceived stimulus' emitter entity (`+0x414`); **but none when the perceived stimulus has a priority above 4** (a flare's 5 beats a seen player). Damage makes its attacker detected at once when the zombie has no target (vt+`0x160` → `0x10258810`).
+
+### 5.7 Capacity bits [V `0x1023D390`, `0x1010EF10`]
+
+| Bit | Stimulus |
+|---|---|
+| `0x1` | smell |
+| `0x2` | the torch |
+| `0x10` | hearing |
+| `0x100` | sight |
+| `0x1000` | interest points (dropped at the start of a zombie that doesn't roam, `0x1009B4D0`) |
+| `0x2000` | last known position (always valid: no ray, no path) |
+| `0x10000` | the player's "nemesis smell" (zombies don't have it) |
+| `0x100000` | unknown: no emitter or reader found |
+
+### 5.8 Stimuli: `rabbids::InterestManager` [V]
+
+**Storage** (managers `+0x50`): a tree by **descending priority** (`+0x34`); a node: position, lifetime (−1 permanent), radius (for the ray), path radius, priority, "follow the emitter", the emitter, the type bits, "only for" (one zombie), tickets, a per-zombie cache. Inhibition zones (`+0x40`) take capacity bits away from zombies inside them (scripts). Interest points (`+0x50`, type `0x1000`, from `rabbids::InterestPoint` objects) are a separate list for roaming.
+
+**Emit** `0x10295490(pos, life, radius, pathRadius, priority, follow, emitter, type, onlyFor)`: nothing when the same emitter (or, without one, the same position) already has a stimulus of that type.
+
+**Decay** (vt+`0x4C` `0x10296070`, after the enemy manager): a stimulus whose emitter object is gone or dead is dropped; one that follows takes its emitter's position; the lifetime falls by dt, dropped at 0; the caches' timers fall too. No intensity falloff.
+
+**Selection** (`0x102955A0`, per zombie per frame, in the detector):
+
+```
+for each stimulus, by descending priority:
+    skip: not in the zombie's bits; priority below the chosen one; "only for" someone else; its own emitter
+          (unless only for it); no tickets; habituated (the ignore list's probability)
+    d = |zombie − stimulus| (3D);  w = smell ? 0.9 : 1
+    skip unless d <= radius, or d <= path radius, or type 0x2000; skip when d / w > the best's d
+    ok = the cache, else: 0x2000 → yes; within the radius: a ray from the zombie's feet to the stimulus + 0.1 z
+         (mask 0x801, the emitter ignored) is clear; else within the path radius: a navmesh path shorter than it
+         cached 0.45–0.55 s, or 1.8–2.2 s after a path test
+    ok → best = it
+best → detector: +0x41C position, +0x434 type, +0x438 priority, heard; an emitter entity → +0x414
+```
+
+**Who emits** [V code + data]:
+
+| Source | Type | Life | Radius / path | Priority |
+|---|---|---|---|---|
+| the player's smell (follows the player, `0x100E1020`) | 1 | permanent | `m_Stimuli_SmellDistance` 4 / 4 | 2 |
+| the player's nemesis smell | `0x10000` | permanent | 4 / 4 | 4 |
+| **the player's noise** (follows; radius driven every frame, below) | `0x10` | permanent | r / 0.3 r | 2 |
+| a zombie's last known position | `0x2000` | 5 | 0 | 1 |
+| a door bashed open ([../gpe/doors.md](../gpe/doors.md)) | `0x10` | 5 | 20 / 20 | 2 |
+| firearms (most) / MP5, P226, crossbow | `0x10` | 2 / 1 | 35 / 10; 1 / 1 | 0 |
+| **melee swings** (bat, nailed bat, shovel) | `0x10` | 2 | 10 / 0 | 0 |
+| a bullet's impact / start | `0x10` | 1 / 5 | 8 / 5; 15 / 10 | 0 |
+| explosions (grenade, C4, claymore, gas tanks, the explosive zombie); a molotov; a red barrel (`0x110`) | `0x10` | 3–5; 3; 5 | 35 / 0; 15 / 0; 20 / 0 | 1; 0; 1 |
+| a flare | `0x110` | 10 | 40 / 22 | **5** |
+| a mounted gun | `0x110` | 2 | 40 / 50 | 0 |
+| broken glass (sequencers) | `0x10` | 2 | 8 | 0 |
+
+**The player's noise** (`0x100DC590`, every frame on the ground from `0x100DB340`): target r = `m_Stimuli_AudioDistanceOnRun` (8 m) while the gait is running; else the `GMatManager`'s `m_AudioStimulusData` for the game material under the actor (`Entity+0x2B8`, refreshed every 0.5 s by a ray): only GMat 20 "Glasses" (broken glass) has one, `Verre Brisé.crv` of speed / max speed (up to 13 m); 0 elsewhere. The stimulus' radius moves 20 % of the way to r each frame (path radius to 0.3 r; frame-rate dependent). **So walking and crouching make no noise except on broken glass, running is heard within 8 m, and footsteps and landings emit nothing.**
+
+**Smell** works through the same selection (radius 4: a clear ray within 4 m, or a path under 4 m). With nothing perceived, a zombie within `m_Stimuli_SmellDistance` (+ `m_SmellDistanceOffset` 3 m once started) of a player takes a sniffing pose (`0x100957C0`) [V code; "sniff" I].
+
+### 5.9 The enemy manager's update (`0x10292D70`) [V; replaces the summary in [../player.md](../player.md), Stamina and breathing]
+
+```
+pp = player 0's actor position (0x102DB610; no health test); zones (+0x13C) tested for it
+maxState = 0; nearest = 100; threats = 0
+for each registered enemy e:
+    gone → erase; dead (health <= 0, not reviving, not an active jammer) → state 3, to the dead list
+    else state = 1 if its detector has a detected player or a stimulus entity, or perceives 0x2000, else 0
+         state = 2 if its controller holds the player's grabber or puncher slot (C+0x157; m_WhichController != 3)
+    if not m_removeFromMusicSystem:
+        d = |e − pp| (3D)
+        if d < ms_StressMusicZombieDistance (30) and state is 1 or 2:
+            threats += 1; maxState = max; tracked = e; if d < nearest and |Δz| <= 2: nearest = d
+nearest < 100: global 1 (slib::ai vt+0x88(0, 0x97)) = nearest; else after 3 s it eases to 100 at k = clamp(0.8·dt)
+global 2 (0x98) = the registered alive count; global 3 (0x99) = threats
+MC_State (slib::ai vt+0x4C(0, 7)) = threats != 0          // 1 Stress, 0 Normal
+Weapon_Level (switch 9) = player 0's level with the weapon in hand (the game manager's curve, 0..4), or 0
+the cadavers: sorted, the first ms_MaxCadaverCount kept (2 not cheap), the others released
+```
+
+So **Stress needs an aware or attacking zombie within 30 m**; `m_AggressiveRadius` and `m_NormalRadius` aren't the stress radius (4.5). Global 1 isn't written until the first threat or 3 s. The music players and sequencers read the same fields through `EnemiesZombiSeePlayer` (24 objects), `EnemiesZombiGrabPlayer` (3) and `EnemiesZombiLastOneIsDead` (11).
+
+**The anxious voice** (`PA+0xCC4`): set by `0x100B2DA0` from the engage decision (4.4) on every frame a chasing zombie is within `m_Stimuli_EnemyAttackFeedbackDistance` (30 m) of the player; the player's vt+`0x48` plays voice item 4 and clears it ([../player.md](../player.md)).
+
+## 6. Navigation and movement
+
+### 6.1 `navigation::Interface` [V]
+
+The DLL's global `0x1039A0BC` (from `rabbids_Library_start`, `0x1000C584`); the exe's `navigation::Implementation` (constructor `0xB99A30`, vtable `0xD1242C`), over **Pilot 3.18.01** (the exe's strings `0xD21800`..). Methods the DLL calls (and no others):
+
+| Slot | Exe | What | DLL users |
+|---|---|---|---|
+| +`0xC` | `0xB9C500` | a new path object (`0x5C` bytes, vtable `0xD1964C`) | 13 sites |
+| +`0x10` | `0xB9A580` | create a link from a descriptor (→ Pilot vt+`0x7C`) | `Crossable_Gen` `0x1014BAA0` |
+| +`0x18` | `0xB9D4C0` | remove a link (u64 id) | `0x1014BF20` |
+| +`0x1C` | `0xB9C380` | a link's info: type (+`0xC`), enabled (+`0x14`), layer | the path follower, `Crossable_Gen` |
+| +`0x20` | `0xB9AEB0` | enable a link | `Crossable_Gen` |
+| +`0x28` / +`0x2C` | `0xB9D600` / `0xB9C580` | set / get the link state's high 16 bits | `Crossable_Gen`, the follower |
+| +`0x34` | `0xB9B7F0` | the next link id (from 1) | `Crossable_Gen`'s constructor |
+
+**The path object**: +0 release, **+8 compute(request) → 0 on success**, +`0x18` the length, +`0x1C` has a path, +`0x20` / +`0x24` first / next point, +`0x28` the count, +`0x2C` point i, +`0x30` project a position onto the navmesh. Compute (`0xBC4820`) is **synchronous**: the request is turned into Pilot's (`0xBC4D90`), the Pathfinder (`DAT_00DF8318`) vt+0 (`0x4166F0`) locates both ends (`0x416900`) and runs **A\*** over the navmesh triangles with the links as extra edges (`0x4190F0`, two `AStarWithFanning` searches), and its corners become the output points (`0x4142C0`). Pilot's asynchronous request exists but nothing reaches it.
+
+**The request** (`0x58` bytes, constructor `0x10093AF0`): `+4` start (the actor's position), `+0x1C` destination, `+0x10` / `+0x28` up (0, 0, 1), `+0x34` a search radius (0.5 from the behaviours) [I: Pilot's "Radius"], `+0x3C` an area mask (the actor's vt+`0xF4`), **`+0x3D` the layer = `m_PathFindLayer`** (`Actor+0x220`: 0, the zombies' "ZombieBasic"), `+0x3E` "partial allowed" [I], `+0x44` surface flags (vt+`0xF0` | 1), `+0x48` the required link state, `+0x50` cost filter entries: the path behaviour adds {any link, state bit 8, cost 1000} and {any link, state bit 4, cost 1000}: links another zombie is crossing or a door being damaged cost more [V layout; I whether 1000 adds or multiplies].
+
+**A point** (`0x38` bytes kept by the DLL): the position, the triangle's normal, an area type, "a link point" (+`0x1C`), the link's side, **the link's client id** (+`0x28`: the `Crossable_Gen`'s), its index.
+
+The navmesh data, layers and which file a level state keeps: [../formats/nav.md](../formats/nav.md). In the Safe House states it's `5111458B`'s layer 0 (3,216 triangles over the room, the hub and the subway).
+
+### 6.2 Links: `rabbids::Crossable_Gen` (`0x1014CA40`, `0x108` bytes; 1,019 in the data) [V]
+
+Fields: `m_NavLink_Type` (`+0x30`), `m_NavLink_IsUniDirectional` (`+0x34`), `m_NavLink_LayerVal` (`+0x38`: 0 the zombies' layer, 7 the sound layer), `m_NavLink_Surface` (`+0x3C`, one per end), `m_NavLink_CanEditDistance` (`+0x44`), `m_NavLink_Distance` (`+0x48`), `m_NavLink_CrossOverHorizon` (`+0x4C`), `m_NavLink_InvertDirection` (`+0x4D`), `m_NavLink_Enable` (`+0x4E`). Run time: `+0x50` the client id (vt+`0x34`), `+0x102` the state flags, `+0x104` the object crossing it.
+
+**Building** (`0x1014BAA0`): the old link removed; p = the object's position, dir = its right axis (its sight with `m_NavLink_CrossOverHorizon`), h = dir × `m_NavLink_Distance` (1 m unless `m_NavLink_CanEditDistance`); the ends p ∓ h (swapped by `m_NavLink_InvertDirection`), each snapped to the ground by a ray from 1 m above down 101 m (world 0, mask 2); the descriptor {id, kind, type, one-way, layer, two ends {surface, position, normal (0, 0, 1)}} to vt+`0x10`, then vt+`0x20`(`m_NavLink_Enable`).
+
+**State flags** (vt+`0x28`): the door's 1 open / 2 closed / 4 being damaged ([../gpe/doors.md](../gpe/doors.md)), bit 8 while a zombie crosses it.
+
+**Types** (single bits; the survey of the data's names) [V data; meanings I]: 1 default, 2 an obstacle 1 m (vault), 4 climb 1 m, 8 drop down, `0x20` climb 3–6 m, `0x40` / `0x80` other climbs, **`0x200` a door** (every door's link at run time).
+
+**Crossing** (the path follower's `0x100A7E40`): the link is claimed (its occupant, state bit 8), its info read: type 1, or a door that's open: walk on; a closed door (`0x200`): the door's generic actions from the actor's vt+`0xF8` (`0x20F`, `0x210`, `0x211`), then **the bash** (sub-mode 5, `0x100A9900`: each update the door's `0x101524B0`(the zombie's door coefficient × dt) adds damage until the door gives way, [../gpe/doors.md](../gpe/doors.md) 11.5); 2, 4, 8, `0x40`, `0x80`: the vault / climb / drop actions from `0x10097020` (a random variant: `0x1EE`+v…, `0x1FE`, `0x204`+v…); `0x10` / `0x20`: ladder-like (`0x1EA`, `0x1EB`).
+
+### 6.3 Following a path [V]
+
+The path-move behaviours (base `0x100A68F0`: enter `0x100A77E0`, update `0x100A7970`, exit `0x100A78A0`; `0x11` and the chase `0x1D`):
+
+```
+request (0x100A6E50, on enter and on each recompute):
+    start = the actor's position; destination = the command's target (a point, or the entity's position)
+    layer = m_PathFindLayer; radius 0.5; the two cost entries
+    compute; with no complete path: again with radius = the full distance and "partial" set
+    no path at all: walk straight at the destination
+    the first points taken; points nearer than 0.3 m to the previous one skipped (non-link)
+each frame (0x100A7970):
+    the command (0x100A8BA0): go to the current waypoint within 0.3 m (0.05 near a link; the last point: 0.01,
+        arriving at speed 0) at the behaviour's speed (a factor 1 of the maximum); the sight = the halfway
+        blend of the current and next segments' directions (toward the target with m_IsAlwaysLookingAtTarget)
+    follow (0x100A9B60): reached (0x102564B0) = within the radius, or past the bisector plane at the waypoint
+        → next point, a link (6.2), done, or (a partial path) failed
+    stuck: += dt while the speed is under 0.2 × the maximum (or pushed by an actor right ahead), else −= dt;
+        both avoidance rays hitting a wall in front → failed; stuck over 2 s → aborted
+    recompute after 1 s with the target moved beyond the arrival radius from the requested destination
+        (or while stuck)
+    submit the command
+```
+
+**`m_PathFindRecomputeCoef`** (`Rejoin_PathFindComputing.crv`, x 1..30 m → 0.3..8) is evaluated there and its result thrown away (`0x100AA0C2`: `fstp st(0)`), so the recompute is a fixed 1 s; only another follower (`0x100C3790`, vtable `0x103271F4`) uses it (known-bugs.md #37) [V].
+
+Between frames the command reaches the puppet's target as the player's does (`0x1025B880`, `0x1025B300`; [../player.md](../player.md)).
+
+### 6.4 The body's movement [V]
+
+`BunnyPuppet`'s movement step (vt+`0x6C` `0x1008DA80`, in its AI update):
+
+```
+push = the soft collision's push (0x10012D00) × the max speed, when its zone overlaps another (6.5)
+avoid = (1 − command blend) × ObstacleAvoidance(dt, |target − pos|, …) when the DYN's sphere 0 is on (6.5)
+s = the compass rose's speed (the locomotion action's, 7.4); if s > 0: the current mode's STEERING_SPEED_MAX_* = s
+Steering::update(dt, push, avoid)                         // 0x1027F580
+P+0x264 = the measured speed
+```
+
+`Steering::update` (the player's class, `0x10282F80`; the zombie exercises more of it):
+1. The five `CruisingSpeedVariation` blocks tick (`0x102824B0`): timer, a random coefficient in [`CoeffMin`, `CoeffMax`] and a sine of random period; the zombie's normal and run blocks have a `RotationAngleMaxCurve` (`RotationAngleMaxByDistance.crv`: 0 → 0, 4.64 s → 0.18 rad, 30 s → 0.40 rad).
+2. Measure (`0x10280C60`, as the player) and a 0.5 s **disturbance timer** (`+0x230`) whenever pushed, off the commanded speed by 0.05, or against a wall.
+3. With a command: the **wobble** (`0x10282610`): the target and its sight turned about Z by `curve(|d| / max speed) × sin × 1/√max + avoid` (so the avoidance reaches the steering only through it, and a puppet without the curve, the player, ignores it); then **GoTo** (`0x10280FE0`) with the **Bezier branch** (`m_bSteering_UseBezier`, on for zombies):
+
+   ```
+   if dist > 0.3 × max speed:
+       tc = BezierTangentCurrentPointCurve(dist) (else min(dist/2, 2)) × ForwardSpeedCurve(dot(d/dist, heading))
+            (0 while disturbed); td = BezierTangentDestinationPointCurve(dist)
+       P0 = pos, P1 = P0 + heading × tc, P2 = target − target.sight × td, P3 = target
+       the point and tangent at t = max speed × dt / dist (de Casteljau, 0x10011120)
+       direction = target.sight = normalize(tangent)
+   then the player's GoTo with that direction (the speed profile still on |d|)
+   ```
+
+   So a zombie walks a cubic curve from its heading to each waypoint and arrives along the path. Without a command the speed decays.
+4. The soft collision's push added (unless category 3); the strafe clamp (max speed × `m_StrafeSpeedCurve`(dot(direction, sight))); the error correction (as the player).
+
+Then the action kit applies and `Callback_AfterAnim_Update` runs the **root motion** (`0x10280320`): `BunnyPuppet`'s vt+`0x118` adds `0x16000` to the action's custom flags while the puppet has a command (not on a ladder), so the horizontal direction (`0x2000`) and speed (`0x4000`) come from the magic box's move of the **action node** (vt+`0x11C`: `ACT_NodeMBMoveGet` on the root node through the compass rose, crossfades included), blended with the steering's by the command's weight (`+0x1C4` → `+0x44`, 0 for the zombies' commands [I: its writer isn't traced]); hits, deaths, turns and detections (custom flags `0x7000`) move by the magic box too. Then the push into the DYN (`0x1027FB50`, the player's [../formats/physics.md](../formats/physics.md) 2.6): friction (10, 10, 1), min speed and traction 0.1, max step 0.3, the wall cosine of 47° (0.682, over the file's 0.6971), gravity × `SlopeGravityCurve`(the slope / 47°) (no gravity on slopes of about 12° to 43° unless walking downhill), sphere 1 (the head) enabled except in special states; no ground snap (`+0x23C` is the first-person puppet's). Then the DYN applies, and `Callback_AfterDyna_Update` (`0x100D0200`) turns the body toward the target's sight at the sight steering's rates (`SIGHT_SPEED_MAX` 4 × `SightSpeedMaxCurve`).
+
+**The steering values** (the live body's, `38D0262C`): `STEERING_SPEED_MAX_NORMAL` / `_RUN` 1.0 (overwritten by the compass rose), `_CRAWLING` 0.8, `_WALL_CLIMBING` 1.0, `_AIMING` 2; accel 8, decel 10 m/s²; curves `BezierTangentCurrentPointCurve` (0 → 0, 3 → 1, 16 → 3 m), `BezierTangentDestinationPointCurve` (0 → 0, 3 → 1.5 m), `m_ForwardSpeedCurve` `speedcoef_by_dot_Zombie` (−1 → 0.1, 0.863 → 0.107, 1 → 1), `m_StrafeSpeedCurve` (−1 → 0.40, 0 → 0.50, 1 → 1), `SightSpeedMaxCurve` (0 → 0, 1.27 → 3.83, 2 → 3.85), `SlopeGravityCurve` (0 → 1, 0.247 → 0, 0.913 → 0, 1 → 1); speed variation timers 6..6 s (normal) and 4..6 s (run), coefficients 1..1.
+
+### 6.5 The other actors and the walls [V]
+
+- **`rabbids::ObstacleAvoidance`** (`P+0x52C`, `0x1026FF60`; compute `0x1026FAE0`): range = clamp(|target − pos|, 1.1 × 1.5, 5); every `rabbids::Actor` of the entity manager within it, and two rays (left and right of 0.5 m above the feet, ± `m_StaticGeometryRaycastOffset` 0.5 m sideways, along the sight × range, mask `0x1002`, read a frame late) each add, when in front (|a| < π/2, a = atan2 in the puppet's frame), `w × (π/2 − |a|) × sign(a)` with w = `AvoidanceCoeffByDistance`(distance) (1 up to 1.5 m, 0.5 at 2.5, 0 at 5) × clamp(1 − k·sign(a), 0.2, 1); the result is the weighted mean, the wobble's extra yaw. Without a curve (the class default) nothing is added. The sign convention (away or toward) needs a check [I].
+- **`sharedLib::SoftCol`** (`P+0x508`; `0x10012D00`): the zones overlapping the puppet's (`ZDE_OverlapSnPBvBvGetAllMdf`), except those with the excluded bits (bit 4 excluded while it moves by root motion): each pushes it away horizontally by `SoftCol_SpeedByPenetrationRatio`((d − its size) / mine) (1.5 at contact), the total clamped to 1.5; × the max speed it's added to the velocity (6.4) and keeps the disturbance timer up. The zone is bound at init [I: one of the fixed part's four ZDEs].
+
+## 7. The body: animation, look-at, outfit, sounds
+
+### 7.1 `rabbids::BunnyPuppet` [V]
+
+Fields: `Puppet` (`0x10276CF0`): `m_Weapon_AttachmentBoneIndexes`, `m_bAuthorizeRagdoll` (`+0x44`), `m_bAuthorizeForcefield`, `m_Footstep_*_SFXTemplate`, `m_Footstep_ProbabilityCurve`; `BaseEnemy_Puppet` (`0x100D07F0`): `m_Steering` `+0x2B0`, `m_CompassRose` `+0x4F4`, `m_SoftCol` `+0x508`, `m_ObstacleAvoidance` `+0x52C`, `m_CharacterVFX` `+0x5D4` (effects: list only), `m_bLookAt_Enabled` `+0x930` and its two curves; `BunnyPuppet`: `m_Type`, `bZombie` (1), `m_needToUsedPushedAnim`, `m_HatEjection_ImpulsionFactor`, `m_ShouldCrawl_Factor` (0.5), the Wii U pointer's scale factors. Run time: `+0xE4` the action kit, `+0x110` the root action node, **`+0x130` the stance category** (7.3), `+0x144` / `+0x145` "signal list 1001 / 1008 live", `+0x1F8` the DYN, `+0x1FC` the skeleton, `+0x200` the table, `+0x218` the generic map, `+0x21C` the current generic action, `+0x264` the speed, **`+0x944` the speed category**, `+0x94C` the hit map, `+0x950..` the look-at, `+0xA64` the pushed id (list 5005), `+0xB1C` the ragdoll MTN.
+
+- **Init** (vt+`0x14` `0x1008E180`): the Puppet's (`0x10275DC0`: the kit, the table, the generic maps (vt+`0x144` = `0x100872F0`), the tree (vt+`0x114` = `0x100864C0`: `ACT_TreeClear`, one action node, `ACT_NodeActionSet(0)`), the sound helpers, the DYN), the look-at and caches, the steering, effects, avoidance and soft collision inits, the skeleton, the anti-penetration bone lists (Neck 0.4; hands, forearms 0.2; legs 0.3).
+- **Start** (vt+`0x18` `0x1008DEB0`): the ragdoll MTN; the target at its position; the callbacks: `Callback_AfterAnim_Update` on the action kit (id `0x2FFFF`), `Callback_AfterDyna_Update` on the DYN (`0x2FFFF`), `Callback_AfterPhysics_Update` (world event 1), `BeforeDestroy_CB`, its user-manager listener (event `0x2000`); the ragdoll's start command (`0xE`).
+- **Update** (vt+`0x1C` → vt+`0x48` `0x10086160`, vt+`0x4C` `0x10086180`): vt+`0x48` a pending callback and the sound mute; vt+`0x4C` the ground timer, the movement step (6.4), the animation step (vt+`0x78` `0x1008DA20`: the action request, then the compass rose). No kit merge (zombies hold nothing).
+
+### 7.2 `ZombieActionKit.ack` (`8AD01CA5`) [V data]
+
+590 slots (0..683), **every item a single track list** (no blend trees, so no tree variables), 512 one-item actions, 71 two-item ones (turns: the turn then the walk; door and crash loops), up to 6; slot 4 names `C40130CB`, which no archive holds. Transitions: hits `(any, none, 3 frames)`, moves `(any, none, 20 frames, flag 1)` (0.333 s, the two advancing in step by ratio: [../formats/animation.md](../formats/animation.md) 3.4), turns 12, attacks 6. Item custom flags: `0x0000` locomotion, `0x0020` idles, `0x7000` hits, deaths, turns, grabs (the magic box's turn, direction and speed), `0x7010` detections (+ `0x10`, which also turns the look-at's frame), `0x6000` prepares, `0xF000` / `0xF800` / `0xF808` links, stuck, doors (+ vertical), `+0x80` variations.
+
+| Actions | Group |
+|---|---|
+| 0 | `DEFAULT_EMPTY_ACTION` (`ZMB_WAIT_STD_Neutr`, 1.667 s) |
+| 1–88 | `HIT_{Front,Back}_{Light,Medium,Heavy}_{LeftForeArm,RightForeArm,LeftLeg,RightLeg,Spine,Head}` (+ `_var2/3`, `_NoFall`, `_CRS`, `_Jammer`) |
+| 89–116 | `HIT_CRAWL`, `HIT_KICK_*` (pushed), `HIT_Melee_{Front,Back}_Combo_01..04` |
+| 120–153 | `DEATH_{Front,Back}_{Light,Heavy}_<bone>`, explode, crawl, burn |
+| 160–173 | explosion impacts; `ATTACK` (`ZMB_ATK_STD_Walk_Multi`, 1.667 s), `ATTACK_CRAWL`, `IDLE_AFTER_ATTACK`, `ATTACK_LOOP` |
+| 180–308 | per walk style A, B, C, E, F, G: `WAIT`, `WAIT_Aggress`, `DETECT_*`, `TURN_*`, `MOV`, `MOV_CloseRange`, `MOV_Roaming`, `MOV_Water*` |
+| 310–368 | the same for `RageA`, `RageB`, `RageC` |
+| 373–426 | cadavers; stand up, crawl, crouched eating, sleeping and lying poses with their hits and get-ups |
+| 428–444 | electrified; `GRABBITE_ENTER`, `CRUNCH*`, `PREPARE_GRAB*`, `Interaction_FinishHim`, wolf trap |
+| 450–479 | an older 8-direction move set (`MOVEMENT_NORMAL_V0/V1/V2`, unused by the compass rose); spawns; burning; crawling |
+| 490–529 | ladders; `NAVLINK_*` (windows, falls, climbs); spit; scream; `DOOR_LOOP_1/2/_END` (the door bash) |
+| 538–683 | the grab family (ladders, prone, crouch), `PREPARE_PUNCH`, `ATTACK_PUNCH` (+ `_var2`, `_PRONE`), the jammer, the super zombie's rush, stuck zombies, crash-door, window and pipe spawns, scripted ones, palisades and grilles |
+
+### 7.3 Stance categories and walk styles [V `0x10276570`, `0x100865C0`]
+
+The puppet's category (`+0x130`) is a node of a 45-entry tree (`+0x134`: {parent, random-pick, has-children}) built by the reset: 0 standing, with the **random** children 10, 11, 12, 24, 25, 26 (walk styles A, B, C, E, F, G); 13 var4; 27 Rage with random children 38, 39, 40 (RageA/B/C); 34, 35, 37 melee-combo states; 1 knocked by an explosion; 2 lying (18–23, 42, 44 poses; 29–32 cadavers); 3 ladder; 4 crawling; 5 aiming; 6 sleeping (8, 9, 14, 15 random; 16, 17, 41, 43 front, back, left, right, chair, floor, metro); 7 crouched eating (28).
+
+Setting a category (vt+`0x120`): 13 → 0; a category with children keeps the current descendant when it's a random leaf, or takes the forced one (`+0xACC`), or draws a random child (the LCG). So **each zombie gets one walk style at reset**, kept while it stands; rage picks a Rage style. Signal list 1007 and the ragdoll commands change the category (falls → 2, …).
+
+### 7.4 Generic actions and locomotion [V `0x100872F0`, `0x1026CD60`]
+
+The generic map (`+0x218`, 570 entries over 42 categories) is looked up by (generic id, category), then (id & `0xFFFF0000`, category), then up the parent categories; adding an entry also takes the action's following variations (custom bit `0x80`). Main ids (for style A; each style has its own actions):
+
+| Generic | Actions | Use |
+|---|---|---|
+| `0x10000` / `0x10001` | 180 `WAIT` / 181 `WAIT_Aggress` | idle / alerted |
+| **`0x20058` / `0x20057` / `0x2004F`** | 196 `MOV_Roaming` / 194 `MOV` / 195 `MOV_CloseRange` | the compass rose: speed category 0 / 1 / 2 |
+| `0x20050` / `0x20051`, `0x20059` | water moves, the ladder climb | |
+| `0x5000000..6` / `0x6000000..5` | 182–187 detections / 188–193 turns | reactions |
+| `0x200000` | 170 `ATTACK` | |
+| `0x2000006` / `0x20001A` | 567 `PREPARE_PUNCH` / 569 `ATTACK_PUNCH` (+ variations) | the punch |
+| `0x2000001..7`, `0x200001..` | 434–438, 538: prepare grab; grabs, bites, crunch | the grab |
+| `0x400000` | 172 `IDLE_AFTER_ATTACK` | the taunt |
+| `0x80001..0x80051`, `0x100001..0x100020` | hit reactions, deaths | [melee.md](melee.md) |
+| `0x1000003` | 439 `Interaction_FinishHim` | the finishing blow |
+
+A second map (`+0x94C`, `0x10086020`) keys the hit reactions by {severity 1/2/3, front/back, bone, death, variant (normal, "NoFall", "CRS", jammer)} (90 entries).
+
+**The compass rose** (`P+0x4F4`, `0x1026CD60`, after the action request each frame): with a command, the locomotion generic = `0x20059` on a ladder (category 3), `0x20057` crawling (4), the water ones in water, else by speed category: 0 → `0x20058`, 1 → `0x20057`, 2 → `0x2004F`; when it changes it's played (`PlayGenericAction(g, 1, 1, 0)`, unless a crossfade is in progress, `ACT_CurIsBlending`) and its **speed** = `ACT_ItemSpeedGet` (the track list's `m_speed` × the item's `f32_FreqMul`, exe `0x7FB660`) goes into the steering's max speed every frame. Its registered fields are only two debug flags; the tables the reflection files carry under it are dead data.
+
+**The speeds** (`m_speed`, m/s) [V data]:
+
+| Style | Roaming (0) | Walk (1) | Close range (2) | Idle / alerted |
+|---|---|---|---|---|
+| A (10) | 196: **0.532** (4.867 s) | 194: **1.958** (1.667 s) | 195: **2.519** (2.067 s) | 180 / 181 |
+| B (11) | 216: 0.484 | 214: 1.105 | 215: 1.759 | 200 / 201 |
+| C (12) | 236: 0.484 | 234: 1.452 | 235: 1.851 | 220 / 221 |
+| E (24) | 266: 0.532 | 264: 1.527 | 265: 1.513 | 250 / 251 |
+| F (25) | 286: 0.484 | 284: 1.661 | 285: 2.123 | 270 / 271 |
+| G (26) | 306: 0.532 | 304: 1.590 | 305: 1.862 | 290 / 291 |
+| RageA / B / C (38–40) | 0.849 | 3.174 / 2.934 / 2.924 (rush) | 3.177 / 3.108 / 2.924 | |
+| crawling (4) | | 473: 0.498 | | 471 |
+
+### 7.5 Signals [V `0x10271420`, `0x10086420`]
+
+The Puppet's handling ([../formats/animation.md](../formats/animation.md) 3.6), with the lists the zombie kit has: **1001 the attack's hit window** (`P+0x144` set while any record of it exists this frame: `ATTACK` 0.300 + 0.133 s, `ATTACK_PUNCH` 0.167 + 0.200 s, the door loops, the spit, the scream, the crunch), 2000 sounds, **1002 footsteps** (type-0 ids 0/1 and 4/5 the feet, 2/3 the hands), 1007 a category change, 1003 a random stop timer, 1008 `P+0x145` [I: in the air], 3000 ragdoll commands, 4000 / 5000 effects, 5005 the pushed id (`P+0xA64`, read by the actor).
+
+### 7.6 The look-at, footsteps, ragdoll [V]
+
+- **Look-at** (`0x100CF1F0`, at world event 1): when there's a target, a weight slews at 2/s; the head and neck turn toward it (`0x100CF7C0`: yaw clamped ±1.3 rad, pitch ±1.5 rad, slewed at 8/s, scaled down by `LookAt_Vertical` / `HorizontalAngleFactor` of the animation's own head angle when they agree, 0.4 to Neck and the rest to Head, `SKL_LocalSet`; the frame blends to `CamBox` during detections), and the eyes (`0x100CF3A0`, × 0.9).
+- **Footsteps** (list 1002): a sound on the surface under the bone (`0x10274760`, the player's) and a dust puff or splash effect (`VFX_Zombies_Generic_FootStep_Puff`, `_Water`) with the probability `SFXProbability_Footstep.crv` of the distance (1 at 0 m, 0 at 30 m).
+- **Ragdoll**: `Fixed_Part_skeleton.mtn` (11 capsules, joints and effectors: [../formats/motion.md](../formats/motion.md)); commands (`0x10276080`: the `.mtn`'s effector configurations 50–62) from list 3000 and code, at most 5 ragdolls (the enemy manager's count), with `m_bAuthorizeRagdoll`. Deaths, knock-downs and get-ups use it; MOTION isn't in the engine yet.
+- **`SoundLimit`** registers only `m_distance`: its id list stays empty and no limit applies [I]. **`AimingHelper`** is the player's aim assist's target shape; nothing in the zombie reads it.
+
+### 7.7 The outfit [V]
+
+- Every part is a skinned mesh (Skin v9) on **`H_M_reg_Skelet.skn`** (`05D190B2`, the player's 101 bones): the outfit's skeleton and the fixed part's both name it; `zd_dump --skin` reproduces the parts' bind pose within 2.4e-7 m.
+- `Casual_Third_Z_M_Fat($38D).tbl`: group `Casual_Third_Z_M_Fat.grp` (eyes, backpack, the default head, three lower and six upper bodies), 18 shapes, each two eyes (`LeftEye_FACE`, `RightEye_FACE`), the default head on `Neck`, a lower and an upper body on `Hips` (identity offsets).
+- The look (`Shape_Manager` `0x1027B110`, `0x10278FD0`): a shape picked by weight (`m_ShapesTab`), a variant, skin and textile sets; `TBL_SetShape`; the default head hidden and a random head (`MNG_Heads`, `_kit_Zombie_Heads`) linked to `Neck` (`TBL_LinkCreate`); a hair or accessory (`_kit_Zombie_Accessories`) linked to `Head`, or a body part `0x40` object shown half the time; colours and materials (`_kit_Zombie_Player_Color_Mat_MNG`'s managers) [V calls; the colour application isn't traced].
+
+### 7.8 Sounds [V data]
+
+The voice kit the spawn merges: `SND_Zombie_Male_Basic_IA_01..03.skm` → `Zmb_Basic_Male_01..03.snk` (round robin), `SND_Zombie_Female_Basic.skm` → `Zmb_Basic_Female_01.snk` for the female outfit; the fixed part's `Zombie_Puppet_Fixed_Part.skm` → `Zmb_Gen_Sfx_Barrier_Empty.snk`; the ragdoll's body-fall and slide sounds are in its `.mtn`. The animations' list 2000 signals play the moans and efforts; the brain's items are in 4.6.
+
+## 8. Damage and death
+
+[melee.md](melee.md) has the damage path (the paf message, its queue in the Entity, the dispatch by type), the hit reactions (behaviours 7 / 8 / 9, the combo meter: medium above 50, heavy above 120, 3 / 2 / 1 hits within 1 / 1.5 / 2 s), the knock-down and the finishing blow, the zombie's death, and the player's health and death. In short: the bat's 65 is a medium hit, 350 health takes six; a hit aborts the brain's behaviour (4.3); death starts the Entity's behaviour 2, and the cadaver stays 6 s before decaying unless kept.
+
+## 9. What the engine has and lacks
+
+**Has** (the player's milestone): the object pass and ranks, AI modifiers with reflection, `OBJ_Duplicate`, the after-apply and world event 1 callbacks, the behaviour manager and the hierarchical machine (without transition actions), the move command, the steering's GoTo / sight / root motion / `ApplyToDyn`, the DYN on the COBs, the ACT tree (action, item, anim, mix, blend nodes, signals, the magic box), the Edge job, tables and skinned run-time visuals, `physics::Interface` rays and sphere sweeps on the COBs, the interactive templates, doors (stage 1), sound kits, the AI manager with the interactive objects' manager.
+
+**Lacks**, by where it belongs:
+
+| Area | Missing | Notes |
+|---|---|---|
+| Gamecode structure | `rabbids::Actor` and `ActorDetector` as bases (today `PlayableActor` keeps its own state, entity.h), `Puppet` / `BaseEnemy_Puppet` as bases of `HumanPuppetFPS` / `BunnyPuppet` | so the zombie shares the player's code as the DLL does |
+| Gamecode classes | `BunnyActor`, its controller (`0x100AFAD0`) and behaviours (`0x10090620`), `BunnyPuppet`, `CompassRose`, `ObstacleAvoidance`, `sharedLib::SoftCol`, `AI_Spawner_Template`, `EntityManager`, `EnemyManager`, `InterestManager`, `EnumObjectManager`, the zombie side of `CharactersCyclingManager` and `Shape_Manager` (third person), `Crossable_Gen`'s links | |
+| Steering | the Bezier branch, the wobble and the speed variations, the strafe clamp, the soft-collision push, `SlopeGravityCurve`, sphere 1's switch | `steering.cpp` has the player's paths |
+| State machine | transition actions (`0x10013890`) | the grab |
+| Navigation (engine) | `navigation::Interface` (the path object, requests, links), the `.nav` world modifier (master meshes), a pathfinder over the triangles with links, corners from the A* result | Pilot's A* cost and corner extraction aren't traced (11) |
+| Natives | ACT `NodeMBMoveGet` 2386, `ItemSpeedGet` 159, `CurIsBlending` 39, `CurSignalLengthGet` 2333, `ActionDurationGet` 1956, `ActionItemBonePosGet` 2698; SKL `LocalGet` / `Set` 1888 / 1892, `GlobalTranslationGet` / `Set` 1477 / 1478, `GlobalRotationGet` / `Set` 1473 / 1474, `GlobalSightGet` 2005; TBL `LinkCreate` / `Destroy` / `Exists` 2344 / 2345 / 2703; OBJ `ObjRefGet` 1115, `VecGlobalToLocal` 1950, `SightGet` 1153, `BankingSet` 1062, `MdfMergeById` 2250, `ControlOldPosSet` 1068, `ControlSet` 1070, `DestroyRequest` 2414, `RenderRankGet` 1125, `IsDying` 1098, `CustomBitsSet` 1074, `PosGet` 1118; DYN `ZDMFlagsGet` 439; ZDE `OverlapSnPBvBvGetAllMdf` 2404; MDF `IDGet` 659; SCR `ObjRefResolve` 1381; MTH `IntRand` 781, `VecBlendRotate` 812, `M44FromRotation` 789; `CAM_View3Dto2D` | `python tools/abi_table.py --coverage <prefix>` |
+| Physics | capsule sweeps (vt+`0xCC` / `0x94`, the bat), queries against MOTION's bodies (the zombie's body parts: the bat's hits and the sight ray see the zombie through its MTN capsules) | rays and sphere sweeps exist (on the COBs, T8) |
+| MOTION | the zombie's ragdoll and its effector configurations | deaths can play their animations meanwhile |
+| Data loading | the zombie kit worlds (`_kit_NPC_rabbit`, `_kit_Zombie_*`, `_kit_interne`'s managers and voices), the world modifiers' `.nav` | today the tools load the player's kits by name (T10) |
+| Rendering | third-person skinned characters in the world (the outfit's parts and the linked head and accessory), their SH and shadows | the first-person body's path covers most of it |
+
+## 10. Implementation plan
+
+The engine work goes in the modules the exe has (`nav` for the navigation world modifier and `navigation::Interface`'s implementation, `act`, `skl`, `tbl`, `obj`, `physics`), the gamecode in `engine/src/rabbids` one class per file, reaching the engine only through the table and the interfaces ([../conventions.md](../conventions.md)). Each package below is sized for one agent, ends with a check, and states its temporary differences in [../deviations.md](../deviations.md).
+
+### Stage 1: one zombie in the Safe House subway
+
+Scope: `M01M02_SafeHouseSUBtoSafeHouseSAS1`; only `LD_Spawner_Scripted_Roaming_00` runs (the other spawners of the world are left out: a temporary difference); the zombie roams, perceives the player (sight, torch, the running noise, smell), chases on the navmesh, prepares and lands punches (the first attack is always a punch), and the player can hit it with the bat ([melee.md](melee.md), stage 1) until it dies and plays its death. Grabs, links, sleepers, specials, ragdolls, the effects and the music are later stages.
+
+1. **Bases** (gamecode refactor, behaviour-identical): `rabbids::Actor` (health `+0x1B4` / max `+0x2C0`, the behaviour manager, the move command, the controller slot, the damage queue's fields) and `ActorDetector` (the fields only) under `PlayableActor` and `BunnyActor`; `rabbids::Puppet` under `HumanPuppetFPS` (the action request, signals, sound helper, steering, ground timer). Check: `tools/regress.sh` identical.
+2. **Data and objects**: the engine loads the zombie kit worlds and `_kit_interne`'s managers (`Mng_Entity`, `Mng_Enemy`, `Mng_Interest`, `MNG_CharactersCycling`, the voices) with the level state; the natives the spawn uses (`OBJ_MdfMergeById`, `OBJ_ControlOldPosSet`, `OBJ_ControlSet`, `OBJ_ObjRefGet`, `SCR_ObjRefResolve`, `OBJ_DestroyRequest`, `OBJ_RenderRankGet`, `MTH_IntRand`, `TBL_LinkCreate` / `Destroy` / `Exists`) and the vtable's `vt+0xA0` insert and `vt+0xB0` init. Check: `zd_dump`-style listing of a built zombie's components in 2.3's order.
+3. **Spawn**: `AI_Spawner_Template` (update, lock, spawn, ready callback, take tuning), `EntityManager` (requests, ready, callbacks), the characters manager's zombie build (`0x102BCAB0`, `0x102BD620`, `0x102BD720`), `EnumObjectManager`, `Shape_Manager`'s third-person picks (head, accessory; colours later), `EnemyManager` registration. The DLL's LCG and random table, so the family, outfit and style picks match. Check: `zd_player` prints the spawn frame (0.6 s), the family, outfit, shape, head, style, voice, position (3.99191, 2.13462, 56.021) and sight (−0.34202, 0.93969, 0); a render of the zombie standing (`regress.sh` case).
+4. **Body and animation**: `BunnyPuppet` (init, start, callbacks, the update split), the stance tree and walk styles, the generic maps (`0x100872F0`), the compass rose with `ACT_ItemSpeedGet`, `ACT_NodeMBMoveGet`, `ACT_CurIsBlending` (the in-step crossfade of transition flag 1, which the moves use, is implemented: `act/node_blend`), the root-motion flags `0x16000`, the look-at (the SKL natives), the footsteps' sounds. Check: the zombie walks a scripted target at the style's track-list speed (e.g. A: 1.958 m/s), its feet on the magic box's path; against `tools/zombi/animation.py` for the pose.
+5. **Steering**: the Bezier GoTo, wobble, speed variations, strafe clamp, slope gravity, sphere 1, the AI-first frame order, `ObstacleAvoidance`, `SoftCol` (with `ZDE_OverlapSnPBvBvGetAllMdf`). Check: `zd_physics`-style runs of a puppet commanded to points (curve shape, arrival, speeds) with the numbers in the commit.
+6. **Navigation** (engine): the `.nav` world modifier (master meshes only), `navigation::Interface` and the path object; a pathfinder over layer 0's triangles: A* by triangle adjacency and a funnel to corners, logged as a temporary difference until Pilot's cost and corner extraction are traced (11.1). Check: paths in the subway between fixed points (printed corners), against the navmesh (`tools/zombi/nav.py`).
+7. **Brain**: `BunnyActor` (frame, reset, start, the speed category draw, rage), the default controller and its machine (with transition actions), the behaviours 0, `0x11`, `0x14`, `0x1D`, `0x24`, `0x4D`, `0x4E`, `0x17` and the path follower (no links yet), roaming. Check: from a fixed seed the zombie roams within 6 m of its centre; teleported in front of it, the player is engaged.
+8. **Perception and the enemy manager**: `ActorDetector` (types 0–4, the ray, the torch, memory and the last known position, omniscience, sleepers), `InterestManager` (storage, emit, decay, selection with the ray and path tests), the player's three stimuli and the noise radius, `EnemyManager`'s update (MC_State, globals 1–3, Weapon_Level; retires T18's MC_State part), the anxious voice. Check: `zd_player` logs detection frames for scripted approaches (in front at 14 m: detected; at 16 m or behind: not; running behind at 7 m: heard), MC_State switching, global 1.
+9. **Attack and the player's health**: the prepare-punch window and the dodge test (the player's QTE start/end calls stubbed and logged), the punch's hit on list 1001, the paf to the player (`0x10010780`), the player's hit behaviour 8 and generic `0x80000`, health and the heartbeat ([melee.md](melee.md) stage 1). Check: standing still, the player takes 20 per punch, the heartbeat starts under 20.
+10. **Hits and death**: with [melee.md](melee.md)'s bat stage: the paf queue, behaviours 7 and 8 (the combo meter, the hit map, the reactions' generic actions), death (behaviour 2) and its animation without the ragdoll (a temporary difference), the cadaver kept for `m_DeathDuration`. Check: six hits kill; the reactions' actions by severity.
+
+### Later stages
+
+- **Stage 2, the subway's population**: every spawner of the Safe House worlds, the one-per-frame lock in play, the dead bodies' stances and kept cadavers, the office zombie's scripted sequences (`Sequencer_LD` tests and execs), the sleeper, the M01 tutorial spawners.
+- **Stage 3, grabs**: prepare grab, the grab-bite's paired actions, the player's struggle mini-game (`GrabBiteParams`), the crouch-area and ladder grabs; the player's death and its camera.
+- **Stage 4, links and doors**: `Crossable_Gen` links into the navigation, the crossing actions (vault, climb, drop), the door bash with [../gpe/doors.md](../gpe/doors.md) stage 6.
+- **Stage 5, MOTION**: the ragdoll, knock-downs, the finishing blow's kill, the dead player's zombie (`PlayerZombieSpawner`).
+- **Stage 6, the rest**: special zombies, hordes, interest points, the music's tests, effects (`CharacterVFX`), colours and materials of the outfits.
+
+## 11. Open questions
+
+1. **Pilot's A\***: its cost (triangle centres or portal distances, the links' cost, whether the filter's 1000 adds or multiplies) and its corner extraction (`0x4142C0`, `0x434D20`); the request fields marked [I] (radius, area and surface masks, "partial"). Needed for paths that match.
+2. `SafeHouse_Common` is in every Safe House level state, the room's included, where the subway's floor isn't loaded; by its flags its 21 applied spawners spawn at game start there too. What holds them back, if anything (streaming, the save, a sequencer) isn't traced: a check in the game would settle it.
+3. The exact component index of the merged voice kit (`0x631E40`'s class sort keys), and the order of the two event-1 callbacks.
+4. The command's root-motion weight (`+0x1C4` → `+0x44`) for zombies, and the obstacle avoidance's sign convention.
+5. The stance values' names (2 and 6, the sleepers'), the brain's state names, the meaning of the stimulus mask `0x100000`.
+6. The finishing blow's kill and the knock-down (the combo's overflow, categories `0x22` / `0x23`): [melee.md](melee.md).
+7. `m_MinRadiusToEatDeadPlayer`, `m_DamageFirstattack_NonLethal` and the unnamed hashes in `Zombie_Actor.reflx` have no reader found.
+8. The colour and material application of the outfits (`0x10278F60`, `0x10279D90`, `0x102794E0`) and what fills the characters manager's `+0xD0`.
+9. Four `.nav` files in archives the readers can't map ([../formats/nav.md](../formats/nav.md)).

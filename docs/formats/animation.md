@@ -35,7 +35,7 @@ The component's tree is at `+0xFF0` (an `ACT_Tree`, constructor `0x6E6E80`), its
 
 Loader `0x806BA0`: `u32 numActions` (version ≥ 4), a 4-byte reference (version ≥ 2, 0 in every kit read), `u32 numSeps` and that many `0x104`-byte editor separators (version ≥ 3). The kit holds 0x200 action pointers; the reference table fills them: entry `{key, 0x10000001, role}` loads the `.act` `key` (`0x807460`) into slot `role`. The role is the **action number** the natives take (`ACT_CurSet`, `ACT_NodeActionSet`, `ACT_ActionExists`). `python -m tools.zombi.animation <Data> A8D000D5` lists them.
 
-Kits are merged at run time (`ACT_KitMerge`, 5.1): a weapon's kit (`HumanFPSActionKit_Melee.ack` `5AD048E5`, `..._WP01_Pistol.ack`, …; all in `Wor_F6000AAC`) takes the place of actions 20–100 ("Weapon_*") [I: the merge native isn't traced].
+Kits are merged at run time (`ACT_KitMerge`, 5.1): a weapon's kit (`HumanFPSActionKit_Melee.ack` `5AD048E5`, `..._WP01_Pistol.ack`, …; all in `Wor_F6000AAC`) takes the place of actions 20–100 ("Weapon_*"), **empty slots included** ([../gameplay/melee.md](../gameplay/melee.md) 2.3: `ACT_KitMerge`, ABI 95, exe `0x7FBC10` → `0x8062D0`) [V].
 
 ### 1.3 `.act`: actions (tag `ACT`, version 60) [V]
 
@@ -79,7 +79,7 @@ Node types (factory `0x6E8C10`; vtables in brackets):
 | 9 | [`0xCA7520`] | `0xB0` | none |
 | 10 | [`0xCA7578`] | `0xE0` | none |
 
-(Versions `0x3A`–`0x3B` add a byte to every node, `0x77A5B0`.) **The shipped trees use only anim and mix nodes** — 320 anims, 212 mixes, every mix in mode 0 with flags 0 and no lead [V: all 1,695 actions]. The other types are built by gamecode at run time (`ACT_NodeAdd`; the zombies' graphs, `0x102F5540`). Types 7, 9 and 10 are the layer / add / linear-mix family (`ACT_NodeLayer*`; JD4's `Add`, `Matrix`, `LinearMix`) [I: which is which isn't traced].
+(Versions `0x3A`–`0x3B` add a byte to every node, `0x77A5B0`.) **The shipped trees use only anim and mix nodes** — 320 anims, 212 mixes, every mix in mode 0 with flags 0 and no lead [V: all 1,695 actions]. The other types are built by gamecode at run time (`ACT_NodeAdd`): the only builder of the layer and speed-mix nodes, `0x102F5540`, belongs to `test::HerrBean` (registration `0x102F5BC0`), a test class no shipped `.ai` uses; the zombies have one action node and no trees, like the player ([../gameplay/zombies.md](../gameplay/zombies.md) 7) [V]. Types 7, 9 and 10 are the layer / add / linear-mix family (`ACT_NodeLayer*`; JD4's `Add`, `Matrix`, `LinearMix`) [I: which is which isn't traced].
 
 Examples (the player's kit):
 
@@ -349,7 +349,7 @@ The speed the variables use (`puppet+0x264`) is written in step 4 from the steer
 
 ### 5.1 The tree and the kit [V]
 
-The puppet (`rabbids::Puppet`, base of `HumanPuppetFPS`) keeps the kit component at `+0xE4`. `0x10271DE0` clears the tree and adds one action node at the root (`ACT_NodeAdd(kit, 0, type 2, root)`), its handle at `+0x110`/`+0x114`. When `+0x2A8` is set the AI update merges a kit (vt+`0x190` = `0x10074960`): with a weapon in hand (`+0x27C`) its object's action kit (`OBJ_MDFGetByID(weapon object, 15, id 5)`, and id 7 as rank 2 when the setting bit `0x1000` of 5.3 is set), else the kit of an object the actor gives (`actor vt+0xAC → vt+0x12C → vt+0x208(1)`, [I] an inventory slot); `ACT_KitMerge(kit, weapon kit, rank 0, 20, 100)` puts the weapon kit's actions 20–100 in place of the base kit's [I: the native (no exe address in abi_map.csv) isn't traced]. Without a merge the base kit's `W00` ("no weapon") actions play; the melee kit gives the `M01` ones. For the eye the two are the same to 0.1 mm (5.5).
+The puppet (`rabbids::Puppet`, base of `HumanPuppetFPS`) keeps the kit component at `+0xE4`. `0x10271DE0` clears the tree and adds one action node at the root (`ACT_NodeAdd(kit, 0, type 2, root)`), its handle at `+0x110`/`+0x114`. When `+0x2A8` is set the AI update merges a kit (vt+`0x190` = `0x10074960`): with a weapon in hand (`+0x27C`) its object's action kit (`OBJ_MDFGetByID(weapon object, 15, id 5)`, and id 7 as rank 2 when the setting bit `0x1000` of 5.3 is set), else the kit of an object the actor gives (`actor vt+0xAC → vt+0x12C → vt+0x208(1)`, [I] an inventory slot); `ACT_KitMerge(kit, weapon kit, flags 0, 20, 100)` puts the weapon kit's actions 20–100 in place of the base kit's, **including the slots the weapon kit leaves empty** (with flags 0 the native, exe `0x7FBC10` → `0x8062D0`, copies every slot; flag 1 only fills empty destinations, flag 2 only copies non-empty sources), so with the bat actions 21–29, 34–36, 61–64, 67–69, 72–79 and 81–100 are empty [V; [../gameplay/melee.md](../gameplay/melee.md) 2.3]. Without a merge the base kit's `W00` ("no weapon") actions play; the melee kit gives the `M01` ones. For the eye the two are the same to 0.1 mm (5.5).
 
 ### 5.2 Requests [V]
 
@@ -429,7 +429,7 @@ T1 ([deviations.md](../deviations.md), retired): the eye was `CamProp1`'s bind p
 4. **Gamecode**: the puppet's tree (5.1), `PlayAction` and the per-frame request (5.2), the variables (5.3) with the Rest curve; a stand-in for 5.4 (38 while the walk behaviour runs, 39 while idle; 44 → 53 while running as the run behaviour does), logged as a temporary deviation.
 5. **Apply**: the skeleton modifier's pose becomes the job's matrices each frame (instead of `poseReset()`), before the AfterApply callback.
 
-Can wait: kit merges (the W00 and M01 eyes agree), idle variations, signals and their sounds (done, 3.6), root motion (the vault), per-joint weights, bit-packed channels, additive blends, speed-mix/layer nodes, the camera shake (`Cam_Shk.ack`: `Pj_Fall` is `Cam_Shk_Fall.PC.trl`, 0.433 s on `CineCAM.skn`'s `CineCAM_Bone`, about 1.3° and 2 cm; how it reaches the view is player.md's open question 4), zombies.
+Can wait: kit merges (the W00 and M01 eyes agree), idle variations, signals and their sounds (done, 3.6), root motion (the vault), per-joint weights, bit-packed channels, additive blends, speed-mix/layer nodes, the camera shake (`Cam_Shk.ack`: `Pj_Fall` is `Cam_Shk_Fall.PC.trl`, 0.433 s on `CineCAM.skn`'s `CineCAM_Bone`, about 1.3° and 2 cm; how it reaches the view is player.md's open question 4), zombies ([../gameplay/zombies.md](../gameplay/zombies.md) 7).
 
 ## 7. Implementation plan (engine)
 
@@ -446,7 +446,7 @@ Modules follow the game's names: `act` (the `ACT_*` natives and component), `skl
 - Check: `zd_player` prints `CamProp1` per frame; walking at 3 m/s from rest must give 5.5's table (height 1.5933–1.6400, ±0.015 lateral, 1.072 s cycle) and standing (−0.0001, −0.2001, 1.6000); compare with `tools/zombi/animation.py`. `tools/regress.sh` shows the eye's change (1.6596 → 1.6000 m, 0.25 m back), to be stated in the commit.
 
 **Stage 2 — the rest of the player**: ~~trace and replace the 5.4 stand-in~~ (done: the arms' behaviour `0x12`, 5.4); ~~the generic actions and their map (`0x10074D10`, `0x100D14C0`, `PlayGenericAction` `0x10273790`, which also skips the variation pick's random step)~~ (done: `rabbids/generic_action_map`, `human_puppet_fps_generic_actions.cpp`); ~~crouch (`Crouch_Wait` / `Crouch_Move` and 211's weights, the actor's `+0x8E4`)~~ (done with the crouch areas); idle variations (`0x100762D0`'s arming from `m_GenericActionVariations`, `0x100765B0`); kit merges (`ACT_KitMerge`, weapons; `0x10074960`); iron sight (40–43, the global setting); item chains and transition actions (both implemented, not yet exercised by the player's data), mix mode 1; ~~signals → sounds with the footsteps (`0x10271420`, the anim player's signal gathering `0x6E3840` and the weight visitor `0xC9DC70`, which gives each leaf its weight)~~ (done: 3.6; the sounds of list 2000 and the footsteps of 1002 play, the other lists aren't read yet).
-**Stage 3 — everything else**: root motion (the ACT's magic box is done: 3.7), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes, zombies.
+**Stage 3 — everything else**: root motion (the ACT's magic box is done: 3.7), the camera shake, the arms' skinning (a renderer task), per-joint weights, additive blends, speed-mix and layer nodes (no shipped data or class needs them: 1.3), zombies (the natives and gamecode of [../gameplay/zombies.md](../gameplay/zombies.md) 10: `ACT_NodeMBMoveGet`, `ACT_ItemSpeedGet`, `ACT_CurIsBlending`, `ACT_CurSignalLengthGet`, the zombie's generic map and stance tree; its moves crossfade in step, transition flag 1).
 
 ### 7.1 Stage 1 in the engine
 
