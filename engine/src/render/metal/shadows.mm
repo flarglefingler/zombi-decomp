@@ -168,6 +168,18 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         [enc setFragmentSamplerState:sampler atIndex:0];
         for (const DrawItem& d : shadowMasked)
             if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, true);
+        // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
+        // body while it shows), skinned with this frame's palettes
+        for (const DrawItem& d : itemShadowSolid) {
+            if (!sectorVisible(d, casters)) continue;
+            [enc setRenderPipelineState:d.palette ? shadowSkinned : shadow];
+            drawVisualItem(enc, d, stats, false, s.resolution, s.resolution);
+        }
+        for (const DrawItem& d : itemShadowMasked) {
+            if (!sectorVisible(d, casters)) continue;
+            [enc setRenderPipelineState:d.palette ? shadowMaskSkinned : shadowMask];
+            drawVisualItem(enc, d, stats, true, s.resolution, s.resolution);
+        }
         if (!shadowSfx.empty()) {
             [enc setRenderPipelineState:shadowSfxPass];
             struct {

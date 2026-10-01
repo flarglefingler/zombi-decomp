@@ -82,6 +82,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
     }
+    sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeCloud = scene.probeCloud;
     for (const DrawItem& d : smogItems)
         LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
@@ -178,16 +179,21 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     FrameStats stats;
     ensureTargets(w, h);
     collectLightItems();  // the run-time objects' lights, after the scene's
+    const ViewSettings vs = settingsAt(cam.position);
+    // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
+    // settings' camera block +0xDC) for their depth range
+    collectVisualItems(vs.camera.dc);
     updateShadowLevels(cam.position, updateSpinningLights(globalTime));
     // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
-    // levels as the view picks them, so a change redraws them
+    // levels as the view picks them, so a change redraws them. Moving casters (SplashRabbids with
+    // their clocks, the run-time objects' visuals) redraw every map every frame, as the original
+    // always does.
     viewFovY = cam.fovY;
-    if (updateLods(cam.position, viewFovY) || !shadowSfx.empty()) {
+    if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty()) {
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
     if (shadowsDirty) renderShadowMaps(cb, stats);
-    const ViewSettings vs = settingsAt(cam.position);
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
     if (vs.camera.far > 0) clipFar = vs.camera.far;
@@ -227,6 +233,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                                           const std::vector<GpuLight>& frameLightList, bool capture, FrameStats& stats,
                                           core::Mat4& vp, SceneRefraction* refraction) {
     FrameUniforms fu{};
+    zReadRT = depthRT;  // until a draw with a depth range is drawn (encodeGBufferDepth)
     // Each view picks its own LOD levels (the collection calls the visuals' update), measured
     // with the camera's field of view (camera +0x84), which a capture doesn't change
     updateLods(cam.position, viewFovY);
@@ -412,6 +419,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setRenderPipelineState:gbufferMask];
     drawItems(enc, mask, stats, true, &frustum);
     drawItems(enc, meshMask, stats, true, &frustum);
+    // The run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
+    bool depthRangeDrawn = false;
+    {
+        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
+        const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
+        for (int k = 0; k < 2; k++) {
+            for (const DrawItem& d : *lists[k]) {
+                if (!visible(frustum, d)) continue;
+                [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
+                                                   : (d.palette ? gbufferMaskSkinned : gbufferMask)];
+                drawVisualItem(enc, d, stats, true, gw, gh);
+                depthRangeDrawn |= d.maxZ < 1.0f;
+            }
+        }
+    }
     // SplashRabbids blend mode 0 (tech_GBuffer)
     if (!sfxOpaque.empty() || !meshSfxOpaque.empty()) {
         [enc setRenderPipelineState:sfxGBuffer];
@@ -447,6 +469,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         drawItem(enc, d, stats, true);
     }
     [enc endEncoding];
+    // The depth the G-buffer's readers take, with the drawn depth ranges undone
+    if (depthRangeDrawn) encodeGBufferDepth(cb);
 
     // Lighting
     cullLights(cb, frameLightList, cam, proj, w, h);
@@ -462,7 +486,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentTexture:albedoRT atIndex:0];
     [enc setFragmentTexture:normalRT atIndex:1];
     [enc setFragmentTexture:precompRT atIndex:2];
-    [enc setFragmentTexture:depthRT atIndex:3];
+    [enc setFragmentTexture:zReadRT atIndex:3];  // GBufferZRead
     [enc setFragmentTexture:shadowMaps atIndex:4];
     [enc setFragmentTexture:lightParamsRT atIndex:5];
     for (u32 i = 0; i < kMaxEnvMaps; i++) {
@@ -491,7 +515,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setCullMode:MTLCullModeNone];
         [enc setVertexBuffer:shaftVertices offset:0 atIndex:0];
         [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:depthRT atIndex:0];
+        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         [enc setFragmentTexture:shadowMaps atIndex:1];
         [enc setFragmentSamplerState:shadowSampler atIndex:0];
         [enc setFragmentSamplerState:clampSampler atIndex:1];
@@ -543,7 +567,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         enc = beginPass(cb, gp, "fog");
         [enc setRenderPipelineState:fogPass];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:depthRT atIndex:0];
+        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
     }
@@ -561,7 +585,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setCullMode:MTLCullModeNone];
         [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
         [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:depthRT atIndex:0];
+        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
         const Frustum view(vp);
         for (const DrawItem& d : smogItems) {
             if (!visible(view, d)) continue;
@@ -774,6 +798,7 @@ Renderer::~Renderer() = default;
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
+void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 

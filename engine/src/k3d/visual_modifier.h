@@ -1,0 +1,69 @@
+#pragma once
+
+#include <memory>
+#include <vector>
+
+#include "big/archive.h"
+#include "k3d/scene.h"
+#include "obj/modifier.h"
+
+// The visual modifier (component class 3, .vii; constructor 0x756120, vtable 0xCA4150) of a
+// run-time object (wor/objects.h): its visual instance (+0x2C, 0x4D0790), which it registers with
+// the visibility manager while its object shows its visuals (0x63F550), and, for a skinned mesh, the
+// instance's skin binding (vi +0xB0, a 0x60-byte object, 0x4D3200), which a skeleton fills
+// (skl/modifier.h): which of the skeleton's bones each of the skin's bones is (0x52C8A0), the
+// skeleton's object's matrix and Hips position, and the skeleton's matrices. The renderer draws the
+// registered items (k3d::VisualItem). The level's own visuals are still the scene's (k3d/scene.h).
+// docs/formats/visual.md, Skinned meshes.
+namespace k3d {
+
+constexpr u32 kComponentVisual = 3;
+
+class VisualModifier final : public obj::Modifier {
+public:
+    // skin: the skin of its visual's mesh (the first level of a .lod), null when it isn't skinned.
+    VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin);
+    // Reads the .vii (zd_VIS_LoadCallback 0x7DCEB0) and its visual's skin. Throws core::LoadError.
+    static std::unique_ptr<VisualModifier> load(const big::Library& library, u32 viiKey, u32 objectKey);
+    // A copy has the visual instance, not the registration or the binding.
+    std::unique_ptr<obj::Modifier> copy() const override;
+
+    // vt+0x40 (0x7DDEE0 -> 0x63F550 for a visual item, +0x71 == 0): flag 8 the dynamic state
+    // (the object's +0x4D: 1 to 4 kept, else 0), flag 2 the object's matrix (0x4C2B90), flag 1
+    // registered in the object's sectors while the object shows its visuals (+0x18 & 0x800) and
+    // the modifier is active ((+0xC & 0x1008) == 8: 0x7DDEE0 sets 0x1000 when the instance has no
+    // visual or no bounding volume), or taken out.
+    void stateChange(u32 flags) override;
+    // vt+0x44 (0x7DDE40): with a skin of version 9 or more (flag 0x10000000 clear), the instance's
+    // binding (0x4D3200, once: a second skeleton doesn't replace it): the skeleton's bone count, the
+    // map of the skin's bones to its bones (0x52C8A0), the matrix +0x00 identity (0x4791A0), the
+    // position +0x40 zero, the matrix buffers +0x58 / +0x5C (here the skeleton).
+    void zd_SkinBind(skl::Modifier& skeleton) override;
+    // vt+0x48 (0x7DDEB0 -> 0x4D31B0): with a binding, its matrix (+0x00, the skeleton's object's,
+    // which the skinned draw takes instead of the instance's, 0x51A490), its position (+0x40) and
+    // the skeleton's buffer (+0x58).
+    void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
+
+    const VisualInstance& visualInstance() const { return *vi_; }
+    bool registered() const { return registered_; }
+    // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
+    // skeleton's matrices as they are now.
+    VisualItem item() const;
+
+private:
+    std::shared_ptr<const VisualInstance> vi_;
+    std::shared_ptr<const Skin> skin_;
+    core::Mat4 matrix_;                // vi +0x20 (flag 2)
+    u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
+    bool registered_ = false;          // registered with the visibility manager
+    SectorList sectors_;               // the sectors it's registered in
+    struct Binding {                   // vi +0xB0
+        std::vector<u8> map;           // +0x54: per skin bone, the skeleton bone's index - 1
+        core::Mat4 matrix;             // +0x00
+        core::Vec3 position;           // +0x40
+        skl::Modifier* skeleton = nullptr;  // +0x58 (its matrix buffer), +0x5C (its inverse bind poses)
+    };
+    std::unique_ptr<Binding> binding_;
+};
+
+}  // namespace k3d

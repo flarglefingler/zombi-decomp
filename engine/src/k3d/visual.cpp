@@ -48,6 +48,8 @@ struct VertexLayout {
     int normal = -1;
     int tangent = -1;
     int color0 = -1;
+    int blendWeights = -1, blendIndices = -1;  // bit 0x40 (k3d/skin.h)
+    bool floatWeights = false;                 // FLOAT4 weights (without 0x800), else UBYTE4N
 };
 
 VertexLayout layoutFor(u32 fmt) {
@@ -65,7 +67,17 @@ VertexLayout layoutFor(u32 fmt) {
     if (fmt & 0x8000) off += 4;  // color1
     if (fmt & 0x10) { l.normal = int(off); off += 4; }
     if (fmt & 0x20) { l.tangent = int(off); off += 4; }  // UBYTE4N, * 2 - 1 like the normal
-    if (fmt & 0x40) return l;    // blend weights/indices: not handled yet
+    if (fmt & 0x40) {
+        // The blend weights (usage BLENDWEIGHT 0: FLOAT4, or UBYTE4N with 0x800) and indices
+        // (BLENDWEIGHT 1, UBYTE4: the shader's int4 f4_Geom1). [I] The packed variant (0x40000000:
+        // indices 2 bytes in) isn't in any shipped mesh.
+        if (fmt & 0x40000000) return l;
+        l.blendWeights = int(off);
+        l.floatWeights = !(fmt & 0x800);
+        off += l.floatWeights ? 16 : 4;
+        l.blendIndices = int(off);
+        off += 4;
+    }
     l.stride = off;
     l.ok = l.position >= 0;
     return l;
@@ -80,7 +92,13 @@ void readTail(res::Reader& r, GeometricMesh& m, GpuMesh& g);
 // renders the CPU mesh instead. The per-triangle game materials and the octree are read either way
 // when the layout allows (tailRead).
 bool readGpu(res::Reader& r, GeometricMesh& m) {
-    if (r.readU32() != 0xFFFFFFFF) return false;  // mesh modifiers (skinning, morphs...)
+    // The mesh modifiers (0x54ABA0: the registry's id, then its own load), until 0xFFFFFFFF. Only
+    // the skin (k3d/skin.h) is read; a mesh with another (Sinus, Gpu Morph, Morphing, Recompute
+    // Normals...) isn't drawn from its GPU data yet.
+    for (u32 id = r.readU32(); id != 0xFFFFFFFF; id = r.readU32()) {
+        if (id != kMeshModifierSkin || m.skin) return false;
+        m.skin = std::make_shared<const Skin>(Skin::read(r));
+    }
     if (r.readU32() != 0) r.skip(400);            // normal blend params
     r.readU32();                                  // +0xC0
     r.skip(4);
@@ -293,10 +311,12 @@ void readGeometric(res::Reader& r, GeometricMesh& m) {
     readGpu(r, m);
 }
 
-bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
+// skinned: the blend weights and indices too (RenderMesh::blend), for a mesh with a skin.
+bool buildFromGpu(const GeometricMesh& m, RenderMesh& out, bool skinned = false) {
     const GpuMesh& g = m.gpu;
     VertexLayout l = layoutFor(g.vertexFormat);
     if (!l.ok || size_t(l.stride) * g.vertexCount != g.vertices.size()) return false;
+    if (skinned && l.blendWeights < 0) return false;
     if (l.compressedPosition && !g.hasBounds && m.points.empty()) return false;
     // VS_CompressedPosParam: the centre and largest half extent of the box around the CPU points.
     // The stored bounding volume is that box for 10,365 of the 10,522 compressed meshes; the other
@@ -315,6 +335,7 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
     f32 scale = std::max({half.x, half.y, half.z}) / (32767.0f * 32767.0f);
 
     out.vertices.resize(g.vertexCount);
+    if (skinned) out.blend.resize(g.vertexCount);
     out.hasColor = l.color0 >= 0;
     for (u32 i = 0; i < g.vertexCount; i++) {
         const u8* v = g.vertices.data() + size_t(i) * l.stride;
@@ -341,6 +362,15 @@ bool buildFromGpu(const GeometricMesh& m, RenderMesh& out) {
             o.tangent[3] = 1;
         }
         for (int c = 0; c < 4; c++) o.color[c] = l.color0 >= 0 ? f32(v[l.color0 + c]) / 255.0f : 1.0f;
+        if (skinned) {
+            // UBYTE4N weights are byte / 255, FLOAT4 ones big-endian floats (0x4C4AA0 swaps them, not
+            // the bytes); the indices are the bytes as stored
+            BlendVertex& b = out.blend[i];
+            for (int c = 0; c < 4; c++) {
+                b.weights[c] = l.floatWeights ? beF32(v + l.blendWeights + 4 * c) : f32(v[l.blendWeights + c]) / 255.0f;
+                b.indices[c] = v[l.blendIndices + c];
+            }
+        }
         int uvs[2] = {l.uv0, l.uv1};
         f32* dst[2] = {o.uv0, o.uv1};
         for (int u = 0; u < 2; u++) {
@@ -441,7 +471,10 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
     out.boundsMin = {inf, inf, inf};
     out.boundsMax = {-inf, -inf, -inf};
 
-    if (m.hasGpu && buildFromGpu(m, out)) {
+    // A skinned mesh is drawn from its CPU mesh here, as before the skins were read (the exe draws
+    // one no skeleton bound with an identity palette, 0x5198C0, at its object's matrix: the same
+    // bind pose); buildSkinnedRenderMesh is the skinned draws' (docs/formats/visual.md)
+    if (m.hasGpu && !m.skin && buildFromGpu(m, out)) {
         for (const Vertex& v : out.vertices) {
             out.boundsMin = {std::min(out.boundsMin.x, v.position[0]), std::min(out.boundsMin.y, v.position[1]),
                              std::min(out.boundsMin.z, v.position[2])};
@@ -508,6 +541,22 @@ RenderMesh buildRenderMesh(const GeometricMesh& m) {
     return out;
 }
 
+RenderMesh buildSkinnedRenderMesh(const GeometricMesh& m) {
+    RenderMesh out;
+    if (!m.skin || !m.hasGpu || !buildFromGpu(m, out, true)) return RenderMesh{};
+    constexpr f32 inf = std::numeric_limits<f32>::infinity();
+    out.boundsMin = {inf, inf, inf};
+    out.boundsMax = {-inf, -inf, -inf};
+    for (const Vertex& v : out.vertices) {
+        out.boundsMin = {std::min(out.boundsMin.x, v.position[0]), std::min(out.boundsMin.y, v.position[1]),
+                         std::min(out.boundsMin.z, v.position[2])};
+        out.boundsMax = {std::max(out.boundsMax.x, v.position[0]), std::max(out.boundsMax.y, v.position[1]),
+                         std::max(out.boundsMax.z, v.position[2])};
+    }
+    out.volume = meshVolume(m);
+    return out;
+}
+
 // zd_VIS_LoadCallback (0x7DCEB0). Every .vii in the game is version 40 and reads to its end.
 VisualInstance parseVisualInstance(const res::Resource& resource) {
     resource.expectTag("VIS");
@@ -526,7 +575,7 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     vi.postRenderMask = r.readU8();  // mu8_PostRenderMask
     if (version > 0x26) vi.lightmapGroup = r.readU8();
     r.skip(4 + 8);                   // mu32_ColorObject, two floats (+0xA4, +0xA8)
-    if (version > 0x27) r.skip(4);   // +0xAC
+    if (version > 0x27) vi.depthFactor = r.readF32();  // +0xAC
     if (version > 0x23) r.skip(4);   // viewportVisibilityFlags
     if (version < 0x19) r.skip(8);
     if (r.readU32() != 0) r.skip(4);  // u32_LightmapVersion

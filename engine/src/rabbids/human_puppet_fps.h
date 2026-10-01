@@ -147,6 +147,11 @@ private:
     // 0x10275000: the recorded item's replay (0x10274D00) and the signal sounds' lists that ended
     // (+0x1D4) stopped and forgotten
     void signalSoundsForget();
+    // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
+    // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's
+    // custom flag 0x10
+    void lowerBodyUpdate();
+    bool lowerBodyShown_ = false;  // +0x824
 
     Steering steering_;
     zd_MDF* dyn_ = nullptr;        // +0x1F8

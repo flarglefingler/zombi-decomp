@@ -60,6 +60,10 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
         }
         auto m = std::make_shared<Mesh>();
         m->render = buildRenderMesh(visual.mesh);
+        if (visual.mesh.skin) {
+            m->skin = visual.mesh.skin;
+            m->skinned = buildSkinnedRenderMesh(visual.mesh);
+        }
         for (const res::Ref& ref : resource->refs()) {
             auto bytes = lib_.read(ref.key);
             if (bytes && bytes->size() >= 0x18 && std::memcmp(bytes->data() + 0x14, "MAT_", 4) == 0) {

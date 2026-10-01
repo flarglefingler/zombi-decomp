@@ -14,9 +14,10 @@ constexpr i64 kFootsteps = 0x3EA; // 1002: footsteps (an id: a footstep type) or
 }  // namespace
 
 void HumanPuppetFPS::afterPhysics(f32) {
-    // vt+0x80 (0x10275160): vt+0x54 (0x10074860 -> 0x10071D10 -> 0x10271420), 0x10275000,
-    // vt+0x7C (0x1019F8A0: nothing)
+    // vt+0x80 (0x10275160): vt+0x54 (0x10074860 -> 0x10071D10 -> 0x10271420, then its lower
+    // body), 0x10275000, vt+0x7C (0x1019F8A0: nothing)
     signalsPlay();
+    lowerBodyUpdate();
     signalSoundsForget();
 }
 

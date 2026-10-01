@@ -144,6 +144,7 @@ void PlayerSession::setSound(snd::System* system) {
 }
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
+std::vector<k3d::VisualItem> PlayerSession::visualItems() const { return objects_.visualItems(); }
 
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }

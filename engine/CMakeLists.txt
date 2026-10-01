@@ -84,6 +84,10 @@ add_library(zd_engine STATIC
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
+  src/tbl/group.cpp
+  src/tbl/shape.cpp
+  src/tbl/modifier.cpp
+  src/tbl/natives.cpp
   src/obj/object.cpp
   src/obj/group.cpp
   src/obj/zone.cpp
@@ -104,6 +108,8 @@ add_library(zd_engine STATIC
   src/k3d/lensflare.cpp
   src/k3d/light.cpp
   src/k3d/light_modifier.cpp
+  src/k3d/skin.cpp
+  src/k3d/visual_modifier.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
   src/k3d/scene.cpp
@@ -138,6 +144,8 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
                             src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/mth/matrix.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, k3d/skin.h).
+set_source_files_properties(src/k3d/skin.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
 # to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
@@ -162,6 +170,8 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_landing.cpp
   src/rabbids/playable_actor_foley.cpp
   src/rabbids/playable_actor_breath.cpp
+  src/rabbids/shape_manager.cpp
+  src/rabbids/human_puppet_fps_lower_body.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -200,6 +210,7 @@ set(ZD_RENDER_SOURCES
   src/render/metal/resources.mm
   src/render/metal/scene.mm
   src/render/metal/lights.mm
+  src/render/metal/visual_items.mm
   src/render/metal/shadows.mm
   src/render/metal/gbuffer.mm
   src/render/metal/forward.mm

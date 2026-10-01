@@ -11,7 +11,14 @@
 // or m_MoveTweaks[0]/SpeedFactorFromPad.
 // zd_dump <Data dir> --dyn <file name or key>...
 // Prints character-controller shapes (.dyn, docs/formats/physics.md).
+// zd_dump <Data dir> --skin <.vii, .lod or .geo> <.skn>
+// Prints a skinned mesh's skin (docs/formats/visual.md, Skinned meshes) and checks it in the
+// skeleton's bind pose: its vertices through the palette the draws take (k3d/skin.h, with each
+// bone's bind matrix as its owner) and the vertex shader's blend (shaders/include/OpGeom.h), which
+// must give the mesh's own positions back. Prints the largest difference.
 
+#include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -27,6 +34,10 @@
 #include "core/log.h"
 #include "k3d/light.h"
 #include "k3d/material.h"
+#include "k3d/skin.h"
+#include "k3d/visual.h"
+#include "mth/matrix.h"
+#include "skl/skeleton.h"
 #include "vfx/pam.h"
 #include "vfx/par.h"
 #include "wor/world.h"
@@ -233,6 +244,103 @@ int printReflection(const big::Library& lib, int argc, char** argv) {
     return 0;
 }
 
+// --skin: the skin, then the bind pose's skinned vertices against the mesh's
+int checkSkin(const big::Library& lib, const char* meshName, const char* sknName) {
+    auto keyOf = [&](const char* s) {
+        char* end = nullptr;
+        u32 key = u32(std::strtoul(s, &end, 16));
+        return *end != 0 ? lib.keyByName(s) : key;
+    };
+    auto read = [&](u32 key) {
+        auto bytes = key ? lib.read(key) : std::nullopt;
+        if (!bytes) throw core::LoadError(core::format("%08X: not found", key));
+        return res::Resource(std::move(*bytes));
+    };
+    u32 key = keyOf(meshName);
+    const std::string name = lib.nameOf(key);
+    if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".vii") == 0)
+        key = k3d::parseVisualInstance(read(key)).visualKey;
+    k3d::Visual v = k3d::parseVisual(read(key));
+    if (v.type == k3d::VisualType::Lod) v = k3d::parseVisual(read(key = v.lod.levels[0]));
+    const k3d::GeometricMesh& mesh = v.mesh;
+    if (!mesh.skin) {
+        std::printf("%08X %s: no skin\n", key, lib.nameOf(key).c_str());
+        return 1;
+    }
+    const k3d::Skin& skin = *mesh.skin;
+    const skl::Skeleton skeleton = skl::Skeleton::load(read(keyOf(sknName)));
+    std::vector<u32> hashes;
+    for (const skl::Bone& b : skeleton.bones()) hashes.push_back(b.hash);
+    const std::vector<u8> map = k3d::boneMap(skin, hashes);
+    size_t unbound = 0;
+    for (u8 m : map) unbound += m == 0xFF;
+    std::printf("%08X %s: skin v%u flags %08X, %u influences, %zu bones (%zu not in the skeleton's or its first), skeleton %zu bones\n",
+                key, lib.nameOf(key).c_str(), skin.version, skin.flags, unsigned(skin.maxInfluences), skin.bones.size(),
+                unbound, skeleton.bones().size());
+
+    // The owners in the bind pose: each bone's bind matrix, its local times its father's (as the
+    // skeleton's inverse bind is made, skl/skeleton.cpp)
+    std::vector<core::Mat4> owners(skeleton.bones().size());
+    for (size_t i = 0; i < owners.size(); i++) {
+        const i32 p = skeleton.bones()[i].parent;
+        owners[i] = p < 0 ? skeleton.bones()[i].local : mth::mul(skeleton.bones()[i].local, owners[size_t(p)]);
+    }
+    std::vector<f32> palette;
+    k3d::paletteBuild(map, skeleton.invBind(), owners, palette);
+
+    const k3d::RenderMesh rm = k3d::buildSkinnedRenderMesh(mesh);
+    if (rm.blend.size() != rm.vertices.size() || rm.vertices.empty()) {
+        std::printf("  no skinned vertices (the GPU data isn't read)\n");
+        return 1;
+    }
+    f64 maxPos = 0, maxNrm = 0, minSum = 1e9, maxSum = -1e9;
+    size_t worst = 0, outOfRange = 0;
+    u32 influences[5] = {};
+    for (size_t i = 0; i < rm.vertices.size(); i++) {
+        const k3d::Vertex& vx = rm.vertices[i];
+        const k3d::BlendVertex& b = rm.blend[i];
+        // OpGeom.h: skinningMat then opGeomPos / opGeomDirection
+        f32 s[3][4] = {};
+        f32 sum = 0;
+        u32 n = 0;
+        for (int j = 0; j < 4; j++) {
+            if (size_t(b.indices[j]) >= skin.bones.size()) outOfRange++;
+            const f32* m = &palette[size_t(b.indices[j]) * 12 % palette.size()];
+            for (int r = 0; r < 3; r++)
+                for (int c = 0; c < 4; c++) s[r][c] += b.weights[j] * m[r * 4 + c];
+            sum += b.weights[j];
+            n += b.weights[j] > 0;
+        }
+        influences[n]++;
+        minSum = std::min<f64>(minSum, sum);
+        maxSum = std::max<f64>(maxSum, sum);
+        const f32* p = vx.position;
+        const f32* nr = vx.normal;
+        f64 dp = 0, dn = 0, len = 0;
+        f64 q[3], t[3];
+        for (int r = 0; r < 3; r++) {
+            q[r] = p[0] * s[r][0] + p[1] * s[r][1] + p[2] * s[r][2] + s[r][3];
+            t[r] = nr[0] * s[r][0] + nr[1] * s[r][1] + nr[2] * s[r][2];
+            len += t[r] * t[r];
+        }
+        len = std::sqrt(len);
+        // (the shader normalises the blended normal; the mesh's normals are near unit length)
+        const f64 nlen = std::sqrt(f64(nr[0]) * nr[0] + f64(nr[1]) * nr[1] + f64(nr[2]) * nr[2]);
+        for (int r = 0; r < 3; r++) {
+            dp = std::max(dp, std::fabs(q[r] - p[r]));
+            if (len > 0 && nlen > 0) dn = std::max(dn, std::fabs(t[r] / len - nr[r] / nlen));
+        }
+        if (dp > maxPos) maxPos = dp, worst = i;
+        maxNrm = std::max(maxNrm, dn);
+    }
+    std::printf("  %zu vertices; weights sum %.6f..%.6f; by influences: 1 %u, 2 %u, 3 %u, 4 %u (0 %u); %zu indices past the bones\n",
+                rm.vertices.size(), minSum, maxSum, influences[1], influences[2], influences[3], influences[4],
+                influences[0], outOfRange);
+    std::printf("  bind pose: largest position difference %.3g (vertex %zu), largest normal component difference %.3g (both normalised)\n",
+                maxPos, worst, maxNrm);
+    return 0;
+}
+
 int main(int argc, char** argv) {
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
@@ -245,6 +353,14 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     if (std::strcmp(argv[2], "--reflx") == 0 && argc >= 5) return printReflection(lib, argc - 3, argv + 3);
+    if (std::strcmp(argv[2], "--skin") == 0 && argc == 5) {
+        try {
+            return checkSkin(lib, argv[3], argv[4]);
+        } catch (const core::LoadError& e) {
+            std::printf("error: %s\n", e.what());
+            return 1;
+        }
+    }
     if (std::strcmp(argv[2], "--dyn") == 0) {
         for (int i = 3; i < argc; i++) {
             char* end = nullptr;

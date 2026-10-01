@@ -45,6 +45,7 @@ public:
 
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
     u8 applyRank = 0;   // mu8_ApplyPrio (+0x24): the object pass runs the objects in its order
+    u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 
     // Where it's placed among the sectors (0x63E1E0, from the file's mu8_SectoMask and exception
     // table): its lights are items of these sectors (k3d/visibility.h).
@@ -57,9 +58,22 @@ public:
     // the objects here have none). Run-time flags (+0x18), set by 0x63DB30: 0x1000 its lights
     // show, 0x800 its visuals.
     static constexpr u32 kControlRender = 0x20, kControlRendered = 0x40;
+    // 0x8 asked to apply (the file's 0x4 at load; OBJ_ControlApplySet), 0x400 applies (what the
+    // object pass and a table's apply test, 0x63D530)
+    static constexpr u32 kControlApply = 0x8, kControlApplied = 0x400;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
     u32 control = 0;
     u32 flags = 0;
+    // OBJ_ControlApplySet (0x6CD450): control bit 0x8 set or cleared, then 0x632BA0 when it
+    // changed. [I] 0x632BA0 isn't traced: 0x400 follows 0x8 (these objects have no fathers).
+    void zd_ControlApplySet(bool apply);
+    // A table's shape object (tbl/modifier.h, 0x6A0760 sets +0x18 | 0x300): its table applies it
+    // (0x69E710), not the object pass. [I] What 0x300 does in the exe isn't traced.
+    bool zd_appliedByOwner = false;
+    // ... and isn't placed in the sectors (+0x18 & 0x200, 0x63E1E0): it has its owner's.
+    bool zd_ownerSectors = false;
+    // Destroyed (0x632A60: +0x18 | 2), waiting for the world to drop it (wor::Objects::destroy).
+    bool destroyed = false;
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
     // modifier gets the flags (vt+0x40).
     void stateChange(u32 changes);

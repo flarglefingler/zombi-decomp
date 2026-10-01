@@ -2,9 +2,14 @@
 
 #include "core/log.h"
 #include "mth/matrix.h"
+#include "obj/game_object.h"
 #include "res/resource.h"
 
 namespace skl {
+
+namespace {
+constexpr u32 kHips = 0xDED10611;  // "Hips" (0x6382C0 pushes the hash)
+}  // namespace
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), sknKey_(sknKey), skeleton_(std::move(skeleton)) {
@@ -65,6 +70,33 @@ core::Mat4 Modifier::bone(u32 boneHash) {
     if (b < 0) return core::Mat4::identity();
     if (!ownersValid_) ownersUpdate();  // 0x637F50
     return owners_[size_t(b)];
+}
+
+const std::vector<core::Mat4>& Modifier::owners() {
+    if (!ownersValid_) ownersUpdate();
+    return owners_;
+}
+
+void Modifier::stateChange(u32 flags) {
+    // 0x6382C0
+    if (!(flags & 2) || !owner()) return;
+    obj::GameObject& o = *owner();
+    const core::Mat4 world = o.matrix;  // 0xB652B0 of the object's transform block (+0x74)
+    core::Vec3 position{world.m[12], world.m[13], world.m[14]};
+    // The Hips' world translation (0x635660, 0x6379F0: its owner matrix through the object's).
+    // [I] An object's +0x64 (its vt+0x10 gives the position instead) isn't traced; the puppet's is
+    // taken as null.
+    if (const int hips = skeleton_.find(kHips); hips >= 0) {
+        if (!ownersValid_) ownersUpdate();
+        const core::Mat4 bone = mth::mul(owners_[size_t(hips)], world);
+        position = {bone.m[12], bone.m[13], bone.m[14]};
+    }
+    for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
+}
+
+void Modifier::bind(obj::GameObject& object) {
+    // 0x638050 -> 0x63DA50
+    for (const auto& m : object.modifiers()) m->zd_SkinBind(*this);
 }
 
 void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
