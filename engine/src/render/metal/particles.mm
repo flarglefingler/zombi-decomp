@@ -98,6 +98,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             scale = std::max(scale, core::length({m.transform.at(0, c), m.transform.at(1, c), m.transform.at(2, c)}));
         for (const DrawItem& t : gpu->meshItems[m.mesh]) {
             DrawItem d = t;
+            d.stencil = gpu->stencil;
             copyMatrix(m.transform, d.uniforms.model);
             for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
             d.center = m.transform.transformPoint(t.center);

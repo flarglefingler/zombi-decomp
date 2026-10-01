@@ -160,6 +160,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.zList = inst.zList;
                 item.lightMask = inst.lightMask;
                 item.castsShadow = (inst.drawMask & 0x400000) != 0;
+                item.stencil = gbufferStencilOf(inst.drawMask);
                 item.bvRadius = bv->second;
                 item.lodGroup = lodGroup;
                 item.lodLevel = lodLevel;

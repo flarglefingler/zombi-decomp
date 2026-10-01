@@ -96,6 +96,7 @@ struct ParticleSystem {
     u32 globalColor = 0xFFFFFFFF;   // the .par's global colour (gen+0x98): multiplies the quads' colour
     f32 globalSize = 1;             // the .par's global size (gen+0x94)
     u8 zList = 3;                   // the .par's u8_ZList (visual instance +0x92): the transparent sort's first key
+    u32 drawMask = 0x014E4231;      // the .par's u32_DrawMask, its visual instance's (vt+0x18 at 0x7EA4D0; 0x4DC540's default)
     bool stepped = false;
     f32 lastStep = 1.0f / 30.0f;    // its last step's dt: the quads' age one step back (NORMAL.w)
     std::vector<Emitter> emitters;  // in element order, which is also the update and draw order

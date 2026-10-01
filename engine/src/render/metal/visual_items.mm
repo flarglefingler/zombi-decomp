@@ -138,9 +138,10 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 levels = 0;
                 for (u32 l : lod->levels) levels += l != 0;
             }
-            LOG_INFO("item %s (%s, draw mask %08X): %s level 0 of %d drawn (%s), %s; volume %s, centre %.3f %.3f %.3f "
-                     "radius %.3f",
+            LOG_INFO("item %s (%s, draw mask %08X, G-buffer stencil 0x%02X): %s level 0 of %d drawn (%s), %s; volume %s, "
+                     "centre %.3f %.3f %.3f radius %.3f",
                      library->nameOf(it.objectKey).c_str(), library->nameOf(vi.visualKey).c_str(), it.drawMask,
+                     gbufferStencilOf(it.drawMask),
                      lod ? "LOD set," : "mesh,", levels, lod ? "the first level only, T21" : "one level",
                      skinned ? "skinned" : "rigid",
                      !stored ? "the vertices' bounds"
@@ -191,6 +192,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.zList = vi.zList;
                 item.lightMask = vi.lightMask;
                 item.castsShadow = castsShadow;
+                item.stencil = gbufferStencilOf(it.drawMask);
                 item.sectors = sectors;
                 item.palette = palette;
                 item.maxZ = maxZ;
