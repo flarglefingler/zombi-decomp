@@ -215,7 +215,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     i32 generic = r.generic;  // local_20
     if (enemy) {
         if (decap) {
-            enemy->zd_EffectHook("blood decal 0x102657C0");  // m_CharacterVFX's, along −dir
+            enemy->zd_EffectHook("blood splash 0x102657C0");  // m_CharacterVFX's, along −dir
             enemy->soundsAlwaysSet(false);                    // 0x10274FB0(0)
         } else if (paf_.weaponType != 9) {
             if (melee(paf_.weaponType) && !zombie->jammer()) {
@@ -227,10 +227,11 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
                 }
             }
             if (paf_.damage != 0.0f && paf_.weaponType != -1 && (!wasDead || paf_.weaponType != 10)) {
-                // m_CharacterVFX's hit effects (0x10267A00: the weapon type's blood templates, the
-                // wound decal 0x10267F70, the bone's wound 0x10271400), then the wall's splatter
-                enemy->zd_EffectHook("hit effects 0x10267A00");
-                if (!armourHit_ && comboAnimate_) enemy->zd_EffectHook("blood decal 0x102657C0");
+                // m_CharacterVFX's hit effect (0x10267A00: the weapon type's blood templates, the
+                // hole 0x10267F70, the wound to the Shape_Manager 0x10271400; gore.md 3.2), then
+                // the splash behind (0x102657C0, gore.md 3.4)
+                enemy->zd_EffectHook("hit effect 0x10267A00");
+                if (!armourHit_ && comboAnimate_) enemy->zd_EffectHook("blood splash 0x102657C0");
             }
         }
     }

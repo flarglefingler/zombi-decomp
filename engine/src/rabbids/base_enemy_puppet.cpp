@@ -27,8 +27,9 @@ i32 BaseEnemy_Puppet::hitGeneric(const zd_HitKey& key) const {
 }
 
 void BaseEnemy_Puppet::boneCutOff(u32 bone) {
-    // 0x102663C0 (on m_CharacterVFX): with m_bCanGetDismembered and the bone not cut yet, the bone
-    // (and the bones it carries: the leg's foot, 0x10265370's pairs) cut. [I] Kept as the set only
+    // CUT, 0x102663C0 (on m_CharacterVFX, gore.md 5.1): with m_bCanGetDismembered and the part not
+    // cut yet, the part added to the cut set; its (stump bone, ragdoll body) pair disables that body
+    // and spawns the limb. [I] Kept as the set only, the rest a hook
     if (!canDismember_ || boneCut(bone)) return;
     cutBones_.push_back(bone);
     zd_EffectHook("dismemberment 0x102663C0");

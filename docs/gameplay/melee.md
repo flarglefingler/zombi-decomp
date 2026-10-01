@@ -192,7 +192,7 @@ A hit list entry (`0x28` bytes): the entity, body-part records (`0x24` bytes: fl
 ### 5.1 The bat's paf (H2H vt+`0x10C` `0x10065AF0`, per new entity) [V]
 
 ```
-no entity: once per shot a stimulus at the hit (0x1028E1F0); return
+no entity: once per shot the environment's impact effect (SFXManager 0x1028E1F0, gore.md 6.2); return
 mdf = the target's rank-0 modifier (its puppet's object, or its object)
 dmg = attack.m_Damage_Normal (× m_Damage_CoefByDistance(|hit − P|) when set)
 the primary attack on a zombie: the record's body part = 6 (Head), always
@@ -237,12 +237,12 @@ turn (+0x8B): alive, standing, and a push (9), a kick (0x8020), a medium or heav
 fall: armour 2 (level 1), a jammer front + 2 (level 1); else a leg hit, not cut, alive: the generator
      (0x10116070) above m_DamageHitLegFallProbability (0.5) → 1
 the reaction: vt+0x140(paf, level, down, headshot, cut, bone, armour, front, fall) → generic, sound, switch
-decap: the blood decal (0x102657C0), the puppet's own sounds muted (0x10274FB0(0)); else, not a push:
+decap: the blood splash (0x102657C0, gore.md 3.4), the puppet's own sounds muted (0x10274FB0(0)); else, not a push:
      a melee weapon (6, 0x15, 0x16): the stance (0x10096E90: standing, not yet in 0x22 / 0x23, health /
      max < m_Melee_HitCombo_PercentLife[0] (0.3) → 0x23, < [1] (0.5) → 0x22, vt+0x120); a generic that
      maps to action 0x70 there is 0x80044 in deep water or 1 time in 5 (0x10046D90(0, 5))
-     damage and a weapon type: m_CharacterVFX's hit effects (0x10267A00) and, animated without armour,
-     the blood decal on the wall behind (0x102657C0)
+     damage and a weapon type: m_CharacterVFX's hit effect (0x10267A00, gore.md 3.2) and, animated without armour,
+     the blood splash on the wall behind (0x102657C0)
 +0x78 = the generic (−1 when wasDead)
 alive before: animated with a generic: play it (b2: not down, or +0xE78); down: lying (category 2);
      down or a leg hit without a fall, when a ragdoll may run: +0x283 = +0x284 = 1, ragdoll commands
@@ -255,6 +255,8 @@ the sound (alive, or a melee hit, or armour): vt+0x98 without a switch, else vt+
 So the bat's hits are flat 65s: the head is marked but type `0x100000` skips the multiplier; and since every bat hit is a headshot while the combo animates, the first one cuts `HeadDeform1` (the scalp: `Zmb_Gen_Sfx_Hit_Scalp_Off`) and the killing one the head.
 
 **The update** (`0x10261E20`): the base's (`0x10261D10`: done once the generic or the action has played; killed standing with another death generic, that one played lying), then a jammer's turn at up to π rad/s. 8's is the same; 9's (`0x10261ED0`) waits for the body to rest (vt+`0xB4`: its speed under 1e-7, or the ragdoll's rest with `+0x282`) after 1 s, or 5 s. 9's enter: the hit's, then, animated, the action frozen and stopped (`0x1025BF00`, `0x1025BFC0`), lying, `+0x284`, the ragdoll command `0x35` and the paf's impulse on the first record's body.
+
+The zombie's table holds two more of the family, outside the hits [V]: **`0xD`** (`0x88` bytes, vtable `0x10324374`), built by the actor's vt+`0x124` (`0x10254890`, init `0x10262900`: a damage, weapon type −1; its caller isn't traced), whose enter (`0x10261830`) applies it and plays `CharacterVFX`'s hit effect at level 1 on `Spine` ([gore.md](gore.md) 3.1); and **`0xE`** (`0xB8` bytes, vtable `0x10324478`), the landing after a fall (the actor's update `0x10253210` → `0x102526B0`), whose enter (`0x10261630`) plays `0x8002C` / `0x8002D` (back / front) and, when the landing kills (health 0), the blood splash at its own position. Neither is mirrored (deviations.md T38).
 
 **Apply** (`0x1025FDE0`): the attacker's damage statistic; a damage power-up's boost; type bit `0x800000` kills outright; else `health = max(0, health − damage)` (the head's health with a headshot and `m_UseHeadHealth`) through vt+`0xE0`; killed → vt+`0x15C`(type); statistics and achievements.
 
@@ -282,7 +284,7 @@ The generics resolve in the puppet's category ([zombies.md](zombies.md) 7.4): `0
 
 ## 6. The finishing blow [V]
 
-`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill itself isn't traced [I].
+`BunnyActor::m_finishHimCallback` (`+0x660`, an `InteractiveCallback`, template type 6): range 3 m, allowed angle 60°, cone 270°, button 3 (+ 2), a press, 0.3 s, `m_AnimToPlay` `0x1000003`, the player moved to the point, text rank 13. The actor's eye-point update (`0x1009A930`) enables it each frame when the zombie's puppet is on the ground (not category 0 or 3), alive, its head on, not in another interaction, and a ray 0.5 m down from its Head bone hits (the point = the hit + 0.2 m up). `StartInteraction` type 6 starts **behaviour `0x53`**: the generic `0x1000003` (the melee kit's 32 `FinishHim`, `Strike_Combo_Finish` [I]), the player's `SnapBox1` aligned on the zombie's anchor, the actor following the puppet; past ratio 0.3 with the zombie alive, the zombie puppet's vt+`0x5C(1)`. The zombie freezes meanwhile (its brain's state 8, [zombies.md](zombies.md)). The kill's head smash is the zombie puppet's vt+`0x5C` (`0x100861D0`: the rumble, the head cut, `m_FinishHim_SFXTemplate`; [gore.md](gore.md) 4.2); its damage isn't traced [I].
 
 ## 7. The player's health
 
@@ -312,7 +314,7 @@ With health and its maximum in place, the heartbeat of [../player.md](../player.
 
 - **Swing**: `PC_Weapon.snk` 82 `Wea_Mel_Bat_MoveX_Strike` (the animation's signal), 80 `_Hold`, 81 `_Release`; 84 `Wea_Imp_Bat_Zmb_Gen_Head_Explo` in the combo finish.
 - **Voice** (kit 1): 46 `ONO_EFF_PUSHBACK`, 47 `ONO_EFF_KICKBAT`, 48 `ONO_EFF_PRE_KICKBAT`, 45 `ONO_FINISHINGM`, 30 `ONO_ISHIT_GEN`, 31 `ONO_ISBITTEN`, 35 `ONO_DIE`, 54 `ONO_ISGRAB`, 55–57 the struggle.
-- **Effects**: `VFX_Blood_Zombies_CricketBat`, `VFX_Impact_CricketBat_{Concrete,Glass,Metal,Mud,Water,Wood}`, the bat puppet's particles (`CricketBat_{Heavy,Light}_{Hand,Weapon}_1.pam`), chosen through `rabbids::SFXManager` (`m_MeleeSFX`) and the zombie's `CharacterVFX::m_Hit_SFXTemplates`. The zombie's hit calls them through its puppet's `m_CharacterVFX` (`+0x5D4`): `0x10267A00` (the weapon type's blood templates, a burn's and an armour's, the wound decal `0x10267F70`, the bone's wound on the body's materials through `Shape_Manager`'s `0x10279FF0`, and a bone impulse `0x10271400` for heavy hits), `0x102657C0` (a ray 5 m behind the hit for the blood decal on the wall), the dismemberment (`0x102663C0`: the cut bones' set `+0x2D0`, the limb objects), the hat (`0x1008CA20`), the head's blow (`0x10267630`), and the player's view splatter (`0x100DC660`). Blood and gore are a later stage: the engine records the calls (zd_player `--melee`'s `effects` lines) and keeps the cut bones' set.
+- **Effects**: `VFX_Blood_Zombies_CricketBat`, `VFX_Impact_CricketBat_{Concrete,Glass,Metal,Mud,Water,Wood}`, the bat puppet's particles (`CricketBat_{Heavy,Light}_{Hand,Weapon}_1.pam`), chosen through `rabbids::SFXManager` (`m_MeleeSFX`) and the zombie's `CharacterVFX::m_Hit_SFXTemplates`. The zombie's hit calls them through its puppet's `m_CharacterVFX` (`+0x5D4`): `0x10267A00` (the hit effect, [gore.md](gore.md) 3.2: the weapon type's blood templates, a burn's and an armour's, the hole `0x10267F70` (`MATANIM_AddHole`, empty on PC), and the wound handed to the `Shape_Manager` by `0x10271400` (channel `0xF` for a heavy hit)), `0x102657C0` (a ray 5 m behind the hit for the blood decal on the wall), the dismemberment (`0x102663C0`: the cut bones' set `+0x2D0`, the limb objects), the hat (`0x1008CA20`), the head's blow (the zombie puppet's vt+`0x5C`, `0x100861D0`: the head cut and `0x10267630`), and the player's view splatter (`0x100DC660`). Blood and gore are their own stage ([gore.md](gore.md); its `CharacterVFX` replaces the hooks one for one): the engine records the calls (zd_player `--melee`'s `effects` lines) and keeps the cut bones' set.
 - **The noise**: each swing emits a 10 m, 2 s hearing stimulus ([zombies.md](zombies.md) 5.8).
 
 ## 9. What the engine has and lacks
