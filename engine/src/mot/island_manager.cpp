@@ -28,14 +28,17 @@ IslandManager::~IslandManager() {
     for (Island* i : sleeping_) delete i;
 }
 
-bool IslandManager::stillKeyframed(const Body& body) const {
-    if (!body.keyframed()) return false;
+bool IslandManager::still(const Body& body) const {
     const auto& r = static_cast<const RigidBody&>(body);
     const Vec3 v = r.linearVelocity, w = r.angularVelocity;
     const f32 lin = desc_.keyframedStillLinearVelocity, ang = desc_.keyframedStillAngularVelocity;
-    const bool still = !(lin * lin <= (v.x * v.x + v.y * v.y) + v.z * v.z) && !(ang * ang <= (w.x * w.x + w.y * w.y) + w.z * w.z);
-    if (!still) return false;
+    return !(lin * lin <= (v.x * v.x + v.y * v.y) + v.z * v.z) && !(ang * ang <= (w.x * w.x + w.y * w.y) + w.z * w.z);
+}
+
+bool IslandManager::stillKeyframed(const Body& body) const {
+    if (!body.keyframed() || !still(body)) return false;
     // 0x8E5190: no joint, and no contact record in an island (0x8E5090)
+    if (!body.constraints.empty()) return false;
     for (const ContactRecord* rec : body.records)
         if (rec->island != -1 || (rec->flags & ContactRecord::Flag2)) return false;
     return true;
@@ -156,6 +159,43 @@ void IslandManager::addContacts(const std::vector<ContactRecord*>& records) {
         if (ia != ib) mergeBodies(*r->bodyA, *r->bodyB);
         r->bodyA->island->addPair(*r);
     }
+}
+
+void IslandManager::addConstraint(Constraint& c) {
+    Body& a = *c.bodyA;
+    if (Body* b = c.bodyB) {
+        Island* ia = a.island;
+        Island* ib = b->island;
+        wake(*ia);
+        wake(*ib);
+        if (ia != ib) mergeBodies(a, *b);
+    }
+    a.island->addConstraint(c);
+}
+
+void IslandManager::removeConstraint(Constraint& c) {
+    Island* island = c.island;
+    island->removeConstraint(c);
+    for (Body* b : {c.bodyA, c.bodyB}) {
+        if (!b || !stillKeyframed(*b)) continue;
+        removeBody(*b);
+        addBody(*b, false);
+        return;
+    }
+    splitIsland(island);
+}
+
+void IslandManager::removeConstraints(const std::vector<Constraint*>& list) {
+    Island* previous = nullptr;
+    Island* current = nullptr;
+    auto ordinary = [&](Island* i) { return i && i != &statics_ && i != &keyframed_; };
+    for (Constraint* c : list) {
+        current = c->island;
+        if (current != previous && ordinary(previous)) splitIsland(previous);
+        current->removeConstraint(*c);
+        previous = current;
+    }
+    if (ordinary(current)) splitIsland(current);
 }
 
 void IslandManager::mergeBodies(Body& a, Body& b) {

@@ -123,6 +123,14 @@ struct Constraint {
     // spherical
     f32 coneLimit1 = 0, coneLimit2 = 0, twistLimit = 0;  // +0x54, +0x58, +0x5C
     u32 useTwistLimit = 0;                               // +0x50
+    // Not in the file: the info constructors' motor (0x7C24A0 hinge, 0x7C2700 spherical): a
+    // hinge's mode (+0x5C) and target angle (+0x60), a spherical joint's switch (+0x60) and target
+    // (+0x64, the identity), the maximum velocity (+0x64 / +0x88) and the strength (+0x68 / +0x8C)
+    u32 motorMode = 0;
+    f32 motorTarget = 0;
+    u32 motorOn = 0;
+    f32 motorMaxVelocity = 1000.0f;
+    f32 motorStrength = 1.0f;
     // sixDof: the axes on each body (+0x20.. base, +0x44.. attached), per x, y, z linear: freedom,
     // limits, stiffness, damping; per x, y, z angular: freedom, limits
     core::Vec3 sixDofAxesBase[3], sixDofAxesAttached[3];

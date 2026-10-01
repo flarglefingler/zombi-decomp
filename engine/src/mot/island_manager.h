@@ -13,6 +13,7 @@
 namespace mot {
 
 class Body;
+struct Constraint;
 struct ContactRecord;
 struct WorldDesc;
 
@@ -47,6 +48,15 @@ public:
     // 0x890020: the records dropped: each removed from body A's island (unless asleep), each island
     // touched split (0x890390)
     void split(const std::vector<ContactRecord*>& dropped);
+    // 0x88F1C0: a joint into the islands: both bodies' islands woken and merged (0x88FA70), the
+    // joint added to A's
+    void addConstraint(Constraint& c);
+    // 0x88FCD0: a joint out of its island; a keyframed body of it that is still and has no other
+    // link goes back to the keyframed island (that ends it), else the island is split
+    void removeConstraint(Constraint& c);
+    // 0x88F220: joints out of their islands in order, an island split (0x890390) when the next
+    // joint's differs from it, and the last
+    void removeConstraints(const std::vector<Constraint*>& list);
     // 0x890620: the islands sorted (0x8902F0), each solved (0x8907D0) with step h, the islands
     // fallen asleep moved to the sleeping list (0x890930)
     void solve(f32 h);
@@ -61,6 +71,7 @@ public:
 
 private:
     bool stillKeyframed(const Body& body) const;      // the 0.001 thresholds and 0x8E5190
+    bool still(const Body& body) const;               // the 0.001 thresholds alone
     Island* newActive();                              // 0x88F3B0
     Island* newSleeping();                            // 0x88F420
     void removeIsland(Island* island);                // 0x88FE90, then deleted

@@ -147,7 +147,7 @@ not keyframed:
 
 The damping the library holds is `1 − 10^(−6·clamp(d, 0, 1))` of the engine's (`0x724D90`; NaN gives 1): the `.mtn`'s m_linearDamping and m_angularDamping are on a log scale (0.5 keeps 10^−3 of the velocity per second, Daren's 0.999 10^−5.994). The bodies without rows get the same in scalar form (`0x8FB880`: v.x = f.x·(v.x + g.x·h)).
 
-### 4.3 Rows [V `0x934050`, `0x951A60`, `0x954570`, `0x953F70`, `0x952090`; two bodies `0x933760`, `0x933C20`, `0x951670`, `0x954150`, `0x9532D0`, `0x953CB0`]
+### 4.3 Rows [V `0x934050`, `0x951A60`, `0x954570`, `0x953F70`, `0x952090`; two bodies `0x933760`, `0x933C20`, `0x951670`, `0x954150`, `0x9532D0`, `0x953CB0`, `0x951C70`; the joints' blocks 5.2]
 
 Each dot product is summed (y + x) + z, angular part before linear.
 
@@ -206,7 +206,7 @@ No velocity clamp anywhere in the integration (`0x90D210`, `0x8FB880`, `0x8EC3F0
 
 ## 5. Joints and keyframed bodies
 
-### 5.1 Types [V]
+### 5.1 Types and the constraint base [V]
 
 | `.mtn` type | Engine (vt+4) | Wrapper | Library | Class (vtable, size) | Library id |
 |---|---|---|---|---|---|
@@ -215,20 +215,37 @@ No velocity clamp anywhere in the integration (`0x90D210`, `0x8FB880`, `0x8EC3F0
 | point2Point | `0x7C37B0` | `0x72B1E0` | `0x87C3A0` | `0x8F1A50` (`0xCB2A58`, 0x60) | 1 |
 | spherical | `0x7C3840` | `0x72B2C0` | `0x87C4B0` | `0x8F0E70` (`0xCB2A48`, 0xF0) | 5 |
 
-Library-only: 4 callback rows (`0x8F1D10`), 6 a CCD contact (`0x918AD0`). A hinge with `useLimits` 0 gets limits ±10000.
+Library-only: 4 callback rows (`0x8F1D10`), 6 a CCD contact (`0x918AD0`).
 
-### 5.2 Their rows [V structure; I where noted]
+**The base** (`0x916B30`, vtable `0xCB34A0`): +8 body A, +0xC body B (null: the world), +0x10 / +0x14 their serials, +0x35 swapped, +0x38 its island, +0x3C its index in the island's list. The two bodies it's made with (the engine passes the base, then the attached) are put in a pair entry's order (`0x8777A0`: a moving body before a static one, else the lower serial first; the second goes first only when strictly lower); when that swaps them, +0x35 is set and the description's A and B parts (anchors, axes, secondary axes) are swapped with them (hinge `0x8F08C0`, spherical `0x8F0E70`, point-to-point `0x8F1A50`), and the setups read the limits' sides and the motors' targets the other way (5.2). Both bodies are activated (vt+0x14) when both move.
 
-- **Point-to-point**: the 3D anchor block; bias (pA_w − pB_w)·0.4/h.
-- **Hinge** (`0x9358C0`): the 5-DOF block (3 linear, 2 angular; bias 0.4/h × {the anchors' gap, axisA × axisB}); two limit rows (`0x954C20`: err = current + dir·limit; err ≥ 0: bias err/h, letting the joint reach the limit within the step; else 0.4·err/h); the motor row when on (`0x955D40`: target velocity clamp((θtarget − θ)/h, ±max velocity) — a mode reads the target as a velocity directly — bias −target, |λ| ≤ max force·h).
-- **Spherical** (`0x9363C0`): the anchor block; one elliptical cone row (`0x936E50`, cone1 and cone2); with `useTwistLimit` four unilateral twist rows (±twist about two axes); when motorised the 3-DOF orientation motor toward a target relative rotation (`0x9557D0`, `0x8F1680`).
-- **6-DOF** (`0x9344D0`): per axis, freedom 0 locked (hard, or soft with stiffness and damping), 1 free, 2 limited [I names].
+**Descriptions.** Hinge (`0x8F09A0`'s defaults, 0x80 bytes): +0 / +0x10 the anchors, +0x20 / +0x30 the rotation axes, +0x40 / +0x50 the secondary axes (A's, then B's, in their bodies' frames), +0x60 / +0x64 the limits (−1e5, 1e5), +0x68 the motor's mode (0 off, 2 the target read as a velocity, any other a target angle), +0x6C its target, +0x70 its maximum velocity (0.04), +0x74 its maximum force (FLT_MAX). Spherical (`0x8F1070`'s, 0xB0 bytes): the same six vectors, +0x60 / +0x64 the cone's two limits (0.5, 0.5), +0x68 the twist limit's switch (on) and +0x6C its value (1.05), +0x70 the motor's switch (off), +0x74 its maximum velocity (0.4), +0x78 its maximum force (FLT_MAX), +0x80 its target (the relative rotation, the identity). The engine fills them from the `.mtn` and its constraint info ([motion.md](motion.md) 4.6): a hinge without `useLimits` gets ±10000, the maximum force is the motor's gain (5.4).
 
-The joints' 0.4 is hard-coded in each builder (`0x936030`, `0x9358C0`, `0x9363C0`, `0x9344D0`, `0x954C20`), 0 outside the velocity pass. **Motors** exist on hinges and spherical joints only: the engine's strength s in [0, 1] becomes a library gain `10^(6·clamp(s, 0, 1)) − 1` (`0x72AC60`, 6.0 at `0xC946D0`), and a gain of 0 is a motor off (`0x72B900`, `0x72B970`). [open] Which hinge/spherical description fields are the motor mode, maximum velocity and force (+0x13C … +0x150), the cone ellipse's maths and the orientation motor's rows aren't transcribed.
+**Into the world.** A joint between bodies of one entity goes into the entity (`0x8E4420`; out `0x8E47E0`), else into the world's own list (`0x890D00`, `0x890DA0`). Either way it's linked into its bodies' joint lists (body +0x68, `0x903250(2)` / `0x903310(2)`) and, when both bodies are enabled and A isn't keyframed or B moves and isn't keyframed, joins the islands (`0x88F1C0`: both bodies' islands woken and merged, the joint added to A's, `0x8FB790`). Out of the islands (`0x88FCD0`, the island's `0x8FC190`) each body that is now a still keyframed one goes back to the keyframed island, else the island is marked for a split. The world's events 6 / 7 (a body enabled / disabled: `0x891300` / `0x891220`) and 8 / 9 (keyframed on / off: `0x8919E0` / `0x891AA0`) take the body's joints out of the islands and put back those that qualify (`0x88F220` for a batch), and an entity's insertion and removal (`0x893050`, `0x891970`) do the same for its joints. A keyframed body with a joint is never still (`0x8E5190`: no joint is one of the conditions), so it stays in a solved island and is integrated each substep, with the velocities the drive set (5.3).
+
+### 5.2 Their rows [V]
+
+The setups run once per island solve, after the contacts', for each joint of the island whose bodies are both enabled (`0x90D470` → `0x909E40` by type), in the island's joint order. The solver's flags are then the velocity pass's (S+0x34 & 0x18000000 == 0x8000000, set by `0x90CF70` between the two setups), which makes the joints' factor β = 0.4 (0 in a position pass). A joint's λ blocks start at 0 at every solve: no warm start. Each row is of the even type against a static B and of the odd one between two moving bodies (4.1); a body's frame is read packed (its rows and translation), the arms from each body's centre of mass, and B's parts only when B moves.
+
+- **The anchor's block** (point-to-point `0x936030`, the spherical's first rows; types 10 / 11; prepare `0x952C60` / `0x952900`, solve `0x953120` / `0x952F10`): pA, pB the anchors in the world ((r0·x + t) + r1·y) + r2·z, the bias (pA − pB)·(β/h) with FLT_MAX in w; J = [I, −[rA]×] (A's angular rows the skew of −rA, `0x9355A0`; B's −I and the skew of rB). Prepare: K = m⁻¹·I + Ja·M·Jaᵀ summed over the moving bodies (`0x88C560` twice), inverted (`0x8E1E30`), the warm start λ0 (always 0). Solve: Δ = clamp(−K⁻¹·(bias + J·V), ±bias.w) lane by lane, λ += Δ, V += M·Jᵀ·Δ. The two-body Jv is ((JA·ωA + vA) − vB) + JB·ωB (`0x952E20`).
+- **The hinge** (`0x9358C0`): the 5-DOF block (types 22 / 23, 0x100 / 0x160 bytes; prepare `0x950230` / `0x94FB10`, solve `0x950B30` / `0x9507C0`): the anchor's 3 rows as above (λ in the slot) and two angular rows across the axis, their Jacobian A's secondary axis s and the third axis t = a × s (B's −s, −t), their bias ((a_B × a_A)·(β/h)) projected on s and t, their K⁻¹ diag(0, 1/(s·M·s), 1/(t·M·t)) (two bodies: the sums), their λ at +0xF0 in the row itself (zeroed by the setup). Solve: the anchor's Δ = −K⁻¹·(J·V + bias) with no bound, then the angular rows' Δa = −Ka⁻¹·(T·ω + biasAng) on ω alone. Then the limits: θ = angle(a_B, s_A, s_B), where angle(a, b, c) = atan2(b·(a × c), b·c) (`0x916D50`, in double through `__libm_sse2_atan2`), two limit rows about a_B (`0x954C20`): not swapped (dir −1, maxLimit) then (+1, −minLimit); swapped (−1, −minLimit) then (+1, maxLimit). Then, when the motor's mode isn't 0, the motor row (`0x955D40`) toward the target kept within the limits (`0x8F0A40`), negated when swapped, and a wake of A (`0x8782E0(2)`: the listeners' event 2, `0x890C60`).
+- **A limit** (`0x954C20`, types 8 / 9, solved as a contact's normal, 4.3, with Jl = 0): error = limit + θ·dir; the bias error/h when error ≥ 0 (the limit reached within the step, no push before), else β·error/h; Ja = axis·dir (B's −axis·dir); λ ≥ 0.
+- **A bounded motor** (`0x955D40`, types 14 / 15; prepare as a normal's, solve `0x952090` / `0x951C70`): the target velocity v = the target itself in mode 2, else clamp((target − θ)/h, ±maxVelocity); the bias −v, its w maxForce·h; Ja = axis (B's −axis); Δ = clamp((Meff·(bias + J·V) + λ) − λ, ±maxForce·h) (two bodies: without the round trip through λ): the bound is on each iteration's impulse, not on the total.
+- **The spherical joint** (`0x9363C0`): the anchor's block; the swing axis n = a_A × a_B (the main axes; a_B × X, then a_B × Y when under 1e−4 in every lane; normalised), ψ = angle(n, a_A, a_B) (≤ 0: minus the swing), φ = angle(a_B, s_B, n) (angle(a_A, s_A, n) when swapped); the cone (`0x936E50`, 5.4) on −ψ and φ, about the base's main axis (a_A; a_B when swapped), gives a limit row's axis and error (dir 1, limit 0). With the twist limit: the twist angle(a_A, s_A, s_B turned about n by ψ (`0x8E7FE0`)), four limit rows (A's main axis, dir +1 then −1, then B's, the limit the twist limit). With the motor on: the orientation motor (types 12 / 13, `0x9557D0`, 5.4) toward the target kept inside the cone and the twist limit (`0x8F11B0`), inverted when swapped (`0x8E82F0`), from the relative rotation Ra·Rb⁻¹ (`0x8E1E30`, `0x88C560`); then a wake of A as the hinge's.
 
 ### 5.3 Keyframed bodies [V]
 
-The flag (`0x880090` → body vt+0x44 `0x8E6BA0` → `0x8E54B0`: state +0x4A bit 3) makes the solver see zero inverse mass and inertia and skip gravity and damping; the velocity set from outside is kept and the position integrates with it. In two-body rows the keyframed body's velocity enters jv, so a moving door or a bone-driven body pushes dynamic ones [I]. Their velocity comes from the engine's drive (`0x7267B0`, [motion.md](motion.md) 4.3) or from the library's move-to actions (`0x87FE40` / `0x87FEA0`, from the engine wrapper's vt+0x104 / +0x108: on their first substep v = (target − start)/h, on the next 0 and the action ends; a body that isn't simulated is teleported).
+The flag (`0x880090` → body vt+0x44 `0x8E6BA0` → `0x8E54B0`: state +0x4A bit 3) makes the solver see zero inverse mass and inertia and skip gravity and damping; the velocity set from outside is kept and the position integrates with it. In two-body rows the keyframed body's velocity enters jv, so a moving door or a bone-driven body pushes dynamic ones, and a keyframed ragdoll body pulls its jointed neighbours along. Their velocity comes from the engine's drive (`0x7267B0`, [motion.md](motion.md) 4.3) or from the library's move-to actions (`0x87FE40` / `0x87FEA0`, from the engine wrapper's vt+0x104 / +0x108: on their first substep v = (target − start)/h, on the next 0 and the action ends; a body that isn't simulated is teleported).
+
+### 5.4 The cone, the orientation motor and the motors' gain [V]
+
+**The cone** (`0x936E50`): circular when |cone1/cone2 − 1| ≤ 1e−4 in every lane: the row's axis n, the error cone1 − |ψ|. Else, below a swing of 1e−5 the axis n and the error 0; otherwise the swing's point (cos φ, sin φ)·|ψ| (`__libm_sse2_cosf`, `_sinf`), its nearest point on the ellipse x²/cone1² + y²/cone2² = 1 (`0x955E30`: on an axis within 1e−4, the vertex or, for a point inside the evolute, the off-axis foot; else Newton on t in (t + b²)²(t + a²)² − (t + b²)²a²x² − (t + a²)²b²y², from 0 inside the ellipse and from |p|·max(a, b) outside, at most 19 steps, until the residual is under 1e−4) and the unit normal there (`0x956210`: (px, a²·py/b²) normalised); the error the distance from the point to the ellipse along that normal (≥ 0 inside), the axis n turned about the base body's main axis by asin((y·nx − x·ny)/|ψ|), its argument clamped to ±1 (`__libm_sse2_asinf`): the angle between the swing's direction and the normal.
+
+**The orientation motor** (`0x9557D0`): q1 the relative rotation's quaternion and q2 the target's (`0x8F3400`, each normalised), q2 negated when q1·q2 < 0; p = q2 ⊗ conj(q1) normalised; the error e = asin(p.xyz) lane by lane (clamped) × 0.4·(−2/h), scaled to the maximum velocity when longer than it in every lane, turned by A's rotation; the bias e with maxForce·h in w. Its rows are types 12 / 13, which the solver prepares and solves with the anchor's routines (`0x952C60`, `0x953120`; `0x952900`, `0x952F10`): their linear Jacobian is I, so the motor's J is [I, I] and it drives v + ω toward the target rate, not ω alone (known-bugs.md #75).
+
+**The motors' gain** (the engine's, `0x72AC60`): a strength s in [0, 1] becomes the maximum force `10^(6·clamp(s, 0, 1)) − 1` (`__libm_sse2_powf`, 6.0 at `0xC946D0`), and a strength of 0 turns the motor off (`0x72B900`, `0x72B970`). The library's setters (`0x87C670` the hinge's target, `0x87C6A0` its force, `0x87C740` its mode; `0x87C800` the spherical target, `0x87C8A0` its force, `0x87C960` its switch) each end with a wake of A.
+
+**6-DOF** (`0x9344D0`, types 14–21): per axis, freedom 0 locked (hard, or soft with stiffness and damping), 1 free, 2 limited [I names]; not transcribed: no shipped `.mtn` has one and the gamecode makes none.
 
 ## 6. Sleeping [V]
 
@@ -385,8 +402,8 @@ Queries: `0x87E790 mot_World_Cast`, `0x87D990 / 0x87DCB0 / 0x87D810 / 0x87D6D0 m
 ## 11. Open questions
 
 - The readers of the description's +0x1E, +0x1F, +0x20; who fills the CCD tree (S+0x7C) and which engine flag sets a shape's bit 0x10.
-- The hinge and spherical descriptions' fields (motor mode, maximum velocity and force, limits), the cone ellipse (`0x936E50`), the twist rows, the orientation motor (`0x9557D0`).
-- The block rows' exact operation order (types 10–13, 22 / 23); the contact rows are transcribed (4.3, 4.4).
+- The 6-DOF's rows (`0x9344D0`, types 16–21): no data uses them.
+- Whether the orientation motor's linear part (5.4, known-bugs.md #75) was meant.
 - The hull's inertia.
 - The module callback with the slept and woken bodies (+0x1C): its registrant.
 - The bit-exact behaviour of the CRT's `powf`, `sinf`, `cosf`, and the `rcpps` refinement in `0x7267B0`.

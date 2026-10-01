@@ -57,13 +57,19 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, lib.nameOf(o.objectKey).c_str(), e.what());
         }
     }
-    // The ragdoll's file as a level component at the identity, its bodies but the hips (0) and the
-    // right thigh (1) disabled, those two made physical and placed
+    // The ragdoll's file twice as a level component at the identity, the hips (0) of the first and
+    // the right thigh (1) of the second kept (the others disabled: so their joints stay out of the
+    // islands, the two bodies apart), made physical and placed
     std::unique_ptr<motion::Modifier> ragdoll = motion::Modifier::level(lib, key, 0, core::Mat4{});
+    std::unique_ptr<motion::Modifier> second = motion::Modifier::level(lib, key, 0, core::Mat4{});
     motion::PhysicsEntity& entity = *ragdoll->entity();
-    for (size_t i = 2; i < entity.bodyCount(); i++) entity.body(i).setEnabled(false);
+    motion::PhysicsEntity& other = *second->entity();
+    for (size_t i = 0; i < entity.bodyCount(); i++) {
+        if (i != 0) entity.body(i).setEnabled(false);
+        if (i != 1) other.body(i).setEnabled(false);
+    }
     motion::PhysicsBody& hips = entity.body(0);
-    motion::PhysicsBody& thigh = entity.body(1);
+    motion::PhysicsBody& thigh = other.body(1);
     for (motion::PhysicsBody* b : {&hips, &thigh}) b->setKeyframed(false);
     core::Mat4 at;
     at.m[12] = drop.x, at.m[13] = drop.y, at.m[14] = drop.z + 1.0f;
@@ -92,6 +98,7 @@ void motionDrop(const big::Library& lib, const std::vector<k3d::SceneMotionObjec
         if (quiet < 0 && h.sleepState() == 2 && t.sleepState() == 2) quiet = 2;
         if (quiet >= 0 && quiet-- == 0) break;
     }
+    second.reset();
     ragdoll.reset();
     modifiers.clear();
     motion::Physics::setInstance(previous);

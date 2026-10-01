@@ -24,6 +24,7 @@ class Modifier;
 namespace motion {
 
 class MotionBody;
+struct MtnConstraint;
 class PhysicsEntity;
 struct GameMaterials;
 struct MeshGeometry;
@@ -57,6 +58,9 @@ public:
     size_t bodyCount() const { return bodies_.size(); }
     MotionBody& body(size_t i) { return *bodies_[i]; }
     skl::Modifier* skeleton() const { return skeleton_; }  // +0x2C
+    // Its constraints (motion/mtn_constraint.h), in the file's order
+    size_t constraintCount() const { return constraints_.size(); }
+    MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
 
     // 0x7521D0: each body's drive (0x741220) with the frame dt
     void prePhysics(f32 dt);
@@ -84,6 +88,7 @@ private:
     std::optional<core::Mat4> levelMatrix_;
     std::unique_ptr<PhysicsEntity> entity_;
     std::vector<std::unique_ptr<MotionBody>> bodies_;
+    std::vector<std::unique_ptr<MtnConstraint>> constraints_;
     skl::Modifier* skeleton_ = nullptr;
 };
 

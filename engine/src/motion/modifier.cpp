@@ -7,6 +7,7 @@
 #include "motion/game_materials.h"
 #include "motion/geometry.h"
 #include "motion/motion_body.h"
+#include "motion/mtn_constraint.h"
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
@@ -23,10 +24,12 @@ Modifier::Modifier(const Modifier& o)
     : obj::Modifier(o), file_(o.file_), library_(o.library_), levelMatrix_(o.levelMatrix_) {}
 
 Modifier::~Modifier() {
-    // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies
+    // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
+    // library joints); the constraints after
     removeFromWorld();
     bodies_.clear();
     entity_.reset();
+    constraints_.clear();
 }
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey, u32 objectKey) {
@@ -50,13 +53,16 @@ std::unique_ptr<Modifier> Modifier::level(const big::Library& library, u32 mtnKe
 }
 
 void Modifier::enterWorld() {
-    // AfterLoading (0x7C8150): [I] the constraints' links (0x7C2DA0) come with the joints (package 3)
+    // AfterLoading (0x7C8150): the entity and bodies, then the constraints' links (0x7C2DA0)
     if (entity_ || !Physics::instance()) return;
     entity_ = std::make_unique<PhysicsEntity>(library_ ? library_->nameOf(objectKey()) : std::string(), 0);
     entity_->owner = this;
     if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
     createPhysics();
     entity_->setListsFrozen(false);  // +0xC = 0
+    constraints_.clear();
+    for (const Constraint& c : file_->constraints) constraints_.push_back(std::make_unique<MtnConstraint>(c, *this));
+    for (auto& c : constraints_) c->link();
 }
 
 void Modifier::createPhysics() {
@@ -89,7 +95,7 @@ void Modifier::addToWorld() {
     if (!entity_->inWorld()) return;
     for (auto& b : bodies_)
         if (b->wrapper()) b->wrapper()->setInserted(true);  // 0x752160(1)
-    // [I] the joints (0x7C3590) come with package 3
+    for (auto& c : constraints_) c->createJoint();  // 0x7C3590
 }
 
 void Modifier::removeFromWorld() {

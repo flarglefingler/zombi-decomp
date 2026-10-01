@@ -18,6 +18,7 @@ class RigidBody;
 
 namespace motion {
 
+class Joint;
 class MotionBody;
 class PhysicsEntity;
 
@@ -103,13 +104,24 @@ public:
     void setEffectorOnContact(bool on);      // 0x79B9B0: flag 0x10
     // vt+0xFC (0x729350 -> 0x880090): the keyframed switch; each shape's ragdoll group swapped
     // (0x79FD00, 0x7A0320), the lists; leaving it, the bodies it overlaps ignored (0x726080, [I]
-    // package 3); the joints' refresh (0x72A700)
+    // with the queries); 0x72A700 then calls an empty function (0x627F00) for each shape
     void setKeyframed(bool on);
     bool keyframed() const;  // vt+0x100 (0x7261E0 -> 0x87FE10)
     void setIgnoreOverlapOnUnkeyframe(bool on);  // 0x729A10: flag 0x2000 (the .mtn flag 0x800)
     void setFlag1000(bool on);                    // 0x728FF0: the library's +0x6E bit 6
-    // +0x10: the joint to its parent (the joint's attached body). [I] Package 3
-    bool parentJointMotorised() const { return false; }  // 0x726230
+    // +0x10: the joint to its parent (set on the joint's attached body when both are of one entity,
+    // 0x72B030 / 0x72B2C0 / 0x72B1E0)
+    Joint* parentJoint = nullptr;
+    // 0x726230: a spherical parent joint with its motor on, or a hinge one in mode 1
+    bool parentJointMotorised() const;
+    // 0x729880: the move mode: 0 limp (keyframed off, the parent's motor off), 1 keyframed (motor
+    // off), 2 powered (keyframed off, the parent's motor on); 0x725B60: 3 for a static body
+    void setMoveMode(u32 mode);
+    u32 moveMode() const;
+    // 0x728FC0 -> 0x729810: the parent joint's motor on or off (a hinge's mode 1 / 0, a spherical
+    // joint's switch); 0x728F90 -> 0x7297B0: its strength
+    void setParentMotor(bool on);
+    void setMotorsStrength(f32 s);
 
     // 0x729E10(removing): the world's body lists (contact reports, overlaps, the zones)
     void updateLists(bool removing);

@@ -13,6 +13,7 @@
 namespace mot {
 
 class Entity;
+struct Constraint;
 class Island;
 class Shape;
 class World;
@@ -116,6 +117,9 @@ public:
     u16 islandSlot = 0xFFFF;
     // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)
     std::vector<ContactRecord*> records;
+    // +0x68: the joints it's in, in the order they were linked (0x903250(2); a joint to the world
+    // isn't linked)
+    std::vector<Constraint*> constraints;
     void* userData = nullptr;  // the engine's body wrapper (+0x14 in the exe)
 
     // The rigid body's vt+0x14 (0x8EBB80) / +0x10 (0x8EC160): awake (the state's low bits and the

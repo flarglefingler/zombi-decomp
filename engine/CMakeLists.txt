@@ -109,6 +109,8 @@ add_library(zd_engine STATIC
   src/motion/geometry.cpp
   src/motion/game_materials.cpp
   src/motion/motion_body.cpp
+  src/motion/joint.cpp
+  src/motion/mtn_constraint.cpp
   src/motion/physics.cpp
   src/motion/physics_world.cpp
   src/motion/physics_entity.cpp
@@ -141,6 +143,12 @@ add_library(zd_engine STATIC
   src/mot/solver_rows.cpp
   src/mot/solver_contacts.cpp
   src/mot/solver.cpp
+  src/mot/constraint.cpp
+  src/mot/joint_rows.cpp
+  src/mot/cone_limit.cpp
+  src/mot/joint_point_to_point.cpp
+  src/mot/joint_hinge.cpp
+  src/mot/joint_spherical.cpp
   src/crt/libm.cpp
   src/crt/qsort.cpp
   src/skl/skeleton.cpp
@@ -284,7 +292,7 @@ set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/no
                             src/mth/matrix_interp.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
-set_source_files_properties(src/motion/motion_body.cpp src/motion/physics.cpp src/motion/physics_world.cpp
+set_source_files_properties(src/motion/motion_body.cpp src/motion/joint.cpp src/motion/mtn_constraint.cpp src/motion/physics.cpp src/motion/physics_world.cpp
                             src/motion/physics_entity.cpp src/motion/physics_body.cpp src/motion/physics_shape.cpp
                             src/mot/world.cpp src/mot/entity.cpp src/mot/body.cpp src/mot/rigid_body.cpp
                             src/mot/shape_sphere.cpp src/mot/shape_box.cpp src/mot/shape_capsule.cpp
@@ -296,6 +304,8 @@ set_source_files_properties(src/motion/motion_body.cpp src/motion/physics.cpp sr
                             src/mot/contact_record.cpp src/mot/broadphase.cpp src/mot/narrowphase.cpp
                             src/mot/island.cpp src/mot/island_manager.cpp src/mot/solver_rows.cpp
                             src/mot/solver_contacts.cpp src/mot/solver.cpp src/crt/qsort.cpp
+                            src/mot/constraint.cpp src/mot/joint_rows.cpp src/mot/cone_limit.cpp
+                            src/mot/joint_point_to_point.cpp src/mot/joint_hinge.cpp src/mot/joint_spherical.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
 set_source_files_properties(src/k3d/skin.cpp src/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -528,7 +538,7 @@ add_executable(zd_sound src/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
-add_executable(zd_physics src/tools/physics.cpp src/tools/motion_listing.cpp src/tools/motion_drop.cpp)
+add_executable(zd_physics src/tools/physics.cpp src/tools/motion_listing.cpp src/tools/motion_drop.cpp src/tools/motion_chain.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

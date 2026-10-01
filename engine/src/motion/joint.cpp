@@ -1,0 +1,94 @@
+#include "motion/joint.h"
+
+#include "crt/libm.h"
+#include "mot/body.h"
+#include "mot/joint_hinge.h"
+#include "mot/joint_spherical.h"
+#include "mot/world.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
+
+namespace motion {
+
+namespace {
+
+// 0x890C60 on the library joint's body A (the library's setters end with it)
+void wakeA(mot::Constraint& c) {
+    if (mot::World* w = c.bodyA->world()) w->wakeBody(*c.bodyA);
+}
+
+}  // namespace
+
+f32 motorGain(f32 s) {
+    // 0x72AC60: c = (s − 0 ≥ 0) ? s : 0, then (1 − s ≥ 0) ? c : 1
+    f32 c = (s - 0.0f >= 0.0f) ? s : 0.0f;
+    if (!(1.0f - s >= 0.0f)) c = 1.0f;
+    return crt::libm_sse2_powf(10.0f, 6.0f * c) - 1.0f;
+}
+
+u32 Joint::kind() const { return library_->type(); }
+
+void Joint::applyHingeMotor() {
+    // 0x72B900 -> 0x87C740 (0x8F0D20: the mode, then a wake of A); the lists (0x72F9A0)
+    auto& hinge = static_cast<mot::Hinge&>(*library_);
+    hinge.desc.motorMode = hingeStrength_ == 0.0f ? 0 : hingeMode_;
+    wakeA(hinge);
+    base_->entity().updateLists();
+}
+
+void Joint::applySphericalMotor() {
+    // 0x72B970 -> 0x87C960 (0x8F19A0, a wake of A); the lists
+    auto& spherical = static_cast<mot::Spherical&>(*library_);
+    spherical.desc.motorOn = sphericalStrength_ == 0.0f ? false : sphericalMotor_;
+    wakeA(spherical);
+    base_->entity().updateLists();
+}
+
+void Joint::setSphericalMotor(bool on) {
+    // 0x72B8D0. [I] The write-back into the constraint's info (0x72BA10) isn't mirrored: the file
+    // is shared (docs/deviations.md T51 (5))
+    sphericalMotor_ = on;
+    applySphericalMotor();
+}
+
+void Joint::setHingeMode(u32 mode) {
+    // 0x72B6D0 (the info's +0x5C, 0x72B9D0, likewise)
+    hingeMode_ = mode;
+    applyHingeMotor();
+}
+
+void Joint::setSphericalTarget(const core::Mat4& m) {
+    // 0x72B840: only with the motor on; the matrix's 3x3 (0x79F8A0) into the description (0x87C800)
+    auto& spherical = static_cast<mot::Spherical&>(*library_);
+    if (!spherical.desc.motorOn) return;
+    for (int r = 0; r < 3; r++) spherical.desc.target.row[r] = {m.m[4 * r], m.m[4 * r + 1], m.m[4 * r + 2]};
+    wakeA(spherical);
+}
+
+void Joint::setHingeTarget(f32 target) {
+    // 0x72B680: only when the mode isn't 0 (0x87C670 -> 0x8F0DB0)
+    auto& hinge = static_cast<mot::Hinge&>(*library_);
+    if (hinge.desc.motorMode == 0) return;
+    hinge.desc.motorTarget = target;
+    wakeA(hinge);
+}
+
+void Joint::setStrength(f32 s) {
+    // 0x7297B0: 0x72B5E0 for a hinge, 0x72B790 for a spherical joint: the gain into the
+    // description (0x87C6A0 / 0x87C8A0, a wake of A), the motor applied
+    if (kind() == mot::Constraint::Hinge) {
+        hingeStrength_ = s;
+        auto& hinge = static_cast<mot::Hinge&>(*library_);
+        hinge.desc.maxForce = motorGain(s);
+        wakeA(hinge);
+        applyHingeMotor();
+    } else if (kind() == mot::Constraint::Spherical) {
+        sphericalStrength_ = s;
+        auto& spherical = static_cast<mot::Spherical&>(*library_);
+        spherical.desc.maxForce = motorGain(s);
+        wakeA(spherical);
+        applySphericalMotor();
+    }
+}
+
+}  // namespace motion

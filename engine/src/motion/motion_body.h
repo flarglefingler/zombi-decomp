@@ -39,9 +39,10 @@ public:
     core::Mat4 target() const;
     // 0x740350: placed on its target (vt+0x78); a body that isn't static has its velocities zeroed
     void resetToTarget();
-    // 0x741220: the frame's drive (the pre-frame list, with the frame dt). [I] Package 1: a body
-    // in move mode 1 (keyframed) is placed on its target (vt+0x78) instead of driven toward it by
-    // velocity (0x7267B0, docs/deviations.md T50)
+    // 0x741220: the frame's drive (the pre-frame list, with the frame dt). [I] A body in move mode 1
+    // (keyframed) is placed on its target (vt+0x78) instead of driven toward it by velocity
+    // (0x7267B0), and mode 2's motor targets (0x7264D0) aren't set: the engine's ragdoll's package
+    // (docs/deviations.md T50)
     void prePhysics(f32 dt);
 
     // +0x48: the evolution's type (−1 none, 0 a pose blend, 1 a motor evolution)

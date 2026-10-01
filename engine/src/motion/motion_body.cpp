@@ -217,9 +217,10 @@ void MotionBody::resetToTarget() {
 }
 
 void MotionBody::prePhysics(f32 dt) {
-    // 0x741220 (for an enabled body). [I] Package 1: a keyframed body (move mode 1) is placed on its
-    // target (docs/deviations.md T50); the drive by velocity (0x7267B0), the pose blend and the
-    // motors' targets (mode 2) come with the joints' and the ragdoll's packages
+    // 0x741220 (for an enabled body). [I] A keyframed body (move mode 1) is placed on its target
+    // (docs/deviations.md T50); the drive by velocity (0x7267B0), the pose blend, the motors'
+    // targets (mode 2, 0x7264D0) and the teleports (modes 0 and 3, 0x729C50) come with the engine's
+    // ragdoll's package (docs/formats/motion.md 11, 4)
     (void)dt;
     if (!wrapper_ || !wrapper_->enabled()) return;
     if (!wrapper_->isStatic() && wrapper_->keyframed()) wrapper_->setMatrix(target());

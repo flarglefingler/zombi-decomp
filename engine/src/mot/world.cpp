@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "mot/body.h"
+#include "mot/constraint.h"
 #include "mot/contact_record.h"
 #include "mot/entity.h"
 
@@ -14,6 +15,20 @@ World::~World() {
     for (Entity* e : entities_) e->world_ = nullptr;
 }
 
+Constraint& World::addConstraint(std::unique_ptr<Constraint> c) {
+    Constraint& joint = *c;
+    constraints_.push_back(std::move(c));
+    linkConstraint(joint);
+    if (joinsIslands(joint)) islands_.addConstraint(joint);
+    return joint;
+}
+
+void World::constraintAdded(Constraint& c) { islands_.addConstraint(c); }
+
+void World::constraintRemoved(Constraint& c) {
+    if (c.island) islands_.removeConstraint(c);
+}
+
 void World::addEntity(Entity& entity) {
     // 0x890DA0
     if (entity.world_ == this) return;
@@ -23,11 +38,47 @@ void World::addEntity(Entity& entity) {
         if (!b->enabled()) continue;
         if (islands_.addBody(*b, false)) broadphase_.add(*b);
     }
+    // Its joints into the islands
+    for (const auto& c : entity.constraints())
+        if (joinsIslands(*c)) islands_.addConstraint(*c);
 }
 
 void World::removeEntity(Entity& entity) {
     auto it = std::find(entities_.begin(), entities_.end(), &entity);
     if (it == entities_.end()) return;
+    // 0x893050 then 0x88F220: the joints of its enabled bodies (those to other entities taken out
+    // of the world's list, 0x892CC0; those with a disabled body freed) and its own, the ones in an
+    // island first (0x891970), those out of their islands; the ones to other entities freed
+    std::vector<Constraint*> joints;
+    std::vector<std::unique_ptr<Constraint>> foreign;
+    for (Body* b : entity.bodies()) {
+        for (size_t k = 0; k < b->constraints.size(); k++) {
+            Constraint* c = b->constraints[k];
+            if (!c->bodyB || !c->bodyB->entity() || c->bodyA->entity() == c->bodyB->entity()) continue;
+            for (size_t i = 0; i < constraints_.size(); i++) {
+                if (constraints_[i].get() != c) continue;
+                foreign.push_back(std::move(constraints_[i]));
+                constraints_.erase(constraints_.begin() + i);
+                break;
+            }
+            unlinkConstraint(*c);
+            k = size_t(-1);
+            if (c->bodyA->enabled() && c->bodyB->enabled()) joints.push_back(c);
+        }
+    }
+    for (const auto& c : entity.constraints())
+        if (c->bodyA->enabled() && (!c->bodyB || c->bodyB->enabled())) joints.push_back(c.get());
+    size_t lo = 0, hi = joints.size();
+    while (lo < hi) {  // [I] the partition's order (0x891970; T55 (4))
+        if (joints[lo]->island) {
+            lo++;
+        } else {
+            std::swap(joints[lo], joints[--hi]);
+        }
+    }
+    joints.resize(lo);
+    islands_.removeConstraints(joints);
+    foreign.clear();
     islands_.removeBodies(entity.bodies());
     for (Body* b : entity.bodies()) {
         if (!b->enabled()) continue;
@@ -114,26 +165,51 @@ void World::wakeBody(Body& body) {
 
 void World::bodyKeyframed(Body& body, bool on) {
     if (body.world() != this) return;
-    // [I] the joints' islands (0x88FCD0 / 0x88F1C0) and the move-to actions (0x90DA30) come with
-    // package 3
-    if (!on) body.keyframedMassProperties();
+    // [I] the move-to actions (0x90DA30, 0x892380) aren't run (docs/deviations.md T54)
+    const std::vector<Constraint*> joints = body.constraints;
+    if (on) {
+        // 0x8919E0: its joints whose A is keyframed and B static or keyframed out of the islands
+        for (Constraint* c : joints) {
+            if (!c->bodyA->enabled() || !c->bodyB->enabled() || !c->bodyA->keyframed()) continue;
+            if (c->bodyB->proxy.movable() && !c->bodyB->keyframed()) continue;
+            if (c->index != -1) islands_.removeConstraint(*c);
+        }
+    } else {
+        // 0x891AA0: its mass properties, then its joints back into the islands
+        body.keyframedMassProperties();
+        for (Constraint* c : joints)
+            if (c->bodyA->enabled() && c->bodyB->enabled() && c->index == -1) islands_.addConstraint(*c);
+    }
     if (body.enabled()) islands_.keyframedChanged(body, on);
 }
 
 void World::bodyEnabled(Body& body, bool on) {
     if (body.world() != this) return;
+    const std::vector<Constraint*> joints = body.constraints;
     if (on) {
-        // 0x891300 [I] its joints come with package 3
+        // 0x891300: its joints whose other body is enabled into the islands, when A isn't
+        // keyframed or B moves and isn't
         broadphase_.add(body);
         islands_.addBody(body, false);
         if (body.enabled() && body.island) {
             islands_.updateBody(body);
             body.activate();
         }
+        for (Constraint* c : joints) {
+            Body* other = c->bodyA == &body ? c->bodyB : c->bodyA;
+            if (!other || !other->enabled()) continue;
+            if (c->bodyA->keyframed() && !(c->bodyB && c->bodyB->proxy.movable() && !c->bodyB->keyframed())) continue;
+            islands_.addConstraint(*c);
+        }
         return;
     }
-    // 0x891220
+    // 0x891220: its joints to another entity's enabled bodies out of their islands
     wakeBody(body);
+    for (Constraint* c : joints) {
+        Body* other = c->bodyA == &body ? c->bodyB : c->bodyA;
+        if (!other || !other->enabled() || c->bodyA->entity() == c->bodyB->entity()) continue;
+        if (c->island) islands_.removeConstraint(*c);
+    }
     broadphase_.remove(body);
     if (body.island) islands_.removeBody(body);
     std::vector<std::unique_ptr<ContactRecord>> records = narrowphase_.removeBody(body);

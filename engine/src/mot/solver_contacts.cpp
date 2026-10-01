@@ -150,7 +150,7 @@ void normalRow2(NormalRow2& nr, const Common2& k, V4 rA, V4 rB, V4 n, V4 vn) {
 
 }  // namespace
 
-void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, ContactRows& rows) {
+void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows) {
     const Common k = common(m, c);
     for (u32 i = 0; i < m.count; i++) {
         ManifoldPoint& p = m.points[i];
@@ -192,7 +192,7 @@ void setupContactPoints(Manifold& m, const ContactConstants& c, SolverState& s, 
     }
 }
 
-void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, ContactRows& rows) {
+void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows) {
     const Common k = common(m, c);
     PatchRow& patch = rows.patches.emplace_back();
     patch.body = k.ia;
@@ -260,7 +260,7 @@ void setupContactPatch(Manifold& m, const ContactConstants& c, SolverState& s, C
     patch.sum = sum;
 }
 
-void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, ContactRows& rows) {
+void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows) {
     const Common2 k = common2(m, c);
     // The frictions' bias (unread): the separation along the tangent times invH·−0
     const V4 fk = V4::splat(k.invH * -0.0f);
@@ -308,7 +308,7 @@ void setupContactPoints2(Manifold& m, const ContactConstants& c, SolverState& s,
     }
 }
 
-void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, ContactRows& rows) {
+void setupContactPatch2(Manifold& m, const ContactConstants& c, SolverState& s, SolverRows& rows) {
     const Common2 k = common2(m, c);
     PatchRow2& patch = rows.patches2.emplace_back();
     patch.body = k.ia;

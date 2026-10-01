@@ -25,28 +25,6 @@ Inertia mul3(const Inertia& b, const Inertia& l) {
     return out;
 }
 
-// 0x8E82F0: the inverse by cofactors; the determinant (a0·c00 − (a1·a10 − a2·a9)·a4) + a8·c02, the
-// cofactors kept as they are when it's within 1e−6 of 1
-Inertia invert3(const Inertia& m) {
-    const f32 a0 = m.row[0].x, a1 = m.row[0].y, a2 = m.row[0].z;
-    const f32 a4 = m.row[1].x, a5 = m.row[1].y, a6 = m.row[1].z;
-    const f32 a8 = m.row[2].x, a9 = m.row[2].y, a10 = m.row[2].z;
-    const f32 c00 = a5 * a10 - a6 * a9;
-    const f32 t1 = a2 * a9, t2 = a1 * a10;
-    const f32 c02 = a1 * a6 - a2 * a5;
-    const f32 det = (a0 * c00 - (t2 - t1) * a4) + a8 * c02;
-    const f32 c01 = t1 - t2;
-    const f32 c10 = a8 * a6 - a4 * a10;
-    const f32 c11 = a0 * a10 - a8 * a2;
-    const f32 c12 = a4 * a2 - a0 * a6;
-    const f32 c20 = a4 * a9 - a8 * a5;
-    const f32 c21 = a8 * a1 - a0 * a9;
-    const f32 c22 = a0 * a5 - a4 * a1;
-    if (!(9.9999997e-07f < std::fabs(det - 1.0f))) return {{{c00, c01, c02}, {c10, c11, c12}, {c20, c21, c22}}};
-    const f32 inv = 1.0f / det;
-    return {{{inv * c00, inv * c01, inv * c02}, {inv * c10, inv * c11, inv * c12}, {inv * c20, inv * c21, inv * c22}}};
-}
-
 Inertia scaled(const Inertia& m, f32 s) {
     Inertia r;
     for (int i = 0; i < 3; i++) r.row[i] = {m.row[i].x * s, m.row[i].y * s, m.row[i].z * s};
@@ -233,9 +211,9 @@ void RigidBody::updateInertia() {
     if (trace == 0.0f) {
         inverseInertia_ = {};
     } else if (1e9f <= std::fabs(trace)) {
-        inverseInertia_ = scaled(invert3(scaled(inertia_, 1e-9f)), 1e-9f);
+        inverseInertia_ = scaled(invert(scaled(inertia_, 1e-9f)), 1e-9f);
     } else {
-        inverseInertia_ = invert3(inertia_);
+        inverseInertia_ = invert(inertia_);
     }
 }
 

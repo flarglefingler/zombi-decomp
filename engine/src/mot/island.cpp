@@ -59,6 +59,26 @@ void Island::addPair(ContactRecord& r) {
     pairs.push_back(&r);
 }
 
+bool Island::addConstraint(Constraint& c) {
+    if (0xFFFF <= constraints.size()) return false;
+    c.island = this;
+    c.index = i32(constraints.size());
+    constraints.push_back(&c);
+    return true;
+}
+
+void Island::removeConstraint(Constraint& c) {
+    const size_t at = size_t(c.index);
+    constraints[at] = constraints.back();
+    constraints.pop_back();
+    c.island = nullptr;
+    c.index = -1;
+    if (at < constraints.size()) {
+        constraints[at]->island = this;
+        constraints[at]->index = i32(at);
+    }
+}
+
 void Island::removePair(ContactRecord& r) {
     const i32 at = r.island;
     pairs[size_t(at)] = pairs.back();

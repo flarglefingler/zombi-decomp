@@ -18,6 +18,7 @@ namespace mot {
 
 class Body;
 class Entity;
+struct Constraint;
 
 class World {
 public:
@@ -56,6 +57,14 @@ public:
     // or not (a rigid body's centre of mass and inertia computed, out of the keyframed island)
     void bodyKeyframed(Body& body, bool on);
 
+    // 0x890D00: a joint between bodies of two entities joins the world's list (+0x58, 0x892130, its
+    // bodies' too) and, when its bodies are enabled and A isn't keyframed or B moves and isn't, the
+    // islands (0x88F1C0)
+    Constraint& addConstraint(std::unique_ptr<Constraint> c);
+    // The constraint listener (0x8914F0): event 2, a joint into the islands; 3, out of its island
+    void constraintAdded(Constraint& c);
+    void constraintRemoved(Constraint& c);
+
     BroadPhase& broadPhase() { return broadphase_; }
     NarrowPhase& narrowPhase() { return narrowphase_; }
     IslandManager& islands() { return islands_; }
@@ -72,6 +81,7 @@ private:
     NarrowPhase narrowphase_;
     IslandManager islands_{desc_};
     std::vector<Entity*> entities_;
+    std::vector<std::unique_ptr<Constraint>> constraints_;  // S+0x58
     u32 stepCounter_ = 1;
     u32 state_ = 0;
 };

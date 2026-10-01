@@ -124,4 +124,42 @@ f32 libm_sse2_cosf(f32 x) {
     }
 }
 
+namespace {
+
+// atan z for |z| ≤ 1: halved twice by atan z = 2·atan(z / (1 + √(1 + z²))) (|t| ≤ tan π/16 then),
+// then its series to t^31 (the next term is below 1e−23)
+f64 atanUnit(f64 z) {
+    f64 t = z;
+    for (int i = 0; i < 2; i++) t = t / (1.0 + std::sqrt(1.0 + t * t));
+    const f64 t2 = t * t;
+    f64 sum = 1.0 / 31.0;
+    for (int k = 29; k >= 1; k -= 2) sum = sum * -t2 + 1.0 / f64(k);
+    return 4.0 * (t * sum);
+}
+
+}  // namespace
+
+f64 libm_sse2_atan2(f64 y, f64 x) {
+    if (std::isnan(x) || std::isnan(y)) return std::numeric_limits<f64>::quiet_NaN();
+    const f64 pi = 2.0 * kPio2Hi + 2.0 * kPio2Lo;
+    if (y == 0.0) return (x > 0.0 || (x == 0.0 && !std::signbit(x))) ? y : std::copysign(pi, y);
+    if (x == 0.0) return std::copysign(kPio2Hi + kPio2Lo, y);
+    if (std::isinf(x)) {
+        if (std::isinf(y)) return std::copysign(x > 0.0 ? 0.5 * (kPio2Hi + kPio2Lo) : 1.5 * (kPio2Hi + kPio2Lo), y);
+        return x > 0.0 ? std::copysign(0.0, y) : std::copysign(pi, y);
+    }
+    if (std::isinf(y)) return std::copysign(kPio2Hi + kPio2Lo, y);
+    const f64 ax = std::fabs(x), ay = std::fabs(y);
+    f64 a = ay <= ax ? atanUnit(ay / ax) : (kPio2Hi - atanUnit(ax / ay)) + kPio2Lo;
+    if (x < 0.0) a = (2.0 * kPio2Hi - a) + 2.0 * kPio2Lo;
+    return std::copysign(a, y);
+}
+
+f32 libm_sse2_asinf(f32 x) {
+    if (std::isnan(x) || std::fabs(x) > 1.0f) return std::numeric_limits<f32>::quiet_NaN();
+    if (x == 0.0f) return x;
+    const f64 d = f64(x);
+    return f32(libm_sse2_atan2(d, std::sqrt((1.0 - d) * (1.0 + d))));
+}
+
 }  // namespace crt

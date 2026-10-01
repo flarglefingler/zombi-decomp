@@ -6,6 +6,7 @@
 #include "mot/entity.h"
 #include "mot/rigid_body.h"
 #include "mot/world.h"
+#include "motion/joint.h"
 #include "motion/motion_body.h"
 #include "motion/physics.h"
 #include "motion/physics_entity.h"
@@ -218,11 +219,14 @@ void PhysicsBody::setKeyframed(bool on) {
     if (isStatic() || on == keyframed()) return;
     library_->setKeyframed(on);  // 0x880090 (vt+0x44, then the wake)
     if (mot::World* w = library_->world()) w->wakeBody(*library_);
+    // [I] 0x72A380: its .mtn body's type set to 1 or 2 (a readback into the file's data, not
+    // mirrored: docs/deviations.md T51 (5))
     for (auto& s : shapes_) s->swapRagdollGroup(on);  // 0x79FD00, 0x7A0320
     updateLists(false);
     entity_.updateLists();
     // [I] leaving it, the bodies its box overlaps ignored until apart (0x726080, the .mtn flag
-    // 0x800), and the joints' refresh (0x72A700): the joints' package (3)
+    // 0x800): an overlap query, with the queries' package (T51 (9)). 0x72A700 calls an empty
+    // function (0x627F00) for each shape: nothing to do
 }
 
 void PhysicsBody::setIgnoreOverlapOnUnkeyframe(bool on) { flags = on ? flags | 0x2000 : flags & ~0x2000u; }
@@ -264,6 +268,51 @@ void PhysicsBody::updateLists(bool removing) {
 void PhysicsBody::zd_CollisionSet(bool on) {
     // 0x728D40
     for (auto& s : shapes_) s->setDetects(on);
+}
+
+bool PhysicsBody::parentJointMotorised() const {
+    // 0x726230
+    if (!parentJoint) return false;
+    const u32 k = parentJoint->kind();
+    if (k == 5 && parentJoint->sphericalMotor()) return true;
+    return k == 3 && parentJoint->hingeMode() == 1;
+}
+
+void PhysicsBody::setMoveMode(u32 mode) {
+    // 0x729880
+    if (mode == 0) {
+        setKeyframed(false);
+        setParentMotor(false);
+    } else if (mode == 1) {
+        setKeyframed(true);
+        setParentMotor(false);
+    } else if (mode == 2) {
+        setKeyframed(false);
+        setParentMotor(true);
+    }
+}
+
+u32 PhysicsBody::moveMode() const {
+    // 0x725B60
+    if (isStatic()) return 3;
+    if (keyframed()) return 1;
+    if (parentJoint && parentJointMotorised()) return 2;
+    return 0;
+}
+
+void PhysicsBody::setParentMotor(bool on) {
+    // 0x728FC0 -> 0x729810
+    if (!parentJoint) return;
+    const u32 k = parentJoint->kind();
+    if (k == 3)
+        parentJoint->setHingeMode(on ? 1 : 0);
+    else if (k == 5)
+        parentJoint->setSphericalMotor(on);
+}
+
+void PhysicsBody::setMotorsStrength(f32 s) {
+    // 0x728F90 -> 0x7297B0
+    if (parentJoint) parentJoint->setStrength(s);
 }
 
 }  // namespace motion

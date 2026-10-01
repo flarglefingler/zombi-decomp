@@ -24,7 +24,9 @@ public:
     bool addBody(Body& body);                  // 0x8FB700 (false past 0xFFFF bodies)
     void removeBody(Body& body);               // 0x8FC090 (its pairs and joints here first, 0x8FC0E0)
     void removePairsOf(Body& body);            // 0x8FC0E0: last to first; each pair's manifolds freed
-    void addPair(ContactRecord& r);            // 0x8FB750
+    void addPair(ContactRecord& r);
+    bool addConstraint(Constraint& c);     // 0x8FB790: at most 0xFFFF
+    void removeConstraint(Constraint& c);  // 0x8FC190: the last one into its place            // 0x8FB750
     void removePair(ContactRecord& r);         // 0x8FC1D0
     void absorb(Island& other);                // 0x8FBEE0: its bodies, pairs and joints appended
     void activateBodies();                     // 0x8FB6D0: each body awake, the island too
@@ -45,7 +47,7 @@ public:
     u32 index;                              // +8
     std::vector<Body*> bodies;              // +0xC / +0x10
     std::vector<ContactRecord*> pairs;      // +0x28 / +0x2C
-    std::vector<Constraint*> constraints;   // +0x54 / +0x58 (joints: package 3)
+    std::vector<Constraint*> constraints;   // +0x54 / +0x58: its joints
     bool asleep = false;                    // +0x60
     bool marked = false;                    // +0x61
 };
