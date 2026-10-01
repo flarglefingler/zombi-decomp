@@ -276,9 +276,11 @@ public:
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target's visuals with the gamecode's helper (0x1005C470,
-    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (every visual of its
+    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (the first visual of its
     // table's shape objects, its head and its accessory, the objects the Shape_Manager's channel map
-    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does);
+    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does), 2
+    // the first-person arms (the player's puppet's table's shape objects of region 4, 0x1027A8C0, which
+    // 0x100DC660's channel call 0x1027B550(0xE, 1, 4) takes);
     // switched on, the levels' clocks restart (param 0x1C = 0), as the decay and the player's blood do. A
     // test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7). How many
     // levels matched; -1 without the target.
