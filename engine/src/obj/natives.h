@@ -20,6 +20,7 @@ void MDF_ControlRenderSet(zd_MDF* modifier, i64 render);          // 653, 0x752B
 i64 MDF_IsApply(zd_MDF* modifier);                                // 661, 0x7536E0: +0xC & 2
 i64 OBJ_IsApply(zd_OBJ* object);                                  // 1096, 0x6CED50: control +0x14 & 0x400
 i64 OBJ_IsDuplicated(zd_OBJ* object);                             // 1097, 0x6CEE10: +0x18 & 0x10000000
+i64 OBJ_RenderRankGet(zd_OBJ* object);                            // 1125, 0x6D0D50: +0x25
 void OBJ_RenderRankSet(zd_OBJ* object, i64 rank);                 // 1126, 0x6D0DF0: +0x25
 // 1119 / 1154 / 1061 (0x6D05C0 / 0x6D3180 / 0x6CD120): the initial transform's (zd_OBJ_GetInitTransform,
 // 0x633B70) position (+0x80), sight (+0x50) and banking (+0x60)

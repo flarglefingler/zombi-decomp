@@ -1,9 +1,9 @@
-// The puppets' animation signals (rabbids::Puppet 0x10271420, reached through HumanPuppetFPS's
-// vt+0x80 from the actor's AfterPhysics_CB): the signals the action kit's anims crossed this frame
+// The puppets' animation signals (rabbids::Puppet 0x10271420, reached through the puppet's vt+0x80
+// from the actor's AfterPhysics_CB): the signals the action kit's anims crossed this frame
 // (ACT_CurNumSignalsGet and the ACT_CurSignal* getters; docs/formats/animation.md 3.6), played as
 // sounds through the puppet's sound helper. docs/player.md, Other movement sounds.
 
-#include "rabbids/human_puppet_fps.h"
+#include "rabbids/puppet.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {
@@ -13,15 +13,7 @@ constexpr i64 kSounds = 2000;     // the sound signals
 constexpr i64 kFootsteps = 0x3EA; // 1002: footsteps (an id: a footstep type) or surface sounds
 }  // namespace
 
-void HumanPuppetFPS::afterPhysics(f32) {
-    // vt+0x80 (0x10275160): vt+0x54 (0x10074860 -> 0x10071D10 -> 0x10271420, then its lower
-    // body), 0x10275000, vt+0x7C (0x1019F8A0: nothing)
-    signalsPlay();
-    lowerBodyUpdate();
-    signalSoundsForget();
-}
-
-void HumanPuppetFPS::signalsPlay() {
+void Puppet::signalsPlay() {
     // 0x10271420
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = actions_.kit();  // +0xE4
@@ -101,7 +93,7 @@ void HumanPuppetFPS::signalsPlay() {
     // 6000) that set the actor's flags and the camera's
 }
 
-void HumanPuppetFPS::signalSoundsForget() {
+void Puppet::signalSoundsForget() {
     // 0x10275000: 0x10274D00 (the recorded item's replay while +0x1E0 and +0x1E4 are set: never
     // here, +0x1E4 is −1), then each signal sound's list that stopped playing is stopped and dropped
     for (size_t k = 0; k < signalSounds_.size();) {

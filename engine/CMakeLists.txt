@@ -238,6 +238,9 @@ add_library(rabbids SHARED
   src/rabbids/shape_manager.cpp
   src/rabbids/human_puppet_fps_lower_body.cpp
   src/rabbids/entity.cpp
+  src/rabbids/actor.cpp
+  src/rabbids/actor_detector.cpp
+  src/rabbids/puppet.cpp
   src/rabbids/door.cpp
   src/rabbids/door_states.cpp
   src/rabbids/door_blocker.cpp

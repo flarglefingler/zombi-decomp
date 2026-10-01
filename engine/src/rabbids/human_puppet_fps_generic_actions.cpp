@@ -1,5 +1,5 @@
-// rabbids::HumanPuppetFPS's generic actions: its map (vt+0x144, 0x10074D10) and PlayGenericAction
-// (vt+0x140, Puppet 0x10273790). docs/player.md, Interactions.
+// rabbids::HumanPuppetFPS's generic actions: its map (vt+0x144, 0x10074D10), which PlayGenericAction
+// (vt+0x140, Puppet 0x10273790, rabbids/puppet.h) reads. docs/player.md, Interactions.
 #include "rabbids/generic_action_map.h"
 #include "rabbids/human_puppet_fps.h"
 
@@ -50,21 +50,6 @@ GenericActionMap* HumanPuppetFPS::genericActionsGet(zd_MDF* kit) {
     if (map.empty())
         for (const auto& e : kGenericActions) map.add(kit, e.generic, e.action, 0, false);
     return &map;
-}
-
-i32 HumanPuppetFPS::genericLookup(i32 generic) const {
-    // 0x1025BCF0
-    const GenericActionMap* map = actions_.genericMap();
-    return map ? map->lookup(u32(generic), category_, categoryParents_, nullptr) : -1;
-}
-
-void HumanPuppetFPS::playGenericAction(i32 generic, bool b1, bool b2, i32 flags) {
-    // vt+0x140 (Puppet 0x10273790): the generic id's kit action for the puppet's category (+0x130,
-    // its parents +0x134), played through vt+0x128 without the variation pick (the map picked)
-    i32 action = -1;
-    if (!actions_.genericBegin(u32(generic), category_, categoryParents_, &action)) return;
-    if (action != -1) playAction(action, b1, b2, flags);
-    actions_.genericEnd(generic);
 }
 
 }  // namespace rabbids

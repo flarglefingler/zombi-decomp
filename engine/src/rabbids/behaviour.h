@@ -9,6 +9,7 @@
 // values). docs/player.md, Behaviours.
 namespace rabbids {
 
+class Actor;
 class PlayableActor;
 
 class zd_Behaviour {
@@ -29,10 +30,13 @@ public:
     virtual void exit(bool aborted) { (void)aborted; }     // vt+0x1C
     virtual i32 id() const = 0;                            // vt+0x20
     // vt+0x30 (0x10262460): its actor (+4)
-    void actorSet(PlayableActor* actor) { actor_ = actor; }
+    void actorSet(Actor* actor);
 
 protected:
-    PlayableActor* actor_ = nullptr;  // +4
+    Actor* owner_ = nullptr;          // +4
+    // The same actor as the player's (its vt+0x12C), what the player's behaviours drive; null for
+    // another actor's
+    PlayableActor* actor_ = nullptr;
 };
 
 }  // namespace rabbids

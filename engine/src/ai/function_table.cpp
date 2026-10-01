@@ -130,6 +130,7 @@ AIFunctionTable build() {
     t.OBJ_IsApply = obj::OBJ_IsApply;
     t.OBJ_IsDuplicated = obj::OBJ_IsDuplicated;
     t.OBJ_PosInitGet = obj::OBJ_PosInitGet;
+    t.OBJ_RenderRankGet = obj::OBJ_RenderRankGet;
     t.OBJ_RenderRankSet = obj::OBJ_RenderRankSet;
     t.OBJ_SightInitGet = obj::OBJ_SightInitGet;
     t.OBJ_SightGet = obj::OBJ_SightGet;

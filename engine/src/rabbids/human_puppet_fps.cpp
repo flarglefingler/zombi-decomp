@@ -29,6 +29,7 @@ void setColumn(core::Mat4& m, int c, core::Vec3 v) {
 
 HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     Tuning t(puppet, kClassName);
+    kind_ = 1;  // +0x288: first person [I] (SetupPuppets' camera mode, 0x100E47B0, isn't traced)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     lookUp_ = t.f("m_View_VerticalLookAtMax_Up");
@@ -94,35 +95,10 @@ void HumanPuppetFPS::zd_Init() {
     scuffCount_ = scuffFrequency_;
 }
 
-i32 HumanPuppetFPS::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
-    // 0x10274DE0
-    i32 instance = -1;
-    if (soundsAlways_ || &list != &ownSounds_) {
-        // (the flags pushed as 0xFFFFFFFF, 0: SND_Play's for an untracked list)
-        instance = sounds_.play(list, item, object, kitRank, false, i64(0xFFFFFFFFu), switchVariable, switchValue, 0);
-        soundListParamSet(list, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E00
-        if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
-        if (followMode_ != 0) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
-    }
-    return instance;
+PlayableActor* HumanPuppetFPS::actor() const {
+    // (the first-person puppet's actor is the player's)
+    return static_cast<PlayableActor*>(actor_);
 }
-
-void HumanPuppetFPS::setActor(PlayableActor* actor) {
-    // 0x10274B00: the actor (+0xBC); the puppet's apply rank is the actor's + 1
-    actor_ = actor;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (actor && actor->object != object) ai.OBJ_ApplyRankSet(object, ai.OBJ_ApplyRankGet(actor->object) + 1);
-}
-
-core::Mat4 HumanPuppetFPS::matrix() const {
-    core::Mat4 m;
-    object->zd_MatrixGetM44(&m);
-    return m;
-}
-
-core::Vec3 HumanPuppetFPS::sight() const { return column(matrix(), 1); }
-core::Vec3 HumanPuppetFPS::right() const { return column(matrix(), 0); }
-core::Vec3 HumanPuppetFPS::up() const { return column(matrix(), 2); }
 
 void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
     object->zd_MatrixSetM44(&m);
@@ -142,60 +118,10 @@ core::Mat4 HumanPuppetFPS::headFrame() const {
     return m;
 }
 
-void HumanPuppetFPS::unColAdd(zd_OBJ* o) {
-    // 0x10272350: kept (a reference, +0x254), then DYN_UnColAdd
-    if (!dyn_) return;
-    unCol_.push_back(o);
-    g_AIFunctionTable->DYN_UnColAdd(dyn_, o);
-}
-
-void HumanPuppetFPS::unColRemove(zd_OBJ* o) {
-    // 0x102724B0: its first reference out of +0x254, then DYN_UnColRemove
-    if (!dyn_) return;
-    for (auto it = unCol_.begin(); it != unCol_.end(); ++it)
-        if (*it == o) {
-            unCol_.erase(it);
-            break;
-        }
-    g_AIFunctionTable->DYN_UnColRemove(dyn_, o);
-}
-
-void HumanPuppetFPS::zdmOff(i64 index) {
-    // 0x102723F0
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (!dyn_) return;
-    if (index != -1) {
-        ai.DYN_ZDMFlagsSet(dyn_, index, 2, 0);
-        return;
-    }
-    for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 2, 0);
-}
-
-void HumanPuppetFPS::zdmOn(i64 index) {
-    // 0x10272520
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (!dyn_) return;
-    if (index != -1) {
-        ai.DYN_ZDMFlagsSet(dyn_, index, 0, 2);
-        return;
-    }
-    for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
-}
-
 void HumanPuppetFPS::place(const SteeringTarget& cmd) {
     // vt+0xD8 (0x1007A850) -> 0x10072BF0 -> 0x10275080 (then the other puppet's, +0x2DC: none)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    object->zd_SightBankingSet(&cmd.dir, &cmd.up);  // vt+0x30
-    if (!cmd.f51) {
-        core::Vec3 old;
-        ai.OBJ_OldPosGet(object, &old);
-        ai.OBJ_PosSetCut(object, &old);
-        object->zd_PosSet(&cmd.pos);  // vt+0x1C: a move from the old position
-    } else {
-        ai.OBJ_PosSetCut(object, &cmd.pos);
-    }
-    // (the object's MOTION bodies, OBJ_MDFGet class 0x44 -> physics vt+0x2C -> vt+0x40: not mirrored)
-    target_ = cmd;  // +0x68
+    placeObject(cmd);
     lookDirty_ = true;
     steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
     if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
@@ -221,14 +147,6 @@ void HumanPuppetFPS::depthRangeSet(bool on) {
     ai.TBL_ShapeObjsGet(table_, objs.data(), count);
     for (zd_OBJ* o : objs)
         if (o) visuals(o);
-}
-
-core::Mat4 HumanPuppetFPS::boneOrIdentity(u32 hash) const {
-    // 0x10273E90
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    core::Mat4 m;
-    if (skeleton_ && ai.SKL_BoneExists(skeleton_, i64(i32(hash))) != 0) ai.SKL_OwnerGet(skeleton_, i64(i32(hash)), &m);
-    return m;
 }
 
 void HumanPuppetFPS::setGait(int gait) {
@@ -260,21 +178,6 @@ bool HumanPuppetFPS::signalNow(i64 list) const {
     // taken as passing (neither is traced)
     if (!actions_.kit()) return false;
     return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
-}
-
-bool HumanPuppetFPS::hasCommand() {
-    // FUN_10272BF0
-    const bool c = category(0) || category(4) || category(5) || category(3);
-    if (actor_) {
-        // (pup +0xBC vt+0xAC -> vt+0x12C: the actor)
-        if (!actions_.b1()) {
-            if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) {
-                if (!signalNow(6005)) return false;
-            }
-        }
-        return c;
-    }
-    return false;  // (& the puppet's +0x1F0 without an actor: not the player's)
 }
 
 void HumanPuppetFPS::updateLook(f32 dt) {
@@ -321,18 +224,13 @@ void HumanPuppetFPS::updateLook(f32 dt) {
 
 void HumanPuppetFPS::zd_Update(f32 dt) {
     // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate, when it has a function (the commode's follow)
-    if (delegateFn_) delegateFn_(delegateObject_);
+    delegateRun();
     // The object's DYN (component 2) applied just before, with the speed the steering set last
     // frame. With collision it may put back the old transform's rotation (a contact's matrix is
     // the old transform moved, docs/formats/physics.md 2.4): the old transform is last frame's
     // end, which already has last frame's turn.
-    // vt+0x160 (0x10272690): the ground timer, the DYN's ground report with a grace time: 0.1 s
-    // while it reports ground, counting down to 0 otherwise. (It also keeps the report's normal
-    // and speed, +0x238 / +0x244, which nothing here reads yet.)
-    if (g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0)
-        groundTimer_ = 0.1f;
-    else
-        groundTimer_ = std::fmax(0.0f, groundTimer_ - dt);
+    // vt+0x160 (0x10272690): the ground timer
+    groundTimerUpdate(dt);
     // vt+0x6C (0x1007AEC0): the turn and the pitch; then vt+0x78 (0x1007A8A0) the animation's
     // action and its weights, for the action kit (component 9), which applies next, then its
     // callback.
@@ -348,10 +246,10 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
     PuppetAnimationInputs in;
     in.speed = speed_;
     in.maxSpeed = maxSpeed();
-    in.stamina = actor_ ? actor_->stamina() : 1.0f;
+    in.stamina = actor_ ? actor()->stamina() : 1.0f;
     in.restCurve = restCurve_;
     in.runCurve = runCurve_;
-    if (actor_) in.crouchSpeedFactor = actor_->crouchSpeedFactor();
+    if (actor_) in.crouchSpeedFactor = actor()->crouchSpeedFactor();
     actions_.variablesSet(in);
 }
 
@@ -433,7 +331,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             // vault turns them off) and the action without custom flag 0x20
             if (0.3f < airTime_ && 0.0f < landCoef_) {
                 bool coef = false;
-                if (actor_ && actor_->landingReactions()) {
+                if (actor_ && actor()->landingReactions()) {
                     landT_ = 0;
                     if ((actions_.customFlags() & 0x20u) == 0) {
                         landCoef_ = evalCurve(landingCoef_, landCoef_, 0.0f);

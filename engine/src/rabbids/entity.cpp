@@ -1,13 +1,14 @@
 #include "rabbids/entity.h"
 
 #include "rabbids/interfaces.h"
+#include "rabbids/puppet.h"
 
 namespace rabbids {
 
 Entity::Entity(const reflx::View& values, const char*) {
-    // 0x1025AEA0 (the puppet reference; m_type, m_circleSelectionScale and m_NetPosition aren't read
-    // by what's mirrored)
+    // 0x1025AEA0 (m_circleSelectionScale and m_NetPosition aren't read by what's mirrored)
     puppetKey_ = values.keyField("m_aiPuppetObject").value_or(0);
+    type_ = values.i32Field("m_type").value_or(-1);
 }
 
 void Entity::zd_Reset() {
@@ -15,7 +16,8 @@ void Entity::zd_Reset() {
     // 0xEFFFF and 0x15FFFF, aren't: the engine fires neither event; docs/deviations.md T27)
     if (active_) active_ = false;  // (vt+0xBC: nothing for the doors)
     followMode_ = 0;               // vt+0xD4 (0x1006D420)
-    // (+0xBC, the puppet: none; +0x198 / +0x19C, ids DAT_1035AD88 / 8C, not read here)
+    puppet_ = nullptr;             // +0xBC
+    // (+0x198 / +0x19C, the entity manager's object reference, DAT_1035AD88 / 8C: not kept here)
     const i64 r = rank();  // vt+0xC4
     g_AIFunctionTable->OBJ_ApplyRankSet(object, r);
     g_AIFunctionTable->OBJ_RenderRankSet(object, r);
@@ -23,8 +25,10 @@ void Entity::zd_Reset() {
 
 void Entity::zd_Init() {
     // 0x1025CAA0. 0x1025BB10: the puppet from m_aiPuppetObject (a copy of it when the entity is
-    // itself a copy); the doors have none, so +0xBC stays null and vt+0xC8 (0x1025C2D0 -> vt+0xA0,
-    // the puppet's vt+0x150) does nothing.
+    // itself a copy). [I] Only the case of no such object is mirrored: the doors have none, and the
+    // zombie actor's (8AD00A0B in Zombie_Actor.reflx) isn't in the data, so +0xBC stays null and
+    // vt+0xC8 (0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150) does nothing; the spawn links the
+    // zombie's puppet after (0x1025C7C0).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.OBJ_IsApply(object) != 0) {
         // Out of the world until it's spawned: not applied, rendered unless it's a copy (vt+0x54)
@@ -33,15 +37,25 @@ void Entity::zd_Init() {
         // (0x102A70E0 with the callback 0x1025C2F0), which places it where it is, applied and
         // rendered (vt+0x58 with 0x101). [I] There's no entity manager yet: the spawn runs at once
         // (docs/deviations.md T27).
-        spawn(object->zd_PosGet(), object->zd_SightGet(), object->zd_BankingGet(), true, true);
+        spawn(object->zd_PosGet(), object->zd_SightGet(), true, true);
     }
     sounds_.init(object);  // +0x78 (0x10039B30)
 }
 
 void Entity::zd_Start() {
-    // 0x1025CA20: AfterPhysics_CB on the world's event 1 (0x1000B220, list 0); the puppet's
-    // placement (follow mode 2 / vt+0xB0) only with a puppet
-    g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
+    // 0x1025CA20: AfterPhysics_CB on the world's event 1 (0x1000B220, list 0); with a puppet, in
+    // follow mode 2 the entity takes the puppet's position, sight and banking, and in the others
+    // but 3 the puppet is placed at the entity (vt+0xB0(1, 0, 1))
+    afterPhysicsHook();
+    if (!puppet_) return;
+    if (followMode_ == 2) {
+        const core::Vec3 p = puppet_->object->zd_PosGet();
+        object->zd_PosSet(&p);
+        const core::Vec3 banking = puppet_->object->zd_BankingGet(), sight = puppet_->object->zd_SightGet();
+        object->zd_SightBankingSet(&sight, &banking);
+    } else if (followMode_ != 3) {
+        puppetPlace(true, false, true);
+    }
 }
 
 void Entity::zd_Update(f32 dt) {
@@ -53,35 +67,133 @@ void Entity::zd_Update(f32 dt) {
 
 void Entity::entityUpdate(f32) {
     // 0x1025B790. 0x1025B980: active while the object and the AI modifier apply; a change calls
-    // vt+0xB8 / vt+0xBC (nothing for the doors). (0x10259F00, the move command's reset, and the
-    // puppet's distance check (vt+0xB0 beyond 0.5 m) have no part here: no command, no puppet.)
+    // vt+0xB8 / vt+0xBC (nothing for the doors). Then the move command's reset (0x10259F00). (The
+    // puppet's distance check, vt+0xB0 beyond 0.5 m, isn't mirrored.)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     active_ = ai.OBJ_IsApply(object) != 0 && ai.MDF_IsApply(modifier) != 0;
+    command_.reset();
+}
+
+void Entity::puppetSet(Puppet* puppet) {
+    // 0x1025C7C0 (vt+0xC8 with the old puppet: 0x10255460, not mirrored)
+    if (!puppet) return;
+    if (puppet_) puppet_->setActor(nullptr);
+    puppet_ = puppet;
+    puppet_->setActor(this);
 }
 
 void Entity::controlSet(bool apply, bool render) {
     // 0x1025B820
     g_AIFunctionTable->OBJ_ControlApplySet(object, apply ? 1 : 0);
     g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
+    if (puppet_) {
+        // the puppet's vt+0x84 (0x1005CD60; the first-person puppet's 0x10071BF0 isn't mirrored)
+        g_AIFunctionTable->OBJ_ControlApplySet(puppet_->object, apply ? 1 : 0);
+        g_AIFunctionTable->OBJ_ControlRenderSet(puppet_->object, render ? 1 : 0);
+    }
 }
 
-void Entity::spawn(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool apply, bool render) {
+void Entity::spawn(core::Vec3 position, core::Vec3 sight, bool apply, bool render) {
     // 0x1025C850: the banking read first (vt+0x34), the position set (vt+0x1C), the sight and
-    // banking set (vt+0x30); no puppet to place (vt+0xB0); vt+0x60(1) does nothing for the doors
+    // banking set (vt+0x30); the puppet placed at it (vt+0xB0(1, 0, 1)); vt+0x60(1); vt+0x54
+    const core::Vec3 banking = object->zd_BankingGet();
     object->zd_PosSet(&position);
     object->zd_SightBankingSet(&sight, &banking);
+    if (puppet_) puppetPlace(true, false, true);
+    lookReset(true);
     controlSet(apply, render);
 }
 
+void Entity::placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look,
+                     bool cut) {
+    // 0x1025C8C0
+    object->zd_PosSet(&position);                  // vt+0x1C
+    object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    if (puppet_) puppetPlace(full, still, cut);    // vt+0xB0
+    lookReset(look);                               // vt+0x60
+}
+
+void Entity::puppetAt(bool full, bool still, bool cut) {
+    // 0x1025C910: a target block (0x100909D0) with the entity's position, sight and banking
+    // (vt+0x18, +0x2C, +0x34), the look left (0, 1, 0), the speed and the cruise speed the entity's
+    // vt+0x6C (0x100539F0: the puppet's vt+0xAC, +0x264) or 0 when `still`, placed rather than moved
+    // with `cut` (+0x51), given to the puppet (vt+0xD8)
+    SteeringTarget t;
+    t.pos = object->zd_PosGet();
+    t.dir = object->zd_SightGet();
+    t.up = object->zd_BankingGet();
+    t.speed = t.cruiseSpeed = still ? 0.0f : speed();
+    t.f51 = cut;
+    puppet_->place(t);
+    lastPuppetPos_ = puppet_->position();  // +0x188
+    if (full) puppet_->categorySet(puppet_->categoryDefault());  // vt+0x120(vt+0x124())
+}
+
+f32 Entity::speed() const { return puppet_ ? puppet_->animationSpeed() : 0.0f; }
+
+void Entity::afterPhysicsHook() { g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics); }
+
 void Entity::callbackAfterPhysics(ai::Model* entity) {
-    // 0x1025AD50 -> 0x1025B8B0
+    // 0x1025AD50 -> 0x1025B8B0: vt+0xC0 with TIME's dt
     static_cast<Entity*>(entity)->afterPhysics(g_AIFunctionTable->TIME_GetDT());
 }
 
-void Entity::afterPhysics(f32) {
-    // 0x1025B140, follow mode 0 without a puppet: (+0x18's check: none) the position kept at +0x68
-    // (and its sector at +0x64, 0x1009FB80: not kept)
-    if (followMode_ == 0) position_ = object->zd_PosGet();
+void Entity::afterPhysics(f32 dt) {
+    // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
+    // object's sight and banking (vt+0x2C, vt+0x34), exactly.
+    if (followMode_ == 2 && puppet_) {
+        const core::Vec3 p = puppet_->position();
+        object->zd_PosSet(&p);
+        core::Mat4 m;
+        puppet_->object->zd_MatrixGetM44(&m);
+        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        object->zd_SightBankingSet(&sight, &banking);
+    }
+    // Mode 0: the entity moves by what the puppet moved since the last follow, less the steering's
+    // correction (+0xC0: [I] zero here, the steering's correction toward the target's error,
+    // 0x1027F6C0, isn't applied), and takes the puppet's sight (vt+0xE8 -> its object's vt+0x2C)
+    // and banking (vt+0xEC -> vt+0x34).
+    if (followMode_ == 0 && puppet_) {
+        const core::Vec3 p = puppet_->position();
+        const core::Vec3 d{p.x - lastPuppetPos_.x, p.y - lastPuppetPos_.y, p.z - lastPuppetPos_.z};
+        const core::Vec3 a = object->zd_PosGet();
+        const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
+        object->zd_PosSet(&to);  // vt+0x1C
+        core::Mat4 m;
+        puppet_->object->zd_MatrixGetM44(&m);
+        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
+    }
+    // (+0x18's check isn't mirrored.) Without a puppet in mode 0 the position is kept at +0x68
+    // (and its sector at +0x64, 0x1009FB80: not kept), for the AI's perception
+    if (followMode_ == 0 && !puppet_) position_ = object->zd_PosGet();
+    if (puppet_) {
+        lastPuppetPos_ = puppet_->position();  // +0x188
+        puppet_->afterPhysics(dt);             // vt+0x80
+    }
+}
+
+i32 Entity::playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+    // 0x1025C000 -> the puppet's 0x10274DE0
+    return puppet_ ? puppet_->playSound(item, list, switchVariable, switchValue, kitRank) : -1;
+}
+
+void Entity::commandResolve() {
+    // 0x1025B300: with the follow mode (+0x1A4) 0; 2 (a ladder) pushes nothing, 1 places the
+    // puppet at the actor (vt+0xB0(1, 0, 1): no mode-1 user here)
+    if (!puppet_ || followMode_ != 0) return;
+    zd_CommandContext ctx;
+    ctx.maxSpeed = maxSpeed();  // vt+0x64
+    core::Mat4 m;
+    object->zd_MatrixGetM44(&m);
+    ctx.look = puppet_->look();             // the puppet's vt+0xFC
+    ctx.sight = {m.m[4], m.m[5], m.m[6]};   // vt+0x2C
+    ctx.position = object->zd_PosGet();     // vt+0x18
+    ctx.eye = eye();                        // vt+0x5C
+    ctx.up = {m.m[8], m.m[9], m.m[10]};     // vt+0x34
+    ctx.puppetPos = lastPuppetPos_;         // +0x188
+    ctx.i14C = -1;                          // +0x14C ([I] not traced)
+    puppet_->targetSet(zd_EntityCommandResolve(command_, ctx));  // vt+0x110
 }
 
 }  // namespace rabbids

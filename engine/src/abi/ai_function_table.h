@@ -133,7 +133,8 @@ struct AIFunctionTable {
     void (*OBJ_PosInitGet)(zd_OBJ* object, core::Vec3* out);  // 1119, exe 0x6D05C0: the initial transform's position (+0x80)
     void* zd_unused_1120_1120[1];
     void (*OBJ_PosSetCut)(zd_OBJ* object, const core::Vec3* position);  // 1121, exe 0x6D0730: placed, not moved: the DYN sweeps from here next time
-    void* zd_unused_1122_1125[4];
+    void* zd_unused_1122_1124[3];
+    i64 (*OBJ_RenderRankGet)(zd_OBJ* object);  // 1125, exe 0x6D0D50: mu8_ApplyAlwaysPrio (+0x25), the render rank
     void (*OBJ_RenderRankSet)(zd_OBJ* object, i64 rank);  // 1126, exe 0x6D0DF0: mu8_ApplyAlwaysPrio (+0x25), the render rank
     void* zd_unused_1127_1152[26];
     void (*OBJ_SightGet)(zd_OBJ* object, core::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
@@ -285,6 +286,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGet) == 1110 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, OBJ_OldPosGet) == 1116 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosInitGet) == 1119 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_RenderRankGet) == 1125 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RenderRankSet) == 1126 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));

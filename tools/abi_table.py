@@ -109,6 +109,7 @@ ENTRIES = [
     (1116, 'void', 'zd_OBJ* object, core::Vec3* out', "the old transform's position (0x633B20 +0x80)", None),
     (1119, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's position (+0x80)", None),
     (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
+    (1125, 'i64', 'zd_OBJ* object', "mu8_ApplyAlwaysPrio (+0x25), the render rank", None),
     (1126, 'void', 'zd_OBJ* object, i64 rank', "mu8_ApplyAlwaysPrio (+0x25), the render rank", None),
     (1153, 'void', 'zd_OBJ* object, core::Vec3* out', "the transform's sight (+0x50, the block brought up to date first)", None),
     (1154, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's sight (+0x50)", None),

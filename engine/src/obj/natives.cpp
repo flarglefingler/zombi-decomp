@@ -79,6 +79,8 @@ i64 OBJ_IsApply(zd_OBJ* object) {
 
 i64 OBJ_IsDuplicated(zd_OBJ* object) { return object && GameObject::from(object)->duplicated ? 1 : 0; }
 
+i64 OBJ_RenderRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }
+
 void OBJ_RenderRankSet(zd_OBJ* object, i64 rank) {
     // (0x6D0DF0 also moves the object in the world's render lists, 0x610740 / 0x610930: not modelled)
     if (object) GameObject::from(object)->renderRank = u8(rank);

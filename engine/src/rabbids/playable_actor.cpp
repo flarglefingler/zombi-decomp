@@ -13,7 +13,7 @@
 
 namespace rabbids {
 
-PlayableActor::PlayableActor(const reflx::View& actor) {
+PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor, kClassName) {
     Tuning t(actor, kClassName);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
     // The gamecode falls back to index 0's curves when the type's are null; with index 0 itself
@@ -113,7 +113,7 @@ void PlayableActor::zd_Start() {
     // (0x1000B220: ai::EngineInterface vt+0x4C with list 0). [I] Its placement of the puppet at the
     // actor (vt+0xB0, 0x10255A20) is the tools' spawn's (PlayerManager::spawn; docs/deviations.md
     // T10).
-    g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
+    afterPhysicsHook();
     // 0x100E7280: the +0x378 listener for the object pass's end
     if (g_LyNUserManagerInterface)
         g_LyNUserManagerInterface->zd_UserAdd(&flashLightUser_, LyNUserManagerInterface::kObjectPassEnd);
@@ -144,86 +144,25 @@ void PlayableActor::zd_Update(f32 dt) {
     commandResolve();
 }
 
-void PlayableActor::callbackAfterPhysics(ai::Model* actor) {
-    // 0x1025AD50 -> 0x1025B8B0: vt+0xC0 with TIME's dt
-    static_cast<PlayableActor*>(actor)->afterPhysics(g_AIFunctionTable->TIME_GetDT());
-}
-
-void PlayableActor::afterPhysics(f32 dt) {
-    // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
-    // object's sight and banking (vt+0x2C, vt+0x34), exactly.
-    if (followMode_ == 2 && puppet_) {
-        const core::Vec3 p = puppet_->position();
-        object->zd_PosSet(&p);
-        core::Mat4 m;
-        puppet_->object->zd_MatrixGetM44(&m);
-        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
-        object->zd_SightBankingSet(&sight, &banking);
-    }
-    // Mode 0: the actor moves by what the puppet moved since the last follow, less the steering's
-    // correction (+0xC0: [I] zero here, the steering's correction toward the target's error,
-    // 0x1027F6C0, isn't applied), and takes the puppet's sight (vt+0xE8 -> its object's vt+0x2C)
-    // and banking (vt+0xEC -> vt+0x34).
-    if (followMode_ == 0 && puppet_) {
-        const core::Vec3 p = puppet_->position();
-        const core::Vec3 d{p.x - lastPuppetPos_.x, p.y - lastPuppetPos_.y, p.z - lastPuppetPos_.z};
-        const core::Vec3 a = object->zd_PosGet();
-        const core::Vec3 to{a.x + d.x, a.y + d.y, a.z + d.z};
-        object->zd_PosSet(&to);  // vt+0x1C
-        core::Mat4 m;
-        puppet_->object->zd_MatrixGetM44(&m);
-        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
-        object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
-    }
-    // (+0x18's check and the position kept at +0x68 with +0x64, for the AI's perception, aren't
-    // mirrored)
-    if (puppet_) {
-        lastPuppetPos_ = puppet_->position();  // +0x188
-        puppet_->afterPhysics(dt);             // vt+0x80
-    }
-}
-
-void PlayableActor::placeAt(core::Vec3 position, core::Vec3 sight, core::Vec3 banking, bool full, bool still, bool look,
-                            bool cut) {
-    // 0x1025C8C0
-    object->zd_PosSet(&position);                  // vt+0x1C
-    object->zd_SightBankingSet(&sight, &banking);  // vt+0x30
-    if (puppet_) {
-        // vt+0xB0 (0x10255A20) -> 0x1025C910: a target block (0x100909D0) with the actor's position,
-        // sight and banking (vt+0x18, +0x2C, +0x34), the look left (0, 1, 0), the speed and the
-        // cruise speed the actor's vt+0x6C (0x100539F0: the puppet's vt+0xAC, +0x264) or 0 when
-        // `still`, placed rather than moved with `cut` (+0x51), given to the puppet (vt+0xD8)
-        SteeringTarget t;
-        t.pos = object->zd_PosGet();
-        t.dir = object->zd_SightGet();
-        t.up = object->zd_BankingGet();
-        t.speed = t.cruiseSpeed = still ? 0.0f : puppet_->animationSpeed();
-        t.f51 = cut;
-        puppet_->place(t);
-        lastPuppetPos_ = puppet_->position();  // +0x188
-        if (full) puppet_->categorySet(puppet_->categoryDefault());  // vt+0x120(vt+0x124())
-        if (full) behaviours_.kill(2);                               // 0x1025DB70 on +0x320
-        fallReference_ = object->zd_PosGet().z;                      // +0x304
-    }
-    if (look && puppet_) {
-        // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
-        // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
-        core::Vec3 s;
-        g_AIFunctionTable->OBJ_SightGet(object, &s);
-        puppet_->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
-    }
-}
-
 void PlayableActor::placed() {
     // 0x10255A20 after the puppet's placement (0x1025C910): the puppet's position (+0x188), and
     // the fall's reference at the actor's height (+0x304)
-    if (puppet_) lastPuppetPos_ = puppet_->position();
+    if (puppet_) lastPuppetPos_ = puppet()->position();
     fallReference_ = object->zd_PosGet().z;
+}
+
+void PlayableActor::lookReset(bool on) {
+    // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
+    // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
+    if (!on || !puppet_) return;
+    core::Vec3 s;
+    g_AIFunctionTable->OBJ_SightGet(object, &s);
+    puppet()->lookSet(s, {0.0f, 0.0f, 1.0f}, 0.0f);
 }
 
 
 void PlayableActor::setGait(int gait) {
-    HumanPuppetFPS& puppet = *puppet_;
+    HumanPuppetFPS& puppet = *this->puppet();
     // 0x100E0780: the running zoom's curve follows the gait
     if (gait == 1) {
         if (puppet.gait() != 1 && zoomIn_ != zoomCurve_) {

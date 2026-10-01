@@ -751,7 +751,7 @@ The voice kit the spawn merges: `SND_Zombie_Male_Basic_IA_01..03.skm` → `Zmb_B
 
 | Area | Missing | Notes |
 |---|---|---|
-| Gamecode structure | `rabbids::Actor` and `ActorDetector` as bases (today `PlayableActor` keeps its own state, entity.h), `Puppet` / `BaseEnemy_Puppet` as bases of `HumanPuppetFPS` / `BunnyPuppet` | so the zombie shares the player's code as the DLL does |
+| Gamecode structure | ~~`rabbids::Actor` and `ActorDetector` as bases, `Puppet` / `BaseEnemy_Puppet` as bases of `HumanPuppetFPS` / `BunnyPuppet`~~ done (stage 1, package 1): `Entity` → `Actor` → `ActorDetector`, `PlayableActor` an `Actor`; `Puppet` → `HumanPuppet` → `HumanPuppetFPS` | the zombie shares the player's code as the DLL does |
 | Gamecode classes | `BunnyActor`, its controller (`0x100AFAD0`) and behaviours (`0x10090620`), `BunnyPuppet`, `CompassRose`, `ObstacleAvoidance`, `sharedLib::SoftCol`, `AI_Spawner_Template`, `EntityManager`, `EnemyManager`, `InterestManager`, `EnumObjectManager`, the zombie side of `CharactersCyclingManager` and `Shape_Manager` (third person), `Crossable_Gen`'s links | |
 | Steering | the Bezier branch, the wobble and the speed variations, the strafe clamp, the soft-collision push, `SlopeGravityCurve`, sphere 1's switch | `steering.cpp` has the player's paths |
 | State machine | transition actions (`0x10013890`) | the grab |

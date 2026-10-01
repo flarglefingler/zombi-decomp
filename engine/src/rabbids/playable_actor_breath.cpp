@@ -28,7 +28,7 @@ void PlayableActor::breathe() {
     i32 item = -1;
     if (staminaLow_) {
         item = kRecoveryBreath;
-    } else if (puppet_ && puppet_->gait() == 1) {
+    } else if (puppet_ && puppet()->gait() == 1) {
         // Running: the puppet's vt+0x90 (0x100DF6B0, the puppet itself) and its gait (vt+0x1A4,
         // +0x2B0), which the run behaviour set on entry, last frame
         item = kRunBreath;
@@ -63,7 +63,7 @@ void PlayableActor::runCollision() {
     // vt+0x2C, below −0.95) at more than 0.3 m above its feet (the report's point, less its
     // object's position, vt+0x18), voice item 1 into a local tracked list (0x1000D3F0(0, 0))
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const HumanPuppetFPS* first = puppet_->puppetOfType(0);
+    const HumanPuppetFPS* first = puppet()->puppetOfType(0);
     zd_MDF* dyn = first ? first->dyn() : nullptr;
     if (ai.DYN_HasWallReport(dyn) == 0) {
         wallBumped_ = false;

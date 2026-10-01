@@ -126,8 +126,7 @@ bool PlayerManager::createPlayer() {
         LOG_ERROR("rabbids::PlayerManager: the puppet has no rabbids::HumanPuppetFPS");
         return false;
     }
-    puppet->setActor(actor);  // 0x10274B00
-    actor->setPuppet(puppet);  // actor +0xBC
+    actor->puppetSet(puppet);  // 0x1025C7C0: actor +0xBC, the puppet's actor (0x10274B00)
     actor->setManager(this);
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328)
     player_.controller = this;

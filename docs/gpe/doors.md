@@ -445,7 +445,7 @@ Engine (the stand-ins: [../deviations.md](../deviations.md) T26, T28):
 Gamecode:
 5. `rabbids::SoundManager` (`sound_manager.h`; the AI manager's `+0x40`, loaded as `Mng_Sound.obj` [I: by name, T10]) and `rabbids::SoundAreaForManager` (`sound_area_for_manager.h`), section 9.2.
 6. The door's `0x10156F50` (section 9.2, with known-bugs #37), its stops' `0x10152730` (section 8.2) and the opening's query (`0x10155140`: the enemies, `0x101512F0`, none here).
-7. `rabbids::PlayableActor::placeAt` (`0x1025C8C0` with `0x10255A20`, `0x1025C910`, `0x100E1670`), the puppet's vt+`0x108` (`0x1007A720`), vt+`0x120` / `0x124`, the behaviours' kill by channel (`0x1025DB70`).
+7. `rabbids::Entity::placeAt` (`0x1025C8C0` with `0x10255A20`, `0x1025C910`, `0x100E1670`), the puppet's vt+`0x108` (`0x1007A720`), vt+`0x120` / `0x124`, the behaviours' kill by channel (`0x1025DB70`).
 
 Checks (`zd_player --doors` prints each stop's zone query, `--fields` the sound fields; `tools/regress.sh`'s `player_door_field` and `player_door_bash`):
 
