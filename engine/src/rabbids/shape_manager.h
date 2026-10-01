@@ -37,10 +37,12 @@ public:
     // +0x58) the player's survivor wears (docs/deviations.md T19)
     void shapeIndexSet(i32 shape) { spawn_.shape = shape; }
 
-    // 0x1027B110(shape, variant, head, skin, textile, colours): the picks, with the gamecode's random
-    // numbers (rabbids/random.h): with no head (+0x5C) and a heads' list (m_HeadsListId, +0x30), a
-    // head from it (0x102BD180(1, list); `head` nonzero would take the list's entry instead:
-    // 0x102BD040, not mirrored); the skin set (+0x64) and skin colour (+0x6C) as given; with no
+    // 0x1027B110(shape, variant, head, skinSet, skinColor, colours): the picks, with the gamecode's
+    // random numbers (rabbids/random.h): with no head (+0x5C) and a heads' list (m_HeadsListId,
+    // +0x30), a head from it when `head` is 0 (0x102BD180(1, list); nonzero, the list's entry of
+    // that index instead: 0x102BD040, not mirrored); the skin set (+0x64) and skin colour (+0x6C)
+    // as given (the arguments at [ebp+0x10], +0x14, +0x18: the zombies' spawn gives -1, -1, 0, 0,
+    // 0, 0, so a zombie picks a head and the set-up its skin set and colour); with no
     // shape (+0x58 −1), one by weight (m_ShapesTab: the only one, or a draw of the random table);
     // then, with no material picks yet (+0x74, +0x7C, +0x84, +0x8C) and a shape with variants, a
     // variant (`variant`, or 0x10046D90(0, n) when −1 or past the end, kept at the shape's +0x14),
@@ -49,7 +51,7 @@ public:
     // (0x102BD180(3, id) into +0x1C, kept as the lower body's colour +0x8C when its body parts have
     // 2, the upper's +0x7C with 4). (The `shape` argument isn't read; `colours`, a colour list for
     // the textiles, is only ever 0 here.)
-    void picksMake(i32 head, i32 skin, i32 textile, i32 a, i32 b, i32 colours);
+    void picksMake(i32 shape, i32 variant, i32 head, i32 skinSet, i32 skinColor, i32 colours);
 
     // 0x10278FD0(other, puppet, kind, accessories): the puppet (+0xAC), its kind (+0xB0: 1 first
     // person, 0 the zombies' third person), the picks when there's no shape yet (0x1027B110(-1, -1,

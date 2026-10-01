@@ -192,6 +192,9 @@ struct RenderMesh {
     } volume;
 };
 
+// A mesh's bounding volume (its +0x10, 0x528190): the stored box or sphere, else the box around
+// its points (0xB6FCF0); a mesh without stored volume or kept points gets an empty box.
+RenderMesh::Volume meshVolume(const GeometricMesh& mesh);
 // Uses the GPU data when present (exact, with lightmap UVs), otherwise unwelds the CPU mesh. A
 // skinned mesh gets its CPU mesh (its bind pose, as an unbound skin draws).
 RenderMesh buildRenderMesh(const GeometricMesh& mesh);

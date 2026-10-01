@@ -1,5 +1,6 @@
 #include "k3d/visual_modifier.h"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/log.h"
@@ -8,8 +9,13 @@
 
 namespace k3d {
 
-VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin)
-    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)) {
+VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin,
+                               const RenderMesh::Volume& volume)
+    : obj::Modifier(kComponentVisual, fileKey, objectKey),
+      vi_(std::move(vi)),
+      skin_(std::move(skin)),
+      storedVolume_(volume),
+      volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
 }
 
@@ -22,17 +28,23 @@ std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library
     auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(read(viiKey)));
     // The visual's skin (0x4D3200 looks it up on the instance's mesh, 0x4872A0(-1) -> 0x5255E0(2)):
     // a .lod's first level
+    // and its bounding volume (+0x10; a .lod's is its first level's, 0x4DBA70)
     std::shared_ptr<const Skin> skin;
+    RenderMesh::Volume volume;
     if (vi->visualKey) {
         Visual v = parseVisual(read(vi->visualKey));
         if (v.type == VisualType::Lod) v = parseVisual(read(v.lod.levels[0]));
-        if (v.type == VisualType::Mesh) skin = v.mesh.skin;
+        if (v.type == VisualType::Mesh) {
+            skin = v.mesh.skin;
+            volume = meshVolume(v.mesh);
+        }
     }
-    return std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin));
+    return std::make_unique<VisualModifier>(viiKey, objectKey, std::move(vi), std::move(skin), volume);
 }
 
 std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
-    auto m = std::make_unique<VisualModifier>(fileKey(), objectKey(), vi_, skin_);
+    // (the copy's instance has the visual's volume, as the loader's)
+    auto m = std::make_unique<VisualModifier>(fileKey(), objectKey(), vi_, skin_, storedVolume_);
     m->setId(id());
     m->matrix_ = matrix_;
     m->dynamicState_ = dynamicState_;
@@ -44,6 +56,12 @@ void VisualModifier::stateChange(u32 changes) {
     const obj::GameObject* o = owner();
     if (!o) return;
     if (changes & 8) dynamicState_ = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
+    if (changes & 4) {
+        // vt+0x20 (0x4D1D50): the visual's own volume (+0x10) back (0x4D0760); then, for an object
+        // a table links (+0x18 & 0x100), 0x63EDD0
+        if (vi_->visualKey) volume_ = storedVolume_, volumeBone_ = 0;
+        if (o->zd_tableLink) boneVolume();
+    }
     if (changes & 2) matrix_ = o->matrix;  // 0x4C2B90: the object's transform block
     if (changes & 1) {
         // (+0xC & 0x1008) == 8, with 0x1000 set when the instance has no visual or bounding
@@ -59,6 +77,53 @@ void VisualModifier::stateChange(u32 changes) {
             registered_ = false;  // vt+0x48(item, 0, 0)
         }
     }
+}
+
+void VisualModifier::boneVolume() {
+    // 0x63EDD0
+    const obj::GameObject* o = owner();
+    if (!o || !vi_->visualKey || !skin_) return;  // the first level's Skin mesh modifier (type 2)
+    auto firstApplied = [](const obj::GameObject& g, u32 type) -> obj::Modifier* {  // 0x6338D0
+        for (size_t i = 0;; i++) {  // 0x6339A0(type, i): the i-th of the class, until none
+            obj::Modifier* m = g.modifier(type, i);
+            if (!m) return nullptr;
+            if (m->applied()) return m;  // +0xC & 2
+        }
+    };
+    if (firstApplied(*o, skl::kComponent)) return;  // it has a skeleton of its own
+    const obj::GameObject* linker = o->zd_tableLink->owner;  // +0x58[0]
+    if (!linker) return;
+    const obj::Modifier* table = firstApplied(*linker, 7);  // the TBL modifier's class
+    if (!table) return;
+    const u32 bone = table->zd_LinkChannel(*o);  // 0x6A0BA0
+    if (bone == 0xFF || bone == 0x9D9EEAFFu) return;
+    const skl::Modifier* skeleton = table->zd_TableSkeleton();  // +0x3C, its .skn (+0x2C)
+    if (!skeleton) return;
+    const int index = skeleton->skeleton().find(bone);  // 0x635660
+    if (index < 0 || size_t(index) >= skeleton->skeleton().invBind().size()) return;
+    // The volume's box (vt+0x30) and the bone's inverse bind pose (skn +0x38 + index x 0x40)
+    const core::Vec3 c = volume_.center;
+    const core::Vec3 h = volume_.sphere ? core::Vec3{volume_.radius, volume_.radius, volume_.radius} : volume_.half;
+    const f32* m = skeleton->skeleton().invBind()[size_t(index)].m;  // rows X, Y, Z, T (as the exe's)
+    core::Vec3 lo, hi;
+    for (int k = 0; k < 8; k++) {
+        // the corners (+-x, +-y, +-z) + the centre (0x498AD0), through the matrix (0x48D030)
+        const core::Vec3 p{((k & 1) ? -h.x : h.x) + c.x, ((k & 2) ? -h.y : h.y) + c.y, ((k & 4) ? -h.z : h.z) + c.z};
+        const core::Vec3 q{((m[4] * p.y + m[0] * p.x) + m[8] * p.z) + m[12], ((m[1] * p.x + m[5] * p.y) + m[9] * p.z) + m[13],
+                           ((m[2] * p.x + m[6] * p.y) + m[10] * p.z) + m[14]};
+        if (k == 0) {
+            lo = hi = q;
+        } else {
+            lo = {std::min(lo.x, q.x), std::min(lo.y, q.y), std::min(lo.z, q.z)};
+            hi = {std::max(hi.x, q.x), std::max(hi.y, q.y), std::max(hi.z, q.z)};
+        }
+    }
+    // 0xB6FBC0: the centre (min + max) x 0.5, the half max - centre; the instance's new volume
+    // (0x4D0760)
+    volume_ = RenderMesh::Volume{};
+    volume_.center = {(lo.x + hi.x) * 0.5f, (lo.y + hi.y) * 0.5f, (lo.z + hi.z) * 0.5f};
+    volume_.half = {hi.x - volume_.center.x, hi.y - volume_.center.y, hi.z - volume_.center.z};
+    volumeBone_ = bone;
 }
 
 void VisualModifier::zd_SceneDrawnSet() {
@@ -94,6 +159,8 @@ VisualItem VisualModifier::item() const {
     it.transform = matrix_;
     it.dynamicState = dynamicState_;
     it.sectors = sectors_;
+    it.volume = volume_;
+    it.volumeBone = volumeBone_;
     if (binding_ && binding_->skeleton) {
         it.skinned = true;
         it.skinTransform = binding_->matrix;

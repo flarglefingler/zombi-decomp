@@ -63,6 +63,7 @@ RENDERS=(
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "safehouse_navmesh|ZD_SHOW_NAVMESH=0 ZD_NAV_PATH=3.992,2.135,56.021:-20,8,61.3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --camera 10,-12,63,140,-30"
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
+  "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
 )
 
 # name | tool and arguments (the data directory is added after the tool)

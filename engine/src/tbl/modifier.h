@@ -49,8 +49,12 @@ public:
     // vt+0x40 (0x69EF20): with flag 0x100 (the owner placed in other sectors, 0x63E1E0's
     // 0x63DB30(0x101)) the shape links' objects with control bit 2 get the flags (0x63DB30). [I]
     // They're given their owner's sectors first: they aren't placed themselves (+0x18 & 0x200) and
-    // what keeps theirs up to date in the exe isn't traced. (Flag 4's bounding box isn't computed.)
+    // what keeps theirs up to date in the exe isn't traced. (Flag 4's box around the shape
+    // objects' volumes, +0x68, isn't computed: deviations.md T33.)
     void stateChange(u32 flags) override;
+    // 0x6A0BA0: the bone hash of the first link whose object is `object` (+0x54), 0xFF for none
+    u32 zd_LinkChannel(const obj::GameObject& object) const override;
+    skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C
 
     // TBL_SetShape (0x73AD90 -> 0x69EC70(shape + 1)): the shape links undone (0x6A0460: their
     // objects destroyed) and the shape's made (-1: none). Only with a skeleton and a group.

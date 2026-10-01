@@ -91,13 +91,16 @@ void Modifier::shapeSet(i32 shape) {
             copy->zd_MatrixSetM44(&m);
             // 0x6A06F0(channel, id, object, 2), its offset the entry's (0x476350)
             links_.push_back({nextSerial_++, e.channel, e.id, e.offset, copy, 2});
-            // [I] The copy's modifiers get its render state, matrix and dynamic state here: what
-            // the object's initialisation (0x632250 -> 0x632E70) hands them isn't traced
-            copy->stateChange(1 | 2 | 8);
+            // (The copy's initialisation, 0x632250, queued every change flag for the flush,
+            // obj::GameObject::kInitChanges: its modifiers get them before the frame renders, the
+            // link made, so a skinned visual's volume goes into this bone's space, 0x63EDD0)
         }
     }
-    // (0x63DB30(0x104) on the owner: its volume, and 0x100, which this modifier's vt+0x40
-    // (0x69EF20) hands on to the linked objects; the volumes aren't computed)
+    // (0x63DB30(0x104) on the owner: flag 4, its volume (0x69EF20 makes the table's +0x68 the box
+    // around its shape objects' volumes), and 0x100, with which 0x69EF20 hands 0x104 on to the
+    // shape objects with control bit 2 (their volumes in their bones' space, 0x63EDD0). [I] Not
+    // mirrored (deviations.md T33): the owner's volume isn't used (it's placed by its position),
+    // and the shape objects get flag 4 at the flush from their initialisation, with the same result.)
 }
 
 obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
@@ -111,6 +114,7 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     if (!copy) return nullptr;
     copy->zd_appliedByOwner = true;
     copy->zd_ownerSectors = true;
+    copy->zd_tableLink = obj::GameObject::TableLink{owner};  // +0x18 | 0x100, +0x58
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
@@ -162,7 +166,8 @@ void Modifier::stateChange(u32 flags) {
 }
 
 u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
-    // 0x6A0580
+    // 0x6A0580: +0x18 | 0x100 and +0x58 first
+    o.zd_tableLink = obj::GameObject::TableLink{owner()};
     u32 type = 1;
     if (!o.modifier(skl::kComponent, 0) && skeleton_) {
         for (const auto& m : o.modifiers())
@@ -173,7 +178,10 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
     }
     if (type == 3) {
         skeleton_->bind(o);  // 0x638050
-        o.stateChange(4);    // 0x63DB30(4)
+        // 0x63DB30(4): the link isn't made yet (0x6A06F0 below), so the volume stays the visual's
+        // own (0x63EDD0 finds no bone); the flags its initialisation queued give it its bone's at
+        // the flush (an OBJ_Duplicate copy's, obj::GameObject::kInitChanges)
+        o.stateChange(4);
     }
     o.zd_ownerSectors = true;
     if (owner()) o.sectors = owner()->sectors;
@@ -187,6 +195,7 @@ void Modifier::linkDestroy(u32 serial) {
     for (size_t i = 0; i < links_.size(); i++)
         if (links_[i].serial == serial) {
             links_[i].object->zd_ownerSectors = false;
+            links_[i].object->zd_tableLink.reset();  // +0x58 freed, +0x18 & ~0x100
             links_.erase(links_.begin() + i64(i));
             return;
         }
@@ -196,6 +205,13 @@ bool Modifier::linkExists(u32 serial) const {
     for (const Link& l : links_)
         if (l.serial == serial) return true;
     return false;
+}
+
+u32 Modifier::zd_LinkChannel(const obj::GameObject& object) const {
+    // 0x6A0BA0: in the map's order (by serial)
+    for (const Link& l : links_)
+        if (l.object == &object) return l.channel;
+    return 0xFF;
 }
 
 obj::GameObject* Modifier::linkObject(u32 channel, u32 id) const {
