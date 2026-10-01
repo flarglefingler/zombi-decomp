@@ -38,8 +38,9 @@ public:
     // (+0x148), following this object, then sets instance parameter 10 (id 0x78) on the list from
     // +0x270. docs/player.md, How the player plays a sound.
     i32 playSound(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank);
-    // vt+0x1C -> vt+0x4C (0x10271390): the ground timer, the turn and the pitch, then the
-    // animation's action and weights (vt+0x78).
+    // vt+0x1C (0x10251910): vt+0x48 (0x10071BE0: the update's delegate), then vt+0x4C
+    // (0x10271390): the ground timer, the turn and the pitch, then the animation's action and
+    // weights (vt+0x78).
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (0x10074860 ->
     // 0x10071D10 -> Puppet 0x10271420: the animation's sound signals played; puppet_signals.cpp),
@@ -104,6 +105,15 @@ public:
     // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
     // SnapBox1, 0x9BD6CFAB)
     core::Mat4 boneOrIdentity(u32 hash) const;
+    // 0x10090BA0: the update's delegate (+0x220 its object, +0x228 its function, +0x22C the
+    // object's this-adjustment), which vt+0x48 (0x10071BE0 -> 0x10272E20) calls first in each update
+    // while it has a function: the commode's follow of behaviour 0x4C (0x10106CB0), whose exit clears
+    // it (+0x220 = +0x228 = 0)
+    using UpdateDelegate = void (*)(void* object);
+    void updateDelegateSet(void* o, UpdateDelegate fn) {
+        delegateObject_ = o;
+        delegateFn_ = fn;
+    }
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
     // table (0x10275430). The weapon's raising sets it, the lowering's end clears it: with the
@@ -271,6 +281,8 @@ private:
     i32 category_ = 0;
     std::vector<i32> categoryParents_;
     std::vector<zd_OBJ*> unCol_;  // +0x254: the objects the DYN doesn't collide with
+    void* delegateObject_ = nullptr;        // +0x220
+    UpdateDelegate delegateFn_ = nullptr;   // +0x228
 
     // The DYN's spheres (0x1007B780): head +0x7E8.., torso +0x7FC.., feet +0x810..
     struct Zdm {

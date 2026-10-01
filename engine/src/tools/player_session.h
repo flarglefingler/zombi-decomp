@@ -90,8 +90,13 @@ public:
     void setSectors(const k3d::SectorSystem* sectors) { objects_.setSectors(sectors); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
     // whose class the gamecode implements into the world, after the kit's managers
-    // (wor::Objects::loadLevel; the crouch areas and obstacles).
-    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects) { levelObjects_ = objects; }
+    // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
+    // placed (k3d::Scene::placedObjects), which the world takes in when the gamecode names one
+    // (wor::Objects::levelObject: a door lock's commode).
+    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr) {
+        levelObjects_ = objects;
+        objects_.setPlaced(placed);
+    }
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
@@ -106,6 +111,12 @@ public:
     std::vector<zd_DoorState> doors() const {
         std::vector<zd_DoorState> out(256);
         out.resize(size_t(tools_->zd_DoorsGet(out.data(), i32(out.size()))));
+        return out;
+    }
+    // The doors' commodes, for zd_player --commodes.
+    std::vector<zd_CommodeState> commodes() const {
+        std::vector<zd_CommodeState> out(64);
+        out.resize(size_t(tools_->zd_CommodesGet(out.data(), i32(out.size()))));
         return out;
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }

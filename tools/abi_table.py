@@ -137,6 +137,8 @@ ENTRIES = [
      "a bone's matrix in the object's space; its children follow", None),
     (1949, 'void', 'zd_OBJ* object, const core::Vec3* v, core::Vec3* out',
      "a vector through the object's matrix, without its translation (scale included)", None),
+    (1950, 'void', 'zd_OBJ* object, const core::Vec3* v, core::Vec3* out',
+     "a vector into the object's axes: through its rotation transposed (0x478360), without its translation", None),
     (1954, 'i64', 'zd_MDF* kit, i64 action, i64 item', "the item's u16_CustomFlags", None),
     (1957, 'i64', 'zd_MDF* kit, i64 action', 'the kit has that action (0 or 1)', None),
     (1960, 'i64', 'zd_MDF* kit, i64 action', "the action's item count", None),

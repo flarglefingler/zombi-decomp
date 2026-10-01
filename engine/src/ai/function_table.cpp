@@ -87,6 +87,7 @@ AIFunctionTable build() {
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;
+    t.OBJ_VecGlobalToLocal = obj::OBJ_VecGlobalToLocal;
     t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;

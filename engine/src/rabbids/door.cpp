@@ -357,11 +357,13 @@ void Door::zd_Update1(f32 dt) {
             if (l.type() == 5) commodeHere = lockSideHere(l);
             else if (l.type() == 6) barHere = lockSideHere(l);
         }
-        // Each lock's update (vt+0x48: [I] not mirrored, its interaction) and whether its prompt is
-        // offered: active and not used up; a commode's also while on; the others only while the door
-        // is closed, a barricade's not with a commode or a bar on this side
+        // Each lock's update (vt+0x48, 0x1016C0C0: [I] a commode's only, the others' interactions
+        // aren't mirrored) and whether its prompt is offered: active and not used up; a commode's
+        // also while on; the others only while the door is closed, a barricade's not with a commode
+        // or a bar on this side
         bool commodeOn = false;
         for (DoorBlocker& l : locks_) {
+            l.update(dt);
             bool offered = l.active() && !(l.useOneTime() && l.usedOnce());
             if (l.type() == 5) {
                 if (l.active()) commodeOn = commodeOn || l.on();
@@ -403,10 +405,18 @@ void Door::zd_Update1(f32 dt) {
 }
 
 void Door::zd_Update3(f32) {
-    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: [I] its callback's,
-    // not mirrored), flag 0x400
+    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: [I] a commode's
+    // only), flag 0x400
     callbackEnable();
+    for (DoorBlocker& l : locks_) l.lateUpdate();
     flags_ |= kFlagLate;
+}
+
+DoorBlocker* Door::commode() {
+    // 0x100DF3C0
+    for (DoorBlocker& l : locks_)
+        if (l.type() == 5) return &l;
+    return nullptr;
 }
 
 void Door::callbackEnable() {

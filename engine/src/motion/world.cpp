@@ -163,6 +163,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneMotionObje
                 }
                 ms.queryFlags = queryFlags(s);
                 ms.sounds = listOf(file.matKey);
+                world.objectFlags_[ms.objectKey] |= ms.queryFlags;
                 world.shapes_.push_back(std::move(ms));
             }
         }

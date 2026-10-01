@@ -62,6 +62,18 @@ public:
     // follow it; its visuals stay the scene's draws, which follow it through placements(). Returns
     // how many were loaded.
     size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
+    // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
+    void setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
+        placed_ = placed;
+        placedIndex_.clear();
+    }
+    // The level's object of that key as the world runs it: one already taken in, or the placed
+    // object taken in now (as loadLevel takes its objects in: placed in the sectors as the scene
+    // placed it, its COBs and visuals the scene's, which follow it); the model (model()) when the
+    // level didn't place it. [I] The game's world runs every object of its worlds and an object
+    // reference names the world's object; here the world takes a level object in when the gamecode
+    // names it (a lock's commode, which its door moves; docs/deviations.md T22).
+    obj::GameObject* levelObject(u32 key);
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
     // matrix, sectors and the visuals that don't render, as the last flush left them.
     std::vector<k3d::ObjectPlacement> placements() const;
@@ -110,6 +122,10 @@ private:
     // added, its modifiers entering the world and initialised.
     obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
                            const std::function<void(obj::GameObject&)>& prepare = {});
+    // A level object taken into the world (loadLevel, levelObject): read, at its scene transform and
+    // volume, its COBs linked to the COB world's instances, its visuals the scene's draws; null
+    // (logged) if it can't be read.
+    obj::GameObject* takeIn(const k3d::SceneAiObject& so);
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
     void place(obj::GameObject& o, bool changes = false) const;
 
@@ -117,7 +133,9 @@ private:
     const ai::ClassRegistrator& classes_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
-    std::vector<obj::GameObject*> level_;  // the level objects loadLevel took in
+    std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
+    const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
+    std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     lyn::UserManager* users_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;

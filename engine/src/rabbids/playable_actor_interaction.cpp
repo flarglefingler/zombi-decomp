@@ -1,10 +1,13 @@
 // rabbids::PlayableActor's interactions (docs/player.md, Interactions): the start of a template's
 // use, the current interaction, whether the manager may select for the actor.
 
+#include "rabbids/behaviour_commode.h"
 #include "rabbids/behaviour_interaction.h"
 #include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
 #include "rabbids/behaviour_slide.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/door.h"
 #include "rabbids/interactive_callback.h"
 #include "rabbids/interactive_template.h"
 #include "rabbids/interfaces.h"
@@ -59,7 +62,16 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
                 startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
             break;
         }
-        case 5:
+        case 5: {
+            // A door lock's callback (a commode's): behaviour 0x4C (0x100D8890) with the door's
+            // first commode (0x100DF3C0 on the AI of class rabbids::Door of the template's object,
+            // 0x100A6800) and the template
+            Door* d = t->object ? instanceOf<Door>(t->object) : nullptr;
+            DoorBlocker* l = d ? d->commode() : nullptr;
+            if (!l) break;
+            startDirect(h, std::make_unique<zd_BehaviourCommode>(l, static_cast<InteractiveCallback*>(t)));
+            break;
+        }
         case 6:
         case 7:
         case 8:  // other templates (not mirrored)

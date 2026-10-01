@@ -166,7 +166,8 @@ struct AIFunctionTable {
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
     void* zd_unused_1894_1948[55];
     void (*OBJ_VecLocalToGlobal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
-    void* zd_unused_1950_1953[4];
+    void (*OBJ_VecGlobalToLocal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1950, exe 0x6D3AB0: a vector into the object's axes: through its rotation transposed (0x478360), without its translation
+    void* zd_unused_1951_1953[3];
     i64 (*ACT_ActionCustomBitGet)(zd_MDF* kit, i64 action, i64 item);  // 1954, exe 0x7F5AB0: the item's u16_CustomFlags
     void* zd_unused_1955_1956[2];
     i64 (*ACT_ActionExists)(zd_MDF* kit, i64 action);  // 1957, exe 0x7F60D0: the kit has that action (0 or 1)
@@ -301,6 +302,7 @@ static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecLocalToGlobal) == 1949 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_VecGlobalToLocal) == 1950 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));

@@ -53,7 +53,14 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     lodGroups.clear();
     placedObjects.clear();  // (their draws are the new scene's)
     placedCastersMoved = false;
-    for (const k3d::DrawInstance& inst : scene.instances) {
+    // The scene's draws, then those of the objects not rendered from load, hidden (DrawItem::hidden)
+    // until an object the engine's world runs shows them (setObjectPlacements)
+    std::vector<const k3d::DrawInstance*> all;
+    all.reserve(scene.instances.size() + scene.hiddenInstances.size());
+    for (const k3d::DrawInstance& inst : scene.instances) all.push_back(&inst);
+    for (const k3d::DrawInstance& inst : scene.hiddenInstances) all.push_back(&inst);
+    for (const k3d::DrawInstance* ip : all) {
+        const k3d::DrawInstance& inst = *ip;
         if (inst.lodLevels.empty()) {
             addInstance(inst, inst.meshKey, inst.partMaterials, inst.partNoMaterial, -1, 0, assets);
             continue;

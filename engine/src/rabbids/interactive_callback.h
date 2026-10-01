@@ -61,6 +61,8 @@ public:
     void beginCheckSet(std::function<bool(zd_Player*)> f) { beginCheck_ = std::move(f); }
     // +0x198: the activation delegate (vt+0xC8 calls it after the base's)
     void activationSet(std::function<void()> f) { activation_ = std::move(f); }
+    // vt+0xF8: the generic action the use plays (m_AnimToPlay; a lock puts its own back after a use)
+    void genericActionSet(i32 a) { animToPlay_ = a; }
     // +0x13C: the prompt's text (0x10098A10 copies the struct in)
     void textSet(const StringStruct& s) { text_ = s; }
     const StringStruct& text() const { return text_; }

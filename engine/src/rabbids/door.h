@@ -65,6 +65,26 @@ public:
     const std::vector<DoorBlocker>& locks() const { return locks_; }
     i32 lockedMask() const;  // the locks active and on (0x10155610)
 
+    // --- What a commode's lock and the player's push read (docs/gpe/commodes.md) ---
+    // The initial frame (D+0x5AC the sight, D+0x5B8 the rotation axis, D+0x5C4 X, D+0x5D0 the
+    // position), which a commode's places are computed in
+    const core::Vec3& initSight() const { return initSight_; }
+    const core::Vec3& axis() const { return axis_; }
+    const core::Vec3& initX() const { return initX_; }
+    const core::Vec3& initPosition() const { return initPosition_; }
+    // 0x100DF3C0: its first lock of type 5 (a commode), null for none
+    DoorBlocker* commode();
+    // 0x100A7580: open (flag 4) or not shown (m_displayVisual 0)
+    bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !displayVisual_; }
+    // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
+    void closeFast(bool fast) {
+        fastClose_ = fast;
+        machine_.post(kClose);  // 0x100144C0
+    }
+    // The zombies' damage bookkeeping (D+0x644 and D+0x640), which the push clears every frame
+    // (0x10101A60). [I] D+0x640 isn't modelled.
+    void damageClear() { damage_ = 0; }
+
 private:
     i32 rank() const override { return 30; }  // vt+0xC4 (0x100A09B0)
     void zd_Update1(f32 dt) override;         // vt+0x48 (0x10152090)

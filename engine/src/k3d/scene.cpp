@@ -400,11 +400,21 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
                 scene.motionObjects.push_back({objectKey, mtn->key, world});
             // AI components (role 69) likewise, for the objects the engine's world runs
-            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world, objectVolume(assets, o)});
+            // and every one, for the objects the gamecode names (wor::Objects::levelObject)
+            const ObjectVolume volume = objectVolume(assets, o);
+            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world, volume});
+            scene.placedObjects.push_back({objectKey, world, volume});
 
-            if ((!showHidden || !hideNames.empty()) && !rendered(li)) {  // its visuals, particles, flares and lights don't show
+            // Not rendered from load (control flag 0x10 clear, here or up the father chain): its
+            // visuals, particles, flares and lights don't show. Its visuals are kept apart, not
+            // registered (Scene::hiddenInstances), for a level object the engine's world runs and
+            // the gamecode shows (OBJ_ControlRenderSet: a door's commode, docs/gpe/commodes.md);
+            // with ZD_HIDE nothing is kept.
+            bool hiddenAtLoad = false;
+            if ((!showHidden || !hideNames.empty()) && !rendered(li)) {
                 if (!o.components(obj::kComponentVisual).empty() || o.component(obj::kComponentLight)) scene.hiddenObjects++;
-                continue;
+                if (!hideNames.empty()) continue;
+                hiddenAtLoad = true;
             }
 
             // Its sectors (0x63E1E0, after 0x63C700 once the sectors are registered): with its
@@ -412,13 +422,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // (k3d/object_volume.h)
             SectorList sectors;
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
-                const ObjectVolume volume = objectVolume(assets, o);
                 const SectorPlacement placed = placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
                 sectors = placed.sectors;
                 const bool byBox = placed.hasVolume && !placed.byCenter;
-                if (placed.outside) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
+                if (placed.outside && !hiddenAtLoad) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
                 static const char* findText = std::getenv("ZD_FIND");  // how the object was placed
-                if (findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
+                if (!hiddenAtLoad && findText && lib.nameOf(objectKey).find(findText) != std::string::npos) {
                     std::string ex, list;
                     for (u16 e : o.sectoExceptions) ex += core::format("%s%+d", ex.empty() ? "" : ",", int(i16(e)));
                     for (u8 i = 0; i < sectors.count; i++) list += core::format("%s%u", i ? "," : "", sectors.sector[i]);
@@ -433,6 +442,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
 
             for (const res::Ref* par : o.components(obj::kComponentParticles)) {
+                if (hiddenAtLoad) break;
                 SceneParticles sp;
                 sp.objectKey = objectKey;
                 sp.parKey = par->key;
@@ -442,7 +452,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.particles.push_back(sp);
             }
 
-            if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
+            if (const res::Ref* lns = hiddenAtLoad ? nullptr : o.component(obj::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;
                     sf.objectKey = objectKey;
@@ -458,6 +468,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // light registers its own item): some objects carry two, such as the Safe House's
             // objective placeholders (a green and a red spot)
             for (const res::Ref* lig : o.components(obj::kComponentLight)) {
+                if (hiddenAtLoad) break;
                 auto light = assets.light(lig->key);
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
@@ -496,20 +507,20 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // An object can carry several visuals (617 in the game: water surfaces with foam and
             // depth layers, for one); each is drawn.
             const auto visuals = o.components(obj::kComponentVisual);
-            if (visuals.empty()) scene.objectsWithoutMesh++;
+            if (visuals.empty() && !hiddenAtLoad) scene.objectsWithoutMesh++;
             for (const res::Ref* visual : visuals) {
                 auto vi = assets.visualInstance(visual->key);
                 u32 visualKey = vi ? vi->visualKey : 0;
                 auto mesh = visualKey ? assets.mesh(visualKey) : nullptr;
                 if (!mesh) {
-                    scene.objectsWithoutMesh++;
+                    if (!hiddenAtLoad) scene.objectsWithoutMesh++;
                     continue;
                 }
                 // Helper geometry: sector boxes (mu8_SpecialObject 30) and meshes with no material
                 // at all (collision proxies, spawner shapes). None shows in retail; how the game
                 // skips a material-less mesh isn't traced.
                 if (o.specialObject == 30 || (!mesh->materialListKey && !vi->materialListKey)) {
-                    scene.helperMeshes++;
+                    if (!hiddenAtLoad) scene.helperMeshes++;
                     continue;
                 }
                 // A visual whose modifier isn't rendered at start (its header's mu32_Flags without
@@ -519,15 +530,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 // volumes and the like that scripts show (MDF_ControlRenderSet, not mirrored), and
                 // the Safe House's MC_Home_crossablepart over the shop's counter
                 if (!(vi->modifierFlags & 4) && !showHidden) {
-                    scene.hiddenObjects++;
+                    if (!hiddenAtLoad) scene.hiddenObjects++;
                     continue;
                 }
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
+                inst.hiddenAtLoad = hiddenAtLoad;
                 if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end()) {
                     inst.lightmapKey = lm->second.textureKey;
-                    scene.instancesWithLightmap++;
+                    if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }
                 inst.meshKey = visualKey;
                 inst.zList = vi->zList;
@@ -569,7 +581,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         }
                     }
                 }
-                scene.instances.push_back(std::move(inst));
+                (hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
             }
         } catch (const std::exception& e) {
             scene.objectsFailed++;
@@ -584,12 +596,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // objects (state 0, 22,388 of the 26,431 objects with a visual; every water surface) without
     // a lightmap get the ambient term only.
     if (scene.probeCloud) {
-        for (DrawInstance& inst : scene.instances) {
-            if (inst.lightmapKey || inst.dynamicState < 3) continue;
-            auto mesh = assets.mesh(inst.meshKey);
-            core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            inst.hasSh = scene.probeCloud->probeCloud->sample(c, inst.sh);
-        }
+        for (auto* list : {&scene.instances, &scene.hiddenInstances})
+            for (DrawInstance& inst : *list) {
+                if (inst.lightmapKey || inst.dynamicState < 3) continue;
+                auto mesh = assets.mesh(inst.meshKey);
+                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                inst.hasSh = scene.probeCloud->probeCloud->sample(c, inst.sh);
+            }
     }
 
     if (!positions.empty()) {

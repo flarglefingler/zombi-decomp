@@ -153,6 +153,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
                 item.viiKey = inst.viiKey;
+                item.hidden = inst.hiddenAtLoad;
                 item.meshKey = meshKey;
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
@@ -224,6 +225,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
                 DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
                 item.viiKey = inst.viiKey;
+                item.hidden = inst.hiddenAtLoad;
                 item.meshKey = meshKey;
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
@@ -289,6 +291,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             if (po.items.empty()) continue;
             std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model), po.transform.m);
             po.sectors = sectorLists[po.items[0]->sectors];
+            po.hidden = {~0u};  // (the first placement sets every draw's: those not rendered from load are hidden)
         }
         if (po.items.empty()) continue;
         // Its matrix: every draw moved, and the spot shadow maps redrawn when one casts (the game

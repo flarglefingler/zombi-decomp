@@ -314,6 +314,8 @@ void HumanPuppetFPS::updateLook(f32 dt) {
 }
 
 void HumanPuppetFPS::zd_Update(f32 dt) {
+    // vt+0x48 (0x10071BE0 -> 0x10272E20): the delegate, when it has a function (the commode's follow)
+    if (delegateFn_) delegateFn_(delegateObject_);
     // The object's DYN (component 2) applied just before, with the speed the steering set last
     // frame. With collision it may put back the old transform's rotation (a contact's matrix is
     // the old transform moved, docs/formats/physics.md 2.4): the old transform is last frame's

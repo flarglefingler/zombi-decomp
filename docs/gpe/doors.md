@@ -337,7 +337,7 @@ Doorways have sector portals (the Safe House: `PTL_RoomShopsToExitDoor`, `PTL_Ro
 | 0 | – | – | 180 / – | nothing: an attachment's visual (`GPE_Door_MetalAttach01F/B`) |
 | 3 padlock | 35 "LOCKPICK" / 0 "OPEN" / 49 "Need Lockpick" | `0x1000001` | 172 / 26 | the lockpick (inventory), `AppDoorPicking` |
 | 4 barricade | 19 "NAIL BARRICADE" / 18 "REMOVE BARRICADE" | `0x1000035` (`0x1000006` on one) | 119 / 16 | planks (inventory) to nail |
-| 5 commode | 11 "PUSH" / 11 "PUSH" | – | 10 / 4 | a piece of furniture pushed from the right side (`m_CommodeSide`, `m_CommodeDistance`) |
+| 5 commode | 11 "PUSH" / 11 "PUSH" | – | 10 / 4 | a shelf pushed in front of the door or aside with Q (`m_CommodeSide`, `m_CommodeDistance`; [commodes.md](commodes.md)) |
 | 6 bar | 32 "REMOVE BAR" / 32 / 46 "Blocked Door" | `0x1000038` | 200 / 28 | the bar's removal animation at a waypoint (`POS_AnimeRemoveBarF/B`); only from its side |
 | 7 key card | – / 43 "USE KEYCARD" / 44 "Keycard Required" (55 "Need Security Clearance", 56 "USE RETINAL SCANNER" on the bunker's eye door) | – | 10 / 10 | the card in the inventory (`m_InventoryItem` 506, 517, 523–526, 535) |
 | 8 card lock | same | – | 7 / 7 | the same, through the DRC [I] |
@@ -420,7 +420,7 @@ Checks (`zd_player --doors`, which prints each door's state, angle, progress, di
 The kinematic body and the door zone (props pushed, shots stopped), when MOTION lands.
 
 ### Stage 4: locks
-The locks' interactions (`DoorBlocker` callbacks, their animations and cameras) with the inventory (lockpick, planks, key cards), the DRC apps (`AppDoorPicking`, `APPDigicode`, `APPDoorHacking`, `DoorInteraction`), the commode push.
+The locks' interactions (`DoorBlocker` callbacks, their animations and cameras) with the inventory (lockpick, planks, key cards), the DRC apps (`AppDoorPicking`, `APPDigicode`, `APPDoorHacking`, `DoorInteraction`). The commode push is done ([commodes.md](commodes.md)).
 
 ### Stage 5: streaming and scripts
 `DynLoading`, `SynchroLoading`, `Sequencer_LD`, the airlocks and teleport doors, level-state streaming, the special doors, the trigger system's `Exec_*` / `Test_*`, the save.

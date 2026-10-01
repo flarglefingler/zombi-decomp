@@ -70,6 +70,7 @@ int main(int argc, char** argv) {
     bool anim = false;
     bool interact = false;
     bool doors = false;
+    bool commodes = false;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -100,6 +101,8 @@ int main(int argc, char** argv) {
             anim = true;
         } else if (a == "--doors") {
             doors = true;
+        } else if (a == "--commodes") {
+            commodes = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--torch") {
@@ -127,7 +130,7 @@ int main(int argc, char** argv) {
     cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
-    player.setLevelObjects(&scene.aiObjects);
+    player.setLevelObjects(&scene.aiObjects, &scene.placedObjects);
     // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
     const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
     player.setMotion(&motion);
@@ -305,6 +308,49 @@ int main(int argc, char** argv) {
         }
         lastDoors = now;
     };
+    // --commodes: the doors' commodes (docs/gpe/commodes.md): listed when their door first is, then
+    // a line whenever one's state or its object's position or sight changes (moving: every frame)
+    struct CommodeSeen {
+        zd_CommodeState s;
+        core::Vec3 pos, sight;
+    };
+    std::vector<CommodeSeen> lastCommodes;
+    auto commodesCheck = [&](u32 f) {
+        for (const zd_CommodeState& c : player.commodes()) {
+            core::Vec3 pos, sight;
+            if (c.commode) {
+                const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+                sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+            }
+            const CommodeSeen* before = nullptr;
+            for (const CommodeSeen& b : lastCommodes)
+                if (b.s.door == c.door) before = &b;
+            const char* what = !before ? "listed"
+                               : (before->s.on != c.on || before->s.active != c.active || before->s.offered != c.offered ||
+                                  before->s.enabled != c.enabled || before->s.inUse != c.inUse)
+                                   ? "state"
+                               : (before->pos.x != pos.x || before->pos.y != pos.y || before->pos.z != pos.z ||
+                                  before->sight.x != sight.x || before->sight.y != sight.y)
+                                   ? "moves"
+                                   : nullptr;
+            if (what)
+                std::printf("%6u %7.3f commode %s %s of %s at %.4f,%.4f,%.4f sight %.4f,%.4f on %d active %d offered %d enabled %d "
+                            "use %d\n",
+                            f, f * dt, what, doorName(c.commode).c_str(), doorName(c.door).c_str(), pos.x, pos.y, pos.z, sight.x,
+                            sight.y, c.on ? 1 : 0, c.active ? 1 : 0, c.offered ? 1 : 0, c.enabled ? 1 : 0, c.inUse ? 1 : 0);
+        }
+        lastCommodes.clear();
+        for (const zd_CommodeState& c : player.commodes()) {
+            CommodeSeen seen{c, {}, {}};
+            if (c.commode) {
+                const core::Mat4& m = obj::GameObject::from(c.commode)->matrix;
+                seen.pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+                seen.sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+            }
+            lastCommodes.push_back(seen);
+        }
+    };
     u32 frame = 0;
     print(frame);
     for (const tools::InputStep& step : steps) {
@@ -351,6 +397,7 @@ int main(int argc, char** argv) {
                 lastInteract = now;
             }
             if (doors) doorsCheck(frame);
+            if (commodes) commodesCheck(frame);
             if (frame % u32(every) == 0) print(frame);
         }
     }

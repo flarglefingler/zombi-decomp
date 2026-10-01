@@ -55,6 +55,18 @@ struct zd_DoorState {
     i32 lockedMask = 0;     // the locks active and on
 };
 
+// A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
+// --commodes.
+struct zd_CommodeState {
+    zd_OBJ* door = nullptr;
+    zd_OBJ* commode = nullptr;  // m_Visual.m_Blocker, the level's object
+    bool on = false;            // m_IsOn: in front of the door
+    bool active = false;        // 0x1016CFE0
+    bool offered = false;       // +0x3D4 (its callback's enable follows it)
+    bool enabled = false;       // its callback's +0xA1
+    bool inUse = false;         // its callback's +0xA0
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -82,6 +94,8 @@ public:
     // The doors in the players list's doors (they enter it on their first update), at most `max`
     // into `out`; how many.
     virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
+    // The commodes of those doors, at most `max` into `out`; how many.
+    virtual i32 zd_CommodesGet(zd_CommodeState* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

@@ -131,6 +131,18 @@ void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) 
             m[2] * p.x + m[6] * p.y + m[10] * p.z};
 }
 
+void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out) {
+    // 0x6D3AB0: the matrix brought up to date first (0x62F340, as above), then its inverse as a
+    // rigid one (0x478360: the rotation transposed) and 0x479230 on it: the vector through the
+    // rotation's columns, without the translation (scale ignored)
+#pragma clang fp contract(off)  // (the exe's SSE products and sums, each rounded)
+    if (!object) return;
+    const f32* m = GameObject::from(object)->matrix.m;
+    const core::Vec3 p = *v;
+    *out = {m[1] * p.y + p.x * m[0] + m[2] * p.z, m[4] * p.x + m[5] * p.y + m[6] * p.z,
+            m[8] * p.x + m[9] * p.y + m[10] * p.z};
+}
+
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
     const Modifier* m = Modifier::from(modifier);
     return m ? m->owner() : nullptr;

@@ -104,6 +104,9 @@ struct DrawInstance {
     };
     std::vector<LodLevel> lodLevels;
     std::shared_ptr<const LodSet> lod;
+    // Its object isn't rendered from load (Scene::hiddenInstances): not drawn until the object the
+    // engine's world runs is shown (k3d::ObjectPlacement)
+    bool hiddenAtLoad = false;
 };
 
 // A light component placed by its object.
@@ -193,7 +196,8 @@ struct SceneMotionObject {
 };
 
 // An object with a gamecode instance (component class 69, .ai), for the engine's world
-// (wor::Objects::loadLevel). Collected whether or not the object renders.
+// (wor::Objects::loadLevel), or any placed object (Scene::placedObjects). Collected whether or not
+// the object renders.
 struct SceneAiObject {
     u32 objectKey = 0;
     core::Mat4 transform;  // the object's world transform
@@ -224,6 +228,10 @@ struct SceneParticles {
 
 struct Scene {
     std::vector<DrawInstance> instances;
+    // The visuals of the objects not rendered from load (control flag 0x10 clear), kept apart and
+    // not drawn: the renderer adds them hidden, for the level objects the engine's world runs and
+    // the gamecode shows (OBJ_ControlRenderSet, k3d::ObjectPlacement; a door's commode)
+    std::vector<DrawInstance> hiddenInstances;
     std::vector<SceneLight> lights;
     std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;
@@ -237,6 +245,10 @@ struct Scene {
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
     std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
     std::vector<SceneAiObject> aiObjects;                // every object with an AI component, in object order
+    // Every object the worlds placed, rendered or not, in object order: the level objects the
+    // gamecode names by reference (a door lock's commode), which the engine's world takes in when
+    // they're named (wor::Objects::levelObject; [I] docs/deviations.md T22)
+    std::vector<SceneAiObject> placedObjects;
     // The loaded worlds' sectors and portals (the *_SECTO worlds), for the views' traversal.
     // Empty when no sector world is loaded: then nothing is culled by sectors.
     SectorSystem sectors;
