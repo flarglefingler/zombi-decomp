@@ -58,6 +58,11 @@ public:
     // like the scene's lights, after them, with their multipliers and flags as they are (the
     // player's torch; docs/formats/lighting.md, Lights of run-time objects).
     void setLightItems(const std::vector<k3d::LightItem>& items);
+    // The visual items the run-time objects' visual modifiers have registered (wor::Objects::visualItems,
+    // after the objects' changes were flushed): from the next frame on, drawn like the scene's
+    // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
+    // Skinned meshes).
+    void setVisualItems(const std::vector<k3d::VisualItem>& items);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

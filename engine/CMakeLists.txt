@@ -210,6 +210,7 @@ set(ZD_RENDER_SOURCES
   src/render/metal/resources.mm
   src/render/metal/scene.mm
   src/render/metal/lights.mm
+  src/render/metal/visual_items.mm
   src/render/metal/shadows.mm
   src/render/metal/gbuffer.mm
   src/render/metal/forward.mm

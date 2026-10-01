@@ -175,7 +175,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
               atIndex:1];
     }
     [ce setBuffer:tileMasks offset:0 atIndex:2];
-    [ce setTexture:depthRT atIndex:0];
+    [ce setTexture:zReadRT atIndex:0];  // GBufferZRead
     [ce dispatchThreadgroups:MTLSizeMake(tilesX, tilesY, 1) threadsPerThreadgroup:MTLSizeMake(kLightTileSize, kLightTileSize, 1)];
     [ce endEncoding];
 }

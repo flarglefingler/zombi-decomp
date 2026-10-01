@@ -201,7 +201,10 @@ public:
         }
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
-        if (play_.player) renderer_.setLightItems(play_.player->lightItems());
+        if (play_.player) {
+            renderer_.setLightItems(play_.player->lightItems());
+            renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
+        }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
             captureAt_ = -1;
@@ -595,11 +598,13 @@ int main(int argc, char** argv) {
             // Per frame, the view and the run-time objects' lights (the torch)
             std::vector<render::Camera> cams{playerCamera(player)};
             std::vector<std::vector<k3d::LightItem>> lightItems{player.lightItems()};
+            std::vector<std::vector<k3d::VisualItem>> visualItems{player.visualItems()};  // the first-person body
             for (const tools::InputStep& step : steps) {
                 for (u32 i = 0; i < step.frames; i++) {
                     player.frame(dt, step.input);
                     cams.push_back(playerCamera(player));
                     lightItems.push_back(player.lightItems());
+                    visualItems.push_back(player.visualItems());
                     if (log) {
                         const core::Vec3 v = player.puppetDyn().speed();
                         const core::Mat4& pm = player.puppetMatrix();
@@ -622,6 +627,7 @@ int main(int argc, char** argv) {
                     paths.push_back(path);
                 }
                 renderer.setLightItems(lightItems[0]);
+                renderer.setVisualItems(visualItems[0]);
                 auto tick = [&](size_t i) {
                     if (i == 0) return;
                     for (u32 k = 0; k < playShots; k++) {
@@ -629,6 +635,7 @@ int main(int argc, char** argv) {
                         particles.update(dt);
                     }
                     renderer.setLightItems(lightItems[i * playShots]);
+                    renderer.setVisualItems(visualItems[i * playShots]);
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
@@ -640,6 +647,7 @@ int main(int argc, char** argv) {
             }
             camera = cams.back();
             renderer.setLightItems(lightItems.back());
+            renderer.setVisualItems(visualItems.back());
         }
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;

@@ -278,6 +278,26 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {}, kShadowFormat,
                                  vd);
     {
+        // The skinned draws (visual_items.mm, include/OpGeom.h): k3d::Vertex, then the blend
+        // stream (k3d::BlendVertex) in buffer 5, the palette in buffer 6
+        MTLVertexDescriptor* svd = [vd copy];
+        svd.attributes[6].format = MTLVertexFormatFloat4;
+        svd.attributes[6].offset = offsetof(k3d::BlendVertex, weights);
+        svd.attributes[6].bufferIndex = 5;
+        svd.attributes[7].format = MTLVertexFormatUChar4;
+        svd.attributes[7].offset = offsetof(k3d::BlendVertex, indices);
+        svd.attributes[7].bufferIndex = 5;
+        svd.layouts[5].stride = sizeof(k3d::BlendVertex);
+        skinnedVertexDescriptor = svd;
+        id<MTLFunction> skinnedGM = fn("rabbids/basic", "GM_vs_Main_Skinning");
+        gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd);
+        gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), svd);
+        shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
+        shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
+                                         fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
+        gbufferDepthPass = makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
+    }
+    {
         // Shafts: the slices screen-blended (0x10: INVDESTCOLOR / ONE), no culling
         MTLVertexDescriptor* sv = [MTLVertexDescriptor vertexDescriptor];
         for (int a = 0; a < 4; a++) {  // position, normal, UV0, UV1 (buildShaftMesh)
@@ -323,6 +343,8 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     dd.depthWriteEnabled = NO;
     dd.depthCompareFunction = MTLCompareFunctionAlways;
     depthOff = [device newDepthStencilStateWithDescriptor:dd];
+    dd.depthWriteEnabled = YES;
+    depthAlwaysWrite = [device newDepthStencilStateWithDescriptor:dd];
 
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
     sd.minFilter = MTLSamplerMinMagFilterLinear;

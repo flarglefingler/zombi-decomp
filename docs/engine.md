@@ -112,7 +112,7 @@ zd_player and zd_viewer link `zd_play`, never the gamecode: at start-up `tools::
 Deferred, like the original (formulas and sources: [formats/lighting.md](formats/lighting.md)):
 
 1. Shadow maps for live shadow-casting spots, with the original's camera, bias and per-frame level and fade (256² to 1024², redrawn when a light changes level or turns, when a caster's LOD level changes, and every frame when SplashRabbids layers cast; [formats/lighting.md](formats/lighting.md), Spot shadow maps). The casters are the depth batches and the layers of the materials with the shadow flag, forward ones included, alpha-tested through their mask, and SplashRabbids layers with noise through their own shader. Lights an event track spins (the Ravens Flat disco lights) turn with their shadow camera and shaft every frame.
-2. G-buffer (`rabbids/basic.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
+2. G-buffer (`rabbids/basic.metal`, after `rabbids/basic.fx`): albedo (× `f4_Diffuse1Multiplier`, × vertex and instance colour, rim; stored ÷ 2 like the original's `BIAS_ALBEDO`), world normal, precomputed lighting (lightmap, or SH from the probe cloud + ambient, × AO, + self-illumination), light params (specular intensity and power from the `_ENC` map, cubemap specular intensity). After the level's opaque and alpha-tested draws, the run-time objects' visuals (the first-person body: skinned through `GM_vs_Main_Skinning`, the arms with their depth range; [formats/visual.md](formats/visual.md#the-first-person-body)). Then the CrackDirt decals (`crackDirt.fx`) blend into the albedo, normal and light params, masked by their vertex alpha.
 3. Lighting (`lighting/deferredLight.metal`, after `lighting/deferredLight.fx`): `albedo × precomp` plus every live omni and spot light that reaches the pixel's tile (see below), diffuse and specular, with the original's attenuation, cone, normal attenuation and flag handling (specular-only, diffuse-only, lights that skip lightmapped pixels, subtractive lights), and the environment lights (box, spheric and infinite: cubemap reflections), up to ten a frame; a light without a cubemap gets one captured at run time the first frame it's listed (the scene drawn into a 128² cube from its position, [formats/lighting.md](formats/lighting.md), Environment lights).
 4. Fog (when the settings switch it on), then the skies (`material/skyMat.metal`, after `material/skyMat.fx`: unlit, depth-tested without writing depth), then the forward pass, the game's transparency list (`0x4809E0`): alpha-blended BasicRabbids (`rabbids/basic.metal` `FW_ps_Main`: with their lighting flags, precomputed lighting plus per-vertex lights, specular, the normal map and the box environment cube maps; otherwise self-illumination and ambient only; fogged when the material allows it), SplashRabbids (`rabbids/SfxMat.metal`, after `rabbids/SfxMat.fx`: water, rain sheets, fog cards, glows, signs) and the particles (the same shader's `FW_vs_Main_Particle`), sorted back to front. A refracting SplashRabbids draw first copies the scene under itself into a copy target (depth-tested and depth-writing), then draws over the scene reading it; soft edges read the opaque scene's depth as it was before this pass. SplashRabbids with blend mode 0 draw in the G-buffer after the alpha-tested draws. Formats and shading: [formats/material.md](formats/material.md), [formats/vfx.md](formats/vfx.md).
 5. Post (`postprocess/*.metal`), in the original's passes ([formats/postprocess.md](formats/postprocess.md)): the scene (no tone map, clamped to the PC's packed range); edge anti-aliasing (pass 0); the half- and quarter-size downscale; DOF at half size; bloom at quarter size (brightpass, 8 log-blur passes) and the lens flares into a half-size buffer (`lighting/lensFlare.fx`, with the lens dirt); the refraction perturbation texture, from the visible K3D_material_Refraction layers (`postprocess/refraction_3DPass.metal`); `postprocess_main.fx`'s effects (pass 1), refraction first; chromatic aberration as the last pass. Each effect runs only when the combined settings switch it on. The render settings come from the world modifiers applied at start and the render-parameter volumes, weighted by the camera's position in their boxes.
@@ -152,6 +152,7 @@ Files (`src/render/metal/`): one `Renderer::Impl`, declared in `renderer_impl.h`
 - `device.mm`: the constructor (the `ZD_*` options, every pipeline, the depth states and samplers), the shader libraries (`fn`), the pipeline helpers and the render targets.
 - `resources.mm`: texture and mesh uploads, and the materials (`gpuMaterial`; the SplashRabbids, Refraction, SkyMat and CrackDirt layers; `updateSfx`).
 - `scene.mm`: the draw lists (`addInstance`), LOD sets, sectors (`updateSectors`), the visibility test (`visible`) and the transforms (`worldViewProj`).
+- `visual_items.mm`: the run-time objects' visuals every frame (`collectVisualItems`: the first-person body, skinned with their palettes, with the depth range of draw mask `0x100`), their draw (`drawVisualItem`) and the G-buffer depth with the ranges undone (`encodeGBufferDepth`).
 - `lights.mm`: the light list (`setLights`) and the run-time objects' lights after it every frame (`collectLightItems`), through one path (`addLight`: the GpuLight, shadow map, projected texture and shaft); tiled light culling, the forward light pick, the environment lights and their captures.
 - `shadows.mm`: the spot shadow maps' levels, the spinning lights, and the maps with their casters (`renderShadowMaps`).
 - `gbuffer.mm`: a scene item's draw (`drawItem`, with the BasicRabbids and CrackDirt constants), which the shadow maps and the forward pass use too.
@@ -176,6 +177,7 @@ Files (`src/render/metal/`): one `Renderer::Impl`, declared in `renderer_impl.h`
 engine/shaders/
   system/system.h                      system.fxh: LUM_VECTOR, the full-screen output (ComputePosUV2D)
   include/CommonReg.h                  CommonReg.fxh (with vsConst.fxh, psConst.fxh): frame and draw constants, lights, vertex layout
+  include/OpGeom.h                     OpGeom.fxh (Skinning.fxh): a skinned vertex through its bones (USE_GEOM1; the palette as a buffer)
   include/forwardLightingCount.h       forwardLightingCount.fxh
   include/forwardLighting.h            forwardLighting.fxh: ComputeAccumulateLighting, ComputeEnvLighting
   include/ReadGBuffer.h                ReadGBuffer.fxh: BIAS_ALBEDO_FACTOR, GBuffer_ps_Output, GBufferZRead
@@ -190,7 +192,8 @@ engine/shaders/
   lighting/lensFlare.h                 lensFlare.fxh: the element's constants
   lighting/lensFlare.metal             lensFlare.fx: VS_Main, PS_LensFlare_Render, VS_3D, PS_LensFlare_OcclQuery
   lighting/lightShaft.metal            lightShaft.fx: vs_Main_Shaft, ps_Main_Shaft, ps_Main_ShaftBlur
-  lighting/shadowMap.metal             shadowMap.fx: vs_Main_ShadowMapDB, vs_Main_ShadowMapDB_Mask, ps_Main_ShadowMapDB_Mask
+  lighting/shadowMap.metal             shadowMap.fx: vs_Main_ShadowMapDB, vs_Main_ShadowMapDB_Mask, ps_Main_ShadowMapDB_Mask, and the
+                                         skinned vertex shaders (_Skinning)
   material/crackDirt.metal             crackDirt.fx: ps_CrackDirt_GBufferMonoPass
   material/skyMat.metal                skyMat.fx: vs_SkyMatMain, ps_SkyMatMain
   postprocess/hdr.h                    hdr.fxh: MAX_RGB10A2_RANGE
@@ -202,7 +205,7 @@ engine/shaders/
   postprocess/postprocess_utils.metal  postprocess_utils.fx: PS_LogBlur
   postprocess/refraction_3DPass.metal  refraction_3DPass.fx: vs_Refraction, vs_Refraction_Particle, ps_Refraction
   rabbids/basic.h                      what basic.fx shares with the draws through its GM_vs_Main (the game's basic.fxh is empty)
-  rabbids/basic.metal                  basic.fx: GM_vs_Main, GM_ps_Main, GM_ps_Main_AlphaTest, FW_vs_Main, FW_ps_Main
+  rabbids/basic.metal                  basic.fx: GM_vs_Main, GM_vs_Main_Skinning, GM_ps_Main, GM_ps_Main_AlphaTest, FW_vs_Main, FW_ps_Main
   rabbids/SfxMat.metal                 SfxMat.fx: FW_vs_Main, FW_vs_Main_Particle, FW_ps_Main, FW_ps_OnlyRefract,
                                          BackBufferCopy_ps_Main, GM_ps_Main, ZOnly_vs_Main, ZOnly_ps_Main
   rabbids/smog.h                       smog.fxh: ComputeInvFogAmount, ComputeInvSmogAmount, applySmog
@@ -211,6 +214,7 @@ engine/shaders/
   zd/lighting/lensFlare.metal          cs_flare_visibility (the CPU's easing, 0xC13C60), cs_restore_lens_dirt (deviations.md #3)
   zd/lighting/environmentLight.metal   fs_env_pack: packs an environment capture's faces
   zd/debug/collision.metal             vs_Collision, ps_Collision: ZD_SHOW_COLLISION's overlay
+  zd/core/gbufferDepth.metal           fs_gbuffer_depth: the G-buffer's depth with the draws' depth ranges undone
 ```
 
 Where ours isn't one to one with the game's:
@@ -229,6 +233,7 @@ Where ours isn't one to one with the game's:
 | `hdr_Rendering.fx` `ps_FinalRendering` | `ps_FinalRendering` | the PC never draws its tone map; ours clamps the scene to the packed range (tone map with `ZD_TONEMAP=1`) |
 | `vsConst.fxh`, `psConst.fxh`, `samplerConst.fxh` | `include/CommonReg.h` | the frame and draw buffers each mix vertex and pixel blocks; texture slots are in the functions' arguments |
 | `smog.fx`'s and `SfxMat.fx`'s `ComputeCos4` | a copy in each | as in the game |
+| `ReadGBuffer.fxh` `GBufferZRead` reading the view z in the normal target's w (`SEPARATE_DEPTH` 0) | the depth buffer, or `zd/core/gbufferDepth.metal`'s copy when a draw had a depth range | the G-buffer's normal w holds the draw's depth range instead (deviations.md T21) |
 
 ## Physics
 
