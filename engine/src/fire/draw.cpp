@@ -72,10 +72,9 @@ void colorConstants(const ColorTransform& cx, const Rgba& c, bool premultiply, D
 // A matrix's scale (0xB53950: the square root of its determinant)
 f32 scaleOf(const Matrix& m) { return std::sqrt(std::fabs(m.a * m.d - m.b * m.c)); }
 
-void drawShape(Context& ctx, const ShapeObject& obj, const Matrix& m, const ColorTransform& cx, BlendMode blend) {
-    const Shape& shape = obj.shape();
+void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matrix& m, const ColorTransform& cx,
+               BlendMode blend) {
     const ShapeMesh& mesh = ctx.player.mesh(shape, scaleOf(m) * 4.0f);  // quarter pixels per twip
-    const Movie& movie = obj.movie();
     std::vector<VertexXYUV> verts;
     for (const ShapeMesh::Batch& b : mesh.batches) {
         DrawState s;
@@ -227,7 +226,7 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
     if (obj.blendMode() > 1) blend = blendModeOf(obj.blendMode());
     switch (obj.kind()) {
         case DisplayObject::Kind::Shape:
-            drawShape(ctx, static_cast<const ShapeObject&>(obj), m, cx, blend);
+            drawShape(ctx, static_cast<const ShapeObject&>(obj).shape(), obj.movie(), m, cx, blend);
             break;
         case DisplayObject::Kind::MovieClip:
             drawChildren(ctx, static_cast<const MovieClip&>(obj), m, cx, blend);
@@ -235,9 +234,12 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
         case DisplayObject::Kind::TextField:
             drawText(ctx, static_cast<const TextField&>(obj), m, cx, blend);
             break;
-        case DisplayObject::Kind::MorphShape:
-            warnOnce("morph shape", obj.characterId());
+        case DisplayObject::Kind::MorphShape: {
+            // [I] its shape at the object's ratio (fire/morph_shape.h), drawn as a shape
+            const MorphShape& morph = static_cast<const MorphShapeObject&>(obj).morph();
+            drawShape(ctx, ctx.player.morphShape(morph, obj.ratio()), obj.movie(), m, cx, blend);
             break;
+        }
     }
 }
 

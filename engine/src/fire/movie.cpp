@@ -108,10 +108,9 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
             }
             case 46:
             case 84: {
-                MorphShapeDef m;
-                m.id = TagReader(t.data).u16_();
+                MorphShape m = t.code == 46 ? parseMorphShape(t.code, t.data) : MorphShape{TagReader(t.data).u16_()};
                 define(m.id, CharacterType::MorphShape, u32(morphShapes_.size()));
-                morphShapes_.push_back(m);
+                morphShapes_.push_back(std::move(m));
                 break;
             }
             case 37: {
@@ -238,6 +237,7 @@ std::optional<CharacterType> Movie::typeOf(u16 id) const {
         return &Vec[it->second.index];                                           \
     }
 FIRE_CHARACTER(shape, Shape, shapes_, Shape)
+FIRE_CHARACTER(morphShape, MorphShape, morphShapes_, MorphShape)
 FIRE_CHARACTER(sprite, Sprite, sprites_, SpriteDef)
 FIRE_CHARACTER(editText, EditText, editTexts_, EditTextDef)
 FIRE_CHARACTER(bitmap, Bitmap, bitmaps_, BitmapDef)

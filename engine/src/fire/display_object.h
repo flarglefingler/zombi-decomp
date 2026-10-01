@@ -10,13 +10,14 @@ class StageObject;
 
 // What a display list holds: an instance of a character placed at a depth, with the properties
 // the timeline's PlaceObject tags, the scripts and the interface's movie elements set. The kinds
-// are the characters a movie places: shapes, sprites (MovieClip, movie_clip.h) and text fields
-// (TextField, text_field.h); morph shapes are kept and not drawn (stage 5).
+// are the characters a movie places: shapes, morph shapes, sprites (MovieClip, movie_clip.h) and
+// text fields (TextField, text_field.h).
 namespace fire {
 
 class DpsRegistry;
 class Movie;
 struct Shape;
+struct MorphShape;
 class MovieClip;
 
 // Depths: a timeline's are 1-16383; a script's depth d is kept as d + 16384 (Flash's, so that
@@ -140,6 +141,17 @@ public:
 
 private:
     const Shape& shape_;
+};
+
+// A placed morph shape: drawn as its shape at the object's ratio (fire/morph_shape.h)
+class MorphShapeObject : public DisplayObject {
+public:
+    MorphShapeObject(const Movie& movie, u16 id, const MorphShape& morph)
+        : DisplayObject(Kind::MorphShape, movie, id), morph_(morph) {}
+    const MorphShape& morph() const { return morph_; }
+
+private:
+    const MorphShape& morph_;
 };
 
 }  // namespace fire

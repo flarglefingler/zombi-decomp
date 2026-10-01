@@ -205,7 +205,7 @@ From the placements and assets above [V], with Flash's text alignment and auto-s
 | Clipped bitmap fills (0x41, 0x43) | 89, 2,370 | drawn: tag 246's texture, UVs from the tag's size, clamped, bilinear |
 | Linear gradients (0x10) | 4, in DefineShape3s (none in HUD.feu) | not drawn: FIRe's ramp texture (`0xB3C4B0` → `0xB07730`) isn't traced |
 | FIRe's gradient tag 250 | 4, one id (HUD_DRC_APPLICATION) | read, not drawn |
-| DefineMorphShape | 1 (HUD.feu) | read, not drawn |
+| DefineMorphShape | 1 (HUD.feu: the battery gauge's mask) | drawn: its shape at the PlaceObject ratio, `fire/morph_shape.h` [I] |
 | DefineSprite, ShowFrame, PlaceObject2, RemoveObject2, FrameLabel | 1,780, 14,241, 22,616, 1,213, 170 | the timeline (8.2) |
 | PlaceObject3 | 55: 49 glow, 2 drop shadow, 1 blur filters; 2 multiply blends | placed; filters not drawn (FIRe has no filter code [I]); the blend modes drawn as the device does them |
 | Colour transforms | 7,184 multiply, 2,436 add | drawn |
@@ -248,7 +248,7 @@ The Metal side is `render/metal/fire.mm` (`FirePass`, a `fire::RenderDevice`): t
 | 2 | text: HTML, layout, glyph quads from the `.ffd` pages, fonts by language | done, the alignment and wrapping by Flash's rules [I] |
 | 3 | ActionScript 2 | done (2026-10-01), 8.5; left: FIRe's native tween (`FireTween`, the credits), `Localizer`'s texts (the host's), script masks (`setMask`, one use), the methods no movie calls |
 | 4 | the interface and the HUD's gamecode: the `.fir`'s ten players run with their scripts, advanced and drawn by the manager (`0x62A9A0`, `0x62A6D0`); `abi/fire.h` (`FIRe::FIRe_Interface`: the event call onto `Player::event`, the players' and movies' flags, the movie elements by `_fireDPSId` through the scripts' display properties, the listeners); the host's fscommand2 (`ClearCross` for `0x102F33F0`) and the `_fireDPSId` registry; the HUD (`0x1012E530`'s slots, `0x10130020`'s update, `0x1012F200`'s icons, `0x10001E90`'s key names, `0x101990B0`'s platform, its crosshairs, hit screen and elements); T23 retired | done (2026-10-01), 8.6; left: `Localizer`'s texts (the host's; no object of the data has the DLL's `rabbids::FireLocalizer`), the rest of the HUD's gamecode |
-| 5 | gradients (the ramp texture), morph shapes, the GamePad movies into textures, the rest of the HUD | open |
+| 5 | gradients (the ramp texture), morph shapes, the GamePad movies into textures, the rest of the HUD | started (2026-10-01): morph shapes (`fire/morph_shape.h`). Left: gradients, the GamePad's movies, the rest of the HUD |
 
 **Stage 3, sized from what the scripts use** (the survey that sized it) [V: an abstract stack walk over every block of the nine movies, nested functions included; the names pushed before GetMember / SetMember / CallMethod]. 710 KB of bytecode, 133,710 instructions (HUD.feu 158 KB, 36,231); 3,029 of HUD.feu's 3,057 frame scripts are just `stop()`.
 

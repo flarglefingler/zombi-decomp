@@ -167,6 +167,7 @@ add_library(zd_engine STATIC
   src/vfx/particles.cpp
   src/fire/records.cpp
   src/fire/shape.cpp
+  src/fire/morph_shape.cpp
   src/fire/edit_text.cpp
   src/fire/place_object.cpp
   src/fire/movie.cpp
