@@ -90,7 +90,11 @@ struct AIFunctionTable {
     void* zd_unused_750_1051[302];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
-    void* zd_unused_1054_1079[26];
+    void* zd_unused_1054_1065[12];
+    void (*OBJ_ControlApplySet)(zd_OBJ* object, i64 apply);  // 1066, exe 0x6CD450: the object applies or not (control bit 8)
+    void* zd_unused_1067_1068[2];
+    void (*OBJ_ControlRenderSet)(zd_OBJ* object, i64 render);  // 1069, exe 0x6CD6A0: the object renders or not (control bit 0x20, 0x63E620)
+    void* zd_unused_1070_1079[10];
     zd_OBJ* (*OBJ_Duplicate)(zd_OBJ* model);  // 1080, exe 0x6CE3F0: a new object in the world, copied from a model object with its modifiers
     void* zd_unused_1081_1104[24];
     zd_MDF* (*OBJ_MDFGet)(zd_OBJ* object, i64 type, i64 index);  // 1105, exe 0x754850: the index-th modifier of that type (component class: 6 SKL, 15 action kit, 21 DYN, 69 AI), null if none
@@ -105,7 +109,9 @@ struct AIFunctionTable {
     void (*SND_InstanceStop)(i64 instance);  // 1528, exe 0x811360: stops the instance (slib::ai vt+0x68; its fade-out inserts run)
     void* zd_unused_1529_1537[9];
     i64 (*SND_Play)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1538, exe 0x811E80: plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, following `owner`; the instance
-    void* zd_unused_1539_1615[77];
+    void* zd_unused_1539_1604[66];
+    void (*TBL_SetShape)(zd_MDF* table, i64 shape);  // 1605, exe 0x73AD90: the table's shape (0x69EC70 with shape + 1): its objects copied and linked to their bones; -1 none
+    void* zd_unused_1606_1615[10];
     f32 (*TIME_Get)();  // 1616, exe 0x677430: the game clock, seconds (DAT_00D93A58: + dt each frame)
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
     void* zd_unused_1618_1889[272];
@@ -132,11 +138,15 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalFlagsGet)(zd_MDF* kit, i64 list, i64 index);  // 2334, exe 0x7F88F0: a crossed signal's flags (1 in, 2 out, 4 cut)
     void* zd_unused_2335_2335[1];
     i64 (*ACT_CurSignalInvokingActionGet)(zd_MDF* kit, i64 list, i64 index);  // 2336, exe 0x7F8B20: the action a crossed signal's anim plays for
-    void* zd_unused_2337_2475[139];
+    void* zd_unused_2337_2428[92];
+    zd_OBJ* (*TBL_ObjGetById)(zd_MDF* table, i64 channel, i64 id);  // 2429, exe 0x73AC20: the object the table links to that bone (its name's hash) with that id (0x6A0D50), null for none
+    void* zd_unused_2430_2475[46];
     i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
     void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
-    void* zd_unused_2479_2694[216];
+    void* zd_unused_2479_2691[213];
+    i64 (*TBL_NumShapesGet)(zd_MDF* table);  // 2692, exe 0x73AA40: the table's shape count (0x6A0DF0)
+    void* zd_unused_2693_2694[2];
     i64 (*ACT_NodeActionIsTransition)(zd_MDF* kit, i64 tree, i64 node);  // 2695, exe 0x7FDAE0: the action node plays a transition action (+0xAA)
     i64 (*ACT_NodeActionNextGet)(zd_MDF* kit, i64 tree, i64 node);  // 2696, exe 0x7FDD20: the action pending after the transition action (+0xA8), 0xFFFF for none
     void* zd_unused_2697_2700[4];
@@ -194,6 +204,8 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(v
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_ControlApplySet) == 1066 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_ControlRenderSet) == 1069 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGet) == 1105 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MDFGetByID) == 1106 * sizeof(void*));
@@ -202,6 +214,7 @@ static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(
 static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
@@ -218,8 +231,10 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalTypeGet) == 2330 * sizeof(v
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalWeightGet) == 2331 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalFlagsGet) == 2334 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalInvokingActionGet) == 2336 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, TBL_NumShapesGet) == 2692 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsTransition) == 2695 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionNextGet) == 2696 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 * sizeof(void*));

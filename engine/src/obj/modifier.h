@@ -5,6 +5,11 @@
 
 #include "abi/ai_engine_interface.h"
 #include "abi/handles.h"
+#include "core/math.h"
+
+namespace skl {
+class Modifier;
+}
 
 // A modifier (MDF): one of a game object's components at run time, in the order of the
 // object's list. The object pass applies them in that order (0x63D530) and runs each one's
@@ -56,9 +61,20 @@ public:
     virtual ai::Model* model() const { return nullptr; }
 
     // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
-    // render state, 2 the matrix, ...). The light modifier registers its item here
-    // (k3d/light_modifier.h); the others don't react yet.
+    // render state, 2 the matrix, 8 the dynamic state, ...). The light and visual modifiers
+    // register their items here (k3d/light_modifier.h, k3d/visual_modifier.h), the skeleton hands
+    // its object's matrix on to the skinned visuals (skl/modifier.h).
     virtual void stateChange(u32 flags) {}
+
+    // vt+0x44 (0x63DA50 calls it on each modifier of an object): a skeleton binds the object's
+    // skinned visuals to its bones (0x638050: its bone count, matrix buffer, inverse bind poses
+    // and bone hashes; the visual modifier's 0x7DDE40). The others ignore it.
+    virtual void zd_SkinBind(skl::Modifier& skeleton) {}
+    // vt+0x48 (0x63DAC0, from the skeleton's vt+0x40 when its object moved, 0x6382C0): the
+    // skeleton's object's world matrix, its Hips' world position and the skeleton, for the skinned
+    // draws (the visual modifier's 0x7DDEB0); the TBL hands them on to the objects it links
+    // (0x69EBC0). The others ignore it.
+    virtual void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) {}
 
     // MDF_Seti / MDF_Setf / MDF_Getf (669 / 668 / 656: 0x7542A0, 0x7540F0, 0x753020) call the
     // modifier's vt+0x7C / +0x80 / +0x8C with a key: the parameter in the low 16 bits, the index

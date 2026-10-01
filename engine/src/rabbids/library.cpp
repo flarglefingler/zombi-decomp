@@ -11,6 +11,7 @@
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
 #include "rabbids/random.h"
+#include "rabbids/shape_manager.h"
 #include "rabbids/sound_bank_object.h"
 
 namespace rabbids {
@@ -50,5 +51,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0
+    registerClass<Shape_Manager>();             // 0x1027D410
     return 0;
 }

@@ -5,6 +5,15 @@
 
 namespace obj {
 
+void OBJ_ControlApplySet(zd_OBJ* object, i64 apply) {
+    if (object) GameObject::from(object)->zd_ControlApplySet(apply != 0);
+}
+
+void OBJ_ControlRenderSet(zd_OBJ* object, i64 render) {
+    // 0x63E620(0, 0x20) or (0x20, 0): the object's vt+0x74 does the same
+    if (object) GameObject::from(object)->zd_ControlRenderSet(render != 0);
+}
+
 i64 OBJ_ApplyRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }
 
 void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {

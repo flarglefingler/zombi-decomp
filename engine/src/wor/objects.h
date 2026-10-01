@@ -76,10 +76,18 @@ public:
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
     std::vector<k3d::LightItem> lightItems() const;
+    // The visual items registered by the objects' visual modifiers (k3d/visual_modifier.h), in
+    // object order, with this frame's skin palettes: the first-person body's parts.
+    std::vector<k3d::VisualItem> visualItems() const;
+
+    // 0x632A60: the object is destroyed (a table's shape objects when the shape changes); the
+    // world drops it at the next flush.
+    void destroy(obj::GameObject& o);
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
-    void place(obj::GameObject& o) const;
+    // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
+    void place(obj::GameObject& o, bool changes = false) const;
 
     const big::Library& library_;
     const ai::ClassRegistrator& classes_;

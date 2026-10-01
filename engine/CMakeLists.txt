@@ -84,6 +84,10 @@ add_library(zd_engine STATIC
   src/skl/skeleton.cpp
   src/skl/modifier.cpp
   src/skl/natives.cpp
+  src/tbl/group.cpp
+  src/tbl/shape.cpp
+  src/tbl/modifier.cpp
+  src/tbl/natives.cpp
   src/obj/object.cpp
   src/obj/group.cpp
   src/obj/zone.cpp
@@ -105,6 +109,7 @@ add_library(zd_engine STATIC
   src/k3d/light.cpp
   src/k3d/light_modifier.cpp
   src/k3d/skin.cpp
+  src/k3d/visual_modifier.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
   src/k3d/scene.cpp
@@ -165,6 +170,8 @@ add_library(rabbids SHARED
   src/rabbids/playable_actor_landing.cpp
   src/rabbids/playable_actor_foley.cpp
   src/rabbids/playable_actor_breath.cpp
+  src/rabbids/shape_manager.cpp
+  src/rabbids/human_puppet_fps_lower_body.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
