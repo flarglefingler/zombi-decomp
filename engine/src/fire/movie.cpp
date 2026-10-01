@@ -1,5 +1,6 @@
 #include "fire/movie.h"
 
+#include <algorithm>
 #include <cstdlib>
 
 #include "core/bytes.h"
@@ -48,15 +49,21 @@ u32 FontDef::keyFor(const std::string& language) const {
     return defaultKey;
 }
 
+// The first frame with the label, ASCII letters in either case (FIRe's 0xAE64E0 walks the frame
+// tags; 0xB31F00 compares through the table at 0xD08FA8, which lowers A-Z only)
 std::optional<u32> SpriteDef::labelFrame(const std::string& name) const {
+    auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? char(c + 32) : c; };
     for (const auto& [label, frame] : labels)
-        if (label == name) return frame;
+        if (label.size() == name.size() && std::equal(label.begin(), label.end(), name.begin(), [&](char a, char b) { return lower(a) == lower(b); }))
+            return frame;
     return std::nullopt;
 }
 
 Movie::Movie(std::vector<u8> swf) : swf_(std::move(swf)) {
     const std::span<const u8> d(swf_);
-    if (d.size() < 8 || d[0] != 'U' || d[1] != 'E' || d[2] != 'F') throw core::LoadError("fire: not a FIRe movie (no UEF)");
+    const bool uef = d.size() >= 8 && d[0] == 'U' && d[1] == 'E' && d[2] == 'F';
+    const bool fws = d.size() >= 8 && d[0] == 'F' && d[1] == 'W' && d[2] == 'S';
+    if (!uef && !fws) throw core::LoadError("fire: not a FIRe movie (no UEF)");
     version_ = d[3];
     TagReader r(d, 8);
     {
@@ -181,9 +188,12 @@ void Movie::readTimeline(std::span<const u8> tags, SpriteDef& sprite) {
                 }
                 break;
             }
-            case 59:  // DoInitAction: u16 sprite id, the code
-                initActions_.push_back({TagReader(t.data).u16_(), t.data.subspan(2)});
+            case 59: {  // DoInitAction: u16 sprite id, the code (0xAE4670)
+                const u16 spriteId = TagReader(t.data).u16_();
+                initActions_.push_back({spriteId, t.data.subspan(2)});
+                sprite.frames.back().push_back(DoInitAction{spriteId, t.data.subspan(2)});
                 break;
+            }
             case 9:  // SetBackgroundColor (0xADF860)
                 background_ = TagReader(t.data).rgb();
                 break;

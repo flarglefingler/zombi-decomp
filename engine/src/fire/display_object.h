@@ -4,15 +4,24 @@
 
 #include "fire/records.h"
 
+namespace fire::as {
+class StageObject;
+}
+
 // What a display list holds: an instance of a character placed at a depth, with the properties
-// the timeline's PlaceObject tags (and, later, the scripts and the interface's movie elements)
-// set. The kinds are the characters a movie places: shapes, sprites (MovieClip, movie_clip.h)
-// and text fields (TextField, text_field.h); morph shapes are kept and not drawn (stage 5).
+// the timeline's PlaceObject tags, the scripts and the interface's movie elements set. The kinds
+// are the characters a movie places: shapes, sprites (MovieClip, movie_clip.h) and text fields
+// (TextField, text_field.h); morph shapes are kept and not drawn (stage 5).
 namespace fire {
 
 class Movie;
 struct Shape;
 class MovieClip;
+
+// Depths: a timeline's are 1-16383; a script's depth d is kept as d + 16384 (Flash's, so that
+// _root.attachMovie(..., 0) lands above the timeline and getDepth() of a timeline object is
+// negative)
+constexpr i32 kScriptDepthOffset = 16384;
 
 class DisplayObject {
 public:
@@ -20,17 +29,17 @@ public:
 
     DisplayObject(Kind kind, const Movie& movie, u16 characterId)
         : kind_(kind), movie_(movie), characterId_(characterId), serial_(++serials_) {}
-    virtual ~DisplayObject() = default;
+    virtual ~DisplayObject();
     DisplayObject(const DisplayObject&) = delete;
     DisplayObject& operator=(const DisplayObject&) = delete;
 
     Kind kind() const { return kind_; }
     const Movie& movie() const { return movie_; }
     u16 characterId() const { return characterId_; }
-    u64 serial() const { return serial_; }  // unique to this instance, for the player's caches
+    u64 serial() const { return serial_; }  // unique to this instance, in creation order
 
     MovieClip* parent() const { return parent_; }
-    u16 depth() const { return depth_; }
+    i32 depth() const { return depth_; }
     const std::string& name() const { return name_; }
 
     const Matrix& matrix() const { return matrix_; }
@@ -40,16 +49,24 @@ public:
     u8 blendMode() const { return blendMode_; }
     bool visible() const { return visible_; }
 
-    void setMatrix(const Matrix& m) { matrix_ = m; }
+    void setMatrix(const Matrix& m) {
+        matrix_ = m;
+        scaleRotationCached_ = false;
+    }
+    // _x / _y: the translation alone (the scale and rotation kept as they are)
+    void setTranslation(f32 tx, f32 ty) {
+        matrix_.tx = tx;
+        matrix_.ty = ty;
+    }
     void setColorTransform(const ColorTransform& c) { colorTransform_ = c; }
     void setVisible(bool v) { visible_ = v; }
-    // A property set by a script or the interface: the timeline's moves no longer change the
-    // object's matrix or colour transform (AVM1's rule for a scripted timeline object)
+    // A transform property set by a script or the interface: the timeline's PlaceObject tags no
+    // longer change the object (AVM1's rule)
     void markScripted() { scripted_ = true; }
     bool scripted() const { return scripted_; }
 
-    // Set by the parent's timeline
-    void place(MovieClip* parent, u16 depth) {
+    // Set by the parent
+    void place(MovieClip* parent, i32 depth) {
         parent_ = parent;
         depth_ = depth;
     }
@@ -57,6 +74,31 @@ public:
     void setRatio(u16 r) { ratio_ = r; }
     void setClipDepth(u16 d) { clipDepth_ = d; }
     void setBlendMode(u8 b) { blendMode_ = b; }
+    bool placedByScript() const { return placedByScript_; }
+    void setPlacedByScript(bool s) { placedByScript_ = s; }
+    u32 placeFrame() const { return placeFrame_; }  // the parent's frame it was placed on
+    void setPlaceFrame(u32 f) { placeFrame_ = f; }
+
+    // Flash's _xscale, _yscale and _rotation are kept beside the matrix once read or set (so a
+    // scale set reads back as set, and a rotation keeps the skew): percent, percent, degrees, and
+    // the skew in radians
+    struct ScaleRotation {
+        f64 xscale = 100, yscale = 100, rotation = 0, skew = 0;
+    };
+    const ScaleRotation& scaleRotation();
+    void setScaleRotation(const ScaleRotation& s) {
+        scaleRotation_ = s;
+        scaleRotationCached_ = true;
+    }
+
+    // The script object (as::StageObject) when the player runs scripts
+    as::StageObject* scriptObject() const { return scriptObject_; }
+    void setScriptObject(as::StageObject* o) { scriptObject_ = o; }
+
+    // FIRe's _fireDPSId (property 0x18, 0xAFDFB0): a name the player registers the object under
+    // with its host (0xC3A150) [I: what the host does with it isn't traced]
+    const std::string& fireDPSId() const { return fireDPSId_; }
+    void setFireDPSId(const std::string& id) { fireDPSId_ = id; }
 
     // The display list's own time step (a clip's timeline; nothing for the others)
     virtual void advance() {}
@@ -68,7 +110,7 @@ private:
     u64 serial_;
     static inline u64 serials_ = 0;
     MovieClip* parent_ = nullptr;
-    u16 depth_ = 0;
+    i32 depth_ = 0;
     std::string name_;
     Matrix matrix_;
     ColorTransform colorTransform_;
@@ -77,6 +119,12 @@ private:
     u8 blendMode_ = 0;
     bool visible_ = true;
     bool scripted_ = false;
+    bool placedByScript_ = false;
+    u32 placeFrame_ = 0;
+    bool scaleRotationCached_ = false;
+    ScaleRotation scaleRotation_;
+    as::StageObject* scriptObject_ = nullptr;
+    std::string fireDPSId_;
 };
 
 // A shape (DefineShape 1-4) on a display list.

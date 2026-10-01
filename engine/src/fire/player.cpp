@@ -1,22 +1,74 @@
 #include "fire/player.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
+#include <cstdlib>
 
 #include "big/archive.h"
 #include "core/log.h"
+#include "fire/as/action_queue.h"
+#include "fire/as/extended_events.h"
+#include "fire/as/intervals.h"
+#include "fire/as/runtime.h"
+#include "fire/as/stage_object.h"
+#include "fire/as/timeline_scripts.h"
 #include "fire/draw.h"
 #include "fire/text_field.h"
 #include "res/resource.h"
 
 namespace fire {
 
-Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language)
-    : movie_(std::move(movie)), library_(library), language_(std::move(language)) {
-    root_ = std::make_unique<MovieClip>(*movie_, 0, movie_->root());
+namespace {
+u64 wallClockUs() {
+    return u64(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count());
+}
+}  // namespace
+
+// What the movie's ActionScript asks of the player
+struct Player::Host : as::Host {
+    explicit Host(Player& p) : player(p) {}
+    u32 timer() override { return player.timerMs(); }
+    MovieClip& root() override { return *player.root_; }
+    const Movie& movie() override { return *player.movie_; }
+    // FIRe's command table (0xB00CD0, Flash Lite's names) answers "Send" through 0xB01950's
+    // default: -1 (0xB00FC0) [V]; the command reaches the host before (stage 4's handler)
+    as::Value fscommand2(as::Runtime& rt, const std::string& command, as::Args args) override {
+        std::vector<std::string> strings;
+        for (const as::Value& a : args) strings.push_back(rt.toString(a));
+        if (player.fscommand2_) player.fscommand2_(command, strings);
+        return as::Value(-1);
+    }
+    const TextLayout& layout(const TextField& field) override { return player.layout(field); }
+    Player& player;
+};
+
+Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language, bool scripts,
+               const std::function<void(as::Runtime&)>& setup)
+    : movie_(std::move(movie)), library_(library), language_(std::move(language)), loadedAtUs_(wallClockUs()) {
+    if (scripts) {
+        host_ = std::make_unique<Host>(*this);
+        runtime_ = std::make_unique<as::Runtime>(*host_, movie_->version());
+        scripts_ = std::make_unique<as::TimelineScripts>(*runtime_);
+        if (setup) setup(*runtime_);
+    }
+    root_ = std::make_unique<MovieClip>(*movie_, 0, movie_->root(), scripts_.get());
+    if (scripts_) scripts_->created(*root_);
+    root_->firstFrame();
+    if (runtime_) {
+        runtime_->queue().run(*runtime_);
+        collectGarbage();
+    }
 }
 
-Player::~Player() = default;
+Player::~Player() {
+    root_.reset();  // the display list (and its clips' script objects) before the runtime
+}
+
+u32 Player::timerMs() const {
+    const u64 us = engineClock_ ? clockUs_ : wallClockUs() - loadedAtUs_;
+    return u32(us / 1000) & 0x7FFFFFFF;
+}
 
 // The player's clock is the engine's dt summed in microseconds (0x6B05F0: round(dt x 1e6); the
 // player's +8, 0xABFC30), which the movie reads in milliseconds (0xC3A5A0). Its frame period is
@@ -35,7 +87,37 @@ void Player::advance(f32 dt) {
     if (now - lastFrameMs_ < nextFrameMs_ - lastFrameMs_) return;
     lastFrameMs_ = now - nextFrameMs_ > period ? now : nextFrameMs_;
     nextFrameMs_ = lastFrameMs_ + period;
-    root_->advance();
+    framesRun_++;
+    if (scripts_) {
+        runtime_->intervals().run(*runtime_, timerMs());
+        scripts_->runFrame();
+        collectGarbage();
+    } else {
+        root_->advance();
+    }
+}
+
+bool Player::event(const std::string& name, const std::vector<std::string>& args) {
+    if (!runtime_) return false;
+    const bool sent = runtime_->extendedEvents().dispatch(*runtime_, name, args);
+    collectGarbage();
+    return sent;
+}
+
+// The heap is collected between frames when it has doubled since the last time (every time with
+// ZD_FIRE_GC=1, a check that nothing reachable is freed); the roots beyond the runtime's own are
+// the display list's script objects
+void Player::collectGarbage() {
+    if (!runtime_) return;
+    static const bool always = std::getenv("ZD_FIRE_GC") != nullptr;
+    if (!always && runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
+    std::function<void(as::Tracer&, DisplayObject&)> mark = [&](as::Tracer& t, DisplayObject& d) {
+        t.mark(d.scriptObject());
+        if (d.kind() == DisplayObject::Kind::MovieClip)
+            for (const auto& [depth, child] : static_cast<MovieClip&>(d).children()) mark(t, *child);
+    };
+    runtime_->collect([&](as::Tracer& t) { mark(t, *root_); });
+    heapAfterCollect_ = runtime_->heap().size();
 }
 
 void Player::draw(RenderDevice& device) {

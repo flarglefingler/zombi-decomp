@@ -1,8 +1,10 @@
 #pragma once
 
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include "fire/font.h"
 #include "fire/movie.h"
@@ -13,10 +15,15 @@
 namespace big {
 class Library;
 }
+namespace fire::as {
+class Runtime;
+class TimelineScripts;
+}  // namespace fire::as
 
 // A player: a movie instance on a stage, the unit the gamecode addresses (docs/formats/fire.md
-// 2.3). It holds the movie's root clip, advances it at the movie's frame rate and draws it
-// through a render device. The manager's ten players and their events come with stage 4.
+// 2.3). It holds the movie's root clip and, when it runs scripts, the movie's ActionScript
+// runtime (stage 3), advances it at the movie's frame rate and draws it through a render device.
+// The manager's ten players and the interface come with stage 4.
 namespace fire {
 
 class RenderDevice;
@@ -25,12 +32,16 @@ class TextField;
 class Player {
 public:
     // The fonts' .ffd files are read through the library, for `language` (tag 251's language
-    // names; "English" picks FetteMitD's 44D05544).
-    Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language = "English");
+    // names; "English" picks FetteMitD's 44D05544). `scripts`: run the movie's ActionScript (its
+    // classes, frame scripts and events); without, a static view of its timelines (stages 1-2).
+    // `setup`: called with the runtime before the root's first frame runs (a tool's trace sink)
+    Player(std::shared_ptr<const Movie> movie, const big::Library& library, std::string language = "English", bool scripts = false,
+           const std::function<void(as::Runtime&)>& setup = {});
     ~Player();
 
     const Movie& movie() const { return *movie_; }
     MovieClip& root() { return *root_; }
+    as::Runtime* runtime() { return runtime_.get(); }
 
     // The player's flags: the .fir player's 0x137 [I: that this word is the player's +0x18; bit 0
     // screen space, bit 2 every bitmap smoothed (0x4BF700)]
@@ -38,8 +49,23 @@ public:
     void setFlags(u32 f) { flags_ = f; }
 
     // One engine frame's dt (TIME's, seconds): the movie's clock runs on, and the root's timeline
-    // ticks once its next frame is due (docs/formats/fire.md 8.2)
+    // ticks once its next frame is due (docs/formats/fire.md 8.2); with scripts, a frame runs the
+    // timers, the clips' enterFrame and steps, and the actions they queue
     void advance(f32 dt);
+    u32 framesRun() const { return framesRun_; }
+
+    // The gamecode's event call (FIRe::FIRe_Interface vt+0x0C, 0x6E5540 -> 0xAB2A80 -> 0xB0FA70):
+    // the movie's ExtendedEvents listeners of `name` get onEvent with the arguments (strings);
+    // true when one did
+    bool event(const std::string& name, const std::vector<std::string>& args);
+    // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
+    // host (stage 4: the HUD's gamecode watches "ClearCross"); FIRe answers -1 to "Send"
+    using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
+    void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
+    // getTimer's clock: FIRe's is the wall clock since the movie loaded (0xB21639); the engine's dt
+    // summed instead makes a run repeatable (zd_fire, the regression's renders)
+    void useEngineClock(bool on) { engineClock_ = on; }
+    u32 timerMs() const;
 
     // The display list, depth by depth, through the device (the stage's background first)
     void draw(RenderDevice& device);
@@ -52,13 +78,24 @@ public:
     const Font* font(const std::string& face, u16 fieldFontId);
 
 private:
+    struct Host;
+    void collectGarbage();
+
     std::shared_ptr<const Movie> movie_;
     const big::Library& library_;
     std::string language_;
-    std::unique_ptr<MovieClip> root_;
+    std::unique_ptr<Host> host_;
+    std::unique_ptr<as::Runtime> runtime_;
+    std::unique_ptr<as::TimelineScripts> scripts_;
+    std::unique_ptr<MovieClip> root_;  // after the runtime: the display list goes first
     u32 flags_ = 0x137;
     u64 clockUs_ = 0;  // the dt summed (0xABFC30)
     u32 lastFrameMs_ = 0, nextFrameMs_ = 0;
+    u32 framesRun_ = 0;
+    bool engineClock_ = false;
+    u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded
+    size_t heapAfterCollect_ = 0;
+    FsCommand2Handler fscommand2_;
     std::unordered_map<const Shape*, std::unordered_map<i32, ShapeMesh>> meshes_;  // by the scale's exponent
     struct CachedLayout {
         u32 revision = ~0u;

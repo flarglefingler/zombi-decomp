@@ -50,7 +50,7 @@ public:
     // 0x63DB30(0x101)) the shape links' objects with control bit 2 get the flags (0x63DB30). [I]
     // They're given their owner's sectors first: they aren't placed themselves (+0x18 & 0x200) and
     // what keeps theirs up to date in the exe isn't traced. (Flag 4's box around the shape
-    // objects' volumes, +0x68, isn't computed: deviations.md T33.)
+    // objects' volumes, +0x68, isn't computed: deviations.md T34.)
     void stateChange(u32 flags) override;
     // 0x6A0BA0: the bone hash of the first link whose object is `object` (+0x54), 0xFF for none
     u32 zd_LinkChannel(const obj::GameObject& object) const override;

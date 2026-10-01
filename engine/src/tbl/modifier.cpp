@@ -99,7 +99,7 @@ void Modifier::shapeSet(i32 shape) {
     // (0x63DB30(0x104) on the owner: flag 4, its volume (0x69EF20 makes the table's +0x68 the box
     // around its shape objects' volumes), and 0x100, with which 0x69EF20 hands 0x104 on to the
     // shape objects with control bit 2 (their volumes in their bones' space, 0x63EDD0). [I] Not
-    // mirrored (deviations.md T33): the owner's volume isn't used (it's placed by its position),
+    // mirrored (deviations.md T34): the owner's volume isn't used (it's placed by its position),
     // and the shape objects get flag 4 at the flush from their initialisation, with the same result.)
 }
 

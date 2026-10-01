@@ -61,6 +61,7 @@ RENDERS=(
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_navmesh|ZD_SHOW_NAVMESH=0 ZD_NAV_PATH=3.992,2.135,56.021:-20,8,61.3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --camera 10,-12,63,140,-30"
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3,5,55.5,-70 --play-input 120~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
@@ -99,6 +100,8 @@ TEXTS=(
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "fire_check|zd_fire --check"
   "fire_draws|zd_fire --movie HUD --draws"
+  "fire_run_all|zd_fire --run-all 300"
+  "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
   "nav_check|zd_nav --check"
   "nav_paths|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --path 3.992,2.135,56.021:-20,8,61.3 --path 3.992,2.135,56.021:-60,-5,58.5 --path -60,-5,58.5:-27.8,12.55,61.3 --path 3.992,2.135,56.021:25,-20,52 --project 25,-20,55 --project 0,0,60 --tris"
   "nav_sweep|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --sweep 300"
@@ -109,8 +112,10 @@ run_render() {
   [[ -n $ONLY && $name != *$ONLY* ]] && return
   local a=(${=args})
   a=("${(@)a//\~/ }")  # the input scripts' spaces are written as ~ above
+  local e=(${=env})
+  e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ${=env} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    env ${e[@]} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   else
     $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   fi
