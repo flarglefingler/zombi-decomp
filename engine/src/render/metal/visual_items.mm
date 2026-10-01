@@ -3,12 +3,27 @@
 // the scene's instances (scene.mm, addInstance) but with the skinned mesh and its palette when a
 // skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
 // 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
-// shadow maps after the scene's casters. What isn't the game's yet: docs/deviations.md T21.
+// shadow maps after the scene's casters. A part whose .mat entry has a material animation instance
+// (k3d/material_anim.h) draws the instance's active layers instead of its material's, its forward
+// SplashRabbids ones in the forward pass. What isn't the game's yet: docs/deviations.md T21.
 #include "render/metal/renderer_impl.h"
 
 #include <bit>
 
 namespace render {
+
+namespace {
+
+// 0x4EAAA0: a part's .mat entry, clamped to the .mat's last, and the first instance registered for it
+const k3d::MatAnimDraw* matAnimOf(const k3d::VisualItem& it, u32 materialId, size_t entries) {
+    if (it.matAnims.empty() || entries == 0) return nullptr;
+    const u32 sub = std::min<u32>(materialId, u32(entries - 1));
+    for (const k3d::MatAnimDraw& d : it.matAnims)
+        if (d.sub == sub) return &d;
+    return nullptr;
+}
+
+}  // namespace
 
 const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh& rm) {
     auto [it, inserted] = skinnedMeshes.try_emplace(key);
@@ -30,6 +45,7 @@ const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh&
 void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     itemOpaque.clear();
     itemMask.clear();
+    itemBlend.clear();
     itemShadowSolid.clear();
     itemShadowMasked.clear();
     sectorLists.resize(sceneSectorLists);
@@ -140,13 +156,38 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 continue;
             }
             auto mta = mtaKey ? assets->material(mtaKey) : nullptr;
+            // The layers drawn: the material's (drawnLayers), or its instance's active ones (0x4EAAA0:
+            // each its own draw, by the same rules; the source .mta and layer give the renderer's
+            // material, the instance its SplashRabbids values)
+            struct Drawn {
+                u32 mtaKey;
+                int layer;
+                const k3d::MatAnimDraw::Layer* anim;
+            };
+            std::vector<Drawn> drawn;
+            if (const k3d::MatAnimDraw* anim = list ? matAnimOf(it, part.materialId, list->size()) : nullptr) {
+                for (size_t i = 0; i < anim->layers.size(); i++) {
+                    const k3d::MatAnimDraw::Layer& l = anim->layers[i];
+                    auto src = l.active ? assets->material(l.mtaKey) : nullptr;
+                    if (!src || l.index >= src->layers.size()) continue;
+                    const k3d::MaterialLayer& ml = src->layers[l.index];
+                    if (!ml.classDecoded && (i != 0 || neverInSceneColour(ml.className))) continue;
+                    if (ml.isClass("Refraction")) continue;
+                    drawn.push_back({l.mtaKey, int(l.index), &l});
+                    if (firstLayerOnly) break;
+                }
+            } else {
+                for (int layer : drawnLayers(mtaKey, *assets)) drawn.push_back({mtaKey, layer, nullptr});
+            }
             // Each part of the depth batch casts once (its layers share the draw), as the scene's
             // (scene.mm, addInstance): together they are the batch's merged range, which the game
             // draws in one call (0x5A6580)
             bool batchQueued = false;
-            for (int layer : drawnLayers(mtaKey, *assets)) {
-                const GpuMaterial* mat = gpuMaterial(mtaKey, layer, *assets);
-                DrawItem item{gm, &part, mat, white, du, center, radius, it.objectKey, mtaKey, layer};
+            for (const Drawn& dl : drawn) {
+                const int layer = dl.layer;
+                const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
+                DrawItem item{gm, &part, mat, white, du, center, radius, it.objectKey, dl.mtaKey, layer};
+                item.matAnim = dl.anim;
                 item.zList = vi.zList;
                 item.lightMask = vi.lightMask;
                 item.castsShadow = castsShadow;
@@ -177,21 +218,29 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     }
                 }
                 const bool gbuffer = !mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend;
+                // An instance's forward SplashRabbids layer: the forward pass (encodeForward), with
+                // the instance's values. [I] Not one that refracts (its copy pass isn't made for
+                // items), and a material's own (no instance) still isn't drawn (T21)
+                const bool forward = !gbuffer && dl.anim && mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
                 if (log)
-                    LOG_INFO("  part %zu (%u indices%s) %s layer %d: %s; %s", p, part.indexCount,
-                             part.depthBatch ? ", depth batch" : "", library->nameOf(mtaKey).c_str(), layer,
-                             !gbuffer ? "not drawn (a forward, SplashRabbids, decal or sky layer, T21)"
+                    LOG_INFO("  part %zu (%u indices%s) %s layer %d%s: %s; %s", p, part.indexCount,
+                             part.depthBatch ? ", depth batch" : "", library->nameOf(dl.mtaKey).c_str(), layer,
+                             dl.anim ? " (an instance's)" : "",
+                             forward  ? "forward, SplashRabbids"
+                             : !gbuffer ? "not drawn (a forward, SplashRabbids, decal or sky layer, T21)"
                              : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
                                                                   : "G-buffer, opaque",
                              shadowRoute);
                 if (gbuffer) {
                     (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;
-                } else if (logged.emplace((u64(mtaKey) << 8) | u64(layer), true).second) {
+                } else if (forward) {
+                    itemBlend.push_back(item);
+                } else if (logged.emplace((u64(dl.mtaKey) << 8) | u64(layer), true).second) {
                     // [I] A run-time item's forward, SplashRabbids, decal or sky layer isn't drawn
                     // yet (none of the first-person body's materials has one)
                     LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
-                             assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(mtaKey).c_str(),
+                             assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(dl.mtaKey).c_str(),
                              mat->sfx ? "SplashRabbids" : mat->decal ? "decal" : mat->sky ? "sky" : mat->smog ? "smog" : "forward");
                 }
             }

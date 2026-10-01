@@ -168,6 +168,11 @@ public:
     int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
+    // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
+    // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
+    // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).
+    i32 matAnimChannelSet(i32 target, i32 channel, bool on) { return tools_->zd_MatAnimChannelSet(target, channel, on); }
+    bool matAnimChannelGet(f32 out[3]) const { return tools_->zd_MatAnimChannelGet(out); }
     // The effects' events since the last call (zd_player --gore)
     std::vector<zd_GoreEvent> goreEvents() const {
         std::vector<zd_GoreEvent> out(4096);
