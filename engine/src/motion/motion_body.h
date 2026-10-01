@@ -36,7 +36,7 @@ public:
     void resetToTarget();
     // 0x741220: the frame's drive (the pre-frame list, with the frame dt). [I] Package 1: a body
     // in move mode 1 (keyframed) is placed on its target (vt+0x78) instead of driven toward it by
-    // velocity (0x7267B0, docs/deviations.md T49)
+    // velocity (0x7267B0, docs/deviations.md T50)
     void prePhysics(f32 dt);
 
     // +0x48: the evolution's type (−1 none, 0 a pose blend, 1 a motor evolution)
