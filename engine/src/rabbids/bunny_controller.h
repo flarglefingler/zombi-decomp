@@ -123,7 +123,6 @@ private:
     f32 reappear_ = -1;              // +0x15C
     f32 phaseTime_ = 0;              // +0x164
     f32 lookAround_ = -1;            // +0x16C
-    i32 hookLogged_ = 0;             // (tools: the prepare states' hook logged once each)
 };
 
 }  // namespace rabbids

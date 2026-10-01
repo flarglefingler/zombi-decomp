@@ -59,10 +59,16 @@ zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
 }
 
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
-    // 0x752A30: the modifier's flag 2 set or cleared (its vt+0x9C, which a change calls when the
-    // modifier or its object is applied, does nothing for the engine's modifiers; a COB's flag is
-    // the one the DYN tests, cob/modifier.h)
-    if (Modifier* m = Modifier::from(modifier)) m->appliedSet(apply != 0);
+    // 0x752A30: the modifier's flag 2 set or cleared (a COB's is the one the DYN tests,
+    // cob/modifier.h); on a change while its object applies (+0x14 & 0x400), its vt+0x9C with the
+    // new state (a zone's body leaves or enters the Zde world, zde/modifier.h; nothing for the
+    // others). [I] The modifier's own +0xC bit 0x40, the other condition, isn't modelled
+    Modifier* m = Modifier::from(modifier);
+    if (!m) return;
+    const bool before = m->applied();
+    m->appliedSet(apply != 0);
+    if (before != m->applied() && m->owner() && (m->owner()->control & GameObject::kControlApplied))
+        m->zd_ApplyChanged(m->applied(), false);
 }
 
 void MDF_ControlRenderSet(zd_MDF* modifier, i64 render) {

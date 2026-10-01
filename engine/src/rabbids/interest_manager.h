@@ -64,6 +64,8 @@ public:
               u32 type, zd_OBJ* onlyFor);
     // 0x10295E80: the stimuli of that emitter and type removed
     void remove(zd_OBJ* emitter, u32 type);
+    // 0x102959F0: the stimuli meant for that zombie only (+0x38) removed (its death's start)
+    void removeFor(zd_OBJRef* zombie);
     // vt+0x4C (0x10296070): the emitters' stimuli kept while their objects exist (an entity's
     // while alive) and followed; the lives counted down; the caches aged
     void update(f32 dt);

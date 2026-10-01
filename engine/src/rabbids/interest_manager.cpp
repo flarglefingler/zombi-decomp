@@ -87,6 +87,16 @@ void InterestManager::remove(zd_OBJ* emitter, u32 type) {
     }
 }
 
+void InterestManager::removeFor(zd_OBJRef* zombie) {
+    // 0x102959F0
+    for (auto it = stimuli_.begin(); it != stimuli_.end();) {
+        if (it->second.onlyFor == zombie)
+            it = stimuli_.erase(it);
+        else
+            ++it;
+    }
+}
+
 void InterestManager::update(f32 dt) {
     // 0x10296070
 #pragma clang fp contract(off)

@@ -15,6 +15,7 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) {
     softCol_.load(values.structField("m_SoftCol"));
     avoidance_.load(values.structField("m_ObstacleAvoidance"));
     headBone_ = values.structField("m_CharacterVFX").u32Field("m_BoneId_Head").value_or(0);
+    footstepEffectLoad(values.base("rabbids::Puppet"));
 }
 
 bool BaseEnemy_Puppet::blocked(bool walls, bool actors, bool strict) const {

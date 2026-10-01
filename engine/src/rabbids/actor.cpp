@@ -55,6 +55,20 @@ void Actor::healthSet(f32 value, bool head, bool) {
     h = value < 0.0f ? 0.0f : value;
 }
 
+void Actor::deathCheck(f32) {
+    // 0x10253210's part (from 0x10253699)
+    if (!dead()) return;
+    const zd_BehaviourSlot* s = table_->slot(2);
+    if (!s || !s->factory) return;
+    if ((s->channels & behaviours_.mask()) != s->channels) return;
+    if (isRunning(2) || !canDo(2, true)) return;  // 0x1025DA10, 0x1025DA60(.., 1)
+    deathTime_ = 0.0f;
+    zd_BehaviourHandle h;
+    startDirect(h, table_->create(2));  // 0x1019AF50 -> the table's factory; 0x10253F60
+    h.release();                        // 0x10024360
+    // (vt+0x1C4: nothing for the zombie)
+}
+
 void Actor::behavioursInit(const zd_BehaviourTable& table, u32 mask) {
     // 0x100E00A0 / 0x10097960: +0x324 = the table, then 0x1025DE10(mask)
     table_ = &table;

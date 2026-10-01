@@ -27,6 +27,11 @@ public:
     void init(zd_OBJ* object);
     // 0x10012C60: the zone applies (MDF_IsApply)
     bool applied() const;
+    // 0x10012C80: the zone applied or not (MDF_ControlApplySet: off, its body leaves the Zde world);
+    // off also clears +0x1C and +0x20 (a death's, docs/gameplay/zombies.md 6.5)
+    void applySet(bool on);
+    // 0x10012CC0: i_CBits &= ~clear, |= set, and the zone's custom bits the same (ZDE_CustomBitsSet)
+    void bitsSet(u32 set, u32 clear);
     // 0x100130C0: the excluded bits &= ~clear, |= set
     void excludedSet(u32 set, u32 clear) { excluded_ = (excluded_ & ~clear) | set; }
     // 0x10012D00(out, dt, scale): the push (a direction times the curve's speed, clamped to the

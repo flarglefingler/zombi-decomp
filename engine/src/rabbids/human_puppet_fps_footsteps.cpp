@@ -4,9 +4,11 @@
 #include <cmath>
 
 #include "rabbids/curves.h"
+#include "rabbids/entity.h"
 #include "rabbids/gmat_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/random.h"
 
 namespace rabbids {
 
@@ -81,21 +83,50 @@ void HumanPuppetFPS::footsteps(f32 dt) {
 }
 
 void Puppet::footstepPlay(i32 type) {
-    // Puppet 0x102745D0, the player's branch (the actor's type, +0x54, is 0x15): the object's
-    // position (not the feet's bones), and the type's PC_Gen_Sfx item
-    core::Vec3 pos = object->zd_PosGet();  // vt+0x18
-    i32 item;
-    switch (type) {
-        case 0: item = 0; break;        // Walk_L_SWITCH
-        case 4:
-        case 5: item = 4; break;        // Scuff_SWITCH
-        case 6: item = 70; break;       // PC_Fol_Walk_L
-        case 7: item = 71; break;       // PC_Fol_Walk_R
-        case 8: item = 2; break;        // Run_L
-        case 9: item = 3; break;        // Run_R
-        case 10: item = 72; break;      // PC_Fol_Run_L
-        case 11: item = 73; break;      // PC_Fol_Run_R
-        default: item = 1; break;       // Walk_R_SWITCH (1 and the others)
+    // Puppet 0x102745D0. The player's branch (its actor's type, +0x54, is 0x15): the object's
+    // position (not the feet's bones), and the type's PC_Gen_Sfx item. Any other actor's (the
+    // zombies'): the foot's bone in the world (SKL_GlobalTranslationGet on +0x1FC: 0 / 4 the left
+    // foot's, 1 / 5 the right's, 2 and 3 the hands' for the crawl; the object's position for the
+    // others) and the walk (5), crawl (0x13) or scuff (4) item of the kit of rank 0 (the merged
+    // voice kit, whose bank holds them), nothing for the others
+    const i32 actorType = actor_ ? actor_->type() : -1;
+    core::Vec3 pos{};
+    i32 item = -1;
+    if (actorType == 0x15) {
+        pos = object->zd_PosGet();  // vt+0x18
+        switch (type) {
+            case 0: item = 0; break;        // Walk_L_SWITCH
+            case 4:
+            case 5: item = 4; break;        // Scuff_SWITCH
+            case 6: item = 70; break;       // PC_Fol_Walk_L
+            case 7: item = 71; break;       // PC_Fol_Walk_R
+            case 8: item = 2; break;        // Run_L
+            case 9: item = 3; break;        // Run_R
+            case 10: item = 72; break;      // PC_Fol_Run_L
+            case 11: item = 73; break;      // PC_Fol_Run_R
+            default: item = 1; break;       // Walk_R_SWITCH (1 and the others)
+        }
+    } else {
+        u32 bone = 0xFFFFFFFFu;
+        switch (type) {
+            case 0:
+            case 4: bone = 0x58988870u; break;
+            case 1:
+            case 5: bone = 0x9B14362Cu; break;
+            case 2: bone = 0xB675F36Cu; break;
+            case 3: bone = 0x75F94D30u; break;
+            default: break;
+        }
+        g_AIFunctionTable->SKL_GlobalTranslationGet(skeleton_, i64(i32(bone)), &pos);
+        switch (type) {
+            case 0:
+            case 1: item = 5; break;     // Zmb_Bsc_Sfx_Fs_Wlk_SWITCH
+            case 2:
+            case 3: item = 0x13; break;  // Zmb_Bsc_Sfx_Fs_Prn_SWITCH
+            case 4:
+            case 5: item = 4; break;     // Zmb_Bsc_Sfx_Fs_Scf_Concrete
+            default: break;
+        }
     }
     surfaceSoundPlay(item, pos, 0);
 }
@@ -126,10 +157,21 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         // while the game managers' (DAT_1038D7B4) +0x84 object's +0xDC counter is positive: there's
         // no such manager here, so it doesn't
     }
-    // (the footstep's visual effect, m_Footstep_Normal_SFXTemplate / _Water_SFXTemplate with
-    // m_Footstep_ProbabilityCurve: the player's are null, so none, and the random generator isn't
-    // stepped)
+    // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above
+    // 0x13 but 0x16, else the water's (+0x50); with a probability curve (+0x60), the curve at the
+    // nearest player's distance (0x102DB110) against a draw of the generator, and the effect made
+    // (0x102728D0) when the draw is under it. The player's are null: nothing. [I] A template's
+    // handle (its load isn't traced) is taken as valid when the data names one; the effect isn't
+    // made (no effects yet), the draw is kept
+    const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? footstepNormal_ : footstepWater_;
+    if (fx != 0 && footstepCurve_) (void)g_zd_Random.step();
     (void)kitRank;
+}
+
+void Puppet::footstepEffectLoad(const reflx::View& puppet) {
+    footstepNormal_ = puppet.keyField("m_Footstep_Normal_SFXTemplate").value_or(0);
+    footstepWater_ = puppet.keyField("m_Footstep_Water_SFXTemplate").value_or(0);
+    footstepCurve_ = curveGet(puppet.keyField("m_Footstep_ProbabilityCurve").value_or(0));
 }
 
 }  // namespace rabbids

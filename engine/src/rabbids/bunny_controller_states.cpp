@@ -723,16 +723,12 @@ void zd_BunnyController::preparePunchEnter() {
     // channel 1). [I] Not mirrored yet (package 9): the hook kills the chase for good in its place
     // (no behaviour holds the channels to keep it from resuming) and the zombie stops here
     handleKill(true);
-    if (!(hookLogged_ & 1)) LOG_INFO("zombie: prepare punch (state 0x1A) entered: the attack isn't mirrored yet");
-    hookLogged_ |= 1;
 }
 
 void zd_BunnyController::prepareGrabEnter() {
     // 0x100B8030: the player's grabber (C+0x157, PA+0xE50), behaviour 0x3B (generic 0x2000001),
     // which displaces the chase. [I] Not mirrored yet (package 9 and stage 3): as the punch's hook
     handleKill(true);
-    if (!(hookLogged_ & 2)) LOG_INFO("zombie: prepare grab (state 0x13) entered: the grab isn't mirrored yet");
-    hookLogged_ |= 2;
 }
 
 void zd_BunnyController::unmirroredEnter(i32 state) {

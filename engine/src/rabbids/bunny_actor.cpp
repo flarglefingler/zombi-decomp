@@ -10,6 +10,7 @@
 #include "rabbids/bunny_controller.h"
 #include "rabbids/curves.h"
 #include "rabbids/enemy_manager.h"
+#include "rabbids/interest_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet.h"
 #include "rabbids/random.h"
@@ -131,12 +132,23 @@ void BunnyActor::zd_Update1(f32 dt) {
     // (0x1009A930: the eye point and the MDF +0xE5C's control, [I] not mirrored)
     // 0x10257C30: the Entity's update, then the detector when the brain asked (+0x3CC)
     entityUpdate(dt);  // 0x10253210 -> 0x1025B790
+    // (0x10253210 runs on while +0x2F8, which the constructor 0x100933C0 sets: the material under
+    // the actor (0x10255B50) and the damage queue aren't mirrored here; the death's start is)
+    deathCheck(dt);
     if (run_) {
         ignoreDecay(dt);       // 0x102592E0
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
     // (the interactive callbacks' updates, the sniff pose 0x100957C0, the pushed list +0xA64, the
     // specials' timers: [I] not mirrored)
+}
+
+void BunnyActor::deathStart() {
+    // 0x10095D50
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (InterestManager* im = InterestManager::instance()) im->removeFor(ai.OBJ_ObjRefGet(object));
+    ai.OBJ_ControlSet(object, 0, 0x40000);
+    if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }
 
 void BunnyActor::zd_Update2(f32 dt) {

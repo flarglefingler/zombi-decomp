@@ -1,4 +1,5 @@
 #include "rabbids/behaviour_chase.h"
+#include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_delayed_action.h"
 #include "rabbids/behaviour_generic_action.h"
 #include "rabbids/behaviour_move_and_play.h"
@@ -31,7 +32,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x31, nullptr, 2, 0x15, 0x10);         // the not-upright wait (enter 0x10263520)
         table.add(0x06, &generic<0x06>, 1, 0x15, 0x10);
         table.add(0x01, nullptr, 5, 0x01, 0xB7);
-        table.add(0x02, nullptr, 5, 0x01, 0x01);  // the death
+        table.add(0x02, &make<zd_BehaviourDeath>, 5, 0x01, 0x01);  // the death (0x1000D9D0)
         table.add(0x03, nullptr, 6, 0xBF, 0xBF);  // the decay
         table.add(0x07, nullptr, 5, 0x06, 0x06);  // the hit reactions (docs/gameplay/melee.md)
         table.add(0x08, nullptr, 5, 0x00, 0x00);

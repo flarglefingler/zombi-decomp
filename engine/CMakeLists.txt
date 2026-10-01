@@ -342,6 +342,7 @@ add_library(rabbids SHARED
   src/rabbids/behaviour_chase.cpp
   src/rabbids/behaviour_move_and_play.cpp
   src/rabbids/behaviour_scripted_move.cpp
+  src/rabbids/behaviour_death.cpp
   src/rabbids/actor_detector_perception.cpp
   src/rabbids/interest_manager.cpp
   src/rabbids/playable_actor_stimuli.cpp

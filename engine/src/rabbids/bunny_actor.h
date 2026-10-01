@@ -136,6 +136,12 @@ protected:
     // (0x102531D0 -> 0x1025B300); [I] its sounds and flicker aren't mirrored
     void zd_Update3(f32 dt) override;
     void controllerForget() override;
+    // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
+    // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
+    // run-time control bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet). [I] Not
+    // mirrored: the puppet's effects (0x10266250, 0x1026AA80, 0x1026A250, 0x10269D90 / 0x10269D20)
+    // and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
+    void deathStart() override;
 
 private:
     // 0x10098940: the sleeper's perception switched on (detector type 0, m_sleeperDetectionDistance,

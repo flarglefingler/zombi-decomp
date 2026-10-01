@@ -39,6 +39,21 @@ bool SoftCol::applied() const {
     return g_AIFunctionTable->MDF_IsApply(zone_) != 0;
 }
 
+void SoftCol::applySet(bool on) {
+    // 0x10012C80
+    g_AIFunctionTable->MDF_ControlApplySet(zone_, on ? 1 : 0);
+    if (!on) {
+        pushed_ = false;
+        met_ = 0;
+    }
+}
+
+void SoftCol::bitsSet(u32 set, u32 clear) {
+    // 0x10012CC0
+    bits_ = (~clear & bits_) | set;
+    g_AIFunctionTable->ZDE_CustomBitsSet(zone_, i64(i32(set)), i64(i32(clear)));
+}
+
 core::Vec3 SoftCol::compute(f32 scale) {
     // 0x10012D00 (its dt isn't read)
 #pragma clang fp contract(off)

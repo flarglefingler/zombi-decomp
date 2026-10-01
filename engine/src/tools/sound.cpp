@@ -165,8 +165,14 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     if (o.listItems) {
         for (size_t i = 0; i < bank->items.size(); i++) {
             if (bank->items[i].key) {
-                std::printf("  %3zu %08X type %u %s\n", i, bank->items[i].key, bank->items[i].type,
-                            lib.nameOf(bank->items[i].key).c_str());
+                // A set's (type 3) priority, playing limit and category, with its parents' fields
+                std::string limits;
+                if (bank->items[i].type == 3)
+                    if (auto set = system.set(bank->items[i].key))
+                        limits = core::format(" (priority %u, max %u, limitation %u, category %08X)", set->priority,
+                                              set->playingMax, set->playingLimitation, set->category);
+                std::printf("  %3zu %08X type %u %s%s\n", i, bank->items[i].key, bank->items[i].type,
+                            lib.nameOf(bank->items[i].key).c_str(), limits.c_str());
             }
         }
     }

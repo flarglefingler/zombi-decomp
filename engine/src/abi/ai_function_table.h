@@ -157,7 +157,9 @@ struct AIFunctionTable {
     void (*SCR_AddFilter)(i64 filter, i64 a, i64 b, i64 c, i64 d);  // 1329, exe 0x667E20: a filter queued in the world's query context for the next zone or ray query (0x63C7C0)
     void* zd_unused_1330_1380[51];
     zd_OBJ* (*SCR_ObjRefResolve)(zd_OBJRef* ref);  // 1381, exe 0x66E120: the object a reference names (0x606D50), null once it's destroyed
-    void* zd_unused_1382_1498[117];
+    void* zd_unused_1382_1476[95];
+    void (*SKL_GlobalTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
+    void* zd_unused_1478_1498[21];
     void (*SKL_OwnerTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
     void (*SKL_OwnerTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
     void* zd_unused_1501_1516[16];
@@ -341,6 +343,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_AddFilter) == 1329 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_ObjRefResolve) == 1381 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationGet) == 1477 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));

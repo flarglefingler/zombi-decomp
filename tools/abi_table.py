@@ -130,6 +130,8 @@ ENTRIES = [
     (1329, 'void', 'i64 filter, i64 a, i64 b, i64 c, i64 d',
      "a filter queued in the world's query context for the next zone or ray query (0x63C7C0)", None),
     (1381, 'zd_OBJ*', 'zd_OBJRef* ref', "the object a reference names (0x606D50), null once it's destroyed", None),
+    (1477, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
+     "a bone's world translation (0x6379F0); the object's position for an unknown bone", None),
     (1499, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
      "a bone's translation in the object's space; 0 for an unknown bone", None),
     (1500, 'void', 'zd_MDF* skeleton, i64 joint, const core::Vec3* t',

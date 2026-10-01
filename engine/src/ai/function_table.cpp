@@ -101,6 +101,7 @@ AIFunctionTable build() {
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
+    t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
     t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;
     t.SKL_OwnerTranslationSet = skl::SKL_OwnerTranslationSet;
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;

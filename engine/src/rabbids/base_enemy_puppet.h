@@ -36,6 +36,7 @@ public:
     const CompassRose& compassRose() const { return compassRose_; }
     const ObstacleAvoidance& obstacleAvoidance() const { return avoidance_; }
     const sharedLib::SoftCol& softCol() const { return softCol_; }
+    sharedLib::SoftCol* softColGet() override { return &softCol_; }  // vt+0xE0
     // vt+0xA4 (0x100C0860): the steering's maximum speed
     f32 maxSpeed() { return steering_.maxSpeed(); }
     // vt+0xB0 (0x1008D710): the steering's measured velocity (+0x1D4 × +0x1FC)

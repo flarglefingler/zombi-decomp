@@ -34,6 +34,11 @@ public:
     virtual void healthSet(f32 value, bool head, bool notify);
     // 0x1019A350: alive (+0x1B4 > 0)
     bool alive() const { return health_ > 0.0f; }
+    // vt+0x114 (the zombie's 0x1006D5A0): dead, the health (0x10255200(0)) or the head health when
+    // it's used (0x10255200(1)) at 0
+    bool dead() const { return health_ == 0.0f || (useHeadHealth_ ? headHealth_ : health_) == 0.0f; }
+    // vt+0x1A8: the death behaviour's start hook (the zombie's 0x10095D50); nothing by default
+    virtual void deathStart() {}
 
     // --- The behaviours (+0x320; docs/player.md, Behaviours) ---
     const zd_BehaviourManager& behaviours() const { return behaviours_; }
@@ -96,6 +101,15 @@ public:
         return false;
     }
 
+    // 0x10253210's death part (the Entity's update while +0x2F8, which the zombie's constructor
+    // sets): dead (vt+0x114) with a table slot 2 whose channels the manager's mask holds, not
+    // running and allowed (0x1025DA60, forced): the time dead (+0x2F4) to 0, behaviour 2 started
+    // directly from the table (0x1019AF50, 0x10253F60) and its handle let go, then vt+0x1C4
+    // (nothing for the zombie). [I] Already dying: the time dead (vt+0x188), the death's duration
+    // (vt+0x18C) and the decay (behaviour 3, vt+0x19C) or the cadaver kept (vt+0x178) aren't
+    // mirrored: a body stays
+    void deathCheck(f32 dt);
+
     // vt+0xB0 (0x10255A20): the puppet placed at the actor (0x1025C910); with `full`, the
     // behaviours of channel 2 killed (0x1025DB70); the fall's reference at the actor's height
     // (+0x304)
@@ -124,6 +138,7 @@ protected:
     bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
     f32 maxHealth_ = 0;               // +0x2C0
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
+    f32 deathTime_ = 0;               // +0x2F4: the time dead
 };
 
 }  // namespace rabbids

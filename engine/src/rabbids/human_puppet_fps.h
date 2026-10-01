@@ -139,6 +139,7 @@ public:
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }
+    sharedLib::SoftCol* softColGet() override { return &softCol_; }
 
 private:
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
