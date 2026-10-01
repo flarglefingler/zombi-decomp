@@ -329,19 +329,17 @@ public:
     // test switch to send a zombie after the player through doors and links. False without one.
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
-    // gore.md 7.1) switched on or off on a target's visuals with the gamecode's helper (0x1005C470,
-    // rabbids/mat_anim_group.h): target 0 the living zombie nearest the player (the first visual of its
-    // table's shape objects, its head and its accessory, the objects the Shape_Manager's channel map
-    // keeps, 0x1027A4B0), 1 the weapon in use (its weapon puppet's first visual, as 0x100DC660 does), 2
-    // the first-person arms (the player's puppet's table's shape objects of region 4, 0x1027A8C0, which
-    // 0x100DC660's channel call 0x1027B550(0xE, 1, 4) takes);
-    // switched on, the levels' clocks restart (param 0x1C = 0), as the decay and the player's blood do. A
-    // test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7). How many
-    // levels matched; -1 without the target.
+    // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
+    // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
+    // channel calls (rabbids/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
+    // player's close headshot, 0x100DC660), 1 the weapon in use through the helper 0x1005C470 (its
+    // weapon puppet's first visual, as 0x100DC660 does); switched on, the clock restarts (param 0x1C =
+    // 0). A test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7).
+    // How many levels (entries) it reached; -1 without the target.
     virtual i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) = 0;
-    // On the target the last set switched: the first of the levels it matched that's on (MATANIM_GetInt
-    // 0x10000001) and whose object renders, as 0x1027AB70 reads one: its clock, threshold and opacity
-    // (MATANIM_GetFloat 0x1C, 0x1D, 0x1E). False without one.
+    // On the target the last set switched, while its channel is on: its clock, threshold and opacity
+    // (MATANIM_GetFloat 0x1C, 0x1D, 0x1E) of the first level that's on of an object that renders, as
+    // 0x1027AB70 reads one. False without one.
     virtual bool zd_MatAnimChannelGet(f32 out[3]) = 0;
 
 protected:

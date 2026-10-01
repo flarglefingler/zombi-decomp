@@ -323,63 +323,51 @@ public:
     }
 
     i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) override {
-        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return -1;
-        std::vector<zd_OBJ*> objects;  // each one's first visual
-        if (target == 0) {
-            // The living zombie nearest the player: the objects the Shape_Manager's map takes (0x1027A4B0:
-            // its body's table's shape objects, its head, its accessory; OBJ_MDFGet(object, 3, 0) of each)
-            const Puppet* body = nearestZombie();
-            if (!body) return -1;
-            if (zd_MDF* table = body->table()) {
-                const i64 count = ai.TBL_NumShapeObjsGet(table);
-                std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
-                ai.TBL_ShapeObjsGet(table, shapes.data(), count);
-                for (zd_OBJ* o : shapes)
-                    if (o) objects.push_back(o);
-            }
-            if (const Shape_Manager* sm = instanceOf<Shape_Manager>(body->object)) {
-                if (zd_OBJ* head = sm->headObject()) objects.push_back(head);
-                if (zd_OBJ* accessory = sm->accessoryObject()) objects.push_back(accessory);
-            }
-        } else if (target == 2) {
-            // The first-person arms: the player's puppet's (the actor's +0xBC, vt+0x94(0)) table's shape
-            // objects of region 4, as its Shape_Manager's map holds them (0x1027A4B0 with 0x1027A8C0) and
-            // 0x100DC660's channel call takes them (0x1027B550(0xE, 1, 4))
-            const Puppet& body = *m->puppet();
-            const Shape_Manager* sm = instanceOf<Shape_Manager>(body.object);
-            zd_MDF* table = ai.OBJ_MDFGet(body.object, 7, 0);
-            if (!sm || !table) return -1;
-            const i64 count = ai.TBL_NumShapeObjsGet(table);
-            std::vector<zd_OBJ*> shapes(size_t(std::max<i64>(count, 0)));
-            ai.TBL_ShapeObjsGet(table, shapes.data(), count);
-            for (zd_OBJ* o : shapes)
-                if (o && (sm->regionOf(o, table) & 4)) objects.push_back(o);
-        } else {
-            // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
-            // 0x100DC660 reaches it
-            const Weapon_Entity* w = m->actor()->weaponInUse();
-            const Weapon_Puppet* wp = w ? w->weaponPuppet(0) : nullptr;
-            if (!wp) return -1;
-            objects.push_back(wp->object);
-        }
-        // 0x1005C470 with 0x100DC660's calls: the level on (SetInt 0x10000001) and its clock at 0 (SetFloat
-        // 0x1C); off, the switch alone (0x10010E20's). The levels matched are kept for the reads.
+        matAnimPuppet_ = nullptr;
         matAnimLevels_.clear();
-        i32 matched = 0;
-        for (zd_OBJ* o : objects) {
-            std::vector<zd_MatAnimCall> calls{zd_MatAnimSetIntCall(0x10000001, on ? 1 : 0)};
-            if (on) calls.push_back(zd_MatAnimSetFloatCall(0x1C, 0.0f));
-            calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
-            matched += zd_MatAnimGroupApply(o, 0, channel, calls, false);
+        matAnimChannel_ = channel;
+        if (target == 0 || target == 2) {
+            // Through the puppet's Shape_Manager's channel calls, as the gamecode makes them: the zombie's
+            // as its decay's start does (0x10265D90: 0x102742D0(channel, 1, 0x7F), then 0x102742F0(channel,
+            // 0x1C, 0)), the arms' as the player's close headshot does (0x100DC660: 0x1027B550(0xE, 1, 4),
+            // then 0x1027B490(0xE, 0x1C, 0))
+            Puppet* body = target == 0 ? const_cast<Puppet*>(nearestZombie()) : m->puppet();
+            const Shape_Manager* sm = body ? instanceOf<Shape_Manager>(body->object) : nullptr;
+            if (!sm) return -1;
+            const u32 regions = target == 0 ? 0x7F : 4;
+            body->channelSet(channel, on, regions);
+            if (on) body->channelFloatSet(channel, 0x1C, 0.0f);
+            matAnimPuppet_ = body;
+            return sm->zd_ChannelEntries(channel, regions);
         }
-        return matched;
+        // The weapon in use's weapon puppet (vt+0x1D4, its +0xBC's vt+0x94(0), its object +0x1C), as
+        // 0x100DC660 reaches it: 0x1005C470 with its calls, the level on (SetInt 0x10000001) and its clock
+        // at 0 (SetFloat 0x1C); off, the switch alone (0x10010E20's). The levels matched are kept for the
+        // reads.
+        const Weapon_Entity* w = m->actor()->weaponInUse();
+        const Weapon_Puppet* wp = w ? w->weaponPuppet(0) : nullptr;
+        if (!wp) return -1;
+        zd_OBJ* o = wp->object;
+        std::vector<zd_MatAnimCall> calls{zd_MatAnimSetIntCall(0x10000001, on ? 1 : 0)};
+        if (on) calls.push_back(zd_MatAnimSetFloatCall(0x1C, 0.0f));
+        calls.push_back([this, o](i64 inst, i64 level) { matAnimLevels_.push_back({o, inst, level}); });
+        return zd_MatAnimGroupApply(o, 0, channel, calls, false);
     }
     bool zd_MatAnimChannelGet(f32 out[3]) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (matAnimPuppet_) {
+            // 0x10274290 -> 0x1027AB70: the channel's first entry whose object renders and whose level is on
+            const Shape_Manager* sm = instanceOf<Shape_Manager>(matAnimPuppet_->object);
+            if (!sm || !sm->zd_ChannelOn(matAnimChannel_)) return false;
+            out[0] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1C);
+            out[1] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1D);
+            out[2] = matAnimPuppet_->channelFloatGet(matAnimChannel_, 0x1E);
+            return true;
+        }
         // As 0x1027AB70 reads one: the first level that's on (MATANIM_GetInt 0x10000001) of an object
         // that renders (OBJ_IsRender)
-        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         for (const MatAnimLevel& l : matAnimLevels_) {
             if (!ai.OBJ_IsRender(l.object) || ai.MATANIM_GetInt(l.inst, l.level, 0x10000001) != 1) continue;
             out[0] = ai.MATANIM_GetFloat(l.inst, l.level, 0x1C);
@@ -391,7 +379,10 @@ public:
     }
 
 private:
-    // zd_MatAnimChannelSet's matches: the object, the instance and the level
+    // zd_MatAnimChannelSet's target: a puppet whose Shape_Manager's channel was switched, or the weapon's
+    // levels its helper matched (the object, the instance and the level)
+    Puppet* matAnimPuppet_ = nullptr;
+    i32 matAnimChannel_ = 0;
     struct MatAnimLevel {
         zd_OBJ* object = nullptr;
         i64 inst = 0, level = 0;
