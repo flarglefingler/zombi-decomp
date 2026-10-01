@@ -278,9 +278,9 @@ int main(int argc, char** argv) {
             const f32 sz = std::sqrt(t.m[8] * t.m[8] + t.m[9] * t.m[9] + t.m[10] * t.m[10]);
             std::string sectors;
             for (u8 i = 0; i < inst.sectors.count; i++) sectors += core::format("%s%u", i ? "," : "", inst.sectors.sector[i]);
-            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u sectors %s\n",
+            std::printf("found %-44s %-40s at %7.1f %7.1f %6.1f scale %.2f %.2f %.2f draw mask %08X flags %X zList %u viewports %08X sectors %s\n",
                         obj.c_str(), mesh.c_str(), c.x, c.y, c.z, sx, sy, sz, inst.drawMask, inst.instanceFlags, inst.zList,
-                        sectors.c_str());
+                        inst.viewportVisibility, sectors.c_str());
         }
     }
     // ZD_SECTORS=1: the loaded sectors, their boxes, visible lists and portals, and how many
