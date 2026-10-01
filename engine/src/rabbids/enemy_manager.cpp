@@ -2,6 +2,7 @@
 
 #include "rabbids/actor_detector.h"
 #include "rabbids/ai_manager.h"
+#include "rabbids/bunny_actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player_manager.h"
 
@@ -75,8 +76,8 @@ void EnemyManager::update(f32 dt) {
         if (m && m->alive()) {  // (vt+0x180, the jammer's 0x10098320: [I] false)
             auto* det = dynamic_cast<ActorDetector*>(m);
             e.state = (!det || det->hasTarget(true) || det->perceived() == 0x2000) ? 1 : 0;
-            // 0x10097A00: attacking while the controller holds the player's grab slot (+0x157):
-            // [I] the prepare grab isn't mirrored, never
+            // 0x10097A00: attacking (2) while the controller holds the player's grabber slot
+            if (auto* b = dynamic_cast<BunnyActor*>(m); b && b->attacking()) e.state = 2;
         }
         if (tracked_ && m && m->object == tracked_) trackedState_ = e.state;
         if (e.state == 3) {

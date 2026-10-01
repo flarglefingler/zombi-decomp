@@ -2,10 +2,16 @@
 #include "rabbids/behaviour_death.h"
 #include "rabbids/behaviour_delayed_action.h"
 #include "rabbids/behaviour_generic_action.h"
+#include "rabbids/behaviour_grab.h"
 #include "rabbids/behaviour_move_and_play.h"
+#include "rabbids/behaviour_paired_bunny.h"
 #include "rabbids/behaviour_path_move.h"
+#include "rabbids/behaviour_play_generic.h"
+#include "rabbids/behaviour_prepare_attack.h"
+#include "rabbids/behaviour_punch.h"
 #include "rabbids/behaviour_scripted_move.h"
 #include "rabbids/behaviour_table.h"
+#include "rabbids/behaviour_wait_upright.h"
 
 // The zombies' behaviour table (DAT_10366930, filled by 0x10090620: 0x60 slots, 42 registered).
 // The factories of the behaviours that aren't mirrored are null: a start of one is dropped.
@@ -16,6 +22,10 @@ namespace {
 template <typename T>
 std::unique_ptr<zd_Behaviour> make() {
     return std::make_unique<T>();
+}
+template <i32 Id>
+std::unique_ptr<zd_Behaviour> prepare() {
+    return std::make_unique<zd_BehaviourPrepareAttack>(Id);
 }
 template <i32 Id>
 std::unique_ptr<zd_Behaviour> generic() {
@@ -29,7 +39,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         // 0x1025D380(id, factory, prio, channels, blocked), in 0x10090620's order
         table.add(0x00, &generic<0x00>, 2, 0xB7, 0xB7);  // the idle, the waits (0x10090ED0)
         table.add(0x14, &generic<0x14>, 2, 0x15, 0x10);  // the detection reactions (0x10090F90)
-        table.add(0x31, nullptr, 2, 0x15, 0x10);         // the not-upright wait (enter 0x10263520)
+        table.add(0x31, &make<zd_BehaviourWaitUpright>, 2, 0x15, 0x10);  // the not-upright wait (0x10090FC0)
         table.add(0x06, &generic<0x06>, 1, 0x15, 0x10);
         table.add(0x01, nullptr, 5, 0x01, 0xB7);
         table.add(0x02, &make<zd_BehaviourDeath>, 5, 0x01, 0x01);  // the death (0x1000D9D0)
@@ -53,17 +63,17 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x1D, &make<zd_BehaviourChase>, 3, 0x0B, 0x0B);         // the chase
         table.add(0x1F, nullptr, 3, 0x13, 0x13);
         table.add(0x24, &make<zd_BehaviourDelayedAction>, 2, 0x00, 0xB7);  // the start's
-        table.add(0x39, nullptr, 4, 0x00, 0xB7);  // the grab
+        table.add(0x39, &make<zd_BehaviourGrab>, 4, 0x00, 0xB7);  // the grab-bite (0x10091110)
         table.add(0x52, nullptr, 4, 0x00, 0xB7);
         table.add(0x5C, nullptr, 4, 0x00, 0xB4);
-        table.add(0x3B, nullptr, 3, 0x13, 0x12);  // the prepare grab
-        table.add(0x3D, nullptr, 4, 0x00, 0xB7);
-        table.add(0x3E, nullptr, 5, 0x00, 0x02);
+        table.add(0x3B, &prepare<0x3B>, 3, 0x13, 0x12);  // the prepare grab (0x10091330)
+        table.add(0x3D, &make<zd_BehaviourPairedBunny>, 4, 0x00, 0xB7);  // the paired action (0x10091270)
+        table.add(0x3E, &make<zd_BehaviourPlayGeneric>, 5, 0x00, 0x02);  // a generic action (0x10090EF0)
         table.add(0x10, nullptr, 5, 0x06, 0x06);  // the wolf trap
         table.add(0x41, &generic<0x41>, 5, 0xB7, 0xB7);
         table.add(0x40, &generic<0x40>, 5, 0xB7, 0xB7);
-        table.add(0x4D, nullptr, 3, 0x13, 0x12);  // the prepare punch
-        table.add(0x4E, nullptr, 3, 0x13, 0x13);  // the punch
+        table.add(0x4D, &prepare<0x4D>, 3, 0x13, 0x12);  // the prepare punch (0x100913A0)
+        table.add(0x4E, &make<zd_BehaviourPunch>, 3, 0x13, 0x13);  // the punch (0x100912A0)
         table.add(0x50, nullptr, 5, 0x00, 0x06);
         table.add(0x5A, nullptr, 5, 0x00, 0x02);
         table.add(0x55, nullptr, 4, 0x00, 0xB7);

@@ -38,6 +38,8 @@ public:
     // the machine built and started (on 0x12), the detector reset (0x102584A0), the actor's idle
     // wait +0xE54 = 1, the roaming centre to reset (+0x155)
     void init();
+    // +0x157: the player's grabber slot is this zombie's (the enemy manager's attacking state)
+    bool grabberHeld() const { return grabberHeld_; }
     // vt+4 (0x100B2E20)
     void tick(f32 dt);
     // vt+0xC (0x100B22E0): the point forgotten (+0x6C, +0x70, the detector's roaming point)
@@ -98,8 +100,21 @@ private:
     void sleeperUpdate();       // 0x100B4D90
     void notUprightEnter();     // 0x10: 0x100B6E10
     void notUprightUpdate();    // 0x100B47F0
-    void preparePunchEnter();   // 0x1A: 0x100B8350 (the hook)
-    void prepareGrabEnter();    // 0x13: 0x100B8030 (the hook)
+    void preparePunchEnter();   // 0x1A: 0x100B8350
+    void preparePunchUpdate();  // 0x100B5620
+    void punchEnter();          // 0x1B: 0x100B8640
+    void punchUpdate();         // 0x100B5740
+    void punchExit();           // 0x100B68D0
+    void prepareGrabEnter();    // 0x13: 0x100B8030
+    void prepareGrabUpdate();   // 0x100B54F0
+    void grabStart();           // 0x100B0510: the transition 0x13 -> 0x14's action
+    void grabEnter();           // 0x14: 0x100B7C60
+    void grabUpdate();          // 0x100B5380
+    void grabExit();            // 0x100B68C0
+    // 0x100B2300 / 0x100B2420: the grabber's / puncher's slot taken and the player holding this one
+    bool slotHeld(bool grabber) const;
+    // 0x100B2AC0 / 0x100B2BB0: the grabber's / puncher's slot taken or given back
+    void slotSet(bool grabber, bool on);
     void unmirroredEnter(i32 state);  // the states whose behaviours aren't mirrored
 
     BunnyActor& actor_;              // +4, +0x48
@@ -112,6 +127,8 @@ private:
     u32 pointStimulus_ = 0;          // +0x70
     f32 time_ = 0;                   // +0x74
     bool armed_ = false;             // +0x78
+    bool grabberHeld_ = false;       // +0x157
+    bool puncherHeld_ = false;       // +0x158
     bool noReact_ = false;           // +0x79
     bool phaseReact_ = false;        // +0x7A
     zd_EntityCommand command_;       // +0x7C

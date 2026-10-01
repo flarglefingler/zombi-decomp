@@ -9,7 +9,7 @@ namespace {
 constexpr i32 kIronSightWait = 42, kIronSightMove = 43;
 // The actions it doesn't cut while they play or are pending: 47 NeutreToAim, 62 RushToAim, 93
 // ReloadToAim, 94, 51 TakeOutToAim, 40 IronSight_Shoot (not 41, IronSight_ShootBlank:
-// docs/known-bugs.md #60)
+// docs/known-bugs.md #62)
 bool kept(i32 a) { return a == 0x2F || a == 0x3E || a == 0x5D || a == 0x5E || a == 0x33 || a == 0x28; }
 }  // namespace
 

@@ -80,6 +80,7 @@ bool zd_StateMachine::perform(i32 to, f32 dt, const Delegate& action) {
 
 void zd_StateMachine::process(i32 event, f32 dt) {
     // 0x100142A0 (the array's order: root first); 0x100137C0 per state
+    event_ = event;
     for (size_t i = 0; i < active_.size(); i++) {
         const i32 s = active_[i];
         for (const State::Transition& t : states_[s].transitions) {

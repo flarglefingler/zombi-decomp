@@ -50,8 +50,19 @@ BunnyActor::BunnyActor(const reflx::View& values)
     for (size_t i = 0; i < 3; i++) {
         const reflx::View r = values.element("m_RageSettings", i);
         rageSettings_[i] = {r.f32Field("m_Radius").value_or(0.0f), r.f32Field("m_TimeToEnrage").value_or(0.0f),
-                            r.f32Field("m_TimeToCoolDown").value_or(0.0f)};
+                            r.f32Field("m_TimeToCoolDown").value_or(0.0f), r.f32Field("m_HeadshotsToEnrage").value_or(0.0f),
+                            r.f32Field("m_MissedGrabsToEnrage").value_or(0.0f)};
     }
+    avoidGrab_ = {t.i("m_AvoidGrabType"), t.f("m_AvoidDistanceMin"), t.f("m_AvoidAngleMin"), t.f("m_AvoidHeightMin_Grab"),
+                  t.f("m_AvoidIsPossibleTime"), t.f("m_StartQTETime"), t.b("m_DebugPrepareGrab")};
+    avoidPunch_ = {t.i("m_AvoidPunchType"), t.f("m_AvoidDistanceMin_Punch"), t.f("m_AvoidAngleMin_Punch"),
+                   t.f("m_AvoidHeightMin_Punch"), t.f("m_AvoidIsPossibleTime_Punch"), t.f("m_StartQTETime_Punch"),
+                   t.b("m_DebugPreparePunch")};
+    prepareGrabCoolDown_ = t.f("m_PrepareGrabCoolDownTime");
+    repelCoolDown_ = t.f("m_PrepareGrab_RepelCooldown");
+    biteDamage_ = t.f("m_DamageFirstattack");
+    prepareTurnCurve_ = curveGet(t.key("m_PrepareGrab_RotationSpeedCoeffCurve"));
+    jammerPunchDamage_ = t.f("m_JammerDamageFirstattack_Punch");
     jammer_ = t.b("m_RadarJammer_Enabled");
     speedCategory_ = speedCategoryInit_;
     keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);
@@ -141,6 +152,13 @@ void BunnyActor::zd_Update1(f32 dt) {
     // specials' timers: [I] not mirrored)
 }
 
+void BunnyActor::rageMissedGrab() {
+    // 0x10098380
+    const i32 c = speedCategory_ - 1 < 0 ? 0 : speedCategory_ - 1;
+    const f32 n = rageSettings_[c].missedGrabsToEnrage;
+    if (0.0f < n) rage_ = 1.0f / n + rage_;
+}
+
 void BunnyActor::deathStart() {
     // 0x10095D50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -222,6 +240,11 @@ void BunnyActor::rageUpdate(f32 dt) {
         puppet_->categorySet(0x1B);
         if (auto* b = dynamic_cast<BunnyPuppet*>(puppet_)) b->forcedCategorySet(puppet_->categoryCurrent());
     }
+}
+
+bool BunnyActor::attacking() const {
+    // 0x10097A00 (m_WhichController is 0: the default controller)
+    return controller_ && controller_->grabberHeld();
 }
 
 bool BunnyActor::runningRage() const {

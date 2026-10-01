@@ -65,6 +65,9 @@ public:
 
     // --- What the brain and the behaviours read (docs/gameplay/zombies.md 4) ---
     zd_BunnyController* controller() const { return controller_.get(); }  // +0x2F0
+    // 0x10097A00: attacking, its controller holding the player's grabber slot (C+0x157), unless
+    // m_WhichController (+0x658) is 3 (0 in every zombie: the default controller)
+    bool attacking() const;
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): the special zombies' immunities and the ground's (+0x478, +0xD26,
@@ -133,6 +136,34 @@ public:
     bool forcePunch(bool lethal) const;
     // 0x100B2D10: a jammer's lethal punch (+0x478)
     bool jammerLethal(bool lethal) const { return jammer_ && lethal; }
+    // The prepares' dodge settings: the type (1 distance, 2 angle, 3 both, 4..7 with the push), the
+    // distance, the angle (degrees), the height, the window, the dodge prompt's start and the
+    // debug display. The grab's m_AvoidGrabType, m_AvoidDistanceMin, m_AvoidAngleMin,
+    // m_AvoidHeightMin_Grab, m_AvoidIsPossibleTime, m_StartQTETime, m_DebugPrepareGrab (+0xB54..);
+    // the punch's m_AvoidPunchType, m_AvoidDistanceMin_Punch, ... (+0xBAC..)
+    struct zd_Avoid {
+        i32 type = 0;
+        f32 distance = 0, angle = 0, height = 0, window = 0, qteStart = 0;
+        bool debug = false;
+    };
+    const zd_Avoid& avoidGrab() const { return avoidGrab_; }
+    const zd_Avoid& avoidPunch() const { return avoidPunch_; }
+    f32 prepareGrabCoolDown() const { return prepareGrabCoolDown_; }        // +0xB74 m_PrepareGrabCoolDownTime
+    f32 repelCoolDown() const { return repelCoolDown_; }                    // +0xB78 m_PrepareGrab_RepelCooldown
+    f32 biteDamage() const { return biteDamage_; }                          // +0x59C m_DamageFirstattack
+    zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }  // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
+    f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
+    bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
+    // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
+    void firstAttackClear() { firstAttackPunch_ = false; }
+    // +0xD2D: a jammer's punch found the player's health under its damage (0x100A0500)
+    bool lethalPunch() const { return lethalPunch_; }
+    void lethalPunchSet(bool on) { lethalPunch_ = on; }
+    // +0xE58: a missed grab's cool-down over (0x100AAD00)
+    bool grabCoolDownOver() const { return grabCoolDownOver_; }
+    void grabCoolDownOverSet(bool on) { grabCoolDownOver_ = on; }
+    // 0x10098380: a missed grab's rage, 1 / m_MissedGrabsToEnrage of the speed category's settings
+    void rageMissedGrab();
     const std::vector<zd_ScriptPhase>& phases() const { return phases_; }  // +0x5C4
     std::vector<zd_ScriptPhase>& phasesMutable() { return phases_; }
     bool phasesLoop() const { return tuning_.scriptedPhaseMode != 0; }     // +0xD7C (the tuning's m_ScriptedPhaseMode)
@@ -203,8 +234,17 @@ private:
     f32 sleeperLifeTime_ = 0;    // +0xC40 m_SleeeperDetection_TargetLifeTime
     f32 sleeperDuration_[2] = {};  // +0xC44 / +0xC48
     struct Rage {
-        f32 radius = 0, timeToEnrage = 0, timeToCoolDown = 0;
+        f32 radius = 0, timeToEnrage = 0, timeToCoolDown = 0, headshotsToEnrage = 0, missedGrabsToEnrage = 0;
     } rageSettings_[3];          // +0xC4C m_RageSettings (0x14 each)
+    zd_Avoid avoidGrab_;         // +0xB54..+0xB70
+    zd_Avoid avoidPunch_;        // +0xBAC..+0xBC4
+    f32 prepareGrabCoolDown_ = 0;           // +0xB74
+    f32 repelCoolDown_ = 0;                 // +0xB78
+    f32 biteDamage_ = 0;                    // +0x59C
+    zd_MTH_tt_Curve* prepareTurnCurve_ = nullptr;  // +0xBA0
+    f32 jammerPunchDamage_ = 0;  // +0x49C
+    bool lethalPunch_ = false;   // +0xD2D
+    bool grabCoolDownOver_ = false;  // +0xE58
     bool jammer_ = false;        // +0x478 m_RadarJammer_Enabled
     // State
     std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0

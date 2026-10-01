@@ -49,25 +49,26 @@ void zd_BunnyController::init() {
     m.stateAdd(0xF, 0x11, [this](f32) { sleeperEnter(); }, {}, [this](f32) { sleeperUpdate(); });
     m.stateAdd(0x10, 0x11, [this](f32) { notUprightEnter(); }, {}, [this](f32) { notUprightUpdate(); });
     m.stateAdd(0xB, 0x11);
-    m.stateAdd(0x13, 0x11, [this](f32) { prepareGrabEnter(); });
-    m.stateAdd(0x14, 0x11, [this](f32) { unmirroredEnter(0x14); });  // the grab
+    m.stateAdd(0x13, 0x11, [this](f32) { prepareGrabEnter(); }, {}, [this](f32) { prepareGrabUpdate(); });
+    m.stateAdd(0x14, 0x11, [this](f32) { grabEnter(); }, [this](f32) { grabExit(); }, [this](f32) { grabUpdate(); });
     m.stateAdd(0x1D, 0x11, [this](f32) { unmirroredEnter(0x1D); });  // the spitter's spit (beh 0x55)
-    m.stateAdd(0x1A, 0x11, [this](f32) { preparePunchEnter(); });
-    m.stateAdd(0x1B, 0x11, [this](f32) { unmirroredEnter(0x1B); });  // the punch (beh 0x4E)
+    m.stateAdd(0x1A, 0x11, [this](f32) { preparePunchEnter(); }, {}, [this](f32) { preparePunchUpdate(); });
+    m.stateAdd(0x1B, 0x11, [this](f32) { punchEnter(); }, [this](f32) { punchExit(); }, [this](f32) { punchUpdate(); });
     m.stateAdd(0x1F, 0x11);  // (unreachable: its event 0x24 is never dispatched)
     m.stateAdd(0x15, 0x11);  // the wolf trap
     m.stateAdd(0x16, 0x15, [this](f32) { unmirroredEnter(0x16); });
     m.stateAdd(0x17, 0x15, [this](f32) { unmirroredEnter(0x17); });
     m.stateAdd(0x18, 0x15);
     // The transitions (0x10013F00: from, to, event, no guard; the grabs' five with an action that
-    // starts their behaviour, [I] not mirrored: those behaviours aren't)
+    // starts their behaviour: the grab-bite's (0x100B0510); [I] the other four aren't mirrored, nor
+    // are their behaviours)
     m.transitionAdd(0x11, 5, 6);
     m.transitionAdd(0x11, 0xB, 0xC);
     m.transitionAdd(0x11, 0x19, 0x19);
     m.transitionAdd(4, 0x1C, 0x1D);
     m.transitionAdd(4, 0x1E, 0x20);
     m.transitionAdd(5, 0x13, 0x14);
-    m.transitionAdd(0x13, 0x14, 0x15);  // (action 0x100B0510: beh 0x39)
+    m.transitionAdd(0x13, 0x14, 0x15, {}, [this](f32) { grabStart(); });  // (action 0x100B0510: beh 0x39)
     m.transitionAdd(5, 0x14, 0x1E);     // (action 0x100B0640: beh 0x52)
     m.transitionAdd(5, 0x14, 0x21);     // (action 0x100B0BB0: beh 0x5C)
     m.transitionAdd(5, 0x14, 0x22);     // (action 0x100B07C0: beh 0x5C)
