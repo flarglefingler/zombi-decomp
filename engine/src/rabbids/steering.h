@@ -61,6 +61,10 @@ public:
     void applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
     // FUN_10280C20, after the apply: the per-frame states cleared (+0x23D).
     void frameEnd() { noGravityFrame = false; }
+    // FUN_10282410 (the puppet's placement, vt+0xD8): the speeds (+0x1F8, +0x1FC, +0x200) the
+    // target's +0x3C, the directions (+0x1C8, +0x1D4) its sight, the correction (+0x1E0) zero,
+    // then the DYN pushed (0x1027FB50) with +0x1B4 and +0x23D set for that push.
+    void reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
 
     // FUN_1027E6E0 (from 0x1027F1E0, the puppet's vt+0x6C): the object's matrix `m` turned toward
     // the target's sight: at once with its exact byte (or m_bSight_ForceImmediate), else at most
@@ -93,6 +97,9 @@ public:
     // +0x23D: this frame, no ground snap, no gravity and no vertical speed kept (the vault's walk-in
     // to a 0x100001D obstacle); cleared after the apply (frameEnd)
     bool noGravityFrame = false;
+    // +0x1AC: control bits; bit 2 (the ladder's behaviour 0x44) switches the DYN's apply off and
+    // moves the object by the velocity itself (0x1027FB50's other branch)
+    u32 controlBits = 0;
 
 private:
     struct SpeedBlock {  // STEERING_SPEED_MAX_* and its SpeedVariation_* (CruisingSpeedVariation)
@@ -112,7 +119,8 @@ private:
     f32 maxStep_ = 0, maxFloorAngleDeg_ = 0;
     zd_MTH_tt_Curve* slopeGravity_ = nullptr;
     core::Vec3 gravity_;                    // DYN_GRAVITY
-    bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN
+    bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN (+0x1A9)
+    bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
     bool sightImmediate_ = false;           // m_bSight_ForceImmediate (+0x1AA)
 
     // FUN_10282250: the ground snap

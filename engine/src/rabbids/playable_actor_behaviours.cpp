@@ -46,8 +46,9 @@ void PlayableActor::armsStart() {
 }
 
 void PlayableActor::commandResolve() {
-    // 0x1025B300 (the follow mode +0x1A4 being 0)
-    if (!puppet_) return;
+    // 0x1025B300: with the follow mode (+0x1A4) 0; 2 (a ladder) pushes nothing, 1 places the
+    // puppet at the actor (vt+0xB0(1, 0, 1): no mode-1 user here)
+    if (!puppet_ || followMode_ != 0) return;
     zd_CommandContext ctx;
     ctx.maxSpeed = maxSpeed();  // vt+0x64
     core::Mat4 m;

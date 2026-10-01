@@ -2,14 +2,30 @@
 // use, the current interaction, whether the manager may select for the actor.
 
 #include "rabbids/behaviour_interaction.h"
+#include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
 #include "rabbids/behaviour_slide.h"
+#include "rabbids/interactive_callback.h"
 #include "rabbids/interactive_template.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/ladder.h"
 #include "rabbids/obstacle_low.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/slide_area.h"
 
 namespace rabbids {
+
+namespace {
+// 0x100D8E20: the object's first AI instance (OBJ_MDFGet, class 0x45) of class rabbids::Ladder
+Ladder* ladderOf(zd_OBJ* o) {
+    if (!o) return nullptr;
+    for (i64 i = 0;; i++) {
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, i);
+        if (!m) return nullptr;
+        if (auto* l = dynamic_cast<Ladder*>(g_ai_EngineInterface->zd_ModelGet(m))) return l;
+    }
+}
+}  // namespace
 
 void PlayableActor::startInteraction(InteractiveTemplate* t) {
     // 0x100E0190: by the template's type (+0x30). The behaviour started directly, its handle kept
@@ -31,7 +47,18 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             startDirect(h, std::make_unique<zd_BehaviourSlide>(s));
             break;
         }
-        case 1:  // the ladders (0x44 or 0x34): not mirrored
+        case 1: {
+            // A ladder's callback: behaviour 0x44 (0x100D8610) with the ladder and the callback when
+            // the ladder is unfolded (its top callback's vt+0xA0, 0x100E0730), else the walk-in 0x34
+            // (0x100D8980, 0x100E27C0: a type 3's top, whose use unfolds it)
+            Ladder* l = ladderOf(t->object);
+            if (!l) break;
+            if (l->up().reachPosition())
+                startDirect(h, std::make_unique<zd_BehaviourLadder>(l, static_cast<InteractiveCallback*>(t)));
+            else
+                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+            break;
+        }
         case 5:
         case 6:
         case 7:

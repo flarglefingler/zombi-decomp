@@ -27,6 +27,7 @@ class CAM_PlayableActorCamera;
 class PlayerManager;
 class InteractiveTemplate;
 class CrouchArea;
+class Ladder;
 struct zd_Player;
 
 // rabbids::MoveTweakData, one per controller type (m_MoveTweaks; PC keyboard and mouse: 0).
@@ -176,6 +177,26 @@ public:
     // 0x1019A350: alive (+0x1B4 > 0; [I] the health isn't mirrored: alive)
     bool alive() const { return true; }
 
+    // --- The ladders (docs/player.md, Vault and ladders) ---
+    // +0x1A4, the follow mode: 0 the actor follows the puppet's move and the command steers it; 2
+    // (on a ladder) the actor takes the puppet's position and axes (0x1025B140) and the command
+    // isn't pushed into it (0x1025B300): the behaviour places the puppet itself
+    i32 followMode() const { return followMode_; }
+    void followModeSet(i32 m) { followMode_ = m; }
+    // +0xC8C: the ladder the player is on (0x100E0750 / 0x100E0760); vt+0x138 (0x100E0670): on one
+    Ladder* ladder() const { return ladder_; }
+    void ladderSet(Ladder* l) { ladder_ = l; }
+    // +0xC74: the move stick on a ladder after its dead zone; +0xC80: the look offsets (yaw, pitch
+    // in rad, through the view tweaks' ladder curves); both from the controller's state 7
+    core::Vec3 ladderMove() const { return ladderMove_; }
+    core::Vec3 ladderLook() const { return ladderLook_; }
+    void ladderInputSet(core::Vec3 move, core::Vec3 look) {
+        ladderMove_ = move;
+        ladderLook_ = look;
+    }
+    // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
+    zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const { return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0]; }
+
     bool easy = false;
 
     // State, for logging and checks
@@ -251,6 +272,10 @@ private:
     f32 staminaRefill_[2]{}, staminaRefillLow_[2]{}, staminaDelay_[2]{}, staminaDelayLow_[2]{};
     zd_MTH_tt_Curve* zoomIn_ = nullptr;   // m_ViewTweaks_RunningStartZoomCurve
     zd_MTH_tt_Curve* zoomOut_ = nullptr;  // m_ViewTweaks_RunningEndZoomCurve
+    zd_MTH_tt_Curve* ladderCurves_[2][2]{};  // m_ViewTweaks[0]: [up, down][hor, ver] (+0x10..+0x28)
+    i32 followMode_ = 0;                  // +0x1A4
+    Ladder* ladder_ = nullptr;            // +0xC8C
+    core::Vec3 ladderMove_, ladderLook_;  // +0xC74, +0xC80
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
     PlayerManager* manager_ = nullptr;

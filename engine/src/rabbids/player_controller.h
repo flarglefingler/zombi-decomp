@@ -34,11 +34,15 @@ private:
     void crouchInState();          // 0x11's update (0x100ED620)
     void lockedUpdate(f32 dt);     // 8's update (0x100EE2B0)
     void subStateExit();           // 0x100EDAE0: the handle released
+    void ladderEnter();            // 7's enter (0x100EDA60)
+    void ladderUpdate(f32 dt);     // 7's update (0x100EDB40)
     bool stopped() const;          // 0x100ED7E0
 
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4
     zd_BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
+    // +0x198 / +0x19C: the mouse's look offset on a ladder, accumulated (cleared by the reset only)
+    f32 ladderMouseX_ = 0, ladderMouseY_ = 0;
     bool uturnLatch_ = false;       // +0x1AC
     bool runLatch_ = false;         // +0x1F0: the pad's run button (no pad: stays 0)
     const ControlInput* in_ = nullptr;  // this frame's input

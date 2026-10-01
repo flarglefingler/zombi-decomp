@@ -53,6 +53,15 @@ PlayableActor::PlayableActor(const reflx::View& actor) {
     }
     zoomIn_ = curveGet(t.key("m_ViewTweaks_RunningStartZoomCurve"));
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
+    // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
+    // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
+    const reflx::View vt = actor.element("m_ViewTweaks", 0);
+    if (!vt.valid()) LOG_ERROR("rabbids::PlayableActor: no m_ViewTweaks[0]");
+    Tuning v(vt, "m_ViewTweaks[0]");
+    ladderCurves_[0][0] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Hor"));
+    ladderCurves_[0][1] = curveGet(v.key("ladder_ClimbUp_Input_Offset_Ver"));
+    ladderCurves_[1][0] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Hor"));
+    ladderCurves_[1][1] = curveGet(v.key("ladder_ClimbDown_Input_Offset_Ver"));
 
     // The torch
     displayFlashLight_ = t.b("m_displayFlashLight");
@@ -141,11 +150,21 @@ void PlayableActor::callbackAfterPhysics(ai::Model* actor) {
 }
 
 void PlayableActor::afterPhysics(f32 dt) {
-    // 0x1025B140, the follow mode (+0x1A4) 0. The actor moves by what the puppet moved since the
-    // last follow, less the steering's correction (+0xC0: [I] zero here, the steering's
-    // correction toward the target's error, 0x1027F6C0, isn't applied), and takes the puppet's
-    // sight (vt+0xE8 -> its object's vt+0x2C) and banking (vt+0xEC -> vt+0x34).
-    if (puppet_) {
+    // 0x1025B140. Follow mode (+0x1A4) 2, on a ladder: the puppet's position (vt+0x1C) and its
+    // object's sight and banking (vt+0x2C, vt+0x34), exactly.
+    if (followMode_ == 2 && puppet_) {
+        const core::Vec3 p = puppet_->position();
+        object->zd_PosSet(&p);
+        core::Mat4 m;
+        puppet_->object->zd_MatrixGetM44(&m);
+        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)}, banking{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        object->zd_SightBankingSet(&sight, &banking);
+    }
+    // Mode 0: the actor moves by what the puppet moved since the last follow, less the steering's
+    // correction (+0xC0: [I] zero here, the steering's correction toward the target's error,
+    // 0x1027F6C0, isn't applied), and takes the puppet's sight (vt+0xE8 -> its object's vt+0x2C)
+    // and banking (vt+0xEC -> vt+0x34).
+    if (followMode_ == 0 && puppet_) {
         const core::Vec3 p = puppet_->position();
         const core::Vec3 d{p.x - lastPuppetPos_.x, p.y - lastPuppetPos_.y, p.z - lastPuppetPos_.z};
         const core::Vec3 a = object->zd_PosGet();

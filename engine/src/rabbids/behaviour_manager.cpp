@@ -109,6 +109,13 @@ bool zd_BehaviourManager::isRunning(i32 id) const {
     return false;
 }
 
+zd_BehaviourRecord* zd_BehaviourManager::first(i32 id) const {
+    for (const List* l : {&pending_, &running_, &suspended_})
+        for (zd_BehaviourRecord* r : *l)
+            if (r->behaviour->id() == id) return r;
+    return nullptr;
+}
+
 bool zd_BehaviourManager::pendingNow(i32 id) const {
     for (const List* l : {&pending_, &running_, &suspended_})
         for (const zd_BehaviourRecord* r : *l)

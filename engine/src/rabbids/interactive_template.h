@@ -83,7 +83,7 @@ public:
     // +0xC0 (0x10161400): the player may interact with it
     virtual bool canInteract(zd_Player* player);
     // +0xC4 (0x10161CE0): the use starts: the actor's interaction (0x100E0190)
-    void startUse(zd_Player* player);
+    virtual void startUse(zd_Player* player);
     // +0xC8 (0x10106070): the behaviour uses it (locks the user)
     virtual void use(zd_Player* player);
     // +0xCC (0x10106090): the use is over

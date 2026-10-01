@@ -170,6 +170,13 @@ std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
     return f.file->keyAt(off, core::readU32(&f.file->data()[off]));
 }
 
+std::optional<core::Vec3> View::vec3Element(std::string_view name, size_t index) const {
+    const Found f = find(name);
+    if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 12) return std::nullopt;
+    const u8* p = &f.file->data()[f.node->elements[index]];
+    return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
+}
+
 Reflected::Reflected(const zd_Resource& instance, const zd_Resource* defaults) {
     instance_ = std::make_shared<const File>(instance);
     if (defaults) {

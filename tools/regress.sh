@@ -74,6 +74,8 @@ TEXTS=(
   "player_counter|zd_player --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --input 30~.;2~E;150~. --every 10 --interact"
   "player_slide|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
   "player_crawl|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
+  "player_ladder|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~.;2~E;60~.;250~W;60~. --every 10 --interact"
+  "player_ladder_down|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -27.2,106.665,4.05,180 --input 30~.;2~E;200~.;300~S;60~. --every 10 --interact"
   "player_crouch_cycles|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;60~S;300~. --every 30 --interact --sound"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"

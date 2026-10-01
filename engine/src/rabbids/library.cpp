@@ -6,6 +6,7 @@
 #include "rabbids/cam_playable_actor_camera.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/interactive_objects_manager.h"
+#include "rabbids/ladder.h"
 #include "rabbids/obstacle_low.h"
 #include "rabbids/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
@@ -63,6 +64,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<ObstacleLow>();               // 0x1016B360
     registerClass<SlideArea>();                 // 0x1017C0F0
+    registerClass<Ladder>();                    // 0x101757B0
     registerClass<Shape_Manager>();             // 0x1027D410
     return 0;
 }

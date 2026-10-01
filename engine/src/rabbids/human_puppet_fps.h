@@ -90,9 +90,20 @@ public:
     // An object the DYN doesn't collide with (DYN_UnColAdd, kept in +0x254) / again
     void unColAdd(zd_OBJ* o);
     void unColRemove(zd_OBJ* o);
-    // A DYN sphere off (flag 2 set) / on
+    // A DYN sphere off (flag 2 set) / on; −1: every sphere (while DYN_ZDMTypeGet gives one)
     void zdmOff(i64 index);
     void zdmOn(i64 index);
+    // The steering's control bits (+0x1AC; bit 2 the ladder's: no DYN, the object moved by the
+    // velocity), through the steering (vt+0xD4)
+    void steeringControlSet(u32 set, u32 clear) { steering_.controlBits = (steering_.controlBits | set) & ~clear; }
+    // vt+0xD8 (0x1007A850): placed by a target block: 0x10072BF0 -> 0x10275080 (the sight and
+    // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
+    // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies moved, not
+    // mirrored; the target the block), the steering's reset (0x10282410), the head frame cached
+    void place(const SteeringTarget& cmd);
+    // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
+    // SnapBox1, 0x9BD6CFAB)
+    core::Mat4 boneOrIdentity(u32 hash) const;
     // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
     void steeringNoGravityFrame() { steering_.noGravityFrame = true; }
     // The actions (+0xE4..+0x21C): the requested action (+0xE8) and its end callback.
@@ -297,6 +308,7 @@ private:
     f32 yawSpeed_ = 0;      // +0x268
     f32 pitchSpeed_ = 0;    // +0x26C
     i32 viewMode_ = 0;      // +0x6C4
+    f32 freeLookYaw_ = 0;   // +0x6C0: in view mode 1, the angle from the horizontal look to the sight (0x1007AEC0)
     f32 viewModeTime_ = 0;  // +0x6C8
     f32 viewBlend_ = 0;     // +0x6CC
     f32 roll_ = 0;          // +0x738

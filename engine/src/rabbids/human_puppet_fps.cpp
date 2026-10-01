@@ -158,13 +158,52 @@ void HumanPuppetFPS::unColRemove(zd_OBJ* o) {
 }
 
 void HumanPuppetFPS::zdmOff(i64 index) {
-    // 0x102723F0 (−1, every sphere through DYN_ZDMTypeGet, isn't used here)
-    if (dyn_) g_AIFunctionTable->DYN_ZDMFlagsSet(dyn_, index, 2, 0);
+    // 0x102723F0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (!dyn_) return;
+    if (index != -1) {
+        ai.DYN_ZDMFlagsSet(dyn_, index, 2, 0);
+        return;
+    }
+    for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 2, 0);
 }
 
 void HumanPuppetFPS::zdmOn(i64 index) {
     // 0x10272520
-    if (dyn_) g_AIFunctionTable->DYN_ZDMFlagsSet(dyn_, index, 0, 2);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (!dyn_) return;
+    if (index != -1) {
+        ai.DYN_ZDMFlagsSet(dyn_, index, 0, 2);
+        return;
+    }
+    for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
+}
+
+void HumanPuppetFPS::place(const SteeringTarget& cmd) {
+    // vt+0xD8 (0x1007A850) -> 0x10072BF0 -> 0x10275080 (then the other puppet's, +0x2DC: none)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    object->zd_SightBankingSet(&cmd.dir, &cmd.up);  // vt+0x30
+    if (!cmd.f51) {
+        core::Vec3 old;
+        ai.OBJ_OldPosGet(object, &old);
+        ai.OBJ_PosSetCut(object, &old);
+        object->zd_PosSet(&cmd.pos);  // vt+0x1C: a move from the old position
+    } else {
+        ai.OBJ_PosSetCut(object, &cmd.pos);
+    }
+    // (the object's MOTION bodies, OBJ_MDFGet class 0x44 -> physics vt+0x2C -> vt+0x40: not mirrored)
+    target_ = cmd;  // +0x68
+    lookDirty_ = true;
+    steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
+    if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
+}
+
+core::Mat4 HumanPuppetFPS::boneOrIdentity(u32 hash) const {
+    // 0x10273E90
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    core::Mat4 m;
+    if (skeleton_ && ai.SKL_BoneExists(skeleton_, i64(i32(hash))) != 0) ai.SKL_OwnerGet(skeleton_, i64(i32(hash)), &m);
+    return m;
 }
 
 void HumanPuppetFPS::setGait(int gait) {
@@ -224,6 +263,21 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     if (p - lookDown_ < 0.0f) p = lookDown_;
     if (lookUp_ - p < 0.0f) p = lookUp_;
     pitch_ = p;
+    if (viewMode_ == 1) {
+        // The free look (the ladder's): the pitch the target's look's, unclamped, and +0x6C0 the
+        // angle from the look's horizontal part (FUN_103012D0, against the body's up) to the sight
+        // (MTH_VecAngle about the up). [I] What the free look turns in the IK (0x10076760's mode-1
+        // branch, CamProp1 by +0x73C / +0x740) isn't mirrored: docs/deviations.md T24.
+        pitch_ = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
+        const core::Mat4 mm = matrix();
+        const core::Vec3 up{mm.at(0, 2), mm.at(1, 2), mm.at(2, 2)}, sight{mm.at(0, 1), mm.at(1, 1), mm.at(2, 1)};
+        const f32 l = std::sqrt(up.x * up.x + up.y * up.y + up.z * up.z);
+        const core::Vec3 n = l == 0.0f ? core::Vec3{} : core::Vec3{up.x / l, up.y / l, up.z / l};
+        const core::Vec3 v = target_.look;
+        const f32 d = v.x * n.x + v.y * n.y + v.z * n.z;
+        const core::Vec3 h{v.x - d * n.x, v.y - d * n.y, v.z - d * n.z};
+        freeLookYaw_ = vecAngle(h, sight, up);  // 0x10300540
+    }
     lookDirty_ = true;  // +0x6A4
     pitchSpeed_ = (pitch_ - oldPitch) / dt;  // +0x26C
     // 0x1007AEC0's end: sound global 11 (id 0xA1) is the speed (vt+0xAC, +0x264, last frame's

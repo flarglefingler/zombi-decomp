@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "rabbids/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 
 namespace rabbids {
@@ -25,7 +26,7 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     auto exit = [this](f32) { subStateExit(); };
     machine_.stateAdd(kRoot, -1);
     machine_.stateAdd(kNoPad, kRoot);
-    machine_.stateAdd(kLadder, kRoot, {}, exit);  // (its enter takes 0x44's handle; no ladder yet)
+    machine_.stateAdd(kLadder, kRoot, [this](f32) { ladderEnter(); }, exit, [this](f32 dt) { ladderUpdate(dt); });
     machine_.stateAdd(kLocked, kRoot, {}, {}, [this](f32 dt) { lockedUpdate(dt); });
     machine_.stateAdd(kExplore, kRoot, {}, [this](f32) { exploreExit(); }, [this](f32 dt) { exploreUpdate(dt); });
     machine_.stateAdd(kIdle, kExplore);
@@ -160,6 +161,50 @@ void zd_PlayerController::crouchInState() {
         if (handle_.succeeded()) return;
     }
     if (actor_.canDo(0x45, true)) actor_.startResumable(handle_, 0x45);
+}
+
+void zd_PlayerController::ladderEnter() {
+    // 0x100EDA60: the handle on the actor's ladder behaviour (0x1025D940(0x44))
+    handle_.assign(actor_.behaviours().first(0x44));
+}
+
+void zd_PlayerController::ladderUpdate(f32) {
+    // 0x100EDB40. (0x100EEA80, the controller's own key bindings' callbacks, isn't mirrored; the
+    // input map's user flag +0x33A8 bit 14 and the profile, +0x2C58: [I] enabled, profile 0.)
+    // The move stick (the input map's +0x6C, flag 0x10000; × the calibration curve, FUN_100E3290:
+    // 1 without one), each axis under 0.2 dropped: PA +0xC74
+    core::Vec3 mv = in_->stick;
+    if (std::fabs(mv.x) < 0.2f) mv.x = 0.0f;
+    if (std::fabs(mv.y) < 0.2f) mv.y = 0.0f;
+    // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³): no pad, zero. The
+    // mouse (FUN_10196E70) accumulates an offset, ±1 at most, 1/6000 a count (0x1032AF54)
+    core::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
+    for (f32* c : {&lk.x, &lk.y})
+        if (std::fabs(*c) < 0.2f) {
+            const f32 t = *c * 5.0f;
+            *c = t * t * t * 0.2f;
+        }
+    auto clamp1 = [](f32 v) { return v < -1.0f ? -1.0f : (1.0f < v ? 1.0f : v); };
+    ladderMouseX_ = clamp1(ladderMouseX_ + in_->mouse.x / 6000.0f);
+    ladderMouseY_ = clamp1(ladderMouseY_ + in_->mouse.y / 6000.0f);
+    lk.x = lk.x + ladderMouseX_;
+    lk.y = lk.y + ladderMouseY_;
+    const f32 l = std::sqrt(lk.x * lk.x + lk.y * lk.y + lk.z * lk.z);
+    if (1.0f < l) lk = {lk.x / l, lk.y / l, lk.z / l};
+    // Up or down: down while the ladder's behaviour plays a downward action (0x100F6840: 313, 314,
+    // 317 to 323); the view tweaks' ladder curves of that way (0x100F4220 / 0x100F42D0: the
+    // profile's, else profile 0's, else 0)
+    bool down = false;
+    if (handle_.record() && handle_.record()->behaviour && handle_.record()->behaviour->id() == 0x44)
+        if (const HumanPuppetFPS* p = actor_.puppet()) {
+            const i32 a = p->actions().action();  // the index table 0x100F6890 over 313..323
+            down = a == 313 || a == 314 || (317 <= a && a <= 323);
+        }
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MTH_tt_Curve* hor = actor_.ladderCurve(down, false);
+    zd_MTH_tt_Curve* ver = actor_.ladderCurve(down, true);
+    const core::Vec3 look{hor ? ai.MTH_FloatCurve(hor, lk.x) : 0.0f, ver ? ai.MTH_FloatCurve(ver, lk.y) : 0.0f, lk.z};
+    actor_.ladderInputSet(mv, look);  // +0xC74, +0xC80
 }
 
 void zd_PlayerController::lockedUpdate(f32 dt) {

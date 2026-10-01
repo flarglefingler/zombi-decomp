@@ -74,6 +74,8 @@ public:
     bool canDo(i32 priority, u32 channels, u32 blocked, bool force) const;
     // 0x1025DA10: a behaviour of `id` is pending, running or suspended
     bool isRunning(i32 id) const;
+    // 0x1025D940: the first record of `id` (pending, running, suspended), null when none
+    zd_BehaviourRecord* first(i32 id) const;
     // 0x1025D940 then 0x1025D730: the first record of `id` (pending, running, suspended) is pending
     bool pendingNow(i32 id) const;
     // 0x1025D770: the record scheduled (pending; resumable or not), what it conflicts with flagged

@@ -7,6 +7,7 @@
 #include "rabbids/behaviour_crouch_in.h"
 #include "rabbids/behaviour_crouched.h"
 #include "rabbids/behaviour_interaction.h"
+#include "rabbids/behaviour_ladder.h"
 #include "rabbids/behaviour_obstacle.h"
 #include "rabbids/behaviour_slide.h"
 #include "rabbids/behaviour_run.h"
@@ -53,7 +54,7 @@ constexpr Entry kEntries[] = {
     {0x35, 5, 0x01, 0x00, nullptr},
     {0x3C, 0, 0x81, 0x80, &make<zd_BehaviourStaminaRefill>},
     {0x3D, 5, 0x12, 0x12, nullptr}, {0x3F, 3, 0x41, 0xC0, nullptr}, {0x43, 4, 0x31, 0x32, nullptr},
-    {0x44, 5, 0x13, 0x32, nullptr},  // the ladder
+    {0x44, 5, 0x13, 0x32, &make<zd_BehaviourLadder>},  // the ladder
     {0x45, 5, 0x13, 0x32, &make<zd_BehaviourCrouchIn>},
     {0x46, 3, 0x01, 0x00, &make<zd_BehaviourCrouched>},
     {0x47, 4, 0x31, 0x32, nullptr},

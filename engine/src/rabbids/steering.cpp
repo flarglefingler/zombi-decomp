@@ -119,9 +119,10 @@ f32 Steering::maxSpeed() const {
 }
 
 void Steering::measure(zd_MDF* dyn) {
-    // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one.
+    // FUN_10280C60. The velocity is the DYN's, unless the steering runs without one (+0x1A9) or a
+    // control bit moves the object itself (+0x1AC).
     core::Vec3 v;
-    if (forceNoDyn_)
+    if (forceNoDyn_ || controlBits != 0)
         v = dir_ * speed_;
     else
         g_AIFunctionTable->DYN_SpeedGet(dyn, &v);
@@ -410,18 +411,28 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // FUN_1027FB50. Two "special" states: the first (category 3, wall climbing; custom flag
     // 0x8000; the puppet's +0x282; +0x23D) drops the ground snap, the vertical speed kept and the
     // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's +0x145; +0x1B4)
-    // turns gravity and the feet sphere off. [I] The puppet's +0x282 and +0x145 and the
-    // steering's +0x1B4 are taken as 0 for the player (their writers aren't traced).
+    // turns gravity and the feet sphere off. [I] The puppet's +0x282 and +0x145 are taken as 0 for
+    // the player (their writers aren't traced).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const bool climbing = mode == Mode::WallClimbing;  // FUN_102720B0(3)
     const bool special1 = climbing || (bits & 0x8000u) != 0 || noGravityFrame;
-    const bool special2 = (bits & 0x800u) != 0 || climbing;
+    const bool special2 = (bits & 0x800u) != 0 || climbing || noGravityHold_;
     // The ground snap, once the puppet has been off the ground for its grace time
     if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;
     // (With a dead actor, pup +0xBC vt+0xAC -> vt+0x130 false, the wanted speed is 0 and the DYN's
-    // apply is switched off: not mirrored, the player is alive)
-    if (forceNoDyn_) return;  // (the kinematic path moves the object itself; not the player's)
+    // apply is switched off: the player is alive)
+    // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC): then the object
+    // moves by the velocity over TIME's dt itself (its vt+0x1C), without collision or gravity
+    const bool dynOn = !forceNoDyn_ && controlBits == 0;
+    ai.MDF_ControlApplySet(dyn, dynOn ? 1 : 0);
+    if (!dynOn) {
+        const f32 t = ai.TIME_GetDT();
+        const core::Vec3 p = object->zd_PosGet();
+        const core::Vec3 to{p.x + wanted.x * t, p.y + wanted.y * t, p.z + wanted.z * t};
+        object->zd_PosSet(&to);
+        return;
+    }
     ai.DYN_FrictionSet(dyn, &frictionGround_);
     ai.DYN_FrictionModel_MinSpeedSet(dyn, minSpeed_);
     ai.DYN_FrictionModel_MinTractionSet(dyn, minTraction_);
@@ -463,6 +474,21 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // ZDM 0 (the feet) is off in the second special state
     ai.DYN_ZDMFlagsSet(dyn, 0, special2 ? 2 : 0, special2 ? 0 : 2);
     // (+0x23E, ZDM 1 off in categories 7 and 4, is only a rabbids::BunnyPuppet's: 0x102827D0)
+}
+
+void Steering::reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {
+    // FUN_10282410
+    speed_ = target.speed;          // +0x1F8
+    measuredSpeed_ = target.speed;  // +0x1FC (+0x200 too)
+    dir_ = target.dir;              // +0x1C8
+    measuredDir_ = target.dir;      // +0x1D4
+    // (+0x1E0..+0x1E8, the correction, zero: not kept here)
+    const bool hold = noGravityHold_, frame = noGravityFrame;
+    noGravityHold_ = true;
+    noGravityFrame = true;
+    applyToDyn(dyn, dt, object, groundTimer, bits);
+    noGravityFrame = frame;
+    noGravityHold_ = hold;
 }
 
 }  // namespace rabbids

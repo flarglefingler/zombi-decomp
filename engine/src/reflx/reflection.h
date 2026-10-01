@@ -81,6 +81,8 @@ public:
     View element(std::string_view name, size_t index) const;
     // One packed element of a value array, as a key (keys) or raw u32.
     std::optional<u32> keyElement(std::string_view name, size_t index) const;
+    // One packed element of an array of vectors (12-byte elements).
+    std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
 
 private:
     struct Found {
