@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 
 #include "big/archive.h"
 #include "core/log.h"
@@ -101,11 +102,13 @@ bool Player::event(const std::string& name, const std::vector<std::string>& args
     return sent;
 }
 
-// The heap is collected between frames when it has doubled since the last time; the roots beyond
-// the runtime's own are the display list's script objects
+// The heap is collected between frames when it has doubled since the last time (every time with
+// ZD_FIRE_GC=1, a check that nothing reachable is freed); the roots beyond the runtime's own are
+// the display list's script objects
 void Player::collectGarbage() {
     if (!runtime_) return;
-    if (runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
+    static const bool always = std::getenv("ZD_FIRE_GC") != nullptr;
+    if (!always && runtime_->heap().size() < std::max<size_t>(heapAfterCollect_ * 2, 8192)) return;
     std::function<void(as::Tracer&, DisplayObject&)> mark = [&](as::Tracer& t, DisplayObject& d) {
         t.mark(d.scriptObject());
         if (d.kind() == DisplayObject::Kind::MovieClip)
