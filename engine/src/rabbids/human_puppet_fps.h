@@ -104,6 +104,11 @@ public:
     // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
     // SnapBox1, 0x9BD6CFAB)
     core::Mat4 boneOrIdentity(u32 hash) const;
+    // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
+    // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
+    // table (0x10275430). The weapon's raising sets it, the lowering's end clears it: with the
+    // weapon put away the body draws at its true depth (behind a ladder's rungs).
+    void depthRangeSet(bool on);
     // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
     void steeringNoGravityFrame() { steering_.noGravityFrame = true; }
     // The actions (+0xE4..+0x21C): the requested action (+0xE8) and its end callback.
@@ -232,6 +237,7 @@ private:
 
     Steering steering_;
     zd_MDF* dyn_ = nullptr;        // +0x1F8
+    zd_MDF* table_ = nullptr;  // +0x200: the object's table (OBJ_MDFGet class 7, the base's init 0x10275DC0)
     zd_MDF* skeleton_ = nullptr;   // +0x1FC
     PuppetActions actions_;        // +0xE4 (the action kit)..+0x21C
     PlayableActor* actor_ = nullptr;  // +0xBC
@@ -241,6 +247,8 @@ private:
     f32 lookUp_ = 0, lookDown_ = 0;           // m_View_VerticalLookAtMax_Up / _Down (rad)
     zd_MTH_tt_Curve* runRollCurve_ = nullptr;  // m_IK_RunRollEffect_AngleFromRotationSpeed
     f32 runRollDelay_ = 0;                    // m_IK_RunRollEffect_DelayToReachMaxAngleFromZero
+    f32 rotationBlend_ = 0;                   // +0x654 m_IK_Rotation_Blend
+    f32 freeLookYawIk_ = 0, freeLookPitchIk_ = 0;  // +0x73C / +0x740: the free look's yaw and pitch, blended
     zd_MTH_tt_Curve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
     zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
     zd_MTH_tt_Curve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)

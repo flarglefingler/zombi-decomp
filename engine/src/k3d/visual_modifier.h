@@ -45,6 +45,10 @@ public:
     void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
 
     const VisualInstance& visualInstance() const { return *vi_; }
+    // The instance's draw mask at run time (vi +0x18; the depth range reads +0xA0's copy):
+    // VIS_DrawMaskSet (0x7DA740 -> 0x4C2E50) sets and clears bits; it starts as the file's.
+    u32 drawMask() const { return drawMask_; }
+    void drawMaskSet(u32 set, u32 clear) { drawMask_ = (drawMask_ | set) & ~clear; }
     bool registered() const { return registered_; }
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
     // skeleton's matrices as they are now.
@@ -55,6 +59,7 @@ private:
     std::shared_ptr<const Skin> skin_;
     core::Mat4 matrix_;                // vi +0x20 (flag 2)
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
+    u32 drawMask_ = 0;                 // vi +0x18
     bool registered_ = false;          // registered with the visibility manager
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0

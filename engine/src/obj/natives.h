@@ -16,6 +16,9 @@ i64 OBJ_CustomBitsGet(zd_OBJ* object);                            // 0x6CDA30: +
 i64 OBJ_IsRender(zd_OBJ* object);                                 // 0x6CF070: control +0x14 & 0x40
 void OBJ_OldPosGet(zd_OBJ* object, core::Vec3* out);              // 0x6CFFB0: the old transform's position
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply);            // 0x752A30: apply flag 2
+i64 MDF_GetType(zd_MDF* modifier);                                // 655, 0x752EC0: +0x10, the component class
+i64 OBJ_MdfCountGet(zd_OBJ* object);                              // 1110, 0x6CF9C0: +0x2C
+zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank);               // 1109, 0x6CF800: +0x28[rank], null past the end
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930

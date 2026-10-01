@@ -140,6 +140,7 @@ struct VisualItem {
     std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
     core::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
+    u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
     SectorList sectors;          // its object's sectors
     // The skin binding (vi +0xB0, 0x4D3200), when a skeleton bound the mesh's skin
     bool skinned = false;

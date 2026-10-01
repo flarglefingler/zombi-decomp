@@ -9,7 +9,9 @@
 namespace k3d {
 
 VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const VisualInstance> vi, std::shared_ptr<const Skin> skin)
-    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)) {}
+    : obj::Modifier(kComponentVisual, fileKey, objectKey), vi_(std::move(vi)), skin_(std::move(skin)) {
+    drawMask_ = vi_ ? vi_->drawMask : 0;
+}
 
 std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library, u32 viiKey, u32 objectKey) {
     auto read = [&](u32 key) {
@@ -82,6 +84,7 @@ VisualItem VisualModifier::item() const {
     it.objectKey = objectKey();
     it.viiKey = fileKey();
     it.vi = vi_;
+    it.drawMask = drawMask_;
     it.transform = matrix_;
     it.dynamicState = dynamicState_;
     it.sectors = sectors_;

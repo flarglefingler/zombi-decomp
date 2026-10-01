@@ -140,6 +140,8 @@ public:
     void lowerWeapon(f32 speed);
     // 0x100E5870: raised (30 Weapon_TakeOut); with `wait`, behaviour 0x48 started
     void raiseWeapon(bool wait);
+    // 0x100E62B0, the lowering's end: +0xE0C = 4 and the body's depth range off
+    void weaponLowered();
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
     bool lowerPending() const;

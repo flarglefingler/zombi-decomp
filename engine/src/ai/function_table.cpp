@@ -4,6 +4,7 @@
 #include "cam/view.h"
 #include "dyn/natives.h"
 #include "io/input.h"
+#include "k3d/natives.h"
 #include "mth/float_curve.h"
 #include "obj/natives.h"
 #include "skl/natives.h"
@@ -49,6 +50,12 @@ AIFunctionTable build() {
     t.DYN_CrossableSet = dyn::DYN_CrossableSet;
     t.DYN_UnColAdd = dyn::DYN_UnColAdd;
     t.DYN_ZDMTypeGet = dyn::DYN_ZDMTypeGet;
+    t.MDF_GetType = obj::MDF_GetType;
+    t.OBJ_MdfByRankGet = obj::OBJ_MdfByRankGet;
+    t.OBJ_MdfCountGet = obj::OBJ_MdfCountGet;
+    t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
+    t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
+    t.VIS_DrawMaskSet = k3d::VIS_DrawMaskSet;
     t.MDF_ControlApplySet = obj::MDF_ControlApplySet;
     t.OBJ_IsRender = obj::OBJ_IsRender;
     t.OBJ_OldPosGet = obj::OBJ_OldPosGet;

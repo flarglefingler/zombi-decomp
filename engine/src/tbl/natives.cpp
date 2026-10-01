@@ -20,4 +20,22 @@ zd_OBJ* TBL_ObjGetById(zd_MDF* table, i64 channel, i64 id) {
     return t ? t->linkObject(u32(channel), u32(id)) : nullptr;
 }
 
+i64 TBL_NumShapeObjsGet(zd_MDF* table) {
+    const Modifier* t = obj::modifierOf<Modifier>(table, kComponent);
+    return t ? i64(t->shapeObjects().size()) : 0;
+}
+
+i64 TBL_ShapeObjsGet(zd_MDF* table, zd_OBJ** out, i64 count) {
+    // the array zeroed, then filled up to `count`; how many were written
+    for (i64 i = 0; i < count; i++) out[i] = nullptr;
+    const Modifier* t = obj::modifierOf<Modifier>(table, kComponent);
+    if (!t) return 0;
+    i64 n = 0;
+    for (obj::GameObject* o : t->shapeObjects()) {
+        if (n >= count) break;
+        out[n++] = o;
+    }
+    return n;
+}
+
 }  // namespace tbl

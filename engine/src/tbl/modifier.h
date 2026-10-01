@@ -61,6 +61,14 @@ public:
     // TBL_ObjGetById (0x73AC20 -> 0x6A0D50): the object of the first link with that channel and
     // id, null for none.
     obj::GameObject* linkObject(u32 channel, u32 id) const;
+    // 0x6A0E10 / 0x6A0EB0: the objects of the links that are a shape's (+0x58 bit 0 clear), in the
+    // map's order
+    std::vector<obj::GameObject*> shapeObjects() const {
+        std::vector<obj::GameObject*> v;
+        for (const Link& l : links_)
+            if (!(l.type & 1)) v.push_back(l.object);
+        return v;
+    }
 
 private:
     // 0x6A0760: a world copy of a group object, with its owner's dynamic state and sectors,

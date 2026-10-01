@@ -117,6 +117,7 @@ add_library(zd_engine STATIC
   src/k3d/light_modifier.cpp
   src/k3d/skin.cpp
   src/k3d/visual_modifier.cpp
+  src/k3d/natives.cpp
   src/k3d/lightmap.cpp
   src/k3d/visibility.cpp
   src/k3d/scene.cpp

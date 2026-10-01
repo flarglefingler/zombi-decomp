@@ -89,7 +89,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // f the .vii's +0xAC, or the camera's +0x120 when that's 0; the draw sets it as the
         // viewport's MaxZ (0x5A5B80 / 0x5A5EC0 / 0x5A6200 -> 0x5A24D0, SetViewport)
         f32 maxZ = 1;
-        if (vi.drawMask & 0x100) {
+        if (it.drawMask & 0x100) {
             const f32 f = vi.depthFactor != 0.0f ? vi.depthFactor : cameraDepthFactor;
             const f32 t = f * 0.05f;
             const f32 cut = t - 0.999f < 0.0f ? t : 0.999f;
@@ -103,8 +103,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                                          : [device newBufferWithBytes:it.palette.data() length:bytes options:MTLResourceStorageModeShared];
         }
         const u32 sectors = sectorListIndex(it.sectors);
-        const u8 maskCull = (vi.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
-        const bool castsShadow = (vi.drawMask & 0x400000) != 0;
+        const u8 maskCull = (it.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
+        const bool castsShadow = (it.drawMask & 0x400000) != 0;
         // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;

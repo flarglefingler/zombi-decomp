@@ -7,6 +7,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/playable_actor.h"
 #include "rabbids/tuning.h"
+#include "rabbids/matrix.h"
 #include "rabbids/vector.h"
 
 namespace rabbids {
@@ -34,6 +35,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     lookDown_ = t.f("m_View_VerticalLookAtMax_Down");
     runRollCurve_ = curveGet(t.key("m_IK_RunRollEffect_AngleFromRotationSpeed"));
     runRollDelay_ = t.f("m_IK_RunRollEffect_DelayToReachMaxAngleFromZero");
+    rotationBlend_ = t.f("m_IK_Rotation_Blend");
     landingCoef_ = curveGet(t.key("m_IK_Landing_CoefCurve"));
     landingHips_ = curveGet(t.key("m_IK_Landing_HipsCurve"));
     // The animation's stamina weights (0x1007A8A0)
@@ -66,6 +68,7 @@ void HumanPuppetFPS::zd_Init() {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
+    table_ = ai.OBJ_MDFGet(object, 7, 0);  // the base's init (0x10275DC0): +0x200
     // 0x1007B5B6 -> the steering's init (0x102827D0), which takes the DYN and hands it to the
     // puppet's vt+0xB8 (0x10072500): DYN_CrossableSet(dyn, 0x40000002, 0), so the player crosses
     // the COBs and materials marked "player only crossable" (2 and 0x40000000; the Safe House's
@@ -196,6 +199,28 @@ void HumanPuppetFPS::place(const SteeringTarget& cmd) {
     lookDirty_ = true;
     steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
     if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
+}
+
+void HumanPuppetFPS::depthRangeSet(bool on) {
+    // vt+0x14C (0x1007B210): every visual (class 3) of the table's shape objects, or of the
+    // object itself without a table (0x10275430)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
+    auto visuals = [&](zd_OBJ* o) {
+        const i64 n = ai.OBJ_MdfCountGet(o);
+        for (i64 r = 0; r < n; r++)
+            if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
+    };
+    if (!table_) {
+        visuals(object);
+        return;
+    }
+    const i64 count = ai.TBL_NumShapeObjsGet(table_);
+    if (count <= 0) return;
+    std::vector<zd_OBJ*> objs(size_t(count), nullptr);
+    ai.TBL_ShapeObjsGet(table_, objs.data(), count);
+    for (zd_OBJ* o : objs)
+        if (o) visuals(o);
 }
 
 core::Mat4 HumanPuppetFPS::boneOrIdentity(u32 hash) const {
@@ -448,6 +473,54 @@ void HumanPuppetFPS::ik(f32 dt) {
     // the landing time, below.
     core::Vec3 arms;
     crouchClock(dt, arms);
+    // 0x10076760's free look: +0x73C toward the yaw from the look to the sight (+0x6C0) and +0x740
+    // toward the pitch (+0x6A0) at m_IK_Rotation_Blend·dt in the view mode 1 (a ladder's), back
+    // toward 0 in the others; turned by them × the mode's blend (1 − it in the others), CamProp1's
+    // owner matrix turns: half about the object's Z and half about its own (the two rotations
+    // slerped at 0.5, 0x102FEFB0), then about its own X by the pitch; set back into the skeleton
+    // (SKL_OwnerSet(CamProp1)), so the view looks around and the arms don't follow. (The offsets
+    // that move Spine2, the rotation lag and the strafe tilt, aren't mirrored: T20.)
+    {
+        f32 k = rotationBlend_ * dt;
+        if (k < 0.0f) k = 0.0f;
+        if (1.0f - k < 0.0f) k = 1.0f;
+        if (viewMode_ == 1) {
+            freeLookYawIk_ = (freeLookYaw_ - freeLookYawIk_) * k + freeLookYawIk_;
+            freeLookPitchIk_ = (pitch_ - freeLookPitchIk_) * k + freeLookPitchIk_;
+        } else {
+            freeLookYawIk_ = -freeLookYawIk_ * k + freeLookYawIk_;
+            freeLookPitchIk_ = -freeLookPitchIk_ * k + freeLookPitchIk_;
+        }
+        const f32 b = viewMode_ == 1 ? viewBlend_ : 1.0f - viewBlend_;
+        const f32 yaw = freeLookYawIk_ * b, pitch = freeLookPitchIk_ * b;
+        if (1e-07f < std::fabs(yaw) || 1e-07f < std::fabs(pitch)) {
+            if (viewMode_ == 1) {
+                const core::Vec3 t{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)};
+                const f32 c = std::cos(yaw), s = std::sin(yaw);
+                // F: each axis turned about the object's Z (M · Rz in the DLL's rows)
+                core::Mat4 f = cam;
+                for (int axis = 0; axis < 3; axis++) {
+                    const core::Vec3 a = column(cam, axis);
+                    setColumn(f, axis, {a.x * c - a.y * s, a.x * s + a.y * c, a.z});
+                }
+                // L: X and Y turned about its own Z
+                core::Mat4 l = cam;
+                const core::Vec3 x = column(cam, 0), y = column(cam, 1);
+                setColumn(l, 0, x * c + y * s);
+                setColumn(l, 1, y * c - x * s);
+                core::Mat4 m = matrixSlerp(f, l, 0.5f);
+                const f32 pc = std::cos(pitch), ps = std::sin(pitch);
+                const core::Vec3 my = column(m, 1), mz = column(m, 2);
+                setColumn(m, 1, my * pc + mz * ps);
+                setColumn(m, 2, mz * pc - my * ps);
+                m.at(0, 3) = t.x;
+                m.at(1, 3) = t.y;
+                m.at(2, 3) = t.z;
+                cam = m;
+            }
+            ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
+        }
+    }
 
     // The view's pitch, times the view mode's blend (written back): Spine2 turns so that CamProp1
     // turns about owner X through the camera point (FUN_103000A0 on CamProp1, then Spine2 =

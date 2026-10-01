@@ -37,6 +37,19 @@ void OBJ_OldPosGet(zd_OBJ* object, core::Vec3* out) {
     *out = o.zd_PosGet();
 }
 
+i64 MDF_GetType(zd_MDF* modifier) {
+    const Modifier* m = Modifier::from(modifier);
+    return m ? i64(m->type()) : 0;
+}
+
+i64 OBJ_MdfCountGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->modifiers().size()) : 0; }
+
+zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank) {
+    if (!object) return nullptr;
+    const auto& list = GameObject::from(object)->modifiers();
+    return rank >= 0 && size_t(rank) < list.size() ? list[size_t(rank)]->handle() : nullptr;
+}
+
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply) {
     // 0x752A30: the modifier's flag 2 set or cleared (its vt+0x9C, which a change calls when the
     // modifier or its object is applied, does nothing for the engine's modifiers)

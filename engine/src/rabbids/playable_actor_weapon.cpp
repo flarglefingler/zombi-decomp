@@ -13,9 +13,11 @@ constexpr i32 kTakeIn = 0x31, kStandToCrouch = 0x34, kTakeInFromAim = 0x36, kTak
 bool lowerAction(i32 a) { return a == kTakeIn || a == kStandToCrouch || a == kTakeInFromAim; }
 
 void loweredCallback(void* context, i32, i32) {
-    // 0x100E62B0 (any end reason): the weapon put away (none here), the puppet's item none (vt+0x188),
-    // +0xE0C = 4, the weapon's shapes hidden (vt+0x14C(0, 0): none drawn yet)
-    (void)context;
+    // 0x100E62B0 (any end reason): the weapon put away (none here), the puppet's vt+0x188(0)
+    // ([I] its meaning isn't traced: not mirrored), +0xE0C = 4, then the first-person puppet's
+    // vt+0x14C(0, 0): the body's depth range off
+    PlayableActor* a = static_cast<PlayableActor*>(context);
+    a->weaponLowered();
 }
 }  // namespace
 
@@ -30,12 +32,11 @@ void PlayableActor::lowerWeapon(f32 speed) {
         puppet_->actions().speedSet(a, speed);  // 0x1025BF00
         weaponState_ = 0;
         puppet_->actions().endCallbackSet(this, [](void* context, i32 action, i32 reason) {
-            static_cast<PlayableActor*>(context)->weaponState_ = 4;
             loweredCallback(context, action, reason);
         });  // 0x1025BC10
         return;
     }
-    weaponState_ = 4;  // 0x100E62B0 at once
+    loweredCallback(this, -1, 0);  // 0x100E62B0 at once
 }
 
 void PlayableActor::raiseWeapon(bool wait) {
@@ -44,6 +45,7 @@ void PlayableActor::raiseWeapon(bool wait) {
     // +0xE18: none), the weapon's shapes shown (vt+0x14C(1, 0)), then with `wait` behaviour 0x48
     if (lowerAction(puppet_->actions().action())) puppet_->actions().cancel();
     puppet_->playAction(kTakeOut, true, false, 0);
+    puppet_->depthRangeSet(true);  // vt+0x14C(1, 0): the weapon's shapes shown, the body's depth range on
     if (wait) {
         zd_BehaviourHandle h;
         startDirect(h, std::make_unique<zd_BehaviourAfterRaise>());
@@ -63,6 +65,12 @@ bool PlayableActor::loweredOrNone() const {
     const i32 a = puppet_->actions().action();
     if (!lowerAction(a)) return true;
     return !puppet_->actions().pending(a) && puppet_->actions().zd_NotPlaying(a);  // 0x1025BE80
+}
+
+void PlayableActor::weaponLowered() {
+    // 0x100E62B0's state and the depth range
+    weaponState_ = 4;
+    if (puppet_) puppet_->depthRangeSet(false);
 }
 
 }  // namespace rabbids
