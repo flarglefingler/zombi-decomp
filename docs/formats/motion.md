@@ -1,237 +1,664 @@
 # MOTION: the rigid-body engine (`.mtn`)
 
-[V] = checked in code or data (address/sample given), [I] = inferred. Collision for characters (COB/DYN), the zones and the queries are in [physics.md](physics.md).
+MOTION is LyN's rigid-body module: physics props, ragdolls, the zones that push bodies (the characters' "force fields", doors, water), and the world the gamecode's rays, sweeps and overlaps are cast in. This page has the `.mtn` format, the engine's layer between the gamecode and the library (entities, bodies, move modes, effectors, the bones, contact sounds, zones), the ragdolls, the props, the gamecode's use, and the implementation plan. The library underneath (the step, the solver, collision, the queries' algorithms) is [motion_library.md](motion_library.md). Character collision (COB / DYN), which doesn't use MOTION, and the ZDE zones are [physics.md](physics.md). The ragdoll's gameplay side is [../gameplay/melee.md](../gameplay/melee.md) 5.3 and [../gameplay/zombies.md](../gameplay/zombies.md) 7.6; gore's bodies are [../gameplay/gore.md](../gameplay/gore.md) 4.3 and 5.1; the bullets' rays [../gameplay/firearms.md](../gameplay/firearms.md) 4.
 
-## 0. Result of the parser
+**Conventions.** [V] read in code, bytes or data (address or sample given), [I] inferred, with the reason. `0x10…` addresses are the DLL's, others the exe's. Names we propose are prefixed `zd_` (the engine's functions) or `mot_` (the library's), not applied in Ghidra. "Entity" is the engine's physics entity of one `.mtn` component (`0x72C0C0`); "body wrapper" the engine's body (vtable `0xCA2038`); "body" alone the `.mtn`'s.
 
-- A parser of the format consumes **all 18,780 unique .mtn in the game exactly to the end** (18,831 index entries; all MOTI v56), incl. the 582 in
-  `Wor_ADD0ED19`, 47 in `Wor_ADD10603`, 6 in `Wor_F6000AA9`. [V]
-- For every .geo key inside a shape, section 2 has `{key, 0x10000001, role = byte offset of the key in section 1}`: 0 mismatches over the game. [V]
-  Other inline keys use the same scheme: gml at section offset 0x12 (role 18), mat at 0x16 (role 22), sounds, constraint owner keys. [V: Zombie_puppet_skeleton.mtn refs]
+## Summary
 
-## 1. File layout (section 1, disk order, v56 path only)
+- **In-house** [V]: the library is LyN's own "Motion" module ([motion_library.md](motion_library.md) 1). No Havok, PhysX or other middleware is in the exe.
+- **Format** [V]: a `.mtn` (MOTI v56, modifier class `0x44`, object role 68) holds sounds for contacts, bodies (static, dynamic, keyframed, and three zone kinds) with their shapes (sphere, box, capsule, triangle mesh and convex hull from a `.geo`), constraints (spherical and hinge in the shipped data) and effectors (named configurations of the bodies that a command switches to). A Python parser of the full format reads **all 18,780 files to the last byte**, constraints and effectors included.
+- **The step** [V]: once a frame, after the object pass and the old-transform pass and before the world's event 1 (`0x603290` → `0x647E00`), each world runs 2 substeps of min(frame dt, 1/15) / 2 (Zde 1) with gravity (0, 0, −20): the keyframed bodies are first driven toward their bones or objects, then the library steps (8 PGS iterations, sleeping after 0.5 s under 0.5 m/s), then effectors, evolutions, zones, the bones' write-back, contact analysis and its sounds.
+- **The zombie's ragdoll** is `Fixed_Part_skeleton.mtn` (`38D02628`), the second MOTION component of every zombie body: 11 bone-linked bodies (Hips, thighs, shins, Spine1, Head, upper arms, forearms), 6 spherical joints and 4 hinges, 15 effectors. Its bodies start keyframed to the animation; the gamecode's commands `0x32`–`0x3E` are effector ids 50–62: **50** powers the limbs toward the animation by joint motors, **51** (after 0.9 × the death animation, or at the first contact of the thighs, spine, head or upper arms) makes everything limp in 0.2 s, **53** limp at once (behaviour 9, corpses), **52** / **54** blend back to the animation for the get-up. The physical pose overwrites the skeleton's local matrices with no weight; a body leaving keyframed switches its collision group from 5 (animated: touches only projectiles) to 4 (touches the level's LD surfaces and props).
+- **Props** (the 519 `PFB_GPE_PHY_*` objects and the like, none with an AI) are pure MOTION: they fall, collide with the LD collision surfaces (group 0) but not the render meshes (group 7), are pushed by the player's and the zombies' repulsive zones, by bullets, the bat, explosions and scripts, and play their own impact and slide sounds from the contact analysis.
+- **The gamecode** reaches MOTION only through `physics::Interface` ([physics.md](physics.md) A.3): queries, `vt+0x2C` (an `.mtn`'s entity), its bodies, effector commands, impulses, `RagdollMaxCount` (5). **All 108 `MOTION_*` script natives are empty on PC**, and the DLL calls none of them.
+- **In the engine** nothing is simulated yet: stand-ins answer rays and sweeps (deviations.md T8, T16, T37) and the ragdoll is off (T38). The plan (11) gets the zombie's ragdoll at the traced switch first, then the props, then retires the stand-ins.
 
-All `u32`/`f32` LE. "mem" = offset in the runtime object. Loader chain: `FUN_007c8320` (top), `FUN_006ecc80` (modifier header),
-`FUN_0073e250`/`FUN_0073f990` (bodies), `FUN_007a7090`/`FUN_007a7be0` (shapes), `FUN_007c3170`/`FUN_007c3f10` (constraints),
-`FUN_007a0d70`/`FUN_007a1ba0`/`FUN_007a1d10` (effectors). [V]
+## 1. The `.mtn` file
 
-### 1a. Modifier header (18 bytes, `FUN_006ecc80`) [V]
-| type | label | notes |
+All `u32` / `f32` little-endian; "mem" is the offset in the runtime object. Loader chain: `0x7C8320` (top), `0x6ECC80` (modifier header), `0x73E250` / `0x73F990` (bodies), `0x7A7090` / `0x7A7BE0` (shapes), `0x7C3170` / `0x7C3F10` (constraints), `0x7A0D70` / `0x7A1BA0` / `0x7A1D10` (effectors) [V].
+
+**The parser** [V data]: every one of the 18,780 unique `.mtn` (18,831 index entries; all MOTI v56) reads exactly to its end with the layout below, constraints and effectors included. For every `.geo` key inside a shape, section 2 has `{key, 0x10000001, role = byte offset of the key in section 1}` (0 mismatches); other inline keys use the same scheme (the gml at 0x12, role 18; the mat at 0x16, role 22; the sounds; the constraints' owner keys).
+
+### 1a. Modifier header (18 bytes, `0x6ECC80`) [V]
+
+| Type | Label | Notes |
 |---|---|---|
 | u32 | magicnum | 0xC0DEC0DE |
 | u16 | mu16_MDF_Version | 4 |
-| u32 | mu32_Flags | 0x5 (12,832), 0x25 (5,734), 0x4005, 0x4025, 0x4, 0x24; loader ORs 2 and 8 |
-| u16 | u16Type | 68 (= modifier type 0x44, = object reference role 68) |
-| u16 | mu16_ID | 0 (3 files: 1) |
-| u32 | ref key | `FUN_005ebb50`, flags 0x10000000 ("mh_Prefab_OriginalMdf"-like; nonzero in 7,960 files) |
+| u32 | mu32_Flags | 0x5 (12,832), 0x25 (5,734), 0x4005, 0x4025, 0x4, 0x24; the loader ORs 2 and 8 |
+| u16 | u16Type | 68 (= modifier class 0x44 = object role 68) |
+| u16 | mu16_ID | 0; 1 for an object's second `.mtn` (the zombie's ragdoll) |
+| u32 | ref key | `0x5EBB50`, flags 0x10000000 (nonzero in 7,960 files) |
 
-### 1b. Motion modifier body of the file (`FUN_007c8320`) [V]
-Modifier object: 0xE0 bytes, ctor `FUN_00750110`, vtable `0xCA3CD8`, `+0x10 = 0x44`.
-| type | label | mem |
+### 1b. The modifier's body of the file (`0x7C8320`) [V]
+
+Modifier object: 0xE0 bytes, ctor `0x750110`, vtable `0xCA3CD8`, `+0x10 = 0x44`.
+
+| Type | Label | Mem |
 |---|---|---|
-| u32 | gml key (m_ref.m_key, `FUN_00736f70`) | +0x44 |
-| u32 | .mat key (`zd_MAT_LoadCallback`) | +0x48 |
+| u32 | gml key (`m_ref.m_key`, `0x736F70`) | +0x44 |
+| u32 | `.mat` key (`zd_MAT_LoadCallback`) | +0x48 |
 | u32 | m_contactAnalyze | +0xA0 |
 | u32 + n×u32 | soundBodiesCount, m_contactAnalyzeBodies[i] | vector +0xA4 (data +0xA8, count +0xAC) |
-| f32 | m_contactAnalyzeImpactWhileContactThreshold (def 1.0) | +0xB4 |
+| f32 | m_contactAnalyzeImpactWhileContactThreshold (1.0) | +0xB4 |
 | f32 | m_contactAnalyzeMovementVelocityThreshold (0.3) | +0xB8 |
 | f32 | m_contactAnalyzeMovementVelocityHysteresis (0.2) | +0xBC |
 | f32 | m_contactAnalyzePersistenceDuration (0.5) | +0xC0 |
 | u32 | m_soundsOnContacts | +0xC4 |
-| 3×(u32,u32) | sound key, m_soundFileType[i] | +0x4C+4i, +0x58+4i |
+| 3 × (u32, u32) | sound key, m_soundFileType[i]: slot 0 the impact, slot 1 the slide loop, slot 2 never read (4.7) | +0x4C+4i, +0x58+4i |
 | u32 | m_soundImpactStopsOtherSounds | +0xC8 |
-| f32 | m_skeletonExtractionPeriod (-1; one file 2.0) | +0xCC |
-| u32 + bodies | bodiesCount, then per body: u32 u32BodyType + body (1c) | vector +0x30 (data +0x34, count +0x38) |
+| f32 | m_skeletonExtractionPeriod (−1; 2.0 in `Fixed_Part_skeleton` only): the period of the bones' de-penetration (4.4) | +0xCC |
+| u32 + bodies | bodiesCount, then per body u32 u32BodyType + body (1c) | vector +0x30 (data +0x34, count +0x38) |
 | u32 + constraints | constraintsCount, per constraint u32 constraintType + (1e) | vector (data +0x84, count +0x88) |
 | u32 + effectors | effectorsCount, per effector (1f) | vector (data +0x94, count +0x98) |
 | u32 | m_editorFlags (1; 3; 5) | +0xD0 |
 
-### 1c. Body (`FUN_0073f990`, then type tail = body vt+0x14) [V]
-Body base ctor `FUN_0073c050` (vtable 0xCA2E84), +0x10 physics-wrapper body, +0x14 owner modifier, +0x18 type, shapes vector data +0x20/count +0x24.
-| type | label | mem | default |
+A sound's file type is its SLib loader type ([sound.md](sound.md)): 3 a `.set`, 7 a `.smp` (`0x752500` loads it with that type).
+
+### 1c. Body (`0x73F990`, then the type's tail, body vt+0x14) [V]
+
+Body base ctor `0x73C050` (vtable `0xCA2E84`): +0x10 the body wrapper, +0x14 the owner modifier, +0x18 the type, shapes vector data +0x20 / count +0x24.
+
+| Type | Label | Mem | Default |
 |---|---|---|---|
 | f32 | m_sleepingLinearVelocity | +0xB4 | 0.5 |
 | f32 | m_sleepingAngularVelocity | +0xB8 | 0.5 |
 | f32 | m_sleepingStillDuration | +0xBC | 0.5 |
-| f32 | m_linearDamping | +0xC0 | 0 |
-| f32 | m_angularDamping | +0xC4 | 0 |
+| f32 | m_linearDamping (log scale: the library keeps 1 − 10^(−6d), [motion_library.md](motion_library.md) 4.2) | +0xC0 | 0 |
+| f32 | m_angularDamping (likewise) | +0xC4 | 0 |
 | u32 | shapesCount | | |
-| u32 | m_linkedEntityType (1 = skeleton bone) | +0x2C | 0 |
-| u32 | m_boneChannel (32-bit bone channel id, e.g. 0xDED10611) | +0x30 | 0 |
-| u32 | m_parentBodyIndex (-1 none) | +0x34 | -1 |
+| u32 | m_linkedEntityType: 0 the object, 1 a skeleton bone | +0x2C | 0 |
+| u32 | m_boneChannel (the bone's 32-bit channel, e.g. 0xDED10611 Hips) | +0x30 | 0 |
+| u32 | m_parentBodyIndex (−1 none) | +0x34 | −1 |
 | u32 + n×u32 | childrenCount, childIndex | children vector | |
 | f32 | m_mass | +0xAC | 0 |
-| f32 | m_density (**×1000 = kg/m³**) | +0xB0 | 0.05 |
+| f32 | m_density (**× 1000 = kg/m³**) | +0xB0 | 0.05 |
 | vec3 | m_localCenterOfMass | +0xA0 | |
-| f32 | m_shootSensibility | +0xC8 | 0.4 |
+| f32 | m_shootSensibility (scales the impulses with the "shot" flag, 4.2) | +0xC8 | 0.4 |
 | f32 | m_floatingZonesSensibility | +0xCC | 0.4 |
 | f32 | m_repulsiveZonesSensibility | +0xD0 | 1.0 |
 | f32 | m_doorZonesSensibility | +0xD4 | 1.0 |
-| u32 | m_flags | +0xD8 | 0 |
+| u32 | m_flags (below) | +0xD8 | 0 |
 | u32 | m_editorFlags | +0xDC | 0 |
 | shapes | shapesCount × {u32 u32ShapeType + shape (1d)} | | |
-| tail | body-type data, see below | +0xE0.. | |
+| tail | the type's data | +0xE0.. | |
 
-`u32BodyType` (factory `FUN_0073e250`, class size, vtable, world-side create = body vt+0x0C):
-| id | meaning | size / vtable | create | tail (vt+0x14) |
+`u32BodyType` (factory `0x73E250`; the world-side create is body vt+0x0C):
+
+| Id | Meaning | Size / vtable | Create | Tail (vt+0x14) |
 |---|---|---|---|---|
-| 0 | static | 0xE0 / 0xCA2EA0 | `FUN_0073eab0` -> `FUN_007250b0` -> lib `FUN_00878d90` | none (`0x61dac0`) |
-| 1 | dynamic | 0xE0 / 0xCA2EBC | `FUN_0073e5c0` -> `FUN_00724f00` -> lib `FUN_008801f0` | none |
-| 2 | dynamic, keyframed/kinematic [I] | same class as 1 | same | none |
-| 3 | floating zone (water) | 0x130 / 0xCA2ED8 | `FUN_0073e630` | `FUN_0073fe40` |
-| 4 | repulsive zone | 0x100 / 0xCA2EF4 | `FUN_0073e8c0` | `FUN_00740140` |
-| 5 | door zone | 0xF0 / 0xCA2F10 | `FUN_0073e4e0` | `FUN_0073fdf0` |
+| 0 | static | 0xE0 / `0xCA2EA0` | `0x73EAB0` → `0x7250B0` → library `0x878D90` | none (`0x61DAC0`) |
+| 1 | dynamic | 0xE0 / `0xCA2EBC` | `0x73E5C0` → `0x724F00` → library `0x8801F0` | none |
+| 2 | dynamic, **keyframed at creation** (`0x742D10`: wrapper vt+0xFC(type == 2)) | same class as 1 | same | none |
+| 3 | floating zone (water) | 0x130 / `0xCA2ED8` | `0x73E630` (a static library body) | `0x73FE40` |
+| 4 | repulsive zone | 0x100 / `0xCA2EF4` | `0x73E8C0` (rigid, keyframed) | `0x740140` |
+| 5 | door zone | 0xF0 / `0xCA2F10` | `0x73E4E0` (rigid, keyframed) | `0x73FDF0` |
 
-Type 1 vs 2 [V code, I meaning]: `FUN_00742d10` calls wrapper vt+0xFC(`type == 2`) (= `FUN_00729350` -> lib body vt+0x44, sets a body/shape bit), and loaders of v<0x24 turned type 1 + flag 0x10 into type 2. Type 2 is used by everything that animation or scripts drive: player/NPC capsules, ragdoll bones, doors, drawers, closet doors, metal bars. Type 1 is the `PFB_GPE_PHY_*` props.
+Zones are triggers (library phantoms, `0x8E5410`): they report overlaps, never contacts. Tails:
 
-Tails:
-- floating zone (`0x73fe40`): u32 visualFxCount + n×u32 key (+0xE0..), u32 soundFxCount + n×(u32 key +0xF0, u32 m_floatingZoneSoundFxFileType +0xF4), then f32 Density +0xFC, AppliedLinearHorizontalDamping +0x100, AppliedLinearVerticalDamping +0x104, AppliedAngularDamping +0x108, VelocityUpMaxNorm +0x10C, AppliedSleepingLinearVelocity +0x110, AppliedSleepingAngularVelocity +0x114, AppliedSleepingStillDuration +0x118, WavePeriod +0x11C, WaveHalfAmplitude +0x120, WaveSpeed +0x124 (all `m_floatingZone*`).
-- repulsive zone (`0x740140`): f32 m_repulsiveZoneStrength +0xE0, RotationFactor +0xE4, CentrifugalInfluence +0xE8, MovementInfluence +0xEC; u32 AdaptToSkeletonBoneA0/A1/B0/B1 +0xF0..+0xFC.
-- door zone (`0x73fdf0`): f32 m_doorZoneRotationStrength +0xE0, m_doorZoneCentrifugalStrength +0xE4.
+- floating zone (`0x73FE40`): u32 visualFxCount + n×u32 key (+0xE0..), u32 soundFxCount + n × (u32 key +0xF0, u32 m_floatingZoneSoundFxFileType +0xF4), then f32 Density +0xFC, AppliedLinearHorizontalDamping +0x100, AppliedLinearVerticalDamping +0x104, AppliedAngularDamping +0x108, VelocityUpMaxNorm +0x10C, AppliedSleepingLinearVelocity +0x110, AppliedSleepingAngularVelocity +0x114, AppliedSleepingStillDuration +0x118, WavePeriod +0x11C, WaveHalfAmplitude +0x120, WaveSpeed +0x124 (all `m_floatingZone*`).
+- repulsive zone (`0x740140`): f32 m_repulsiveZoneStrength +0xE0, RotationFactor +0xE4, CentrifugalInfluence +0xE8, MovementInfluence +0xEC; u32 AdaptToSkeletonBoneA0 / A1 / B0 / B1 +0xF0..+0xFC.
+- door zone (`0x73FDF0`): f32 m_doorZoneRotationStrength +0xE0, m_doorZoneCentrifugalStrength +0xE4.
 
-Body `m_flags` bits, from the setters `FUN_0073e0f0` calls [V code]: `0x1` apply m_mass and read density back (clear: apply m_density, read mass back; `FUN_00742df0`/`FUN_00742a30`); `0x4` apply m_localCenterOfMass (clear: automatic COM, `FUN_00742970`); `0x2` -> wrapper vt+0xE4; `0x8` -> vt+0xB8(!bit); `0x20` -> vt+0xB0; `0x40` -> vt+0xDC(!bit); `0x80` -> vt+0xEC (654 of the 768 type-1 bodies); `0x100` -> wrapper flag 0x10; `0x800` -> `FUN_00729a10` (doors); `0x1000` -> `FUN_00728ff0`. Meanings not traced.
-Mass check [V]: `PFB_GPE_PHY_DetergentDrum` box 0.268×0.13×0.402 m × density 0.2139×1000 = 2.995 kg, file m_mass 3; `PaperCupBottle` 0.5 kg likewise.
+**`m_flags`**, from the setters `0x73E0F0` calls [V]:
 
-### 1d. Shape (`FUN_007a7be0`, type data = shape vt+0x10) [V]
-Shape factory `FUN_007a7090`; class sizes 0x98/0xA0.
-| type | label | mem |
+| Bit | Effect |
+|---|---|
+| 0x1 | apply m_mass and read the density back (clear: apply m_density, read the mass back; `0x742DF0` / `0x742A30`) |
+| 0x2 | wrapper vt+0xE4: wrapper flag 4 [open] |
+| 0x4 | apply m_localCenterOfMass (clear: automatic, `0x742970`) |
+| 0x8 | **never sleeps** (vt+0xB8(false) → library +0x6E bit 1, `0x878B90`) |
+| 0x20 | **ignores gravity** (vt+0xB0 → library +0x6E bit 3) |
+| 0x40 | **disabled** at the start (vt+0xDC(!bit)) |
+| 0x80 | contact reports on (vt+0xEC); 654 of the 768 dynamic bodies |
+| 0x100 | effector on contact (set at run time by an armed effector, 4.5) |
+| 0x800 | when the body stops being keyframed, the bodies its box overlaps are ignored until they separate (wrapper flag 0x2000; `0x726080` from `0x729350`: a box overlap of its AABB, up to 20 bodies, each pair disabled through the world's deferred list +0xDC, re-enabled once a box test finds them apart). The ragdolls' bodies and 213 door bodies have it |
+| 0x1000 | library body +0x6E bit 6 (`0x878BC0`) [open] |
+| 0x2000 | a repulsive capsule follows the skeleton (wrapper flag 0x4000, 4.8): the zombie's |
+
+Mass check [V]: `PFB_GPE_PHY_DetergentDrum` box 0.268 × 0.13 × 0.402 m × density 0.2139 × 1000 = 2.995 kg, file m_mass 3; `PaperCupBottle` 0.5 kg likewise.
+
+### 1d. Shape (`0x7A7BE0`, type data = shape vt+0x10) [V]
+
+Shape factory `0x7A7090`; class sizes 0x98 / 0xA0.
+
+| Type | Label | Mem |
 |---|---|---|
-| u32 | gameMaterialID (id in the .gml; -1 none) | +0x10 |
+| u32 | gameMaterialID (id in the `.gml`; −1 none) | +0x10 |
 | u32 | soundMaterialID | +0x14 |
 | … | type data | +0x90.. |
-| u32 | m_flags | +0x88 |
+| u32 | m_flags: 0x1 no collision detection (the door zones), 0x2 no contact reports, 0x4 the library entry's flag 0x10 and body +0x6C bit 0 (`0x7433E0`; props 0x1C) [open], 0x8 rules from the group table, 0x10 query flags from the group table (`0x7A82A0`) | +0x88 |
 | u32 | m_editorFlags | +0x8C |
 | u32 | m_collisionGroup (0..19) | +0x68 |
 | u64 | m_collisionRules | +0x70 |
-| u32 | m_collisionLocalGroup | +0x78 |
+| u32 | m_collisionLocalGroup (within one entity: a ragdoll's body index) | +0x78 |
 | u32 | m_collisionLocalRules | +0x7C |
 | u64 | m_queryFlags | +0x80 |
-| mat44 | m_transformInBody (row-major, translation in row 3) | +0x1C |
+| mat44 | m_transformInBody (rows, translation in row 3) | +0x1C |
 
 `u32ShapeType`:
-| id | shape | vtable | type data | library create |
+
+| Id | Shape | Vtable | Type data | Library create (type) |
 |---|---|---|---|---|
-| 0 | sphere | 0xCA880C | f32 radius (+0x90) | `FUN_00735850` -> `FUN_0087a970` |
-| 1 | box | 0xCA883C | vec3 halfExtents (+0x90) | `FUN_00736270` -> `FUN_0087a690` |
-| 2 | capsule | 0xCA8824 | f32 radius (+0x94), f32 halfLength (+0x90) | `FUN_00735e90` -> `FUN_0087a800` |
-| 3 | triangle mesh from .geo | 0xCA8884 | u32 .geo key | `FUN_007a7430` -> `FUN_00736a80` -> `FUN_00881d10` |
-| 4 | convex hull from .geo points | 0xCA886C (ctor 0x7A6DC0, which Ghidra calls "CBlobProperty") | u32 .geo key | `FUN_007a7360` -> `FUN_007366e0` -> `FUN_00881980` (margin 0.03) |
+| 0 | sphere | `0xCA880C` | f32 radius (+0x90) | `0x735850` → `0x87A970` (0x8002) |
+| 1 | box | `0xCA883C` | vec3 halfExtents (+0x90) | `0x736270` → `0x87A690` (0x8003) |
+| 2 | capsule (axis local Y) | `0xCA8824` | f32 radius (+0x94), f32 halfLength (+0x90) | `0x735E90` → `0x87A800` (0x8004) |
+| 3 | triangle mesh from a `.geo` | `0xCA8884` | u32 `.geo` key | `0x7A7430` → `0x736A80` → `0x881D10` (6) |
+| 4 | convex hull from a `.geo`'s points | `0xCA886C` | u32 `.geo` key | `0x7A7360` → `0x7366E0` → `0x881980` (0x8005; 0.03 is quickhull's tolerance, not a margin) |
 
-`m_flags` 0x8: rules recomputed from the group table; 0x10: query flags from the group table (`FUN_007a82a0`); every shape has both (0x18), plus 0x1 (door zones, 249) or 0x4 (props, 190). [V]
-Capsule halfLength is half the cylinder part [V: Puppet_HM_First_Capsule mass 1309 = 1000·(π·0.5²·1.0 + 4/3·π·0.5³)].
+Every shipped shape has 0x18 (rules and query flags from the tables), plus 0x1 (door zones, 249) or 0x4 (190). Capsule halfLength is half the cylinder part [V: `Puppet_HM_First_Capsule` mass 1309 = 1000 · (π·0.5²·1.0 + 4/3·π·0.5³)].
 
-**How the geometry gets in** [V]: the shape's .geo key is loaded with `zd_VISU_LoadCallback` into shape+0x90 (`FUN_007a8130`). Type 3 (`FUN_004cc020`, cached at geo+0xE0): the geo's CPU points (geo+0x30, count +0x2C) and, per element (+0x68 count, +0x6C array, 0x1C each), the first index triplet of each 30-byte (15×u16) triangle, i.e. the point indices. Type 4 copies all points into a hull (`FUN_00881980`). Both are scaled by the object's scale (`FUN_004b5c50` on obj+0x74).
-**Render mesh or proxy**: comparing each .mtn's .geo with its object's .vii .geo in the two Safe House worlds gives 554 same, 49 different, 15 objects with no visual (ADD0ED19: 535 / 46 / 0; ADD10603: 19 / 3 / 15). [V: data] Level art uses the **render mesh**. The differences are the `_lod0` mesh of a `.lod`, a sibling variant, or a proper proxy: `Pr_BrL_Sta_Fur_SteelRack` collides with a 2,675-byte geo (render mesh 182,804 bytes), and `GPE_Loot_*_BaseCOL` use 2,675-byte box-like geos. Collision-only meshes with no visual: `DEC_MAP_SafeHouse_MC_Home` (533 KB), `_MC_Home_Inside`, 13 `DEC_MAP_SafeHouse_occluderNN`, all group 0.
+**How the geometry gets in** [V]: the shape's `.geo` key is loaded with `zd_VISU_LoadCallback` into shape +0x90 (`0x7A8130`). Type 3 (`0x4CC020`, cached at geo +0xE0): the geo's CPU points (+0x30, count +0x2C) and, per element (+0x68 count, +0x6C array, 0x1C each), the point indices of each triangle; the library drops degenerate triangles but reports hits by the original index, numbered across the elements in order ([motion_library.md](motion_library.md) 8.3). Type 4 copies all the points into a hull. Both are scaled by the object's scale (`0x4B5C50` on obj +0x74). A mesh's per-triangle game materials (`0x7A7A10`) are written at each triangle's index within its element instead of its global index (known-bugs.md #64).
 
-### 1e. Constraint (`FUN_007c3f10`, factory `FUN_007c3170`: base 0x2C + info) [V]
-u32 owner-object key (raw, reference flags 0x10000001: the `.obj` owning the target motion modifier, e.g. `Collector_puppet.obj`), u32 attachedModifierRank (which type-0x44 modifier of that object; `FUN_006339a0(0x44, rank)`), u32 attachedBodyIndex, u32 baseBodyIndex, then:
-- 0 sixDof (200 B): vec3 anchorPointOnBase, axisX/Y/ZOnBase, anchorPointOnAttached, axisX/Y/ZOnAttached; per x,y,z linear: u32 Freedom, f32 LimitMin, LimitMax, Stiffness, Damping; per x,y,z angular: u32 Freedom, f32 LimitMin, LimitMax.
+**Render mesh or proxy** [V data]: comparing each `.mtn`'s `.geo` with its object's `.vii` `.geo` in the two Safe House worlds gives 554 same, 49 different, 15 objects with no visual. Level art uses the **render mesh**; the differences are a `.lod`'s `_lod0` mesh, a sibling variant, or a proxy (`Pr_BrL_Sta_Fur_SteelRack` collides with a 2,675-byte geo, its render mesh 182,804 bytes). Collision-only meshes with no visual: `DEC_MAP_SafeHouse_MC_Home` (533 KB), `_MC_Home_Inside`, 13 `DEC_MAP_SafeHouse_occluderNN`, all group 0; in `SafeHouse_Common` the subway's `DEC_TOPO_Subway_*`, `COL_SAS_SubwaySewer` and the stairs (26 static group-0 meshes).
+
+### 1e. Constraint (`0x7C3F10`; factory `0x7C3170`: a 0x2C base + its info) [V]
+
+u32 owner-object key (raw, reference flags 0x10000001: the `.obj` owning the target modifier, e.g. `Zombie_Puppet_Fixed_Part_Ref.obj` for its own ragdoll), u32 attachedModifierRank (which class-0x44 modifier of that object, `0x6339A0(0x44, rank)`), u32 attachedBodyIndex, u32 baseBodyIndex, then:
+
+- 0 sixDof (200 B): vec3 anchorPointOnBase, axisX/Y/ZOnBase, anchorPointOnAttached, axisX/Y/ZOnAttached; per x, y, z linear: u32 Freedom, f32 LimitMin, LimitMax, Stiffness, Damping; per x, y, z angular: u32 Freedom, f32 LimitMin, LimitMax.
 - 1 hinge (0x6C): vec3 anchorPointOnAttached, anchorPointOnBase, rotationAxisOnAttached, rotationAxisOnBase, secondaryAxisOnAttached, secondaryAxisOnBase; f32 minLimit, maxLimit; u32 useLimits.
 - 2 point2Point (0x20): vec3 anchorPointOnAttached, anchorPointOnBase.
-- 3 spherical (0x90): vec3 anchor Att/Base, mainAxis Att/Base, secondaryAxis Att/Base; f32 coneLimit1, coneLimit2, twistLimit; u32 useTwistLimit.
+- 3 spherical (0x90): vec3 anchor Att / Base, mainAxis Att / Base, secondaryAxis Att / Base; f32 coneLimit1, coneLimit2, twistLimit; u32 useTwistLimit.
 
-### 1f. Effector (`FUN_007a1ba0`) and configuration (`FUN_007a1d10`) [V]
-Effector: u32 m_id, m_canBeUsedAtSpawn, m_extractBonesAfterApply, m_applyOnTimer, m_applyOnTimerRandomDeadline, m_applyOnContact, u32 n + n×u32 applyOnContactBodyIndex, u32 configurationsCount.
-Config (0x3C B): u32 n + n×u32 bodyIndex, u32 m_immediateMoveMode (+0x14), f32 m_immediateMotorsStrength (+0x18), m_immediateMass (+0x1C), m_immediateLinearDamping (+0x20), m_immediateAngularDamping (+0x24), u32 m_immediateCollisionGroupChange (+0x28), m_immediateCollisionGroup (+0x2C), m_evolutionType (+0x30), f32 m_evolutionMotorsStrengthGoal (+0x34), m_evolutionDuration (+0x38).
-Applying a config to a body (`FUN_007a1630`): mass -> vt+0x40, damping -> vt+0x68/+0x70, motor strength -> `FUN_00728f90`, move mode -> vt+0x148 (mode 2 becomes 0 on a body with no parent).
+The shipped data has **only spherical (78) and hinge (17)** constraints [V data]. The gamecode makes one point-to-point at run time (the hung zombie's rope, 7).
 
-## 2. Statistics
+### 1f. Effector (`0x7A1BA0`) and configuration (`0x7A1D10`) [V]
 
-| | files | bodies by type | shapes | gml | notes |
+Effector (0x40): u32 m_id (+4), m_canBeUsedAtSpawn (+8), m_extractBonesAfterApply (+0xC), m_applyOnTimer (+0x10), m_applyOnTimerRandomDeadline (+0x14), m_applyOnContact (+0x1C), u32 n + n×u32 applyOnContactBodyIndex (+0x24 / +0x28), u32 configurationsCount (+0x34 / +0x38).
+
+Configuration (0x3C): u32 n + n×u32 bodyIndex, u32 m_immediateMoveMode (+0x14), f32 m_immediateMotorsStrength (+0x18), m_immediateMass (+0x1C), m_immediateLinearDamping (+0x20), m_immediateAngularDamping (+0x24), u32 m_immediateCollisionGroupChange (+0x28), m_immediateCollisionGroup (+0x2C), m_evolutionType (+0x30), f32 m_evolutionMotorsStrengthGoal (+0x34), m_evolutionDuration (+0x38). "Unchanged" values (`0x7A1630`): move mode −1, motors < 0, mass ≤ 0, damping < 0, group change 0, evolution type other than 0 and 1. The reset (`0x7A2320`): mode −1, motors 1.0, mass 0, damping −1, group 5, evolution −1, goal −1, duration 0.
+
+## 2. Statistics [V data]
+
+| | Files | Bodies by type | Shapes | gml | Notes |
 |---|---|---|---|---|---|
-| ADD0ED19 (Safe House level art) | 582 | 582 static | 581 triMesh, 1 box | 47 with gml | group 7 ×578, group 0 ×4 (steel racks); gameMaterialID -1 ×578, 25 ×3, 9 ×1; 572 objects have 1 .mtn, 5 have 2; never shared |
-| ADD10603 (Safe House LD) | 47 | 34 static, 3 dynamic, 10 type 2, 1 door zone | 35 triMesh, 16 box, 2 convex | 26 | groups 0,1,7,12,13,19 |
+| ADD0ED19 (Safe House level art) | 582 | 582 static | 581 triMesh, 1 box | 47 | group 7 ×578, group 0 ×4 (steel racks) |
+| ADD10603 (Safe House LD) | 47 | 34 static, 3 dynamic, 10 type 2, 1 door zone | 35 triMesh, 16 box, 2 convex | 26 | groups 0, 1, 7, 12, 13, 19 |
+| ADD09BF6 (`SafeHouse_Common`: the subway) | | static (26 group-0 meshes, 46 group-7), 19 dynamic props, type 2, 26 door zones | | | |
 | F6000AA9 (player kit) | 6 | 3 type 2, 3 repulsive zone | 6 capsule | 0 | groups 3 / 16 |
-| whole game | 18,780 | static 17,055; type 2 1,026; type 1 768; door 228; floating 12; repulsive 6 | triMesh 17,248, box 1,212, convex 674, capsule 205, sphere 169 | 8,625 | 248 two-body files, 5 ragdoll/cloth files (11/28 bodies) |
+| whole game | 18,780 | static 17,055; type 2 1,026; dynamic 768; door 228; floating 12; repulsive 6 | triMesh 17,248, box 1,212, convex 674, capsule 205, sphere 169 | 8,625 | 95 constraints (78 spherical, 17 hinge); 4 ragdoll files |
 
-Only one gml exists: `GMat_LD_Basic.gml` (0x08025E1E). Ids used by props: 25 "Physics default", 10 "Metal Heavy", 11 "Metal Light", 29 "Physics plastic", 32 "cardboard", 33 "plastic bounce", 30 "wood", 13 "Wood", 9 "Grid", 19 "Physics Ragdoll default", 21/24 projectiles. [V]
+- **Ragdoll and jointed files**: `Fixed_Part_skeleton.mtn` (the zombies', 5), `Zombie_puppet_skeleton.mtn` (`7CD0154C`, of the unused `Zombie_puppet.obj`), `Zombie_puppet_skeleton_5.mtn` (`38D01768`, the nurse's `Nurse_Z_F_Third.obj`), `Collector_puppet_0.mtn` (RTS); the plastic curtain `PFB_GPE_RideauPlastique` (28 bodies, 27 joints); the hanging nurse and the rotten-meat hangers (2 dynamic bodies and a joint, plus `HangBase*` type-2 anchors joined to another object); the six `VFX_Flesh_Pendulum*` (6).
+- **Effector ids** across the game: 1, 11, 12, 13 (2 files each), 15–21, 50, 51, 52, 60 (4), 53 (2), 54, 61, 62 (1: `Fixed_Part_skeleton`).
+- **Contact sounds**: 662 files analyse contacts, 661 play sounds: 654 single-body dynamic props, 4 static, 3 ragdolls; slot 0 an impact `.set` (`GPE_PHY_*_Impact_Rd.set`), slot 1 a slide loop (`…_Friction_Lp.set`); the zombie's ragdoll's impact is `Zmb_Bsc_Sfx_Body_Land-Fall_SWITCH_RAGDOLL.smp` (type 7, a Material switch) and its slide `Zmb_Gen_Sfx_BodySlide_Lp.set`. The four thresholds are 1 / 0.3 / 0.2 / 0.5 in every file; m_soundImpactStopsOtherSounds is 0 in every file.
+- **The one gml**: `GMat_LD_Basic.gml` (`0x08025E1E`, [physics.md](physics.md) A.1.8). Ids the bodies use: 25 Physics default (friction 1, restitution 0.2), 10 / 11 Metal Heavy / Light, 29 plastic, 32 cardboard, 33 plastic bounce, 30 / 13 wood, 9 Grid, **19 Physics Ragdoll default (4.0 / 0.2)**, **27 Ragdoll slide (0.3 / 0.2)**, 21 / 24 projectiles.
 
-**Physics props in the Safe House (type 1)**, all in ADD10603, box shape plus a query-only mesh [V]:
-- `PFB_GPE_PHY_ShoppingCartGrey` at (-49.77, -10.58, 57.91): 4.50 kg, box he (0.291, 0.202, 0.186), gm 29, group 12, plus a triMesh in group 13.
-- `PFB_GPE_PHY_PaperCupBottle` at (-45.97, -4.68, 58.04): 0.5 kg, gm 33, group 1.
-- `PFB_GPE_PHY_DetergentDrum` at (-49.74, -5.77, 57.92): 3 kg, gm 33, group 1.
+**Physics props in the Safe House** [V]: in ADD10603 `PFB_GPE_PHY_ShoppingCartGrey` at (−49.77, −10.58, 57.91): 4.50 kg, box he (0.291, 0.202, 0.186), gm 29, group 12, plus a triMesh in group 13; `PFB_GPE_PHY_PaperCupBottle` at (−45.97, −4.68, 58.04): 0.5 kg, gm 33, group 1; `PFB_GPE_PHY_DetergentDrum` at (−49.74, −5.77, 57.92): 3 kg, gm 33, group 1. In the subway (`SafeHouse_Common`): six `PFB_GPE_PHY_Package` (3 kg box, cardboard), three `GaragePlasticCrate` (8 kg box), three `PlasticBucket` (10 kg hull), four `WetFloorCone` (1 kg hull), and two `GazTank` and a `GazTankLittle` (hulls; `GPE_Destructible_Gen` objects).
 
-Type 2 bodies (scripted): `GPE_Door_MetalClassicBlue($DAD)_0` (148 kg box plus a door zone), `GPE_Door_MetalBar01B/F` (24.7 kg convex), drawers `GPE_Loot_*_Tiroir` (31–33 kg box), `GPE_Loot_MetalRackDoor` ×3 / `MetalClosetDoor` (box + triMesh group 13).
-Game-wide type-1 bodies: median 4.9 kg (0.1–1000); shapes convex 416, box 324, triMesh 231 (**all group 13**, so query-only), capsule 32, sphere 20.
+**Keyframed bodies (type 2)** besides the ragdolls: the doors (`GPE_Door_MetalClassicBlue($DAD)_0`, 148 kg box plus a door zone; `GPE_Door_MetalBar01B/F`, 24.7 kg convex), the drawers `GPE_Loot_*_Tiroir` (31–33 kg box), `GPE_Loot_MetalRackDoor` ×3 / `MetalClosetDoor` (box + triMesh in group 13), the shelves `PFB_GPE_Shelves` (group-0 meshes), the player's and the zombies' capsules.
 
-**Player capsule** (`Puppet_HM_First_Capsule.mtn`, 0x98D025B0) [V]: body type 2, one capsule, **radius 0.5, halfLength 0.5**. `m_transformInBody` rotates -90° about X (local Y -> world +Z) and moves it to (0, 0, 1.0). So it's vertical, centred 1.0 m above the object origin, and spans z = 0 … 2.0 m, 1.0 m wide. m_mass 1309 (volume 1.309 m³ × 1000), localCOM (0, 0, 1), group 3 (rules 0x40000 = group 18 only), queryFlags 0x20A4, sleeping 0.5/0.5/0.5.
-**Repulsive zone** (`Puppet_HM_First_Repulsive_zone.mtn` 0x38D02003 and `Puppet_HM_First.mtn` 0xA8D0049F) [V]: type 4, capsule r 0.5, halfLength 0.75, centred at z 0.75 (z = -0.5 … 2.0), group 16 (rules 0x1012 = groups 1, 4, 12), queryFlags 0x800A8. The `_Repulsive_zone` file has Strength 1, RotationFactor 0.2, CentrifugalInfluence 0, MovementInfluence 1. `Puppet_HM_First.mtn` has 30 / 0.2 / 0.5 / 0.5. Adapt bones -1.
-Third-person Daren: `Puppet_Daren_Third.mtn` r 0.35, hl 0.35, type 2, damping 0.999/0.999.
+**Player** [V]: `Puppet_HM_First_Capsule.mtn` (`0x98D025B0`), type 2, one capsule **r 0.5, halfLength 0.5**, turned upright and centred 1.0 m up (z 0 … 2.0 m), m_mass 1309, group 3 (rules 0x40000: projectiles only), queryFlags 0x20A4. Its repulsive zone, `Puppet_HM_First_Repulsive_zone.mtn` (`0x38D02003`) and `Puppet_HM_First.mtn` (`0xA8D0049F`): capsule r 0.5, halfLength 0.75, centred at z 0.75, group 16 (rules 0x1012: groups 1, 4, 12), queryFlags 0x800A8; Strength 1, RotationFactor 0.2, Centrifugal 0, Movement 1 (`Puppet_HM_First.mtn`: 30 / 0.2 / 0.5 / 0.5). Third-person Daren: `Puppet_Daren_Third.mtn` r 0.35, halfLength 0.35, damping 0.999 / 0.999.
 
-## 3. Runtime
+**Zombie** [V]: `Fixed_Part_capsule_6.mtn` (`38D02627`, MTN rank 0) is a **repulsive zone** (capsule r 0.5, halfLength 0.75 at z 0.75, group 16; Strength 1.5, RotationFactor 0.2, Centrifugal 0, Movement 1; body flag 0x2000: it follows the skeleton between the feet (A0 `0x58988870`, A1 `0x9B14362C`) and the head (B0 = B1 `0x07C159A2`)); `Fixed_Part_skeleton.mtn` (rank 1) the ragdoll (5).
 
-**Component for role 68** [V]: the motion modifier, type 0x44, vtable 0xCA3CD8. Load request vt+0xBC `FUN_007c8220` -> callback `FUN_007c8270` (creates the modifier with `FUN_00750b60` and parses with `FUN_007c8320`); AfterLoading vt+0xC0 `FUN_007c8150`; script natives vt+0x34 `FUN_007c4cf0`.
-**Which world** [V]: `FUN_00750b60` -> `FUN_00750be0` -> `FUN_0072ce40(name, 0)`: a "physics entity" (0x174 B, `FUN_0072c0c0`, vtable 0xCA22A8, +0x10 = world index) in **world 0 = "Physics Main World"**. World 1, "Physics Zde World", is used by modifier type 0x13 = `.zde` detection zones (`FUN_0075cc90` passes 1; .zde header u16Type 19). `.coi` (type 20) is not in these worlds.
-**Init sequence** [V]:
-1. AfterLoading `FUN_007c8150`: each body vt+0x18 (shape post-load); each constraint `FUN_007c2da0`; `FUN_00750c90(1)`.
-2. `FUN_00750c90` creates the physics side: per body vt+0x0C (library body, table above; `FUN_00741160` binds the wrapper; `FUN_0073e0f0` applies mass/density/damping/sleep/COM/flags), then vt+0x10 `FUN_00742320` (each shape vt+0x0C builds the library shape; wrapper flags reset). Constraints/effectors: `FUN_007524b0`, `FUN_00752420`. The entity gets the contact-analysis parameters (+0xB4..+0xCC).
-3. Insertion is a separate step: `FUN_00750780` (from `FUN_00750c90(0)`, vt+0x1C `FUN_007506c0`, and `FUN_007511a0`). It calls entity vt+0x18 `FUN_0072cc50`, which adds it to `physicsManager->worlds[entity+0x10]` via `FUN_00877a30`, unless object flag 0x4000000 is set. Each body then gets `FUN_00752160(1)` (wrapper flag 0x800), and constraints `FUN_007c3590`. Removal: `FUN_00751e80` / entity vt+0x1C `FUN_0072e3f0`.
-   Static vs dynamic differ only in the library object created: `FUN_00878d90` (static, no mass) or `FUN_008801f0` (rigid body; type 2 also gets `vt+0xFC(true)`).
-**Collision filtering** [V]: physics manager (`DAT_00d327e8`) has 20 groups. `FUN_006460a0` builds `rules[g]` (u64 at mgr+0x28+8g) from a symmetric 20×20 table at 0xDA7838 (cell 1 = collide; 0 and 2 = no). `FUN_00647340` sets default query flags (mgr+0xC8+8g). The rules:
-`g0 0x1012, g1 0xD9813, g2 0x40000, g3 0x40000, g4 0xD9803, g5 0x40000, g6 0, g7 0x40000, g8 0x100, g9 0x200, g10 0x400, g11 0x41012, g12 0xD9813, g13 0, g14 0, g15 0x41012, g16 0x1012, g17 0, g18 0x498BE, g19 0x1012`.
-Groups by content [I]: 0 collision proxies/COL meshes, 1 and 12 dynamic props, 2 NPC capsules, 3 player capsules, 5/6 ragdoll bones, 7 level-art render meshes, 11 misc, 13 query-only detail meshes, 15 floating (water) zones, 16 repulsive zones, 18 projectiles (grenade, molotov, flare, spitter), 19 door zones.
-**Consequence**: props (1/12) collide with 0, 1, 4, 11, 12, 15, 16, 18, 19 but **not with level art (7)**, which only projectiles hit. In the Safe House, props rest on `DEC_MAP_SafeHouse_MC_Home*` (group 0).
-**Worlds** [V] (`FUN_00645850`): each is `FUN_007311b0(name)` -> library world `FUN_00877890` + wrapper 0x104 B (`FUN_007302e0`, vtable 0xCA2360, 12 slots). Gravity is set by wrapper vt+0x28 (`0x731710` -> `FUN_00877b90`) to **(0, 0, -20)**, replacing the library default (0, 0, -10) from `FUN_008e3ec0`. +0x08 = 1 (enabled bit tested by the step).
-- Main: +0xEC mode 0, +0xFC = 2.
-- Zde: mode 0, +0xFC = 1, and `FUN_00877bf0(world, 1)` sets library world config u16 +0x28 (default 8) to 1; that field is probably the solver iteration count [I].
-**Per frame** [V]: `FUN_00603290` -> `FUN_00647e00` (skipped when mgr+0x20 or +0x21 is set): dt = `FUN_00645620` = min(frame dt `DAT_00d93a64`, mgr+0x1C = 1/15). The frame dt itself is clamped to ≤ 1/6 s in `FUN_00469930`. Each world then runs `FUN_007317a0(dt)`. Step modes by +0xEC (MOTION_WorldTimingSet [I]); +0xF0 fixed step 0.02, +0xFC max/fixed steps, +0xF4 current h, +0xF8 remainder, +0x100 steps this frame:
-- 0: n = +0xFC, h = dt/n (**used by both worlds: Main 2 substeps of dt/2, Zde 1**)
+## 3. Runtime: the manager, the worlds, the frame
+
+**Component for role 68** [V]: the motion modifier, class 0x44, vtable `0xCA3CD8`. Load request vt+0xBC `0x7C8220` → callback `0x7C8270` (creates the modifier with `0x750B60` and parses with `0x7C8320`); AfterLoading vt+0xC0 `0x7C8150`; script natives vt+0x34 `0x7C4CF0` (the 108 `MOTION_*`, all bound to the empty `0x829D80`, 4.9).
+
+**The physics entity** [V]: `0x750B60` → `0x750BE0` → `0x72CE40(name, 0)`: an entity (0x174 bytes, `0x72C0C0`, vtable `0xCA22A8`, +0x10 world index) in **world 0, "Physics Main World"**, with its own library entity (`0x877D10`), so each `.mtn` modifier is one library entity (which the pair filter and the queries' ignore lists go by). World 1, "Physics Zde World", holds the `.zde` zones (`0x75CC90` passes 1).
+
+**Creation and insertion** [V]:
+
+1. AfterLoading `0x7C8150` creates the physics side with the entity's lists frozen (entity +0xC = 1), then thaws them: `0x750C90` per body vt+0x0C (the library body, the wrapper bound by `0x741160`, `0x73E0F0` applying mass, damping, sleep, the centre of mass and the flags), then vt+0x10 `0x742320` (the shapes); `0x7524B0` the contact-analysis flag (entity vt+0x4C), `0x752420` the contact-analysed bodies (vt+0x58, +0x54), the contact sounds (`0x752500`); each constraint's link `0x7C2DA0` (4.6).
+2. **Activation**: the object's init `0x632250` calls the modifier's vt+0x1C `0x7506C0`: the entity's activation frame (+0x158 = the manager's physics frame), the skeleton resolved (`0x752120`: the object's first SKL component with a skeleton, kept at mdf +0x2C), every body snapped to its target (`0x740350`), then `0x750780`: the entity added to its world (vt+0x18 `0x72CC50` → library `0x877A30`) unless the object's +0x18 has 0x4000000 (its setter isn't traced), each body flagged inserted (`0x752160`, wrapper 0x800) and the joints created (`0x7C3590`, retried at every insertion for the modifier's own constraints and for those other modifiers link to it). Removal: vt+0x14 → `0x751E80` / entity vt+0x1C `0x72E3F0`.
+
+**The manager and its worlds** [V]: the physics manager (`DAT_00D327E8`, also `physics::Interface`, `0x63FB60`) makes both worlds (`0x645850` → `0x7311B0(name)`: a library world `0x877890` and a wrapper of 0x104 bytes, `0x7302E0`, vtable `0xCA2360`), each with gravity **(0, 0, −20)** (`0x731710` → `0x877B90`, over the library's −10). Main: step mode 0 with 2 steps; Zde: mode 0 with 1 step and 1 solver iteration (`0x877BF0`).
+
+**The frame** [V `0x603290`]: event 2, the object pass (`0x601010`: the AIs, the action kits, the DYNs), the apply pass (`0x601280`), events 6 and 3, the old-transform pass (`0x610BE0`), **the physics** (`0x647E00(1)`), event 1 (the AfterPhysics callbacks), event 4, … the render pass (`0x63B910`). So MOTION sees this frame's animated bones and the gamecode's AfterPhysics callbacks see this frame's physics.
+
+**The physics** (`0x647E00`, skipped while the manager's +0x20 or +0x21 is set, a pause): each world `0x7317A0(dt)` with dt = min(frame dt, mgr+0x1C = 1/15) (`0x645620`; the frame dt is itself at most 1/6 s, `0x469930`), then the manager's frame counter (+0x14) and physics time (+0x18) advance and query context 1 is flushed (iface vt+0xFC(1): the asynchronous rays). Step modes by world +0xEC (+0xF0 fixed step 0.02, +0xFC max/fixed steps, +0xF4 current h, +0xF8 remainder, +0x100 steps this frame):
+
+- 0: n = +0xFC, h = dt/n (**both worlds: Main 2 substeps of dt/2, Zde 1**)
 - 1: accumulator, h = 0.02, n = floor((dt + rem)/0.02) clamped to [1, +0xFC]
 - 2: n = min(round(dt/0.02) + 1, +0xFC), h = dt/n
-- 3: n = min(ceil(dt/0.02), +0xFC), fixed 0.02 steps plus a last remainder step (> 1e-7)
-Frame: `FUN_00731070` (pre: modifiers `FUN_007521d0` -> per body `FUN_00741220`, which drives kinematic bodies toward object/bone targets). Per substep: `FUN_00731140` (list +0xB0), `FUN_00731ee0` -> library `FUN_00877990(h)`, `FUN_00730fd0`. Then `FUN_00730ae0` (post: effectors `FUN_007a1200`, zones, then `FUN_00752260` -> per body `FUN_00740e40` writes ragdoll bone matrices for linkedEntityType 1 and `FUN_00741d70` copies the body transform back to the object).
-**Library step** [V structure, I semantics]: `FUN_00891610` collide (broadphase pairs vt+0x30/0x34, then narrow phase `FUN_0088cb10`/`FUN_0088b9a0`, state +0x20 = 1 -> 2), `FUN_00891b50(h)` solve (state 3: `FUN_00891c60` per-constraint setup with 1/h, island manager `FUN_00890620` batches islands into jobs of ≥25 bodies+constraints, up to min(workers, 16)), stats callback, `FUN_0088f370`.
-- Broadphase: "Dynamic tree multi-threaded broad phase" `FUN_008e2610` (0x81C B).
-- Narrow phase: `FUN_0088afc0`, collision dispatcher `FUN_00906720` with an 8×8 algorithm table (library shape types 2..7; types 6 and 7 have no algorithm against 6/7, so mesh–mesh doesn't collide).
-- Island manager: "Multi threaded island manager" `FUN_0088e830`.
-- World description defaults `FUN_008e3ec0`: gravity (0,0,-10); u8 1 (multithreaded); 2.0; -0.01; u16 8 (iterations? [I]); 0.1; 0.2; 0.5/0.5/0.5 and 0.001/0.001 (island/sleep parameters copied to the island manager +0x178..+0x188 [I]).
-Library module "Motion" (`FUN_00882020`, "Motion worker thread"; also MotionGpu/Cloth modules). Engine body wrapper: `FUN_007237b0`, 0x13C B, vtable 0xCA2038, ~90 slots (mass vt+0x40/0x44, density +0x48/0x4C, damping +0x68..+0x74, sleep +0xC0..+0xD4, keyframed +0xFC/+0x100, move mode +0x148/+0x14C).
+- 3: n = min(ceil(dt/0.02), +0xFC), fixed 0.02 steps plus a last remainder step (> 1e−7)
 
-### 3.1 A query's filter and a hit's surface [V code, data; I the library's test]
+**A world's step** (`0x7317A0`) [V]:
 
-**Query flags.** A shape with `m_flags` 0x10 takes its query flags from its collision group (`0x7A82A0` → `0x647F00(flags, group, 0)`): the bits `0x645320` answers for (0x4, 0x8, 0x10, 0x20, 0x40, 0x80) come from the file's `m_queryFlags`, the others from the group's defaults (mgr+0xC8+8g, `0x647340`):
+```
+pre-frame (0x731070, frame dt; the world's list +0xC):     each MTN entity's drive (0x7521D0 → per body 0x741220, 4.3);
+                                                          each ZDE's (0x75E4E0)
+per substep:
+    pre-substep (0x731140): buoyancy (list +0xAC, 4.8)
+    the library's step (0x731EE0 → 0x877990(h), motion_library.md 3)
+    post-substep (0x730FD0): contacts gathered for the bodies with reports (+0x5C, 0x799C50), overlaps for the zones (+0x6C, 0x799DB0)
+post-frame (0x730AE0, frame dt), in this order:
+    1 floating-zone exits (0x79D6C0)        2 overlap reports         3 contact reports (0x7995B0: one per other body)
+    4 effectors (+0xBC, last to first, 4.5)  5 evolutions (+0xCC, last to first)
+    6 repulsive zones (+0x7C)  7 door zones (+0x8C)  8 floating zones (+0x9C)
+    9 the write-back (+0x1C: 0x752260, 4.3)  10 contact analysis (+0x2C)  11 contact sounds (+0x3C, 4.7)
+    12 the disabled pairs re-tested (+0xDC, 0x72A600)  13 extraction (+0x4C, last to first, 4.4)
+```
+
+**The lists** (`0x72F9A0`, per entity; `0x729E10` per body) [V]: pre-frame: in a world and with an enabled keyframed body, or a dynamic body whose parent joint is motorised; post-frame: in a world and with a dynamic body, or a keyframed body in a pose blend; analysis, sounds and extraction: a dynamic body and their own switch (extraction: a period ≥ 0). **A purely dynamic prop is never in the pre-frame list**: moving a prop's object by script doesn't move its body (only a teleport, entity vt+0x40, does).
+
+**Collision groups** [V `0x6460A0`, the 20 × 20 table at `0xDA7838` filled at the first call]: `rules[g]` (u64 at mgr+0x28+8g) has bit c when the table's cell (min(g, c), max(g, c)) is 1. A pair of bodies of different entities collides when `(A.rules & B.groupBit) | (B.rules & A.groupBit)` is nonzero; two bodies of one entity also need their local groups and rules to pass the same test ([motion_library.md](motion_library.md) 8.2). The rules:
+
+`g0 0x1012, g1 0xD9813, g2 0x40000, g3 0x40000, g4 0xD9803, g5 0x40000, g6 0, g7 0x40000, g8 0x100, g9 0x200, g10 0x400, g11 0x41012, g12 0xD9813, g13 0, g14 0, g15 0x41012, g16 0x1012, g17 0, g18 0x498BE, g19 0x1012`.
+
+| Group | Holds [V data; I the names] | Collides with |
+|---|---|---|
+| 0 | LD collision surfaces (`DEC_MAP_*`, `DEC_TOPO_*`, `COL_*`), loot furniture | 1, 4, 12 |
+| 1, 12 | dynamic props, hats, pendulums | 0, 1, 4, 11, 12, 15, 16, 18, 19 |
+| 2 / 3 | NPC / player capsules | 18 |
+| **4** | **a ragdoll's bodies while physical** | 0, 1, 11, 12, 15, 16, 18, 19 |
+| **5** | **a ragdoll's bodies while keyframed** (the file's group) | 18 |
+| 6 | a ragdoll's hit shapes (larger capsules for rays and sweeps) | nothing |
+| 7 | level art render meshes | 18 |
+| 11 | misc | 1, 4, 12, 18 |
+| 13, 14 | query-only detail meshes | nothing |
+| 15 | floating (water) zones | 1, 4, 12, 18 |
+| 16 | repulsive zones | 1, 4, 12 |
+| 18 | projectiles (grenade, molotov, flare, spitter) | 1–5, 7, 11, 12, 15, 18 |
+| 19 | door zones | 1, 4, 12 |
+
+**Groups 4 and 5 swap** [V `0x7A0320`, from the keyframed switch `0x729350`]: when a body stops being keyframed, each of its group-5 shapes becomes group 4 (rules recomputed from the table, `0x79FE10(4, 1)`); when it becomes keyframed, group 4 becomes 5. So an animated ragdoll touches only projectiles (and the library skips keyframed–static pairs anyway), and a physical one lands on the LD surfaces (group 0), never on the render meshes (group 7), and pushes props; ragdolls don't touch each other (4 isn't in rules[4]). The effectors' own group change (`m_immediateCollisionGroupChange`) is 0 in every shipped configuration.
+
+**Query flags** [V]: a shape with `m_flags` 0x10 takes its query flags from its group (`0x7A82A0` → `0x647F00(flags, group, 0)`): the bits `0x645320` answers for (0x4, 0x8, 0x10, 0x20, 0x40, 0x80) from the file's `m_queryFlags`, the others from the group's defaults (mgr+0xC8+8g, `0x647340`):
 
 | Group | 0 | 1 | 2 | 3 | 4, 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | Query flags | 0xAA | 0x1854 | 0x40A8 | 0x20A4 | 0x200A8 | 0x10064 | 0x55 | 0x100 | 0x200 | 0x400 | 0x57 | 0x10A8 | 0x854 | 0 | 0x40058 | 0x800A8 | 0x8000 | 0x1000A8 | 0x2000A8 |
 
-A query's params (`0x6400A0`, vtable 0xC94A20) carry a mask at +0x10, **0x52801** by default, which the commit (`0x733D30`) copies into the library's filter. [I] If the library keeps a body whose query flags share a bit with the mask (the test itself isn't traced), a default ray sees groups 1, 3, 6, 7, 11, 13 and 15 but **not group 0**: in the Safe House it hits the level art's render meshes (group 7, query flags 0x55: bit 0) and never the LD surfaces `DEC_MAP_SafeHouse_MC_Home*` (group 0, 0xAA), which lie 0.1 mm below the floors (at the spawn: `LT_Floor01SafeHouse` at z 57.9140, `DEC_MAP_SafeHouse_MC_Home_Inside` at 57.9130).
+### 3.1 A query's filter and a hit's surface [V]
 
-**A hit's surface** (hit vt+0xC, `0x7347D0` → `0x645540(body = hit+4, shape = hit+0xC, triangle = hit+0x14)`): on a triangle-mesh shape (the shape's vt+0xC is 5), the body's owner (body vt+4: the MOTION modifier) has its `.mat` at +0x48 (the `.mtn`'s own material list, 1b); the triangle's element is found by walking the `.geo`'s elements' triangle counts (`0x6456A0`, the triangle numbered across the elements in order), and its u16 at +4 (the element's material id) picks the list's material (`0x6457C0`; none past the list's count); the result is that `.mta`'s +0x20, its sound id (`MAT_SoundTypeIdGet`, stored by `0x54CAF0` from data offset 18), 0 without a material. On other shapes it's the shape's own soundMaterialID (+0x14). The hit's object (hit vt+0x14) is the body's owner's +0x20.
+A query's params (`0x6400A0`, vtable `0xC94A20`) carry an any-mask at +0x10 (**0x52801** by default), an all-mask at +0x18 (0) and the materials' masks at +0x20 (−1) / +0x24 (0); a shape passes when `(queryFlags & any) != 0`, `(queryFlags & all) == all` and its material's `queriesFlags` pass likewise (every material's are 0xFFFFFFFF) ([motion_library.md](motion_library.md) 9.2). So a default ray sees groups 1, 3, 6, 7, 11, 13 and 15 but **not group 0**: in the Safe House it hits the level art's render meshes (group 7, query flags 0x55) and never the LD surfaces `DEC_MAP_SafeHouse_MC_Home*` (group 0, 0xAA), which lie 0.1 mm below the floors (at the spawn: `LT_Floor01SafeHouse` at z 57.9140, `DEC_MAP_SafeHouse_MC_Home_Inside` at 57.9130). A zombie's group-6 hit shapes (0x10064) answer 0x52801 and the bullets' 0x50801 by bit 0x10000, never the lines of sight' 0x801; its group-4/5 shapes (0x200A8) answer only masks with bits 0x8, 0x20, 0x80 or 0x20000. Rays and sweeps meet mesh triangles **from the front only** (front: (P1 − P0) × (P2 − P1) in the `.geo`'s index order).
 
-**Which `.mat`.** For the level art the `.mtn`'s `.mat` is the render material list (e.g. `LT_Floor01SafeHouse.mtn` → `LT_Floor.mat`: element 2 → `Co_Co_LoU_LinoTiles.mta`, sound 4 Concrete); the LD surfaces' is `LD_Surface.mat`, whose sound ids don't follow the Material switch's names (`Concrete.mta` 1, `Wood.mta` 3, `Metal.mta` 2, `LD_Trottoir.mta` 1) [V data]. Floor-level props with mesh bodies in group 7 (the junk and cardboard debris `PFB_Pr_Gen_Sta_Drt_*`, 1–30 mm above the floors, Dirt 1; plastic sheaths, Plastic_Boomy 34) are hit before the floor under them.
+**A hit's surface** (hit vt+0xC, `0x7347D0` → `0x645540(body = hit+4, shape = hit+0xC, triangle = hit+0x14)`): on a triangle-mesh shape (the shape's vt+0xC is 5), the body's owner (the MOTION modifier) has its `.mat` at +0x48 (1b); the triangle's element is found by walking the `.geo`'s elements' triangle counts (`0x6456A0`), and the element's material id (its u16 at +4) picks the list's material (`0x6457C0`; none past the list's count); the result is that `.mta`'s +0x20, its sound id (`MAT_SoundTypeIdGet`, stored by `0x54CAF0` from data offset 18), 0 without a material. On other shapes it's the shape's own soundMaterialID (+0x14). The hit's object (hit vt+0x14) is the body's owner's +0x20.
 
-## 4. Ragdolls (outline)
-- **`.tbl`/`.shp` are not physics.** They're the character outfit/part table (JD4's `TBO`: `SetShape`, `createBoneObject`) [V layout, I role].
-  - `.tbl` = modifier type 7, v0, always 34 bytes (406/406 [V]): 18-byte modifier header, u32 .grp key (role 18), u32 .shp key (role 22), u32 `po_New->mu32_Default` (1 in 386), u32 `mu32_DefaultSkl`. Loader: vt+0xBC `0x73B730` -> `0x73B780` (TBL vtable 0xC9A660; natives `0x7392D0`).
-  - `.grp` (GRP_ v0) lists body-part objects (e.g. `ChGen_Cas_H_M_Reg_Arms00.obj`).
-  - `.shp` (SHP_ v9, `FUN_0073bb40`, 126/126 parse exactly [V]) layout: u16 m_numShapes, u16 m_flags, then per shape (`FUN_007a6a80`) char[0x40] name ("Default", "Casual01_First" …), u32 m_numEntry, entries of 76 B (`FUN_00847030`): u32 m_channel (bone channel, e.g. 0xDED10611), u32 m_id, u32 the group object's id, mat44 m_offset. The table and its shapes: [visual.md](visual.md#the-first-person-body).
-- **Ragdolls are multi-body .mtn** with bone-linked bodies [V data], e.g. `Zombie_puppet_skeleton.mtn` (0x7CD0154C), `Collector_puppet_0.mtn`, `Fixed_Part_skeleton.mtn`:
-  - 11 bodies of type 2 in group 5, capsules (sphere for the pelvis), each with m_linkedEntityType 1 and m_boneChannel = skeleton channel id (root 0xDED10611, the same id the .shp uses), parent/children tree;
-  - 10 constraints: 6 spherical (cone 0.4–1.5, twist 0.314–1.5) and 4 hinges (elbows/knees 0..2.5);
-  - 12–15 effectors (ids 1, 11–21, 50–54, 60–62) whose configurations switch move mode (vt+0x148), motor strength, mass and damping over m_evolutionDuration: powered ragdoll / hit reactions [I];
-  - bone write-back `FUN_00740e40`; `m_skeletonExtractionPeriod` is 2.0 only in `Fixed_Part_skeleton`.
-  - The effector runtime is in the modifier (`FUN_007a0da0` from entity vt+0x48 with event 0xE, `FUN_007a14a0`/`FUN_007a1520`/`FUN_007a1630`).
-- **RagdollMaxCount** [V]: `DAT_00d32700` = **5** by default. The option parser `FUN_005fea10` changes it from `RagdollMaxCount:N` (a bare `RagdollMaxCount` gives 0). The physics interface vt+0x10C `FUN_00645530` returns it; the gamecode reads it through `g_physics_Interface->vt+0x10C` into its enemy manager +0x29C (DLL `FUN_10292110`) and compares with the live ragdoll count +0x298 (debug text "Ragdolls=%d//%d", DLL `FUN_10292d70`). So the gamecode enemy manager drives ragdolls and the engine only supplies the cap.
+**Which `.mat`** [V data]: for the level art the `.mtn`'s `.mat` is the render material list (e.g. `LT_Floor01SafeHouse.mtn` → `LT_Floor.mat`: element 2 → `Co_Co_LoU_LinoTiles.mta`, sound 4 Concrete); the LD surfaces' is `LD_Surface.mat`, whose sound ids don't follow the Material switch's names (`Concrete.mta` 1, `Wood.mta` 3, `Metal.mta` 2, `LD_Trottoir.mta` 1). Floor-level props with mesh bodies in group 7 (the junk and cardboard debris `PFB_Pr_Gen_Sta_Drt_*`, 1–30 mm above the floors, Dirt 1; plastic sheaths, Plastic_Boomy 34) are hit before the floor under them.
 
-## 5. Proposed zd_ names (not applied)
-Loader: `0x7C8320 zd_MTN_Load`, `0x7C8270 zd_MTN_LoadCallback`, `0x7C8220 zd_MTN_RequestLoad`, `0x7C8150 zd_MTN_AfterLoading`, `0x6ECC80 zd_MDF_ReadHeader`, `0x73E250 zd_MotionBody_Create`, `0x73F990 zd_MotionBody_Serialize`, `0x73FE40 zd_FloatingZone_Serialize`, `0x740140 zd_RepulsiveZone_Serialize`, `0x73FDF0 zd_DoorZone_Serialize`, `0x7A7090 zd_MotionShape_Create`, `0x7A7BE0 zd_MotionShape_Serialize`, `0x7A7FC0 zd_ShapeSphere_Serialize`, `0x7A7E50 zd_ShapeBox_Serialize`, `0x7A7EB0 zd_ShapeCapsule_Serialize`, `0x7A7F20 zd_ShapeGeo_Serialize`, `0x7A8130 zd_ShapeGeo_SetGeometry`, `0x7A82A0 zd_MotionShape_ApplyGroupDefaults`, `0x7C3170 zd_MotionConstraint_Create`, `0x7C3F10 zd_MotionConstraint_Serialize`, `0x7A0D70 zd_MotionEffector_Create`, `0x7A1BA0 zd_MotionEffector_Serialize`, `0x7A1D10 zd_EffectorConfig_Serialize`.
-Modifier and bodies: `0x750110 zd_MTN_Construct`, `0x750B60 zd_MTN_Create`, `0x750BE0 zd_MTN_CreateEntity`, `0x750C90 zd_MTN_CreatePhysics`, `0x750780 zd_MTN_AddToWorld`, `0x751E80 zd_MTN_RemoveFromWorld`, `0x750E90 zd_MTN_DestroyEntity`, `0x751B10 zd_MTN_Duplicate`, `0x7521D0 zd_MTN_PrePhysics`, `0x752260 zd_MTN_PostPhysics`, `0x73C050 zd_MotionBody_Construct`, `0x73E0F0 zd_MotionBody_ApplyProperties`, `0x73EAB0 zd_MotionBody_CreateStatic`, `0x73E5C0 zd_MotionBody_CreateDynamic`, `0x73E630 zd_FloatingZone_Create`, `0x73E8C0 zd_RepulsiveZone_Create`, `0x73E4E0 zd_DoorZone_Create`, `0x742D10 zd_MotionBody_ApplyKeyframed`, `0x741220 zd_MotionBody_DriveKinematic`, `0x741D70 zd_MotionBody_WriteBackTransform`, `0x740E40 zd_MotionBody_ExtractBones`, `0x7A7430 zd_ShapeTriMesh_Build`, `0x7A7360 zd_ShapeConvex_Build`, `0x7A1630 zd_EffectorConfig_ApplyToBody`.
-Physics manager, worlds and wrappers: `0x63FB60 zd_Physics_Construct`, `0x645850 zd_Physics_CreateWorlds`, `0x647E00 zd_Physics_Update`, `0x645620 zd_Physics_GetStepDt`, `0x645820 zd_Physics_GetWorld`, `0x645530 zd_Physics_GetRagdollMaxCount`, `0x6460A0 zd_Physics_InitCollisionRules`, `0x647340 zd_Physics_InitQueryFlags`, `0x6451C0 zd_Physics_GetGroupRules`, `0x647F00 zd_Physics_GetGroupQueryFlags`, `0x7311B0 zd_PhysicsWorld_Create`, `0x7302E0 zd_PhysicsWorld_Construct`, `0x731710 zd_PhysicsWorld_SetGravity`, `0x7317A0 zd_PhysicsWorld_Step`, `0x731070 zd_PhysicsWorld_PreFrame`, `0x731140 zd_PhysicsWorld_PreSubstep`, `0x731EE0 zd_PhysicsWorld_Substep`, `0x730FD0 zd_PhysicsWorld_PostSubstep`, `0x730AE0 zd_PhysicsWorld_PostFrame`, `0x72CE40 zd_PhysicsEntity_Create`, `0x72C0C0 zd_PhysicsEntity_Construct`, `0x72CC50 zd_PhysicsEntity_AddToWorld`, `0x72E3F0 zd_PhysicsEntity_RemoveFromWorld`, `0x7237B0 zd_PhysicsBody_Construct`, `0x7250B0 zd_PhysicsBody_CreateStatic`, `0x724F00 zd_PhysicsBody_CreateRigid`, `0x729350 zd_PhysicsBody_SetKeyframed`.
-Library: `0x877890 mot_World_Create`, `0x890A50 mot_World_Construct`, `0x8E3EC0 mot_WorldDesc_Construct`, `0x877990 mot_World_Step`, `0x891610 mot_World_Collide`, `0x891B50 mot_World_Solve`, `0x8E2610 mot_DynamicTreeBroadPhase_Construct`, `0x88AFC0 mot_NarrowPhase_Construct`, `0x906720 mot_CollisionDispatcher_Init`, `0x88E830 mot_IslandManager_Construct`, `0x890620 mot_IslandManager_BuildJobs`, `0x878D90 mot_StaticBody_Create`, `0x8801F0 mot_RigidBody_Create`, `0x881980 mot_ConvexHull_CreateFromPoints`, `0x881D10 mot_TriMesh_Create`, `0x882020 mot_Module_Construct`.
-TBL/SHP: `0x73BB40 zd_SHP_Load`, `0x7A6A80 zd_SHP_SerializeShape`, `0x847030 zd_SHP_SerializeEntry`, `0x5FEA10 zd_ParseEngineOption`.
-(The JD4 ELF has no rigid-body library symbols; it only gave the TBO/TBL naming.)
+## 4. The engine's layer
 
-## 6. Open questions
-- What body type 2 means exactly in the library (lib body vt+0x44 / `FUN_008e54b0` bit 0x8 at +0x4A), and move modes 0/1/2/3 (wrapper vt+0x148/+0x14C).
-- Library shape type ids for the 8×8 dispatcher, and the solver iteration field (+0x28 = 8, Zde 1): not traced to the solver loop.
-- Meanings of most body/shape flag bits, and of query-flag bits (mgr+0xC8 table).
-- Who calls modifier vt+0x1C (`FUN_007506c0`) and `FUN_007511a0`, i.e. which object event puts bodies into the world at level start.
-- How the gamecode triggers effectors and ragdolls (entity vt+0x48 event 0xE -> `FUN_007a0da0`); probably through `g_physics_Interface` (its vtable: [physics.md](physics.md), appendix A.3).
-- Player movement doesn't seem to use this world for walls or floors: the player capsule (group 3) only collides with projectiles. The DYN/COB system ([physics.md](physics.md)) probably handles character collision.
+### 4.1 The entity (`0xCA22A8`, 0x174 bytes) [V]
 
-## 7. In the engine
+| Offset | Field |
+|---|---|
+| +4 / +8 | owner modifier / library entity |
+| +0xC | u8: lists frozen |
+| +0x10 / +0x14 | world index / world wrapper while inserted |
+| +0x18 | u8 m_contactAnalyze |
+| +0x1C | the contact-analysed bodies' indices (data +0x20, count +0x24) |
+| +0x2C / +0x38 | previous / current averaged velocity v̄ |
+| +0x44 / +0x48 / +0x4C / +0x54 | impact threshold / movement threshold / hysteresis / persistence |
+| +0x50 | u8 moving |
+| +0x58 / +0xDC | current / last contact record (0x7C bytes, vtable `0xCA2274`) |
+| +0xD4 | persistence timer |
+| +0xD8 | contact state bits (initial 0x22; 4.7) |
+| +0x158 | the physics frame at activation |
+| +0x15C / +0x15D | u8 m_soundsOnContacts / m_soundImpactStopsOtherSounds |
+| +0x160 … +0x168 | sound handles |
+| +0x16C / +0x170 | m_skeletonExtractionPeriod / its timer |
 
-MOTION isn't simulated. `motion/file` reads a `.mtn` up to its bodies and shapes (1b–1d); `motion/collision_group` the query flags above; `motion/world` is a stand-in for the static bodies of "Physics Main World" as a ray sees them (docs/deviations.md T16): the mesh shapes (type 3) of the level's MOTION components (`k3d::Scene::motionObjects`, role 68) in their objects' transforms, the nearest triangle a segment crosses (either face) among the shapes whose query flags share a bit with the ray's mask, and the surface `0x645540` reads there. `physics::Queries` (the engine's `physics::Interface`) answers a ray's hit and position from the collision objects (T8) and its surface (vt+0xC) from this stand-in, which is what the footsteps and landings read ([../player.md](../player.md), Footsteps).
+| Slot | Function | Meaning |
+|---|---|---|
+| 04 / 08 | `0x72DE60` / `0x72DEA0` | the owner if it's an MTN (0x44) / a ZDE (0x13) |
+| 0C | `0x72DE40` | the modifier's rank among its object's MTNs (`0x7510C0`) |
+| 10 / 14 | `0xBCA130` / `0x72DFA0` | world wrapper / is in a world |
+| 18 / 1C | `0x72CC50` / `0x72E3F0` | add to / remove from its world |
+| 20 | `0x72EE70(bool)` | every body's enable (vt+0xDC) |
+| 24 / 28 / 2C | `0x72DC90` / `0x72DCB0(i)` / `0x72E390(i)` | body count / body wrapper i / destroy body i |
+| 30 / 34 / 38 | `0x72DD30` / `0x72DCF0(i)` / `0x72E3C0(i)` | joint count / joint i / destroy joint i |
+| 3C | `0x72DBB0(out)` | the enabled bodies' AABB |
+| 40 | `0x72CD10` | every body snapped to its target, velocities zeroed (`0x740350`): a teleport |
+| 44 | `0x72D030` | extraction, `0x72CFB0(0.5, one-way)` (4.4) |
+| 48 | `0x72CD40(id, f)` | **effector command** → `0x7A0DA0` (4.5) |
+| 4C / 50 | `0x72EEE0(bool)` / `0x72DF80` | contact analysis on / off (each listed body's reports, vt+0xEC) / get |
+| 54 / 58 / 5C / 60 | `0x72C580` / `0x72CD80` / `0x72DD70` / `0x72DD90` | add / clear / count / get a contact-analysed body |
+| 64 … 78 | `0x72F110`, `0x72DDE0`, `0x72F0A0`, `0x72DDC0`, `0x72F180`, `0x72DE00` | set / get the movement threshold, hysteresis, persistence |
+| 7C / 80 | `0x72DE20` / `0x72DD50` | contact state bits (+0xD8) / &last contact record (+0xDC) |
 
-A run-time object's MOTION component (class `0x44`) is a `motion::Modifier` holding its parsed file (shared between copies of an object), with each body's `m_linkedEntityType` and `m_boneChannel` kept: the capsule sweep stand-in tests the bone-linked bodies (type 1, a ragdoll's) at their bones' poses, which is how the cricket bat finds a zombie's body parts (`Zombie_puppet_skeleton.mtn`; [physics.md](physics.md) A.3; [../gameplay/melee.md](../gameplay/melee.md) 4.2; deviations.md T37).
+### 4.2 The body wrapper (`0xCA2038`, 0x13C bytes, ctor `0x7237B0`) [V]
+
++4 the `.mtn` body, +8 the entity, +0xC the library body, +0x10 the joint to its parent (the joint's attached body), +0x14 flags (1 enabled, 4, 8 contact reports, 0x10 effector on contact, 0x40 overlaps (zones), 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone, 0x800 inserted, 0x2000 the `.mtn` flag 0x800, 0x4000 a capsule following the skeleton, 0x8000 door zone), +0x18 / +0x24 linear / angular damping, +0x2C the substeps' library contacts (0x108 bytes each), +0x3C / +0x40 contact reports (0x7C each), +0x6C / +0x70 overlap reports, +0x88 … +0x94 the shoot / floating / repulsive / door sensibilities, +0x98 the floating zone it's in, +0xBC its submerged fraction.
+
+| Slot | Function | Meaning |
+|---|---|---|
+| 08 | `0x725990` | the body's index in its entity |
+| 0C | `0x726450` | is static |
+| 10 / 14 / 18 | | shape count / shape i / a shape's index |
+| 1C | `0x725480(out)` | AABB |
+| 20 / 24 | `0x729610(v, wake)` / `0x725A50` | set / get the linear velocity |
+| 28 / 2C | `0x728F50` / `0x725540` | set / get the angular velocity |
+| 30 | `0x7249B0(J, shot, wake)` | central impulse: v += J/m (library `0x8EBEE0`) |
+| 34 | `0x724A30(J, P, shotJ, shotP, wake)` | impulse at a world point (`0x8EBCA0`) |
+| 38 | `0x724AF0` | impulse at a local point, always wakes |
+| 3C | `0x724930(J, shot, wake)` | angular impulse: ω += I⁻¹J |
+| 40 / 44 | `0x7296B0` / `0x725B10` | set / get the mass |
+| 48 / 4C / 50 | `0x729040` / `0x7257D0` / `0x725F60` | density (× 1000 × volume) / get / volume |
+| 54 … 60 | | set / get the local centre of mass, the world one, automatic |
+| 64 | `0x7259C0` | inertia tensor |
+| 68 … 74 | `0x729520`, `0x725A10`, `0x728EC0`, `0x725500` | linear / angular damping (through `0x724D90`) |
+| 78 / 7C | `0x729CB0` / `0x725F00` | set / get the world matrix |
+| 80 / 84 | `0x729950` / `0x725C20` | set / get the position |
+| 88 | `0x728BB0(group, fromTable)` | every shape's collision group (`0x79FE10`) |
+| 8C … AC | | per-shape setters (rules, query bits, …); AC `0x728D40`: every shape's collision on / off (the doors) |
+| B0 / B4 | `0x7292F0` / `0x725950` | ignore gravity |
+| B8 / BC | `0x728E60` / `0x7254C0` | can sleep (false: never sleeps) |
+| C0 … D4 | | sleeping linear velocity, angular velocity, still duration |
+| D8 | `0x726410` | **is asleep** (library state 2) |
+| DC / E0 | `0x729120` / `0x7261B0` | **enable** / is enabled (wrapper flag 1; a disabled body leaves the world's lists) |
+| EC / F0 | `0x79B930` | contact reports |
+| F4 / F8 | | contact count / contact i |
+| FC / 100 | `0x729350` / `0x7261E0` | set / get keyframed (4.3) |
+| 104 / 108 | `0x729470` / `0x7294B0` | the library's move-to actions (a position / a matrix) |
+| 148 / 14C | `0x729880` / `0x725B60` | **set / get the move mode** (4.3) |
+| 150 … 15C | | parent body index; children count / child i |
+
+**The "shot" flags** [V]: on the impulse (`0x7247C0`) J × m/√(0.4 + 0.6m) × the shoot sensibility (+0x88) × (in a floating zone: the zone's +0x118, else 1); on the point (`0x724660`) P × 0.4 + the centre of mass × 0.6.
+
+**The joint wrapper** (`0xCA2198`, 0x24 bytes, `0x72AB70`): +8 base body, +0xC attached body, +0x10 the library joint, +0x14 / +0x18 the spherical motor's on flag and strength, +0x1C / +0x20 the hinge's. Slots: vt+4 the library type (3 hinge, 5 spherical), +0x10 / +0x14 motor on, +0x18 the spherical motor's target matrix, +0x1C / +0x20 the hinge motor's mode, +0x24 the hinge's target angle. A motor strength s in [0, 1] becomes the library gain 10^(6s) − 1 (`0x72AC60`), and a strength of 0 is a motor off.
+
+### 4.3 Move modes, the bones' drive and the write-back [V]
+
+**Move modes** (`0x729880` set, `0x725B60` get):
+
+| Mode | Set | Meaning |
+|---|---|---|
+| 0 | keyframed off, parent motor off | free (physical, limp) |
+| 1 | keyframed on, motor off | **keyframed**: driven by velocity toward the bone or the object |
+| 2 | keyframed off, parent motor on | **powered**: physical, its joint to its parent motorised toward the animation |
+| 3 | (getter only: a static body) | |
+
+Mode 2 on a body without a parent becomes 0 (`0x7A1630`: there's no joint to motorise). Every type-2 body starts in mode 1.
+
+**Pre-frame drive** (`0x741220`, once a frame with the frame dt, for an enabled body):
+
+```
+mode 0: not bone-linked and the target differs from the body by more than 1e-4: teleport to Target()     // 0x729C50
+mode 1: T = in a pose blend (evolution 0): slerp/lerp(the captured start, AnimLocal(), p) × (parent body's physics
+             matrix, or the object's for a root)  else Target()
+        DriveTo(T, dt, 100, 1000π)                                                        // 0x7267B0
+mode 2: the parent joint's motor target = inverse(AnimLocal())                            // 0x7264D0: a hinge's angle, a spherical's matrix
+mode 3: teleport to Target()
+
+Target (0x73F200): linked 0: the object's matrix; linked 1: the bone's world matrix (skeleton[bone] × object, 0x637A70);
+                   no skeleton or an unknown channel: identity; then orthonormalised (0xB6B760)
+AnimLocal (0x73CEF0): skeleton[bone] × inverse(skeleton[the parent body's bone])
+DriveTo: at the target within 1e-4: velocities above 0.001 zeroed
+         else v = Δposition/dt, ω = Δrotation/dt (rcpps and a Newton step); if |v| < 100 and |ω| < 1000π set them
+         (vt+0x20, +0x28), else teleport
+```
+
+**Post-frame write-back** (`0x752260`, the post-frame list, bodies in index order):
+
+```
+a bone-linked body with a parent:  the bones from its bone's father up to (not including) the parent body's bone get
+    their bind local matrix back (0x740E40: skl+0x3C ← the skeleton's bind locals; skl+0x64 = 0, +0x65 = 1)
+write-back (0x741D70), skipped in mode 3, in mode 1 outside a pose blend, and in mode 0 asleep and not bone-linked:
+    W = the physics matrix (0x73F400)
+    linked 0: the object's matrix and position ← W
+    linked 1: skl.local[bone] = W × inverse(P), P = the world matrix of the bone's skeleton father (or the object's
+              for the skeleton's root)                                                     // 0x73C930
+```
+
+So **the physical pose replaces the animated one outright** (no weight, no blend): the skeleton's local matrices are overwritten after the animation wrote them, the bones between two bodies (Spine, Neck, the shoulders) sit at their bind pose while the entity has a physical body, and **the object doesn't follow** a bone-linked ragdoll (the root bone's local carries the displacement; the gamecode moves the object under the hips itself, 5.3). The only blend is the evolution type 0 of a keyframed body: from the pose captured when the effector applied to the animated pose (4.5).
+
+### 4.4 Extraction [V `0x72D060`]
+
+"Extract" is a de-penetration of a ragdoll from the walls, not the bones' extraction: from body 0, recursively over the children, a world ray (mask 2) from the parent's AABB centre to the child's (with entity vt+0x44's factor 0.5, first pushed outward along their offset by a ray against the child body itself, iface vt+0x80, mask 0x20000; the periodic run also casts back, and a child passes only if both agree); a blocked child (or one whose parent was) is moved by the offset to the last clear ancestor's centre. Entity vt+0x44 runs it after an effector with `m_extractBonesAfterApply`; the world's list +0x4C runs it every `m_skeletonExtractionPeriod` seconds (2.0 for the zombie) while body 0 is awake.
+
+### 4.5 Effectors [V]
+
+```
+entity vt+0x48 (0x72CD40)(id, f) → zd_MTN_EffectorCommand (0x7A0DA0):
+    id == 14: a random effector among those with m_canBeUsedAtSpawn (seed DAT_00D91CC0 = (seed·0xF25 + 0x7385) & 0x1FFFF,
+              index ((seed >> 8) ^ seed) % count); none in the zombie's file
+    else the first effector whose m_id == id
+Trigger (0x7A1FC0):
+    the world's pending effectors of this modifier cancelled (0x731560)
+    no timer and no contact, or a timer and f == 0: Apply now
+    else pending (world list +0xBC): timer = f (× the exe's random table DAT_00DB9360[(DAT_00DBB360++) & 0x7FF] with
+         m_applyOnTimerRandomDeadline); the contact bodies flagged (m_flags 0x100, wrapper 0x10)
+Update (0x7A1200; post-frame, last to first): the timer counts down by the frame dt (fires at 0); any contact body
+    with a contact fires; firing clears the contact flags, applies and leaves the list
+Apply (0x7A14A0): each configuration on each of its bodies (0x7A1520 → 0x7A1630), then the extraction when
+    m_extractBonesAfterApply (entity vt+0x44)
+per body (0x7A1630): mass > 0 → vt+0x40; linear / angular damping ≥ 0 → vt+0x68 / +0x70; motors ≥ 0 → the parent
+    joint's strength (0x728F90); move mode ≠ −1 → vt+0x148 (2 → 0 without a parent); group change → vt+0x88(group, 1);
+    evolution 0 → a pose blend at rate 1/|duration| (0x73F4B0, the start pose captured); evolution 1 → a motor
+    evolution at rate 1/|duration| toward the goal (0x73F570)
+Evolution (0x742030; post-frame, frame dt):
+    type 0: p += dt·rate; ends when p crosses 1 (0x741EA0)
+    type 1: s' = s − dt·rate; ends at the goal when it crosses it; written through 0x740460
+```
+
+The motor evolution's rate doesn't depend on its start: 0.1 → 0 "over 2 s" takes 0.2 s, and a goal above the strength would never end (known-bugs.md #65).
+
+### 4.6 Joints [V]
+
+AfterLoading (`0x7C2DA0`) finds the owner object by its key and links the constraint to that object's modifier of the given rank (`0x7C48C0`, registered in the target's back list mdf +0x70). `0x7C3590` creates the library joint when both bodies have wrappers in the same world, differ and aren't both static (`0x7C2E20`): hinge `0x7C3610` → `0x72B030` → `0x87C2D0`, spherical `0x7C3840` → `0x72B2C0` → `0x87C4B0` (and sixDof `0x72AD10`, point-to-point `0x72B1E0`), anchors and axes in each body's frame, a hinge without limits ±10000; defaults: hinge 1000 and 1e10, spherical cones 0.5, twist 1.05, the identity target, 1000 and 1e10 [I: the motor's maximum velocity and force]. Two bodies joined aren't excluded from colliding: only their local rules decide (the ragdoll's do).
+
+### 4.7 Contact analysis and sounds [V]
+
+```
+Analyze (0x72F470, post-frame, an entity with m_contactAnalyze and a dynamic body):
+    prev = cur; cur = average of the listed bodies' linear velocities (disabled ones count in the size)
+    the first contact of the first listed body that has one → the current record (+0x58)
+    impact = found && |cur − prev| > 1.0 (the impact threshold)
+    moving = |cur| > 0.3 ∓ 0.2 (the hysteresis: 0.1 to stay moving, 0.5 to start)
+    no contact while the persistence (0.5 s) lasts: kept found, the last record (+0xDC) used
+    state = found ? (was found ? 8 : 4) : (was found ? 2 : 1)
+          | moving ? (was moving ? 0x80 : 0x40) : (was moving ? 0x20 : 0x10) | impact ? 0x100 : 0
+Sounds (0x72FCF0), active(i) = SND vt+0x74(handle i) != 1, nothing in the first 20 physics frames after activation:
+    (state & 0x104) and slot 0 not active: play slot 0 (the impact); SND parameter 0x7D = |cur − prev|
+    in contact and moving, slot 1 not active (and slot 0 not active when m_soundImpactStopsOtherSounds): play slot 1 (the slide)
+    slot 1 active: parameter 0x7D = |cur|
+    no longer in contact and moving (or the impact stops it): stop slot 1
+Play (0x72ED60): the sound's switch (SND vt+0x38, vt+0x4C with the surface), played, attached to the object;
+    the surface = a 1 m ray along the contact's normal through its point, mask 1, its sound id (0x647B30 → 0x645540)
+```
+
+The DLL reads the state with entity vt+0x7C and the last contact with vt+0x80 (the ragdoll's rest, 5.3; the decay's effect, 7).
+
+### 4.8 Zones [V]
+
+| Zone | Library body | Wrapper flags | World list | Update |
+|---|---|---|---|---|
+| floating | static phantom | 0x40, 0x400 | +0x9C | buoyancy per substep (`0x79C6D0`), entries (`0x79D140`), exits (`0x79D6C0`) |
+| repulsive | keyframed phantom | 0x40, 0x100 | +0x7C | `0x79D7D0` |
+| door | keyframed phantom | 0x40, 0x8000 | +0x8C | `0x79ECB0` |
+
+A zone skips the bodies it overlaps that are static, keyframed, of its own object, or of the object it's attached to (`obj+0x58`'s first entry).
+
+```
+repulsive (once a frame, no dt):
+    vZ = the zone's velocity, at most 5; n = the horizontal unit vector from the zone's centre to the body's
+    skip unless all round (wrapper 0x200) or dot(n, vZ) ≥ 0                     // only bodies ahead of its motion
+    c = n × Centrifugal; vR = vZ turned about up by −angle(vZ, n)/2
+    m = v_body·û(vR) < |vR| ? (vR − v_body) × Movement : 0
+    J = (c + m) × mass × Strength × the body's repulsive sensibility
+    P = centre − n × (RotationFactor × the body's largest AABB extent)
+    impulse J at P (vt+0x34), waking it when its AABB is larger than 0.2
+    a capsule following the skeleton (0x4000) is refitted between mid(A0, A1) and mid(B0, B1) first
+door: ω = the zone's yaw rate, arc = 2r·sin(ω·dt/2); a body on the side the door turns toward gets its velocity
+    along the zone's Y set to sensibility × RotationStrength × arc/dt and along X to sensibility × CentrifugalStrength
+floating: below VelocityUpMaxNorm, an upward impulse volume × f² × Density·1000 × |g| × h × sensibility (f the
+    submerged fraction; the water level waves within 20 m of the camera); entering plays its effects and sounds
+```
+
+### 4.9 `physics::Interface`'s other methods, the script natives, options and debug [V]
+
+The interface's queries and the gamecode's calls are [physics.md](physics.md) A.3; its other slots (vtable `0xC94840`): +0xC make the worlds, +0x14 a world by name, +0x24 / +0x28 make / destroy an entity (world 0), +0x30 / +0x34 a rigid / static body, +0x38 … +0x48 sphere / capsule / box / hull / mesh shapes, +0x50 … +0x58 mesh descriptors, **+0x5C a point-to-point joint** (`0x643C40` → `0x72B1E0`: world, body, body, anchor A, anchor B; the hung zombie's rope), +0x60 a hinge, +0x64 a sixDof, +0x68 a spherical, +0x6C destroy a joint, +0x70 delete an object (the rope), +0x74 the default library material ("Default material", friction 0.25), +0x78 / +0x7C make / destroy a material, +0x100 … +0x108 ballistic helpers (a launch velocity for a distance and an apex height with |g|; speeds to reach a target), +0x10C RagdollMaxCount, +0x110 … +0x124 empty.
+
+**The script natives**: all 108 `MOTION_*` (`MOTION_WorldGravitySet`, `MOTION_BodyLinearImpulseApply`, `MOTION_Report*`, `MOTION_RayCast*` …; `data/abi_map.csv`) are bound to `0x829D80`, an empty function shared with `EVE_Skip` (103 of them; 5 have no native: `MOTION_WorldGravityGet`, `WorldActivationSet`, `BodyCenterOfMassSet`, `BodySetIsDetectingCollision`, `BodyMatIdSet`), and the DLL calls none [V]. Their names still tell the library's vocabulary: "ray cast flags" for the query flags, "collision flags" for the group, "response flags" for the rules, "resting distance".
+
+**Options** (`0x5FEA10`): `RagdollMaxCount[:N]` (`DAT_00D32700`, 5; a bare option gives 0) is the only physics one. **Debug**: no physics draw exists; `RDP_DisplayDebugInfo` is bound to the empty native; the error formatter "World %s / Object %s / Body %s / Shape %s / Material %s / Constraint %s / Mesh Descriptor %s / Mesh Triangle Index %d / Entity %s" (`0x641460`) builds a string nobody prints; the "[PHYSICS] [%s] Body rank is invalid." and "You need to have a SKL associated to this object." messages (`0x73F200`) are never printed (a bone-linked body without a skeleton targets the identity). The enemy manager's debug text has the ragdoll count (5.4).
+
+## 5. Ragdolls
+
+### 5.1 The zombie's: `Fixed_Part_skeleton.mtn` [V data]
+
+The MTN of rank 1 (component 11) of `Zombie_Puppet_Fixed_Part_Ref.obj` (`38D0262B`), merged into every zombie body ([../gameplay/zombies.md](../gameplay/zombies.md) 2.2); the gamecode reaches it with `OBJ_MDFGet(obj, 0x44, 0, 1)`. All bodies type 2, `m_linkedEntityType` 1, sleeping 0.85 / 0.75 / 0.4 s, linear damping 0, angular damping 0.8998 (a log scale: each second keeps 10^−5.4 of the spin, [motion_library.md](motion_library.md) 4.2), flags 0x880 (contact reports; the overlap ignore when leaving keyframed). Each has two shapes: a collision shape in group 5 (rules from the table, query 0x200A8) and a larger hit shape in group 6 (query 0x10064) for the rays and sweeps.
+
+| # | Bone (`H_M_reg_Skelet.skn`) | Parent | Mass kg | Collision shape (group 5) | Hit shape (group 6) | gm | Sound |
+|---|---|---|---|---|---|---|---|
+| 0 | Hips `DED10611` | − | 9.37 | sphere r 0.16 | sphere r 0.19 | 19 | 38 Body |
+| 1 | RightUpLeg `757F1291` | 0 | 9.73 | capsule r 0.100, hl 0.164 | r 0.13 | 19 | 40 Leg |
+| 2 | LeftUpLeg `176183F0` | 0 | 9.32 | r 0.095, hl 0.164 | r 0.13 | 19 | 40 |
+| 3 | LeftLeg `060DF401` | 2 | 4.25 | r 0.080, hl 0.184 | r 0.13 | **27** / 19 | 40 |
+| 4 | RightLeg `863D09FC` | 1 | 4.27 | r 0.081, hl 0.184 | r 0.13 | **27** / 19 | 40 |
+| 5 | Spine1 `8F39FA4E` | 0 | 10.89 | r 0.18, hl 0.10 | r 0.20, hl 0.114 | 19 | 38 |
+| 6 | Head `07C159A2` | 5 | 10.0 | r 0.12, hl 0.03 | r 0.17, hl 0.017 | 19 | 37 Head |
+| 7 | LeftArm `EB830ADA` | 5 | 10.0 | r 0.075, hl 0.150 | r 0.10 | 19 | 39 Arm |
+| 8 | LeftForeArm `89B93A80` | 7 | 5.0 | r 0.072, hl 0.124 | r 0.10 | **27** / 19 | 39 |
+| 9 | RightArm `6BB3F727` | 5 | 10.0 | r 0.075, hl 0.150 | r 0.10 | 19 | 39 |
+| 10 | RightForeArm `7257A1AA` | 9 | 5.0 | r 0.072, hl 0.124 | r 0.10 | **27** / 19 | 39 |
+
+gm 19 is "Physics Ragdoll default" (friction 4, restitution 0.2), 27 "Ragdoll slide" (0.3, 0.2): the shins' and forearms' collision shapes slide. **Local groups**: each body's local group is its index and its local rules keep it from touching its neighbours: 0 not 1–5; 1 not 0, 4, 5; 2 not 0, 3, 5; 3 not 0, 2; 4 not 0, 1; 5 not 0, 1, 2, 6, 7, 9; 6 not 5; 7 not 5, 8; 8 not 7; 9 not 5, 10; 10 not 9. Since physical bodies are all in group 4 and 4 isn't in rules[4], a ragdoll's bodies never touch each other anyway (3, groups 4 and 5).
+
+**Joints** (owner itself, rank 1): spherical 0→1 and 0→2 (cones 0.35 / 0.6, twist 0.314), hinge 0→5 (−0.6 … 0), spherical 5→6 (0.6 / 0.5, twist 1.3), 5→7 and 5→9 (1.2 / 1.2, twist 0.7), hinges 1→4 and 2→3 (−2.2 … 0), 7→8 and 9→10 (−2.3 … 0.2).
+
+**Contacts**: analysed on bodies 0, 1, 2, 5, 6, 7, 9; impact `Zmb_Bsc_Sfx_Body_Land-Fall_SWITCH_RAGDOLL.smp`, slide `Zmb_Gen_Sfx_BodySlide_Lp.set`; extraction every 2 s.
+
+### 5.2 Its effectors and who sends them [V data, code]
+
+The gamecode's command ids are the effector ids (`0x10276080` → entity vt+0x48).
+
+| Command | Effector | Triggers | Configurations | Meaning |
+|---|---|---|---|---|
+| 0x32 | 50 | at once; extract | bodies 1–10 mode 2, motors 0.5 (gain 999) | **powered**: the limbs follow the animation by motors, the hips stay keyframed |
+| 0x33 | 51 | **timer (f) or the first contact of 1, 2, 5, 6, 7, 9**; extract | all mode 2 (the hips → 0), motors 0.1, evolution 1 → 0 at 0.5/s (0.2 s) | **limp** |
+| 0x3C | 60 | at once; extract | all mode 2, motors 0.1 → 0 (0.2 s) | limp |
+| 0x35 | 53 | timer (f; 0: at once); extract | all mode 0, motors 0 | **limp at once** |
+| 0x34 | 52 | at once | all mode 1, pose blend over 2 s | **back to the animation** (the get-ups) |
+| 0x36 | 54 | at once | all mode 1, pose blend over 0.5 s | back to the animation (from sleeping) |
+| 0x3D | 61 | at once; extract | bodies 0–6, 8, 10 mode 2, motors 0.2, damping 0.1 / 0.2 | hanging, powered |
+| 0x3E | 62 | at once; extract | all mode 2, damping 0.1 / 0.2, motors → 0 in 0.2 s | hanging, limp |
+| 0xE | (random spawn effector) | | none in this file | nothing |
+
+Effectors 15–21 are never sent by the zombie's code or its kit. **Who sends** [V]:
+
+- the hit's enter (`0x10260650`, [../gameplay/melee.md](../gameplay/melee.md) 5.3): down, or a leg hit without a fall, and the gate (5.4): `+0x283` = `+0x284` = 1, **0x32(0)** then **0x33(0.9 × the generic's length)** (`0x10273300`; 0.9 at `0x1031DC54`), lying;
+- the burn death (behaviour `0xB`, `0x102602B0`): the gate, 0x32(0), 0x33(1.0), generic `0x10001B`, lying;
+- behaviour 9's enter (`0x10261440`) and the corpses (`0x10254CC0`): `+0x284` = 1, **0x35(0)**; a spawner's scripted phase with `m_Ragdoll` (`0x100ADA60`): lying, 0x35(0.1);
+- the kit's signal list 3000 (`0x10271420`: each signal beginning this frame, its id and its length (`ACT_CurSignalLengthGet`); 0x3C only with `+0x283`; 0x3C, 0x33 and 0x35 lay the body down): `DEATH_Front_Heavy_Head_var1` / `_var2` 0x32 and 0x33 (1.467 / 1.533 s) at 0.033 s; `DEATH_Explode_*` 0x32 and 0x33 (0.400 / 0.433 s); `HIT_Back_Light_RightLeg_NoFall` 0x3C at 0.1 s; the `LYING_*_TO_STANDUP` get-ups 0x34 at 0.133–0.167 s; `SLEEPING_*_TO_CRAWL` 0x34 / 0x36; `Spawn_Hanging_Wait` 0x3E, `Spawn_Hanging_Booh1–3` 0x3D then 0x3E at 2.8 s;
+- the body's start (`0x1008DEB0`): 0xE(0), which does nothing.
+
+A new command cancels the modifier's pending effector (4.5): a death animation's 0x32 at 0.033 s cancels the hit's armed 0x33, which its own 0x33 re-arms with the signal's length.
+
+### 5.3 A ragdoll's life [V; I where marked]
+
+1. **Keyframed** (mode 1, group 5): every frame the bodies are driven by velocity onto their bones (4.3); the hit shapes (group 6) are what the bat's sweep and the bullets' rays hit.
+2. **0x32** (the hit, a death animation): the limbs go powered: physical, in group 4, motorised toward the animation's relative rotations (gain 999), the hips still keyframed; leaving keyframed, each body ignores what it overlaps until clear (1c, 0x800); the extraction pulls blocked bodies back. The bones take the physical pose; the bones between the bodies sit at bind (4.3).
+3. **0x33** fires at 0.9 × the death animation, or when a thigh, the spine, the head or an upper arm first touches something: every body powered with motors 0.1 falling to 0 in 0.2 s, the hips free: the body falls limp. Behaviour 9 and the corpses' 0x35 make it limp at once (mode 0).
+4. **While it lies** the puppet's state (`0x10275F30`, every AI update): `+0x280` some body is in mode 0 or 2, `+0x282` all are; `+0x281` idle (every such body asleep or disabled), with the enemy manager's live count (+0x298) going up when a ragdoll wakes and down when it sleeps. Fully ragdolled, the steering (`0x102806F0`, after the animation) moves the object to the ground under the hips (a 1 m ray down from body 0, mask 2) through the DYN, and turns its sight by the way body 5 lies (`0x10276160`); the repulsive zone is switched off (`0x10276F90`: on only with `m_bAuthorizeForcefield` and not fully ragdolled).
+5. **At rest** (behaviour 9's update, after at least 1 s, at most 5 s; `0x1008D780`): fully ragdolled, the hips asleep, or with contact analysis on, the state's "not moving" bits (0x30); otherwise the steering speed under 1e−7.
+6. **The get-up** (behaviour `0x31`, [../gameplay/melee.md](../gameplay/melee.md) 5.3): the lying pose read from body 5's matrix picks `LYING_*_TO_STANDUP`, whose list 3000 sends **0x34**: every body keyframed again, blending from the pose it lay in to the animation over 2 s (its bodies back to group 5); `+0x283` = `+0x284` = 0.
+7. **A death** stays limp. Once a death has lasted the actor's vt+0x170 (`0x10254EC0`), the enemy manager's cadaver loop (`0x10292D70`, the list sorted by `0x10291710`) calls each corpse's vt+0x1A0 (`0x10095FD0` → `0x10254CC0`): with 0 (a corpse past `ms_MaxCadaverCount` 8, which is also released, or one that isn't "cheap") the corpse is sent **0x35** every frame until it's fully ragdolled (the cap bypassed by `+0x284`); with 1 (cheap, `0x10254F20`, once `ms_MaxNonCheapCadaverCount` 2 corpses aren't) its modifiers other than the MTNs are switched off (its AI, kit and DYN), so it's frozen with its bodies still in the world [I: its live count isn't updated while its AI is off]. The decay (behaviour 3, `0x10262B30`) switches the repulsive zone off and every ragdoll shape's collision off (vt+0xA0(0, 0) [I]).
+
+### 5.4 The cap [V]
+
+`RagdollMaxCount` (5) reaches the enemy manager's `+0x29C` at its reset (`0x10292110`, the AI manager's init: `+0x298` = 0, `+0x29C` = physics vt+0x10C). The gate (`0x10276530`): `m_bAuthorizeRagdoll` and (`+0x280` or `+0x284` or `+0x298` < `+0x29C`, unsigned). **The cap counts awake ragdolls, not existing ones** (5.3, 4): a sleeping ragdoll frees its slot. The manager's debug text (`DAT_10379E8C+0x1080`): "Enemies alive=%d dead=%d cadaver=%d//%d (non-cheap=%d//%d)\nRagdolls=%d//%d". [I] A reset while ragdolls are awake would let later decrements wrap the count.
+
+## 6. Props, hats, pendulums [V]
+
+**Props** (the 519 `PFB_GPE_PHY_*` objects and the like; of the 731 objects with a dynamic body, the most common are packages, cans, plastic barrels, chairs, metal barrels, buckets, cones, bottles and tires, the rest hats, projectiles and explosive barrels) have no AI component: MOTION alone runs them. A prop is a dynamic body with a box or a hull (some with a query-only mesh in group 13), groups 1 or 12, contact reports and analysis on its body 0, its impact and slide sounds. What moves them: gravity and contacts (with the LD surfaces, group 0; other props; physical ragdolls); the player's and the zombies' repulsive zones (4.8); bullets (`0x1003C2E0`: an impulse along the shot × 10 at the hit, scaled by the shot flags; never on a zombie's body), the bat's wall hit (central, along the swing, `m_Effect_PafImpulse` 15) and the push (`0x100676F0`, at the hit), explosions (`Effect_Explosion`, `0x100407A0`: a sphere overlap with mask 0x110800, central impulses × (1 − 0.3·d/R)), mines and some special attacks (sphere overlaps, 10 × (1 − d/R)), scripts (`sharedLib::TriggerExec`'s `Exec_AddLinearImpulse` `0x1001EEA0` and `Exec_AddSphereImpulse` `0x1001F0B0`). `rabbids::GPE_MovableObjects` would push props by characters' zones and hits, but no object uses it ([../gpe/commodes.md](../gpe/commodes.md)); `GPE_Destructible_Gen` (28 explosive barrels and gas tanks) reads its body's centre for its effects.
+
+**Hats** (`0x1008CA20`, [../gameplay/gore.md](../gameplay/gore.md) 4.3): the outfit's hat object (`ChGen_*_Hat*.obj`, its `.mtn` one 4 kg dynamic body, box and sphere, group 1, gm 25) duplicated, its MTN applied, each body set to the hat's matrix and given the impulse normalize(normalize(dir) + 1.5 up) × `m_HatEjection_ImpulsionFactor` at the hit point; the hat and the zombie's repulsive zone don't collide (world vt+0xC between the two entities). **Pendulums** (`VFX_Flesh_Pendulum1..6`): a type-2 sphere on the effect's own bone and a dynamic sphere (0.52 kg, damping 0.3 / 0.3) on a spherical joint (cones 3.14, twist 0.785), group 12: the effect spawn (`0x102728D0`) duplicates the object, links it to the stump's bone and snaps its bodies (entity vt+0x40); MOTION swings it, no command. **CUT** (`0x102663C0`) disables the lost part's own body (shin 3 / 4, forearm 8 / 10, head 6) with vt+0xDC(0).
+
+**Hung zombies** (`0x100994A0`): every ragdoll body's sleep thresholds lowered (0.3, 0.3, 0.4 s), then a point-to-point joint (iface vt+0x5C, "Hung zombie rope constraint") from the rope object's body 0 to the head (body 6) with anchors (0, 0, 0) and (`m_ConstraintLength`, 0, 0); removed at death or destruction (vt+0x70); the hanging animations send 0x3D / 0x3E.
+
+**Projectiles** (grenade, molotov, flare, spitter: `Projectile_SentFromHand`, `0x1004A1B0`): body 0's velocity and spin set at the throw, collisions between it and the thrower's ragdoll entity off (world vt+0x10); group 18 collides with groups 1–5, 7, 11, 12, 15 and 18 but not 0, so projectiles bounce on the render meshes, not on the LD surfaces.
+
+## 7. The gamecode's calls [V]
+
+Every DLL use of an entity (`physics::Interface` vt+0x2C) or a body, by class; the queries are [physics.md](physics.md) A.3.3.
+
+| Function | Class (slot) | Use |
+|---|---|---|
+| `0x1001EEA0` / `0x1001F0B0` | `sharedLib::TriggerExec` `Exec_AddLinearImpulse` / `Exec_AddSphereImpulse` | an impulse on a body / on the bodies in a sphere (not the explosions) |
+| `0x1003C2E0` | `Effect_BulletImpact` | the bullet's impulse at the hit (not a zombie's body) |
+| `0x10044CC0`, `0x10045570`, `0x1004A1B0`, `0x1004A7D0`, `0x1004C520` | the projectiles | the water test, the launch ray's body part, the throw's velocities, the cartridge's ejection |
+| `0x100576E0`, `0x1025C0A0` | `Weapon_Entity`, the hit records | a hit body's position (vt+0x84), the head's critical |
+| `0x1006E1B0` | a turret item [I] | aims at body 0 (the hips) of an MTN with more than 5 bodies |
+| `0x1008CA20` | `BunnyPuppet` | the hat (6) |
+| `0x1008D780` | `BunnyPuppet` vt+0xB4 | the rest test (5.3) |
+| `0x1008DEB0` | `BunnyPuppet` start | the ragdoll's MTN kept (+0xB1C), command 0xE; the Wii U's head scales |
+| `0x10093C00`, `0x100994A0` | `BunnyActor` | the hung zombie's rope (6) |
+| `0x100C1680` | `GenericEnemy_Puppet` (unused) | its capsule's size |
+| `0x10100F80`, `0x1010F300`, `0x1010F740`, `0x10117310`, `0x1011B2D0` | an item's placement, RTS tests [I] | rays against one body (vt+0x80) |
+| `0x10131AD0` / `0x10131FF0` | `GPE_MovableObjects` (unused) | body 0's velocity |
+| `0x1013FDC0`, `0x10142930` | `GPE_Destructible` / `_Gen` | its body's centre for its effects (`0x10142930` reads the local centre of mass as a world point [open]) |
+| `0x101547F0`, `0x101574C0` | `Door` | the leaf's body collision on, the door zone's off ([../gpe/doors.md](../gpe/doors.md) 8.3) |
+| `0x10261440` | behaviour 9 | 0x35 and the paf's impulse: normalize(dir, z flattened when −0.9 < z < 0) × the paf's impulse, **central** (vt+0x30) on the first record's body |
+| `0x10262B30`, `0x1026AE00` | the decay, `CharacterVFX` | collisions off; the decay effect oriented by the ragdoll's last contact normal [I] |
+| `0x102663C0`, `0x10268630`, `0x102728D0`, `0x10275080` | `CharacterVFX`, `Puppet` | CUT's body off; the snaps (entity vt+0x40) of a teleport and of spawned effects |
+| `0x10275F30`, `0x10276080`, `0x10276160`, `0x10276320`, `0x10276F90` | `Puppet` | the ragdoll's state, commands, lying pose, the repulsive zone's switch (5) |
+| `0x102806F0` | `Steering` | the object under the hips (5.3) |
+| `0x10292110` | `EnemyManager` | RagdollMaxCount (5.4) |
+
+## 8. Proposed names (not applied)
+
+Loader: `0x7C8320 zd_MTN_Load`, `0x7C8270 zd_MTN_LoadCallback`, `0x7C8220 zd_MTN_RequestLoad`, `0x7C8150 zd_MTN_AfterLoading`, `0x6ECC80 zd_MDF_ReadHeader`, `0x73E250 zd_MotionBody_Create`, `0x73F990 zd_MotionBody_Serialize`, `0x73FE40 zd_FloatingZone_Serialize`, `0x740140 zd_RepulsiveZone_Serialize`, `0x73FDF0 zd_DoorZone_Serialize`, `0x7A7090 zd_MotionShape_Create`, `0x7A7BE0 zd_MotionShape_Serialize`, `0x7A7FC0 zd_ShapeSphere_Serialize`, `0x7A7E50 zd_ShapeBox_Serialize`, `0x7A7EB0 zd_ShapeCapsule_Serialize`, `0x7A7F20 zd_ShapeGeo_Serialize`, `0x7A8130 zd_ShapeGeo_SetGeometry`, `0x7A82A0 zd_MotionShape_ApplyGroupDefaults`, `0x7A7A10 zd_ShapeTriMesh_SetTriangleMaterials`, `0x7C3170 zd_MotionConstraint_Create`, `0x7C3F10 zd_MotionConstraint_Serialize`, `0x7A0D70 zd_MotionEffector_Create`, `0x7A1BA0 zd_MotionEffector_Serialize`, `0x7A1D10 zd_EffectorConfig_Serialize`.
+
+Modifier: `0x750110 zd_MTN_Construct`, `0x750B60 zd_MTN_Create`, `0x750BE0 zd_MTN_CreateEntity`, `0x750C90 zd_MTN_CreatePhysics`, `0x7506C0 zd_MTN_Activate`, `0x7506A0 zd_MTN_Deactivate`, `0x750780 zd_MTN_AddToWorld`, `0x751E80 zd_MTN_RemoveFromWorld`, `0x750E90 zd_MTN_DestroyEntity`, `0x751B10 zd_MTN_Duplicate`, `0x752120 zd_MTN_ResolveSkeleton`, `0x7521D0 zd_MTN_PrePhysics`, `0x752260 zd_MTN_PostPhysics`, `0x7524B0 zd_MTN_ApplyContactAnalyze`, `0x752420 zd_MTN_ApplyContactBodies`, `0x752500 zd_MTN_LoadContactSound`, `0x7A0DA0 zd_MTN_EffectorCommand`.
+
+`.mtn` bodies: `0x73C050 zd_MotionBody_Construct`, `0x73E0F0 zd_MotionBody_ApplyProperties`, `0x73EAB0 zd_MotionBody_CreateStatic`, `0x73E5C0 zd_MotionBody_CreateDynamic`, `0x73E630 zd_FloatingZone_Create`, `0x73E8C0 zd_RepulsiveZone_Create`, `0x73E4E0 zd_DoorZone_Create`, `0x742D10 zd_MotionBody_ApplyKeyframed`, `0x741220 zd_MotionBody_PrePhysics`, `0x741D70 zd_MotionBody_WriteBack`, `0x740E40 zd_MotionBody_ResetInBetweenBones`, `0x73F200 zd_MotionBody_GetTarget`, `0x73CEF0 zd_MotionBody_GetAnimLocalTarget`, `0x73F400 zd_MotionBody_GetPhysicsMatrix`, `0x740350 zd_MotionBody_ResetToTarget`, `0x73F4B0 zd_MotionBody_StartPoseBlend`, `0x73F570 zd_MotionBody_StartMotorEvolution`, `0x742030 zd_MotionBody_UpdateEvolution`, `0x741EA0 zd_MotionBody_EndEvolution`, `0x73F160 / 0x740460 zd_MotionBody_Get/SetMotorStrength`, `0x7A7430 zd_ShapeTriMesh_Build`, `0x7A7360 zd_ShapeConvex_Build`, `0x7A0320 zd_MotionShape_SwapRagdollGroup`.
+
+Effectors: `0x7A1FC0 zd_MotionEffector_Trigger`, `0x7A14A0 zd_MotionEffector_Apply`, `0x7A1200 zd_MotionEffector_Update`, `0x7A1520 zd_EffectorConfig_Apply`, `0x7A1630 zd_EffectorConfig_ApplyToBody`, `0x7A22A0 zd_MotionEffector_Reset`, `0x7A2320 zd_EffectorConfig_Reset`.
+
+Entity: `0x72CE40 zd_PhysicsEntity_Create`, `0x72C0C0 zd_PhysicsEntity_Construct`, `0x72CC50 / 0x72E3F0 zd_PhysicsEntity_Add/RemoveFromWorld`, `0x72DCB0 zd_PhysicsEntity_GetBody`, `0x72CD10 zd_PhysicsEntity_ResetBodiesToTargets`, `0x72D030 zd_PhysicsEntity_ExtractBones`, `0x72D060 zd_PhysicsEntity_ExtractBody`, `0x72CD40 zd_PhysicsEntity_EffectorCommand`, `0x72F9A0 zd_PhysicsEntity_UpdateWorldLists`, `0x72F470 zd_PhysicsEntity_AnalyzeContacts`, `0x72FCF0 zd_PhysicsEntity_UpdateContactSounds`, `0x72ED60 zd_PhysicsEntity_PlayContactSound`, `0x730200 zd_PhysicsEntity_UpdateSkeletonExtraction`, `0x647B30 zd_Physics_GetSurfaceAlongRay`.
+
+Body wrapper, joints, world: `0x7237B0 zd_PhysicsBody_Construct`, `0x7250B0 zd_PhysicsBody_CreateStatic`, `0x724F00 zd_PhysicsBody_CreateRigid`, `0x729350 zd_PhysicsBody_SetKeyframed`, `0x729880 / 0x725B60 zd_PhysicsBody_Set/GetMoveMode`, `0x7267B0 zd_PhysicsBody_DriveTo`, `0x729C50 zd_PhysicsBody_Teleport`, `0x7264D0 zd_PhysicsBody_SetMotorTarget`, `0x726080 zd_PhysicsBody_IgnoreOverlapping`, `0x7247C0 zd_PhysicsBody_ScaleShotImpulse`, `0x724660 zd_PhysicsBody_PullPointToCom`, `0x724D90 zd_PhysicsBody_DampingToLib`, `0x728BB0 zd_PhysicsBody_SetCollisionGroup`, `0x79FE10 zd_PhysicsShape_SetGroup`, `0x72AB70 zd_PhysicsJoint_Construct`, `0x72AC60 zd_PhysicsJoint_StrengthToGain`, `0x729810 zd_PhysicsJoint_EnableMotor`, `0x72AD10 / 0x72B030 / 0x72B1E0 / 0x72B2C0 zd_PhysicsJoint_Create{SixDof,Hinge,PointToPoint,Spherical}`, `0x72BAC0 zd_PhysicsMaterial_Create`, `0x7C2DA0 zd_MotionConstraint_AfterLoading`, `0x7C48C0 zd_MotionConstraint_Link`, `0x7C2E20 zd_MotionConstraint_CanCreate`, `0x7C3590 zd_MotionConstraint_CreateJoint`, `0x7307A0 / 0x731410 / 0x731240 zd_PhysicsWorld_Disable/Enable/IsDisabledPair`, `0x72A600 zd_PhysicsWorld_CheckDisabledPair`, `0x731560 zd_PhysicsWorld_RemovePendingEffectorsOf`.
+
+Zones and reports: `0x79D7D0 zd_RepulsiveZone_Update`, `0x79ECB0 zd_DoorZone_Update`, `0x79D140 zd_FloatingZone_Update`, `0x79C6D0 zd_FloatingZone_ApplyBuoyancy`, `0x799C50 / 0x799DB0 zd_PhysicsBody_GatherContacts/Overlaps`, `0x7995B0 / 0x799780 zd_PhysicsBody_BuildContact/OverlapReports`.
+
+Manager and worlds: `0x63FB60 zd_Physics_Construct`, `0x645850 zd_Physics_CreateWorlds`, `0x647E00 zd_Physics_Update`, `0x645620 zd_Physics_GetStepDt`, `0x645820 zd_Physics_GetWorld`, `0x645530 zd_Physics_GetRagdollMaxCount`, `0x6460A0 zd_Physics_InitCollisionRules`, `0x647340 zd_Physics_InitQueryFlags`, `0x6451C0 zd_Physics_GetGroupRules`, `0x647F00 zd_Physics_GetGroupQueryFlags`, `0x7311B0 zd_PhysicsWorld_Create`, `0x7302E0 zd_PhysicsWorld_Construct`, `0x731710 zd_PhysicsWorld_SetGravity`, `0x7317A0 zd_PhysicsWorld_Step`, `0x731070 zd_PhysicsWorld_PreFrame`, `0x731140 zd_PhysicsWorld_PreSubstep`, `0x731EE0 zd_PhysicsWorld_Substep`, `0x730FD0 zd_PhysicsWorld_PostSubstep`, `0x730AE0 zd_PhysicsWorld_PostFrame`; `0x5FEA10 zd_ParseEngineOption`. The library's are [motion_library.md](motion_library.md) 10.
+
+TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-person-body)): `0x73BB40 zd_SHP_Load`, `0x7A6A80 zd_SHP_SerializeShape`, `0x847030 zd_SHP_SerializeEntry`.
+
+## 9. Open questions
+
+1. Who sets an object's +0x18 flag 0x4000000 (not inserted into its world), and who calls the modifier's vt+0x14 (removal: sectors?).
+2. The body flags 0x2 (wrapper flag 4), 0x1000 (library +0x6E bit 6) and the shape flag 0x4 (entry flag 0x10, body +0x6C bit 0, world events 4 / 5); the body wrapper's vt+0xA4, the decay's vt+0xA0(0, 0).
+3. `skl+0x65`, which the write-back sets and no SKL reader traced so far reads.
+4. The keyframed drive's centre-of-mass handling (`0x7267B0`'s vt+0x58) and the exact convention of the hinge angle and the spherical target in mode 2 (`0x7264D0`): SIMD-heavy, [I] until transcribed.
+5. The floating zone's +0x118 (the shot factor in water) is never set by `0x73E630`.
+6. Whether `GPE_Destructible_Gen` (`0x10142930`) really uses a local centre of mass as a world point (an original bug if so).
+7. The library's own open points: [motion_library.md](motion_library.md) 11.
+
+## 10. In the engine, and what it lacks
+
+**Has** (2026-10-01): `motion/file` reads a `.mtn` up to its bodies and shapes (1b–1d); `motion/collision_group` the query flags above; `motion/world` is a stand-in for the static bodies of "Physics Main World" as a ray sees them (deviations.md T16): the mesh shapes (type 3) of the level's MOTION components (`k3d::Scene::motionObjects`, role 68) in their objects' transforms, the nearest triangle a segment crosses (either face) among the shapes whose query flags share a bit with the ray's mask, and the surface `0x645540` reads there. `physics::Queries` (the engine's `physics::Interface`) answers a ray's hit and position from the collision objects (T8) and its surface (vt+0xC) from this stand-in, which is what the footsteps and landings read ([../player.md](../player.md), Footsteps). A run-time object's MOTION component (class `0x44`) is a `motion::Modifier` holding its parsed file (shared between copies of an object), with each body's `m_linkedEntityType` and `m_boneChannel` kept: the capsule sweep stand-in tests the bone-linked bodies (a ragdoll's: the zombies' `Fixed_Part_skeleton.mtn`) at their bones' poses, which is how the cricket bat finds a zombie's body parts ([physics.md](physics.md) A.3; [../gameplay/melee.md](../gameplay/melee.md) 4.2; T37). RagdollMaxCount answers 0 and the effector commands do nothing (T38).
+
+**The stand-ins against the traced library** (to fold into T8, T16 and T37 when they're next touched, and retire with package 7): the library's rays meet mesh triangles from the front only (T16's stand-in takes either face); a ray starting inside a sphere, box or hull doesn't hit it, and a sweep that starts overlapping a shape or within 1 mm of it doesn't hit it (the stand-ins hit such a shape at their origin); a sweep reports only a mesh's nearest front-facing triangle; equal distances put the later hit first; T37 (1) names `Zombie_puppet_skeleton.mtn`, but the zombies' ragdoll, which the stand-in reads, is `Fixed_Part_skeleton.mtn` (the other belongs to the unused `Zombie_puppet.obj`).
+
+**Lacks**: the constraints and effectors in the reader, the contact sounds' fields; the manager's worlds, step and frame slot; entities, body wrappers and joints; the library (bodies, integration, sleeping, the broadphase, the narrowphase for the shapes the data uses, the solver, joints and motors); the keyframed drive and the write-back into the skeleton; effectors and evolutions; contact analysis and sounds; zones; queries on the library's world (the stand-ins of T8, T16, T37 (1)); the gamecode's ragdoll (T38 (1)), hats and pendulums (T38 (2), gore.md package 7), CUT's body switch, the hung zombie's rope, the corpses' limp command, the bodies' teleports (T24, T42 (9)), the doors' and commodes' bodies and zones (T26 (6), T29 (7)).
+
+## 11. Implementation plan
+
+The engine work goes in `engine/src/motion` (the `.mtn` side and the engine's layer, one concept per file: `file`, `modifier`, `entity`, `body`, `joint`, `effector`, `contact_analysis`, `zone_repulsive`, `zone_door`, `zone_floating`, `world`, `manager`) and the library in a module of its own beside it, `engine/src/mot` (our name [I]: the exe calls it only the "Motion" module; its own concepts: `world`, `broadphase`, `narrowphase` with one file per pair routine the data needs, `shape_sphere` / `_box` / `_capsule` / `_hull` / `_mesh`, `rigid_body`, `island_manager`, `solver` and its rows, `joint_hinge`, `joint_spherical`, `joint_p2p`, `query`); the gamecode's side stays in `engine/src/rabbids` and reaches it only through `physics::Interface` (`abi/physics.h`). Every package is sized for one agent, ends with its check, and states its temporary differences in [../deviations.md](../deviations.md). The library is built single-threaded in the original's island order, in single precision with the exe's operation order and no fused multiply-adds, like the DYN (determinism, 11.1).
+
+**Order.** 1 → 2 → 3 → 4 → 5 is the zombie's ragdoll (the first payoff, at the traced switch); 6 the props; 7 the queries (retiring T8, T16, T37 (1) and firearms' stand-in); 8 gore's bodies; 9 the doors and commodes. 6 needs 2–4; 7 needs 2; 8 needs 5; 9 needs 3. A package that changes a regression case says which and why.
+
+1. **The data and the world's shell** (engine). The reader completed (constraints, effectors, contact analysis and sounds; a check that all 18,780 files read to their end, as the Python parser does); the manager (`zd_Physics`: both worlds, gravity −20, dt = min(dt, 1/15), mode 0 with 2 / 1 steps, the group rules (3) and query flags tables); entities and body wrappers for the level's MOTION components and the run-time objects' (activation and insertion as 3 says, the object flag 0x4000000 [I] unset); MOTION's step in the frame's slot (after the old-transform pass, before event 1) with only the keyframed bodies following their bones and objects, placed on their targets (a stand-in [I] for the drive by velocity until package 3; nothing dynamic yet: the library comes with 2); `physics::Interface` vt+0x2C answering real entities and bodies (vt+0x24, +0x28, +0x7C, +0x84 from the driven bodies). Check: `zd_physics --motion` (new) lists the subway's bodies by world, group, kind and transform; a zombie's 11 ragdoll bodies on their bones each frame within 1e−5 of `SKL_GlobalGet`; every existing case identical (the stand-ins still answer the queries). [I]s left: 0x4000000; the removal's caller; the keyframed bodies placed rather than driven (until 3).
+2. **The library, bodies and contacts** (engine, `mot`). Rigid and static bodies with their shapes (sphere, box, capsule, triangle mesh, hull: mass, inertia, AABB), the broadphase (its pairs in the original's order: the serials, the radix sort, the exclusions), the narrowphase for the pairs the first payoff needs (capsule and sphere against a triangle mesh with the coplanar-patch filter; capsule–capsule, sphere–capsule, sphere–sphere), manifolds with the feature-id warm start, the island manager (the sort with MSVC's `qsort` reproduced, merges and splits), the solver (rows 0 / 1 and patch friction 4 / 5, 8 iterations, Baumgarte 0.1 and −0.01, restitution's cut), integration and sleeping. Check: a new headless case `motion_drop` (`zd_physics --motion-drop`): a capsule of the ragdoll's thigh and a 0.16 m sphere (group 4) dropped from 1 m onto the subway's `DEC_TOPO_Subway_Main` (group 0), positions and velocities every substep (the free fall at −20 m/s² in dt/2 steps, the contact, the rest, asleep after 0.5 s), the numbers in the commit; every existing case identical. [I]s left: the module's sleep callback, the special islands, the inertia's parallel-axis signs until transcribed from the assembly.
+3. **Joints, motors, keyframed bodies** (engine). Spherical (the anchor block, the elliptical cone, the twist rows, the orientation motor) and hinge (the 5-DOF block, the limits, the motor) joints with the 0.4 joint factor; keyframed bodies (zero inverse mass, their set velocities), the move modes, the joint wrapper and its motor gain, the keyframed switch with the group swap 4 ↔ 5 and the 0x800 overlap ignore, point-to-point (the hung zombie). Check: `motion_chain`: the zombie's ragdoll alone (its 11 bodies, all mode 0 from its bind pose 1 m above the subway's floor): its fall, its joints within their limits, at rest and asleep; the same with the hips keyframed and the limbs in mode 2 (motors toward the bind pose): the limbs held. [I]s left: the cone ellipse's and the motor rows' exact algebra until transcribed.
+4. **The engine's ragdoll** (engine). The pre-frame drive (DriveTo, the motor targets from AnimLocal), the write-back into the skeleton (the in-between bones at bind, the root's local), effectors (the trigger, the timer, the contact trigger, the configurations, the cancel), the evolutions, the extraction and its period, contact reports and analysis, the contact sounds through the sound kits (the switch's surface ray), `physics::Interface` vt+0x10C answering `RagdollMaxCount` (5, the option parser's default) and vt+0x48 running commands. Check: `zd_player --zombie Roaming_00` with a scripted command sequence on the subway zombie (a tools-only `--zcmd 0x32,0;0x33,1.0`): the bodies' modes, groups, positions and the bones written each frame; the body lies on the floor (body 0's height, body 5's matrix); the impact sound `Zmb_Bsc_Sfx_Body_Land-Fall` on the Material switch (`--sound`). The gamecode's paths still read 0 from the cap until 5. [I]s left: the drive's centre-of-mass and rcpps details.
+5. **The zombie's ragdoll in the gamecode** (gamecode; retires T38 (1)). The enemy manager's cap from vt+0x10C at its reset, the gate, the commands from the hit's enter, the burn death, behaviour 9 (its paf impulse, central), the corpses' 0x35 in the cadaver loop, list 3000's signals, the puppet's ragdoll state (`0x10275F30`) and the live count, the rest test (`0x1008D780`), the steering's follow under the hips (`0x102806F0`), the repulsive zone's switch (`0x10276F90`), the lying pose from body 5's real matrix, the get-up's 0x34. Check: `zombie_kill`, `zombie_death_fall`, `zombie_death_down`, `zombie_combo`, `zombie_finish_lying` (their numbers change: the commit gives them): the death's 0x32 then 0x33 at 0.9 × its length or the first contact, the body limp and asleep on the subway's floor, the object under the hips; a knock-down's get-up blending from the lying pose; a render `zombie_ragdoll` of the lying body; the cap: six zombies knocked down at once (`--zpaf` on six), the sixth plays its animation (behaviour 8). [I]s left: none new (the cap's wrap is the original's).
+6. **Props** (engine). Box and hull contacts (box–mesh, hull–mesh by SAT and clipping, box–box, hull–hull), the repulsive zones (the player's and the zombies', with the skeleton-following capsule), the door zones, the props' contact sounds (impact and slide `.set`s with parameter 0x7D), the impulses the gamecode gives (body vt+0x30 / +0x34 / +0x3C with the shot flags: the bat's wall hit, the push, bullets once firearms' package 3 is in, the scripts' execs). Check: `prop_push`: the player walking into the Safe House's detergent drum and cart (their positions per frame, their sounds); `prop_shove`: the push into a subway package; renders of the cart pushed. [I]s left: the k-d tree's split heuristic (its pair order is by serials, so only speed depends on it); the floating zones' shot factor (+0x118, never set: 9); the shape flag 0x4's library bit.
+7. **Queries on the library** (engine; retires T8, T16, T37 (1), and firearms' package-1 stand-in). Rays (front faces, sorted inserts, ties before), sphere and capsule sweeps (conservative advancement with the 1 mm skin, no hit from a start inside, a mesh's nearest triangle), overlaps (discovery order), maxHits 0 as "any hit", the filter (any / all masks, the materials'), the ignore list by entity, the hit record (+0x34 the distance), the asynchronous context 1. Check: every case that casts (footsteps, landings, the ground snap, the lines of sight, the torch, the interactions, the bat, the bullets) compared with the stand-ins' numbers: the differences explained in the commit (the render meshes now hit instead of the COBs for default masks, T8's prediction). [I]s left: the capsule ray (`0x8EE890`) until decoded.
+8. **Gore's bodies** (gamecode; gore.md package 7; T38 (2), T42 (9)). The hat's ejection (`0x1008CA20`: the impulse, the pair off), the pendulums' and stumps' snap (entity vt+0x40), CUT's body off, the explosions' impulses. Check: a headshot's hat flying and landing; a cut shin's pendulum swinging (`--gore` rows).
+9. **Doors and commodes** (engine and gamecode; T26 (6), T29 (7), T24's placement). The doors' keyframed bodies and door zones following the leaf, the body switch of `0x101547F0`, the commode's shelf's bodies, placements moving MOTION bodies (entity vt+0x40). Check: the doors' cases with a prop in a door's swing.
+
+### 11.1 Determinism and the regression cases
+
+- **Inside our engine** a physics case must come out identical run to run: single-threaded, the islands in the island manager's order (its `qsort` reproduced, ties included), no fused multiply-adds, our own fixed implementations of `powf`, `sinf`, `cosf` and of the `rcpps` / `rsqrtps` refinements (the original's results with those differ between CPU vendors, so bit equality with a PC is out of reach; [motion_library.md](motion_library.md) 7). `zd_player`'s fixed 1/60 dt makes each frame two steps of 1/120.
+- **Random draws**: MOTION draws only from the exe's random table (`DAT_00DB9360`, cursor `DAT_00DBB360`) for an effector's random deadline and from its own LCG for the spawn effector 14, neither of which the zombie's file uses; so the ragdoll moves no gamecode draw. The gamecode's draws (behaviour 9, the reactions) are unchanged.
+- **Cases that will change**: every zombie death and knock-down (`zombie_kill`, `zombie_death_fall`, `zombie_death_down`, `zombie_combo`, `zombie_fight`, `zombie_finish`, `zombie_finish_lying`, `zombie_finish_blow`, `melee_zombie`, `subway_domino`), the props' (the subway's packages and cones fall to their rest at load: their first frames), and with package 7 every ray case. Each package's commit lists the changed rows with their numbers.
+- **Sleep and the cap**: a case that knocks down more than five zombies depends on which ragdolls are asleep at each hit; keep such cases short and explicit.
+
+## 12. To check in retail
+
+1. A zombie killed by the bat: does it play its death animation for most of its length and then go limp (about 90 % in), or collapse at once when its back or head hits a wall or the floor first?
+2. A knocked-down zombie (the fourth quick bat hit): does it lie limp where it fell, and get up with its body blending from the pose it lies in over about 2 s?
+3. Hits on a zombie that lies on the ground: does each hit jolt the body (behaviour 9's impulse) and the body settle again?
+4. With six or more zombies knocked down at once: do the later ones fall with their animation only (no ragdoll)?
+5. Dead bodies: still while you look, limp after some seconds; do they slide down slopes and stairs?
+6. Do dead zombies' limbs pass through each other (the ragdoll's bodies don't collide with each other, nor with another ragdoll's)? Do bodies sink into small render detail (debris, furniture without its own collision) and rest on the coarser collision floor?
+7. Props: the Safe House's detergent drum and cart pushed by walking into them, with impact and scrape sounds; the subway's packages and cones fall over when bumped.
+8. A hat knocked off by a headshot: does it bounce and come to rest on the floor?
+9. A cut limb's dangling flesh swings with the zombie's motion.
