@@ -44,6 +44,11 @@ i64 MDF_IDGet(zd_MDF* modifier);                                  // 659, 0x7534
 i64 OBJ_MdfCountGet(zd_OBJ* object);                              // 1110, 0x6CF9C0: +0x2C
 zd_MDF* OBJ_MdfByRankGet(zd_OBJ* object, i64 rank);               // 1109, 0x6CF800: +0x28[rank], null past the end
 zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
+// 2411 (0x6CE340): OBJ_Duplicate with the model's transform block at that position (0x48F550,
+// 0x633320(1, block, 1)), then the copy's initialisation (0x632560)
+zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
+// 1062 (0x6CD210): the axes from a banking and a sight (0xB63390), the position kept (0x62FA40)
+void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930
 i64 OBJ_MdfCountGetByType(zd_OBJ* object, i64 type);              // 0x6CF9A0 -> 0x633F00
@@ -61,5 +66,6 @@ void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to);
 f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C
 void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value);     // 0x7540F0 -> vt+0x80
 void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value);     // 0x7542A0 -> vt+0x7C
+i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index);                 // 657, 0x7531D0 -> vt+0x88
 
 }  // namespace obj

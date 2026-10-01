@@ -71,6 +71,7 @@ RENDERS=(
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
   "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
+  "subway_zombie_puffs||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 6.5,-1.5,55.5,124 --play-input 115~.;10~.~0,8"
   "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-paf 0x1008001,20,1 --play-input 90~."
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
 )
@@ -114,6 +115,7 @@ TEXTS=(
   "zombie_smell|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
   "zombie_voices|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
+  "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
   "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
   "player_paf_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
   "player_battery_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"

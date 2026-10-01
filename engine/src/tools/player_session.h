@@ -25,6 +25,7 @@
 #include "snd/snf_interface.h"
 #include "snd/snk_interface.h"
 #include "txt/dialog_sdk.h"
+#include "vfx/modifier.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -90,6 +91,9 @@ public:
     // The visual items the objects registered (the first-person body's parts), for the renderer
     // (render::Renderer::setVisualItems), as they are after the last frame.
     std::vector<k3d::VisualItem> visualItems() const;
+    // The particle systems the objects registered (the effects the gamecode duplicated), for the
+    // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
+    std::vector<vfx::ParticleItem> particleItems() const;
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }
@@ -147,6 +151,12 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // zd_player / zd_viewer --give: a weapon given to the player (abi/tools.h)
     bool weaponGive(u32 entityKey) { return tools_->zd_PlayerWeaponGive(entityKey); }
+    // The effects' events since the last call (zd_player --gore)
+    std::vector<zd_GoreEvent> goreEvents() const {
+        std::vector<zd_GoreEvent> out(4096);
+        out.resize(size_t(tools_->zd_GoreEventsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The stimuli the weapons' shots emitted since the last call
     std::vector<zd_StimulusInfo> stimuli() const {
         std::vector<zd_StimulusInfo> out(64);

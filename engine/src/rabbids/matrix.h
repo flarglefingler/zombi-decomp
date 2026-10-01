@@ -167,4 +167,66 @@ inline core::Mat4 matrixSlerp(const core::Mat4& from, const core::Mat4& to, f32 
     return matrixFromQuat(quatSlerp(quatFromMatrix(from), quatFromMatrix(to), t));
 }
 
+// 0x1005F560 (thiscall: the matrix's inverse into this one): the rotation's adjugate over its
+// determinant (identity when the determinant is 0), the translation -t through it; the w column
+// (0, 0, 0, 1).
+inline core::Mat4 matrixInverse(const core::Mat4& matrix) {
+    const f32* s = matrix.m;
+    f32 i00, i01, i02, i10, i11, i12, i20, i21, i22;
+    const f32 s4 = s[4];
+    i10 = s[6] * s[8] - s4 * s[10];
+    i00 = s[5] * s[10] - s[9] * s[6];
+    const f32 s2 = s[2];
+    i20 = s[9] * s4 - s[5] * s[8];
+    const f32 det = s[0] * i00 + s[1] * i10 + s2 * i20;
+    if (det == 0.0f) {
+        i00 = 1, i01 = 0, i02 = 0, i10 = 0, i11 = 1, i12 = 0, i20 = 0, i21 = 0, i22 = 1;
+    } else {
+        const f32 inv = 1.0f / det;
+        const f32 s1 = s[1];
+        i00 = i00 * inv;
+        i20 = i20 * inv;
+        i01 = (s2 * s[9] - s1 * s[10]) * inv;
+        i10 = i10 * inv;
+        i02 = (s1 * s[6] - s2 * s[5]) * inv;
+        i12 = (s2 * s[4] - s[0] * s[6]) * inv;
+        i21 = (s1 * s[8] - s[0] * s[9]) * inv;
+        i22 = (s[0] * s[5] - s[1] * s4) * inv;
+        i11 = (s[0] * s[10] - s2 * s[8]) * inv;
+    }
+    const f32 ty = -s[13], tx = -s[12], tz = -s[14];
+    core::Mat4 m;
+    m.m[0] = i00, m.m[1] = i01, m.m[2] = i02, m.m[3] = 0;
+    m.m[4] = i10, m.m[5] = i11, m.m[6] = i12, m.m[7] = 0;
+    m.m[8] = i20, m.m[9] = i21, m.m[10] = i22, m.m[11] = 0;
+    m.m[12] = ty * i10 + tx * i00 + i20 * tz;
+    m.m[13] = ty * i11 + tx * i01 + i21 * tz;
+    m.m[14] = ty * i12 + tx * i02 + i22 * tz;
+    m.m[15] = 1;
+    return m;
+}
+
+// 0x10012790 (thiscall: a × b into this one): `a` then `b` (rows through b's rotation, a's
+// translation through b's matrix); the w column (0, 0, 0, 1).
+inline core::Mat4 matrixMul(const core::Mat4& matrixA, const core::Mat4& matrixB) {
+    const f32* a = matrixA.m;
+    const f32* b = matrixB.m;
+    core::Mat4 m;
+    m.m[13] = a[12] * b[1] + a[13] * b[5] + b[9] * a[14] + b[13];
+    m.m[14] = b[2] * a[12] + b[6] * a[13] + a[14] * b[10] + b[14];
+    m.m[12] = a[12] * b[0] + b[4] * a[13] + a[14] * b[8] + b[12];
+    m.m[5] = a[4] * b[1] + a[5] * b[5] + a[6] * b[9];
+    m.m[8] = a[8] * b[0] + a[9] * b[4] + a[10] * b[8];
+    m.m[1] = a[0] * b[1] + a[1] * b[5] + a[2] * b[9];
+    m.m[2] = a[0] * b[2] + a[1] * b[6] + a[2] * b[10];
+    m.m[4] = a[4] * b[0] + a[5] * b[4] + a[6] * b[8];
+    m.m[0] = a[0] * b[0] + a[1] * b[4] + a[2] * b[8];
+    m.m[6] = a[4] * b[2] + a[5] * b[6] + a[6] * b[10];
+    m.m[9] = a[8] * b[1] + a[9] * b[5] + a[10] * b[9];
+    m.m[10] = a[8] * b[2] + a[9] * b[6] + a[10] * b[10];
+    m.m[3] = m.m[7] = m.m[11] = 0;
+    m.m[15] = 1;
+    return m;
+}
+
 }  // namespace rabbids

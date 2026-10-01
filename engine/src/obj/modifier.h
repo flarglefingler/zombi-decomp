@@ -112,6 +112,14 @@ public:
     virtual void zd_Seti(u64 key, i64 value) {}
     virtual void zd_Setf(u64 key, f32 value) {}
     virtual f32 zd_Getf(u64 key) const { return 0.0f; }
+    // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
+    // (vfx/modifier.h, 0x7ECAB0); the others read 0.
+    virtual i64 zd_Geti(u64 key) const { return 0; }
+
+    // [I] The K3D render's update of the modifier's registered item, once a frame after the flush
+    // of the objects' changes (wor::Objects::renderUpdate): a particle system steps (vfx/modifier.h,
+    // the item's 0x538420 -> 0x538480). The others have nothing to update.
+    virtual void zd_RenderUpdate(f32 dt) { (void)dt; }
 
     // Callbacks (ai::EngineInterface vt+0x48): `callback` runs on `aiModifier`'s instance when
     // this modifier runs the callbacks of `id`.

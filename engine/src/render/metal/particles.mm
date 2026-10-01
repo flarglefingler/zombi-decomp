@@ -21,21 +21,25 @@ void Renderer::Impl::drawParticles(id<MTLRenderCommandEncoder> enc, const Partic
 id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                                              std::vector<vfx::ParticleBatch>& batches, std::vector<ParticleDraw>& draws,
                                              std::vector<ParticleDraw>& refractionDraws) {
-    if (!particleWorld) return nil;
+    if (!particleWorld && runtimeParticles.empty()) return nil;
     const core::Vec3 forward = cam.forward(), right = cam.right();
     const core::Vec3 up = core::cross(right, forward);
-    particleWorld->build(cam.position, right, up, forward, vertices, batches);
+    if (particleWorld) particleWorld->build(cam.position, right, up, forward, vertices, batches);
+    // The run-time objects' systems after the scene's (the effects the gamecode duplicated)
+    std::vector<const vfx::ParticleSystem*> runtime;
+    for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
+    vfx::quadsBuild(runtime, cam.position, right, up, forward, vertices, batches);
     if (vertices.empty()) return nil;
     u32 maxQuads = 0;
     for (const vfx::ParticleBatch& b : batches) {
         maxQuads = std::max(maxQuads, b.vertexCount / 4);
-        auto it = emitterGpu.find(b.emitter);
-        if (it == emitterGpu.end()) continue;
+        const EmitterGpu* g = emitterGpuFind(b.emitter);
+        if (!g) continue;
         // An item of its object's sectors (0x4DCC80); its volume isn't traced: the batch's
         // centre and the emitter's radius are tested
-        if (!sectorView.accepts(it->second.sectors, b.center, it->second.radius)) continue;
-        for (const GpuMaterial* m : it->second.layers) draws.push_back({&b, m, &it->second});
-        for (const GpuMaterial* m : it->second.refractionLayers) refractionDraws.push_back({&b, m, &it->second});
+        if (!sectorView.accepts(g->sectors, b.center, g->radius)) continue;
+        for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
+        for (const GpuMaterial* m : g->refractionLayers) refractionDraws.push_back({&b, m, g});
     }
     if (maxQuads > quadIndexCapacity) {
         quadIndexCapacity = std::max(maxQuads, 1024u);
@@ -80,22 +84,25 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
 // This frame's mesh particles as draws, sorted into the passes like scene draws.
 void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
                                         std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut) {
-    if (!particleWorld || noParticles) return;
+    if ((!particleWorld && runtimeParticles.empty()) || noParticles) return;
     std::vector<vfx::MeshParticle> list;
-    particleWorld->buildMeshes(list);
+    if (particleWorld) particleWorld->buildMeshes(list);
+    std::vector<const vfx::ParticleSystem*> runtime;
+    for (const vfx::ParticleItem& item : runtimeParticles) runtime.push_back(item.system);
+    vfx::meshesBuild(runtime, list);
     for (const vfx::MeshParticle& m : list) {
-        auto it = emitterGpu.find(m.emitter);
-        if (it == emitterGpu.end() || m.mesh >= it->second.meshItems.size()) continue;
+        const EmitterGpu* gpu = emitterGpuFind(m.emitter);
+        if (!gpu || m.mesh >= gpu->meshItems.size()) continue;
         f32 scale = 0;
         for (int c = 0; c < 3; c++)
             scale = std::max(scale, core::length({m.transform.at(0, c), m.transform.at(1, c), m.transform.at(2, c)}));
-        for (const DrawItem& t : it->second.meshItems[m.mesh]) {
+        for (const DrawItem& t : gpu->meshItems[m.mesh]) {
             DrawItem d = t;
             copyMatrix(m.transform, d.uniforms.model);
             for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
             d.center = m.transform.transformPoint(t.center);
             d.radius = t.radius * scale;
-            if (!sectorView.accepts(it->second.sectors, d.center, d.radius)) continue;
+            if (!sectorView.accepts(gpu->sectors, d.center, d.radius)) continue;
             if (d.material->refraction) {
                 if (refractionOut) refractionOut->push_back(d);
                 continue;

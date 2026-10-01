@@ -17,6 +17,7 @@
 #include "rabbids/door.h"
 #include "rabbids/game_flow.h"
 #include "rabbids/game_manager.h"
+#include "rabbids/gore_log.h"
 #include "rabbids/hud.h"
 #include "rabbids/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
@@ -201,6 +202,15 @@ public:
         flow.inGameEnter();
     }
     void zd_GameUpdate(f32 dt) override { zd_GameFlow::instance().inGameUpdate(dt); }
+
+    i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) override {
+        i32 n = 0;
+        for (const zd_GoreEvent& e : zd_GoreLogTake()) {
+            if (n >= max) break;
+            out[n++] = e;
+        }
+        return n;
+    }
 
     i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;

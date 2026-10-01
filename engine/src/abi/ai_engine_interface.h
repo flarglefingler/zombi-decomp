@@ -14,6 +14,9 @@ using ModifierCallback = void (*)(Model* model);
 
 // The id 0x63D530 runs a modifier's callbacks under right after the modifier's apply (0x63E7F0).
 constexpr u32 kCallbackAfterApply = 0x2FFFF;
+// The id an object's deletion (0x6311A0 -> 0x630940) runs its modifiers' callbacks under
+// ("BeforeDestroy_CB": rabbids::SFX_ParticuleAutoDestroy's hooks onto its own AI modifier).
+constexpr u32 kCallbackBeforeDestroy = 0xDFFFF;
 
 class EngineInterface {
 public:

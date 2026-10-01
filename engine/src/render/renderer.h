@@ -9,6 +9,7 @@
 
 namespace vfx {
 class ParticleWorld;
+struct ParticleItem;
 }
 namespace cob {
 class World;
@@ -79,6 +80,11 @@ public:
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
     void setVisualItems(const std::vector<k3d::VisualItem>& items);
+    // The particle systems the run-time objects' PAR modifiers have registered (wor::Objects::
+    // particleItems, after the frame's render update: the effects the gamecode duplicated): from
+    // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
+    // renderer's use (until the next call).
+    void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     // The level objects the engine's world runs (wor::Objects::placements: the doors), after the
     // objects' changes were flushed: from the next frame on, the scene's draws of each take its
     // matrix (their culling spheres, the SH of a dynamic object and a LOD set's box with it), its

@@ -290,6 +290,7 @@ public:
         if (play_.player) {
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
+            renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setObjectPlacements(play_.player->placements());  // the doors
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
@@ -793,11 +794,12 @@ int main(int argc, char** argv) {
                 }
             };
             // What the renderer draws of it: the run-time objects' lights (the torch), the
-            // first-person body, the doors and FIRe's players (the HUD, unless ZD_FIRE draws a
-            // movie of its own)
+            // first-person body, the effects' particles, the doors and FIRe's players (the HUD,
+            // unless ZD_FIRE draws a movie of its own)
             auto showPlayer = [&]() {
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(player.visualItems());
+                renderer.setRuntimeParticles(player.particleItems());
                 renderer.setObjectPlacements(player.placements());
                 if (!hud) renderer.setFire(player.fireDrawn(0));
             };

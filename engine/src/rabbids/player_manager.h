@@ -104,6 +104,10 @@ public:
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+    // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
+    // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
+    // (3.402822e+38 and null without one)
+    zd_Player* nearestPlayer(core::Vec3 pos, f32* distance);
     // +0x11E8 (of DAT_103952F4, the manager 0x102D75F0 makes): the HUD's flags, 2 from the start;
     // the player's death clears 2 and sets 4, which the controller's next update turns into the
     // d-pad inventory's reset (0x100EBD30); the inventory's changes set 2 | 4 ([I] no inventory)

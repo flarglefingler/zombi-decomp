@@ -8,6 +8,7 @@
 #include "rabbids/gmat_manager.h"
 #include "rabbids/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player_manager.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -158,13 +159,27 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         // no such manager here, so it doesn't
     }
     // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above
-    // 0x13 but 0x16, else the water's (+0x50); with a probability curve (+0x60), the curve at the
-    // nearest player's distance (0x102DB110) against a draw of the generator, and the effect made
-    // (0x102728D0) when the draw is under it. The player's are null: nothing. [I] A template's
-    // handle (its load isn't traced) is taken as valid when the data names one; the effect isn't
-    // made (no effects yet), the draw is kept
+    // 0x13 but 0x16, else the water's (+0x50) (the player's are null: nothing); when it resolves
+    // (the reference's object, +4, loaded, +8 > 0: [I] the kit's model by its key), with a
+    // probability curve (+0x60) the curve at the nearest player's distance from the puppet's object
+    // (0x102DB110) against a draw of the generator, the effect made (0x102728D0) when the draw is
+    // at most that: at `pos` (the ground ray's hit), the axes the identity's (DAT_1035C090), no
+    // bone, can be destroyed
     const u32 fx = (m < 0x12 || (0x13 < m && m != 0x16)) ? footstepNormal_ : footstepWater_;
-    if (fx != 0 && footstepCurve_) (void)g_zd_Random.step();
+    bool spawn = fx != 0 && g_ai_EngineInterface->zd_ObjectGet(fx) != nullptr;
+    if (spawn && footstepCurve_) {
+        f32 distance = 0.0f;
+        if (PlayerManager* players = PlayerManager::instance()) players->nearestPlayer(object->zd_PosGet(), &distance);
+        const f32 p = g_AIFunctionTable->MTH_FloatCurve(footstepCurve_, distance);
+        spawn = f32(i32(g_zd_Random.step())) * 7.629453e-06f <= p;
+    }
+    if (spawn) {
+        core::Mat4 at = core::Mat4::identity();
+        at.m[12] = pos.x;
+        at.m[13] = pos.y;
+        at.m[14] = pos.z;
+        effectSpawn(fx, 0, &at, true);
+    }
     (void)kitRank;
 }
 

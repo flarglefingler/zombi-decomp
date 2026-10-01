@@ -31,6 +31,7 @@
 #include "rabbids/playable_actor.h"
 #include "rabbids/player_manager.h"
 #include "rabbids/random.h"
+#include "rabbids/sfx_particule_auto_destroy.h"
 #include "rabbids/shape_manager.h"
 #include "rabbids/slide_area.h"
 #include "rabbids/sound_area_for_manager.h"
@@ -118,5 +119,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
+    registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     return 0;
 }

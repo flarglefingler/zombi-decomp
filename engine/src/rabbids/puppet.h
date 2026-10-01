@@ -199,6 +199,12 @@ public:
     // The footsteps' visual effect fields (rabbids::Puppet's m_Footstep_Normal_SFXTemplate +0x48,
     // m_Footstep_Water_SFXTemplate +0x50, m_Footstep_ProbabilityCurve +0x60; null for the player)
     void footstepEffectLoad(const reflx::View& puppet);
+    // 0x102728D0 (puppet_effects.cpp): an effect object, a copy of the template (OBJ_Duplicate) with
+    // its "can be destroyed" (an SFX_ParticuleAutoDestroy's), at `matrix` (else at the puppet's
+    // object) or, with a bone, linked to the puppet's table on the bone with the matrix's offset from
+    // it; applied and rendered, its MOTION bodies activated. Its reference (OBJ_ObjRefGet), null
+    // when the template doesn't resolve. docs/gameplay/gore.md 2.3.
+    zd_OBJRef* effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed);
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.

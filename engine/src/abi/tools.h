@@ -87,6 +87,21 @@ struct zd_PafInfo {
     u32 partMaterial = 0;
 };
 
+// An effect's event (docs/gameplay/gore.md 13), for zd_player --gore: an effect object spawned (a
+// copy of a kit's template, rabbids::Puppet's 0x102728D0), an effect object's state change
+// (rabbids::SFX_ParticuleAutoDestroy: 5 stopped, 4 waiting to start, 3 alive, 2 decaying, 1 ending,
+// 0 done) and its destruction.
+struct zd_GoreEvent {
+    enum Kind : i32 { kSpawn = 0, kState = 1, kDestroy = 2 };
+    i32 kind = kSpawn;
+    zd_OBJ* object = nullptr;   // the effect object
+    zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it
+    u32 templateKey = 0;        // spawn: its template (.obj)
+    u32 bone = 0;               // spawn: the bone it's linked to (0 none)
+    core::Vec3 position, axisX, axisY, axisZ;  // spawn: its matrix
+    i32 from = 0, to = 0;       // state: the change
+};
+
 // A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.
 struct zd_DoorState {
     zd_OBJ* object = nullptr;
@@ -229,6 +244,9 @@ public:
     // object pass, the in-game state's update (0x1019EFF0: the HUD's update)
     virtual void zd_GameStart() = 0;
     virtual void zd_GameUpdate(f32 dt) = 0;
+    // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
+    // many (the rest dropped).
+    virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

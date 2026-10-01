@@ -14,6 +14,7 @@
 #include "skl/natives.h"
 #include "snd/natives.h"
 #include "tbl/natives.h"
+#include "vfx/natives.h"
 #include "time/time.h"
 #include "zde/natives.h"
 
@@ -88,6 +89,12 @@ AIFunctionTable build() {
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
     t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
+    t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
+    t.OBJ_BankingSet = obj::OBJ_BankingSet;
+    t.MDF_Geti = obj::MDF_Geti;
+    t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
+    t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
+    t.PAR_SubFX_Geti = vfx::PAR_SubFX_Geti;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
     t.OBJ_MDFGetByID = obj::OBJ_MDFGetByID;
     t.OBJ_PosSetCut = obj::OBJ_PosSetCut;

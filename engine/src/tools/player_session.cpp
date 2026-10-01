@@ -124,6 +124,10 @@ void PlayerSession::createPlayer() {
             managers += loadKitObjects(k, {"rabbids::EnumObjectManager", "rabbids::EnumListEnumManager",
                                            "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager"});
         LOG_INFO("player: %zu of the zombies' kit managers", managers);
+        // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
+        // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
+        // (A template that can't be read is logged.)
+        for (const char* w : {"_kit_VFX_characters.wor", "_kit_VFX_weapons.wor"}) objects_.loadTemplateWorld(requireKey(library, w));
         // The level's objects the gamecode runs
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);
@@ -245,6 +249,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
     objects_.flush();
+    // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
+    // 0x538420): after the flush, with the frame's dt
+    objects_.renderUpdate(dt);
     slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
@@ -258,6 +265,7 @@ void PlayerSession::setSound(snd::System* system) {
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
 std::vector<k3d::VisualItem> PlayerSession::visualItems() const { return objects_.visualItems(); }
+std::vector<vfx::ParticleItem> PlayerSession::particleItems() const { return objects_.particleItems(); }
 
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
