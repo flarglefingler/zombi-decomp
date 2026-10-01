@@ -28,10 +28,10 @@ bool zd_SweepSegment(core::Vec3 p0, core::Vec3 p1, core::Vec3 delta, core::Vec3 
                      zd_CapsuleContact& out);
 bool zd_SweepTriangle(core::Vec3 p0, core::Vec3 p1, core::Vec3 delta, core::Vec3 a, core::Vec3 b, core::Vec3 c,
                       f32 reach, zd_CapsuleContact& out);
-// [I] A ray as the sweep's stand-in sees it, a point moving along `delta`: its first contact (0..1)
-// with a segment q0q1 (a point when q0 == q1) within `reach`, solved exactly (the cylinder, then
-// the end spheres); a ray that starts within reach touches at 0, as zd_SweepSegment's sweeps do.
-// onCapsule is the ray's point at that time, onTarget the segment's closest point to it.
+// [I] A ray against a capsule or sphere (the segment q0q1 within `reach`; a point when q0 == q1):
+// its first contact (0..1), solved exactly (the cylinder, then the end spheres); a ray that starts
+// inside doesn't hit it, as the library's rays don't a sphere, box or hull (its ray–capsule isn't
+// decoded). onCapsule is the ray's point at that time, onTarget the segment's closest point to it.
 bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec3 q1, f32 reach,
                    zd_CapsuleContact& out);
 

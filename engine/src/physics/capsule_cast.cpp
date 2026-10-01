@@ -183,8 +183,10 @@ bool zd_RaySegment(core::Vec3 origin, core::Vec3 delta, core::Vec3 q0, core::Vec
         zd_SegmentSegment(out.onCapsule, out.onCapsule, q0, q1, cp, out.onTarget);
         return true;
     };
+    // A ray that starts inside the shape doesn't hit it (the library's rays against a sphere, box
+    // or hull, docs/formats/motion_library.md 9.3; [I] its ray–capsule isn't decoded: the same)
     core::Vec3 cp, cq;
-    if (zd_SegmentSegment(origin, origin, q0, q1, cp, cq) <= reach) return contact(0.0f);
+    if (zd_SegmentSegment(origin, origin, q0, q1, cp, cq) < reach) return false;
     const f32 r2 = reach * reach, nn = core::dot(delta, delta);
     if (nn <= 0.0f) return false;
     f32 best = 2.0f;

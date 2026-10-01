@@ -450,8 +450,9 @@ void Queries::rayCast(const Cast& c) {
         }
     }
     // - the run-time objects' bodies (bodyShapesEach) as the capsule sweep sees them: each capsule
-    //   or sphere where the ray first comes within its radius (zd_RaySegment: one the ray starts in,
-    //   at its origin); of a COB and a body at the same distance, the COB first
+    //   or sphere where the ray first comes within its radius (zd_RaySegment: none for one the ray
+    //   starts in, as the library's rays); of a COB and a body at the same distance, the COB first
+    //   (the library puts the later-found first: which one it finds first isn't traced)
     bodyShapesEach(c, [&](const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s, core::Vec3 q0,
                           core::Vec3 q1) {
         zd_CapsuleContact k;

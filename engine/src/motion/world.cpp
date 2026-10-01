@@ -17,12 +17,15 @@ namespace motion {
 
 namespace {
 
-// Möller–Trumbore, either face: the fraction along the segment, or −1
+// Möller–Trumbore, the front face only, as the library's rays (0x888910: the normal
+// (P1 − P0) × (P2 − P1) from the index order, dot(n, d) <= 0; docs/formats/motion_library.md 9.3):
+// det = −dot(n, d) > 0. The fraction along the segment, or −1. [I] The library's barycentric
+// tolerance (1e−5) isn't kept
 f32 rayTriangle(core::Vec3 o, core::Vec3 d, core::Vec3 a, core::Vec3 b, core::Vec3 c) {
     const core::Vec3 e1 = b - a, e2 = c - a;
     const core::Vec3 p = core::cross(d, e2);
     const f32 det = core::dot(e1, p);
-    if (std::fabs(det) < 1e-12f) return -1.0f;
+    if (det < 1e-12f) return -1.0f;
     const f32 inv = 1.0f / det;
     const core::Vec3 s = o - a;
     const f32 u = core::dot(s, p) * inv;

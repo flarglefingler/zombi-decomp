@@ -33,9 +33,10 @@ public:
         u32 soundMaterial = 0;  // 0x645540
         u32 gameMaterial = 0;   // 0x645280
     };
-    // The nearest triangle the segment origin → origin + delta crosses, either face, among the
-    // mesh shapes whose query flags (motion/collision_group.h) share a bit with `mask`. [I] Which
-    // bodies the library's filter keeps and how it orders hits aren't traced.
+    // The nearest triangle the segment origin → origin + delta crosses from its front (the
+    // library's rays, docs/formats/motion_library.md 9.3), among the mesh shapes whose query flags
+    // (motion/collision_group.h) share a bit with `mask`. [I] The stand-in's (docs/deviations.md
+    // T16).
     bool rayCast(core::Vec3 origin, core::Vec3 delta, u64 mask, Hit& hit) const;
     size_t shapeCount() const { return shapes_.size(); }
     // The query flags of the object's mesh shapes here, or'ed (whether it has any)
