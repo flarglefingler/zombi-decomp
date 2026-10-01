@@ -55,7 +55,7 @@ public:
     // The level's objects with a gamecode instance whose class the gamecode registered, loaded
     // into the world. [I] The game's world runs every object of its worlds; the level's others are
     // still the scene's (k3d/scene.h), and so are the ones whose class isn't implemented
-    // (docs/deviations.md). Returns how many were loaded.
+    // (docs/deviations.md T22). Returns how many were loaded.
     size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);

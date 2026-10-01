@@ -10,7 +10,7 @@
 
 // The engine's TeXTs::DialogSDK (abi/texts.h): a TXT modifier's text files, their entries by rank
 // and their lines, loaded once, in the current language. [I] The language index (DAT_00DA7658)
-// isn't traced: English, the lines' first string. docs/deviations.md.
+// isn't traced: English, the lines' first string. docs/deviations.md T23.
 namespace txt {
 
 class DialogSdk final : public TeXTs::DialogSDK {

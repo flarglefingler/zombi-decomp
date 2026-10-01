@@ -291,8 +291,8 @@ void HumanPuppetFPS::updateLook(f32 dt) {
     if (viewMode_ == 1) {
         // The free look (the ladder's): the pitch the target's look's, unclamped, and +0x6C0 the
         // angle from the look's horizontal part (FUN_103012D0, against the body's up) to the sight
-        // (MTH_VecAngle about the up). [I] What the free look turns in the IK (0x10076760's mode-1
-        // branch, CamProp1 by +0x73C / +0x740) isn't mirrored: docs/deviations.md T24.
+        // (MTH_VecAngle about the up). The IK turns CamProp1 by them (0x10076760's mode-1 branch:
+        // +0x73C / +0x740, below).
         pitch_ = std::asin(std::fmin(1.0f, std::fmax(-1.0f, target_.look.z)));
         const core::Mat4 mm = matrix();
         const core::Vec3 up{mm.at(0, 2), mm.at(1, 2), mm.at(2, 2)}, sight{mm.at(0, 1), mm.at(1, 1), mm.at(2, 1)};
