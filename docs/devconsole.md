@@ -1,6 +1,6 @@
 # The developer console
 
-zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into zd_viewer only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` comes out identical with it built in.
+zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into zd_viewer only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` against baselines from the build before it (2026-10-02) passes with all 52 renders at 0 pixels differing (largest difference 0) and all 99 texts identical.
 
 ## The window
 
@@ -145,7 +145,9 @@ Not done, because no existing hook does it and the console mustn't add one to th
 Everything is in `engine/src/host/devconsole/`. Outside it, the console is these lines, each marked `devconsole:`, and deleting the folder with them leaves the viewer as it was:
 
 - `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into `zd_viewer`;
-- `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window; the viewer's `camera()` and `playing()` accessors.
+- `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window (deleted, `platform::run` takes the viewer again); the viewer's `camera()` and `playing()` accessors (which can stay).
+
+Checked on 2026-10-02: a copy with the folder, the CMake line and those calls deleted builds, and its play render is byte-identical to the viewer's before the console.
 
 General hooks the console uses, which stay meaningful without it:
 
@@ -155,7 +157,15 @@ General hooks the console uses, which stay meaningful without it:
 
 The engine (`engine/src/engine`), `core/`, the ABI and the gamecode aren't touched.
 
-The console reaches the engine and the play session only through what the viewer hands it (`devconsole/viewer_link.h`): the renderer, the library, the scene, the collision world, the play session's test hooks. It never includes gamecode headers, and the gamecode isn't touched.
+The console works on what the viewer hands it (`devconsole/viewer_link.h`: the renderer, the library, the scene and assets, the collision world, the loaded worlds, the play session and its test hooks) and reads the engine through its modules' public headers (an object's name, TIME's clock, the `.nav` modifiers it loads for `nav_show`). It includes no gamecode header: the gamecode's state comes through the tools' interface (`abi/tools.h`), as zd_player's tables do.
+
+## Later
+
+- An in-process `map` (the scene, the renderer's uploads, the play session and the sound world made again), in place of the restart.
+- `god` and `notarget`, once a tools hook for each is wanted in the gamecode (Dev commands, above).
+- Source's `bind` (keys to commands, kept in a config file) and saving the changed variables (`host_writeconfig`), so the config folder holds them without autoexec.cfg.
+- Text input through AppKit's `NSTextInputClient`, for dead keys and input methods (the window takes the keys' typed characters).
+- noclip without the teleport: the DYN's own no-collision mode, if the engine gets one for the game's needs.
 
 ## Its log
 
