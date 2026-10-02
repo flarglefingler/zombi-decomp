@@ -69,7 +69,8 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // The run-time control flags (0x632250): the file's, with bit 8 (apply) from 4, bit 0x20
     // (render) from 0x10 (rendered from load, 0x6322AC), bit 0x40000 (active whatever the sectors)
     // from 0x20000, and 0x1000 cleared; then the applied bit 0x400 from 8 (0x632BA0: the fathers'
-    // too, which these objects don't have), whatever the file's 0x400 says
+    // too, which these objects don't have), whatever the file's 0x400 says. [I] The rendered bit 0x40 stays
+    // the file's: 0x632D10 isn't run here (docs/deviations.md T22 (6); a copy's is, GameObject::duplicate)
     u32 control = file.controlFlags;
     control = (control & 4) ? (control | 8) : (control & ~8u);
     control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)

@@ -340,6 +340,18 @@ public:
     f32 landingAirTime() const { return airTime_; }              // +0xC6C
     f32 timerSinceMoved() const { return timerSinceMoved_; }     // controller +0x44
 
+    // --- The close headshot's blood (playable_actor_blood.cpp; docs/gameplay/gore.md 8.1) ---
+    // 0x100DC660, from a zombie's hit (0x10260650) by a headshot kill or a bat, within
+    // m_Headshot_ProjectionDistance: m_Headshot_BloodScreen copied onto the camera's list, the
+    // arms' blood channel 0xE restarted (the first-person puppet's Shape_Manager, region 4) and the
+    // weapon in hand's blood group 0xE (its weapon puppet's first visual)
+    void headshotBlood();
+    f32 headshotProjectionDistance() const { return headshotProjectionDistance_; }  // +0xB68
+    // The blood's state, for the tools: on (+0xF88), the zero reads left (+0xF84), the channel (+0xF90)
+    bool bloodOn() const { return bloodOn_; }
+    i32 bloodCount() const { return bloodCount_; }
+    i32 bloodChannel() const { return bloodChannel_; }
+
     // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
     zd_OBJ* flashLightObject() const;                          // +0xE68: the torch's object
     bool flashLightHighLit() const;                            // 0x10180670: the high beam lit
@@ -436,6 +448,16 @@ private:
     void crosshairHide();           // 0x100DC1F0's: the HUD's current crosshair hidden
 
     MoveTweakData tweak_;
+    // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
+    // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
+    // then the arms' and the weapon's channels off
+    void headshotBloodUpdate();
+    u32 headshotBloodScreen_ = 0;           // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
+    f32 headshotProjectionDistance_ = 0;    // +0xB68 m_Headshot_ProjectionDistance (2 m)
+    std::vector<zd_OBJRef*> bloodOnCam_;    // +0xF68 (count +0xF6C): the copies' references
+    i32 bloodCount_ = 0;                    // +0xF84
+    bool bloodOn_ = false;                  // +0xF88
+    i32 bloodChannel_ = 0;                  // +0xF90
     f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)

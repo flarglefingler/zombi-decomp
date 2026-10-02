@@ -49,6 +49,9 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     o->sectoExceptions = sectoExceptions;
     o->sectors = sectors;
     o->control = control;
+    // The copy's initialisation (0x632560 -> 0x632250) ends its control flags' set-up with
+    // 0x632D10: its rendered bit (0x40) from its own render bit (0x20), whatever the model's said
+    o->zd_RenderedUpdate();
     for (const auto& m : modifiers_) o->modifierAdd(m->copy());
     for (const auto& m : o->modifiers_) m->enterWorld();
     // OBJ_Duplicate (0x6CE3F0): the copy (0x633320, which leaves +0x18's 0x100 and 0x200 clear:

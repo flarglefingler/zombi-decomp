@@ -33,6 +33,18 @@ void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
     o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
 }
 
+zd_OBJ* OBJ_HieGetFather(zd_OBJ* object) {
+    // 1088, 0x6CE960: the hierarchy's (+0xC) father (+8), null without one
+    return object ? GameObject::from(object)->father : nullptr;
+}
+
+void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1) {
+    // 2409, 0x6D2F10 -> 0x632B40: each of the object's modifiers' vt+0x5C(v0, v1). The PAR's and most
+    // components' is nothing (0xBC68D0). [I] The visual modifier's (0x756450: render command 0x45 with
+    // the two values, for its instance's viewports) isn't mirrored: the engine draws one viewport
+    (void)object, (void)v0, (void)v1;
+}
+
 void OBJ_HieResetFather(zd_OBJ* object) {
     // 1090, 0x6CE9C0: with a hierarchy, 0x62F1D0(0): out of its father's children, where it is
     if (object) GameObject::from(object)->father = nullptr;

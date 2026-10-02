@@ -896,6 +896,28 @@ int main(int argc, char** argv) {
                 case zd_GoreEvent::kCut:
                     std::printf("%6u %7.3f gore cut %08X by %s\n", f, f * dt, e.bone, objName(e.owner).c_str());
                     break;
+                case zd_GoreEvent::kBlood: {
+                    // The player's close headshot blood: the camera's copy, the arms' and the weapon's
+                    // blood switched on
+                    std::string cam = "no camera blood";
+                    if (e.object) {
+                        effectIds[e.object] = ++effectCount;
+                        cam = core::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
+                    }
+                    std::printf("%6u %7.3f gore blood %s, arms %s, weapon %s, reads left %d\n", f, f * dt, cam.c_str(),
+                                e.count < 0 ? "none" : core::format("on (%d entries)", e.count).c_str(),
+                                e.material < 0 ? "none" : core::format("on (%d levels)", e.material).c_str(), e.to);
+                    break;
+                }
+                case zd_GoreEvent::kBloodCamera:
+                    std::printf("%6u %7.3f gore blood fx%u on %s at %.4f,%.4f,%.4f\n", f, f * dt, id(), objName(e.owner).c_str(),
+                                e.position.x, e.position.y, e.position.z);
+                    break;
+                case zd_GoreEvent::kBloodState:
+                    std::printf("%6u %7.3f gore blood arms opacity %.4f, reads left %d -> %d%s%s\n", f, f * dt, e.alpha, e.from,
+                                e.to, e.count < 0 ? "" : core::format(", arms off (%d entries)", e.count).c_str(),
+                                e.material < 0 ? "" : core::format(", weapon off (%d levels)", e.material).c_str());
+                    break;
                 default: break;
             }
         }

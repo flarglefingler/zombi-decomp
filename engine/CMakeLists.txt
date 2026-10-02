@@ -342,6 +342,7 @@ add_library(rabbids SHARED
   src/rabbids/puppet_actions.cpp
   src/rabbids/playable_actor.cpp
   src/rabbids/playable_actor_flash_light.cpp
+  src/rabbids/playable_actor_blood.cpp
   src/rabbids/cam_playable_actor_camera.cpp
   src/rabbids/cam_playable_actor_camera_modes.cpp
   src/rabbids/player_manager.cpp
@@ -499,6 +500,7 @@ set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET 
 # The torch's placement, the ground ray and the footsteps, landing, first move and breath follow the DLL's SSE
 # arithmetic (rabbids/matrix.h): no fused multiply-adds
 set_source_files_properties(src/rabbids/playable_actor_flash_light.cpp src/rabbids/puppet_actions.cpp
+                            src/rabbids/playable_actor_blood.cpp
                             src/rabbids/gmat_manager.cpp src/rabbids/human_puppet_fps_footsteps.cpp
                             src/rabbids/playable_actor_landing.cpp src/rabbids/behaviour_walk.cpp
                             src/rabbids/playable_actor_breath.cpp src/rabbids/playable_actor_interaction.cpp
