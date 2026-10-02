@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/math.h"
 #include "core/types.h"
 
 // A body wrapper's shape (the engine's shape wrapper, 0x18 bytes: 0x735770 for a sphere, 0x735DB0
@@ -18,6 +19,16 @@ public:
     u32 entry() const { return entry_; }  // the library entry's index (+0xC)
     const Shape& data() const { return data_; }
 
+    // vt+0xC (0x736470 -> 0x87AC80): the engine's type, the library's (& 0x7FFF) less one: 1 a
+    // sphere, 2 a box, 3 a capsule, 4 a convex hull, 5 a triangle mesh, 6 type 7; 0 for another
+    u32 type() const;
+    // vt+0x1C (0x735C20 -> 0x7A0100): the entry's local transform from the 4x4's rows (0x79FA10)
+    // through 0x87B4A0: the library body's vt+0x58 with its update, the body woken when its entity
+    // is in a world (0x890C60). [I] Then 0x7A0530 on the wrapper's +4 object, null from its
+    // construction (0x735DB0) and set by nothing traced: not mirrored (docs/deviations.md T60)
+    void setTransform(const core::Mat4& m);
+    // vt+0xA0 (0x736070 -> 0x87A5B0): a capsule's half length (mot::setCapsuleHalfLength)
+    void setCapsuleHalfLength(f32 h);
     // vt+0x34 (0x736040 -> 0x79FE10): the group's bit (0x87B1D0); with `fromTable` the group's
     // rules from the manager's table (0x735B60 -> 0x79FF60); then the ragdoll's swap for the body's
     // keyframed state (0x7A0320)

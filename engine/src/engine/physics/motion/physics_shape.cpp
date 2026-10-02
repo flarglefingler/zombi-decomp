@@ -1,6 +1,7 @@
 #include "motion/physics_shape.h"
 
 #include "mot/body.h"
+#include "mot/shapes/shape_capsule.h"
 #include "mot/world.h"
 #include "motion/collision_group.h"
 #include "motion/physics_body.h"
@@ -19,6 +20,24 @@ void refresh(PhysicsBody& b) {
 }
 
 }  // namespace
+
+u32 PhysicsShape::type() const {
+    // 0x87AC80
+    const mot::Shape* s = entryOf(body_, entry_).shape.get();
+    const u32 t = s ? s->type() & 0x7FFF : 0;
+    return 2 <= t && t <= 7 ? t - 1 : 0;
+}
+
+void PhysicsShape::setTransform(const core::Mat4& m) {
+    // 0x7A0100 -> 0x87B4A0
+    body_.library().setShapeTransform(entry_, mot::Transform::fromMat4(m), true);
+    if (mot::World* w = body_.library().world()) w->wakeBody(body_.library());
+}
+
+void PhysicsShape::setCapsuleHalfLength(f32 h) {
+    // 0x736070
+    mot::setCapsuleHalfLength(body_.library(), entry_, h);
+}
 
 void PhysicsShape::setGroup(u32 group, bool fromTable) {
     // 0x79FE10

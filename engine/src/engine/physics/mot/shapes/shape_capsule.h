@@ -17,4 +17,11 @@ public:
     f32 radius;      // +0x1C
 };
 
+class Body;
+
+// 0x87A5B0: the half length of `body`'s entry `entry` (a capsule); on a rigid body its mass
+// properties as RigidBody::keyframedMassProperties (waiting while it's keyframed: +0x6E bit 4),
+// then the box and the world's notice (0x8E68A0(0), Body::changed)
+void setCapsuleHalfLength(Body& body, u32 entry, f32 halfLength);
+
 }  // namespace mot

@@ -3,6 +3,7 @@
 #include <bit>
 #include <cmath>
 
+#include "crt/libm.h"
 #include "mth/sse.h"
 
 namespace mth {
@@ -31,6 +32,23 @@ f32 vecAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
     const f32 theta = std::signbit(c) ? pi - s * p : p * s;  // PSRAD 31 picks
     // XORPS with the triple product's sign bit
     return std::bit_cast<f32>(std::bit_cast<u32>(theta) ^ (std::bit_cast<u32>(triple) & 0x80000000u));
+}
+
+f32 vecSignedAngle(const core::Vec3& a, const core::Vec3& b, const core::Vec3& axis) {
+    // 0xB6BCD0
+    const f32 aa = (a.x * a.x + a.y * a.y) + a.z * a.z;
+    const f32 bb = (b.x * b.x + b.y * b.y) + b.z * b.z;
+    const f32 p = aa * bb;
+    const f32 dot = (a.y * b.y + a.x * b.x) + a.z * b.z;
+    const f32 sq = std::sqrt(p);
+    // COMISS: a NaN takes the "less" branch
+    const f32 c0 = !(-p >= 0.0f) ? dot / sq : 0.0f;
+    const f32 lo = !(c0 - -1.0f >= 0.0f) ? -1.0f : c0;
+    const f32 c = !(1.0f - c0 >= 0.0f) ? 1.0f : lo;
+    const core::Vec3 cr = {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    const f32 s = (cr.x * axis.x + cr.y * axis.y) + cr.z * axis.z;
+    const f32 angle = crt::libm_sse2_acosf(c);
+    return !(s >= 0.0f) ? -angle : angle;
 }
 
 }  // namespace mth

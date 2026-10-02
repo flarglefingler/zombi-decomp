@@ -6,6 +6,7 @@
 #include "mot/body.h"
 #include "mot/collision/collision_dispatcher.h"
 #include "mot/collision/collision_filter.h"
+#include "mot/collision/overlap_record.h"
 #include "mot/shapes/shape.h"
 
 namespace mot {
@@ -67,16 +68,24 @@ std::vector<std::unique_ptr<ContactRecord>> NarrowPhase::removeBody(Body& body) 
     const std::vector<ContactRecord*> list = body.records;
     for (ContactRecord* r : list)
         if (std::unique_ptr<ContactRecord> t = take(r->serialA, r->serialB)) out.push_back(std::move(t));
+    removeOverlaps(body);
     return out;
 }
 
 void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
     newRecords_.clear();
+    freeParted();  // 0x88BFE0
     for (const PairEntry& p : pairs) {
         // 0x88BA60: static and rigid bodies with shapes; a pair with a zone records its overlap
-        // [I] (the zones' overlap records, 0x88DF90 / 0x88D900, come with the zones: none yet)
+        // (its record found by the serials, 0x88CC60: made, 0x88DF90, or updated, 0x88D900)
         if (p.a->entries().empty() || p.b->entries().empty()) continue;
-        if ((p.a->proxy.flags & Proxy::Phantom) || (p.b->proxy.flags & Proxy::Phantom)) continue;
+        if ((p.a->proxy.flags & Proxy::Phantom) || (p.b->proxy.flags & Proxy::Phantom)) {
+            if (OverlapRecord* r = findOverlap(p.serialA, p.serialB))
+                updateOverlap(p, *r);
+            else
+                createOverlap(p);
+            continue;
+        }
         collide(p);
     }
     // 0x88CDB0: the new records sorted, linked into their bodies' lists and filed
@@ -85,6 +94,7 @@ void NarrowPhase::run(const std::vector<PairEntry>& pairs) {
         r->bodyA->records.push_back(r);
         r->bodyB->records.push_back(r);
     }
+    fileNewOverlaps();  // 0x88CF30, then 0x88C4C0
 }
 
 void NarrowPhase::collide(const PairEntry& pair) {

@@ -99,6 +99,26 @@ void Body::setTransform(const Transform& t) {
     if (World* w = world()) w->bodyChanged(*this);
 }
 
+void Body::setShapeTransform(u32 entry, const Transform& t, bool update) {
+    // 0x8784F0
+    ShapeEntry& e = entries_[entry];
+    auto off = [](f32 v, f32 want) { return 1e-6f < std::fabs(v - want); };
+    const bool identity =
+        !(off(t.x.x, 1) || off(t.x.y, 0) || off(t.x.z, 0) || off(t.y.x, 0) || off(t.y.y, 1) || off(t.y.z, 0) ||
+          off(t.z.x, 0) || off(t.z.y, 0) || off(t.z.z, 1) || off(t.t.x, 0) || off(t.t.y, 0) || off(t.t.z, 0));
+    if (identity)
+        e.local.reset();
+    else
+        e.local = std::make_unique<Transform>(t);
+    // [I] +0x70, set to !update, isn't read by anything mirrored
+    if (update) changed();
+}
+
+void Body::changed() {
+    updateAabb();
+    if (World* w = world()) w->bodyChanged(*this);
+}
+
 void Body::updateAabb() {
     // 0x8E6D60: no shape: a point at the translation; else the first entry's box, widened by each
     // other entry's (a component replaced when the new one minus the old is below 0)

@@ -122,10 +122,12 @@ void PhysicsWorld::substep_(f32 h) {
 }
 
 void PhysicsWorld::postSubstep() {
-    // 0x730FD0: the substep's contacts gathered for the bodies with reports (0x799C50). [I] The
-    // zones' overlaps (0x799DB0, list +0x6C) come with the zones (docs/formats/motion.md 11, 6)
+    // 0x730FD0: the substep's contacts gathered for the bodies with reports (0x799C50), then the
+    // zones' overlaps (0x799DB0, list +0x6C)
     const size_t n = contactReports.size();
     for (size_t i = 0; i < n && i < contactReports.size(); i++) contactReports[i]->gatherContacts();
+    const size_t m = overlapReports.size();
+    for (size_t i = 0; i < m && i < overlapReports.size(); i++) overlapReports[i]->gatherOverlaps();
 }
 
 void PhysicsWorld::cancelEffectors(const Modifier& owner) {
@@ -135,10 +137,13 @@ void PhysicsWorld::cancelEffectors(const Modifier& owner) {
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {
-    // 0x730AE0, in this order. [I] The floating-zone exits (1), the overlap reports (2), the zones
-    // (6 to 8) and the disabled pairs (12, 0x72A600) come with the zones and props (docs/formats/
-    // motion.md 11, 6): none exist yet. 3: the contact reports (0x7995B0)
-    size_t n = contactReports.size();
+    // 0x730AE0, in this order. [I] The floating-zone exits (1, 0x79D6C0), the door and floating
+    // zones (7, 0x79ECB0; 8, 0x79D140) and the disabled pairs (12, 0x72A600) come with the props
+    // (docs/formats/motion.md 11, 6). 2: the overlap reports (0x799780)
+    size_t n = overlapReports.size();
+    for (size_t i = 0; i < n && i < overlapReports.size(); i++) overlapReports[i]->makeOverlapReports();
+    // 3: the contact reports (0x7995B0)
+    n = contactReports.size();
     for (size_t i = 0; i < n && i < contactReports.size(); i++) contactReports[i]->makeContactReports();
     // 4: the pending effectors, last to first (0x7A1200)
     for (size_t i = effectors.size(); i-- > 0;)
@@ -146,6 +151,9 @@ void PhysicsWorld::postFrame_(f32 dt) {
     // 5: the evolutions, last to first (0x742030)
     for (size_t i = evolutions.size(); i-- > 0;)
         if (i < evolutions.size()) evolutions[i]->updateEvolution(dt);
+    // 6: the repulsive zones (0x79D7D0)
+    n = repulsive.size();
+    for (size_t i = 0; i < n && i < repulsive.size(); i++) repulsive[i]->updateRepulsiveZone();
     // 9: the write-back (+0x1C: each entity's MTN modifier, entity vt+4, 0x752260)
     n = postFrame.size();
     for (size_t i = 0; i < n && i < postFrame.size(); i++)

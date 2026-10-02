@@ -114,6 +114,45 @@ core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
     return o;
 }
 
+namespace {
+
+// 0x498B70: (x·k, k·y, z·k), k = 1/√((x² + y²) + z²); a zero length gives zero
+core::Vec3 normalize498(const core::Vec3& v) {
+    const f32 len = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
+    if (len == 0.0f) return {0.0f, 0.0f, 0.0f};
+    const f32 k = 1.0f / len;
+    return {v.x * k, k * v.y, v.z * k};
+}
+
+// 0x498B10: a × b as (a.y·b.z − b.y·a.z, b.x·a.z − a.x·b.z, b.y·a.x − a.y·b.x)
+core::Vec3 cross498(const core::Vec3& a, const core::Vec3& b) {
+    return {a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+}
+
+}  // namespace
+
+core::Mat4 fromYAxis(const core::Vec3& axis) {
+    // 0xB631A0
+    const core::Vec3 y = normalize498(axis);
+    const f32 yz = 0.0f <= y.z - y.y ? y.y : y.z;
+    const f32 m = yz - y.x < 0.0f ? yz : y.x;
+    core::Vec3 p;
+    if (m == y.x)
+        p = {0.0f, -y.z, y.y};
+    else if (m == y.y)
+        p = {-y.z, 0.0f, y.x};
+    else
+        p = {-y.y, y.x, 0.0f};
+    const core::Vec3 z = normalize498(p);
+    const core::Vec3 x = cross498(y, z);
+    core::Mat4 r = core::Mat4::identity();
+    r.m[0] = x.x, r.m[1] = x.y, r.m[2] = x.z, r.m[3] = 0.0f;
+    r.m[4] = y.x, r.m[5] = y.y, r.m[6] = y.z, r.m[7] = 0.0f;
+    r.m[8] = z.x, r.m[9] = z.y, r.m[10] = z.z, r.m[11] = 0.0f;
+    r.m[12] = 0.0f, r.m[13] = 0.0f, r.m[14] = 0.0f, r.m[15] = 1.0f;
+    return r;
+}
+
 void MTH_M44FromRotation(const core::Vec3* axis, f32 angle, core::Mat4* out) {
     // 0x651CB0
     if (axis && out) *out = rotationFromAxisAngle(*axis, angle);

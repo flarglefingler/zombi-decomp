@@ -162,4 +162,10 @@ f32 libm_sse2_asinf(f32 x) {
     return f32(libm_sse2_atan2(d, std::sqrt((1.0 - d) * (1.0 + d))));
 }
 
+f32 libm_sse2_acosf(f32 x) {
+    if (std::isnan(x) || std::fabs(x) > 1.0f) return std::numeric_limits<f32>::quiet_NaN();
+    const f64 d = f64(x);
+    return f32(libm_sse2_atan2(std::sqrt((1.0 - d) * (1.0 + d)), d));
+}
+
 }  // namespace crt

@@ -6,7 +6,9 @@
 #include "abi/physics.h"
 #include "core/math.h"
 #include "mot/body_contacts.h"
+#include "mot/body_overlaps.h"
 #include "motion/contact_report.h"
+#include "motion/overlap_report.h"
 #include "motion/physics_shape.h"
 
 // A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
@@ -109,6 +111,12 @@ public:
     // and `wake` is clear, v += j / m (0x8EBEE0: not on a keyframed body); with `wake` the body
     // woken (0x890C60)
     void applyImpulse(core::Vec3 j, bool shot, bool wake);
+    // vt+0x34 (0x724A30): an impulse `j` at the world point `p`, nothing on a static body: with
+    // `shot` scaled as a shot's; then 0x87FC10: unless the body sleeps and `wake` is clear, the
+    // library's 0x8EBCA0 (mot::RigidBody::applyImpulse); with `wake` the body woken (0x890C60).
+    // Its fourth argument, the point's shot flag (0x724660: the point moved 60% of the way to the
+    // centre of mass), is left out: the repulsive zones, its only caller here, pass 0
+    void applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake);
     // 0x7247C0: a shot's impulse: × m / √((1·1 − m)·0.4 + m) (vt+0x44's mass), × the shoot
     // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118; [I] no floating zones
     // yet: 1)
@@ -182,6 +190,34 @@ public:
     size_t contactCount() const { return reports_.size(); }
     const ContactReport& contact(size_t i) const { return reports_[i]; }
 
+    // The overlaps (a zone's, flag 0x40; docs/formats/motion.md 4.8). 0x799DB0 (post-substep, for
+    // a body in the overlap reports' list): the library's overlaps of the body (0x878AB0) appended
+    // to this frame's (+0x48), their count pushed (+0x58)
+    void gatherOverlaps();
+    // 0x799780 (post-frame): the reports remade (0x799370(0) clears +0x68 and +0x78): one per
+    // gathered entry, unless an entry before its substep's had the same other body and state, nor
+    // when either body's object is destroyed (+0x18 & 2); the entries and counts cleared. (The
+    // list +0x78 it walks afterwards was cleared with the reports: nothing.)
+    void makeOverlapReports();
+    // +0x70 / 0x799110: this frame's reports
+    size_t overlapCount() const { return overlapReports_.size(); }
+    const OverlapReport& overlap(size_t i) const { return overlapReports_[i]; }
+
+    // A repulsive zone's parameters (+0xC0..+0xE0; 0x73E8C0 sets them from the .mtn, the
+    // constructor's defaults otherwise; docs/formats/motion.md 4.8)
+    struct Repulsive {
+        f32 strength = 30.0f;       // +0xC0 (vt+0x138, 0x729990)
+        f32 rotationFactor = 0.2f;  // +0xC4 (vt+0x140, 0x729970)
+        f32 centrifugal = 0.5f;     // +0xCC
+        f32 movement = 0.5f;        // +0xD0
+        u32 bones[4] = {};          // +0xD4..+0xE0: A0, A1, B0, B1, the skeleton's channels
+    };
+    Repulsive repulsive;
+    // 0x79D7D0 (post-frame, the world's list +0x7C; motion/zone_repulsive.cpp): each overlapping
+    // body that moves pushed by the zone's velocity, then a skeleton-following capsule (flag 0x4000)
+    // refitted to its bones
+    void updateRepulsiveZone();
+
     // +0x14: 1 enabled, 2 (set at the creation), 4 (vt+0xE4), 8 contact reports, 0x10 effector on
     // contact, 0x40 overlaps, 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone,
     // 0x800 inserted, 0x2000 the .mtn flag 0x800, 0x4000 a capsule following the skeleton, 0x8000
@@ -212,6 +248,9 @@ private:
     f32 angularDamping_ = 0;            // +0x24
     std::vector<mot::BodyContact> contacts_;  // +0x2C: this frame's library contacts
     std::vector<ContactReport> reports_;      // +0x3C
+    std::vector<mot::BodyOverlap> overlaps_;      // +0x48: this frame's library overlaps
+    std::vector<u32> overlapCounts_;              // +0x58: each substep's count
+    std::vector<OverlapReport> overlapReports_;   // +0x68
 };
 
 }  // namespace motion

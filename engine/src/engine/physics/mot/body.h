@@ -18,6 +18,7 @@ class Island;
 class Shape;
 class World;
 struct ContactRecord;
+struct OverlapRecord;
 
 // A shape on a body (0x8E56D0's entry, 0x30 bytes)
 struct ShapeEntry {
@@ -76,6 +77,12 @@ public:
     virtual u32 addShape(std::unique_ptr<Shape> shape, const Transform& local);
     // vt+0x48 (0x8E6C00): the transform, then the AABB (vt+0x38) and the world's notice
     virtual void setTransform(const Transform& t);
+    // vt+0x58 (0x8784F0; a rigid body's 0x87F620 then its mass properties): an entry's local
+    // transform (none when it's within 1e−6 of the identity in every term), then with `update` the
+    // box and the world's notice (0x8E68A0(0))
+    virtual void setShapeTransform(u32 entry, const Transform& local, bool update);
+    // 0x8E68A0(0): the box (vt+0x38), then the listeners' event 0 when its entity is in a world
+    void changed();
     // vt+0x38 (0x8E6D60): the proxy's box, the union of its shapes' (the first entry's alone
     // when it has one shape)
     void updateAabb();
@@ -117,6 +124,9 @@ public:
     u16 islandSlot = 0xFFFF;
     // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)
     std::vector<ContactRecord*> records;
+    // +0x64: its overlap records (a zone's pairs), as a list from the ring's head (mot/collision/
+    // overlap_record.h: linkOverlap, unlinkOverlap)
+    std::vector<OverlapRecord*> overlaps;
     // +0x68: the joints it's in, in the order they were linked (0x903250(2); a joint to the world
     // isn't linked)
     std::vector<Constraint*> constraints;

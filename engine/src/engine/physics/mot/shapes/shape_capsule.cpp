@@ -2,7 +2,16 @@
 
 #include <cmath>
 
+#include "mot/rigid_body.h"
+
 namespace mot {
+
+void setCapsuleHalfLength(Body& body, u32 entry, f32 halfLength) {
+    // 0x87A5B0
+    static_cast<ShapeCapsule&>(*body.entries()[entry].shape).halfLength = halfLength;
+    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    body.changed();
+}
 
 Aabb ShapeCapsule::aabb(const Transform& w) const {
     // 0x8EE4A0: per world axis |Y_i·l| + r round the centre

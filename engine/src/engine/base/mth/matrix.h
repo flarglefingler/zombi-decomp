@@ -33,5 +33,10 @@ core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b);
 core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle);
 // AI native 789 (0x651CB0): MTH_M44FromRotation, 0xB62C90 into `out`.
 void MTH_M44FromRotation(const core::Vec3* axis, f32 angle, core::Mat4* out);
+// 0xB631A0: a rotation whose Y row is `y` normalised (0x498B70: (x·k, k·y, z·k), k = 1/√((x² +
+// y²) + z²), zero for a zero length); Z the normalised (0, −y.z, y.y) when y.x is the smallest
+// signed component (ties going to x, then y), (−y.z, 0, y.x) when y.y is, (−y.y, y.x, 0) else; X =
+// Y × Z (0x498B10). T 0, the w lanes (0, 0, 0, 1).
+core::Mat4 fromYAxis(const core::Vec3& y);
 
 }  // namespace mth

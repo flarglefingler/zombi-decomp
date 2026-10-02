@@ -55,8 +55,21 @@ void MotionBody::create(PhysicsEntity& entity) {
     wrapper_ = &w;
     w.motionBody = this;
     applyProperties();
-    // [I] the zones' tails (0x73E630's floating parameters, 0x73E8C0's repulsive ones, 0x73E4E0's
-    // door strengths) go to the wrapper with the zones' package (docs/formats/motion.md 11, 6)
+    if (data_.type == Body::Repulsive && data_.repulsive) {
+        // 0x73E8C0's tail: the strength (vt+0x138) and rotation factor (vt+0x140), all round (the
+        // .mtn flag 0x400 -> 0x200, 0x743020), the centrifugal and movement influences, the
+        // skeleton-following capsule (0x2000 -> 0x4000, 0x742FB0) and its bones
+        const RepulsiveZone& z = *data_.repulsive;
+        w.repulsive.strength = z.strength;
+        w.repulsive.rotationFactor = z.rotationFactor;
+        w.flags = (data_.flags & 0x400) ? w.flags | 0x200 : w.flags & ~0x200u;
+        w.repulsive.centrifugal = z.centrifugalInfluence;
+        w.repulsive.movement = z.movementInfluence;
+        w.flags = (data_.flags & 0x2000) ? w.flags | 0x4000 : w.flags & ~0x4000u;
+        for (int i = 0; i < 4; i++) w.repulsive.bones[i] = z.adaptToSkeletonBone[i];
+    }
+    // [I] the other zones' tails (0x73E630's floating parameters, 0x73E4E0's door strengths) go to
+    // the wrapper with the props' package (docs/formats/motion.md 11, 6)
 }
 
 void MotionBody::createShapes() {

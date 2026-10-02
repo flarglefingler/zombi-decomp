@@ -63,6 +63,12 @@ u32 RigidBody::addShape(std::unique_ptr<Shape> shape, const Transform& local) {
 
 void RigidBody::setKeyframed(bool on) { Body::setKeyframed(on); }
 
+void RigidBody::setShapeTransform(u32 entry, const Transform& local, bool update) {
+    // 0x87F620
+    Body::setShapeTransform(entry, local, update);
+    if (update) keyframedMassProperties();
+}
+
 void RigidBody::keyframedMassProperties() {
     if (keyframed()) {
         flags6E |= MassPending;
@@ -224,6 +230,39 @@ void RigidBody::applyLinearImpulse(Vec3 j) {
     linearVelocity.y = j.y * k + linearVelocity.y;
     linearVelocity.z = j.z * k + linearVelocity.z;
     linearVelocity.x = linearVelocity.x + j.x * k;
+}
+
+void RigidBody::applyImpulse(Vec3 j, Vec3 p) {
+    // 0x8EBCA0, in its order
+    if (proxy.flags & Proxy::Keyframed) return;
+    const f32 k = inverseMass_;
+    linearVelocity.y = j.y * k + linearVelocity.y;
+    linearVelocity.z = j.z * k + linearVelocity.z;
+    linearVelocity.x = linearVelocity.x + j.x * k;
+    // 0x8E86F0: tmp[i][j] = (R[0][i]·I[0][j] + R[1][i]·I[1][j]) + R[2][i]·I[2][j]; then 0x8E8540:
+    // M = tmp × R
+    const Vec3 r[3] = {transform_.x, transform_.y, transform_.z};
+    const Inertia& inv = inverseInertia_;
+    auto at = [](const Vec3& v, int i) { return i == 0 ? v.x : i == 1 ? v.y : v.z; };
+    Inertia tmp;
+    for (int i = 0; i < 3; i++) {
+        Vec3& out = tmp.row[i];
+        out.x = (at(r[0], i) * inv.row[0].x + at(r[1], i) * inv.row[1].x) + at(r[2], i) * inv.row[2].x;
+        out.y = (at(r[0], i) * inv.row[0].y + at(r[1], i) * inv.row[1].y) + at(r[2], i) * inv.row[2].y;
+        out.z = (at(r[0], i) * inv.row[0].z + at(r[1], i) * inv.row[1].z) + at(r[2], i) * inv.row[2].z;
+    }
+    const Inertia m = product(tmp, {{transform_.x, transform_.y, transform_.z}});
+    // The centre of mass in the world: ((R[1]·c.y + R[0]·c.x) + R[2]·c.z) + t, lane by lane
+    const Vec3& c = com_;
+    const Vec3& t = transform_.t;
+    const Vec3 wc = {((r[1].x * c.y + r[0].x * c.x) + r[2].x * c.z) + t.x,
+                     ((r[1].y * c.y + r[0].y * c.x) + r[2].y * c.z) + t.y,
+                     ((r[1].z * c.y + r[0].z * c.x) + r[2].z * c.z) + t.z};
+    const Vec3 d = {p.x - wc.x, p.y - wc.y, p.z - wc.z};
+    const Vec3 tau = {j.z * d.y - j.y * d.z, j.x * d.z - j.z * d.x, j.y * d.x - j.x * d.y};
+    angularVelocity.x = ((m.row[1].x * tau.y + m.row[0].x * tau.x) + m.row[2].x * tau.z) + angularVelocity.x;
+    angularVelocity.y = angularVelocity.y + ((m.row[1].y * tau.y + m.row[0].y * tau.x) + m.row[2].y * tau.z);
+    angularVelocity.z = angularVelocity.z + ((m.row[0].z * tau.x + m.row[1].z * tau.y) + m.row[2].z * tau.z);
 }
 
 void RigidBody::setMass(f32 m) {

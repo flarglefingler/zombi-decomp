@@ -160,7 +160,7 @@ public:
 private:
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
     // steering, what it pushes into the DYN for the next frame (0x1027F580, 0x1027FB50), then the
-    // IK (0x10079530).
+    // IK (0x10079530), the head's cache and the repulsive zone's switch (0x10276F90).
     static void callbackActionAfterApply(ai::Model* puppet);
     void afterApply(f32 dt);
     void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)

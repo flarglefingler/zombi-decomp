@@ -93,8 +93,9 @@ struct Body {
     f32 repulsiveZonesSensibility = 1;   // +0xD0
     f32 doorZonesSensibility = 1;        // +0xD4
     // m_flags (+0xD8; docs/formats/motion.md 1c): 0x1 mass (else density), 0x4 centre of mass,
-    // 0x8 never sleeps, 0x20 no gravity, 0x40 disabled, 0x80 contact reports, 0x800 the overlap
-    // ignore on leaving keyframed, 0x2000 a repulsive capsule following the skeleton
+    // 0x8 never sleeps, 0x20 no gravity, 0x40 disabled, 0x80 contact reports, 0x400 a repulsive
+    // zone that pushes all round, 0x800 the overlap ignore on leaving keyframed, 0x2000 a repulsive
+    // capsule following the skeleton
     u32 flags = 0;
     u32 editorFlags = 0;  // +0xDC
     std::vector<Shape> shapes;

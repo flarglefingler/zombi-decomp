@@ -33,6 +33,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     Tuning t(puppet, kClassName);
     kind_ = 1;  // +0x288: first person [I] (SetupPuppets' camera mode, 0x100E47B0, isn't traced)
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
+    ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     softCol_.load(puppet.structField("m_SoftCol"));
@@ -343,6 +344,10 @@ void HumanPuppetFPS::afterApply(f32 dt) {
     // CamProp1's world matrix cached at +0x6D8 (SKL_GlobalGet with m_HeadFrame_JointIndex), which
     // the torch reads at the end of the object pass
     if (skeleton_) g_AIFunctionTable->SKL_GlobalGet(skeleton_, headJoint_, &headCache_);
+    // 0x10276F90: the repulsive zone of its MOTION 0 (Puppet_HM_First_Repulsive_zone.mtn) switched
+    // on with m_bAuthorizeForcefield (the player's: 1) unless fully ragdolled (+0x282, which the
+    // player's puppet never updates: clear), so it pushes while the puppet is applied
+    repulsiveZonesUpdate();
 }
 
 void HumanPuppetFPS::ik(f32 dt) {

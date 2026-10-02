@@ -311,6 +311,20 @@ void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
     }
 }
 
+void PhysicsBody::applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake) {
+    // 0x724A30
+    if (isStatic()) return;  // vt+0xC
+    if (shot) j = shotImpulse(j);
+    // 0x87FC10: unless asleep (+0x4B & 0xF) and not woken
+    mot::RigidBody* r = rigid();
+    if (!r) return;
+    if (r->sleepState() != 2 || wake) {
+        r->applyImpulse({j.x, j.y, j.z}, {p.x, p.y, p.z});  // 0x8EBCA0
+        if (wake)
+            if (mot::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
+    }
+}
+
 void PhysicsBody::setInserted(bool on) {
     // 0x752160
     if (on == bool(flags & 0x800)) return;
@@ -320,7 +334,8 @@ void PhysicsBody::setInserted(bool on) {
 
 void PhysicsBody::updateActive() {
     // 0x729D10: active with flags 2, 1 and 0x800. [I] An inactive body's contact records, its
-    // overlaps' ignore (0x726010) and its floating zone (0x79C010) aren't released: none exist yet
+    // overlaps' ignore (0x726010) and its floating zone (0x79C010) aren't released: none exist yet;
+    // nor are its overlaps' exits marked (0x799F00, docs/deviations.md T60 (3))
     const bool active = (flags & 2) && enabled() && (flags & 0x800);
     library_->setEnabled(active);  // 0x878BF0
     if (!active)
@@ -440,6 +455,47 @@ void PhysicsBody::makeContactReports() {
         if (!destroyed(r.body) && !destroyed(r.other)) reports_.push_back(r);  // 0x79AE00
     }
     contacts_.clear();  // 0x7991B0
+}
+
+void PhysicsBody::gatherOverlaps() {
+    // 0x799DB0: the buffer's growth (50, then 1.2 times what's needed, 0x79B4B0) only sizes its
+    // allocation
+    const u32 n = mot::bodyOverlaps(*library_, overlaps_);  // 0x878AB0, appended (0x79B160)
+    overlapCounts_.push_back(n);                             // 0x857EC0
+}
+
+void PhysicsBody::makeOverlapReports() {
+    // 0x799780
+    overlapReports_.clear();  // 0x799370(0)
+    size_t substep = 0, start = 0;
+    for (size_t i = 0; i < overlaps_.size(); i++) {
+        // The start of the substep the entry was gathered in
+        while (i == start + overlapCounts_[substep]) {
+            start += overlapCounts_[substep];
+            substep++;
+        }
+        bool seen = false;
+        for (size_t j = 0; j < start; j++)
+            if (overlaps_[j].other == overlaps_[i].other && overlaps_[j].state == overlaps_[i].state) {
+                seen = true;
+                break;
+            }
+        if (seen) continue;
+        // 0x798FE0, 0x846EC0: the state and the library bodies' wrappers (0xA78BE0)
+        OverlapReport r;
+        r.state = overlaps_[i].state;
+        r.body = static_cast<PhysicsBody*>(overlaps_[i].body->userData);
+        r.other = static_cast<PhysicsBody*>(overlaps_[i].other->userData);
+        // 0x846D50 / 0x846E80: each side's object (its entity's MTN modifier's, +0x20), destroyed
+        auto destroyed = [](const PhysicsBody* b) {
+            const Modifier* m = b ? b->entity().owner : nullptr;
+            const obj::GameObject* o = m ? m->owner() : nullptr;
+            return o && o->destroyed;
+        };
+        if (!destroyed(r.body) && !destroyed(r.other)) overlapReports_.push_back(r);  // 0x79AEC0
+    }
+    overlaps_.clear();       // 0x799210
+    overlapCounts_.clear();  // 0x6B00D0
 }
 
 void PhysicsBody::zd_CollisionSet(bool on) {

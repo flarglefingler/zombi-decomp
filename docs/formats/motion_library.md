@@ -66,7 +66,9 @@ mot_World_Collide(W)                                   0x891610
   broadphase vt+0x4C: refit the tree                   0x913230
   lost pairs (vt+0x30 / 0x34) → the narrowphase drops their manifolds (0x88CB10) → the islands they joined split (0x890020)
   new and kept pairs (vt+0x20 / 0x24) → narrowphase   0x88B9A0: jobs min(n/10 + 1, workers, 16), worker 0x88D0A0;
-        the threads' lists merged in thread order, then qsort by (body A id, body B id) (cmp 0x88CD70, 0x88CDB0)
+        the parted overlap records freed first (0x88BFE0); a pair with a phantom keeps an overlap record (8.5);
+        the threads' lists merged in thread order, then qsort by (body A id, body B id) (cmp 0x88CD70, 0x88CDB0);
+        the new overlap records linked and filed unsorted (0x88CF30), the ones no job touched parted (0x88C4C0)
   ++W.stepCounter; W.state = 2
 
 mot_World_Solve(W, h)                                  0x891B50
@@ -338,9 +340,36 @@ A contact (0x30 bytes, `0x925C90`): +0 the normal from A to B, +0xC the signed s
 - **Box–box** (`0x927D10`): SAT on faces (`0x929B00`) and edges (`0x9289A0`), then reference / incident face clipping (up to 8 points, `0x90F920`, reduced by `0x90FC70`).
 - **Mesh against a shape** (`0x91B920` sphere, `0x91D4D0` box, `0x91F5C0` capsule, `0x923B10` hull): the tree queried with the shape's AABB in mesh space (divided by the scale); per triangle the per-triangle material filter when the mesh has one, then the triangle routine (sphere `0x8BA0B0`, box `0x8B8830`, hull `0x922790`, capsule `0x8B8E20`: a segment on one side `0x8B9630`, crossing `0x8B9000`); then **per coplanar patch only the contacts whose normal matches the deepest one's within 0.001 per component** are kept (the internal-edge fix, always on).
 - **Capsule–triangle** (`0x8B8E20`): the triangle's normal normalize((b − a) × (c − b)) and the segment's ends' distances to its plane. Both ends on one side (`0x8B9630`): each end whose projection lies inside the triangle (each edge's test ≥ −1e−5) gives a contact at its projection when it's within the radius, its point on the capsule taken along the side's normal at the capsule's reach there (r when the other end is farther from the plane, r/sin θ up to the cosine limit L/√(L² + r²), the far cap's beyond; θ the axis' angle to the normal, L the segment's length); an end outside adds the segment's closest points to the nearest edge (both ends outside: the two nearest edges). Crossing the plane (`0x8B9000`): one contact, from the closest points of the segment and the nearest edge, or, when the segment pierces the triangle (`0x8D9BF0`, Möller–Trumbore), from the end nearest the plane to its projection, the separation −(its distance) − r. **Sphere–triangle** (`0x8BA0B0`): the triangle's nearest point to the centre (`0x8CB7D0`), one contact within the radius, the normal (b − c) × (c − a) when the centre lies on the triangle.
-- The default overlap test (algorithm vt+4) is MPR (`0x91ACF0`). Whether some routines keep a positive "resting distance" isn't decoded.
+- Each routine's algorithm also answers whether its two shapes overlap (vt+4, which the zones' overlap records ask, 8.5): sphere–sphere `0x925EF0`, sphere–capsule `0x926B10` → `0x926970` (capsule–sphere through the swap `0x907C00`), capsule–capsule `0x92E470` → `0x92E0A0`, sphere–box `0x9265D0`, box–box `0x92A050`, MPR (`0x91ACF0`) for box–capsule and every pair with a hull, the meshes' and type 7's their own (the swapped pairs' through their swap). Whether some routines keep a positive "resting distance" isn't decoded.
 
 **Manifolds** [V]: a convex pair's (`0x909600`, 4 slots of 0x40 bytes) is **regenerated every step**, a new contact taking the old slot's normal impulse when their feature ids match (no distance matching, no breaking threshold); a mesh pair's contacts (`0x909270`) are qsorted by patch, one manifold per (shape A, shape B, patch), and a patch no longer touched loses its manifold; the match walks the manifolds in their list order as if it were the patches' (known-bugs.md #74). A run of more than 4 contacts is reduced to 4 (`0x909880` → `0x90FED0`: the extremes along the first normal's perpendicular turned by 0.6456 rad, then along the line those two span and across it). The qsort isn't stable: the order within a patch is the CRT's.
+
+### 8.5 Overlap records: the zones [V `0x88BA60`, `0x88DF90`, `0x88D900`, `0x88BFE0`, `0x88CF30`, `0x88C4C0`, `0x88C800`]
+
+A broadphase pair with a phantom body (proxy `+0x4A & 4`: the engine's zones) gets no contacts: the job looks its overlap record up by the serials (`0x88CC60`, a second tree at +0x28, 0x20-byte nodes, ordered by (serial B, serial A)) and makes it (`0x88DF90`) or updates it (`0x88D900`). The record (0x48 bytes, vtable `0xCB26CC`, `0x88B160`, pooled by `0x88BE80`): +8 / +0xC the bodies, +0x10 / +0x14 their serials, +0x30 / +0x34 the shape pairs that overlap (each `i | j << 16`, A's entry and B's), +0x3C the state (0 the bodies began to overlap, 1 they still do, 2 they've parted), +0x40 touched this run.
+
+```
+make (0x88DF90): sameEntity = A.entity == B.entity
+    each A entry with a shape that's collidable and detects ((f >> 1) & f & 2), its frame; each such B entry that
+    passes the entries' filter (8.2, A's local-only flag) and the materials' (all −1): the pair's overlap test (the
+    algorithm's vt+4, 8.4); the record made at the first overlap (state 0, touched 1), each overlapping pair appended
+    an entry's frame: the rotation local × body (0x8E8540, as the contacts'), the origin ((r0·l.x + r1·l.y) + r2·l.z) + t
+update (0x88D900): touched = 1
+    a body is active when it moves and isn't asleep, or is static and moved this step (+0x1C == the step)
+    neither active: state 0 becomes 1; nothing else
+    else each A entry with a shape: not detecting, its pairs taken out; else for each B entry with a shape: the pair's
+        index looked up; detecting, passing the filter and overlapping: appended when missing (0x88B530), state 1;
+        otherwise taken out when present (the last pair moved into its place)
+    no pair left: state 2
+run (0x88B9A0): before the jobs the parted records (state 2) leave the tree in its order, their rings, back to the
+    pools (0x88BFE0); after the contacts' records, the jobs' new overlap records (gathered job by job, no sort) are
+    linked into both bodies' rings and filed (0x88CF30), then in the tree's order an untouched record parts (state 2)
+    and every touched flag is cleared (0x88C4C0)
+```
+
+A body's ring of overlap records (+0x64, `0x903250(0)` / `0x903310(0)`, the record's +0x18 / +0x1C in A's ring, +0x20 / +0x24 in B's) is the contacts' kind: a record joins an empty ring as its head, otherwise right after the head (from the head: the newest first, the oldest last), and when the head leaves, the record before it (the oldest) becomes the head. **A body's overlaps** (`0x878AB0` → `0x8E5030` → `0x9039A0`, which the engine gathers after each substep for its zones, [motion.md](motion.md) 4.8): from the ring's head, {the body, the other body, the state, the pair count} (0x10 bytes). Leaving the world (`0x88C800`) a body's contact records go first, then its overlap records (out of the tree and the rings, freed); losing a pair in the broadphase (`0x88CB10`) touches contact records only, so an overlap record whose pair is gone parts at that run's sweep and is freed at the next.
+
+**The overlap tests** (each algorithm's vt+4, the frames' w lanes masked by `0xDB5B20`, all four lanes compared and `MOVMSKPS` = 0xF): sphere–sphere (`0x925EF0`) d = A.t − B.t, (d.y² + d.x²) + d.z² ≤ (r_B + r_A)²; sphere–capsule (`0x926970`) the centre in the capsule's frame (each row's (r.y·d.y + r.x·d.x) + r.z·d.z), its height beyond the half length max(|y| − h, 0) (`MAXPS`), (h'² + x²) + z² ≤ (r_s + r_c)²; capsule–capsule (`0x92E0A0`) the closest points of the two core segments (P − u to P + u, u = h × the frame's Y row; the parallel case when |a·e − b²| ≤ a·1e−5; the clamped parameters as Eberly's) and their distance squared, (y² + x²) + z², against (r_A + r_B)².
 
 ## 9. Queries
 

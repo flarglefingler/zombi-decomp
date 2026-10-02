@@ -17,6 +17,8 @@ public:
     // of mass (0x8EC9A0) and the inertia (0x8ECB10) unless keyframed (then +0x6E bit 4: they wait)
     u32 addShape(std::unique_ptr<Shape> shape, const Transform& local) override;
     void setKeyframed(bool on) override;
+    // vt+0x58 (0x87F620): the base's, then with `update` the mass properties as keyframedMassProperties
+    void setShapeTransform(u32 entry, const Transform& local, bool update) override;
 
     void keyframedMassProperties() override;
     void activate() override;    // 0x8EBB80
@@ -39,6 +41,10 @@ public:
     f32 inverseMass() const { return inverseMass_; }
     // 0x8EBEE0: an impulse through the centre of mass: v += j / m, unless keyframed
     void applyLinearImpulse(Vec3 j);
+    // 0x8EBCA0: an impulse `j` at the world point `p`, unless keyframed: v += j / m as 0x8EBEE0;
+    // ω += (p − the centre of mass in the world) × j through the world's inverse inertia, Rᵀ·I⁻¹·R
+    // (0x8E86F0, then 0x8E8540)
+    void applyImpulse(Vec3 j, Vec3 p);
     // +0xC8: the centre of mass in the body's frame; 0x880050 sets it alone
     Vec3 localCenterOfMass() const { return com_; }
     void setLocalCenterOfMass(Vec3 c);
