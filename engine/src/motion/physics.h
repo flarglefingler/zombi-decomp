@@ -12,6 +12,13 @@
 // the interface is physics::Queries, whose stand-ins answer the queries until MOTION's own
 // (docs/formats/motion.md 11, package 7), and the manager is its own object, which the session
 // makes and the MTN modifiers reach through instance().
+namespace physics {
+class Interface;
+}
+namespace snd {
+class SlibAi;
+}
+
 namespace motion {
 
 class PhysicsWorld;
@@ -44,6 +51,16 @@ public:
     u32 frame() const { return frame_; }  // +0x14
     f32 time() const { return time_; }    // +0x18
     bool paused = false;                   // +0x20 / +0x21
+
+    // [I] The exe's manager is physics::Interface itself; here the queries' object (physics::
+    // Queries), which MOTION's own rays go through (the contact surface 0x647B30, the extraction
+    // 0x72D060), and SLib's interface (DAT_00DF81FC), which its contact sounds play through. Null:
+    // none (the tools without them)
+    physics::Interface* queries = nullptr;
+    snd::SlibAi* sound = nullptr;
+    // DAT_00D32700: the RagdollMaxCount option (0x5FEA10: 5 by default; `RagdollMaxCount:N`, a bare
+    // `RagdollMaxCount` 0), which physics::Interface vt+0x10C answers (0x645530)
+    u32 ragdollMaxCount = 5;
 
 private:
     std::vector<std::unique_ptr<PhysicsWorld>> worlds_;  // +8 / +0xC

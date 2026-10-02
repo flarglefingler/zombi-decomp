@@ -6,6 +6,7 @@
 
 #include "abi/physics.h"
 #include "mot/entity.h"
+#include "motion/contact_analysis.h"
 
 // A physics entity (0x72CE40 -> 0x72C0C0, 0x174 bytes, vtable 0xCA22A8; docs/formats/motion.md
 // 4.1): one per .mtn modifier, with its library entity (+8) in world 0, its body wrappers, and what
@@ -57,22 +58,37 @@ public:
     void prePhysics(f32 dt);
 
     u32 activationFrame = 0;  // +0x158: the manager's physics frame at the activation
-    // +0x16C: m_skeletonExtractionPeriod (−1: none)
+    // +0x16C: m_skeletonExtractionPeriod (−1: none), +0x170 its timer
     f32 skeletonExtractionPeriod = -1;
-    bool contactAnalyze = false;  // +0x18
-    bool soundsOnContacts = false;  // +0x15C
+    f32 extractionTimer = 0;
+    // +0x18 .. +0x168: the contact analysis and its sounds (motion/contact_analysis.h)
+    ContactAnalysis analysis;
 
     size_t bodyCount() const { return bodies_.size(); }   // vt+0x24 (0x72DC90)
     PhysicsBody& body(size_t i) { return *bodies_[i]; }    // vt+0x28 (0x72DCB0)
 
+    // The post-frame's passes over the entity: contact analysis (0x72F470) and its sounds (0x72FCF0)
+    void analyzeContacts(f32 dt) { analysis.analyze(*this, dt); }
+    void contactSounds() { analysis.playSounds(*this); }
+    // vt+0x4C (0x72EEE0): the analysis on or off: each analysed body's contact reports (vt+0xEC),
+    // the lists. vt+0x54 (0x72C580): a body analysed (appended; its contact reports on)
+    void setContactAnalyze(bool on);
+    void addAnalysedBody(u32 index);
+    // The extraction (motion/extraction.cpp): vt+0x44 (0x72D030), the periodic one (0x730200, the
+    // post-frame's list +0x4C, last to first)
+    void extract();
+    void extractPeriodically(f32 dt);
+
     // --- physics::zd_Entity ---
     u32 zd_BodyCountGet() const override { return u32(bodies_.size()); }
     physics::zd_Body* zd_BodyGet(u32 i) override;
-    // vt+0x48 (0x72CD40 -> 0x7A0DA0): an effector command. [I] The effectors are the engine's
-    // ragdoll's package (docs/formats/motion.md 11, 4): nothing yet
+    // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void zd_Command(i32 command, f32 value) override;
 
 private:
+    void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0
+    void extractFrom(u32 index, bool clear, core::Vec3 ref, f32 factor, bool twoWay);  // 0x72D060
+
     mot::Entity library_;  // +8
     u32 worldIndex_ = 0;   // +0x10
     PhysicsWorld* world_ = nullptr;  // +0x14

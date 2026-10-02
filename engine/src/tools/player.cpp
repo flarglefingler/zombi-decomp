@@ -110,6 +110,8 @@
 #include "act/node_item.h"
 #include "cob/cob.h"
 #include "tools/motion_listing.h"
+#include "motion/modifier.h"
+#include "motion/physics_entity.h"
 #include "motion/world.h"
 #include "obj/game_object.h"
 #include "core/log.h"
@@ -150,7 +152,7 @@ int main(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
-    bool motionRows = false;
+    bool motionRows = false, motionZombies = false;
     std::string motionFilter;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
@@ -182,6 +184,13 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MatAnimSwitch> matSwitches;
+    // --zcmd t:id,value;...: effector commands to the --zombie's ragdoll
+    struct RagdollCommand {
+        f32 start = 0;
+        i32 id = 0;
+        f32 value = 0;
+    };
+    std::vector<RagdollCommand> zcmds;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -231,6 +240,8 @@ int main(int argc, char** argv) {
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
+            // `zombie`: the --zombie-filtered zombies' bodies (their puppets')
+            if (motionFilter == "zombie") motionZombies = true, motionFilter.clear();
         } else if (a == "--give") {
             give = value();
         } else if (a == "--paf") {
@@ -284,6 +295,20 @@ int main(int argc, char** argv) {
             }
             ms.target = std::string(target) == "zombie" ? 0 : std::string(target) == "weapon" ? 1 : 2;
             matSwitches.push_back(ms);
+        } else if (a == "--zcmd") {
+            // t:id,value entries separated by ';' (t in seconds)
+            const std::string list = value();
+            size_t at = 0;
+            while (at < list.size()) {
+                const size_t end = std::min(list.find(';', at), list.size());
+                RagdollCommand c;
+                if (std::sscanf(list.substr(at, end - at).c_str(), "%f:%i,%f", &c.start, &c.id, &c.value) != 3) {
+                    std::fprintf(stderr, "--zcmd needs t:id,value entries separated by ';' (e.g. 2:0x32,0;2:0x33,1.5)\n");
+                    return 2;
+                }
+                zcmds.push_back(c);
+                at = end + 1;
+            }
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--interact") {
@@ -320,6 +345,7 @@ int main(int argc, char** argv) {
     // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
     const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
     player.setMotion(&motion);
+    player.setLevelMotion(lib, scene.motionObjects);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     std::unique_ptr<snd::System> sound;
     if (withSound) {
@@ -885,6 +911,18 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, zpafType,
                                 zpafDamage, zpafWeapon, zpafPart, sent ? "" : " (no zombie)");
                 }
+            // --zcmd: the commands, before the frame, to the filtered zombies' ragdoll (the puppet's
+            // MTN of rank 1, its entity's vt+0x48: the engine's side, the gamecode's gate bypassed)
+            for (const RagdollCommand& c : zcmds)
+                if (frame == u32(std::lround(c.start / dt)))
+                    for (const zd_ZombieState& z : player.zombies()) {
+                        if (!z.puppet || z.status != 0 || !zombieShown(z)) continue;
+                        auto* m = dynamic_cast<motion::Modifier*>(obj::GameObject::from(z.puppet)->modifier(motion::kComponent, 1));
+                        if (!m || !m->entity()) continue;
+                        m->entity()->zd_Command(c.id, c.value);
+                        std::printf("%6u %7.3f zcmd %s %s 0x%X %.3f\n", frame, frame * dt, objName(z.spawner).c_str(),
+                                    objName(z.puppet).c_str(), u32(c.id), c.value);
+                    }
             // --matanim: the channel switched at `start`, before the frame
             for (const MatAnimSwitch& ms : matSwitches)
                 if (frame == u32(std::lround(ms.start / dt))) {
@@ -962,7 +1000,13 @@ int main(int argc, char** argv) {
             if (zombies) zombiesCheck(frame);
             if (frame % u32(every) == 0) {
                 print(frame);
-                if (motionRows) tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter);
+                if (motionRows) {
+                    std::vector<const obj::GameObject*> puppets;
+                    if (motionZombies)
+                        for (const zd_ZombieState& z : lastZombies)
+                            if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
+                    tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter, motionZombies ? &puppets : nullptr);
+                }
                 if (zombies)
                     for (const zd_ZombieState& z : lastZombies)
                         if (z.status >= 0) zombieRow(frame, z);

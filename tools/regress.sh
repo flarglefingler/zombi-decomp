@@ -178,6 +178,7 @@ TEXTS=(
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "motion_drop|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-drop --frames 400"
+  "motion_ragdoll_zcmd|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 300~. --every 10 --zombie Roaming_00 --zcmd 1:0x32,0;1:0x33,1.0 --motion zombie --sound"
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"

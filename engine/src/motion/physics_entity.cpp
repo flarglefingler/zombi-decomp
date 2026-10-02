@@ -69,11 +69,11 @@ void PhysicsEntity::updateLists() {
         PhysicsWorld::listAdd(w.postFrame, this);  // 0x72CA30
     else
         PhysicsWorld::listRemove(w.postFrame, this);
-    if (in && dynamic && contactAnalyze)
+    if (in && dynamic && analysis.on)
         PhysicsWorld::listAdd(w.analysis, this);  // 0x72C700
     else
         PhysicsWorld::listRemove(w.analysis, this);
-    if (in && dynamic && contactAnalyze && soundsOnContacts)
+    if (in && dynamic && analysis.on && analysis.sounds)
         PhysicsWorld::listAdd(w.sounds, this);  // 0x72C810
     else
         PhysicsWorld::listRemove(w.sounds, this);
@@ -90,8 +90,22 @@ void PhysicsEntity::prePhysics(f32 dt) {
 physics::zd_Body* PhysicsEntity::zd_BodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
 
 void PhysicsEntity::zd_Command(i32 command, f32 value) {
-    (void)command;
-    (void)value;
+    // 0x72CD40: its MTN modifier's (vt+4) 0x7A0DA0
+    if (owner) owner->command(command, value);
+}
+
+void PhysicsEntity::setContactAnalyze(bool on) {
+    // 0x72EEE0: +0x18, each analysed body's contact reports (vt+0xEC), the owner's 0x72FCB0, the lists
+    analysis.on = on;
+    for (u32 i : analysis.bodies)
+        if (i < bodies_.size()) bodies_[i]->setContactReports(on);
+    updateLists();
+}
+
+void PhysicsEntity::addAnalysedBody(u32 index) {
+    // 0x72C580: appended (0x857EC0), its contact reports on (vt+0xEC(1)), the owner's 0x72FC10
+    analysis.bodies.push_back(index);
+    if (index < bodies_.size()) bodies_[index]->setContactReports(true);
 }
 
 }  // namespace motion

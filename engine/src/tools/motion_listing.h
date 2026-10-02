@@ -11,6 +11,9 @@ class Library;
 namespace k3d {
 struct SceneMotionObject;
 }
+namespace obj {
+class GameObject;
+}
 namespace wor {
 class Objects;
 }
@@ -32,7 +35,9 @@ void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMo
 // zd_player --motion: each MOTION body of the world's run-time objects (`filter`: those whose
 // object's name contains it), one line each: its object, index, kind, move state, the first
 // shape's group, its position, and for a bone-linked body the largest difference between its
-// matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet)
-void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter);
+// matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet); its move mode (m),
+// "asleep", its contact reports this frame (c); `only`: just those objects
+void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
+                const std::vector<const obj::GameObject*>* only = nullptr);
 
 }  // namespace tools

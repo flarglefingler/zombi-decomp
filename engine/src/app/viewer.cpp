@@ -734,6 +734,7 @@ int main(int argc, char** argv) {
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects);
         playState.player->loadNavigation(worlds);
         playState.player->setMotion(&motion);
+        playState.player->setLevelMotion(library, scene.motionObjects);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }

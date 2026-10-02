@@ -71,6 +71,7 @@ add_library(zd_engine STATIC
   src/mth/trmatrix.cpp
   src/mth/matrix.cpp
   src/mth/matrix_interp.cpp
+  src/mth/vec_angle.cpp
   src/mth/wml.cpp
   src/mth/float.cpp
   src/mth/float_curve.cpp
@@ -116,6 +117,10 @@ add_library(zd_engine STATIC
   src/motion/physics_entity.cpp
   src/motion/physics_body.cpp
   src/motion/physics_shape.cpp
+  src/motion/effector.cpp
+  src/motion/contact_report.cpp
+  src/motion/contact_analysis.cpp
+  src/motion/extraction.cpp
   src/mot/world.cpp
   src/mot/entity.cpp
   src/mot/body.cpp
@@ -145,6 +150,7 @@ add_library(zd_engine STATIC
   src/mot/solver.cpp
   src/mot/constraint.cpp
   src/mot/joint_rows.cpp
+  src/mot/body_contacts.cpp
   src/mot/cone_limit.cpp
   src/mot/joint_point_to_point.cpp
   src/mot/joint_hinge.cpp
@@ -289,11 +295,13 @@ set_source_files_properties(src/mth/trmatrix.cpp src/mth/wml.cpp src/cob/gmat.cp
 set_source_files_properties(src/edge/animation.cpp src/edge/blend.cpp src/act/node_action.cpp src/act/node_item.cpp
                             src/act/node_anim.cpp src/act/node_mix.cpp src/act/node_blend.cpp src/act/node.cpp
                             src/act/tree.cpp src/act/modifier.cpp src/act/cur_signals.cpp src/act/magic_box.cpp src/mth/matrix.cpp
-                            src/mth/matrix_interp.cpp src/skl/modifier.cpp
+                            src/mth/matrix_interp.cpp src/mth/vec_angle.cpp src/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/motion/motion_body.cpp src/motion/joint.cpp src/motion/mtn_constraint.cpp src/motion/physics.cpp src/motion/physics_world.cpp
                             src/motion/physics_entity.cpp src/motion/physics_body.cpp src/motion/physics_shape.cpp
+                            src/motion/effector.cpp src/motion/contact_report.cpp src/motion/contact_analysis.cpp
+                            src/motion/extraction.cpp src/mot/body_contacts.cpp
                             src/mot/world.cpp src/mot/entity.cpp src/mot/body.cpp src/mot/rigid_body.cpp
                             src/mot/shape_sphere.cpp src/mot/shape_box.cpp src/mot/shape_capsule.cpp
                             src/mot/shape_convex.cpp src/mot/shape_mesh.cpp src/mot/mesh_data.cpp src/crt/libm.cpp

@@ -18,6 +18,7 @@
 #include "k3d/scene.h"
 #include "k3d/texture_projector_manager.h"
 #include "lyn/user_manager.h"
+#include "motion/modifier.h"
 #include "motion/physics.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
@@ -130,6 +131,11 @@ public:
     // The level's static MOTION bodies, which the rays' hits read their surface from (the
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
+    // [I] The level's MOTION components whose objects the engine's world doesn't run (the scene's,
+    // docs/deviations.md T22, T51 (1)) as entities in world 0, so its bodies (a ragdoll's) have the
+    // level to land on: those whose bodies are all static and whose object has no gamecode
+    // instance (the run-time objects make their own); props and the like wait for their package
+    void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects);
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
     void setSound(snd::System* system);
@@ -237,6 +243,7 @@ private:
     // MOTION's manager (motion/physics.h): before the objects, whose MOTION modifiers' entities
     // are in its worlds
     motion::Physics motion_;
+    std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
     wor::Objects objects_;

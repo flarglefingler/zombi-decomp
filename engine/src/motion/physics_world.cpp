@@ -2,6 +2,10 @@
 
 #include <cmath>
 
+#include "motion/effector.h"
+#include "motion/modifier.h"
+#include "motion/motion_body.h"
+#include "motion/physics_body.h"
 #include "motion/physics_entity.h"
 
 namespace motion {
@@ -118,18 +122,42 @@ void PhysicsWorld::substep_(f32 h) {
 }
 
 void PhysicsWorld::postSubstep() {
-    // 0x730FD0: the substep's contacts gathered for the bodies with reports (0x799C50) and the
-    // zones' overlaps (0x799DB0). [I] Not implemented: the contact reports come with the engine's
-    // ragdoll (docs/formats/motion.md 11, package 4)
+    // 0x730FD0: the substep's contacts gathered for the bodies with reports (0x799C50). [I] The
+    // zones' overlaps (0x799DB0, list +0x6C) come with the zones (docs/formats/motion.md 11, 6)
+    const size_t n = contactReports.size();
+    for (size_t i = 0; i < n && i < contactReports.size(); i++) contactReports[i]->gatherContacts();
+}
+
+void PhysicsWorld::cancelEffectors(const Modifier& owner) {
+    // 0x731560
+    for (size_t i = effectors.size(); i-- > 0;)
+        if (&effectors[i]->owner() == &owner) listRemove(effectors, effectors[i]);  // 0x7315F0
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {
-    // 0x730AE0, in this order: floating-zone exits, overlap reports, contact reports, effectors,
-    // evolutions, repulsive, door and floating zones, the write-back (+0x1C, 0x752260), contact
-    // analysis, contact sounds, the disabled pairs, extraction. [I] Not implemented yet: the
-    // write-back, effectors, evolutions, reports and analysis are the engine's ragdoll's package
-    // (4), the zones the props' (6); nothing here changes a body or a skeleton until then
-    (void)dt;
+    // 0x730AE0, in this order. [I] The floating-zone exits (1), the overlap reports (2), the zones
+    // (6 to 8) and the disabled pairs (12, 0x72A600) come with the zones and props (docs/formats/
+    // motion.md 11, 6): none exist yet. 3: the contact reports (0x7995B0)
+    size_t n = contactReports.size();
+    for (size_t i = 0; i < n && i < contactReports.size(); i++) contactReports[i]->makeContactReports();
+    // 4: the pending effectors, last to first (0x7A1200)
+    for (size_t i = effectors.size(); i-- > 0;)
+        if (i < effectors.size()) effectors[i]->update(dt);
+    // 5: the evolutions, last to first (0x742030)
+    for (size_t i = evolutions.size(); i-- > 0;)
+        if (i < evolutions.size()) evolutions[i]->updateEvolution(dt);
+    // 9: the write-back (+0x1C: each entity's MTN modifier, entity vt+4, 0x752260)
+    n = postFrame.size();
+    for (size_t i = 0; i < n && i < postFrame.size(); i++)
+        if (Modifier* m = postFrame[i]->owner) m->writeBack();
+    // 10, 11: contact analysis (0x72F470) and its sounds (0x72FCF0)
+    n = analysis.size();
+    for (size_t i = 0; i < n && i < analysis.size(); i++) analysis[i]->analyzeContacts(dt);
+    n = sounds.size();
+    for (size_t i = 0; i < n && i < sounds.size(); i++) sounds[i]->contactSounds();
+    // 13: extraction, last to first (0x730200)
+    for (size_t i = extraction.size(); i-- > 0;)
+        if (i < extraction.size()) extraction[i]->extractPeriodically(dt);
 }
 
 }  // namespace motion

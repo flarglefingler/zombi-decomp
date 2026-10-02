@@ -1,5 +1,8 @@
 #include "motion/motion_body.h"
 
+#include <bit>
+#include <cmath>
+
 #include "mot/rigid_body.h"
 #include "mot/shape_box.h"
 #include "mot/shape_capsule.h"
@@ -9,10 +12,15 @@
 #include "motion/collision_group.h"
 #include "motion/game_materials.h"
 #include "motion/geometry.h"
+#include "motion/joint.h"
 #include "motion/modifier.h"
+#include "motion/mtn_constraint.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
+#include "motion/physics_world.h"
 #include "mth/matrix.h"
+#include "mth/matrix_interp.h"
+#include "obj/game_object.h"
 #include "skl/modifier.h"
 
 namespace motion {
@@ -216,14 +224,185 @@ void MotionBody::resetToTarget() {
     }
 }
 
+MotionBody* MotionBody::parentBody() const {
+    // +0x34 into the modifier's bodies (+0x34 / +0x38; null past their count)
+    if (data_.parentBodyIndex < 0 || size_t(data_.parentBodyIndex) >= owner_.bodyCount()) return nullptr;
+    return &owner_.body(size_t(data_.parentBodyIndex));
+}
+
+core::Mat4 MotionBody::parentFrame() const {
+    // The parent body's physics matrix (0x73F400 on its wrapper), or the object's (0x73F3A0) for a
+    // root
+    if (data_.parentBodyIndex == -1) return owner_.objectMatrix();
+    const MotionBody* p = parentBody();
+    return p && p->wrapper_ ? p->wrapper_->physicsMatrix() : core::Mat4::identity();
+}
+
+core::Mat4 MotionBody::animLocal() const {
+    // 0x73CEF0: with the object's skeleton (mdf +0x2C), its bone's matrix in the object (0x635660,
+    // 0x637F50), against its parent body's bone's
+    skl::Modifier* skeleton = owner_.skeleton();
+    if (!skeleton) return core::Mat4::identity();  // [I] the caller's buffer is left as it was
+    const core::Mat4 b = skeleton->bone(data_.boneChannel);
+    if (data_.parentBodyIndex == -1) return b;
+    const MotionBody* p = parentBody();
+    return mth::mulRigidInverse(b, skeleton->bone(p ? p->data_.boneChannel : 0));
+}
+
 void MotionBody::prePhysics(f32 dt) {
-    // 0x741220 (for an enabled body). [I] A keyframed body (move mode 1) is placed on its target
-    // (docs/deviations.md T50); the drive by velocity (0x7267B0), the pose blend, the motors'
-    // targets (mode 2, 0x7264D0) and the teleports (modes 0 and 3, 0x729C50) come with the engine's
-    // ragdoll's package (docs/formats/motion.md 11, 4)
-    (void)dt;
-    if (!wrapper_ || !wrapper_->enabled()) return;
-    if (!wrapper_->isStatic() && wrapper_->keyframed()) wrapper_->setMatrix(target());
+    // 0x741220: a body with a wrapper whose library body is enabled (0x878B10)
+    if (!wrapper_ || !wrapper_->library().enabled()) return;
+    switch (wrapper_->moveMode()) {  // vt+0x14C
+        case 0: {
+            if (data_.linkedEntityType == 1) break;
+            const core::Mat4 t = target();
+            const core::Mat4 c = wrapper_->physicsMatrix();
+            // Every row's x, y, z within 1e−4 (0xD0E1D0's lane 2): left where it is
+            const f32 near = std::bit_cast<f32>(0x38D1B717u);
+            bool at = true;
+            for (int r = 0; r < 4; r++)
+                for (int i = 0; i < 3; i++)
+                    if (!(std::fabs(c.m[4 * r + i] - t.m[4 * r + i]) <= near)) at = false;
+            if (!at) wrapper_->teleport(t);  // 0x729C50
+            break;
+        }
+        case 1: {
+            core::Mat4 t;
+            if (evolutionType == 0) {
+                // The pose blend: from the captured pose to the animation's local matrix by the
+                // progress (0xBB8290), into the parent body's frame (0xB6AD40)
+                const core::Mat4 m = mth::matrixInterp(evolutionStart, animLocal(), evolutionProgress);
+                t = mth::mulAffine(m, parentFrame());
+            } else {
+                t = target();
+            }
+            // 0x7267B0(T, dt, 100 (0xC6B154), 1000 × π (0xD25100 × 0xCA2E80, MULSS))
+            wrapper_->driveTo(t, dt, 100.0f, 1000.0f * 3.1415927f);
+            break;
+        }
+        case 2:
+            // The inverse of the animation's local matrix (inlined; mth::rigidInverse)
+            wrapper_->driveParentMotor(mth::rigidInverse(animLocal()));  // 0x7264D0
+            break;
+        case 3: wrapper_->teleport(target()); break;
+        default: break;
+    }
+}
+
+void MotionBody::bindInBetween() {
+    // 0x740E40: a bone-linked body with a parent body: from its bone's father up to the parent
+    // body's bone (excluded), each bone's local back at the skeleton's bind local (+0xC), the owners
+    // out of date (skl+0x64 = 0, +0x65 = 1)
+    if (data_.linkedEntityType != 1 || data_.parentBodyIndex == -1) return;
+    skl::Modifier* skeleton = owner_.skeleton();
+    if (!skeleton) return;
+    const skl::Skeleton& s = skeleton->skeleton();
+    const int own = s.find(data_.boneChannel);
+    const MotionBody* p = parentBody();
+    const int stop = s.find(p ? p->data_.boneChannel : 0);
+    if (own < 0) return;
+    for (int k = s.parents()[size_t(own)]; k != stop && k >= 0; k = s.parents()[size_t(k)])
+        skeleton->localSet(s.bones()[size_t(k)].hash, s.bones()[size_t(k)].local);
+}
+
+void MotionBody::writeBack() {
+    bindInBetween();
+    // 0x741D70: a body with a wrapper whose library body is enabled
+    if (!wrapper_ || !wrapper_->library().enabled()) return;
+    const u32 mode = wrapper_->moveMode();
+    if (mode == 3) return;
+    if (mode == 1 && evolutionType != 0) return;
+    if (mode == 0 && wrapper_->asleep() && data_.linkedEntityType == 0) return;
+    const core::Mat4 w = wrapper_->physicsMatrix();  // 0x73F400
+    // 0x740540
+    if (data_.linkedEntityType == 0) {
+        obj::GameObject* o = owner_.owner();
+        if (!o) return;
+        o->zd_MatrixSetM44(&w);  // 0x62FA40(W, 1, 1)
+        const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
+        o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
+    } else if (data_.linkedEntityType == 1) {
+        skl::Modifier* skeleton = owner_.skeleton();
+        if (!skeleton) return;
+        const skl::Skeleton& s = skeleton->skeleton();
+        const int bone = s.find(data_.boneChannel);
+        if (bone < 0) return;
+        const int father = s.parents()[size_t(bone)];
+        // The father's world matrix (0x637A70: its matrix in the object through the object's), or
+        // the object's for the skeleton's root
+        const core::Mat4 p = father < 0 ? owner_.objectMatrix()
+                                        : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
+        skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
+    }
+}
+
+void MotionBody::startPoseBlend(f32 rate) {
+    // 0x73F4B0: the pose it starts from: a bone-linked body's physics matrix against its parent
+    // body's (0x73D830), another's own (0x73F400). (A body without a wrapper has no physics side)
+    if (!wrapper_) return;
+    evolutionType = 0;
+    evolutionRate = rate;
+    evolutionProgress = 0;
+    if (data_.linkedEntityType == 1)
+        evolutionStart = mth::mulRigidInverse(wrapper_->physicsMatrix(), parentFrame());
+    else
+        evolutionStart = wrapper_->physicsMatrix();
+    PhysicsWorld::listAdd(wrapper_->entity().managerWorld().evolutions, this);  // 0x73CA00
+    wrapper_->entity().updateLists();                                            // 0x72F9A0
+}
+
+void MotionBody::startMotorEvolution(f32 rate, f32 goal) {
+    // 0x73F570
+    if (!wrapper_) return;
+    evolutionType = 1;
+    evolutionRate = rate;
+    evolutionGoal = goal;
+    PhysicsWorld::listAdd(wrapper_->entity().managerWorld().evolutions, this);  // 0x73CA00
+}
+
+void MotionBody::updateEvolution(f32 dt) {
+    // 0x742030: ends when the progress crosses 1 / the strength crosses the goal (their products
+    // with the previous value's distance not positive)
+    if (evolutionType == 0) {
+        const f32 before = evolutionProgress;
+        evolutionProgress = dt * evolutionRate + evolutionProgress;
+        if ((before - 1.0f) * (evolutionProgress - 1.0f) <= 0.0f) endEvolution();
+    } else if (evolutionType == 1) {
+        const f32 s = motorStrength();
+        f32 next = s - dt * evolutionRate;
+        if ((s - evolutionGoal) * (next - evolutionGoal) <= 0.0f) {
+            next = evolutionGoal;
+            endEvolution();
+        }
+        setMotorStrength(next);
+    }
+}
+
+void MotionBody::endEvolution() {
+    // 0x741EA0
+    if (!wrapper_) return;
+    evolutionRate = 0;
+    evolutionGoal = -1;
+    evolutionProgress = 0;
+    evolutionStart = core::Mat4::identity();
+    evolutionType = -1;
+    PhysicsWorld::listRemove(wrapper_->entity().managerWorld().evolutions, this);  // 0x740230
+    wrapper_->entity().updateLists();                                               // 0x72F9A0
+}
+
+f32 MotionBody::motorStrength() const {
+    // 0x73F160: 0 without such a constraint
+    const MtnConstraint* c = owner_.constraintOfAttached(*this);  // 0x7A8990
+    return c ? c->strength : 0.0f;
+}
+
+void MotionBody::setMotorStrength(f32 s) {
+    // 0x740460: a hinge's (file type 1) or a spherical joint's (3) strength, through its joint when
+    // it's made (0x72B5E0 / 0x72B790)
+    MtnConstraint* c = owner_.constraintOfAttached(*this);
+    if (!c || (c->info.type != Constraint::Hinge && c->info.type != Constraint::Spherical)) return;
+    c->strength = s;
+    if (c->joint) c->joint->setStrength(s);
 }
 
 }  // namespace motion

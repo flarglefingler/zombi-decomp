@@ -5,6 +5,7 @@
 #include "mot/joint_hinge.h"
 #include "mot/joint_spherical.h"
 #include "mot/world.h"
+#include "motion/mtn_constraint.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
 
@@ -75,7 +76,9 @@ void Joint::setHingeTarget(f32 target) {
 
 void Joint::setStrength(f32 s) {
     // 0x7297B0: 0x72B5E0 for a hinge, 0x72B790 for a spherical joint: the gain into the
-    // description (0x87C6A0 / 0x87C8A0, a wake of A), the motor applied
+    // description (0x87C6A0 / 0x87C8A0, a wake of A), the motor applied, the strength into the
+    // constraint's info (+0x68 / +0x8C: MtnConstraint::strength)
+    if (link && (kind() == mot::Constraint::Hinge || kind() == mot::Constraint::Spherical)) link->strength = s;
     if (kind() == mot::Constraint::Hinge) {
         hingeStrength_ = s;
         auto& hinge = static_cast<mot::Hinge&>(*library_);

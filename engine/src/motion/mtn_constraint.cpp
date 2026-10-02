@@ -36,7 +36,7 @@ mot::Constraint& addLibraryJoint(PhysicsBody& base, PhysicsBody& attached, std::
 
 }  // namespace
 
-MtnConstraint::MtnConstraint(const Constraint& i, Modifier& m) : info(i), own(m) {}
+MtnConstraint::MtnConstraint(const Constraint& i, Modifier& m) : info(i), own(m), strength(i.motorStrength) {}
 
 MtnConstraint::~MtnConstraint() = default;
 
@@ -80,10 +80,10 @@ void MtnConstraint::createJoint() {
             d.motorMode = info.motorMode;
             d.motorTarget = info.motorTarget;
             d.maxVelocity = info.motorMaxVelocity;
-            d.maxForce = motorGain(info.motorStrength);
+            d.maxForce = motorGain(strength);
             mot::Constraint& lib = addLibraryJoint(*base, *attached, std::make_unique<mot::Hinge>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
-            joint->hingeStrength_ = info.motorStrength;
+            joint->hingeStrength_ = strength;
             joint->hingeMode_ = info.motorMode;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applyHingeMotor();
@@ -104,10 +104,10 @@ void MtnConstraint::createJoint() {
             d.twistLimit = info.twistLimit;
             d.motorOn = info.motorOn != 0;
             d.maxVelocity = info.motorMaxVelocity;
-            d.maxForce = motorGain(info.motorStrength);
+            d.maxForce = motorGain(strength);
             mot::Constraint& lib = addLibraryJoint(*base, *attached, std::make_unique<mot::Spherical>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
-            joint->sphericalStrength_ = info.motorStrength;
+            joint->sphericalStrength_ = strength;
             joint->sphericalMotor_ = info.motorOn != 0;
             if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
             joint->applySphericalMotor();

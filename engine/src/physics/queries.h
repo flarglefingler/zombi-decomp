@@ -48,7 +48,8 @@ public:
     void setObjects(wor::Objects* objects) { objects_ = objects; }
 
     zd_World* zd_WorldGet(i32 index) override;
-    // vt+0x2C: [I] MOTION isn't simulated: a run-time MOTION component's (motion::Modifier) bodies,
+    // vt+0x2C (0x645300): a run-time MOTION component's entity (motion::PhysicsEntity) when the
+    // manager made it; without one (no manager: the tools that don't run MOTION), [I] its bodies,
     // a bone-linked one at its bone as the capsule sweep sees it, the others at the object, with
     // no collision to switch (docs/deviations.md T37); none for another modifier
     zd_Entity* zd_EntityGet(zd_MDF* motion) override;

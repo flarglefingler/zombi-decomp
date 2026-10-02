@@ -93,6 +93,8 @@ per island (worker 0x8907D0):
 asleep islands (+0x60) moved, last to first, to the sleeping list (+0x158), their bodies to the event list (0x890930)
 ```
 
+**A body's contacts** (`0x8789D0` → `0x8E7160`, which the engine gathers after each step for its bodies with contact reports, [motion.md](motion.md) 4.7): the records in the body's list (+0x60, a ring walked from its head: the order they were made), each manifold, each point (+0x110 of them), 0x108 bytes each (`0x8E71F0`): the two bodies, their shapes' entries and (on a mesh) the triangle (its key's high half through the mesh's remap, +0x34), the points in their bodies and in the world (((r1·l.y + r0·l.x) + r2·l.z) + t), the normal, the separation, the points' velocities (`0x8E7AA0`) and, for a body with +0x6E bit 7, the material parts; from the asked body's side (the parts swapped and the normal negated when it's B).
+
 ## 4. The solver
 
 ### 4.1 An island's solve [V]

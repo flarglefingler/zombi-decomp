@@ -7,6 +7,7 @@
 #include "big/archive.h"
 #include "motion/file.h"
 #include "obj/modifier.h"
+#include "snd/smp.h"
 
 namespace mot {
 class MeshData;
@@ -25,6 +26,7 @@ namespace motion {
 
 class MotionBody;
 struct MtnConstraint;
+class MtnEffector;
 class PhysicsEntity;
 struct GameMaterials;
 struct MeshGeometry;
@@ -61,9 +63,22 @@ public:
     // Its constraints (motion/mtn_constraint.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }
     MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
+    // 0x7A8990: the first of its constraints whose attached body (0x7C3AF0) is `body`
+    MtnConstraint* constraintOfAttached(const MotionBody& body) const;
 
     // 0x7521D0: each body's drive (0x741220) with the frame dt
     void prePhysics(f32 dt);
+    // 0x752260: the post-frame write-back, body by body (MotionBody::writeBack)
+    void writeBack();
+    // 0x7A0DA0 (entity vt+0x48): an effector command: the effector of that id triggered with the
+    // value (motion/effector.h)
+    void command(i32 id, f32 value);
+    // Its effectors (+0x90 / +0x94 / +0x98), in the file's order
+    size_t effectorCount() const { return effectors_.size(); }
+    MtnEffector& effector(size_t i) { return *effectors_[i]; }
+    // +0x64 / +0x68: the contact sounds (the impact's, the slide's: the file's keys and types as
+    // SLib's sounds), null without one
+    const zd_SLIB_Sound* contactSound(int slot) const;
 
     // Its object's matrix (0x638CD0 of obj +0x74: the transform with its scale) and the same
     // without the scale (0xB652B0: the rotation rows), and the scale (0x4B5C50). [I] The engine's
@@ -89,6 +104,8 @@ private:
     std::unique_ptr<PhysicsEntity> entity_;
     std::vector<std::unique_ptr<MotionBody>> bodies_;
     std::vector<std::unique_ptr<MtnConstraint>> constraints_;
+    std::vector<std::unique_ptr<MtnEffector>> effectors_;
+    snd::Bank::Item contactSounds_[2];
     skl::Modifier* skeleton_ = nullptr;
 };
 

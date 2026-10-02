@@ -15,6 +15,9 @@ namespace motion {
 
 class PhysicsBody;
 class PhysicsEntity;
+class Modifier;
+class MotionBody;
+class MtnEffector;
 
 class PhysicsWorld {
 public:
@@ -54,6 +57,12 @@ public:
     std::vector<PhysicsBody*> door;           // +0x8C
     std::vector<PhysicsBody*> floating;       // +0x9C
     std::vector<PhysicsBody*> buoyancy;       // +0xAC
+    // The pending effectors (+0xBC, motion/effector.h) and the evolving bodies (+0xCC), each updated
+    // last to first by the post-frame
+    std::vector<MtnEffector*> effectors;
+    std::vector<MotionBody*> evolutions;
+    // 0x731560: every pending effector of `owner` out of the list, last to first
+    void cancelEffectors(const Modifier& owner);
 
     template <class T>
     static bool listAdd(std::vector<T*>& list, T* p);     // 0x72C920 and the like

@@ -1,16 +1,24 @@
 #include "motion/physics_body.h"
 
 #include <algorithm>
+#include <bit>
+#include <cmath>
 
 #include "crt/libm.h"
 #include "mot/entity.h"
+#include "mot/joint_hinge.h"
 #include "mot/rigid_body.h"
 #include "mot/world.h"
 #include "motion/joint.h"
+#include "motion/modifier.h"
 #include "motion/motion_body.h"
 #include "motion/physics.h"
 #include "motion/physics_entity.h"
 #include "motion/physics_world.h"
+#include "mth/matrix_interp.h"
+#include "mth/sse.h"
+#include "mth/vec_angle.h"
+#include "obj/game_object.h"
 
 namespace motion {
 
@@ -141,6 +149,111 @@ core::Mat4 PhysicsBody::matrix() const {
 
 core::Vec3 PhysicsBody::position() const { return library_->transform().t; }
 
+void PhysicsBody::setPosition(core::Vec3 p) {
+    // 0x729950 -> 0x878C90
+    mot::Transform t = library_->transform();
+    t.t = p;
+    library_->setTransform(t);
+    if (mot::World* w = library_->world()) w->wakeBody(*library_);
+}
+
+core::Vec3 PhysicsBody::localCenterOfMass() const {
+    // 0x725AB0: a static body's is the zero vector (DAT_00DB932C)
+    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    return r ? r->localCenterOfMass() : core::Vec3{};
+}
+
+PhysicsBody::Drive PhysicsBody::driveVelocities(const core::Mat4& c, const core::Mat4& t, core::Vec3 com, f32 dt) {
+    // 0x7267B0's arithmetic. 1/dt: rcpps, then two Newton steps (the second's r scaled by the
+    // table's 1.0 first)
+    const f32 r0 = mth::rcpps(dt);
+    const f32 r1 = r0 - r0 * (r0 * dt - 1.0f);
+    const f32 s1 = r1 * 1.0f;
+    const f32 inv = s1 - s1 * (r1 * dt - 1.0f);
+    // The centres of mass in the world: ((r0·c.x + t) + r1·c.y) + r2·c.z, lane by lane
+    auto centre = [&](const core::Mat4& m, int i) {
+        return ((m.m[i] * com.x + m.m[12 + i]) + m.m[4 + i] * com.y) + m.m[8 + i] * com.z;
+    };
+    Drive d;
+    d.v = {(centre(t, 0) - centre(c, 0)) * inv, (centre(t, 1) - centre(c, 1)) * inv,
+           (centre(t, 2) - centre(c, 2)) * inv};
+    // The rotation still to go: q = a ⊗ conj(q_current), a the target's quaternion turned to the
+    // current one's side (negated when (x + z) + (y + w) of their products isn't positive)
+    const mth::Quat4 qc = mth::matrixToQuat(c);
+    mth::Quat4 a = mth::matrixToQuat(t);
+    const f32 dot = (a.x * qc.x + a.z * qc.z) + (a.y * qc.y + a.w * qc.w);
+    if (dot <= 0.0f) a = {-a.x, -a.y, -a.z, -a.w};
+    const f32 bx = -qc.x, by = -qc.y, bz = -qc.z, bw = qc.w;
+    const f32 q[3] = {(a.x * bw - a.z * by) + (a.w * bx + a.y * bz), (a.y * bw - a.x * bz) + (a.w * by + a.z * bx),
+                      (a.z * bw - a.y * bx) + (a.w * bz + a.x * by)};
+    // Each lane's asin: π/2 − √(1 − |q|)·P(|q|) (mth/sse.h), q's sign bit ORed in; ω = 2·asin·(1/dt)
+    // as asin·(1/dt) + asin·(1/dt)
+    f32 w[3];
+    for (int i = 0; i < 3; i++) {
+        const f32 x = std::fabs(q[i]);
+        const f32 asin = std::bit_cast<f32>(0x3FC90FDBu) - mth::sqrtOneMinus(x) * mth::acosPoly(x);
+        const f32 s = std::bit_cast<f32>(std::bit_cast<u32>(asin) | (std::bit_cast<u32>(q[i]) & 0x80000000u));
+        const f32 k = s * inv;
+        w[i] = k + k;
+    }
+    d.w = {w[0], w[1], w[2]};
+    d.v2 = d.v.x * d.v.x + (d.v.y * d.v.y + d.v.z * d.v.z);
+    d.w2 = d.w.x * d.w.x + (d.w.y * d.w.y + d.w.z * d.w.z);
+    return d;
+}
+
+void PhysicsBody::driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular) {
+    // 0x7267B0: the velocities read first (vt+0x24, +0x2C)
+    const core::Mat4 c = physicsMatrix();
+    const core::Vec3 v0 = linearVelocity(), w0 = angularVelocity();
+    // At the target: each row's x, y and z within 1e−4 (CMPLEPS on the ANDNPS'd differences;
+    // PSLLDQ, PCMPEQD, MOVMSKPS 0xF leave the w lanes out)
+    const f32 near = std::bit_cast<f32>(0x38D1B717u);
+    bool at = true;
+    for (int r = 0; r < 4; r++)
+        for (int i = 0; i < 3; i++)
+            if (!(std::fabs(c.m[4 * r + i] - target.m[4 * r + i]) <= near)) at = false;
+    if (at) {
+        // Still moving faster than 1e−3 on a lane: stopped (the zero vector DAT_00DB932C, woken)
+        const f32 still = std::bit_cast<f32>(0x3A83126Fu);
+        auto moving = [&](core::Vec3 v) {
+            return !(std::fabs(v.x) <= still && std::fabs(v.y) <= still && std::fabs(v.z) <= still);
+        };
+        if (moving(v0)) setLinearVelocity({}, true);
+        if (moving(w0)) setAngularVelocity({}, true);
+        return;
+    }
+    const Drive d = driveVelocities(c, target, localCenterOfMass(), dt);
+    // COMISS: a NaN passes both tests
+    if (d.v2 >= maxLinear * maxLinear || d.w2 >= maxAngular * maxAngular) {
+        teleport(target);  // 0x729C50
+        return;
+    }
+    setLinearVelocity(d.v, true);   // vt+0x20
+    setAngularVelocity(d.w, true);  // vt+0x28
+}
+
+void PhysicsBody::driveParentMotor(const core::Mat4& m) {
+    // 0x7264D0: the parent joint's kind (vt+4)
+    if (!parentJoint) return;
+    const u32 kind = parentJoint->kind();
+    if (kind == mot::Constraint::Hinge) {
+        // The library's description as given (0x87C5E0: its parts unswapped): the base's secondary
+        // axis, the attached one's through m ((r1·b.y + r0·b.x) + r2·b.z), the base's axis
+        const auto& h = static_cast<const mot::Hinge&>(parentJoint->library());
+        const mot::V4 secBase = h.swapped ? h.desc.secondaryB : h.desc.secondaryA;
+        const mot::V4 secAttached = h.swapped ? h.desc.secondaryA : h.desc.secondaryB;
+        const mot::V4 axisBase = h.swapped ? h.desc.axisB : h.desc.axisA;
+        core::Vec3 b;
+        for (int i = 0; i < 3; i++)
+            (&b.x)[i] = (m.m[4 + i] * secAttached.y + m.m[i] * secAttached.x) + m.m[8 + i] * secAttached.z;
+        const f32 angle = mth::vecAngle({secBase.x, secBase.y, secBase.z}, b, {axisBase.x, axisBase.y, axisBase.z});
+        parentJoint->setHingeTarget(angle);  // vt+0x24
+    } else if (kind == mot::Constraint::Spherical) {
+        parentJoint->setSphericalTarget(m);  // vt+0x18
+    }
+}
+
 void PhysicsBody::setGravityDisabled(bool on) {
     if (!isStatic()) library_->setGravityDisabled(on);
 }
@@ -263,6 +376,42 @@ void PhysicsBody::updateLists(bool removing) {
     else
         PhysicsWorld::listRemove(world.floating, this);
     PhysicsWorld::listRemove(world.buoyancy, this);  // 0x7285D0: in no floating zone (+0x98 null)
+}
+
+void PhysicsBody::setGroup(u32 group, bool fromTable) {
+    // 0x728BB0
+    for (auto& s : shapes_) s->setGroup(group, fromTable);
+}
+
+void PhysicsBody::gatherContacts() {
+    // 0x799C50: when its entity is in a world (vt+0x14); the buffer's growth (50, then 1.2 times
+    // what's needed, 0x79B360) only sizes its allocation
+    if (!entity_.inWorld()) return;
+    mot::bodyContacts(*library_, contacts_);  // 0x8789D0, appended (0x79AF50)
+}
+
+void PhysicsBody::makeContactReports() {
+    // 0x7995B0: the reports cleared (0x799340(0)), then one per other body (+4 of the contacts: the
+    // first contact with it)
+    reports_.clear();
+    for (size_t i = 0; i < contacts_.size(); i++) {
+        bool seen = false;
+        for (size_t j = 0; j < i; j++)
+            if (contacts_[j].other == contacts_[i].other) {
+                seen = true;
+                break;
+            }
+        if (seen) continue;
+        ContactReport r = ContactReport::from(contacts_[i]);  // 0x7A0990
+        // 0x7A07F0 / 0x7A08E0: each side's object (its entity's MTN modifier's, +0x20), destroyed
+        auto destroyed = [](const PhysicsBody* b) {
+            const Modifier* m = b ? b->entity().owner : nullptr;
+            const obj::GameObject* o = m ? m->owner() : nullptr;
+            return o && o->destroyed;
+        };
+        if (!destroyed(r.body) && !destroyed(r.other)) reports_.push_back(r);  // 0x79AE00
+    }
+    contacts_.clear();  // 0x7991B0
 }
 
 void PhysicsBody::zd_CollisionSet(bool on) {

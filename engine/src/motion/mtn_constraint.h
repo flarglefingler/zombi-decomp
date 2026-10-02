@@ -36,6 +36,10 @@ struct MtnConstraint {
     Modifier* target = nullptr;       // +0x20
     u32 attachedIndex = ~0u;          // +0x24
     std::unique_ptr<Joint> joint;     // +0
+    // The info's motor strength (a hinge's +0x68, a spherical joint's +0x8C), which the joint's
+    // strength (0x72B5E0, 0x72B790) and the motor evolutions (0x740460) write and 0x73F160 reads. [I]
+    // Kept here: the info is the shared file's (docs/deviations.md T51 (5))
+    f32 strength = 0;
 };
 
 }  // namespace motion

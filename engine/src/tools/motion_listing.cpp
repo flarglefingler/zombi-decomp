@@ -260,10 +260,12 @@ void motionListLevel(const big::Library& lib, const std::vector<k3d::SceneMotion
     motion::Physics::setInstance(previous);
 }
 
-void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter) {
+void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
+                const std::vector<const obj::GameObject*>* only) {
     for (const auto& o : objects.all()) {
         const std::string name = lib.nameOf(o->key());
         if (!filter.empty() && name.find(filter) == std::string::npos) continue;
+        if (only && std::find(only->begin(), only->end(), o.get()) == only->end()) continue;
         for (size_t mi = 0; mi < o->modifierCount(motion::kComponent); mi++) {
             auto* m = dynamic_cast<motion::Modifier*>(o->modifier(motion::kComponent, mi));
             if (!m || !m->entity()) continue;
@@ -285,10 +287,11 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         group = groupIndex(e.group);
                         break;
                     }
-                std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s g%u at %.5f,%.5f,%.5f%s\n", frame, time, name.c_str(), mi, i,
-                            b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
-                            (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off", group, bm.m[12],
-                            bm.m[13], bm.m[14], bone.c_str());
+                const std::string contacts = w.contactCount() ? core::format(" c%zu", w.contactCount()) : std::string();
+                std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s m%u%s%s g%u at %.5f,%.5f,%.5f%s\n", frame, time, name.c_str(), mi,
+                            i, b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
+                            (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off", w.moveMode(),
+                            w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13], bm.m[14], bone.c_str());
             }
         }
     }

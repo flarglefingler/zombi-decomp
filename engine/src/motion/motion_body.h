@@ -39,19 +39,57 @@ public:
     core::Mat4 target() const;
     // 0x740350: placed on its target (vt+0x78); a body that isn't static has its velocities zeroed
     void resetToTarget();
-    // 0x741220: the frame's drive (the pre-frame list, with the frame dt). [I] A body in move mode 1
-    // (keyframed) is placed on its target (vt+0x78) instead of driven toward it by velocity
-    // (0x7267B0), and mode 2's motor targets (0x7264D0) aren't set: the engine's ragdoll's package
-    // (docs/deviations.md T50)
+    // 0x741220: the frame's drive (the pre-frame list, with the frame dt), by its wrapper's move
+    // mode (vt+0x14C): 0 a body that isn't bone-linked teleported to its target when it's left it
+    // (by more than 1e−4 on a row's x, y or z); 1 driven by velocity (0x7267B0, at most 100 m/s and
+    // 1000π rad/s) toward its target or, in a pose blend, toward the blend of the captured pose
+    // and the animation's local matrix (0xBB8290) in its parent body's frame (or its object's);
+    // 2 its parent joint's motor toward the animation (0x7264D0 with the inverse of the local
+    // matrix); 3 teleported to its target
     void prePhysics(f32 dt);
+    // 0x73CEF0: its bone's matrix in its object (0x637F50) against its parent body's bone's
+    // (mth::mulRigidInverse); a root's own; the identity when the object has no skeleton
+    core::Mat4 animLocal() const;
+
+    // The post-frame write-back (0x752260's per body): 0x740E40, the bones between its bone and its
+    // parent body's (excluded) back at their bind locals, then 0x741D70: unless in mode 3, in mode 1
+    // outside a pose blend, or in mode 0 asleep and not bone-linked, its physics matrix into its
+    // object (0x62FA40, 0x62FBE0) or into its bone's local against the bone's parent's world matrix
+    // (or the object's for a root; 0x740540, 0x73C930)
+    void writeBack();
+
+    // The evolutions (0x742030's state, docs/formats/motion.md 4.5): a pose blend (0x73F4B0) from
+    // the pose captured now to the animation at `rate` per second, or a motor evolution (0x73F570)
+    // of its parent joint's strength toward `goal`
+    void startPoseBlend(f32 rate);
+    void startMotorEvolution(f32 rate, f32 goal);
+    // 0x742030 (the world's list +0xCC, post-frame, last to first)
+    void updateEvolution(f32 dt);
+    // 0x741EA0: the evolution's state reset, out of the world's list, the lists
+    void endEvolution();
+    // 0x73F160 / 0x740460: the strength of the .mtn constraint whose attached body it is (0x7A8990:
+    // a hinge's +0x68, a spherical joint's +0x8C), set through its joint when made (0x72B5E0,
+    // 0x72B790)
+    f32 motorStrength() const;
+    void setMotorStrength(f32 s);
 
     // +0x48: the evolution's type (−1 none, 0 a pose blend, 1 a motor evolution)
     i32 evolutionType = -1;
+    f32 evolutionGoal = -1;   // +0x4C
+    f32 evolutionRate = 0;    // +0x50
+    f32 evolutionProgress = 0;  // +0x54
+    core::Mat4 evolutionStart;  // +0x60: the pose a blend starts from (the identity at rest)
+    // The .mtn body flag 0x100 the effectors set on their contact bodies (0x7A1FC0; [I] kept here,
+    // the file being shared: docs/deviations.md T51 (5))
+    bool effectorContact = false;
 
 private:
     void applyProperties();  // 0x73E0F0
     void createShapes();     // each shape's vt+8 (0x7A75D0, 0x7A71F0, 0x7A72A0, 0x7A7430, 0x7A7360)
     void setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& geometry);  // 0x7A7A10
+    MotionBody* parentBody() const;  // its parent body (m_parentBodyIndex), null without one
+    core::Mat4 parentFrame() const;  // its parent body's physics matrix, or its object's
+    void bindInBetween();            // 0x740E40
 
     Modifier& owner_;   // +0x14
     const Body& data_;

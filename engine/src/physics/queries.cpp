@@ -7,6 +7,7 @@
 #include "cob/cob.h"
 #include "motion/collision_group.h"
 #include "motion/modifier.h"
+#include "motion/physics_entity.h"
 #include "motion/world.h"
 #include "mth/matrix.h"
 #include "mth/trmatrix.h"
@@ -147,6 +148,8 @@ struct Queries::Entity final : zd_Entity {
 zd_Entity* Queries::zd_EntityGet(zd_MDF* m) {
     const auto* motion = m ? dynamic_cast<const motion::Modifier*>(obj::Modifier::from(m)) : nullptr;
     if (!motion) return nullptr;
+    // 0x645300: the modifier's entity (+0x40) when it has made one (MOTION runs)
+    if (motion->entity()) return motion->entity();
     std::unique_ptr<Entity>& e = entities_[motion];
     if (!e) {
         e = std::make_unique<Entity>();

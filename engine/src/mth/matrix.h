@@ -22,6 +22,12 @@ void mul3x3(core::Mat4& out, const core::Mat4& a, const core::Mat4& b);
 // row scaled by its rsqrtps with a Newton step ((0.5 − r²·(0.5·n))·r + r; mth/sse.h); the squared
 // lengths summed (x + y) + z, Z's as x + (y + z). T is kept.
 void orthonormalize(core::Mat4& m);
+// The inverse of a rigid transform as MOTION's engine layer inlines it (0x73CEF0, 0x73D830,
+// 0x740540, 0x741220): the 3x3 transposed through UNPCKLPS / UNPCKHPS with (0, 0, 0, 1) (w lanes
+// 0), T' = ((X'·(−T.x) + (0, 0, 0, 1)) + Y'·(−T.y)) + Z'·(−T.z)
+core::Mat4 rigidInverse(const core::Mat4& m);
+// a × rigidInverse(b), the same functions': row i = (a.i.x·X' + a.i.y·Y') + a.i.z·Z', T + T'
+core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b);
 // 0xB62C90: the rotation of `angle` about `axis` (a unit vector) as a matrix, through its
 // quaternion (sin and cos of the half angle); T 0.
 core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle);

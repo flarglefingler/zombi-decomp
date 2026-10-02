@@ -5,6 +5,8 @@
 
 #include "abi/physics.h"
 #include "core/math.h"
+#include "mot/body_contacts.h"
+#include "motion/contact_report.h"
 #include "motion/physics_shape.h"
 
 // A body wrapper (the engine's body, 0x7237B0, 0x13C bytes, vtable 0xCA2038; docs/formats/motion.md
@@ -77,8 +79,36 @@ public:
     core::Mat4 matrix() const;
     // 0x729C50: the teleport (the same, from a 3x4)
     void teleport(const core::Mat4& m) { setMatrix(m); }
+    // 0x73F400: the library body's frame as a matrix (0x878A60, 0x79F4B0; [I] its rows' w lanes,
+    // which nothing reading it uses, as matrix()'s)
+    core::Mat4 physicsMatrix() const { return matrix(); }
+    // vt+0x58 (0x725AB0 -> 0x87FC70): the centre of mass in the body (zero for a static one)
+    core::Vec3 localCenterOfMass() const;
+
+    // 0x7267B0: the keyframed drive toward `target` over `dt` (docs/formats/motion.md 4.3): at the
+    // target (every row's x, y, z within 1e−4) the velocities above 1e−3 zeroed; else the
+    // velocities that carry the centre of mass and the rotation there in `dt` (driveVelocities),
+    // set and the body woken, or a teleport when |v| reaches maxLinear or |ω| maxAngular
+    void driveTo(const core::Mat4& target, f32 dt, f32 maxLinear, f32 maxAngular);
+    // The velocities of 0x7267B0, lane by lane as the exe forms them: 1/dt by rcpps and two Newton
+    // steps; v = (target's centre − current centre)·(1/dt), each centre ((r0·c.x + t) + r1·c.y) +
+    // r2·c.z; ω = 2·asin(q)·(1/dt) per lane, q = q_target ⊗ conj(q_current) (0xBB8780, the target's
+    // negated when their dot isn't positive); also |v|² and |ω|² as x² + (y² + z²)
+    struct Drive {
+        core::Vec3 v, w;
+        f32 v2 = 0, w2 = 0;
+    };
+    static Drive driveVelocities(const core::Mat4& current, const core::Mat4& target, core::Vec3 centre, f32 dt);
+    // 0x7264D0: the mode-2 drive: the parent joint's motor toward `m` (the inverse of the
+    // animation's local matrix): a hinge's target angle from it (0xB67030 between the base's
+    // secondary axis and the attached one's through m, about the base's axis; joint vt+0x24), a
+    // spherical joint's target matrix (vt+0x18)
+    void driveParentMotor(const core::Mat4& m);
     // vt+0x84 (0x725C20 -> 0x8789F0): the body's origin
     core::Vec3 position() const;
+    // vt+0x80 (0x729950 -> 0x878C90): the origin (the library's vt+0x4C, 0x8E6CD0: the rotation
+    // kept, the box), the body woken when its entity is in a world
+    void setPosition(core::Vec3 p);
 
     void setGravityDisabled(bool on);  // vt+0xB0 (0x7292F0 -> 0x878C60)
     void setCanSleep(bool on);         // vt+0xB8 (0x728E60 -> 0x878B90)
@@ -126,6 +156,20 @@ public:
     // 0x729E10(removing): the world's body lists (contact reports, overlaps, the zones)
     void updateLists(bool removing);
 
+    // vt+0x88 (0x728BB0): every shape's collision group (0x79FE10, its rules from the table)
+    void setGroup(u32 group, bool fromTable);
+
+    // The contacts (docs/formats/motion.md 4.7). 0x799C50 (post-substep, for a body in the contact
+    // reports' list whose entity is in a world): the library's contacts of the body (0x8789D0)
+    // appended to this frame's (+0x2C)
+    void gatherContacts();
+    // 0x7995B0 (post-frame): the reports remade (+0x3C): one per other body, from its first
+    // contact, unless either body's object is destroyed (+0x18 & 2); the contacts cleared (0x7991B0)
+    void makeContactReports();
+    // vt+0xF4 / +0xF8: this frame's reports
+    size_t contactCount() const { return reports_.size(); }
+    const ContactReport& contact(size_t i) const { return reports_[i]; }
+
     // +0x14: 1 enabled, 2 (set at the creation), 4 (vt+0xE4), 8 contact reports, 0x10 effector on
     // contact, 0x40 overlaps, 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone,
     // 0x800 inserted, 0x2000 the .mtn flag 0x800, 0x4000 a capsule following the skeleton, 0x8000
@@ -145,6 +189,8 @@ private:
     std::vector<std::unique_ptr<PhysicsShape>> shapes_;
     f32 linearDamping_[3] = {0, 0, 0};  // +0x18
     f32 angularDamping_ = 0;            // +0x24
+    std::vector<mot::BodyContact> contacts_;  // +0x2C: this frame's library contacts
+    std::vector<ContactReport> reports_;      // +0x3C
 };
 
 }  // namespace motion

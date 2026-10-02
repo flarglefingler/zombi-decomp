@@ -1,7 +1,10 @@
 #include "mth/matrix_interp.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
+
+#include "mth/sse.h"
 
 namespace mth {
 
@@ -56,27 +59,29 @@ Quat4 matrixToQuat(const core::Mat4& M) {
 }
 
 Quat4 slerp(Quat4 a, const Quat4& b, f32 t) {
-    // 0xBB8FF0. [I] The general branch follows the decompiler; its lanes' order isn't traced (the
-    // per-frame deltas the magic box interpolates take the linear branch).
+    // 0xBB8FF0: d = (ax·bx + az·bz) + (ay·by + aw·bw) (MULPS, SHUFPS 0x4E, ADDPS, SHUFPS 0x11, ADDPS)
     const f32 d = (a.x * b.x + a.z * b.z) + (a.y * b.y + a.w * b.w);
     if (d <= 0.0f) a = {-a.x, -a.y, -a.z, -a.w};
     const f32 ad = std::fabs(d);
-    if (ad > 0.998f) {  // the lanes' thresholds (0.995, 0.995, 0.998, 0.995) all passed
+    if (ad > 0.998f) {  // the lanes' thresholds (0.995, 0.995, 0.998, 0.995, 0xD173F0) all passed
         return {(b.x - a.x) * t + a.x, (b.y - a.y) * t + a.y, (b.z - a.z) * t + a.z, (b.w - a.w) * t + a.w};
     }
-    const f32 ad2 = ad * ad;
-    const f32 P = (((ad * -0.0012624911f + 0.00667009f) * ad - 0.017088126f) * ad + 0.03089188f) * (ad2 * ad2) +
-                  (((ad * -0.050174303f + 0.08897899f) * ad - 0.2145988f) * ad + 1.5707964f);
-    const f32 oneMinus = 1.0f - ad;
-    const f32 s = oneMinus == 0.0f ? 0.0f : oneMinus * rsqrt(oneMinus);
-    const f32 theta = P * s;
-    const f32 k = rsqrt(1.0f - ad2);
+    // θ = acos(|d|) (mth/sse.h; |d| isn't negative, so no π − θ), k = 1/√(1 − d²) refined, the two
+    // angles (1 − t)·θ and t·θ (UNPCKLPS), each one's sine by the polynomial on min(|α|, π − |α|)
+    // with α's sign (0xD0E0C0, 0xD0E0D0)
+    const f32 theta = acosPoly(ad) * sqrtOneMinus(ad);
+    const f32 k = rsqrtRefined(1.0f - ad * ad);
     auto sine = [](f32 alpha) {
-        const f32 pi = 3.1415927f;
-        const f32 m = std::min(std::fabs(alpha), pi - std::fabs(alpha));
+        const f32 pi = std::bit_cast<f32>(0x40490FDBu);
+        const f32 e0 = std::bit_cast<f32>(0xB2CD4CA8u), e1 = std::bit_cast<f32>(0x3638B94Fu),
+                  e2 = std::bit_cast<f32>(0xB9500C03u), e3 = std::bit_cast<f32>(0x3C088887u),
+                  f0 = std::bit_cast<f32>(0xBE2AAAABu);
+        const f32 abs = std::fabs(alpha);
+        const f32 other = pi - abs;
+        const f32 m = abs < other ? abs : other;  // MINPS
         const f32 m2 = m * m;
-        const f32 poly = ((((m2 * -2.39e-08f + 2.7526e-06f) * m2 - 0.000198409f) * m2 + 0.008333332f) * m2 - 0.16666667f) * m2 + 1.0f;
-        return poly * std::copysign(m, alpha);
+        const f32 poly = ((((m2 * e0 + e1) * m2 + e2) * m2 + e3) * m2 + f0) * m2 + 1.0f;
+        return poly * std::copysign(m, alpha);  // ORPS with α's sign
     };
     const f32 w0 = sine((1.0f - t) * theta) * k, w1 = sine(t * theta) * k;
     return {a.x * w0 + b.x * w1, a.y * w0 + b.y * w1, a.z * w0 + b.z * w1, a.w * w0 + b.w * w1};

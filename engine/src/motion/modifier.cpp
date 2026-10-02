@@ -4,6 +4,8 @@
 #include <unordered_map>
 
 #include "core/log.h"
+#include "core/random.h"
+#include "motion/effector.h"
 #include "motion/game_materials.h"
 #include "motion/geometry.h"
 #include "motion/motion_body.h"
@@ -11,6 +13,7 @@
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
+#include "motion/physics_world.h"
 #include "obj/game_object.h"
 #include "res/resource.h"
 #include "skl/modifier.h"
@@ -27,9 +30,17 @@ Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
     // library joints); the constraints after
     removeFromWorld();
+    // [I] Its pending effectors and evolving bodies out of the world's lists (the teardown's own
+    // path isn't traced)
+    if (entity_ && Physics::instance()) {
+        PhysicsWorld& w = entity_->managerWorld();
+        w.cancelEffectors(*this);
+        for (auto& b : bodies_) PhysicsWorld::listRemove(w.evolutions, b.get());
+    }
     bodies_.clear();
     entity_.reset();
     constraints_.clear();
+    effectors_.clear();
 }
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 mtnKey, u32 objectKey) {
@@ -63,6 +74,9 @@ void Modifier::enterWorld() {
     constraints_.clear();
     for (const Constraint& c : file_->constraints) constraints_.push_back(std::make_unique<MtnConstraint>(c, *this));
     for (auto& c : constraints_) c->link();
+    // The effectors (0x7A0D70 each, at the load in the exe)
+    effectors_.clear();
+    for (const Effector& e : file_->effectors) effectors_.push_back(std::make_unique<MtnEffector>(*this, e));
 }
 
 void Modifier::createPhysics() {
@@ -73,11 +87,49 @@ void Modifier::createPhysics() {
         bodies_.push_back(std::make_unique<MotionBody>(*this, file_->bodies[i], i));
         bodies_.back()->create(*entity_);
     }
-    entity_->contactAnalyze = file_->contactAnalyze != 0;
-    entity_->soundsOnContacts = file_->soundsOnContacts != 0;
+    // The analysis (entity vt+0x4C) before its bodies (0x752420: the list cleared, vt+0x58, then each
+    // added, vt+0x54, which turns its contact reports on); its thresholds (0x72F040 .. 0x72F180)
+    ContactAnalysis& a = entity_->analysis;
+    entity_->setContactAnalyze(file_->contactAnalyze != 0);  // 0x7524B0
+    a.bodies.clear();
+    for (u32 i : file_->contactAnalyzeBodies) entity_->addAnalysedBody(i);
+    a.impactThreshold = file_->contactAnalyzeImpactWhileContactThreshold;
+    a.movementThreshold = file_->contactAnalyzeMovementVelocityThreshold;
+    a.hysteresis = file_->contactAnalyzeMovementVelocityHysteresis;
+    a.persistence = file_->contactAnalyzePersistenceDuration;
+    a.sounds = file_->soundsOnContacts != 0;
+    a.impactStopsOthers = file_->soundImpactStopsOtherSounds != 0;
+    // 0x752500: the impact's and the slide's sounds (the resource loaded by its key and type into
+    // +0x64 / +0x68)
+    for (int i = 0; i < 2; i++) contactSounds_[i] = {file_->sounds[i].key, file_->sounds[i].fileType};
     entity_->skeletonExtractionPeriod = file_->skeletonExtractionPeriod;  // 0x72F320
-    // [I] the contact analysis's bodies, thresholds and sounds (0x752420, 0x72F040, 0x752500) are
-    // the engine's ragdoll's package (docs/formats/motion.md 11, 4)
+    // [I] The readbacks into the file's data (0x72FCB0, 0x72FC10, the thresholds' +0xB4..) aren't
+    // mirrored (docs/deviations.md T51 (5))
+}
+
+const zd_SLIB_Sound* Modifier::contactSound(int slot) const {
+    // +0x64 / +0x68: none without a key
+    return contactSounds_[slot].key ? reinterpret_cast<const zd_SLIB_Sound*>(&contactSounds_[slot]) : nullptr;
+}
+
+void Modifier::command(i32 id, f32 value) {
+    // 0x7A0DA0: id 14 picks a random effector among those usable at spawn (the seed
+    // DAT_00D91CC0 stepped, ((s >> 8) ^ s) % count, core::rand17; none in the zombie's file);
+    // another the first whose m_id is id; then its trigger
+    MtnEffector* e = nullptr;
+    if (id == 0xE) {
+        std::vector<MtnEffector*> spawn;
+        for (auto& x : effectors_)
+            if (x->data().canBeUsedAtSpawn) spawn.push_back(x.get());
+        if (!spawn.empty()) e = spawn[core::rand17().step() % spawn.size()];
+    } else {
+        for (auto& x : effectors_)
+            if (i32(x->data().id) == id) {
+                e = x.get();
+                break;
+            }
+    }
+    if (e) e->trigger(value);  // 0x7A1FC0
 }
 
 void Modifier::init() {
@@ -110,6 +162,20 @@ void Modifier::prePhysics(f32 dt) {
     // 0x7521D0
     const size_t n = bodies_.size();
     for (size_t i = 0; i < n; i++) bodies_[i]->prePhysics(dt);
+}
+
+void Modifier::writeBack() {
+    // 0x752260: each body's in-between bones, then its write-back
+    const size_t n = bodies_.size();
+    for (size_t i = 0; i < n; i++) bodies_[i]->writeBack();
+}
+
+MtnConstraint* Modifier::constraintOfAttached(const MotionBody& body) const {
+    // 0x7A8990 (its constraints, +0x84 / +0x88)
+    for (const auto& c : constraints_)
+        if (c->target && c->attachedIndex < c->target->bodyCount() && &c->target->body(c->attachedIndex) == &body)
+            return c.get();
+    return nullptr;
 }
 
 core::Mat4 Modifier::objectMatrix() const {

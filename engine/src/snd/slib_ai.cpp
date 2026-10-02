@@ -57,6 +57,14 @@ const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
     return reinterpret_cast<const zd_SLIB_Sound*>(&b->items[item]);
 }
 
+i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
+    // vt+0x38 (0xC32400): a multi-player's (SLib type 7) switch variable (0x5EB9D0), else −1
+    const auto* item = reinterpret_cast<const Bank::Item*>(sound);
+    if (!system_ || !item || item->type != 7) return -1;
+    const std::shared_ptr<const MultiPlayer> mp = system_->multiPlayer(item->key);
+    return mp ? i32(mp->variable) : -1;
+}
+
 i64 SlibAi::state(i32 instance) const { return system_ && system_->playing(System::InstanceId(instance)) ? 1 : 0; }
 
 void SlibAi::stop(i32 instance) {

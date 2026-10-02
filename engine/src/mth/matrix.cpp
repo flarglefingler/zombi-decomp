@@ -61,6 +61,38 @@ core::Mat4 mulAffine(const core::Mat4& a, const core::Mat4& b) {
     return o;
 }
 
+core::Mat4 rigidInverse(const core::Mat4& m) {
+    // The 3x3 transposed (UNPCKLPS / UNPCKHPS with the table's (0, 0, 0, 1)): X' = (X.x, Y.x, Z.x,
+    // 0), Y', Z'; T' = ((X'·(−T.x) + (0, 0, 0, 1)) + Y'·(−T.y)) + Z'·(−T.z) (the T row negated by
+    // XORPS with the sign mask)
+    core::Mat4 o;
+    for (int j = 0; j < 3; j++) {
+        o.m[4 * j + 0] = m.m[j];
+        o.m[4 * j + 1] = m.m[4 + j];
+        o.m[4 * j + 2] = m.m[8 + j];
+        o.m[4 * j + 3] = 0.0f;
+    }
+    const f32 tx = -m.m[12], ty = -m.m[13], tz = -m.m[14];
+    for (int j = 0; j < 4; j++) {
+        const f32 e = j == 3 ? 1.0f : 0.0f;
+        o.m[12 + j] = ((o.m[j] * tx + e) + o.m[4 + j] * ty) + o.m[8 + j] * tz;
+    }
+    return o;
+}
+
+core::Mat4 mulRigidInverse(const core::Mat4& a, const core::Mat4& b) {
+    // Rows i < 3: (a.i.x·X' + a.i.y·Y') + a.i.z·Z'; T: ((a.T.x·X' + a.T.y·Y') + a.T.z·Z') + T'
+    const core::Mat4 inv = rigidInverse(b);
+    core::Mat4 o;
+    for (int i = 0; i < 4; i++)
+        for (int j = 0; j < 4; j++) {
+            f32 v = (a.m[4 * i] * inv.m[j] + a.m[4 * i + 1] * inv.m[4 + j]) + a.m[4 * i + 2] * inv.m[8 + j];
+            if (i == 3) v = v + inv.m[12 + j];
+            o.m[4 * i + j] = v;
+        }
+    return o;
+}
+
 core::Mat4 rotationFromAxisAngle(const core::Vec3& axis, f32 angle) {
     // 0xB62C90
     const f32 h = angle * 0.5f;

@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <set>
 #include <string>
 
 #include "cam/view.h"
@@ -41,6 +42,8 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
+    motion_.queries = &physics_;  // the manager is also physics::Interface in the exe
+    motion_.sound = &slibAi_;     // DAT_00DF81FC: MOTION's contact sounds
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
     physics_.setCollision(collision);
@@ -194,6 +197,25 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
         LOG_WARN("player: %s: %s", worldName, e.what());
     }
     return n;
+}
+
+void PlayerSession::setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects) {
+    std::set<u32> run;
+    if (levelObjects_)
+        for (const k3d::SceneAiObject& o : *levelObjects_) run.insert(o.objectKey);
+    for (const k3d::SceneMotionObject& o : objects) {
+        if (run.count(o.objectKey)) continue;
+        try {
+            std::unique_ptr<motion::Modifier> probe = motion::Modifier::load(library, o.mtnKey, o.objectKey);
+            bool allStatic = !probe->file().bodies.empty();
+            for (const motion::Body& b : probe->file().bodies)
+                if (b.type != motion::Body::Static) allStatic = false;
+            if (!allStatic) continue;
+            levelMotion_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+        } catch (const core::LoadError& e) {
+            LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
+        }
+    }
 }
 
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
