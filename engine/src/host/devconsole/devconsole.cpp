@@ -1,9 +1,11 @@
 #include "devconsole/devconsole.h"
 
+#include "devconsole/build_info.h"
 #include "devconsole/console.h"
 #include "devconsole/env_vars.h"
 #include "devconsole/handler.h"
 #include "devconsole/level_commands.h"
+#include "devconsole/overlay.h"
 #include "devconsole/text_renderer.h"
 #include "devconsole/view.h"
 #include "render/renderer.h"
@@ -11,23 +13,28 @@
 namespace devconsole {
 
 struct DevConsole::Impl {
-    explicit Impl(Launch launch) : console(std::move(launch)), view(console, !console.launch().offscreen) {}
+    explicit Impl(Launch launch)
+        : console(std::move(launch)), view(console, !console.launch().offscreen), overlay(console, link) {
+        view.setCorner("zd_viewer " + buildInfo());
+    }
 
-    // The renderer's overlay (render::Renderer::setOverlay), every frame: the console's window. With
-    // the window closed nothing is encoded, so the frame is the viewer's alone.
+    // The renderer's overlay (render::Renderer::setOverlay), every frame: the console's window and
+    // dev_overlay. With both off nothing is encoded, so the frame is the viewer's alone.
     void drawFrame(void* commandBuffer, void* texture, u32 width, u32 height) {
         console.pollLog();
-        if (!view.visible()) return;
+        if (!view.visible() && !overlay.on()) return;
         const f32 scale = view.pixelScale();
         text.begin(width, height, view.fontPixels(scale));
-        view.draw(text, width, height, scale);
+        const f32 panelBottom = view.draw(text, width, height, scale);
+        if (overlay.on()) overlay.draw(text, panelBottom, scale);
         text.draw(commandBuffer, texture);
     }
 
     Console console;
+    ViewerLink link;  // (before the parts that keep a reference to it)
     View view;
+    Overlay overlay;
     TextRenderer text;
-    ViewerLink link;
     std::unique_ptr<Handler> handler;
 };
 
@@ -54,7 +61,7 @@ platform::AppHandler& DevConsole::wrap(platform::AppHandler& viewer, std::functi
                                        std::function<bool()> playing) {
     impl_->link.camera = std::move(camera);
     impl_->link.playing = std::move(playing);
-    impl_->handler = std::make_unique<Handler>(impl_->console, impl_->view, viewer);
+    impl_->handler = std::make_unique<Handler>(impl_->console, impl_->view, impl_->overlay, viewer);
     return *impl_->handler;
 }
 

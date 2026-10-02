@@ -1,6 +1,7 @@
 #pragma once
 
 #include "devconsole/console.h"
+#include "devconsole/overlay.h"
 #include "devconsole/view.h"
 #include "platform/app.h"
 
@@ -12,7 +13,7 @@ namespace devconsole {
 
 class Handler : public platform::AppHandler {
 public:
-    Handler(Console& console, View& view, platform::AppHandler& viewer);
+    Handler(Console& console, View& view, Overlay& overlay, platform::AppHandler& viewer);
 
     void update(f32 dt, const platform::Input& input) override;
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override;
@@ -24,6 +25,7 @@ public:
 private:
     Console& console_;
     View& view_;
+    Overlay& overlay_;
     platform::AppHandler& viewer_;
 };
 

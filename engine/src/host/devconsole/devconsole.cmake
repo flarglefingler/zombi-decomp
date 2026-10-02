@@ -17,9 +17,21 @@ add_library(zd_devconsole STATIC
   ${ZD_DEVCONSOLE_DIR}/env_vars.cpp
   ${ZD_DEVCONSOLE_DIR}/level_commands.cpp
   ${ZD_DEVCONSOLE_DIR}/input_line.cpp
+  ${ZD_DEVCONSOLE_DIR}/overlay.cpp
+  ${ZD_DEVCONSOLE_DIR}/build_info.cpp
   ${ZD_DEVCONSOLE_DIR}/devconsole.cpp
   ${ZD_DEVCONSOLE_OBJC}
 )
+# The build's commit for the overlay, checked at every build and written only when it changed
+# (build_info.cmake), into the build directory
+set(ZD_DEVCONSOLE_GENERATED ${CMAKE_BINARY_DIR}/devconsole_generated)
+add_custom_target(zd_devconsole_build_info
+  COMMAND ${CMAKE_COMMAND} -DSRC=${CMAKE_SOURCE_DIR} -DOUT=${ZD_DEVCONSOLE_GENERATED}/devconsole/build_info_generated.h
+          -P ${ZD_DEVCONSOLE_DIR}/build_info.cmake
+  BYPRODUCTS ${ZD_DEVCONSOLE_GENERATED}/devconsole/build_info_generated.h
+  COMMENT "" VERBATIM)
+add_dependencies(zd_devconsole zd_devconsole_build_info)
+set_source_files_properties(${ZD_DEVCONSOLE_DIR}/build_info.cpp PROPERTIES INCLUDE_DIRECTORIES ${ZD_DEVCONSOLE_GENERATED})
 # The engine's include roots and src/host; zd_viewer links the host's libraries (render, platform,
 # play) whose code it calls
 target_include_directories(zd_devconsole PRIVATE ${CMAKE_SOURCE_DIR}/src/host)

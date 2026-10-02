@@ -22,6 +22,19 @@ The text is our own overlay, not the game's FIRe HUD: SF Mono (the system's mono
 
 Variables: `con_open` (1 opens it: `+con_open 1` shows it in an offscreen render), `con_height`, `con_font`.
 
+## The overlay
+
+`dev_overlay 1` draws text at the frame's top left (below the console's window while it's open), in the window's font:
+
+- the build: `zd_viewer <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
+- the frame rate and frame time (the live window's, smoothed over about 20 frames; an offscreen render has none);
+- the level state (`--wog`'s, or `--map`'s text);
+- in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as zd_player's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch;
+- the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
+- the game time (TIME's clock), and the timescale when it isn't 1.
+
+The values come through what the play session already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's matrix, the engine's objects' names and TIME), never the gamecode's internals.
+
 ## Syntax
 
 The Source console's:
