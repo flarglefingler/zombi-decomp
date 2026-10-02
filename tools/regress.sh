@@ -79,6 +79,7 @@ RENDERS=(
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;100~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;60~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
+  "zombie_in_splatter||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;45~W+RMB;20~RMB~0,6"
   "subway_grab||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5,55.5,-90 --play-input 452~."
   "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
   "subway_zombie_puffs||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 6.5,-1.5,55.5,124 --play-input 115~.;10~.~0,8"

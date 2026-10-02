@@ -1,5 +1,6 @@
 #pragma once
 
+#include <map>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -85,6 +86,34 @@ public:
     // region mask (0x1027B550: 4 the arms, 2 the legs; docs/gameplay/gore.md 7.1).
     i32 regionOf(zd_OBJ* object, zd_MDF* table) const;
 
+    // vt+0x1C's vt+0x48 (0x10278D90, the update): once set up (+0xF0) with a puppet, counting its
+    // updates (+0xEC), at the second the material animation channels' map made of the puppet
+    // (0x1027A4B0), then, unless +0xF1, the weather's rain channel on (the AI manager's +0x84's +0xDC,
+    // 1 or 2: 0x1027B550(rain, 1, 0x7F)) and the channel calls queued until then; then, with +0xA2,
+    // the parts' draw masks (0x1027B950). [I] The weather manager isn't mirrored (no rain), nor
+    // 0x1027B950 (the draw masks' flags +0xA0..+0xA2 are never set here)
+    void zd_Update(f32 dt) override;
+
+    // The material animation channels (shape_manager_channels.cpp; docs/gameplay/gore.md 7.1): the
+    // map (+0xA4, a std::map by group: the node's +0x14 its state, +0x1C its entries of 0x20 bytes)
+    // of every level of every entry of the first visual of the puppet's table's shape objects (their
+    // region, 0x1027A8C0), of its head (+0xC0) and of its accessory (+0xE4) (region 1), keyed by the
+    // level's group (MATANIM_CustomBitsGetInst).
+    // 0x1027A4B0(puppet): the map emptied and made again
+    void channelMapBuild(zd_OBJ* puppet);
+    // 0x1027B550(channel, on, regions): when the channel's state isn't `on` already, the state set and
+    // each of its entries of a region in `regions` switched (MATANIM_SetInt 0x10000001); a channel the
+    // map doesn't have, while the map is empty and +0xF1 is clear, queued (+0xD4) for the update
+    void channelSet(i32 channel, bool on, u32 regions);
+    // 0x1027B490(channel, param, value): MATANIM_SetFloat on every entry of the channel
+    void channelFloatSet(i32 channel, i32 param, f32 value);
+    // 0x1027AB70(channel, param): MATANIM_GetFloat of the channel's first entry whose object renders
+    // and whose level is on; 0 for none
+    f32 channelFloatGet(i32 channel, i32 param) const;
+    // Tools only: how many of the channel's entries are of a region in `regions`, and its state (+0x14)
+    i32 zd_ChannelEntries(i32 channel, u32 regions) const;
+    bool zd_ChannelOn(i32 channel) const;
+
     // The picks, for the tools
     i32 shapeIndex() const { return spawn_.shape; }   // +0x58
     i32 headId() const { return spawn_.head; }        // +0x5C
@@ -150,8 +179,32 @@ private:
     zd_OBJRef* head_ = nullptr;    // +0xC0
     zd_OBJRef* accessory_ = nullptr;  // +0xE4
     i64 accessoryLink_ = -1;       // +0xE8
-    i32 setupState_ = 0;           // +0xEC: 2 without a puppet or a shape, else 0
+    i32 setupState_ = 0;           // +0xEC: 2 without a puppet or a shape, else 0; the update counts on
     bool setUp_ = false;           // +0xF0
+
+    // The channels' map (0x10279720 adds an entry): an entry's object (its reference, +0), visual
+    // modifier (+4), .mat entry (+8), level (+0xC), instance (+0x10) and region (+0x18)
+    struct ChannelEntry {
+        zd_OBJRef* object = nullptr;
+        zd_MDF* visual = nullptr;
+        i64 sub = 0, level = 0;
+        i64 inst = 0;
+        i32 region = 0;
+    };
+    struct Channel {
+        bool on = false;  // +0x14: set when it's made for group 0 (the materials' own layers)
+        std::vector<ChannelEntry> entries;
+    };
+    std::map<i32, Channel> channels_;  // +0xA4 (its size +0xA8)
+    // +0xD4 (data +0xD8, count +0xDC): the channel calls made before the map, 12 bytes each
+    struct QueuedChannelSet {
+        i32 channel = 0;
+        u32 regions = 0;
+        bool on = false;
+    };
+    std::vector<QueuedChannelSet> queued_;
+    bool noChannels_ = false;  // +0xF1: [I] only ever cleared (0x10278A61, the reset 0x1027C7F0)
+    void channelAdd(zd_OBJ* object, zd_MDF* visual, i64 inst, i64 sub, i64 level, i32 region, i32 group);  // 0x10279720
 };
 
 }  // namespace rabbids

@@ -35,7 +35,7 @@ Load callback `0x7EA4D0` (class-10 vtable `0xCA44C0`, slot `+0xBC`). It branches
 | [v > 3] f32 `mf32_FreqFactor` | emission rate multiplier |
 | [v > 5] 6 × f32 | FreqFactorInit, EmitterLifeTimeFactor, DelayBeforeGenerationFactor, IntervalBetweenTwoPhasisFactor, RandomSeedFactor, AutoStopLoopFactor |
 | u32 unused reference, u32 `.pam` key | |
-| [res ≥ 52] u8 `u8_ZList`, u32 `u32_DrawMask` | |
+| [res ≥ 52] u8 `u8_ZList`, u32 `u32_DrawMask` | its item's visual instance's z list (`+0x92`) and draw mask (vt+`0x18`; before, `0x014E4231`, `0x4DC540`): 753 of 763 systems have `0x014E4231`, whose bit `0x1000000` marks their G-buffer draws for the texture projectors ([../gameplay/gore.md](../gameplay/gore.md) 6.3) |
 | [res ≥ 53] u32 global colour, f32 global size | `+0x1B0`, `+0x1AC`; their use isn't traced (1 file has a colour, 22 a size ≠ 1) |
 
 **Element flags** (the generator's `+0x524`): `0x1` visible, `0x2` updated, `0x4` emitting (the spawn driver `0x4DF4A0` spawns only with it), `0x8` stop requested, `0x100` follows the object matrix, `0x200` particles kept in emitter space. Shipped: `0x107` ×2,028, `0x103` ×78, `0x307` ×16, `0x10F` ×14.

@@ -515,6 +515,7 @@ void Renderer::Impl::swapSceneTargets(SceneTargets& t) {
     std::swap(shaftRT, t.shaft);
     std::swap(shaftTempRT, t.shaftTemp);
     std::swap(sceneDepthRT, t.sceneDepth);
+    std::swap(stencilRT, t.stencil);
 }
 
 // The frame's environment lights (0x4B13C0, 0x4B1980): the view's deferred lights of types 6
@@ -624,7 +625,8 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
                           makeTarget(kLightParamsFormat, s, s), makeTarget(MTLPixelFormat(kDepthFormat), s, s),
                           makeTarget(kHdrFormat, s, s), makeTarget(kHdrFormat, s, s),
                           makeTarget(MTLPixelFormatRGBA16Float, s, s), makeTarget(MTLPixelFormatRGB10A2Unorm, s / 4, s / 4),
-                          makeTarget(MTLPixelFormatRGBA8Unorm, s / 4, s / 4), makeTarget(MTLPixelFormat(kDepthFormat), s, s)};
+                          makeTarget(MTLPixelFormatRGBA8Unorm, s / 4, s / 4), makeTarget(MTLPixelFormat(kDepthFormat), s, s),
+                          makeTarget(kStencilFormat, s, s)};
     }
     // 0x4B2C90: the view's background colour is the light's (+0x24, view +0x290), its object
     // distance the light's (+0x20, view +0x358), and no environment lights draw in it

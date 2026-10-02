@@ -41,7 +41,7 @@ struct ParticleSystemDef {
     std::vector<ParticleElement> elements;  // empty sub-system slots are dropped
     u32 slotCount = 0;          // the sub-system slots, empty ones included (the modifier's +0x198)
     u8 zList = 0;               // u8_ZList (3..7)
-    u32 drawMask = 0;           // u32_DrawMask
+    u32 drawMask = 0x014E4231;  // u32_DrawMask (before resource version 52, the item's own: 0x4DC540)
     u32 globalColor = 0xFFFFFFFF;  // +0x1B0 (use not traced)
     f32 globalSize = 1;         // +0x1AC (use not traced)
     size_t trailingBytes = 0;   // left after the last field (0 in every shipped file)

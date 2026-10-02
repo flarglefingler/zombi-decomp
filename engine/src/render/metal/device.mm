@@ -31,7 +31,7 @@ id<MTLComputePipelineState> Renderer::Impl::makeCompute(id<MTLFunction> f) {
 
 id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<MTLFunction> fs,
                                                         std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
-                                                        MTLVertexDescriptor* vd, bool blend) {
+                                                        MTLVertexDescriptor* vd, bool blend, MTLPixelFormat stencil) {
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
     pd.vertexFunction = vs;
     pd.fragmentFunction = fs;
@@ -39,6 +39,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<M
     int i = 0;
     for (MTLPixelFormat f : colors) pd.colorAttachments[i++].pixelFormat = f;
     pd.depthAttachmentPixelFormat = depth;
+    pd.stencilAttachmentPixelFormat = stencil;
     if (blend) {
         auto* c = pd.colorAttachments[0];
         c.blendingEnabled = YES;
@@ -81,6 +82,7 @@ id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(MTLVertexDescriptor
         }
     }
     pd.depthAttachmentPixelFormat = kDepthFormatMtl();
+    pd.stencilAttachmentPixelFormat = kStencilFormat;  // drawn in the G-buffer pass
     NSError* error = nil;
     id<MTLRenderPipelineState> p = [device newRenderPipelineStateWithDescriptor:pd error:&error];
     if (!p) throw core::LoadError(core::format("decal pipeline: %s", error.localizedDescription.UTF8String));
@@ -159,8 +161,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     const MTLPixelFormat noDepth = MTLPixelFormatInvalid;
     id<MTLFunction> quad = fn("core/utils", "vs_Copy");  // the full-screen passes' vertex stage
     id<MTLFunction> basicGM = fn("rabbids/basic", "GM_vs_Main");
-    gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd);
-    gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd);
+    gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
+    gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd, false,
+                               kStencilFormat);
     for (u32 b = 1; b < 5; b++)
         forwardBasic[b] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
     skyPass = makePipeline(fn("material/skyMat", "vs_SkyMatMain"), fn("material/skyMat", "ps_SkyMatMain"), {kHdrFormat},
@@ -250,7 +253,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     for (u32 b = 0; b < 5; b++) sfxForward[b] = makeSfxPipeline(sfxVs, sfxForwardPs, kHdrFormat, b, vd);
     sfxOnlyRefract = makeSfxPipeline(sfxVs, sfxOnlyRefractPs, kHdrFormat, 0, vd);
     sfxCopy = makeSfxPipeline(sfxVs, sfxCopyPs, kHdrFormat, 0, vd);
-    sfxGBuffer = makePipeline(sfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), vd);
+    sfxGBuffer = makePipeline(sfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     {
         // vfx::ParticleVertex
         MTLVertexDescriptor* pvd = [MTLVertexDescriptor vertexDescriptor];
@@ -269,7 +272,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
         psfxOnlyRefract = makeSfxPipeline(psfxVs, sfxOnlyRefractPs, kHdrFormat, 0, pvd);
         psfxCopy = makeSfxPipeline(psfxVs, sfxCopyPs, kHdrFormat, 0, pvd);
-        psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), pvd);
+        psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), pvd, false, kStencilFormat);
         refractionParticlePass = makePipeline(fn("postprocess/refraction_3DPass", "vs_Refraction_Particle"),
                                               fn("postprocess/refraction_3DPass", "ps_Refraction"), {kLdrFormat},
                                               kDepthFormatMtl(), pvd);
@@ -295,13 +298,16 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         svd.layouts[5].stride = sizeof(k3d::BlendVertex);
         skinnedVertexDescriptor = svd;
         id<MTLFunction> skinnedGM = fn("rabbids/basic", "GM_vs_Main_Skinning");
-        gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd);
-        gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), svd);
+        gbufferOpaqueSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), svd, false,
+                                            kStencilFormat);
+        gbufferMaskSkinned = makePipeline(skinnedGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), svd,
+                                          false, kStencilFormat);
         shadowSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Skinning"), nil, {}, kShadowFormat, svd);
         shadowMaskSkinned = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask_Skinning"),
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
+        sfxGBufferSkinned = makePipeline(skinnedSfx, sfxGBufferPs, gbuf, kDepthFormatMtl(), svd, false, kStencilFormat);
         gbufferDepthPass = makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
     }
     {
@@ -353,6 +359,26 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     depthOff = [device newDepthStencilStateWithDescriptor:dd];
     dd.depthWriteEnabled = YES;
     depthAlwaysWrite = [device newDepthStencilStateWithDescriptor:dd];
+    {
+        // The G-buffer's draws (the list's begin 0x4BCD00, depth-stencil states 2 and 3 of 0x4ABA00's
+        // table, 0x519050 / 0x519080): ALWAYS, the reference written where the depth test passes
+        // (REPLACE; KEEP otherwise), every bit read and written. The original draws a depth
+        // prepass first (renderer +0x2F38, 0x4CA930: state 2 everywhere) and the G-buffer with
+        // LESSEQUAL and no depth writes, so a pixel keeps its nearest surface's reference, as here.
+        MTLDepthStencilDescriptor* gd = [MTLDepthStencilDescriptor new];
+        gd.depthCompareFunction = MTLCompareFunctionLess;
+        gd.depthWriteEnabled = YES;
+        MTLStencilDescriptor* st = [MTLStencilDescriptor new];
+        st.stencilCompareFunction = MTLCompareFunctionAlways;
+        st.stencilFailureOperation = MTLStencilOperationKeep;
+        st.depthFailureOperation = MTLStencilOperationKeep;
+        st.depthStencilPassOperation = MTLStencilOperationReplace;
+        st.readMask = 0xFF;
+        st.writeMask = 0xFF;
+        gd.frontFaceStencil = st;
+        gd.backFaceStencil = st;
+        gbufferStencil = [device newDepthStencilStateWithDescriptor:gd];
+    }
 
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
     sd.minFilter = MTLSamplerMinMagFilterLinear;
@@ -431,6 +457,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     precompRT = makeTarget(kPrecompFormat, w, h);
     lightParamsRT = makeTarget(kLightParamsFormat, w, h);
     depthRT = makeTarget(MTLPixelFormat(kDepthFormat), w, h);
+    stencilRT = makeTarget(kStencilFormat, w, h);
     hdrRT = makeTarget(kHdrFormat, w, h);
     copyRT = makeTarget(kHdrFormat, w, h);
     smogRT = makeTarget(MTLPixelFormatRGBA16Float, w, h);

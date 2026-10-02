@@ -411,6 +411,7 @@ add_library(rabbids SHARED
   src/rabbids/actor_damage.cpp
   src/rabbids/paf.cpp
   src/rabbids/mat_anim_group.cpp
+  src/rabbids/shape_manager_channels.cpp
   src/rabbids/behaviour_action.cpp
   src/rabbids/behaviour_hit.cpp
   src/rabbids/behaviour_hit_reaction.cpp

@@ -149,9 +149,10 @@ void Renderer::Impl::advance(f32 dt) {
 }
 
 Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors,
-                                                          k3d::Assets& assets) {
+                                                          u32 drawMask, k3d::Assets& assets) {
     EmitterGpu g;
     g.sectors = sectors;
+    g.stencil = gbufferStencilOf(drawMask);
     DrawUniforms& du = g.uniforms;
     copyMatrix(core::Mat4::identity(), du.model);
     std::fill(du.instanceColor, du.instanceColor + 4, 1.0f);
@@ -183,7 +184,8 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& i
     runtimeEmitterGpu.clear();
     if (!assets) return;
     for (const vfx::ParticleItem& item : runtimeParticles)
-        for (const vfx::Emitter& e : item.system->emitters) runtimeEmitterGpu.emplace(&e, emitterGpuMake(e, item.sectors, *assets));
+        for (const vfx::Emitter& e : item.system->emitters)
+            runtimeEmitterGpu.emplace(&e, emitterGpuMake(e, item.sectors, item.system->drawMask, *assets));
 }
 
 void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
@@ -195,7 +197,7 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
         for (const vfx::Emitter& e : sys.emitters) {
             k3d::SectorList sectors;
             if (auto it = objectSectors.find(sys.objectKey); it != objectSectors.end()) sectors = it->second;
-            EmitterGpu g = emitterGpuMake(e, sectors, assets);
+            EmitterGpu g = emitterGpuMake(e, sectors, sys.drawMask, assets);
             layers += g.layers.size();
             refractionEmitters += !g.refractionLayers.empty();
             emitterGpu.emplace(&e, std::move(g));
@@ -443,20 +445,33 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     gpass.depthAttachment.loadAction = MTLLoadActionClear;
     gpass.depthAttachment.storeAction = MTLStoreActionStore;
     gpass.depthAttachment.clearDepth = 1.0;
+    gpass.stencilAttachment.texture = stencilRT;
+    gpass.stencilAttachment.loadAction = MTLLoadActionClear;
+    gpass.stencilAttachment.storeAction = MTLStoreActionStore;
+    gpass.stencilAttachment.clearStencil = 0;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, gpass, "G-buffer");
     [enc setCullMode:MTLCullModeNone];
-    [enc setDepthStencilState:depthWrite];
+    // Each draw marks the stencil with its reference (DrawItem::stencil): 0x81 where the texture
+    // projectors may paint, 0x01 elsewhere (texture_projection.mm)
+    [enc setDepthStencilState:gbufferStencil];
+    const Frustum frustum(vp);
+    auto gbufferDraws = [&](const std::vector<DrawItem>& items) {
+        for (const DrawItem& d : items) {
+            if (!visible(frustum, d)) continue;
+            [enc setStencilReferenceValue:d.stencil];
+            drawItem(enc, d, stats, true);
+        }
+    };
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
-    const Frustum frustum(vp);
     collectForwardLights(frameLightList, frustum);
     [enc setRenderPipelineState:gbufferOpaque];
-    drawItems(enc, opaque, stats, true, &frustum);
-    drawItems(enc, meshOpaque, stats, true, &frustum);
+    gbufferDraws(opaque);
+    gbufferDraws(meshOpaque);
     [enc setRenderPipelineState:gbufferMask];
-    drawItems(enc, mask, stats, true, &frustum);
-    drawItems(enc, meshMask, stats, true, &frustum);
+    gbufferDraws(mask);
+    gbufferDraws(meshMask);
     // The run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
     bool depthRangeDrawn = false;
     {
@@ -483,6 +498,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 if (!visible(frustum, d)) continue;
                 [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
                                                    : (d.palette ? gbufferMaskSkinned : gbufferMask)];
+                [enc setStencilReferenceValue:d.stencil];
                 drawVisualItem(enc, d, stats, true, gw, gh);
                 depthRangeDrawn |= d.maxZ < 1.0f;
             }
@@ -498,8 +514,37 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                 if (!lodShown(d) || !sectorVisible(d)) continue;
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
+                [enc setStencilReferenceValue:d.stencil];
                 drawIndexed(enc, d, stats);
             }
+        }
+    }
+    // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
+    // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
+    // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
+    // object with a depth range has such a layer)
+    if (!itemSfxOpaque.empty()) {
+        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
+        for (const DrawItem& d : itemSfxOpaque) {
+            if (!visible(frustum, d)) continue;
+            [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
+            const SfxMaterial& m = *d.material->sfx;
+            SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+            if (d.matAnim) {  // an instance's values (k3d/material_anim.h)
+                std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
+                u.color[3] = d.matAnim->colorAlpha;
+            }
+            bindSfx(enc, m, u, d.lightmap, nil);
+            [enc setStencilReferenceValue:d.stencil];
+            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
+            if (d.palette) {
+                [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
+                [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+            }
+            drawIndexed(enc, d, stats);
+            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
+            depthRangeDrawn |= d.maxZ < 1.0f;
         }
     }
     // Particles with blend mode 0 (tech_GBuffer)
@@ -509,6 +554,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         for (const ParticleDraw& p : particleOpaque) {
             const SfxMaterial& m = *p.material->sfx;
             bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
+            [enc setStencilReferenceValue:p.gpu->stencil];
             drawParticles(enc, p, particleVertices, stats);
         }
     }

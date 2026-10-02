@@ -165,6 +165,9 @@ constexpr MTLPixelFormat kPackedFormat = MTLPixelFormatRGB10A2Unorm;  // A2R10G1
 constexpr MTLPixelFormat kLdrFormat = MTLPixelFormatRGBA8Unorm;       // A8R8G8B8 (bloom, DOF)
 constexpr f32 kMaxRgb10a2Range = 4.0f;                                // postprocess/hdr.fxh
 constexpr MTLPixelFormat kShadowFormat = MTLPixelFormatDepth32Float;
+// The G-buffer's stencil (the D3D depth buffer's D24S8 stencil), a target of its own beside the
+// depth: the G-buffer's draws mark it (DrawItem::stencil) and the texture projectors test it
+constexpr MTLPixelFormat kStencilFormat = MTLPixelFormatStencil8;
 constexpr u32 kShadowSize = 1024;
 constexpr u32 kMaxEnvMaps = 10;  // shaders/lighting/deferredLight.metal: the environment lights drawn per frame (0x4B1980)
 constexpr u32 kEnvCaptureSize = 128;  // RenderTargetID_EnvLight's first level (0x4B2C90)
@@ -480,6 +483,10 @@ struct DrawItem {
     i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
     u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
+    // The stencil its G-buffer draw writes (the list's begin 0x4BCD00 -> 0x5AF770): depth-stencil
+    // state 3, reference 0x81, for an instance draw mask with 0x1000000 (it takes the texture
+    // projectors, which test bit 0x80), else state 2, 0x01 (gbufferStencilOf)
+    u8 stencil = 0x01;
     // A run-time object's skinned draw (visual_items.mm): its palette (3 float4 per skin bone), nil
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
@@ -499,6 +506,17 @@ struct DrawItem {
 };
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
+
+// The G-buffer's stencil reference for an instance's draw mask (DrawItem::stencil). The draw's
+// flags are the view's mask (0x47F5E0: (mask | 0xFEB9BDCA) & renderer +0x270 | mask & 0xFEB9BDCA;
+// +0x270 is 0x014E4235, 0x475BE0), which keeps bit 0x1000000 as the instance's; with it the G-buffer
+// list's draw takes depth-stencil state 3 (reference 0x81) over state 2 (0x01): 0x5AF770 picks the
+// list's +0x228 / +0x22C over +0x220 / +0x224 by DAT_00D9B558 = 0x1000000 (0x475BE0), and the
+// list's begin (0x4BCD00) sets those to states 3 and 2. Level geometry has the bit (25,401 of the
+// 27,446 .vii, 0x014E4235); characters, the first-person arms, the held weapons, the gore pieces
+// and the physics props don't (0x004E4235, 0x000E4335), and the puppets clear it on their own
+// visuals (rabbids::Puppet::puppetReset).
+inline u8 gbufferStencilOf(u32 drawMask) { return (drawMask & 0x1000000) ? 0x81 : 0x01; }
 
 }  // namespace detail
 using namespace detail;
@@ -586,13 +604,14 @@ struct Renderer::Impl {
         // Mesh particles: per mesh, a draw per part and material layer, placed per particle
         std::vector<std::vector<DrawItem>> meshItems;
         k3d::SectorList sectors;       // its system's object's sectors
+        u8 stencil = 0x01;             // its G-buffer draws' stencil, by the .par's draw mask (DrawItem::stencil)
     };
     std::unordered_map<const vfx::Emitter*, EmitterGpu> emitterGpu;
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
     // with every call (an emitter's address can be a new one's)
     std::vector<vfx::ParticleItem> runtimeParticles;
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
-    EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, k3d::Assets& assets);
+    EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
     std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
     id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
@@ -697,6 +716,9 @@ struct Renderer::Impl {
     bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
+    id<MTLTexture> stencilRT;        // the G-buffer's stencil (kStencilFormat)
+    // The G-buffer's draws: depthWrite, the stencil replaced by the draw's reference (DrawItem::stencil)
+    id<MTLDepthStencilState> gbufferStencil;
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
@@ -805,7 +827,8 @@ struct Renderer::Impl {
     id<MTLComputePipelineState> makeCompute(id<MTLFunction> f);
     id<MTLRenderPipelineState> makePipeline(id<MTLFunction> vs, id<MTLFunction> fs,
                                             std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
-                                            MTLVertexDescriptor* vd, bool blend = false);
+                                            MTLVertexDescriptor* vd, bool blend = false,
+                                            MTLPixelFormat stencil = MTLPixelFormatInvalid);
     id<MTLRenderPipelineState> makeDecalPipeline(MTLVertexDescriptor* vd, u32 blendMode, u32 targets);
     id<MTLRenderPipelineState> makeSfxPipeline(id<MTLFunction> vs, id<MTLFunction> fs, MTLPixelFormat color,
                                                u32 blendMode, MTLVertexDescriptor* vd);
@@ -859,11 +882,13 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
-    std::vector<DrawItem> itemBlend;  // their forward SplashRabbids layers (a material animation instance's)
+    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids layers
+    std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
     size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
     bool itemDepthRange = false;   // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
+    id<MTLRenderPipelineState> sfxGBufferSkinned;     // FW_vs_Main_Skinning with GM_ps_Main
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
     id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;
@@ -883,6 +908,13 @@ struct Renderer::Impl {
     std::vector<k3d::TextureProjector> textureProjectors;
     id<MTLRenderPipelineState> textureProjectionPass;
     id<MTLSamplerState> textureProjectionSampler;  // sampler state 8: bilinear, address 4
+    // The stencil volume's draws (core/utils.fx tech_QuadStencil and tech_GeomStencil, colour
+    // writes off) and their depth-stencil states: (0, 6) the rectangle's bit 0x02 cleared,
+    // (1, 7) the volume inverting it where its faces fail the depth test, (0, 5) the projection's
+    // test (0x4ABA00's table, renderer +0x14FC)
+    id<MTLRenderPipelineState> quadStencilPass, geomStencilPass;
+    id<MTLDepthStencilState> stencilClearVolume, stencilVolume, stencilProjection;
+    id<MTLBuffer> boxMeshVertices, boxMeshIndices;  // the renderer's box mesh (+0x2F48, 0x4CE130(2.0))
     void setupTextureProjection();
     void setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors);
     void encodeTextureProjection(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, FrameStats& stats);
@@ -1053,7 +1085,7 @@ struct Renderer::Impl {
     // The scene's targets at another size, for the captures: swapped with the view's while a
     // capture draws (encodeScene only uses these).
     struct SceneTargets {
-        id<MTLTexture> albedo, normal, precomp, lightParams, depth, hdr, copy, smog, shaft, shaftTemp, sceneDepth;
+        id<MTLTexture> albedo, normal, precomp, lightParams, depth, hdr, copy, smog, shaft, shaftTemp, sceneDepth, stencil;
     } captureTargets;
     void swapSceneTargets(SceneTargets& t);
     void prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam, u32 w, u32 h, const ViewSettings& vs, FrameStats& stats);

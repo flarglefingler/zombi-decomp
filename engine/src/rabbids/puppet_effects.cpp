@@ -7,6 +7,7 @@
 #include "rabbids/matrix.h"
 #include "rabbids/puppet.h"
 #include "rabbids/sfx_particule_auto_destroy.h"
+#include "rabbids/shape_manager.h"
 
 namespace rabbids {
 
@@ -100,6 +101,22 @@ void Puppet::effectActiveSet(zd_OBJRef* ref, bool on) {
     // 0x10272890
     zd_OBJ* o = ref ? g_AIFunctionTable->SCR_ObjRefResolve(ref) : nullptr;
     if (SFX_ParticuleAutoDestroy* fx = o ? instanceOf<SFX_ParticuleAutoDestroy>(o) : nullptr) fx->subFxActiveSet(on);
+}
+
+void Puppet::channelSet(i32 channel, bool on, u32 regions) {
+    // 0x102742D0
+    if (Shape_Manager* m = instanceOf<Shape_Manager>(object)) m->channelSet(channel, on, regions);
+}
+
+void Puppet::channelFloatSet(i32 channel, i32 param, f32 value) {
+    // 0x102742F0
+    if (Shape_Manager* m = instanceOf<Shape_Manager>(object)) m->channelFloatSet(channel, param, value);
+}
+
+f32 Puppet::channelFloatGet(i32 channel, i32 param) const {
+    // 0x10274290
+    const Shape_Manager* m = instanceOf<Shape_Manager>(object);
+    return m ? m->channelFloatGet(channel, param) : 0.0f;
 }
 
 }  // namespace rabbids
