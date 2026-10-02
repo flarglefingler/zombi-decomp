@@ -9,7 +9,7 @@
 // The signals an action kit component's anims crossed (the component's +0x10A4, a hash of list
 // id -> the crossed signals; JD4 calls the component's ACT::ClearSignals and its lists of
 // EVE_tt_Signal*), which the ACT_CurSignal* natives read (act/natives.h). The anim nodes add and
-// update them as they go forward (act/node_anim.h); the render pass over the visible objects'
+// update them as they go forward (act/tree/node_anim.h); the render pass over the visible objects'
 // modifiers (0x63B9C0 -> the component's vt+0x3C, 0x806040) drops the ones that ended and zeroes
 // the others' weights. docs/formats/animation.md 3.6.
 namespace act {

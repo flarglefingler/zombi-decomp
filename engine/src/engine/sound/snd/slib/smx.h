@@ -1,0 +1,60 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "res/resource.h"
+#include "snd/slib/volume.h"
+
+// Scene mixes (.smx, tag SMX_, version 0x100B; SLib type 5). Loader 0x5EA460: u16 group
+// count, u16 version, then u32 tags until -1. The project's default mix, _Smx_Config.smx
+// (default.cfg SND_SceneMix), defines the bus tree ("groups"): each group has a parent
+// (mu_OutputId) and a level. Any other .smx is a snapshot: played as an instance (a
+// multi-player's child, a sound field's mix bank item), it adds its groups' levels to those
+// buses while it lasts (0x5DBF40 -> 0x5DFB20). Format notes: docs/formats/sound.md.
+namespace snd {
+
+struct SceneMix {
+    // A group-level insert (factory 0x5F24D0; each class's Load at its vtable + 4).
+    struct GroupInsert {
+        u32 type = 0;          // 0: 6 floats (defaults 1, 1, -1, -1, 1, 1), 1: one u32 (5000 by
+        u32 version = 0;       // default; 1000 in the heartbeat snapshot), 2: 4 x u32, 3: a
+        std::vector<u32> data; // nested object. None is applied.
+    };
+    struct Group {
+        bool defined = false;
+        u32 id = 0;             // mapo_GroupDef[u]->mu_GroupId
+        u32 output = 0;         // mu_OutputId: the parent group; >= 0x80000000 = the device
+        Millibel level = 0;     // mi_GroupLevel
+        u32 flags = 0;          // +0xC (group version != 0): bit 0 = the level overrides (0x5DF0B0)
+                                // instead of adding; not implemented
+        std::vector<GroupInsert> inserts;
+        u32 auxSends = 0;       // how many of the 4 aux sends are set (not applied)
+        std::string name;       // tag 10's name table, when the walk gets there
+    };
+    u16 version = 0;
+    std::vector<Group> groups;  // by group index
+    // Snapshot fields (the resource's offsets; constructor 0x5D6640 gives the defaults).
+    u32 fadeInCurve = 0;        // tag 4 (+0x18), over mf_InTime (+0x2C)
+    u32 fadeOutCurve = 0;       // tag 5 (+0x1C), over mf_OutTime (+0x30)
+    u32 blendCurve = 0;         // tag 7 (+0x20): a weight for the fades (not used by levels)
+    f32 inTime = 0, outTime = 0;
+    u32 priority = 0x80;        // tag 6 mu_Priority (+0x24): which override wins
+    f32 time = 0;               // tag 9 mf_Time (+0x28): the snapshot stops itself after this; 0 never
+    u16 flags = 0;              // tag 12 (& 0x3F9C)
+    bool nearFar = false;       // tag 13 (+0x44): mf_Near / mf_Far weight by distance (not applied)
+    f32 near = 5, far = 10;
+    u32 excludedFiles = 0;      // tag 14 mu_ExcludedFileCount (+0x50)
+    u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58): per-file overrides (not applied)
+    u32 overriding = 0;         // tag 18 mb_MixIsOverriding
+    u32 autoDucking = 0;        // tag 20 m_autoExclusiveDucking.on (+0x6C) (not applied)
+    bool complete = false;      // the walk reached the end tag (else a class-sized payload stopped it)
+
+    // The sum of the levels from `group` up to the master (a bus's effective level).
+    Millibel chainLevel(u32 group) const;
+    const Group* find(u32 id) const;
+};
+
+SceneMix parseSceneMix(const res::Resource& resource);  // throws core::LoadError
+
+}  // namespace snd

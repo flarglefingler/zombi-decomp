@@ -6,13 +6,13 @@
 #include <vector>
 
 #include "core/log.h"
-#include "fire/edit_text.h"
+#include "fire/swf/edit_text.h"
 #include "fire/font.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 #include "fire/player.h"
 #include "fire/render_device.h"
-#include "fire/text_field.h"
+#include "fire/display_list/text_field.h"
 
 namespace fire {
 
@@ -235,7 +235,7 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
             drawText(ctx, static_cast<const TextField&>(obj), m, cx, blend);
             break;
         case DisplayObject::Kind::MorphShape: {
-            // [I] its shape at the object's ratio (fire/morph_shape.h), drawn as a shape
+            // [I] its shape at the object's ratio (fire/swf/morph_shape.h), drawn as a shape
             const MorphShape& morph = static_cast<const MorphShapeObject&>(obj).morph();
             drawShape(ctx, ctx.player.morphShape(morph, obj.ratio()), obj.movie(), m, cx, blend);
             break;

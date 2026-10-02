@@ -3,7 +3,7 @@
 #include <algorithm>
 
 #include "mot/body.h"
-#include "mot/constraint.h"
+#include "mot/joints/constraint.h"
 #include "mot/world.h"
 
 namespace mot {

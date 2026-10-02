@@ -7,7 +7,7 @@
 #include "cob/cob.h"
 #include "motion/collision_group.h"
 #include "motion/joint.h"
-#include "motion/modifier.h"
+#include "motion/mtn/modifier.h"
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"

@@ -3,7 +3,7 @@
 #include <cmath>
 
 #include "mot/entity.h"
-#include "mot/shape.h"
+#include "mot/shapes/shape.h"
 #include "mot/world.h"
 
 namespace mot {

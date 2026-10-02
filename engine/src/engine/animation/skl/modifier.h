@@ -51,7 +51,7 @@ public:
     // [I] read by the job, not mirrored). Unknown bones are ignored.
     void localSet(u32 boneHash, const core::Mat4& m);
     // Every bone's owner matrix, the owners recomputed first when a set left them out of date (the
-    // matrix buffer skl+0x4C + skl[0x48]·0xC, which the skinned visuals read: k3d/skin.h).
+    // matrix buffer skl+0x4C + skl[0x48]·0xC, which the skinned visuals read: k3d/visual/skin.h).
     const std::vector<core::Mat4>& owners();
 
     // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's

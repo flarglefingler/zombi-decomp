@@ -7,10 +7,10 @@
 
 #include "k3d/scene.h"
 #include "zde/zone.h"
-#include "snd/field.h"
-#include "snd/kit.h"
-#include "snd/smp.h"
-#include "snd/system.h"
+#include "snd/snf/field.h"
+#include "snd/snk/kit.h"
+#include "snd/slib/smp.h"
+#include "snd/slib/system.h"
 
 // The sound side of a loaded level: the sound kits (emitters, class 22) and sound fields
 // (room ambience, class 23) of the scene's objects, run every frame against the listener,
@@ -22,7 +22,7 @@
 //  - a field (0x69DE00 -> 0x6DF5F0 area lookup, 0x6DE8F0 / 0x6DBDC0 per layer) plays the
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
-//    gamecode's doors set through snf::Interface (snd/snf_interface.h).
+//    gamecode's doors set through snf::Interface (snd/snf/snf_interface.h).
 namespace snd {
 
 class SoundWorld {

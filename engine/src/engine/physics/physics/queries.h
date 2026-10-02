@@ -30,7 +30,7 @@ class Objects;
 // (cob::World::sphereCast); a ray's or a capsule sweep's contact on them reads its surface
 // (vt+0xC) and game material (vt+0x10) from the level's static MOTION mesh bodies (motion::World;
 // T16, motionSurface): those the ray itself crosses, those at a sweep's contact. Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
-// objects' bone-linked MOTION bodies (a zombie's ragdoll, motion/modifier.h) placed at their bones
+// objects' bone-linked MOTION bodies (a zombie's ragdoll, motion/mtn/modifier.h) placed at their bones
 // (physics/capsule_cast.h), several hits nearest first. Queries run when their context's queries
 // are run (vt+0xFC), as in the exe.
 namespace physics {

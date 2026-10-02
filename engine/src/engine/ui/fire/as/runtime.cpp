@@ -13,7 +13,7 @@
 #include "fire/as/intervals.h"
 #include "fire/as/stage_object.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 
 namespace fire::as {
 

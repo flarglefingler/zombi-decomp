@@ -9,9 +9,9 @@
 #include "core/log.h"
 #include "k3d/material.h"
 #include "k3d/scene.h"
-#include "k3d/visual.h"
+#include "k3d/visual/visual.h"
 #include "motion/collision_group.h"
-#include "motion/file.h"
+#include "motion/mtn/file.h"
 
 namespace motion {
 

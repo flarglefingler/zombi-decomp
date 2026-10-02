@@ -4,9 +4,9 @@
 #include <cmath>
 
 #include "fire/as/runtime.h"
-#include "fire/movie_clip.h"
-#include "fire/shape.h"
-#include "fire/text_field.h"
+#include "fire/display_list/movie_clip.h"
+#include "fire/swf/shape.h"
+#include "fire/display_list/text_field.h"
 #include "fire/text_layout.h"
 
 namespace fire::as {

@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include "motion/effector.h"
-#include "motion/modifier.h"
-#include "motion/motion_body.h"
+#include "motion/mtn/effector.h"
+#include "motion/mtn/modifier.h"
+#include "motion/mtn/motion_body.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
 

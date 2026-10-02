@@ -234,7 +234,7 @@ struct MaterialLayer {
 
     // K3D_material_Projector (material/ProjectorMaterial.fx, "Projector"; vtable 0xC6E250, 0x450
     // bytes): the blood of the zombies' wounds, a layer that draws only the projections a material
-    // animation instance's copy of it is given (MATANIM_AddProjDesc; k3d/material_anim_projector.h).
+    // animation instance's copy of it is given (MATANIM_AddProjDesc; k3d/material_anim/material_anim_projector.h).
     // Load 0x4FE480, defaults 0x4FDCB0; the draw setup 0x4FDDB0 turns these into defines and
     // constants. Texture slots: 0 the diffuse (+0x54, colour +0x5C, enable +0x58), 1 the normal map
     // (+0x70, colour +0x78, enable +0x74), in textureSlots / slotParams. Only the zombies' two library

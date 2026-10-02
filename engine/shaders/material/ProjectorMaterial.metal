@@ -1,5 +1,5 @@
 // After material/ProjectorMaterial.fx tech_ProjMat: K3D_material_Projector's draw (the zombies' wound
-// blood, k3d/material_anim_projector.h), the part's mesh drawn again in the forward pass with up to
+// blood, k3d/material_anim/material_anim_projector.h), the part's mesh drawn again in the forward pass with up to
 // four textures projected onto it (USE_PROJ2..4), masking a lit, bump-mapped diffuse. FW_vs_Main for
 // rigid meshes and FW_vs_Main_Skinning (USE_GEOM1: every variant the PC cache has) for skinned ones;
 // FW_ps_Main. The defines are feature bits (ProjUniforms.features.x), set by the renderer as the draw

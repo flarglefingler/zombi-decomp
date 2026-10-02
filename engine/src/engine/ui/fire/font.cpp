@@ -3,7 +3,7 @@
 #include <cstdlib>
 
 #include "core/bytes.h"
-#include "fire/records.h"
+#include "fire/swf/records.h"
 #include "res/resource.h"
 
 namespace fire {

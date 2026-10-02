@@ -14,7 +14,7 @@
 #include "fire/as/stage_object.h"
 #include "fire/as/timeline_scripts.h"
 #include "fire/draw.h"
-#include "fire/text_field.h"
+#include "fire/display_list/text_field.h"
 #include "res/resource.h"
 
 namespace fire {

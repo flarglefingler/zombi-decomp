@@ -10,7 +10,7 @@
 #include "fire/dps_registry.h"
 #include "fire/font.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 #include "fire/tessellator.h"
 #include "fire/text_layout.h"
 

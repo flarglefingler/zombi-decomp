@@ -4,7 +4,7 @@
 // skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
 // 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
 // shadow maps after the scene's casters. A part whose .mat entry has a material animation instance
-// (k3d/material_anim.h) draws the instance's active layers instead of its material's. Its SplashRabbids
+// (k3d/material_anim/material_anim.h) draws the instance's active layers instead of its material's. Its SplashRabbids
 // layers draw as the scene's do (the draw loop is the same for every render instance, 0x5A6EA0): blend
 // mode 0 in the G-buffer after the scene's (tech_GBuffer), the others in the forward pass, skinned
 // through FW_vs_Main_Skinning; its Projector layers with projections in the forward pass too
@@ -84,7 +84,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // tested here as the sphere around it, as for the scene's instances. The instance's volume
         // is the .geo's stored one (the visual's +0x10), or, for a skinned visual of an object a
         // table links on a bone (the outfits' parts, the zombies' heads), that box moved into the
-        // bone's space (0x63EDD0, k3d/visual_modifier.h): the object sits at the bone, and the
+        // bone's space (0x63EDD0, k3d/visual/visual_modifier.h): the object sits at the bone, and the
         // stored box, in the skeleton's object's space, would land a bone's height too high (the
         // head linked to Neck: its box 1.5 m above the head, out of the view at close range). A
         // skinned mesh's stored box covers its animated poses (the arms 01: z 0.51 to 2.06 m, y

@@ -54,13 +54,13 @@ add_library(zd_engine STATIC
   src/engine/animation/edge/blend.cpp
   src/engine/animation/act/action.cpp
   src/engine/animation/act/kit.cpp
-  src/engine/animation/act/node.cpp
-  src/engine/animation/act/node_action.cpp
-  src/engine/animation/act/node_item.cpp
-  src/engine/animation/act/node_anim.cpp
-  src/engine/animation/act/node_mix.cpp
-  src/engine/animation/act/node_blend.cpp
-  src/engine/animation/act/tree.cpp
+  src/engine/animation/act/tree/node.cpp
+  src/engine/animation/act/tree/node_action.cpp
+  src/engine/animation/act/tree/node_item.cpp
+  src/engine/animation/act/tree/node_anim.cpp
+  src/engine/animation/act/tree/node_mix.cpp
+  src/engine/animation/act/tree/node_blend.cpp
+  src/engine/animation/act/tree/tree.cpp
   src/engine/animation/act/modifier.cpp
   src/engine/animation/act/natives.cpp
   src/engine/animation/act/cur_signals.cpp
@@ -104,21 +104,21 @@ add_library(zd_engine STATIC
   src/engine/navigation/nav/nav_file.cpp
   src/engine/navigation/nav/modifier.cpp
   src/engine/navigation/nav/nmob.cpp
-  src/engine/physics/motion/file.cpp
+  src/engine/physics/motion/mtn/file.cpp
   src/engine/physics/motion/collision_group.cpp
   src/engine/physics/motion/world.cpp
-  src/engine/physics/motion/modifier.cpp
+  src/engine/physics/motion/mtn/modifier.cpp
   src/engine/physics/motion/geometry.cpp
   src/engine/physics/motion/game_materials.cpp
-  src/engine/physics/motion/motion_body.cpp
+  src/engine/physics/motion/mtn/motion_body.cpp
   src/engine/physics/motion/joint.cpp
-  src/engine/physics/motion/mtn_constraint.cpp
+  src/engine/physics/motion/mtn/mtn_constraint.cpp
   src/engine/physics/motion/physics.cpp
   src/engine/physics/motion/physics_world.cpp
   src/engine/physics/motion/physics_entity.cpp
   src/engine/physics/motion/physics_body.cpp
   src/engine/physics/motion/physics_shape.cpp
-  src/engine/physics/motion/effector.cpp
+  src/engine/physics/motion/mtn/effector.cpp
   src/engine/physics/motion/contact_report.cpp
   src/engine/physics/motion/contact_analysis.cpp
   src/engine/physics/motion/extraction.cpp
@@ -126,36 +126,36 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/entity.cpp
   src/engine/physics/mot/body.cpp
   src/engine/physics/mot/rigid_body.cpp
-  src/engine/physics/mot/shape_sphere.cpp
-  src/engine/physics/mot/shape_box.cpp
-  src/engine/physics/mot/shape_capsule.cpp
-  src/engine/physics/mot/shape_convex.cpp
-  src/engine/physics/mot/shape_mesh.cpp
-  src/engine/physics/mot/mesh_data.cpp
-  src/engine/physics/mot/closest_point_triangle.cpp
-  src/engine/physics/mot/collide_triangle_sphere.cpp
-  src/engine/physics/mot/collide_triangle_capsule.cpp
-  src/engine/physics/mot/mesh_patch_filter.cpp
-  src/engine/physics/mot/collide_mesh_sphere.cpp
-  src/engine/physics/mot/collide_mesh_capsule.cpp
-  src/engine/physics/mot/collision_dispatcher.cpp
+  src/engine/physics/mot/shapes/shape_sphere.cpp
+  src/engine/physics/mot/shapes/shape_box.cpp
+  src/engine/physics/mot/shapes/shape_capsule.cpp
+  src/engine/physics/mot/shapes/shape_convex.cpp
+  src/engine/physics/mot/shapes/shape_mesh.cpp
+  src/engine/physics/mot/shapes/mesh_data.cpp
+  src/engine/physics/mot/collision/closest_point_triangle.cpp
+  src/engine/physics/mot/collision/collide_triangle_sphere.cpp
+  src/engine/physics/mot/collision/collide_triangle_capsule.cpp
+  src/engine/physics/mot/collision/mesh_patch_filter.cpp
+  src/engine/physics/mot/collision/collide_mesh_sphere.cpp
+  src/engine/physics/mot/collision/collide_mesh_capsule.cpp
+  src/engine/physics/mot/collision/collision_dispatcher.cpp
   src/engine/physics/mot/rotation.cpp
-  src/engine/physics/mot/manifold.cpp
-  src/engine/physics/mot/contact_record.cpp
-  src/engine/physics/mot/broadphase.cpp
-  src/engine/physics/mot/narrowphase.cpp
-  src/engine/physics/mot/island.cpp
-  src/engine/physics/mot/island_manager.cpp
-  src/engine/physics/mot/solver_rows.cpp
-  src/engine/physics/mot/solver_contacts.cpp
-  src/engine/physics/mot/solver.cpp
-  src/engine/physics/mot/constraint.cpp
-  src/engine/physics/mot/joint_rows.cpp
+  src/engine/physics/mot/collision/manifold.cpp
+  src/engine/physics/mot/collision/contact_record.cpp
+  src/engine/physics/mot/collision/broadphase.cpp
+  src/engine/physics/mot/collision/narrowphase.cpp
+  src/engine/physics/mot/solver/island.cpp
+  src/engine/physics/mot/solver/island_manager.cpp
+  src/engine/physics/mot/solver/solver_rows.cpp
+  src/engine/physics/mot/solver/solver_contacts.cpp
+  src/engine/physics/mot/solver/solver.cpp
+  src/engine/physics/mot/joints/constraint.cpp
+  src/engine/physics/mot/joints/joint_rows.cpp
   src/engine/physics/mot/body_contacts.cpp
-  src/engine/physics/mot/cone_limit.cpp
-  src/engine/physics/mot/joint_point_to_point.cpp
-  src/engine/physics/mot/joint_hinge.cpp
-  src/engine/physics/mot/joint_spherical.cpp
+  src/engine/physics/mot/joints/cone_limit.cpp
+  src/engine/physics/mot/joints/joint_point_to_point.cpp
+  src/engine/physics/mot/joints/joint_hinge.cpp
+  src/engine/physics/mot/joints/joint_spherical.cpp
   src/engine/base/crt/libm.cpp
   src/engine/base/crt/qsort.cpp
   src/engine/animation/skl/skeleton.cpp
@@ -187,41 +187,41 @@ add_library(zd_engine STATIC
   src/engine/world/wor/query_filters.cpp
   src/engine/graphics/k3d/texture.cpp
   src/engine/graphics/k3d/material.cpp
-  src/engine/graphics/k3d/visual.cpp
+  src/engine/graphics/k3d/visual/visual.cpp
   src/engine/graphics/k3d/curve.cpp
   src/engine/graphics/k3d/events.cpp
   src/engine/graphics/k3d/lensflare.cpp
   src/engine/graphics/k3d/light.cpp
   src/engine/graphics/k3d/light_modifier.cpp
-  src/engine/graphics/k3d/skin.cpp
-  src/engine/graphics/k3d/visual_modifier.cpp
-  src/engine/graphics/k3d/visual_modifier_mat_anim.cpp
-  src/engine/graphics/k3d/material_anim.cpp
-  src/engine/graphics/k3d/material_anim_layer.cpp
-  src/engine/graphics/k3d/material_anim_projector.cpp
-  src/engine/graphics/k3d/material_anim_commands.cpp
-  src/engine/graphics/k3d/material_anim_natives.cpp
-  src/engine/graphics/k3d/natives.cpp
+  src/engine/graphics/k3d/visual/skin.cpp
+  src/engine/graphics/k3d/visual/visual_modifier.cpp
+  src/engine/graphics/k3d/visual/visual_modifier_mat_anim.cpp
+  src/engine/graphics/k3d/material_anim/material_anim.cpp
+  src/engine/graphics/k3d/material_anim/material_anim_layer.cpp
+  src/engine/graphics/k3d/material_anim/material_anim_projector.cpp
+  src/engine/graphics/k3d/material_anim/material_anim_commands.cpp
+  src/engine/graphics/k3d/material_anim/material_anim_natives.cpp
+  src/engine/graphics/k3d/visual/natives.cpp
   src/engine/graphics/k3d/lightmap.cpp
   src/engine/graphics/k3d/visibility.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
-  src/engine/sound/snd/wave.cpp
-  src/engine/sound/snd/set.cpp
-  src/engine/sound/snd/smp.cpp
-  src/engine/sound/snd/smx.cpp
-  src/engine/sound/snd/attenuation.cpp
-  src/engine/sound/snd/mixer.cpp
-  src/engine/sound/snd/stream.cpp
-  src/engine/sound/snd/system.cpp
-  src/engine/sound/snd/kit.cpp
-  src/engine/sound/snd/field.cpp
-  src/engine/sound/snd/bind_shape.cpp
+  src/engine/sound/snd/slib/wave.cpp
+  src/engine/sound/snd/slib/set.cpp
+  src/engine/sound/snd/slib/smp.cpp
+  src/engine/sound/snd/slib/smx.cpp
+  src/engine/sound/snd/slib/attenuation.cpp
+  src/engine/sound/snd/slib/mixer.cpp
+  src/engine/sound/snd/slib/stream.cpp
+  src/engine/sound/snd/slib/system.cpp
+  src/engine/sound/snd/snk/kit.cpp
+  src/engine/sound/snd/snf/field.cpp
+  src/engine/sound/snd/snf/bind_shape.cpp
   src/engine/sound/snd/world.cpp
-  src/engine/sound/snd/kit_modifier.cpp
-  src/engine/sound/snd/slib_ai.cpp
-  src/engine/sound/snd/snk_interface.cpp
-  src/engine/sound/snd/snf_interface.cpp
+  src/engine/sound/snd/snk/kit_modifier.cpp
+  src/engine/sound/snd/slib/slib_ai.cpp
+  src/engine/sound/snd/snk/snk_interface.cpp
+  src/engine/sound/snd/snf/snf_interface.cpp
   src/engine/sound/snd/natives.cpp
   src/engine/graphics/vfx/par.cpp
   src/engine/graphics/vfx/pam.cpp
@@ -230,20 +230,20 @@ add_library(zd_engine STATIC
   src/engine/graphics/vfx/natives.cpp
   src/engine/graphics/k3d/texture_projector.cpp
   src/engine/graphics/k3d/texture_projector_manager.cpp
-  src/engine/ui/fire/records.cpp
-  src/engine/ui/fire/shape.cpp
-  src/engine/ui/fire/morph_shape.cpp
-  src/engine/ui/fire/edit_text.cpp
-  src/engine/ui/fire/place_object.cpp
+  src/engine/ui/fire/swf/records.cpp
+  src/engine/ui/fire/swf/shape.cpp
+  src/engine/ui/fire/swf/morph_shape.cpp
+  src/engine/ui/fire/swf/edit_text.cpp
+  src/engine/ui/fire/swf/place_object.cpp
   src/engine/ui/fire/movie.cpp
   src/engine/ui/fire/font.cpp
   src/engine/ui/fire/manager_file.cpp
   src/engine/ui/fire/manager.cpp
   src/engine/ui/fire/dps_registry.cpp
   src/engine/ui/fire/interface.cpp
-  src/engine/ui/fire/display_object.cpp
-  src/engine/ui/fire/movie_clip.cpp
-  src/engine/ui/fire/text_field.cpp
+  src/engine/ui/fire/display_list/display_object.cpp
+  src/engine/ui/fire/display_list/movie_clip.cpp
+  src/engine/ui/fire/display_list/text_field.cpp
   src/engine/ui/fire/tessellator.cpp
   src/engine/ui/fire/html_text.cpp
   src/engine/ui/fire/text_layout.cpp
@@ -300,31 +300,31 @@ set_source_files_properties(src/engine/base/mth/trmatrix.cpp src/engine/base/mth
                             src/engine/physics/dyn/dyn.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # So do the animation job (Edge's SSE code), the action tree's timing and the skeleton's matrices
 # (docs/formats/animation.md).
-set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/animation/edge/blend.cpp src/engine/animation/act/node_action.cpp src/engine/animation/act/node_item.cpp
-                            src/engine/animation/act/node_anim.cpp src/engine/animation/act/node_mix.cpp src/engine/animation/act/node_blend.cpp src/engine/animation/act/node.cpp
-                            src/engine/animation/act/tree.cpp src/engine/animation/act/modifier.cpp src/engine/animation/act/cur_signals.cpp src/engine/animation/act/magic_box.cpp src/engine/base/mth/matrix.cpp
+set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/animation/edge/blend.cpp src/engine/animation/act/tree/node_action.cpp src/engine/animation/act/tree/node_item.cpp
+                            src/engine/animation/act/tree/node_anim.cpp src/engine/animation/act/tree/node_mix.cpp src/engine/animation/act/tree/node_blend.cpp src/engine/animation/act/tree/node.cpp
+                            src/engine/animation/act/tree/tree.cpp src/engine/animation/act/modifier.cpp src/engine/animation/act/cur_signals.cpp src/engine/animation/act/magic_box.cpp src/engine/base/mth/matrix.cpp
                             src/engine/base/mth/matrix_interp.cpp src/engine/base/mth/vec_angle.cpp src/engine/animation/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
-set_source_files_properties(src/engine/physics/motion/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
+set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
                             src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/physics_shape.cpp
-                            src/engine/physics/motion/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
+                            src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
-                            src/engine/physics/mot/shape_sphere.cpp src/engine/physics/mot/shape_box.cpp src/engine/physics/mot/shape_capsule.cpp
-                            src/engine/physics/mot/shape_convex.cpp src/engine/physics/mot/shape_mesh.cpp src/engine/physics/mot/mesh_data.cpp src/engine/base/crt/libm.cpp
-                            src/engine/physics/mot/closest_point_triangle.cpp src/engine/physics/mot/collide_triangle_sphere.cpp
-                            src/engine/physics/mot/collide_triangle_capsule.cpp src/engine/physics/mot/mesh_patch_filter.cpp
-                            src/engine/physics/mot/collide_mesh_sphere.cpp src/engine/physics/mot/collide_mesh_capsule.cpp
-                            src/engine/physics/mot/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/manifold.cpp
-                            src/engine/physics/mot/contact_record.cpp src/engine/physics/mot/broadphase.cpp src/engine/physics/mot/narrowphase.cpp
-                            src/engine/physics/mot/island.cpp src/engine/physics/mot/island_manager.cpp src/engine/physics/mot/solver_rows.cpp
-                            src/engine/physics/mot/solver_contacts.cpp src/engine/physics/mot/solver.cpp src/engine/base/crt/qsort.cpp
-                            src/engine/physics/mot/constraint.cpp src/engine/physics/mot/joint_rows.cpp src/engine/physics/mot/cone_limit.cpp
-                            src/engine/physics/mot/joint_point_to_point.cpp src/engine/physics/mot/joint_hinge.cpp src/engine/physics/mot/joint_spherical.cpp
+                            src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
+                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
+                            src/engine/physics/mot/collision/closest_point_triangle.cpp src/engine/physics/mot/collision/collide_triangle_sphere.cpp
+                            src/engine/physics/mot/collision/collide_triangle_capsule.cpp src/engine/physics/mot/collision/mesh_patch_filter.cpp
+                            src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
+                            src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
+                            src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
+                            src/engine/physics/mot/solver/island.cpp src/engine/physics/mot/solver/island_manager.cpp src/engine/physics/mot/solver/solver_rows.cpp
+                            src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
+                            src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
+                            src/engine/physics/mot/joints/joint_point_to_point.cpp src/engine/physics/mot/joints/joint_hinge.cpp src/engine/physics/mot/joints/joint_spherical.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the skin palette (0x5199A0, k3d/skin.h), and the sound fields' bind shapes (snd/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/skin.cpp src/engine/sound/snd/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
+set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp

@@ -1,6 +1,6 @@
 #include "fire/dps_registry.h"
 
-#include "fire/display_object.h"
+#include "fire/display_list/display_object.h"
 
 namespace fire {
 

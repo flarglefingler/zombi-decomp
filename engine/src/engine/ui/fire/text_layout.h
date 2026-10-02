@@ -4,7 +4,7 @@
 #include <string>
 #include <vector>
 
-#include "fire/records.h"
+#include "fire/swf/records.h"
 
 // A text field's text laid out into glyph quads from its fonts' .ffd atlases (docs/formats/fire.md
 // 4): FIRe draws text as textured quads cut from the atlas pages, not as the glyphs' outlines.

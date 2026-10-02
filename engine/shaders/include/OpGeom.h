@@ -3,7 +3,7 @@
 //
 // The game reads the palette from a texture (Sampler_TexAnim, tfetchBoneVector: three float4 per
 // bone at 3 x its index); here it's a buffer with the same layout: per skin bone, the rows of its
-// (inverse bind x owner) matrix transposed (k3d/skin.h, 0x5199A0), so a position is
+// (inverse bind x owner) matrix transposed (k3d/visual/skin.h, 0x5199A0), so a position is
 // (dot(p, r0), dot(p, r1), dot(p, r2)) (hlsl_mul(float4, float4[3])).
 #pragma once
 

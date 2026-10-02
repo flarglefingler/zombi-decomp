@@ -2,8 +2,8 @@
 
 #include "mot/body.h"
 #include "mot/world.h"
-#include "motion/modifier.h"
-#include "motion/motion_body.h"
+#include "motion/mtn/modifier.h"
+#include "motion/mtn/motion_body.h"
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_world.h"

@@ -4,8 +4,8 @@
 #include <cstdlib>
 
 #include "core/log.h"
-#include "fire/movie_clip.h"
-#include "fire/text_field.h"
+#include "fire/display_list/movie_clip.h"
+#include "fire/display_list/text_field.h"
 
 namespace fire {
 

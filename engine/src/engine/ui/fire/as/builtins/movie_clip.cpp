@@ -19,8 +19,8 @@
 #include "fire/as/stage_object.h"
 #include "fire/as/timeline_scripts.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
-#include "fire/text_field.h"
+#include "fire/display_list/movie_clip.h"
+#include "fire/display_list/text_field.h"
 
 namespace fire::as {
 

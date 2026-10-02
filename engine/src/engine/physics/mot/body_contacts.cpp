@@ -1,7 +1,7 @@
 #include "mot/body_contacts.h"
 
 #include "mot/body.h"
-#include "mot/contact_record.h"
+#include "mot/collision/contact_record.h"
 
 namespace mot {
 

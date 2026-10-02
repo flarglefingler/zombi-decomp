@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fire/records.h"
+#include "fire/swf/records.h"
 
 namespace fire {
 class DisplayObject;

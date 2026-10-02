@@ -4,8 +4,8 @@
 
 #include "act/magic_box.h"
 #include "act/modifier.h"
-#include "act/node_action.h"
-#include "act/node_item.h"
+#include "act/tree/node_action.h"
+#include "act/tree/node_item.h"
 #include "core/log.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"

@@ -6,7 +6,7 @@
 #include "core/log.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
-#include "k3d/visual_modifier.h"
+#include "k3d/visual/visual_modifier.h"
 #include "obj/modifier_header.h"
 #include "skl/modifier.h"
 #include "wor/objects.h"

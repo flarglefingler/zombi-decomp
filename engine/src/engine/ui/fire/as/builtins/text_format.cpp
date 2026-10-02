@@ -10,7 +10,7 @@
 #include "fire/as/conversions.h"
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
-#include "fire/edit_text.h"
+#include "fire/swf/edit_text.h"
 #include "fire/movie.h"
 
 namespace fire::as {

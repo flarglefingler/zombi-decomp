@@ -48,14 +48,14 @@ src/
   core/           the base code both binaries compile in
   engine/         ZOMBI.exe: one folder per system, LyN's modules inside
     ai/             ai
-    animation/      act  anim  edge  skl
+    animation/      act (tree/)  anim  edge  skl
     base/           crt  io  lyn  mth  time
     data/           big  res  txt
-    graphics/       cam  k3d  vfx
+    graphics/       cam  k3d (material_anim/ visual/)  vfx
     navigation/     nav  navigation  pilot
-    physics/        cob  dyn  mot  motion  physics  zde
-    sound/          snd
-    ui/             fire
+    physics/        cob  dyn  mot (shapes/ collision/ solver/ joints/)  motion (mtn/)  physics  zde
+    sound/          snd (slib/ snk/ snf/)
+    ui/             fire (swf/ display_list/ as/)
     world/          obj  scr  tbl  wor
   gamecode/       Rabbids.win32.f.dll
     rabbids/        the rabbids:: classes: entity/ puppet/ player/ bunny/ behaviours/ weapons/
@@ -130,6 +130,19 @@ Inside a module, the files of one class split over several files, or a family of
 | `rabbids/managers/` | the managers: the AI manager's block (`AIManager`, `EnemyManager`, `EntityManager`, `InterestManager`, `GMatManager`), `GameManager`, `CharactersCyclingManager` and its `Enum*Manager`s, `Shape_Manager` |
 | `rabbids/sound/` | `SoundManager`, `SoundAreaForManager`, `SoundBankObject` and the sound helper `zd_SoundKitPlayer` |
 | `rabbids/vfx/` | the effects (the `_kit_VFX_*` templates): `CharacterVFX` with `Dismemberment` and `HitEntry`, `SFXManager`, `SFX_ParticuleAutoDestroy`, the tools' record of their events (`gore_log`) |
+| `act/tree/` | the action tree and its nodes (action, item, anim, mix, blend), one file each |
+| `k3d/material_anim/` | MATANIM: material animation instances, their layers and projector, the render list's commands, the `MATANIM_*` natives |
+| `k3d/visual/` | VIS: the visual (`.geo` / `.lod`), its skin, the visual modifier (and its material animations), the `VIS_*` natives |
+| `mot/` | the world and its description, entities, bodies, rigid bodies and their contacts, materials, the library's maths (`v4`, `math`, `rotation`) |
+| `mot/shapes/` | sphere, box, capsule, convex hull, triangle mesh and its shared data ([formats/motion_library.md](formats/motion_library.md) 8.1) |
+| `mot/collision/` | the pair filter, the broadphase and the narrowphase: its dispatcher, the pair routines and triangle tests, the patch filter, the records and manifolds (8.2-8.4) |
+| `mot/solver/` | the islands and an island's solve: its rows and contact rows (3, 4, 6) |
+| `mot/joints/` | the constraint base and the joints (point-to-point, hinge, spherical), the cone and their rows (5) |
+| `motion/mtn/` | MTN: the `.mtn` file and the modifier with its run-time objects (`MotionBody`, `MtnConstraint`, `MtnEffector`; [formats/motion.md](formats/motion.md) 1, 4.5); the manager, its worlds, entities, body wrappers, shapes, joints and contacts stay in `motion/` |
+| `snd/` | SND: the natives and the sound world; `slib/`: LyN's SLib (waves, sets, multi-players, scene mixes, attenuation, volumes, the mixer, streaming, the system, `slib::ai`); `snk/`: the sound kits, their modifier and `snk::Interface`; `snf/`: the sound fields, their bind shapes and `snf::Interface` |
+| `fire/swf/` | the SWF records and the tags the movies are made of (shapes, morph shapes, DefineEditText, PlaceObject) |
+| `fire/display_list/` | the display list: `DisplayObject`, `MovieClip`, `TextField` |
+| `fire/as/` | the movies' ActionScript; `builtins/`: its built-in classes |
 
 Rules:
 - Everything but `host/render` and `host/platform` is plain C++ with no Apple frameworks.

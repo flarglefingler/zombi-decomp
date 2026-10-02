@@ -48,11 +48,11 @@
 #include "fire/font.h"
 #include "fire/manager_file.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 #include "fire/movie_element.h"
 #include "fire/player.h"
 #include "fire/render_device.h"
-#include "fire/text_field.h"
+#include "fire/display_list/text_field.h"
 #include "res/resource.h"
 
 namespace {

@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "big/archive.h"
-#include "k3d/material_anim_commands.h"
+#include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/scene.h"
 #include "obj/game_object.h"
 
@@ -118,7 +118,7 @@ public:
     // order. [I] The view collects them sector by sector (0x4A93C0); these objects are all in
     // sector 0 so far.
     std::vector<k3d::LightItem> lightItems() const;
-    // The visual items registered by the objects' visual modifiers (k3d/visual_modifier.h), in
+    // The visual items registered by the objects' visual modifiers (k3d/visual/visual_modifier.h), in
     // object order, with this frame's skin palettes: the first-person body's parts.
     std::vector<k3d::VisualItem> visualItems() const;
     // The particle systems registered by the objects' PAR modifiers (vfx/modifier.h), in object order:
@@ -127,9 +127,9 @@ public:
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
-    // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim_commands.h).
+    // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim/material_anim_commands.h).
     void renderUpdate(f32 dt);
-    // The render list the MATANIM natives post to (k3d/material_anim_commands.h)
+    // The render list the MATANIM natives post to (k3d/material_anim/material_anim_commands.h)
     k3d::zd_MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets

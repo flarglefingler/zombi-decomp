@@ -5,8 +5,8 @@
 #include <cstdio>
 
 #include "core/log.h"
-#include "k3d/visual.h"
-#include "snd/bind_shape.h"
+#include "k3d/visual/visual.h"
+#include "snd/snf/bind_shape.h"
 
 namespace snd {
 

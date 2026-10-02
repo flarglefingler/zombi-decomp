@@ -2,9 +2,9 @@
 
 #include <cmath>
 
-#include "mot/contact_record.h"
+#include "mot/collision/contact_record.h"
 #include "mot/rotation.h"
-#include "mot/shape.h"
+#include "mot/shapes/shape.h"
 #include "mot/world.h"
 
 namespace mot {

@@ -7,7 +7,7 @@
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
-#include "fire/display_object.h"
+#include "fire/display_list/display_object.h"
 
 namespace fire::as {
 

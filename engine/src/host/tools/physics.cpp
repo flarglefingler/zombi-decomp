@@ -10,7 +10,7 @@
 //   --dyn <file or key>     the .dyn (default Puppet_HM_First($38D)_0.dyn, the live player's)
 //   --quiet                 only the first and last frames
 //   --dump text             the world triangles of the COBs whose object name contains the text
-//   --motion-check          every .mtn read to its last byte (motion/file.h), with the counts
+//   --motion-check          every .mtn read to its last byte (motion/mtn/file.h), with the counts
 //   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
 //                           joints, effectors; the library's masses, groups and rules)
 //   --motion-chain [powered] the zombie ragdoll's 11 bodies and 10 joints let fall limp from 1 m

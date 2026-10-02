@@ -57,7 +57,7 @@
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "fire/movie.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 #include "fire/debug_run.h"
 #include "fire/movie_element.h"
 #include "fire/player.h"

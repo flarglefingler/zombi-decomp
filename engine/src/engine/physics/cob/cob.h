@@ -7,7 +7,7 @@
 #include <vector>
 
 #include "cob/gmat.h"
-#include "k3d/visual.h"
+#include "k3d/visual/visual.h"
 #include "mth/trmatrix.h"
 #include "res/resource.h"
 

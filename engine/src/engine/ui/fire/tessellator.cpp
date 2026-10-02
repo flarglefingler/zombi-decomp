@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "fire/shape.h"
+#include "fire/swf/shape.h"
 
 namespace fire {
 

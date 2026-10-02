@@ -11,10 +11,10 @@
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
-#include "fire/edit_text.h"
+#include "fire/swf/edit_text.h"
 #include "fire/html_text.h"
-#include "fire/movie_clip.h"
-#include "fire/text_field.h"
+#include "fire/display_list/movie_clip.h"
+#include "fire/display_list/text_field.h"
 #include "fire/text_layout.h"
 
 namespace fire::as {

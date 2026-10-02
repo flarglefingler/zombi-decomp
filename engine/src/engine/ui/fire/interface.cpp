@@ -6,9 +6,9 @@
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/manager.h"
-#include "fire/movie_clip.h"
+#include "fire/display_list/movie_clip.h"
 #include "fire/player.h"
-#include "fire/text_field.h"
+#include "fire/display_list/text_field.h"
 
 namespace fire {
 

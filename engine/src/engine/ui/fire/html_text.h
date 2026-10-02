@@ -3,7 +3,7 @@
 #include <string>
 #include <vector>
 
-#include "fire/records.h"
+#include "fire/swf/records.h"
 
 // A text field's HTML text (Flash's htmlText subset) as paragraphs of formatted runs. The shipped
 // fields' texts use <p align> and <font face size color letterSpacing kerning> with the entities

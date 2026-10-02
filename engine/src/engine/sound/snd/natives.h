@@ -4,7 +4,7 @@
 
 // The SND_* natives of the AI function table (abi/ai_function_table.h). Like the exe's, they
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
-// the engine's (snd/slib_ai.h, snd/snk_interface.h), set when they're made. Without them the
+// the engine's (snd/slib/slib_ai.h, snd/snk/snk_interface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
 namespace snd {
 

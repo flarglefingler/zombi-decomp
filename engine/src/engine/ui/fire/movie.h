@@ -8,11 +8,11 @@
 #include <variant>
 #include <vector>
 
-#include "fire/edit_text.h"
-#include "fire/place_object.h"
-#include "fire/morph_shape.h"
-#include "fire/records.h"
-#include "fire/shape.h"
+#include "fire/swf/edit_text.h"
+#include "fire/swf/place_object.h"
+#include "fire/swf/morph_shape.h"
+#include "fire/swf/records.h"
+#include "fire/swf/shape.h"
 
 namespace res {
 class Resource;

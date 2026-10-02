@@ -1,0 +1,248 @@
+#include "snd/slib/stream.h"
+
+#include <algorithm>
+#include <atomic>
+#include <cstring>
+
+#include "core/log.h"
+
+namespace snd {
+
+namespace {
+constexpr size_t kRingSamples = size_t(1) << 17;  // 2 s of 32 kHz stereo
+constexpr size_t kReadBytes = 32 * 1024;           // one streaming read
+constexpr u32 kStreamAboveBytes = 4 * 1024 * 1024; // longer waves are streamed wherever they live
+}  // namespace
+
+// A wave loaded whole.
+struct Streamer::Pcm {
+    std::vector<i16> samples;
+    u32 channels = 0;
+    u32 rate = 0;
+    WaveFormat format;
+    std::atomic<bool> loaded{false};
+    std::atomic<bool> failed{false};
+};
+
+namespace {
+
+class ResidentSource : public Source {
+public:
+    ResidentSource(std::shared_ptr<Streamer::Pcm> pcm, bool loop) : pcm_(std::move(pcm)), loop_(loop) {}
+    u32 channels() const override { return pcm_->channels; }
+    u32 sampleRate() const override { return pcm_->rate; }
+    bool ready() const override { return pcm_->loaded.load(std::memory_order_acquire) || pcm_->failed.load(); }
+    bool ended() const override {
+        if (pcm_->failed.load()) return true;
+        return pcm_->loaded.load(std::memory_order_acquire) && (frames() == 0 || (!loop_ && frame_ >= frames()));
+    }
+    u32 read(i16* dst, u32 want) override {
+        if (!pcm_->loaded.load(std::memory_order_acquire)) return 0;
+        const size_t total = frames();
+        if (total == 0) return 0;
+        u32 done = 0;
+        while (done < want) {
+            if (frame_ >= total) {
+                if (!loop_) break;
+                frame_ = 0;
+            }
+            const size_t n = std::min<size_t>(want - done, total - frame_);
+            std::memcpy(dst + size_t(done) * pcm_->channels, pcm_->samples.data() + frame_ * pcm_->channels,
+                        n * pcm_->channels * sizeof(i16));
+            frame_ += n;
+            done += u32(n);
+        }
+        return done;
+    }
+
+private:
+    size_t frames() const { return pcm_->channels ? pcm_->samples.size() / pcm_->channels : 0; }
+    std::shared_ptr<Streamer::Pcm> pcm_;
+    bool loop_;
+    size_t frame_ = 0;
+};
+
+}  // namespace
+
+// A wave read from its archive a piece at a time into a single-producer / single-consumer
+// ring (the streaming thread writes, the audio thread reads).
+class Streamer::StreamSource : public Source {
+public:
+    StreamSource(const big::Archive& archive, const big::Entry& entry, const WaveFormat& f, bool loop)
+        : archive_(archive), entry_(entry), format_(f), loop_(loop), ring_(kRingSamples) {}
+
+    u32 channels() const override { return format_.channels; }
+    u32 sampleRate() const override { return format_.sampleRate; }
+    bool ready() const override {
+        const size_t filled = written_.load(std::memory_order_acquire) - read_.load(std::memory_order_relaxed);
+        return eof_.load() || filled >= kRingSamples / 2;
+    }
+    bool ended() const override {
+        return eof_.load(std::memory_order_acquire) &&
+               read_.load(std::memory_order_relaxed) == written_.load(std::memory_order_acquire);
+    }
+    u32 read(i16* dst, u32 frames) override {
+        const size_t r = read_.load(std::memory_order_relaxed);
+        const size_t avail = written_.load(std::memory_order_acquire) - r;
+        const size_t n = std::min<size_t>(avail / format_.channels, frames) * format_.channels;
+        for (size_t i = 0; i < n; i++) dst[i] = ring_[(r + i) & (kRingSamples - 1)];
+        read_.store(r + n, std::memory_order_release);
+        return u32(n / format_.channels);
+    }
+
+    // Streaming thread: one read if there's room. True if something was read.
+    bool refill() {
+        if (eof_.load()) return false;
+        const size_t w = written_.load(std::memory_order_relaxed);
+        const size_t room = kRingSamples - (w - read_.load(std::memory_order_acquire));
+        const size_t block = format_.blockAlign ? format_.blockAlign : 2;
+        size_t want = std::min(kReadBytes, room * sizeof(i16));
+        want -= want % block;
+        if (want == 0) return false;
+        const u64 left = u64(format_.dataSize) - offset_;
+        want = size_t(std::min<u64>(want, left));
+        std::vector<u8> bytes;
+        try {
+            bytes = archive_.read(entry_, u64(format_.dataOffset) + offset_, want);
+        } catch (const std::exception& e) {
+            LOG_WARN("stream %s: %s", entry_.name.c_str(), e.what());
+            eof_ = true;
+            return false;
+        }
+        const size_t samples = bytes.size() / sizeof(i16);
+        for (size_t i = 0; i < samples; i++) {
+            i16 s;
+            std::memcpy(&s, &bytes[i * 2], 2);
+            ring_[(w + i) & (kRingSamples - 1)] = s;
+        }
+        written_.store(w + samples, std::memory_order_release);
+        offset_ += bytes.size();
+        if (offset_ >= format_.dataSize || bytes.empty()) {
+            if (loop_ && format_.dataSize > 0) {
+                offset_ = 0;
+            } else {
+                eof_ = true;
+            }
+        }
+        return true;
+    }
+
+private:
+    const big::Archive& archive_;
+    const big::Entry& entry_;
+    WaveFormat format_;
+    bool loop_;
+    std::vector<i16> ring_;
+    u64 offset_ = 0;  // next PCM byte to read
+    std::atomic<size_t> written_{0};
+    std::atomic<size_t> read_{0};
+    std::atomic<bool> eof_{false};
+};
+
+Streamer::Streamer(const big::Library& library, bool background) : lib_(library) {
+    if (background) thread_ = std::thread([this] { run(); });
+}
+
+Streamer::~Streamer() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        quit_ = true;
+    }
+    wake_.notify_all();
+    if (thread_.joinable()) thread_.join();
+}
+
+std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bool loop) {
+    if (!format.playable()) return nullptr;
+    auto loc = lib_.find(waveKey);
+    if (!loc) return nullptr;
+    const bool stream = loc->archive->path().filename().string().rfind("SndStream_", 0) == 0 ||
+                        format.dataSize > kStreamAboveBytes;
+    std::unique_lock<std::mutex> lock(mutex_);
+    if (stream) {
+        streams_.erase(std::remove_if(streams_.begin(), streams_.end(), [](const auto& w) { return w.expired(); }),
+                       streams_.end());
+        if (streams_.size() >= kMaxStreams) {
+            LOG_WARN("stream limit reached, not playing %s", loc->entry->name.c_str());
+            return nullptr;
+        }
+        auto s = std::make_shared<StreamSource>(*loc->archive, *loc->entry, format, loop);
+        streams_.push_back(s);
+        lock.unlock();
+        wake_.notify_all();
+        return s;
+    }
+    auto& pcm = resident_[waveKey];
+    if (!pcm) {
+        pcm = std::make_shared<Pcm>();
+        pcm->channels = format.channels;
+        pcm->rate = format.sampleRate;
+        pcm->format = format;
+        loads_.push_back({waveKey, pcm});
+        lock.unlock();
+        wake_.notify_all();
+    }
+    return std::make_shared<ResidentSource>(pcm, loop);
+}
+
+size_t Streamer::activeStreams() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return size_t(std::count_if(streams_.begin(), streams_.end(), [](const auto& w) { return !w.expired(); }));
+}
+
+bool Streamer::work() {
+    bool did = false;
+    std::pair<u32, std::shared_ptr<Pcm>> job;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (!loads_.empty()) {
+            job = std::move(loads_.front());
+            loads_.pop_front();
+        }
+    }
+    if (job.second) {
+        Pcm& pcm = *job.second;
+        try {
+            auto bytes = lib_.read(job.first);
+            if (!bytes) throw core::LoadError("not in any archive");
+            const WaveFormat& f = pcm.format;
+            if (u64(f.dataOffset) + f.dataSize > bytes->size()) throw core::LoadError("truncated wave");
+            pcm.samples.resize(f.dataSize / sizeof(i16));
+            std::memcpy(pcm.samples.data(), bytes->data() + f.dataOffset, pcm.samples.size() * sizeof(i16));
+            pcm.loaded.store(true, std::memory_order_release);
+        } catch (const std::exception& e) {
+            LOG_WARN("wave %08X (%s): %s", job.first, lib_.nameOf(job.first).c_str(), e.what());
+            pcm.failed = true;
+        }
+        did = true;
+    }
+    std::vector<std::shared_ptr<StreamSource>> active;
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        for (const auto& w : streams_) {
+            if (auto s = w.lock()) active.push_back(std::move(s));
+        }
+    }
+    for (auto& s : active) did |= s->refill();
+    return did;
+}
+
+void Streamer::flush() {
+    for (int i = 0; i < 100000 && work(); i++) {
+    }
+}
+
+void Streamer::run() {
+    for (;;) {
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            if (quit_) return;
+        }
+        if (!work()) {
+            std::unique_lock<std::mutex> lock(mutex_);
+            wake_.wait_for(lock, std::chrono::milliseconds(5), [this] { return quit_ || !loads_.empty(); });
+        }
+    }
+}
+
+}  // namespace snd

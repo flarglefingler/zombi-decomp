@@ -9,8 +9,8 @@
 #include "fire/as/display_bounds.h"
 #include "fire/text_layout.h"
 #include "fire/as/runtime.h"
-#include "fire/movie_clip.h"
-#include "fire/text_field.h"
+#include "fire/display_list/movie_clip.h"
+#include "fire/display_list/text_field.h"
 
 namespace fire::as {
 

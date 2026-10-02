@@ -5,9 +5,9 @@
 #include <vector>
 
 #include "core/types.h"
-#include "mot/broadphase.h"
-#include "mot/island_manager.h"
-#include "mot/narrowphase.h"
+#include "mot/collision/broadphase.h"
+#include "mot/solver/island_manager.h"
+#include "mot/collision/narrowphase.h"
 #include "mot/world_desc.h"
 
 // A library world (0x877890 -> 0x890A50, 0x40 bytes, vtable 0xCB2740; docs/formats/motion_library.md

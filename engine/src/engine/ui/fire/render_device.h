@@ -1,6 +1,6 @@
 #pragma once
 
-#include "fire/records.h"
+#include "fire/swf/records.h"
 
 // What FIRe's player draws through: the render device, which K3D implements for it (the exe's
 // vtable 0xC6BC58, 0x4BF600-0x4C3300; docs/formats/fire.md 2.4, 8.2) and the engine's Metal

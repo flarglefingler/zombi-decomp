@@ -3,7 +3,7 @@
 // A player's display list drawn through a render device: each object depth by depth, its matrix
 // and colour transform concatenated down from the root, masks around the depths they clip, shapes
 // as their tessellated fills, text fields as glyph quads from the font atlases.
-#include "fire/records.h"
+#include "fire/swf/records.h"
 
 namespace fire {
 

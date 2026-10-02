@@ -1,7 +1,7 @@
 #include "snd/natives.h"
 
-#include "snd/slib_ai.h"
-#include "snd/snk_interface.h"
+#include "snd/slib/slib_ai.h"
+#include "snd/snk/snk_interface.h"
 
 namespace snd {
 

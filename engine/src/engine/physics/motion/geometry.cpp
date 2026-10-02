@@ -4,8 +4,8 @@
 
 #include "big/archive.h"
 #include "core/log.h"
-#include "k3d/visual.h"
-#include "mot/mesh_data.h"
+#include "k3d/visual/visual.h"
+#include "mot/shapes/mesh_data.h"
 #include "res/resource.h"
 
 namespace motion {

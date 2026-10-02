@@ -4,7 +4,7 @@
 
 #include "act/cur_signals.h"
 #include "act/kit.h"
-#include "act/tree.h"
+#include "act/tree/tree.h"
 #include "big/archive.h"
 #include "obj/modifier.h"
 

@@ -112,7 +112,7 @@ public:
     u8 flags6E = 0;
     // +0x18: a rigid body's still timer (0x8ED270)
     f32 sleepTimer = 0;
-    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; mot/island.h)
+    // The island it's in (+8) and its index there (+0x10, 0xFFFF none; mot/solver/island.h)
     Island* island = nullptr;
     u16 islandSlot = 0xFFFF;
     // +0x60: the narrowphase's records of its contacts, in the order they were made (0x903250)

@@ -3,8 +3,8 @@
 #include <algorithm>
 
 #include "mot/body.h"
-#include "mot/constraint.h"
-#include "mot/contact_record.h"
+#include "mot/joints/constraint.h"
+#include "mot/collision/contact_record.h"
 #include "mot/entity.h"
 
 namespace mot {

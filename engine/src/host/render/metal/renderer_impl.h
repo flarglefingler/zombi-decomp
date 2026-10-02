@@ -530,7 +530,7 @@ struct DrawItem {
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
     f32 maxZ = 1;
-    // A run-time object's layer of a material animation instance (k3d/material_anim.h): its
+    // A run-time object's layer of a material animation instance (k3d/material_anim/material_anim.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
     const k3d::MatAnimDraw::Layer* matAnim = nullptr;
     // A scene instance's visual and meshes, for the level objects the engine's world runs, whose

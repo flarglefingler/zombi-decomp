@@ -12,7 +12,7 @@
 // The table modifier (component class 7, .tbl; constructor 0x69E3F0, vtable 0xC9A660, load
 // 0x73B780): an object group (tbl/group.h), its shapes (tbl/shape.h) and the object's skeleton.
 // Setting a shape (TBL_SetShape, 0x69EC70) copies each of its entries' group objects into the
-// world, binds them to the skeleton (their skinned visuals, k3d/visual_modifier.h) and links each to
+// world, binds them to the skeleton (their skinned visuals, k3d/visual/visual_modifier.h) and links each to
 // its entry's bone; before every frame renders the linked objects follow their bones (0x6A11A0).
 // This is how a character wears an outfit: the first-person survivor's table links the arms to
 // Spine2 and the lower body to Hips. docs/formats/visual.md, The first-person body.

@@ -15,11 +15,11 @@
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
-#include "k3d/material_anim.h"
+#include "k3d/material_anim/material_anim.h"
 #include "k3d/object_volume.h"
 #include "k3d/texture.h"
 #include "k3d/visibility.h"
-#include "k3d/visual.h"
+#include "k3d/visual/visual.h"
 #include "mth/trmatrix.h"
 #include "wor/world.h"
 
@@ -133,7 +133,7 @@ struct LightItem {
     u32 flags = 0;       // LIG +0xA4 now
 };
 
-// A visual item of a run-time object (its visual modifier's, k3d/visual_modifier.h): the visual
+// A visual item of a run-time object (its visual modifier's, k3d/visual/visual_modifier.h): the visual
 // instance placed by its object. It exists while it's registered with the visibility manager,
 // which is while its object shows its visuals (0x63F550); the renderer draws the registered items
 // every frame like the scene's instances (Renderer::setVisualItems). A skinned mesh a skeleton
@@ -149,7 +149,7 @@ struct VisualItem {
     SectorList sectors;          // its object's sectors
     // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
     // (0x47D820): the visual's own (+0x10), or for a skinned visual a table links, that box in its
-    // bone's space (0x63EDD0, k3d/visual_modifier.h); volumeBone: that bone's hash, 0 for none
+    // bone's space (0x63EDD0, k3d/visual/visual_modifier.h); volumeBone: that bone's hash, 0 for none
     RenderMesh::Volume volume;
     u32 volumeBone = 0;
     // The skin binding (vi +0xB0, 0x4D3200), when a skeleton bound the mesh's skin
@@ -157,7 +157,7 @@ struct VisualItem {
     core::Mat4 skinTransform;    // +0x00: the skeleton's object's world matrix, the skinned draw's (0x529FF0 -> 0x51A490)
     core::Vec3 skinPosition;     // +0x40: its Hips' world position, where the SH are sampled (0x4D04E0)
     std::vector<f32> palette;    // this frame's matrices, 3 float4 per skin bone (0x5199A0)
-    // Its material animation instances (vi +0xD4, k3d/material_anim.h): a part whose .mat entry has
+    // Its material animation instances (vi +0xD4, k3d/material_anim/material_anim.h): a part whose .mat entry has
     // one draws its layers instead of the material's (0x4EAAA0: the entry clamped to the last, the
     // first instance registered for it)
     std::vector<MatAnimDraw> matAnims;

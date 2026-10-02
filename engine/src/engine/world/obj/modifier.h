@@ -49,11 +49,11 @@ public:
     virtual void appliedSet(bool on) { applied_ = on; }
     // The render flag (+0xC bit 8; MDF_ControlRenderSet 653, 0x752BE0; MDF_IsRender 663, 0x753970).
     // [I] It starts set: the files' own bit (the header's bit 2, 0x63EBC0) is read for the visuals
-    // only (k3d/visual_modifier.h).
+    // only (k3d/visual/visual_modifier.h).
     bool rendered() const { return rendered_; }
     void renderedSet(bool on) { rendered_ = on; }
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
-    // a visual registers its item or takes it out (k3d/visual_modifier.h); the others ignore it.
+    // a visual registers its item or takes it out (k3d/visual/visual_modifier.h); the others ignore it.
     virtual void zd_RenderChanged(bool render) { (void)render; }
     // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
     // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50). [I] The
@@ -83,7 +83,7 @@ public:
 
     // vt+0x40: its object's state changed (0x63DB30 hands every modifier the change flags: 1 the
     // render state, 2 the matrix, 8 the dynamic state, ...). The light and visual modifiers
-    // register their items here (k3d/light_modifier.h, k3d/visual_modifier.h), the skeleton hands
+    // register their items here (k3d/light_modifier.h, k3d/visual/visual_modifier.h), the skeleton hands
     // its object's matrix on to the skinned visuals (skl/modifier.h).
     virtual void stateChange(u32 flags) {}
 
