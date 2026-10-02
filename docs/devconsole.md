@@ -62,8 +62,21 @@ Every debug switch the console knows is a variable whose value lives where it ac
 
 - [restart]: read when the level loads (the scene, the renderer's set-up). Setting it says so; `restart` or `map` applies it, since the new process inherits the environment the console set.
 
+The renderer's switches that it reads every frame are a plain struct, `render::DebugSettings` (`host/render/renderer.h`), filled from the environment when the renderer is made, as before, and read by the passes every frame; the console writes its fields. The switches the code reads with `getenv` when it needs them are the environment variables themselves: the console sets them in its own process with `setenv`, so the code that reads them every frame sees the change at once, and those read at load see it at the next `map` or `restart` (the new process inherits the environment). The engine knows nothing of the console: no engine file changed.
+
 | Variable | Environment | What |
 |---|---|---|
+| `debug_view` | `ZD_DEBUG_VIEW` | 1 precomputed lighting, 2 live lights, 3 albedo, 4 normals, 7 the flare buffer, 8 lights per tile, 9 smog, 10 refraction perturbation |
+| `section_z` | `ZD_SECTION_Z` | drops the geometry above this height |
+| `tonemap` | `ZD_TONEMAP` | the old Reinhard tone map |
+| `no_bloom`, `no_sfx`, `no_particles`, `no_refraction` | `ZD_NO_BLOOM`, `ZD_NO_SFX`, `ZD_NO_PARTICLES`, `ZD_NO_REFRACTION` | skip the bloom, the forward SplashRabbids draws, the particles, the refraction post effect |
+| `no_light_cull`, `no_frustum_cull`, `no_sectors` | `ZD_NO_LIGHT_CULL`, `ZD_NO_FRUSTUM_CULL`, `ZD_NO_SECTORS` | every light on every pixel; everything drawn; no sector visibility |
+| `log_sectors`, `log_items` | `ZD_LOG_SECTORS`, `ZD_LOG_ITEMS` | the sectors' and the run-time items' logs |
+| `smog_scale` | `ZD_SMOG_SCALE` | the smog's thickness scale |
+| `profile` | `ZD_PROFILE` | the passes' GPU times, a table every 120 frames (the profiler, once made, is kept: frames in flight report to it) |
+| `col_show` | `ZD_SHOW_COLLISION` | the collision objects: 1 depth-tested, 2 through everything (built the first frame they're drawn) |
+| `nav_show`, `nav_layer` | `ZD_SHOW_NAVMESH=<layer>` | the navmeshes of the layer (0, the zombies'; the subway also has 6 and 7). `ZD_SHOW_NAVMESH=<layer>` sets both: `nav_show 1` is on, as `col_show 1` is, rather than a layer, since the levels' layers are 0, 6 and 7 and `nav_show 1` would otherwise show nothing. Without the variable the console loads the level state's `.nav` modifiers itself the first time, as the viewer does |
+| `nav_depth` | `ZD_NAVMESH_DEPTH` | 0 draws the navmesh through everything |
 | `no_shafts` | `ZD_NO_SHAFTS` | skips the volumetric light shafts |
 | `fog` | `ZD_FOG` | forces the fog on, "density,max" |
 | `force_refraction` | `ZD_FORCE_REFRACTION` | refraction on wherever the camera is, with these `+0x16C` flags |
@@ -95,6 +108,10 @@ Every debug switch the console knows is a variable whose value lives where it ac
 | `reset <variable>` | sets a variable back to its default |
 | `clear` | empties the scrollback |
 | `quit`, `exit` | closes the viewer |
+| `nav_path <x,y,z:x,y,z \| x y z x y z \| off>` | a path asked of `navigation::Interface` as the zombies ask it (radius 0.5, partial, layer `nav_layer`), drawn in red, and `nav_show 1` (`ZD_NAV_PATH`) |
+| `pick [x y]` | every draw at that pixel of the last frame (the frame's pixels from the top left, its centre by default), logged (`ZD_PICK`); the live window waits for that frame's GPU work first. Offscreen it sets `ZD_PICK`, which the render's last frame reads |
+| `probe <x y z>` | the instances whose world bounds contain the point, with mesh and lightmap (`ZD_PROBE`, zd_scene's) |
+| `screenshot [file]` | the next frame as displayed, without the console's window (the overlay stays), to `out/screenshots/<date-time>.png` by default (live window) |
 | `maps [text]` | lists the level states |
 | `map <level state>` | loads a level state (below) |
 | `restart` | starts the viewer again on the same level, from where the view is |
@@ -110,10 +127,13 @@ Everything is in `engine/src/host/devconsole/`. Outside it, the console is these
 - `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into `zd_viewer`;
 - `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window; the viewer's `camera()` and `playing()` accessors.
 
-Two general hooks the console uses, which do nothing without it:
+General hooks the console uses, which stay meaningful without it:
 
 - `host/platform/app.h` and `macos/app.mm`: `AppHandler::keyPress` (a key press as text, before `Input` sees it; false by default);
-- `host/render/renderer.h` and `metal/renderer.mm`: `Renderer::setOverlay` (the host's drawing over the finished frame, after FIRe's; none by default).
+- `host/render/renderer.h` and `metal/renderer.mm`: `Renderer::setOverlay` (the host's drawing over the finished frame, after FIRe's; none by default);
+- `host/render`: `render::DebugSettings` and `Renderer::debugSettings()`, the switches the renderer reads every frame gathered in one struct (filled from the same environment variables in `device.mm`, the reads in the passes switched from cached members to its fields; the GPU profiler made when `profile` first turns on and kept); `Renderer::pick` (ZD_PICK's list on demand); `setCollision` and `setNavMesh` keep their world and build their meshes the first frame they're drawn (so they can be switched on later), and the two overlays now store the depth they test against, so a pick after them still reads it.
+
+The engine (`engine/src/engine`), `core/`, the ABI and the gamecode aren't touched.
 
 The console reaches the engine and the play session only through what the viewer hands it (`devconsole/viewer_link.h`): the renderer, the library, the scene, the collision world, the play session's test hooks. It never includes gamecode headers, and the gamecode isn't touched.
 

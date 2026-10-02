@@ -144,15 +144,18 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
 // frame: each face tinted green where it's ground for the player (|up · n| ≥ cos 47°, a ceiling
 // too), orange where it's a wall, blue on a COB the player crosses (crossable 0x2), grey on an
 // inactive object; a translucent fill and a wireframe. 1 tests the scene's depth, 2 draws through
-// everything.
+// everything (debug.collision). The meshes are built the first frame they're drawn.
 void Renderer::Impl::setCollision(const cob::World* world) {
-    const char* v = std::getenv("ZD_SHOW_COLLISION");
-    collisionMode = v ? u32(std::max(0, std::atoi(v))) : 0;
+    collisionWorld = world;
     collisionMeshes.clear();
-    if (!collisionMode || !world) {
-        collisionMode = 0;
-        return;
-    }
+    collisionBuilt = false;
+}
+
+bool Renderer::Impl::ensureCollision() {
+    if (collisionBuilt) return !collisionMeshes.empty();
+    collisionBuilt = true;
+    const cob::World* world = collisionWorld;
+    if (!world) return false;
     struct Vertex {
         f32 position[3];
         u8 color[4];
@@ -192,11 +195,12 @@ void Renderer::Impl::setCollision(const cob::World* world) {
         triangles += vertices.size() / 3;
     }
     if (!makeCollisionPipeline()) {
-        collisionMode = 0;
-        return;
+        collisionMeshes.clear();
+        return false;
     }
-    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles", collisionMode, collisionMeshes.size(),
+    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles", debug.collision, collisionMeshes.size(),
              triangles);
+    return !collisionMeshes.empty();
 }
 
 // The overlays' pipeline (zd/debug/collision.metal): a tinted fill or a wireframe, blended over
@@ -233,14 +237,22 @@ bool Renderer::Impl::makeCollisionPipeline() {
 // triangle to the next; orange where the mask byte isn't 1, purple where the area type isn't 0, grey
 // where the triangle is impassable. The path in red, a ribbon with a 0.6 m post at each point,
 // drawn over everything.
-// ZD_NAVMESH_DEPTH=0 draws through everything; by default the scene's depth hides what's behind it.
+// ZD_NAVMESH_DEPTH=0 draws through everything; by default the scene's depth hides what's behind it
+// (debug.navMesh, navLayer, navDepthTest). Built the first frame it's drawn, and again for another
+// layer or path.
 void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
-    const char* v = std::getenv("ZD_SHOW_NAVMESH");
-    navMode = false;
-    if (!v || !meshes) return;
-    const u32 layer = u32(std::max(0, std::atoi(v)));
-    const char* depth = std::getenv("ZD_NAVMESH_DEPTH");
-    navDepthTest = !(depth && std::atoi(depth) == 0);
+    navMeshes = meshes;
+    navPathPoints = path;
+    navBuiltLayer = -1;
+}
+
+bool Renderer::Impl::ensureNavMesh() {
+    if (!navMeshes) return false;
+    if (navBuiltLayer == i64(debug.navLayer)) return true;
+    navBuiltLayer = debug.navLayer;
+    const pilot::NavMeshManager* meshes = navMeshes;
+    const std::vector<core::Vec3>& path = navPathPoints;
+    const u32 layer = debug.navLayer;
     struct Vertex {
         f32 position[3];
         u8 color[4];
@@ -284,7 +296,7 @@ void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::
             quad(a - side, b - side, b + side, a + side);
         }
     }
-    if (!makeCollisionPipeline()) return;
+    if (!makeCollisionPipeline()) return false;
     const core::Mat4 identity;
     auto upload = [&](const std::vector<Vertex>& data, CollisionMesh* out) {
         out->count = u32(data.size());
@@ -295,9 +307,9 @@ void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::
     };
     upload(vertices, &navMesh);
     upload(lines, &navPath);
-    navMode = true;
     LOG_INFO("renderer: ZD_SHOW_NAVMESH=%u, %zu meshes, %zu triangles, a path of %zu points", layer, count, triangles,
              path.size());
+    return true;
 }
 
 void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w,
@@ -308,7 +320,7 @@ void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
     p.colorAttachments[0].storeAction = MTLStoreActionStore;
     p.depthAttachment.texture = depthRT;  // the G-buffer's depth
     p.depthAttachment.loadAction = MTLLoadActionLoad;
-    p.depthAttachment.storeAction = MTLStoreActionDontCare;
+    p.depthAttachment.storeAction = MTLStoreActionStore;  // kept for a pick after the frame
     id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: navmesh");
     const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
     setPassViewProj(proj, cam.view());
@@ -330,7 +342,7 @@ void Renderer::Impl::encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescrip
         [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
         [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
     };
-    [enc setDepthStencilState:navDepthTest ? collisionDepthTest : collisionDepthAlways];
+    [enc setDepthStencilState:debug.navDepthTest ? collisionDepthTest : collisionDepthAlways];
     [enc setDepthBias:-4.0f slopeScale:-2.0f clamp:0];  // over the floors the navmesh lies on
     draw(navMesh, false, 0.35f, 0.0f);
     draw(navMesh, true, 0.0f, 0.8f);
@@ -347,12 +359,12 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
     p.colorAttachments[0].storeAction = MTLStoreActionStore;
     p.depthAttachment.texture = depthRT;  // the G-buffer's depth
     p.depthAttachment.loadAction = MTLLoadActionLoad;
-    p.depthAttachment.storeAction = MTLStoreActionDontCare;
+    p.depthAttachment.storeAction = MTLStoreActionStore;  // kept for a pick after the frame
     id<MTLRenderCommandEncoder> enc = beginPass(cb, p, "debug: collision");
     const core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
     setPassViewProj(proj, cam.view());
     [enc setRenderPipelineState:collisionPipeline];
-    [enc setDepthStencilState:collisionMode == 1 ? collisionDepthTest : collisionDepthAlways];
+    [enc setDepthStencilState:debug.collision == 1 ? collisionDepthTest : collisionDepthAlways];
     [enc setCullMode:MTLCullModeNone];
     [enc setDepthBias:-4.0f slopeScale:-2.0f clamp:0];  // over the surfaces the proxies lie on
     struct Uniforms {

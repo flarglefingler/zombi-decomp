@@ -120,24 +120,37 @@ id<MTLRenderPipelineState> Renderer::Impl::makeSfxPipeline(id<MTLFunction> vs, i
 }
 
 Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(dev), shaderDir(shaderDir) {
-    profiler = GpuProfiler::create(device);
+    debug.profile = std::getenv("ZD_PROFILE") != nullptr;
+    if (debug.profile) {
+        profilerStore = GpuProfiler::create(device);
+        profiler = profilerStore.get();
+        debug.profile = profiler != nullptr;
+    }
     queue = [device newCommandQueue];
-    if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debugView = u32(std::atoi(v));
-    if (const char* v = std::getenv("ZD_SECTION_Z")) sectionCut = f32(std::atof(v));
-    toneMap = std::getenv("ZD_TONEMAP") != nullptr;
-    noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
-    lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
-    frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
-    sectorsEnabled = std::getenv("ZD_NO_SECTORS") == nullptr;
-    logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
-    if (const char* v = std::getenv("ZD_LOG_ITEMS")) logItems = *v ? v : "1";
-    if (const char* v = std::getenv("ZD_SMOG_SCALE")) smogThicknessScale = f32(std::atof(v));
+    // The switches read every frame (DebugSettings), first from the environment
+    if (const char* v = std::getenv("ZD_DEBUG_VIEW")) debug.debugView = u32(std::atoi(v));
+    if (const char* v = std::getenv("ZD_SECTION_Z")) debug.sectionCut = f32(std::atof(v));
+    debug.toneMap = std::getenv("ZD_TONEMAP") != nullptr;
+    debug.noBloom = std::getenv("ZD_NO_BLOOM") != nullptr;
+    debug.lightCulling = std::getenv("ZD_NO_LIGHT_CULL") == nullptr;
+    debug.frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
+    debug.sectors = std::getenv("ZD_NO_SECTORS") == nullptr;
+    debug.logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
+    if (const char* v = std::getenv("ZD_LOG_ITEMS")) debug.logItems = *v ? v : "1";
+    if (const char* v = std::getenv("ZD_SMOG_SCALE")) debug.smogScale = f32(std::atof(v));
+    debug.noSfx = std::getenv("ZD_NO_SFX") != nullptr;
+    debug.noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
+    debug.noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
+    if (const char* v = std::getenv("ZD_SHOW_COLLISION")) debug.collision = u32(std::max(0, std::atoi(v)));
+    if (const char* v = std::getenv("ZD_SHOW_NAVMESH")) {
+        debug.navMesh = true;
+        debug.navLayer = u32(std::max(0, std::atoi(v)));
+    }
+    if (const char* v = std::getenv("ZD_NAVMESH_DEPTH")) debug.navDepthTest = std::atoi(v) != 0;
+    // Read at the level's load
     srgbAllGammaTextures = std::getenv("ZD_SRGB_COLOR_MAPS") != nullptr;
     firstLayerOnly = std::getenv("ZD_FIRST_LAYER") != nullptr;
-    noSfx = std::getenv("ZD_NO_SFX") != nullptr;
-    noParticles = std::getenv("ZD_NO_PARTICLES") != nullptr;
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
-    noRefraction = std::getenv("ZD_NO_REFRACTION") != nullptr;
     if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
     if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;

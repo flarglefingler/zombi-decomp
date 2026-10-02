@@ -687,8 +687,7 @@ struct Renderer::Impl {
     std::vector<GpuLight> lights;
     id<MTLBuffer> lightBuffer;
     id<MTLComputePipelineState> lightCullPass;
-    id<MTLBuffer> tileMasks;  // cs_cull_lights' output: per 16x16 tile, a bit per light
-    bool lightCulling = true;  // ZD_NO_LIGHT_CULL=1: every light on every pixel, as before
+    id<MTLBuffer> tileMasks;  // cs_cull_lights' output: per 16x16 tile, a bit per light (debug.lightCulling)
     // A shadowed spot's shadow map, one slice each. The camera (0x49D6C0, 0x4B4290) is fixed; the
     // resolution and the fade (+0x98) follow the camera every frame (updateShadowLevels).
     struct ShadowJob {
@@ -729,7 +728,10 @@ struct Renderer::Impl {
     std::vector<SettingsSource> sources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
-    std::unique_ptr<GpuProfiler> profiler;  // ZD_PROFILE=1
+    // ZD_PROFILE (debug.profile): made the first time it's on and kept, since the frames in flight
+    // report to it; `profiler` is it while it's on, null otherwise
+    std::unique_ptr<GpuProfiler> profilerStore;
+    GpuProfiler* profiler = nullptr;
 
     // Every pass goes through these: a label for GPU captures, and timestamps when profiling.
     id<MTLRenderCommandEncoder> beginPass(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* d, const char* label) {
@@ -750,9 +752,11 @@ struct Renderer::Impl {
         e.label = @(label);
         return e;
     }
-    u32 debugView = 0;  // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals, 7 flares, 8 lights per tile
-    f32 sectionCut = 1e30f;  // ZD_SECTION_Z: drop geometry above this height
-    bool toneMap = false;  // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
+    // The debugging switches read every frame (renderer.h: ZD_DEBUG_VIEW, ZD_SECTION_Z, ZD_TONEMAP,
+    // ZD_NO_BLOOM, ZD_NO_SFX, ZD_NO_PARTICLES, ZD_NO_REFRACTION, ZD_NO_LIGHT_CULL, ZD_NO_FRUSTUM_CULL,
+    // ZD_NO_SECTORS, ZD_LOG_SECTORS, ZD_LOG_ITEMS, ZD_SMOG_SCALE, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH,
+    // ZD_NAVMESH_DEPTH, ZD_PROFILE), filled from the environment in the constructor
+    DebugSettings debug;
 
     id<MTLTexture> albedoRT, normalRT, precompRT, lightParamsRT, depthRT, hdrRT;
     id<MTLTexture> stencilRT;        // the G-buffer's stencil (kStencilFormat)
@@ -779,8 +783,7 @@ struct Renderer::Impl {
     id<MTLTexture> shaftRT, shaftTempRT;  // RenderTargetID_Shaft (w/4 x h/4, A2R10G10B10) and the blur's A8R8G8B8 temp
     bool shaftsThisFrame = false;
     id<MTLRenderPipelineState> smogObjectsPass, smogFinalPass;
-    std::vector<DrawItem> smogItems;  // SmogRabbids volumes
-    f32 smogThicknessScale = 1;      // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
+    std::vector<DrawItem> smogItems;  // SmogRabbids volumes (their thickness scale: debug.smogScale)
     id<MTLTexture> sceneDepthRT;     // the opaque scene's depth for soft edges (GBufferZRead), before the forward pass writes any
     // The depth the post chain reads: the G-buffer's (GBufferZRead), without the forward pass's
     // writes (refraction copies write depth): sceneDepthRT when it was copied this frame
@@ -797,19 +800,14 @@ struct Renderer::Impl {
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
     id<MTLSamplerState> linearWrapSampler;
-    bool noBloom = false;            // ZD_NO_BLOOM (debug)
-    bool frustumCulling = true;      // ZD_NO_FRUSTUM_CULL=1 draws everything (debug)
     bool srgbAllGammaTextures = false;  // ZD_SRGB_COLOR_MAPS=1 also decodes the colour maps (the Wii U / gamma-pipeline look)
     bool firstLayerOnly = false;     // ZD_FIRST_LAYER=1 draws only the first active layer of each material (debug)
-    bool noSfx = false;              // ZD_NO_SFX=1 skips the forward SplashRabbids draws (debug)
-    bool noParticles = false;        // ZD_NO_PARTICLES=1 skips the particle draws (debug)
-    bool noRefraction = false;       // ZD_NO_REFRACTION=1 skips the refraction post effect (debug, comparisons)
     u32 targetWidth = 0, targetHeight = 0;
     // Sector visibility (k3d/visibility.h, the view traversal 0x47DDD0): each frame the sectors
     // the camera reaches and through which volumes; an item (draw, light, particle system, lens
     // flare) shows only when one of its object's sectors is reached with it inside the volume
-    // (0x47D820). ZD_NO_SECTORS=1 turns it off; ZD_LOG_SECTORS=1 logs the camera's sectors and
-    // what it sees whenever they change.
+    // (0x47D820). ZD_NO_SECTORS=1 turns it off (debug.sectors); ZD_LOG_SECTORS=1 logs the camera's
+    // sectors and what it sees whenever they change (debug.logSectors).
     const k3d::SectorSystem* sectorSystem = nullptr;
     k3d::SectorView sectorView;       // this frame's
     std::vector<k3d::SectorList> sectorLists{k3d::SectorList{}};  // DrawItem::sectors; 0 is sector 0 alone
@@ -819,13 +817,11 @@ struct Renderer::Impl {
     std::string loggedHiddenLights;
     std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
     std::vector<k3d::SectorList> flareSectors;  // per lens flare
-    bool sectorsEnabled = true;
-    // ZD_LOG_ITEMS=1 (or =text: the items whose object's name contains it): each run-time item's
-    // parts as collected (LOD level, volume, G-buffer and shadow routes), whether the main view
-    // draws each and why not, and whether each redrawn spot shadow map keeps it, every frame
-    std::string logItems;
+    // ZD_LOG_ITEMS=1 (or =text: the items whose object's name contains it; debug.logItems): each
+    // run-time item's parts as collected (LOD level, volume, G-buffer and shadow routes), whether
+    // the main view draws each and why not, and whether each redrawn spot shadow map keeps it,
+    // every frame
     bool logItem(u32 objectKey) const;
-    bool logSectors = false;
     std::string sectorStatus, loggedSectors;
 
     bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
@@ -993,10 +989,14 @@ struct Renderer::Impl {
     MTLVertexDescriptor* gbufferVertexDescriptor;
     id<MTLRenderPipelineState> pickPipeline;
     void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra);
+    void pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 x, u32 y);
 
-    // ZD_SHOW_COLLISION (debug.mm): the COB meshes over the finished frame. 0 off, 1 depth-tested
-    // against the scene, 2 through everything.
-    u32 collisionMode = 0;
+    // ZD_SHOW_COLLISION (debug.mm, debug.collision): the COB meshes over the finished frame. 0 off,
+    // 1 depth-tested against the scene, 2 through everything; the meshes built the first frame
+    // they're drawn
+    const cob::World* collisionWorld = nullptr;
+    bool collisionBuilt = false;
+    bool ensureCollision();
     struct CollisionMesh {
         id<MTLBuffer> vertices;  // three per triangle, mesh space, with the face's tint
         u32 count = 0;
@@ -1006,11 +1006,15 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
     void setCollision(const cob::World* world);
-    // ZD_SHOW_NAVMESH (debug.mm): a navmesh layer's triangles and a path over the finished frame,
-    // with the collision overlay's pipeline
-    bool navMode = false, navDepthTest = true;
+    // ZD_SHOW_NAVMESH (debug.mm, debug.navMesh and navLayer): a navmesh layer's triangles and a
+    // path over the finished frame, with the collision overlay's pipeline; built the first frame
+    // they're drawn, and again for another layer or path
+    const pilot::NavMeshManager* navMeshes = nullptr;
+    std::vector<core::Vec3> navPathPoints;
+    i64 navBuiltLayer = -1;  // the layer navMesh holds, -1 none
     CollisionMesh navMesh, navPath;
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+    bool ensureNavMesh();
     void encodeNavMesh(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     bool makeCollisionPipeline();
     // The FIRe players over the frame, in order (fire.mm, Renderer::setFire)

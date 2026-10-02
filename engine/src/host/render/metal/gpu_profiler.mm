@@ -9,7 +9,6 @@
 namespace render {
 
 std::unique_ptr<GpuProfiler> GpuProfiler::create(id<MTLDevice> device) {
-    if (!std::getenv("ZD_PROFILE")) return nullptr;
     if (![device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary]) {
         LOG_WARN("ZD_PROFILE: this GPU can't take timestamps at pass boundaries");
         return nullptr;

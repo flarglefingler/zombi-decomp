@@ -125,7 +125,7 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
 // with their own eye, the environment captures). The game redraws every map every frame; the
 // engine redraws a map when the set of casters it keeps changes.
 void Renderer::Impl::updateShadowCasters(core::Vec3 camera) {
-    const bool sectors = sectorSystem && sectorsEnabled && !sectorSystem->empty();
+    const bool sectors = sectorSystem && debug.sectors && !sectorSystem->empty();
     for (ShadowJob& s : shadowJobs) {
         if (!s.resolution) continue;
         k3d::SectorView view;
@@ -152,7 +152,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         s.redraw = false;
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;
-        if (logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
+        if (debug.logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS
             size_t kept = 0, all = 0;
             auto count = [&](const DrawItem& d) {
                 if (!lodShown(d)) return;
@@ -198,7 +198,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         // (ZD_LOG_ITEMS: whether this map keeps each of them: one of their sectors reached from
         // the camera with their sphere inside the volume it's seen through, the map's frustum)
         auto logCaster = [&](const DrawItem& d, bool kept, const char* how) {
-            if (logItems.empty() || !logItem(d.objectKey)) return;
+            if (debug.logItems.empty() || !logItem(d.objectKey)) return;
             LOG_INFO("shadow map of %s (%u texels): item %s part %td (%s) %s",
                      library && s.light < lightObjects.size() ? library->nameOf(lightObjects[s.light]).c_str() : "?",
                      s.resolution, library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(), how,

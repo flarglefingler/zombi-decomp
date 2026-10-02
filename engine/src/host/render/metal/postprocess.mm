@@ -148,7 +148,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     }
     // Refraction (slot 3, pass 1: 0x51F0A0): the perturbation texture, when the settings switch
     // the effect on and a refraction draw is in view
-    if ((vs.effects & 0x8) && !noRefraction &&
+    if ((vs.effects & 0x8) && !debug.noRefraction &&
         encodeRefraction(cb, fu, Frustum(vp), refraction.meshes, refraction.particles, refraction.particleVertices, stats)) {
         fu.refraction[0] = 1;
         fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK

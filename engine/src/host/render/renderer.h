@@ -48,6 +48,33 @@ struct FrameStats {
     u32 drawCalls = 0;
 };
 
+// The renderer's debugging switches that it reads every frame (docs/engine.md, Debug environment
+// variables): filled from their ZD_* environment variables when the renderer is made, as before,
+// and changeable while it runs (the viewer's developer console writes them, host/devconsole). The
+// defaults draw the game's frame. The switches read when the level loads stay environment
+// variables.
+struct DebugSettings {
+    u32 debugView = 0;           // ZD_DEBUG_VIEW: 1 precomputed only, 2 lights only, 3 albedo, 4 normals, 7 flares,
+                                 // 8 lights per tile, 9 smog, 10 refraction perturbation
+    f32 sectionCut = 1e30f;      // ZD_SECTION_Z: drop geometry above this height
+    bool toneMap = false;        // ZD_TONEMAP: the old Reinhard stand-in; the PC build never draws hdr_Rendering.fx
+    bool noBloom = false;        // ZD_NO_BLOOM
+    bool noSfx = false;          // ZD_NO_SFX=1 skips the forward SplashRabbids draws
+    bool noParticles = false;    // ZD_NO_PARTICLES=1 skips the particle draws
+    bool noRefraction = false;   // ZD_NO_REFRACTION=1 skips the refraction post effect
+    bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
+    bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
+    bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility
+    bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
+    std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
+    f32 smogScale = 1;           // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
+    u32 collision = 0;           // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through
+    bool navMesh = false;        // ZD_SHOW_NAVMESH=<layer> sets it and navLayer: the navmeshes (setNavMesh's)
+    u32 navLayer = 0;
+    bool navDepthTest = true;    // ZD_NAVMESH_DEPTH=0 clears it: the navmesh through everything
+    bool profile = false;        // ZD_PROFILE: the passes' GPU times, a table every 120 frames
+};
+
 class Renderer {
 public:
     // device: id<MTLDevice>. shaderDir: the folder holding the shader libraries, one per shaders/<dir>/<name>.metal
@@ -60,15 +87,23 @@ public:
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
-    // Debugging (ZD_SHOW_COLLISION=1, or 2 without the depth test): the collision objects drawn over
-    // every frame, tinted by what the DYN makes of each face (debug.mm). Without the variable this
-    // does nothing. The world must outlive the renderer's use.
+    // Debugging: the switches read every frame (DebugSettings above)
+    DebugSettings& debugSettings();
+    // Debugging (DebugSettings::collision, ZD_SHOW_COLLISION=1, or 2 without the depth test): the
+    // collision objects drawn over every frame, tinted by what the DYN makes of each face
+    // (debug.mm); their meshes are built the first frame they're drawn. The world must outlive the
+    // renderer's use.
     void setCollision(const cob::World* world);
-    // Debugging (ZD_SHOW_NAVMESH=<layer>; ZD_NAVMESH_DEPTH=0 draws through everything): the
-    // registered navmeshes of that layer drawn over every frame, tinted by their triangles' flags,
-    // and `path` (a path's points) in red (debug.mm). Without the variable this does nothing. The
+    // Debugging (DebugSettings::navMesh and navLayer, ZD_SHOW_NAVMESH=<layer>;
+    // ZD_NAVMESH_DEPTH=0 draws through everything): the registered navmeshes of that layer drawn
+    // over every frame, tinted by their triangles' flags, and `path` (a path's points) in red
+    // (debug.mm); built the first frame they're drawn, and again when the layer changes. The
     // manager must outlive the renderer's use.
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);
+    // Debugging (ZD_PICK): every draw visible at the pixel (x, y) of the last frame rendered from
+    // this camera at this size, logged (debug.mm). The caller makes sure that frame's GPU work is
+    // done.
+    void pick(const Camera& camera, u32 width, u32 height, u32 x, u32 y);
     // The FIRe players drawn over every frame from now on, in order, after the post chain
     // (render/metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
     // players must outlive the renderer's use. Without one the frame is unchanged.

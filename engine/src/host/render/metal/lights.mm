@@ -162,7 +162,7 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
     cu.counts[0] = count;
     cu.counts[1] = words;
     cu.counts[2] = tilesX;
-    cu.counts[3] = lightCulling ? 1 : 0;
+    cu.counts[3] = debug.lightCulling ? 1 : 0;
     id<MTLComputeCommandEncoder> ce = beginCompute(cb, "light culling");
     [ce setComputePipelineState:lightCullPass];
     [ce setBytes:&cu length:sizeof(cu) atIndex:0];
@@ -545,7 +545,7 @@ void Renderer::Impl::prepareEnvLights(id<MTLCommandBuffer> cb, const Camera& cam
         if (e.reach >= 0 && !frustum.overlaps({g.position[0], g.position[1], g.position[2]}, e.reach)) continue;
         list.push_back(&e);
     }
-    if (logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
+    if (debug.logSectors) {  // ZD_LOG_SECTORS: the view's environment lights after the sector test
         std::string names;
         for (const EnvLight* e : list) names += " " + e->name;
         LOG_INFO("environment lights:%s", names.c_str());

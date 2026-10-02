@@ -16,7 +16,7 @@ u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
 // 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
 // out. The main view's result also goes to the window title and the log.
 void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool capture) {
-    if (sectorSystem && sectorsEnabled && !sectorSystem->empty()) {
+    if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
         k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
         // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
         // (depthCull's distance while a view is drawn)
@@ -25,8 +25,8 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
     } else {
         sectorView = k3d::SectorView{};
     }
-    if (!capture) sectorStatus = sectorSystem && sectorsEnabled ? sectorSystem->describe(sectorView) : "";
-    if (logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
+    if (!capture) sectorStatus = sectorSystem && debug.sectors ? sectorSystem->describe(sectorView) : "";
+    if (debug.logSectors && sectorSystem && !sectorSystem->empty() && !capture) {
         std::string list;
         for (size_t s = 1; s < sectorView.first.size(); s++)
             if (sectorView.first[s] >= 0) list += " " + sectorSystem->name(u16(s));
@@ -63,7 +63,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
         }
         lightHidden[i] = !seen;
     }
-    if (logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
+    if (debug.logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
         std::string names;
         for (size_t i = 0; i < lightHidden.size() && i < lightObjects.size(); i++)
             if (lightHidden[i]) names += " " + library->nameOf(lightObjects[i]);
@@ -377,7 +377,7 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
     if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
         return false;
-    if (!frustumCulling || d.material->sfx) return true;
+    if (!debug.frustumCulling || d.material->sfx) return true;
     return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
 }
 

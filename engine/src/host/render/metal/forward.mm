@@ -165,7 +165,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             drawItem(enc, d, stats, true);
             continue;
         }
-        if (en.item ? noSfx : noParticles) continue;
+        if (en.item ? debug.noSfx : debug.noParticles) continue;
         const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
         ForwardLights fl;
         if (m.lit && en.item)

@@ -17,7 +17,9 @@ public:
 
     bool open() const { return open_; }
     void setOpen(bool open);
-    bool visible() const { return open_ || slide_ > 0; }
+    bool visible() const { return (open_ || slide_ > 0) && !hidden_; }
+    // Left out of the frame while hidden (screenshot's frame)
+    void setHidden(bool hidden) { hidden_ = hidden; }
 
     // A key press: the toggle key opens or closes it; while it's open it takes every key. True
     // when it took the key.
@@ -40,7 +42,7 @@ private:
     Console& console_;
     InputLine input_;
     bool live_;
-    bool open_ = false;
+    bool open_ = false, hidden_ = false;
     f32 slide_ = 0;   // 0 closed, 1 open
     f32 blink_ = 0;   // the caret's clock
     i32 scroll_ = 0;  // rows scrolled up from the newest

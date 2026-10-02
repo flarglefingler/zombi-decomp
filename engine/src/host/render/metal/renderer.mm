@@ -209,6 +209,11 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
 
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
     const auto cpuStart = std::chrono::steady_clock::now();
+    if (debug.profile && !profilerStore) {  // switched on while running
+        profilerStore = GpuProfiler::create(device);
+        debug.profile = profilerStore != nullptr;
+    }
+    profiler = debug.profile ? profilerStore.get() : nullptr;
     if (profiler) profiler->beginFrame();
     FrameStats stats;
     ensureTargets(w, h);
@@ -256,8 +261,8 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
     depthCull.distance = 0;
     encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
-    if (collisionMode) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
-    if (navMode) encodeNavMesh(cb, output, cam, w, h);          // ZD_SHOW_NAVMESH (debug.mm)
+    if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
+    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     if (!firePlayers.empty()) encodeFire(cb, output, w, h);     // the HUD (fire.mm)
     if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
     if (profiler)
@@ -296,8 +301,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     fu.viewport[3] = 1.0f / f32(h);
     fu.exposure[0] = vs.exposure;
     fu.exposure[1] = kLumWhite;
-    fu.exposure[2] = toneMap ? 0.0f : 1.0f;
-    fu.counts[1] = capture ? 0 : debugView;
+    fu.exposure[2] = debug.toneMap ? 0.0f : 1.0f;
+    fu.counts[1] = capture ? 0 : debug.debugView;
     // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
     // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
     // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
@@ -322,7 +327,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         LOG_ERROR("renderer: %zu lights, only the first %u are drawn", frameLightList.size(), kMaxCulledLights);
     }
     fu.counts[0] = u32(std::min<size_t>(frameLightList.size(), kMaxCulledLights));
-    fu.debug[0] = sectionCut;
+    fu.debug[0] = debug.sectionCut;
     fu.time[0] = globalTime;
     std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
     fu.lighting[0] = vs.lightFactor;
@@ -343,7 +348,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         for (int c = 0; c < 3; c++) fu.remap[i][c] = vs.remapLut[i][c];
     // +0x4 is always on; the mask decides, and the bloom test (0x4BC8A0) needs a blur weight.
     const bool bloomWeights = vs.bloomWeight >= 1.0f / 255.0f || vs.bloomAlphaWeight >= 1.0f / 255.0f;
-    fu.bloom[0] = !noBloom && (vs.effects & 1) && bloomWeights ? 1.0f : 0.0f;
+    fu.bloom[0] = !debug.noBloom && (vs.effects & 1) && bloomWeights ? 1.0f : 0.0f;
     const core::Vec3 forward = cam.forward();
     fu.cameraForward[0] = forward.x;
     fu.cameraForward[1] = forward.y;
@@ -379,7 +384,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.smog[0] = vs.fog.smogDensity * 0.1f;  // PS_GlobalSmog3D.f4_SmogCurve
         fu.smog[1] = vs.fog.smogPower;
         fu.smog[2] = 1;
-        fu.smog[3] = smogThicknessScale;
+        fu.smog[3] = debug.smogScale;
         // VS_Smog3D.f4_NearPlane (0x4FD470): the forward axis through a point 1 cm past the near plane
         const core::Vec3 f = cam.forward(), p = cam.position + f * (clipNear + 0.01f);
         fu.smogNearPlane[0] = f.x, fu.smogNearPlane[1] = f.y, fu.smogNearPlane[2] = f.z;
@@ -480,7 +485,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
         for (int k = 0; k < 2; k++) {
             for (const DrawItem& d : *lists[k]) {
-                if (!capture && !logItems.empty() && logItem(d.objectKey)) {
+                if (!capture && !debug.logItems.empty() && logItem(d.objectKey)) {
                     // ZD_LOG_ITEMS: each run-time item's draw in the main view: drawn, or culled
                     // because none of its sectors is reached, or it's outside the volumes they're
                     // seen through, or outside the frustum
@@ -549,7 +554,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     // Particles with blend mode 0 (tech_GBuffer)
-    if (!particleOpaque.empty() && !noParticles) {
+    if (!particleOpaque.empty() && !debug.noParticles) {
         [enc setRenderPipelineState:psfxGBuffer];
         [enc setVertexBuffer:frameLights offset:0 atIndex:3];
         for (const ParticleDraw& p : particleOpaque) {
@@ -795,12 +800,7 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     if (cb.error) LOG_ERROR("frame failed: %s", cb.error.localizedDescription.UTF8String);
     if (const char* v = std::getenv("ZD_PICK")) {
         u32 px = 0, py = 0;
-        if (std::sscanf(v, "%u,%u", &px, &py) == 2 && px < w && py < h) {
-            std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfx;
-            buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfx);
-            meshOpaque.insert(meshOpaque.end(), meshBlend.begin(), meshBlend.end());
-            pick(cam, w, h, px, py, meshOpaque);
-        }
+        if (std::sscanf(v, "%u,%u", &px, &py) == 2 && px < w && py < h) pickWithMeshParticles(cam, w, h, px, py);
     }
     if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
@@ -912,6 +912,20 @@ void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& plac
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
     impl_->setNavMesh(meshes, path);
+}
+
+DebugSettings& Renderer::debugSettings() { return impl_->debug; }
+
+void Renderer::pick(const Camera& camera, u32 width, u32 height, u32 x, u32 y) {
+    if (x < width && y < height) impl_->pickWithMeshParticles(camera, width, height, x, y);
+}
+
+// ZD_PICK's list: the scene's draws and the mesh particles
+void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 x, u32 y) {
+    std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfx;
+    buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfx);
+    meshOpaque.insert(meshOpaque.end(), meshBlend.begin(), meshBlend.end());
+    pick(cam, w, h, x, y, meshOpaque);
 }
 
 void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }

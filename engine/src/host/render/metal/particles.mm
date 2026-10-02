@@ -84,7 +84,7 @@ void Renderer::Impl::setupMeshParticles(EmitterGpu& g, const vfx::Emitter& e, k3
 // This frame's mesh particles as draws, sorted into the passes like scene draws.
 void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::vector<DrawItem>& maskOut, std::vector<DrawItem>& blendOut,
                                         std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut) {
-    if ((!particleWorld && runtimeParticles.empty()) || noParticles) return;
+    if ((!particleWorld && runtimeParticles.empty()) || debug.noParticles) return;
     std::vector<vfx::MeshParticle> list;
     if (particleWorld) particleWorld->buildMeshes(list);
     std::vector<const vfx::ParticleSystem*> runtime;

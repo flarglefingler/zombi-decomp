@@ -17,7 +17,7 @@ namespace render {
 
 class GpuProfiler {
 public:
-    // nil-safe: returns nullptr when profiling is off or the GPU can't sample at stage boundaries.
+    // nil-safe: returns nullptr when the GPU can't sample at stage boundaries.
     static std::unique_ptr<GpuProfiler> create(id<MTLDevice> device);
     GpuProfiler(id<MTLDevice> device, id<MTLCounterSet> timestamps);
     ~GpuProfiler();

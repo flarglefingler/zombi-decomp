@@ -133,7 +133,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;
-        const bool log = !logItems.empty() && logItem(it.objectKey);
+        const bool log = !debug.logItems.empty() && logItem(it.objectKey);
         if (log) {
             // ZD_LOG_ITEMS: the item as collected: its LOD level, volume and culling sphere
             auto lod = assets->lodSet(vi.visualKey);
@@ -270,7 +270,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
 bool Renderer::Impl::logItem(u32 objectKey) const {
     // ZD_LOG_ITEMS: 1 every item, else those whose object's name contains the text
-    return library && (logItems == "1" || library->nameOf(objectKey).find(logItems) != std::string::npos);
+    return library && (debug.logItems == "1" || library->nameOf(objectKey).find(debug.logItems) != std::string::npos);
 }
 
 void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,

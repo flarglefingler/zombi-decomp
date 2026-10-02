@@ -287,7 +287,7 @@ bool Renderer::Impl::encodeRefraction(id<MTLCommandBuffer> cb, const FrameUnifor
     for (const std::vector<DrawItem>* list : lists)
         for (const DrawItem& d : *list)
             if (visible(frustum, d)) items.push_back(&d);
-    const bool particles = !particleDraws.empty() && !noParticles;
+    const bool particles = !particleDraws.empty() && !debug.noParticles;
     if (items.empty() && !particles) return false;
     // The post chain reads the G-buffer's depth (GBufferZRead), which these writes don't reach
     if (postDepth == depthRT) {
