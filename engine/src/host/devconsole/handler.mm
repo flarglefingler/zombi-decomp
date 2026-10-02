@@ -19,6 +19,7 @@ Handler::~Handler() {
 }
 
 void Handler::update(f32 dt, const platform::Input& input) {
+    console_.frame();       // wait's frames (a wait the start-up runs counts from the next frame)
     console_.runStartup();  // the first frame: autoexec.cfg, then the +commands
     console_.pollLog();
     // pick: the last frame's pixel, from its camera (the viewer hasn't moved it yet)

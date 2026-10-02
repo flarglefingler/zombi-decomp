@@ -56,6 +56,8 @@ public:
     void applyEarly();
     void runStartup();
     bool started() const { return started_; }
+    // Every frame of the live window: `wait`'s count, then the commands it held
+    void frame();
 
     // What a map or restart passes the new process (after its other arguments): the +commands of
     // this launch that aren't variables, and `+name value` for each variable whose value changed
@@ -77,7 +79,16 @@ private:
     std::deque<Line> lines_;
     u64 added_ = 0;
     bool started_ = false;
-    int execDepth_ = 0;
+    // The commands to run, in order (a line's, the start-up's; an exec'd file's go first): `wait`
+    // holds the rest for frames of the live window
+    struct Queued {
+        Words words;
+        bool echo = false;  // shown as "] command" when it runs (the start-up's)
+    };
+    std::deque<Queued> queue_;
+    u32 waitFrames_ = 0;
+    u32 execs_ = 0;  // exec's files queued since the queue was last empty (a file that execs itself stops)
+    void drain();
     std::map<std::string, std::string> startValues_;  // each variable's value when it was first seen
     std::vector<Words> startup_;
     bool startupCollected_ = false;

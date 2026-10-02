@@ -59,7 +59,22 @@ void Console::pollLog() {
 void Console::execute(const std::string& text, bool typed) {
     pollLog();  // what was logged before, before the command's output
     if (typed) print(Level::Echo, "] " + text);
-    for (const Words& words : parseCommands(text)) run(words);
+    for (Words& words : parseCommands(text)) queue_.push_back({std::move(words), false});
+    drain();
+}
+
+void Console::drain() {
+    while (waitFrames_ == 0 && !queue_.empty()) {
+        Queued q = std::move(queue_.front());
+        queue_.pop_front();
+        if (q.echo) print(Level::Echo, "] " + joinWords(q.words));
+        run(q.words);
+    }
+    if (queue_.empty()) execs_ = 0;
+}
+
+void Console::frame() {
+    if (waitFrames_ > 0 && --waitFrames_ == 0) drain();
 }
 
 void Console::run(const Words& words) {
@@ -151,10 +166,8 @@ void Console::runStartup() {
     if (commands.empty()) return;
     printf(Level::Info, "console: %zu start-up command%s (autoexec.cfg, then the +commands)", commands.size(),
            commands.size() == 1 ? "" : "s");
-    for (const Words& w : commands) {
-        print(Level::Echo, "] " + joinWords(w));
-        run(w);
-    }
+    for (const Words& w : commands) queue_.push_back({w, true});
+    drain();
 }
 
 std::vector<std::string> Console::restartArguments() const {

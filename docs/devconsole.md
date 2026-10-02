@@ -49,6 +49,7 @@ The Source console's:
 - **+commands.** On zd_viewer's command line, `+name value...` runs a command or sets a variable; its words run to the next word that starts with `+` or `--`, so put world keys before the +commands. `+set name value` is the same as `+name value` (Source's spelling), `+exec file` runs a config file. They run after the level loads, in order: in the live window on its first frame, in an offscreen run (`--screenshot`) before the frames are played or rendered (after the spawn with `--play`).
 - **autoexec.cfg.** The config folder is `~/Library/Application Support/zdecomp/` (made when first needed; `ZD_CONFIG_DIR` to use another), outside the repository: never commit a user config. Its `autoexec.cfg` runs in the live window before the +commands. It never runs in an offscreen run, so a user's config can't change a render `tools/regress.sh` compares.
 - **Variables read at load.** Before the level loads, the console sets the variables flagged [restart] (`hide`, `show_hidden`...) that autoexec.cfg and the +commands set, so `+hide Door_01` works from the command line.
+- Commands run through one queue: a typed line's, the start-up's, and an exec'd file's (put first, before what followed `exec`), so a `wait` holds everything after it.
 - **exec** looks for its file as given (absolute, or from the working directory), then in the config folder, adding `.cfg` when the name has no extension.
 
 ```
@@ -104,6 +105,7 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 | `cvarlist [text]` | every variable (with its value) and command, or those whose name starts with the text |
 | `echo <text>` | prints the text |
 | `exec <file>` | runs a config file |
+| `wait [frames]` | holds the commands after it (on the line, in the file, in the start-up) for that many frames of the live window, 1 by default; offscreen it does nothing. `+dev_overlay 1 +wait 60 +screenshot shot.png +wait 10 +quit` |
 | `toggle <variable> [a b]` | switches a variable between 0 and 1 (or a and b) |
 | `reset <variable>` | sets a variable back to its default |
 | `clear` | empties the scrollback |

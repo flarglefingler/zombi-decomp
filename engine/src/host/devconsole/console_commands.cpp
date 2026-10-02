@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <filesystem>
 
 #include "devconsole/console.h"
 
@@ -94,16 +95,32 @@ void Console::registerCoreCommands() {
                            printf(Level::Warn, "exec: no file \"%s\" (nor in %s)", a[0].c_str(), configDir().c_str());
                            return;
                        }
-                       if (execDepth_ >= 8) {
-                           printf(Level::Warn, "exec: %s: too deep (a file that execs itself?)", path.c_str());
+                       if (++execs_ > 64) {
+                           printf(Level::Warn, "exec: %s: too many files at once (a file that execs itself?)", path.c_str());
                            return;
                        }
                        printf(Level::Info, "exec %s", path.c_str());
-                       execDepth_++;
-                       for (const Words& w : parseCommands(text)) run(w);
-                       execDepth_--;
+                       // its commands next, before what followed exec (a wait in the file holds both)
+                       std::vector<Words> commands = parseCommands(text);
+                       for (auto it = commands.rbegin(); it != commands.rend(); ++it) queue_.push_front({std::move(*it), false});
                    },
-                   [](const std::string&) { return std::vector<std::string>{}; }});
+                   [](const std::string& prefix) {  // the config folder's .cfg files
+                       std::vector<std::string> out;
+                       std::error_code ec;
+                       for (const auto& e : std::filesystem::directory_iterator(configDir(), ec)) {
+                           const std::string name = e.path().filename().string();
+                           if (e.path().extension() == ".cfg" && name.compare(0, prefix.size(), prefix) == 0) out.push_back(name);
+                       }
+                       std::sort(out.begin(), out.end());
+                       return out;
+                   }});
+    registry_.add({"wait", "[frames]",
+                   "Holds the commands after it for that many frames of the live window (1 by default): +screenshot "
+                   "shot.png +wait 2 +quit. Offscreen it does nothing",
+                   0, [this](const Args& a) {
+                       if (launch_.offscreen) return;
+                       waitFrames_ = u32(std::max(1, a.empty() ? 1 : std::atoi(a[0].c_str())));
+                   }});
     registry_.add({"clear", "", "Empties the scrollback", kNotKept, [this](const Args&) { clear(); }});
     auto quit = [this](const Args&) {
         if (onQuit) onQuit();
