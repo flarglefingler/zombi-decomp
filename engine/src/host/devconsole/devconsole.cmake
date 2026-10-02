@@ -19,6 +19,7 @@ add_library(zd_devconsole STATIC
   ${ZD_DEVCONSOLE_DIR}/input_line.cpp
   ${ZD_DEVCONSOLE_DIR}/overlay.cpp
   ${ZD_DEVCONSOLE_DIR}/render_commands.cpp
+  ${ZD_DEVCONSOLE_DIR}/game_commands.cpp
   ${ZD_DEVCONSOLE_DIR}/build_info.cpp
   ${ZD_DEVCONSOLE_DIR}/devconsole.cpp
   ${ZD_DEVCONSOLE_OBJC}

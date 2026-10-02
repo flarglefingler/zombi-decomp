@@ -3,6 +3,7 @@
 #include <string>
 
 #include "devconsole/console.h"
+#include "devconsole/game_commands.h"
 #include "devconsole/overlay.h"
 #include "devconsole/render_commands.h"
 #include "devconsole/view.h"
@@ -18,7 +19,8 @@ namespace devconsole {
 
 class Handler : public platform::AppHandler {
 public:
-    Handler(Console& console, ViewerLink& link, View& view, Overlay& overlay, RenderCommands& render, platform::AppHandler& viewer);
+    Handler(Console& console, ViewerLink& link, View& view, Overlay& overlay, RenderCommands& render, GameCommands& game,
+            platform::AppHandler& viewer);
     ~Handler() override;
 
     void update(f32 dt, const platform::Input& input) override;
@@ -36,6 +38,7 @@ private:
     View& view_;
     Overlay& overlay_;
     RenderCommands& render_;
+    GameCommands& game_;
     platform::AppHandler& viewer_;
     void* lastFrame_ = nullptr;  // the last frame's command buffer (retained), which pick waits for
     u32 lastWidth_ = 0, lastHeight_ = 0;

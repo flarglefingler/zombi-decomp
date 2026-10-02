@@ -3,6 +3,7 @@
 #include "devconsole/build_info.h"
 #include "devconsole/console.h"
 #include "devconsole/env_vars.h"
+#include "devconsole/game_commands.h"
 #include "devconsole/handler.h"
 #include "devconsole/level_commands.h"
 #include "devconsole/overlay.h"
@@ -36,7 +37,8 @@ struct DevConsole::Impl {
     View view;
     Overlay overlay;
     TextRenderer text;
-    std::unique_ptr<RenderCommands> render;  // (attach: it needs the renderer)
+    std::unique_ptr<RenderCommands> render;  // (attach: they need the renderer and the session)
+    std::unique_ptr<GameCommands> game;
     std::unique_ptr<Handler> handler;
 };
 
@@ -54,6 +56,8 @@ void DevConsole::attach(const ViewerLink& link) {
     m->link = link;
     registerLevelCommands(m->console, m->link);
     m->render = std::make_unique<RenderCommands>(m->console, m->link);
+    m->game = std::make_unique<GameCommands>(m->console, m->link);
+    m->overlay.setTimescale(m->game->timescale());
     if (m->link.renderer)
         m->link.renderer->setOverlay([m](void* cb, void* texture, u32 w, u32 h) { m->drawFrame(cb, texture, w, h); });
 }
@@ -64,7 +68,8 @@ platform::AppHandler& DevConsole::wrap(platform::AppHandler& viewer, std::functi
                                        std::function<bool()> playing) {
     impl_->link.camera = std::move(camera);
     impl_->link.playing = std::move(playing);
-    impl_->handler = std::make_unique<Handler>(impl_->console, impl_->link, impl_->view, impl_->overlay, *impl_->render, viewer);
+    impl_->handler =
+        std::make_unique<Handler>(impl_->console, impl_->link, impl_->view, impl_->overlay, *impl_->render, *impl_->game, viewer);
     return *impl_->handler;
 }
 

@@ -7,9 +7,9 @@
 
 namespace devconsole {
 
-Handler::Handler(Console& console, ViewerLink& link, View& view, Overlay& overlay, RenderCommands& render,
+Handler::Handler(Console& console, ViewerLink& link, View& view, Overlay& overlay, RenderCommands& render, GameCommands& game,
                  platform::AppHandler& viewer)
-    : console_(console), link_(link), view_(view), overlay_(overlay), render_(render), viewer_(viewer) {
+    : console_(console), link_(link), view_(view), overlay_(overlay), render_(render), game_(game), viewer_(viewer) {
     // quit closes the window the way its close button does (the app ends with its last window)
     console_.onQuit = [] { [NSApp terminate:nil]; };
 }
@@ -29,7 +29,11 @@ void Handler::update(f32 dt, const platform::Input& input) {
     overlay_.frame(dt);
     // While the console is open the viewer sees no keys, buttons or mouse movement
     static const platform::Input none;
-    viewer_.update(dt, view_.open() ? none : input);
+    platform::Input in = view_.open() ? none : input;
+    const f32 frameTime = game_.frameTime(dt);  // timescale
+    game_.beforeFrame(frameTime, in);            // noclip
+    viewer_.update(frameTime, in);
+    game_.afterFrame();  // zombie_omniscient
 }
 
 void Handler::render(void* commandBuffer, void* pass, u32 width, u32 height) {
