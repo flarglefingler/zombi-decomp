@@ -1,7 +1,7 @@
 #include "rabbids/game_flow.h"
 
-#include "rabbids/game_manager.h"
-#include "rabbids/hud.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/hud/hud.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {

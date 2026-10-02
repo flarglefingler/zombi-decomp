@@ -1,0 +1,147 @@
+#pragma once
+
+#include <set>
+#include <vector>
+
+#include "abi/handles.h"
+#include "core/math.h"
+#include "rabbids/vfx/dismemberment.h"
+#include "rabbids/vfx/hit_entry.h"
+#include "reflx/reflection.h"
+
+// rabbids::CharacterVFX (hash 0xDCF126E8, size 0x35C, registration 0x1026BB30, constructor
+// 0x10264C00): a character's effects, the zombie's m_CharacterVFX (BaseEnemy_Puppet +0x5D4): the
+// blood of its hits, the splash behind, the head's stages, the cut limbs (their bones shrunk every
+// frame), the blood mouth. docs/gameplay/gore.md 2.1, 3, 4, 5. [I]s: docs/deviations.md T47.
+namespace rabbids {
+
+class Puppet;
+
+class CharacterVFX {
+public:
+    // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
+    // random table (+0x33C = (value + 1) × 0.4: the first period of the special zombies' check,
+    // 0x1026AF90, which the init sets back to 0)
+    explicit CharacterVFX(const reflx::View& values);
+
+    // 0x1026B410 (from the BaseEnemy_Puppet's init 0x100D0490): the puppet (+0x358), its object
+    // (+0x1A4), skeleton (+0x1A8) and table (+0x1AC); the special zombies' timers and positions 0
+    void init(Puppet* puppet);
+    // The rabbids::BunnyPuppet's vt+0x1A8 (0x10086A60): m_VisualId_Normal (+0) = 100
+    void visualNormalSet(i32 id) { visualNormal_ = id; }
+    // 0x10269930: every effect destroyed (the head's stages, the hits', the splashes', the mouth's,
+    // the stuck projectiles', the cut limbs'), the cut and stuck sets emptied, the decay ended, every
+    // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
+    // and the blood mouth started (0x10265430); the material channels off through the Shape_Manager
+    // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F). [I] The burning,
+    // electrified and special zombies' parts aren't mirrored.
+    void clear(bool start);
+    // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
+    // the blood mouth's timer (0x10265540). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles
+    // 0), the decay's end (0x102661A0: the decay behaviour isn't mirrored), the burning arms, the
+    // puddle (0x10265610: never armed, known-bugs.md #52), the special zombies' and the water
+    // curtains' parts aren't mirrored.
+    void update(f32 dt);
+
+    // 0x10267A00: a hit's effects at `pos` along `dir` (the paf's): every m_Hit_SFXTemplates entry
+    // of the weapon type (no break) spawns its template (the fire one for type 0x200, the armoured
+    // one for an armour's hit) there, Z along dir, Y up turned about dir by MTH_FloatRand(0, 2π)
+    // with RandomRotateSFX, kept in the hits' list (+0x2A0); each draws its hole's size from the
+    // generator (a hole only with m_bCanGetHoles: [I] recorded); then the wound on the bone (Head,
+    // Spine, the forearms, the legs: its size, roll and texture drawn) handed to the Shape_Manager
+    // (0x10271400: a projection on the blood channel's entries of the bone's region)
+    void hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
+                   bool armour);
+    // 0x102657C0: the blood splash behind: a ray 5 m from `pos` along −v (v = −dir, tilted: a
+    // quarter of the way to up, 0x103006B0), the puppet's object ignored; at its hit
+    // m_BloodSplash_SFXTemplate spawned (Z = v, Y = (0, 1, 0)), kept in the splashes' list (+0x2B0)
+    void splash(core::Vec3 pos, core::Vec3 dir, bool tilted);
+    // 0x102663C0 (CUT): with m_bCanGetDismembered, a part not cut yet among the limbs, the head and
+    // HeadDeform1: into the cut set (shrunk every frame), its ragdoll body off ([I] MOTION:
+    // recorded), then the head off (Head), the half head (HeadDeform1), or a limb's stump drawn among
+    // its entries and spawned on the stump bone (half the time a pendulum too)
+    void cut(u32 part);
+    // 0x10267630 (the finishing blow's kill, the BunnyPuppet's vt+0x5C): once (+0x1BB),
+    // m_FinishHim_SFXTemplate on Neck, its frame the neck's horizon (SKL_GlobalHorizonGet) made level
+    void headSmash();
+    // 0x10265500 (the death's enter, the head off): the blood mouth's effects destroyed
+    void mouthStop();
+
+    // 0x10265D00 (a corpse's cheap test, the puppet's vt+0x158): no effect going on: +0x1B6,
+    // +0x1B7, the decay (+0x1BE) and +0x356 clear, the objects +0x214, +0x21C and +0x220 gone. [I]
+    // Only the decay is mirrored (the burning and special zombies' parts aren't)
+    bool quiet() const { return !decaying_; }
+    // 0x10266D00: a bone in the cut set (+0x2CC)
+    bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
+    // 0x10266D50: a bone holding a projectile (+0x2D4)
+    bool boneStuck(u32 bone) const { return stuck_.count(bone) != 0; }
+    // 0x102668B0: the bone noted as holding a projectile. [I] The projectile's link (0x10269250, a
+    // crossbow bolt) isn't mirrored: no such weapon
+    void boneStick(u32 bone) { stuck_.insert(bone); }
+
+    bool canDismember() const { return canDismember_; }  // +0x2D
+    u32 headBone() const { return boneHead_; }           // +0x28
+
+private:
+    // 0x102678D0: once (+0x1BA, not after the head off), m_HalfHeadshot_SFXTemplate on the bone
+    void halfHead(u32 bone);
+    // 0x10267940: once (+0x1B9): the mouth stopped, the half head's effect removed,
+    // m_Headshot_SFXTemplate and m_Headshot_Bloodspurt_SFXTemplate on the bone
+    void headOff(u32 bone);
+    // 0x10265430: the blood mouth on m_BloodMouth_BoneId (not with the head cut), its spread
+    // effect's sub-effects off (0x10272890), a 10–30 s timer drawn from the table
+    void mouthStart();
+    // 0x10265540: the mouth's timer, then a 1 s spread (a new table draw each time), which switches
+    // the spread effect's sub-effects (+0x268, never made: known-bugs.md #53)
+    void mouthUpdate(f32 dt);
+    // 0x10266F00: every cut bone's local rotation rows scaled by 0.01 (SKL_LocalGet / LocalSet)
+    void shrink();
+    // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
+    void hook(const char* what);
+
+    // The reflected fields (0x1026BB30)
+    i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
+    u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
+    u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
+    bool canGetHoles_ = false;   // +0x2C: m_bCanGetHoles
+    bool canDismember_ = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)
+    std::vector<HitEntry> hits_;  // +0x30: m_Hit_SFXTemplates
+    u32 headshot_ = 0, headshotJapan_ = 0;  // +0xB0, +0xB8: m_Headshot_SFXTemplate(_JAPAN)
+    u32 halfHeadshot_ = 0, halfHeadshotJapan_ = 0;  // +0xC0, +0xC8: m_HalfHeadshot_SFXTemplate(_JAPAN)
+    u32 bloodspurt_ = 0;         // +0xD0: m_Headshot_Bloodspurt_SFXTemplate
+    u32 bloodSplash_ = 0;        // +0xE0: m_BloodSplash_SFXTemplate
+    u32 bloodMouth_ = 0;         // +0xF0: m_BloodMouth_SFXTemplate
+    u32 bloodMouthBone_ = 0;     // +0xF8: m_BloodMouth_BoneId
+    f32 spreadTimerMin_ = 0, spreadTimerMax_ = 0;  // +0x104, +0x108: m_BloodMouthSpread_TimerMin / Max
+    std::vector<Dismemberment> dismemberment_;  // +0x114: m_Dismemberment_Templates
+    f32 pendulumProbability_ = 0;  // +0x124: m_Pendulum_Probability
+    u32 finishHim_ = 0, finishHimJapan_ = 0;  // +0x128, +0x130: m_FinishHim_SFXTemplate(_JAPAN)
+    std::vector<u32> projectedTextures_;  // +0x194: m_ProjectedTexture (the wounds' textures)
+
+    // The run-time state
+    Puppet* puppet_ = nullptr;   // +0x358
+    zd_MDF* skeleton_ = nullptr;  // +0x1A8
+    zd_MDF* table_ = nullptr;     // +0x1AC
+    bool headOff_ = false;        // +0x1B9
+    bool halfHeadShown_ = false;  // +0x1BA
+    bool headSmashed_ = false;    // +0x1BB
+    bool decaying_ = false;       // +0x1BE
+    bool mouthOn_ = false;        // +0x1BF
+    bool enabled_ = false;        // +0x1C1
+    f32 mouthTimer_ = 0;          // +0x1C4
+    f32 spreadTimer_ = 0;         // +0x1C8
+    zd_OBJRef* headshotFx_ = nullptr;    // +0x254
+    zd_OBJRef* bloodspurtFx_ = nullptr;  // +0x258
+    zd_OBJRef* halfHeadFx_ = nullptr;    // +0x25C
+    zd_OBJRef* headSmashFx_ = nullptr;   // +0x260
+    zd_OBJRef* mouthFx_ = nullptr;       // +0x264
+    zd_OBJRef* mouthSpreadFx_ = nullptr; // +0x268 (never made)
+    std::vector<zd_OBJRef*> hitFx_;      // +0x2A0
+    std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
+    std::set<u32> cut_;                  // +0x2CC
+    std::set<u32> stuck_;                // +0x2D4
+    std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
+    f32 specialTimer_ = 0;               // +0x33C
+};
+
+}  // namespace rabbids

@@ -5,13 +5,13 @@
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "core/math.h"
-#include "rabbids/entity_handle.h"
+#include "rabbids/entity/entity_handle.h"
 
 // The paf: the gamecode's damage message (0x58 bytes, constructor 0x10010500). Whoever hurts an
 // object sends one to the object's rank-0 modifier (0x10010780): every listener registered for
 // that modifier (the global list DAT_1035C364, records {modifier, instance, method},
 // 0x100106E0) gets it at once. An actor listens on its puppet's rank-0 modifier with
-// "Callback_Paf" (0x102553C0, 0x102529E0) and queues it for its next update (rabbids/actor.h).
+// "Callback_Paf" (0x102553C0, 0x102529E0) and queues it for its next update (rabbids/entity/actor.h).
 // docs/gameplay/melee.md 5.2.
 namespace rabbids {
 

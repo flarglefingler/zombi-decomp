@@ -233,7 +233,7 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
-    // The brain (rabbids/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
+    // The brain (rabbids/bunny/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
     // the scripted phase
     i32 brainState = -1;
@@ -348,7 +348,7 @@ public:
     // object pass, the in-game state's update (0x1019EFF0: the HUD's update)
     virtual void zd_GameStart() = 0;
     virtual void zd_GameUpdate(f32 dt) = 0;
-    // The effects' events since the last call (rabbids/gore_log.h), at most `max` into `out`; how
+    // The effects' events since the last call (rabbids/vfx/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
@@ -358,7 +358,7 @@ public:
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
-    // channel calls (rabbids/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
+    // channel calls (rabbids/managers/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
     // player's close headshot, 0x100DC660), 1 the weapon in use through the helper 0x1005C470 (its
     // weapon puppet's first visual, as 0x100DC660 does); switched on, the clock restarts (param 0x1C =
     // 0). A test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7).

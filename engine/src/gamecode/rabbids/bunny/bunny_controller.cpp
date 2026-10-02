@@ -1,0 +1,202 @@
+#include "rabbids/bunny/bunny_controller.h"
+
+#include <cmath>
+
+#include "core/log.h"
+#include "rabbids/bunny/base_enemy_puppet.h"
+#include "rabbids/behaviours/behaviour.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/interfaces.h"
+
+// The controller's construction, its tick and its helpers; its states are
+// rabbids/bunny/bunny_controller_states.cpp.
+namespace rabbids {
+
+zd_BunnyController::zd_BunnyController(BunnyActor& actor) : actor_(actor) {
+    // 0x100AFAD0: the machine (0x100134A0), the fields cleared, +0x15C and +0x16C −1
+}
+
+zd_BunnyController::~zd_BunnyController() { machine_.reset(); }
+
+void zd_BunnyController::init() {
+    // 0x100B0D40
+    home_ = actor_.object->zd_PosGet();  // +0x4C
+    handle_.release();                   // +0x58: the null record
+    phase_ = 0;                          // +0x144
+    reappear_ = -1.0f;                   // +0x15C
+    targetSet(nullptr);                  // +0x5C
+    commandStay();
+    // The states (0x10013CF0 the root, 0x10013D80 each: id, parent, enter, exit, update), in the
+    // DLL's order: a parent's first child is its default
+    zd_StateMachine& m = machine_;
+    m.stateAdd(4, -1);
+    m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
+    m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
+    m.stateAdd(8, 4, [this](f32) { finishHimEnter(); });    // the finish-him freeze (beh 0x59)
+    m.stateAdd(9, 4, [this](f32) { unmirroredEnter(9); });  // the special zombie (E78)
+    m.stateAdd(0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
+               [this](f32 dt) { activeUpdate(dt); });
+    m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
+    m.stateAdd(0x1C, 0x11, [this](f32) { unmirroredEnter(0x1C); });  // the jammer's teleport (beh 0x50)
+    m.stateAdd(0x1E, 0x11, [this](f32) { unmirroredEnter(0x1E); });  // the screamer's scream (beh 0x5A)
+    m.stateAdd(0xA, 0x11, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); }, [this](f32) { phaseUpdate(); });
+    m.stateAdd(6, 0x11, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); }, [this](f32) { goToUpdate(); });
+    m.stateAdd(5, 0x11, [this](f32) { engageEnter(); }, {}, [this](f32) { engageUpdate(); });  // (exit vt+0x20: nothing)
+    m.stateAdd(0xC, 0x11, [this](f32) { backOffEnter(); }, [this](f32) { actor_.alwaysLookingAtTargetSet(true); },
+               [this](f32) { backOffUpdate(); });  // (exit 0x100B6890)
+    m.stateAdd(0xE, 0x11, [this](f32) { reactEnter(); }, {}, [this](f32) { reactUpdate(); });
+    m.stateAdd(0xD, 0x11, [this](f32) { smellEnter(); }, {}, [this](f32) { smellUpdate(); });
+    m.stateAdd(0xF, 0x11, [this](f32) { sleeperEnter(); }, {}, [this](f32) { sleeperUpdate(); });
+    m.stateAdd(0x10, 0x11, [this](f32) { notUprightEnter(); }, {}, [this](f32) { notUprightUpdate(); });
+    m.stateAdd(0xB, 0x11);
+    m.stateAdd(0x13, 0x11, [this](f32) { prepareGrabEnter(); }, {}, [this](f32) { prepareGrabUpdate(); });
+    m.stateAdd(0x14, 0x11, [this](f32) { grabEnter(); }, [this](f32) { grabExit(); }, [this](f32) { grabUpdate(); });
+    m.stateAdd(0x1D, 0x11, [this](f32) { unmirroredEnter(0x1D); });  // the spitter's spit (beh 0x55)
+    m.stateAdd(0x1A, 0x11, [this](f32) { preparePunchEnter(); }, {}, [this](f32) { preparePunchUpdate(); });
+    m.stateAdd(0x1B, 0x11, [this](f32) { punchEnter(); }, [this](f32) { punchExit(); }, [this](f32) { punchUpdate(); });
+    m.stateAdd(0x1F, 0x11);  // (unreachable: its event 0x24 is never dispatched)
+    m.stateAdd(0x15, 0x11);  // the wolf trap
+    m.stateAdd(0x16, 0x15, [this](f32) { unmirroredEnter(0x16); });
+    m.stateAdd(0x17, 0x15, [this](f32) { unmirroredEnter(0x17); });
+    m.stateAdd(0x18, 0x15);
+    // The transitions (0x10013F00: from, to, event, no guard; the grabs' five with an action that
+    // starts their behaviour: the grab-bite's (0x100B0510); [I] the other four aren't mirrored, nor
+    // are their behaviours)
+    m.transitionAdd(0x11, 5, 6);
+    m.transitionAdd(0x11, 0xB, 0xC);
+    m.transitionAdd(0x11, 0x19, 0x19);
+    m.transitionAdd(4, 0x1C, 0x1D);
+    m.transitionAdd(4, 0x1E, 0x20);
+    m.transitionAdd(5, 0x13, 0x14);
+    m.transitionAdd(0x13, 0x14, 0x15, {}, [this](f32) { grabStart(); });  // (action 0x100B0510: beh 0x39)
+    m.transitionAdd(5, 0x14, 0x1E);     // (action 0x100B0640: beh 0x52)
+    m.transitionAdd(5, 0x14, 0x21);     // (action 0x100B0BB0: beh 0x5C)
+    m.transitionAdd(5, 0x14, 0x22);     // (action 0x100B07C0: beh 0x5C)
+    m.transitionAdd(5, 0x14, 0x23);     // (action 0x100B0A20: beh 0x5C)
+    m.transitionAdd(5, 0x1D, 0x1F);
+    m.transitionAdd(0x11, 0x1F, 0x24);
+    m.transitionAdd(5, 0x1A, 0x1A);
+    m.transitionAdd(0x1A, 0x1B, 0x1B);
+    m.transitionAdd(0x1A, 0x1B, 0x1C);
+    m.transitionAdd(0x1B, 0x13, 0x14);
+    m.transitionAdd(4, 9, 0xA);
+    m.transitionAdd(4, 8, 9);
+    m.transitionAdd(4, 7, 8);
+    m.transitionAdd(4, 0x12, 0x13);
+    m.transitionAdd(4, 0x11, 0x12);
+    m.transitionAdd(5, 0xC, 0xD);
+    m.transitionAdd(0x19, 0xD, 0xE);
+    m.transitionAdd(0x19, 0xE, 0xF);
+    m.transitionAdd(0x19, 0xF, 0x10);
+    m.transitionAdd(0x19, 0x10, 0x11);
+    m.transitionAdd(0x19, 0x15, 0x16);
+    m.transitionAdd(0x19, 6, 7);
+    m.transitionAdd(0x19, 0xA, 0xB);
+    m.transitionAdd(0x16, 0x17, 0x17);
+    m.transitionAdd(0x15, 0x18, 0x18);
+    m.start();                  // 0x10014660: 4, then 0x12
+    actor_.perceptionReset();   // 0x102584A0
+    actor_.idleExtraSet(1.0f);  // +0xE54
+    roamCentreReset_ = true;    // +0x155
+}
+
+void zd_BunnyController::tick(f32 dt) {
+    // 0x100B2E20 (the jammer's damage (0x1D), the screamer (0x20) and the special zombie's (E78,
+    // 0xA) branches: [I] not mirrored, none in the subway)
+    if (!actor_.puppet() || !actor_.puppet()->object) return;
+    Entity* t = target(true);
+    f32 dist = 3.402822e+38f;
+    if (t) {
+        const core::Vec3 a = actor_.object->zd_PosGet(), b = t->object->zd_PosGet();
+        const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
+        dist = std::sqrt(y * y + x * x + z * z);
+    }
+    const bool active = machine_.active(0x11);
+    // The detector runs next frame inside the active state, or idle once its first wait is over
+    actor_.detectorRunSet(active || (idle_[0] == 0.0f && machine_.active(7)));
+    bool skip = false;
+    if (!active) {
+        if (!handle_.null() && !handle_.ended()) {
+            skip = true;
+        } else if (actor_.canDo(0x17, true) && !machine_.active(8)) {
+            handle_.release();
+            machine_.dispatch(0x12);
+        }
+    } else if (!machine_.active(8) && !machine_.active(0x15) && !machine_.active(0x13) && !machine_.active(0x14) &&
+               !machine_.active(0x1A) && !machine_.active(0x1B) && !handle_.null() && handle_.ended()) {
+        // (+0x15A, the scripted move's latch: never set here)
+        if (handle_.aborted()) {
+            machine_.dispatch(0x13);
+        } else if (handle_.failed()) {
+            actor_.idleExtraSet(1.0f);
+            machine_.dispatch(8);
+        }
+    }
+    (void)skip;
+    actor_.rageRadiusSet(dist);  // 0x10098400
+    machine_.tick(dt);           // 0x10014800
+    time_ = time_ + dt;
+}
+
+void zd_BunnyController::pointForget() {
+    // 0x100B22E0
+    pointValid_ = false;
+    pointStimulus_ = 0;
+    actor_.roamPointClear();
+}
+
+Entity* zd_BunnyController::target(bool alive) const {
+    // 0x100B0480
+    Entity* e = zd_EntityOfRef(target_);
+    if (alive && e)
+        if (Entity* p = e->zd_PlayableGet(); p && !static_cast<Actor*>(p)->alive()) return nullptr;
+    return e;
+}
+
+void zd_BunnyController::targetSet(const Entity* e) {
+    // 0x1000B810: the object's reference (ref-counted in the DLL)
+    target_ = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
+}
+
+Entity* zd_BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {
+    return actor_.bestTarget(playersOnly, playersFirst);  // vt+0x28 (0x100B0350 -> 0x10258260)
+}
+
+bool zd_BunnyController::fresh(u32 mask) const {
+    // vt+0x24 (0x100B4500)
+    if ((actor_.perceived() & mask) == 0) return false;
+    Entity* best = bestTarget(true, true);
+    Entity* cur = target(true);
+    if (best) return best != cur;
+    core::Vec3 p;
+    if (!cur && actor_.pointGet(&p)) {
+        if (!pointValid_) return true;
+        return point_.x != p.x || point_.y != p.y || point_.z != p.z;  // 0x10050230
+    }
+    return false;
+}
+
+void zd_BunnyController::start(std::unique_ptr<zd_Behaviour> b) {
+    // 0x10253DA0 into a fresh handle, assigned to +0x58 (0x100942F0)
+    zd_BehaviourHandle h;
+    actor_.startResumable(h, std::move(b));
+    handle_.assign(h.record());
+}
+
+void zd_BunnyController::handleKill(bool clearResumable) {
+    // 0x10097990, then 0x100942F0 with the null record
+    handle_.kill(clearResumable);
+    handle_.release();
+}
+
+void zd_BunnyController::commandStay() {
+    command_.reset();                                          // 0x10259F00
+    command_.goToValue(actor_.object->zd_PosGet(), 0.0001f, 0.0f);  // 0x1025A460
+    command_.speed.factor2(1.0f);                              // 0x1025A5B0
+    command_.sight.type = 0;                                   // 0x1025A520
+    command_.look.type = 0;
+}
+
+bool zd_BunnyController::actorCrossing(bool both) const { return actor_.crossing(both); }  // 0x10255390
+
+}  // namespace rabbids

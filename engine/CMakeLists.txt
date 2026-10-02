@@ -337,170 +337,170 @@ set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/
 # rabbids_Library_start and the tools' zd_rabbids_ToolsGet.
 add_library(rabbids SHARED
   src/gamecode/rabbids/library.cpp
-  src/gamecode/rabbids/sfx_particule_auto_destroy.cpp
-  src/gamecode/rabbids/sfx_manager.cpp
-  src/gamecode/rabbids/puppet_effects.cpp
-  src/gamecode/rabbids/character_vfx.cpp
-  src/gamecode/rabbids/character_vfx_hits.cpp
-  src/gamecode/rabbids/character_vfx_cut.cpp
-  src/gamecode/rabbids/gore_log.cpp
+  src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
+  src/gamecode/rabbids/vfx/sfx_manager.cpp
+  src/gamecode/rabbids/puppet/puppet_effects.cpp
+  src/gamecode/rabbids/vfx/character_vfx.cpp
+  src/gamecode/rabbids/vfx/character_vfx_hits.cpp
+  src/gamecode/rabbids/vfx/character_vfx_cut.cpp
+  src/gamecode/rabbids/vfx/gore_log.cpp
   src/gamecode/rabbids/tools.cpp
-  src/gamecode/rabbids/steering.cpp
-  src/gamecode/rabbids/human_puppet_fps.cpp
-  src/gamecode/rabbids/puppet_actions.cpp
-  src/gamecode/rabbids/playable_actor.cpp
-  src/gamecode/rabbids/playable_actor_flash_light.cpp
-  src/gamecode/rabbids/playable_actor_blood.cpp
-  src/gamecode/rabbids/cam_playable_actor_camera.cpp
-  src/gamecode/rabbids/cam_playable_actor_camera_modes.cpp
-  src/gamecode/rabbids/player_manager.cpp
-  src/gamecode/rabbids/player_manager_keys.cpp
-  src/gamecode/rabbids/characters_cycling_manager.cpp
-  src/gamecode/rabbids/sound_bank_object.cpp
-  src/gamecode/rabbids/sound_kit_player.cpp
-  src/gamecode/rabbids/gmat_manager.cpp
-  src/gamecode/rabbids/human_puppet_fps_footsteps.cpp
-  src/gamecode/rabbids/puppet_signals.cpp
-  src/gamecode/rabbids/puppet_ragdoll.cpp
-  src/gamecode/rabbids/playable_actor_landing.cpp
-  src/gamecode/rabbids/playable_actor_breath.cpp
-  src/gamecode/rabbids/playable_actor_explore.cpp
-  src/gamecode/rabbids/playable_actor_behaviours.cpp
-  src/gamecode/rabbids/playable_actor_weapon.cpp
-  src/gamecode/rabbids/playable_actor_reload.cpp
-  src/gamecode/rabbids/player_controller.cpp
+  src/gamecode/rabbids/puppet/steering.cpp
+  src/gamecode/rabbids/player/human_puppet_fps.cpp
+  src/gamecode/rabbids/puppet/puppet_actions.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
+  src/gamecode/rabbids/player/cam_playable_actor_camera.cpp
+  src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
+  src/gamecode/rabbids/player/player_manager.cpp
+  src/gamecode/rabbids/player/player_manager_keys.cpp
+  src/gamecode/rabbids/managers/characters_cycling_manager.cpp
+  src/gamecode/rabbids/sound/sound_bank_object.cpp
+  src/gamecode/rabbids/sound/sound_kit_player.cpp
+  src/gamecode/rabbids/managers/gmat_manager.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_footsteps.cpp
+  src/gamecode/rabbids/puppet/puppet_signals.cpp
+  src/gamecode/rabbids/puppet/puppet_ragdoll.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_landing.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_breath.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_explore.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_behaviours.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_weapon.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_reload.cpp
+  src/gamecode/rabbids/player/player_controller.cpp
   src/gamecode/rabbids/state_machine.cpp
-  src/gamecode/rabbids/behaviour_manager.cpp
-  src/gamecode/rabbids/behaviour_table.cpp
-  src/gamecode/rabbids/behaviour_arms.cpp
-  src/gamecode/rabbids/behaviour_arms_aim.cpp
-  src/gamecode/rabbids/behaviour_walk.cpp
-  src/gamecode/rabbids/behaviour_stand_still.cpp
-  src/gamecode/rabbids/behaviour_run.cpp
-  src/gamecode/rabbids/behaviour_stamina_refill.cpp
-  src/gamecode/rabbids/behaviour_after_raise.cpp
-  src/gamecode/rabbids/behaviour_interaction.cpp
-  src/gamecode/rabbids/behaviour_crouch_in.cpp
-  src/gamecode/rabbids/behaviour_crouched.cpp
-  src/gamecode/rabbids/behaviour_obstacle.cpp
-  src/gamecode/rabbids/entity_command.cpp
-  src/gamecode/rabbids/generic_action_map.cpp
-  src/gamecode/rabbids/human_puppet_fps_generic_actions.cpp
-  src/gamecode/rabbids/human_puppet_fps_crouch.cpp
-  src/gamecode/rabbids/human_puppet_fps_recoil.cpp
-  src/gamecode/rabbids/human_puppet_fps_arms.cpp
-  src/gamecode/rabbids/playable_actor_interaction.cpp
-  src/gamecode/rabbids/ai_manager.cpp
-  src/gamecode/rabbids/interactive_objects_manager.cpp
-  src/gamecode/rabbids/interactive_template.cpp
-  src/gamecode/rabbids/crouch_area.cpp
-  src/gamecode/rabbids/obstacle_low.cpp
-  src/gamecode/rabbids/slide_area.cpp
-  src/gamecode/rabbids/behaviour_slide.cpp
-  src/gamecode/rabbids/interactive_callback.cpp
-  src/gamecode/rabbids/ladder.cpp
-  src/gamecode/rabbids/behaviour_ladder.cpp
-  src/gamecode/rabbids/behaviour_commode.cpp
+  src/gamecode/rabbids/behaviours/behaviour_manager.cpp
+  src/gamecode/rabbids/behaviours/behaviour_table.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_arms.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_arms_aim.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_run.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_interaction.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_crouched.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_obstacle.cpp
+  src/gamecode/rabbids/entity/entity_command.cpp
+  src/gamecode/rabbids/puppet/generic_action_map.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_generic_actions.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_crouch.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_recoil.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_arms.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
+  src/gamecode/rabbids/managers/ai_manager.cpp
+  src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
+  src/gamecode/rabbids/gpe/interactive_template.cpp
+  src/gamecode/rabbids/gpe/crouch_area.cpp
+  src/gamecode/rabbids/gpe/obstacle_low.cpp
+  src/gamecode/rabbids/gpe/slide_area.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_slide.cpp
+  src/gamecode/rabbids/gpe/interactive_callback.cpp
+  src/gamecode/rabbids/gpe/ladder.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_ladder.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
   src/gamecode/rabbids/string_struct.cpp
-  src/gamecode/rabbids/hud.cpp
-  src/gamecode/rabbids/hud_element.cpp
-  src/gamecode/rabbids/hud_crosshair.cpp
-  src/gamecode/rabbids/hud_hit_screen.cpp
-  src/gamecode/rabbids/string_format.cpp
-  src/gamecode/rabbids/playable_actor_hud.cpp
-  src/gamecode/rabbids/weapon_entity_crosshair.cpp
-  src/gamecode/rabbids/game_manager.cpp
-  src/gamecode/rabbids/game_manager_weapons.cpp
+  src/gamecode/rabbids/hud/hud.cpp
+  src/gamecode/rabbids/hud/hud_element.cpp
+  src/gamecode/rabbids/hud/hud_crosshair.cpp
+  src/gamecode/rabbids/hud/hud_hit_screen.cpp
+  src/gamecode/rabbids/hud/string_format.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
+  src/gamecode/rabbids/managers/game_manager.cpp
+  src/gamecode/rabbids/managers/game_manager_weapons.cpp
   src/gamecode/rabbids/game_flow.cpp
-  src/gamecode/rabbids/fire_manager.cpp
-  src/gamecode/rabbids/shape_manager.cpp
-  src/gamecode/rabbids/human_puppet_fps_lower_body.cpp
-  src/gamecode/rabbids/entity.cpp
-  src/gamecode/rabbids/actor.cpp
-  src/gamecode/rabbids/actor_damage.cpp
-  src/gamecode/rabbids/actor_corpse.cpp
+  src/gamecode/rabbids/hud/fire_manager.cpp
+  src/gamecode/rabbids/managers/shape_manager.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_lower_body.cpp
+  src/gamecode/rabbids/entity/entity.cpp
+  src/gamecode/rabbids/entity/actor.cpp
+  src/gamecode/rabbids/entity/actor_damage.cpp
+  src/gamecode/rabbids/entity/actor_corpse.cpp
   src/gamecode/rabbids/paf.cpp
   src/gamecode/rabbids/mat_anim_group.cpp
-  src/gamecode/rabbids/shape_manager_channels.cpp
-  src/gamecode/rabbids/behaviour_action.cpp
-  src/gamecode/rabbids/behaviour_hit.cpp
-  src/gamecode/rabbids/behaviour_hit_reaction.cpp
-  src/gamecode/rabbids/behaviour_hit_reaction_ragdoll.cpp
-  src/gamecode/rabbids/hit_action_map.cpp
-  src/gamecode/rabbids/behaviour_finish_him_freeze.cpp
-  src/gamecode/rabbids/behaviour_finish_him.cpp
-  src/gamecode/rabbids/bunny_controller_finish_him.cpp
-  src/gamecode/rabbids/bunny_actor_finish_him.cpp
-  src/gamecode/rabbids/bunny_actor_push.cpp
-  src/gamecode/rabbids/behaviour_player_hit.cpp
-  src/gamecode/rabbids/behaviour_death.cpp
-  src/gamecode/rabbids/behaviour_prepare_attack.cpp
-  src/gamecode/rabbids/behaviour_punch.cpp
-  src/gamecode/rabbids/behaviour_wait_upright.cpp
-  src/gamecode/rabbids/behaviour_grab.cpp
-  src/gamecode/rabbids/behaviour_paired_action.cpp
-  src/gamecode/rabbids/behaviour_paired_bunny.cpp
-  src/gamecode/rabbids/behaviour_paired_player.cpp
-  src/gamecode/rabbids/playable_actor_attacked.cpp
-  src/gamecode/rabbids/playable_actor_health.cpp
-  src/gamecode/rabbids/bunny_actor_damage.cpp
-  src/gamecode/rabbids/attack_type.cpp
-  src/gamecode/rabbids/weapon_entity.cpp
-  src/gamecode/rabbids/weapon_entity_hand_to_hand.cpp
-  src/gamecode/rabbids/weapon_entity_hand_to_hand_sweeps.cpp
-  src/gamecode/rabbids/weapon_entity_press_hits.cpp
-  src/gamecode/rabbids/weapon_entity_reload.cpp
-  src/gamecode/rabbids/projectile_base.cpp
-  src/gamecode/rabbids/projectile_ray.cpp
-  src/gamecode/rabbids/effect_base.cpp
-  src/gamecode/rabbids/effect_bullet_impact.cpp
-  src/gamecode/rabbids/weapon_puppet.cpp
-  src/gamecode/rabbids/behaviour_aim.cpp
-  src/gamecode/rabbids/behaviour_shoot.cpp
-  src/gamecode/rabbids/behaviour_melee_attack.cpp
-  src/gamecode/rabbids/behaviour_push.cpp
-  src/gamecode/rabbids/behaviour_reload.cpp
-  src/gamecode/rabbids/player_controller_weapon.cpp
-  src/gamecode/rabbids/actor_detector.cpp
-  src/gamecode/rabbids/puppet.cpp
+  src/gamecode/rabbids/managers/shape_manager_channels.cpp
+  src/gamecode/rabbids/behaviours/behaviour_action.cpp
+  src/gamecode/rabbids/behaviours/behaviour_hit.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_hit_reaction.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_hit_reaction_ragdoll.cpp
+  src/gamecode/rabbids/bunny/hit_action_map.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_finish_him_freeze.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_finish_him.cpp
+  src/gamecode/rabbids/bunny/bunny_controller_finish_him.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_finish_him.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_push.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_player_hit.cpp
+  src/gamecode/rabbids/behaviours/behaviour_death.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_wait_upright.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp
+  src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_attacked.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_health.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
+  src/gamecode/rabbids/weapons/attack_type.cpp
+  src/gamecode/rabbids/weapons/weapon_entity.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_press_hits.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_reload.cpp
+  src/gamecode/rabbids/projectiles/projectile_base.cpp
+  src/gamecode/rabbids/projectiles/projectile_ray.cpp
+  src/gamecode/rabbids/projectiles/effect_base.cpp
+  src/gamecode/rabbids/projectiles/effect_bullet_impact.cpp
+  src/gamecode/rabbids/weapons/weapon_puppet.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_melee_attack.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_push.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_reload.cpp
+  src/gamecode/rabbids/player/player_controller_weapon.cpp
+  src/gamecode/rabbids/entity/actor_detector.cpp
+  src/gamecode/rabbids/puppet/puppet.cpp
   src/gamecode/rabbids/local_time.cpp
-  src/gamecode/rabbids/enum_object_manager.cpp
-  src/gamecode/rabbids/enum_list_enum_manager.cpp
-  src/gamecode/rabbids/enum_mta_manager.cpp
-  src/gamecode/rabbids/enum_skin_set_manager.cpp
-  src/gamecode/rabbids/door.cpp
-  src/gamecode/rabbids/crossable_gen.cpp
-  src/gamecode/rabbids/door_states.cpp
-  src/gamecode/rabbids/door_zombies.cpp
-  src/gamecode/rabbids/door_blocker.cpp
-  src/gamecode/rabbids/sound_manager.cpp
-  src/gamecode/rabbids/sound_area_for_manager.cpp
-  src/gamecode/rabbids/entity_manager.cpp
-  src/gamecode/rabbids/enemy_manager.cpp
-  src/gamecode/rabbids/zombi_tunning.cpp
-  src/gamecode/rabbids/ai_spawner_template.cpp
-  src/gamecode/rabbids/bunny_actor.cpp
-  src/gamecode/rabbids/bunny_actor_links.cpp
-  src/gamecode/rabbids/base_enemy_puppet.cpp
-  src/gamecode/rabbids/bunny_puppet.cpp
-  src/gamecode/rabbids/bunny_puppet_generic_actions.cpp
-  src/gamecode/rabbids/compass_rose.cpp
-  src/gamecode/rabbids/obstacle_avoidance.cpp
-  src/gamecode/rabbids/soft_col.cpp
-  src/gamecode/rabbids/bunny_behaviour_table.cpp
-  src/gamecode/rabbids/bunny_controller.cpp
-  src/gamecode/rabbids/bunny_controller_states.cpp
-  src/gamecode/rabbids/behaviour_play_action.cpp
-  src/gamecode/rabbids/behaviour_generic_action.cpp
-  src/gamecode/rabbids/behaviour_delayed_action.cpp
-  src/gamecode/rabbids/behaviour_path_move.cpp
-  src/gamecode/rabbids/behaviour_path_move_links.cpp
-  src/gamecode/rabbids/behaviour_chase.cpp
-  src/gamecode/rabbids/behaviour_move_and_play.cpp
-  src/gamecode/rabbids/behaviour_scripted_move.cpp
-  src/gamecode/rabbids/actor_detector_perception.cpp
-  src/gamecode/rabbids/interest_manager.cpp
-  src/gamecode/rabbids/playable_actor_stimuli.cpp
+  src/gamecode/rabbids/managers/enum_object_manager.cpp
+  src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
+  src/gamecode/rabbids/managers/enum_mta_manager.cpp
+  src/gamecode/rabbids/managers/enum_skin_set_manager.cpp
+  src/gamecode/rabbids/gpe/door.cpp
+  src/gamecode/rabbids/gpe/crossable_gen.cpp
+  src/gamecode/rabbids/gpe/door_states.cpp
+  src/gamecode/rabbids/gpe/door_zombies.cpp
+  src/gamecode/rabbids/gpe/door_blocker.cpp
+  src/gamecode/rabbids/sound/sound_manager.cpp
+  src/gamecode/rabbids/sound/sound_area_for_manager.cpp
+  src/gamecode/rabbids/managers/entity_manager.cpp
+  src/gamecode/rabbids/managers/enemy_manager.cpp
+  src/gamecode/rabbids/bunny/zombi_tunning.cpp
+  src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+  src/gamecode/rabbids/bunny/bunny_actor.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_links.cpp
+  src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
+  src/gamecode/rabbids/bunny/compass_rose.cpp
+  src/gamecode/rabbids/bunny/obstacle_avoidance.cpp
+  src/gamecode/rabbids/puppet/soft_col.cpp
+  src/gamecode/rabbids/behaviours/bunny/bunny_behaviour_table.cpp
+  src/gamecode/rabbids/bunny/bunny_controller.cpp
+  src/gamecode/rabbids/bunny/bunny_controller_states.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_play_action.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_generic_action.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_delayed_action.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_path_move.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_path_move_links.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_chase.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_move_and_play.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
+  src/gamecode/rabbids/entity/actor_detector_perception.cpp
+  src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -508,39 +508,39 @@ target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
 set_target_properties(rabbids zd_reflx zd_core PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
 # The torch's placement, the ground ray and the footsteps, landing, first move and breath follow the DLL's SSE
 # arithmetic (rabbids/matrix.h): no fused multiply-adds
-set_source_files_properties(src/gamecode/rabbids/playable_actor_flash_light.cpp src/gamecode/rabbids/puppet_actions.cpp
-                            src/gamecode/rabbids/playable_actor_blood.cpp
-                            src/gamecode/rabbids/gmat_manager.cpp src/gamecode/rabbids/human_puppet_fps_footsteps.cpp
-                            src/gamecode/rabbids/playable_actor_landing.cpp src/gamecode/rabbids/behaviour_walk.cpp
-                            src/gamecode/rabbids/playable_actor_breath.cpp src/gamecode/rabbids/playable_actor_interaction.cpp
-                            src/gamecode/rabbids/playable_actor_explore.cpp src/gamecode/rabbids/entity_command.cpp
-                            src/gamecode/rabbids/behaviour_crouch_in.cpp src/gamecode/rabbids/behaviour_obstacle.cpp
-                            src/gamecode/rabbids/behaviour_stand_still.cpp src/gamecode/rabbids/human_puppet_fps_crouch.cpp
-                            src/gamecode/rabbids/human_puppet_fps_recoil.cpp src/gamecode/rabbids/human_puppet_fps_arms.cpp
-                            src/gamecode/rabbids/interactive_objects_manager.cpp src/gamecode/rabbids/interactive_template.cpp
-                            src/gamecode/rabbids/crouch_area.cpp src/gamecode/rabbids/obstacle_low.cpp
-                            src/gamecode/rabbids/slide_area.cpp src/gamecode/rabbids/behaviour_slide.cpp
-                            src/gamecode/rabbids/interactive_callback.cpp src/gamecode/rabbids/ladder.cpp src/gamecode/rabbids/behaviour_ladder.cpp
-                            src/gamecode/rabbids/door.cpp src/gamecode/rabbids/door_states.cpp src/gamecode/rabbids/entity.cpp src/gamecode/rabbids/crossable_gen.cpp
-                            src/gamecode/rabbids/door_zombies.cpp src/gamecode/rabbids/behaviour_path_move_links.cpp
-                            src/gamecode/rabbids/door_blocker.cpp src/gamecode/rabbids/behaviour_commode.cpp
-                            src/gamecode/rabbids/enum_object_manager.cpp src/gamecode/rabbids/enum_list_enum_manager.cpp
-                            src/gamecode/rabbids/shape_manager.cpp src/gamecode/rabbids/ai_spawner_template.cpp
-                            src/gamecode/rabbids/bunny_actor.cpp src/gamecode/rabbids/base_enemy_puppet.cpp src/gamecode/rabbids/bunny_puppet.cpp
-                            src/gamecode/rabbids/compass_rose.cpp src/gamecode/rabbids/obstacle_avoidance.cpp src/gamecode/rabbids/soft_col.cpp
-                            src/gamecode/rabbids/enemy_manager.cpp src/gamecode/rabbids/actor.cpp src/gamecode/rabbids/actor_detector.cpp
-                            src/gamecode/rabbids/bunny_controller.cpp src/gamecode/rabbids/bunny_controller_states.cpp
-                            src/gamecode/rabbids/behaviour_path_move.cpp src/gamecode/rabbids/behaviour_chase.cpp
-                            src/gamecode/rabbids/behaviour_move_and_play.cpp src/gamecode/rabbids/behaviour_scripted_move.cpp
-                            src/gamecode/rabbids/behaviour_generic_action.cpp src/gamecode/rabbids/actor_detector_perception.cpp
-                            src/gamecode/rabbids/interest_manager.cpp src/gamecode/rabbids/playable_actor_stimuli.cpp
-                            src/gamecode/rabbids/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviour_punch.cpp
-                            src/gamecode/rabbids/behaviour_grab.cpp src/gamecode/rabbids/behaviour_paired_action.cpp
-                            src/gamecode/rabbids/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviour_paired_player.cpp
-                            src/gamecode/rabbids/cam_playable_actor_camera.cpp src/gamecode/rabbids/cam_playable_actor_camera_modes.cpp
-                            src/gamecode/rabbids/puppet_effects.cpp src/gamecode/rabbids/sfx_particule_auto_destroy.cpp
-                            src/gamecode/rabbids/sfx_manager.cpp src/gamecode/rabbids/sound_manager.cpp
-                            src/gamecode/rabbids/character_vfx.cpp src/gamecode/rabbids/character_vfx_hits.cpp src/gamecode/rabbids/character_vfx_cut.cpp
+set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp src/gamecode/rabbids/puppet/puppet_actions.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
+                            src/gamecode/rabbids/managers/gmat_manager.cpp src/gamecode/rabbids/player/human_puppet_fps_footsteps.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_landing.cpp src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_breath.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_explore.cpp src/gamecode/rabbids/entity/entity_command.cpp
+                            src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp src/gamecode/rabbids/behaviours/player/behaviour_obstacle.cpp
+                            src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp src/gamecode/rabbids/player/human_puppet_fps_crouch.cpp
+                            src/gamecode/rabbids/player/human_puppet_fps_recoil.cpp src/gamecode/rabbids/player/human_puppet_fps_arms.cpp
+                            src/gamecode/rabbids/gpe/interactive_objects_manager.cpp src/gamecode/rabbids/gpe/interactive_template.cpp
+                            src/gamecode/rabbids/gpe/crouch_area.cpp src/gamecode/rabbids/gpe/obstacle_low.cpp
+                            src/gamecode/rabbids/gpe/slide_area.cpp src/gamecode/rabbids/behaviours/player/behaviour_slide.cpp
+                            src/gamecode/rabbids/gpe/interactive_callback.cpp src/gamecode/rabbids/gpe/ladder.cpp src/gamecode/rabbids/behaviours/player/behaviour_ladder.cpp
+                            src/gamecode/rabbids/gpe/door.cpp src/gamecode/rabbids/gpe/door_states.cpp src/gamecode/rabbids/entity/entity.cpp src/gamecode/rabbids/gpe/crossable_gen.cpp
+                            src/gamecode/rabbids/gpe/door_zombies.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_path_move_links.cpp
+                            src/gamecode/rabbids/gpe/door_blocker.cpp src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
+                            src/gamecode/rabbids/managers/enum_object_manager.cpp src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
+                            src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+                            src/gamecode/rabbids/bunny/bunny_actor.cpp src/gamecode/rabbids/bunny/base_enemy_puppet.cpp src/gamecode/rabbids/bunny/bunny_puppet.cpp
+                            src/gamecode/rabbids/bunny/compass_rose.cpp src/gamecode/rabbids/bunny/obstacle_avoidance.cpp src/gamecode/rabbids/puppet/soft_col.cpp
+                            src/gamecode/rabbids/managers/enemy_manager.cpp src/gamecode/rabbids/entity/actor.cpp src/gamecode/rabbids/entity/actor_detector.cpp
+                            src/gamecode/rabbids/bunny/bunny_controller.cpp src/gamecode/rabbids/bunny/bunny_controller_states.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_path_move.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_chase.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_move_and_play.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_generic_action.cpp src/gamecode/rabbids/entity/actor_detector_perception.cpp
+                            src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
+                            src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
+                            src/gamecode/rabbids/player/cam_playable_actor_camera.cpp src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
+                            src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
+                            src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
+                            src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

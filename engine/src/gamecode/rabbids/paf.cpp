@@ -2,7 +2,7 @@
 
 #include <algorithm>
 
-#include "rabbids/entity.h"
+#include "rabbids/entity/entity.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {

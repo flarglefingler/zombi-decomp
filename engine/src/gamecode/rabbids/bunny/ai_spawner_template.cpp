@@ -1,0 +1,159 @@
+#include "rabbids/bunny/ai_spawner_template.h"
+
+#include "core/log.h"
+#include "rabbids/managers/ai_manager.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/managers/entity_manager.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/tuning.h"
+
+namespace rabbids {
+
+namespace {
+std::vector<AI_Spawner_Template*>& spawners() {
+    static std::vector<AI_Spawner_Template*> s;
+    return s;
+}
+}  // namespace
+
+const std::vector<AI_Spawner_Template*>& AI_Spawner_Template::zd_All() { return spawners(); }
+
+AI_Spawner_Template::~AI_Spawner_Template() { std::erase(spawners(), this); }
+
+AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
+    // 0x1023C600 (status −1, no zombie, not a horde's nor a screamer's) and the reflected fields
+    Tuning t(values, kClassName);
+    delay_ = t.f("m_DelaiBeforeActivation");
+    tuning_ = zd_ZombiTunning::read(values.structField("zombi_type"));
+    save_ = t.b("m_Save");
+    spawners().push_back(this);
+}
+
+void AI_Spawner_Template::zd_Reset() {
+    // 0x1023DD80
+    status_ = -1;
+    zombieRef_ = nullptr;
+    zombie_ = nullptr;
+    timer_ = 0;
+    screamer_ = false;
+    if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;  // its object's vt+0x84
+}
+
+void AI_Spawner_Template::zd_Init() {
+    // 0x1023DC60
+    self_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
+}
+
+zd_OBJ* AI_Spawner_Template::zombieObject() const {
+    return zombieRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) : nullptr;
+}
+
+void AI_Spawner_Template::zd_Update(f32 dt) {
+    // 0x1023DCB0 (its frame's parts, 0x10251910, are empty)
+    const f32 t = timer_;
+    if (delay_ <= t) {
+        EntityManager* entities = EntityManager::instance();
+        // ([I] without an AI manager the DLL reads and writes address 0x30; never here)
+        if (entities && !entities->locked()) {
+            if (status_ == -1) {
+                spawn();
+                entities->lock();
+            }
+            timer_ = -1.0f;
+            post();
+            return;
+        }
+    }
+    if (0.0f <= t) timer_ = t + dt;
+    post();
+}
+
+zd_OBJ* AI_Spawner_Template::spawn() {
+    // 0x1023CF20
+    CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
+    zd_OBJ* actorTemplate = tuning_.zombiActor ? g_ai_EngineInterface->zd_ObjectGet(tuning_.zombiActor) : nullptr;
+    if (!AIManager::instance() || !ccm || !actorTemplate) return nullptr;
+    zd_OBJ* actorObject = nullptr;
+    if (tuning_.zombieType == 0) {
+        // (0x1023CF60..0x1023CF7E: the shape -1, the variant -1, the head 0, so one is picked)
+        actorObject = ccm->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0);
+    } else {
+        // 0x102BCC80 (a special: m_SpecialsZombies[m_ZombieSpecialType]): [I] not mirrored yet
+        LOG_WARN("rabbids::AI_Spawner_Template: special zombie %d not mirrored", tuning_.specialType);
+        return nullptr;
+    }
+    if (!actorObject) return nullptr;
+    if (BunnyActor* bunny = instanceOf<BunnyActor>(actorObject)) {  // 0x10049490
+        // +0xEDC = m_ItemPolicy; with 1 or 2, each item but −1 and 0x219 given (0x10095380):
+        // [I] the items aren't mirrored (the loot)
+        bunny->itemPolicySet(tuning_.itemPolicy);
+    }
+    Entity* entity = instanceOf<Entity>(actorObject);  // 0x1001AF10
+    if (!entity) return actorObject;
+    // (m_Door's spawn position, +0x160: no spawner has a door)
+    if (EntityManager* entities = EntityManager::instance())
+        entities->request(entity, false, 1, this, &readyCallback, 0, false);  // 0x102A70E0
+    return actorObject;
+}
+
+void AI_Spawner_Template::readyCallback(ai::Model* owner, Entity*, Entity* ready, i32) {
+    static_cast<AI_Spawner_Template*>(owner)->ready(ready);
+}
+
+void AI_Spawner_Template::ready(Entity* entity) {
+    // 0x1023D390
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (!ai.SCR_ObjRefResolve(self_)) {
+        // the spawner is gone: the zombie destroyed
+        if (entity) {
+            zombie_ = dynamic_cast<BunnyActor*>(entity);  // (vt+0xAC)
+            ai.OBJ_DestroyRequest(entity->object);
+        }
+        return;
+    }
+    // The perception's capacity from the five stimuli (+0x88)
+    u32 capacity = 0;
+    if (tuning_.stimulusVision) capacity = 0x100;
+    if (tuning_.stimulusAudition) capacity |= 0x10;
+    if (tuning_.stimulusSmell) capacity |= 1;
+    if (tuning_.stimulusFlashLight) capacity |= 2;
+    if (tuning_.stimulusLastKnown) capacity |= 0x2000;
+    tuning_.perceptionCapacity = capacity;
+    // The spawner's position and sight (a horde's: the entity's own position, sight (1, 0, 0)); a
+    // constraint's object's position, m_ConstraintLength + 1.5 below ([I] none of the subway's)
+    core::Vec3 sight = horde_ ? core::Vec3{1, 0, 0} : object->zd_SightGet();
+    core::Vec3 pos = horde_ ? entity->object->zd_PosGet() : object->zd_PosGet();
+    if (tuning_.constraint) {
+        if (zd_OBJ* c = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
+            pos = c->zd_PosGet();
+            pos.z = pos.z - (tuning_.constraintLength + 1.5f);
+        }
+    }
+    // The entity spawned there, applied and rendered (vt+0x58 with 0x101; the network's message,
+    // 0x100CABC0, and +0x18's vt+0x3C aren't mirrored: no network)
+    entity->spawn(pos, sight, true, true);
+    zombie_ = dynamic_cast<BunnyActor*>(entity);  // vt+0xAC
+    status_ = 0;
+    zombieRef_ = ai.OBJ_ObjRefGet(entity->object);  // 0x1000B810
+    if (zombie_ && zombieObject()) {
+        if (screamer_) zombie_->screamerSpawnedSet();  // +0xD18
+        zombie_->tuningTake(tuning_);                   // 0x100994A0
+    }
+    // (a spawner's own sound kit's bank handed to the zombie's voice kit, slib::ai vt+0xF0: four
+    // spawners in the data, none in the subway; a pending perception change, +0x178; the zombie's
+    // death hook, 0x1023D7F0 into the actor's +0x2E0, and CB_SpawnedObjDestroyed: [I] not mirrored)
+}
+
+void AI_Spawner_Template::post() {
+    // 0x1023DBF0
+    if (status_ < 0) return;
+    if (!zombieObject()) {
+        status_ = 2;
+        return;
+    }
+    if (zombie_ && zombie_->health() <= 0.0f) status_ = 1;  // (vt+0x180, reviving: never here)
+}
+
+}  // namespace rabbids

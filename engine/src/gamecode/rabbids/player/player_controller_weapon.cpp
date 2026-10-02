@@ -1,0 +1,289 @@
+// zd_PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
+// the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
+// 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
+// the push (the attack's push action without the aim: behaviour 0x2B) and the aim (behaviours 0x32
+// / 0x33), each press kept 0.3 s while it can't start. docs/gameplay/melee.md 3.1,
+// docs/gameplay/firearms.md 3.1.
+//
+// [I] Not mirrored: the Wii U pad's (DRC) parts (its aim application, actions 0x10A..0x10C), the
+// fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
+// shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
+// enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
+// after the aim's but the reload (the weapon switch, the scope). docs/deviations.md T37, T48.
+
+#include "rabbids/managers/ai_manager.h"
+#include "rabbids/behaviours/player/behaviour_aim.h"
+#include "rabbids/behaviours/player/behaviour_aim_end.h"
+#include "rabbids/behaviours/player/behaviour_melee_attack.h"
+#include "rabbids/behaviours/player/behaviour_push.h"
+#include "rabbids/behaviours/player/behaviour_shoot.h"
+#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/gpe/interactive_objects_manager.h"
+#include "rabbids/gpe/interactive_template.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_controller.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/weapons/weapon_entity.h"
+
+namespace rabbids {
+
+namespace {
+constexpr f32 kBuffer = 0.3f;        // 0x3E99999A: a press kept this long
+constexpr f32 kPushLockOut = -1.35f; // 0xBFACCCCD: after an attack, the push waits 0.35 s
+constexpr i32 kInteractionButton = 0x16;
+}  // namespace
+
+void zd_PlayerController::weaponControl(f32 dt) {
+    // 0x100F1A90
+    PlayableActor& a = actor_;
+    const PlayerManager* in = a.manager();
+    if (!in) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    Weapon_Entity* w = a.weaponInUse();           // +0xDE0
+    Weapon_Entity* h2h = w ? w->handToHand() : nullptr;  // vt+0x120
+    // The player's selection's first template answers to action 22 (its button 3: vt+0x98 / +0x9C)
+    bool interaction = false;
+    if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
+        const auto& sel = am->interactiveObjects()->selection(0);
+        if (!sel.templates.empty() && sel.templates[0]) {
+            const InteractiveTemplate* t = sel.templates[0];
+            interaction = t->primaryAction() == kInteractionButton || t->secondaryAction() == kInteractionButton;
+        }
+    }
+    HumanPuppetFPS* p = a.puppet();
+
+    // --- The swing's press (action 6 with action 7 held), only while the aim is held ---
+    bool attacking = false;  // local_7
+    bool fire = false;       // local_14: a press waiting
+    if (in->held(action::Aim)) {
+        attacking = in->held(action::Fire);
+        if (attacking) attackTime_ = attackTime_ + dt;  // +0x58
+        bool pressed = false;
+        // A continuous attack fires while held; the others on the attack's change (its press)
+        const bool continuous = w && w->attack(0).shootIsContinue && !w->clipEmpty();
+        if (continuous) {
+            if (attacking) pressed = true;
+            else attackPress_ = -1.0f;
+        } else {
+            if (attacking && in->changed(action::Fire)) pressed = true;
+            else if (swing_.null() && 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) != 0)
+                attackPress_ = -1.0f;
+        }
+        if (pressed) {
+            attackPress_ = ai.TIME_Get();  // +0x8C
+            attackTime_ = 0.0f;
+        }
+        fire = 0.0f <= attackPress_ && ai.TIME_Elapsed(attackPress_, kBuffer) == 0;
+        // With an interaction on action 22 and a hand-to-hand weapon: a quick press only
+        // (m_Shoot_MaxInputTimeWhenInteraction)
+        if (interaction && h2h) {
+            if (!attacking) {
+                if (in->changed(action::Fire)) {
+                    fire = 0.0f <= attackTime_ && attackTime_ < a.shootMaxInputInteraction();
+                    attackTime_ = -1.0f;
+                }
+            } else {
+                fire = false;
+            }
+        }
+    }
+    if (!attacking) attackTime_ = -1.0f;
+
+    // --- The swing or the shot ---
+    // The last shot's handle (+0x88) forgotten once it ended (0x100A14D0); else the chain: the
+    // behaviour it holds, 0x3F with a hand-to-hand weapon or 0x20 with a fire-arm, may be followed
+    // (its vt+0x34 -> PA vt+0x1F8 -> the weapon's vt+0x134; never with a hand-to-hand weapon)
+    bool chain = false;  // local_8
+    if (!swing_.null()) {
+        if (swing_.ended()) {
+            swing_.release();
+        } else if (const zd_BehaviourRecord* r = swing_.record(); r && r->behaviour) {
+            const auto* shot = dynamic_cast<const zd_BehaviourShoot*>(r->behaviour.get());
+            if (shot && shot->id() == (h2h ? 0x3F : 0x20) && shot->chainable()) chain = true;
+        }
+    }
+    if (fire && !(p && p->zd_InDeepWater())) {
+        fire = false;
+        if (h2h) {
+            if (swing_.null() && a.canDo(0x3F, false)) fire = true;
+        } else {
+            if (swing_.null() && a.canDo(0x20, false)) fire = true;
+            // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
+            // and resumed: [I] not mirrored, docs/deviations.md T48)
+        }
+        // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
+        if (chain || fire) {
+            const bool shooting = a.isRunning(0x20);
+            const bool blocked = p && p->signalNow(0x1777);  // list 6007
+            if (!shooting && !blocked && w) {
+                zd_WeaponHits hits;  // (room for 10)
+                if (w->computePafOnShoot()) {
+                    // The holder moving (+0x5C8: vt+0x6C > 1e-7), the automatic precision's x
+                    // (+0x5E0: with its first-person puppet, vt+0x94(1), its recoil gauge at the
+                    // last shot, +0x768, or half the current one, +0x764, when that's 0), the hits
+                    // (vt+0x144)
+                    w->movingSet(1e-07f < a.speed());
+                    if (const HumanPuppetFPS* fp = a.puppet() ? a.puppet()->puppetOfType(1) : nullptr) {
+                        const f32 g = fp->recoilGaugeAtShot();
+                        w->automaticPrecisionSet(g == 0.0f ? fp->recoilGaugeNow() * 0.5f : g);
+                    }
+                    w->pressHits(0, hits);
+                }
+                // 0x100E5C30(0): the weapon in hand's action for the attack (vt+0x118), 40 for −1,
+                // 41 with an empty clip
+                i32 action = -1;
+                if (Weapon_Entity* inHand = a.weaponInHand()) {
+                    action = inHand->shootAction(0);
+                    if (action == -1) action = 0x28;
+                    if (inHand->clipEmpty()) action = 0x29;
+                }
+                const bool b2 = p && p->puppetOfKind(2) != nullptr;
+                if (h2h) {
+                    auto b = std::make_unique<zd_BehaviourMeleeAttack>();  // 0x100EB890
+                    b->init(0, hits, action, b2);                           // 0x1025EBF0
+                    a.startResumable(swing_, std::move(b));                 // 0x10253DA0
+                } else {
+                    // (+0x1F4, the ammunition, 0x100533B0: read only for weapon types 0xB, 0xC,
+                    // 0x13, 0x14, not kept.) The automatic re-fire armed with a round (0x10072470,
+                    // 0x100542C0): behaviour 0x5F started directly ([I] not mirrored: types 2, 0x11,
+                    // 0x12 only); else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
+                    // +0x88. Then PA vt+0x12C -> 0x100E22D0: +0xBC0 / +0xBC2 cleared ([I] their
+                    // reader, 0x100DD0E0's latch on signal list 6012, isn't mirrored)
+                    if (!(w->autoRefireReady() && !w->clipEmpty())) {
+                        auto b = std::make_unique<zd_BehaviourShoot>();
+                        b->init(0, hits, action, b2);            // 0x1025EBF0
+                        a.startResumable(swing_, std::move(b));  // 0x10253DA0
+                    }
+                }
+                attackPress_ = -1.0f;
+                pushPress_ = -1.0f;
+            }
+        }
+        pushTime_ = kPushLockOut;  // +0x5C
+    }
+
+    // --- The push's press (action 9 without the aim) ---
+    bool pushing = false;  // local_5
+    fire = false;
+    if (pushTime_ <= -1.0f) {
+        pushTime_ = pushTime_ + dt;
+        if (-1.0f <= pushTime_) pushTime_ = -1.0f;
+    }
+    if (-1.0f <= pushTime_) {
+        bool skip = false;
+        if (in->held(action::Aim)) skip = true;  // aiming: no push
+        if (!skip) {
+            if (in->held(action::Push)) {
+                pushing = true;
+                pushTime_ = pushTime_ + dt;
+                if (in->changed(action::Push)) {
+                    pushPress_ = ai.TIME_Get();  // +0x98
+                    pushTime_ = 0.0f;
+                }
+            } else if (push_.null() && 0.0f <= pushPress_ && ai.TIME_Elapsed(pushPress_, kBuffer) != 0) {
+                pushPress_ = -1.0f;
+            }
+            fire = 0.0f <= pushPress_ && ai.TIME_Elapsed(pushPress_, kBuffer) == 0;
+            if (interaction) {
+                if (!pushing) {
+                    if (in->changed(action::Push)) {
+                        fire = 0.0f <= pushTime_ && pushTime_ < a.footkickMaxInputInteraction();
+                        pushTime_ = -1.0f;
+                    }
+                } else {
+                    fire = false;
+                }
+            }
+        }
+        if (skip || !pushing) pushTime_ = -1.0f;
+    }
+
+    // --- The push ---
+    fire = fire && !a.isRunning(0x46) && !(p && p->zd_InDeepWater());
+    if (fire && !(p && p->puppetOfKind(2))) {
+        const bool force = a.isRunning(0x25);
+        if (a.canDo(0x2B, force)) {
+            zd_WeaponHits hits;
+            Weapon_Entity* boots = a.frontKick();  // +0xE18
+            if (boots) {
+                boots->armedBy(&a);  // vt+0x14C
+                // Its aim matrix the view's (PA vt+0x200, 0x100E4EC0); its object joins the actor's
+                core::Mat4 view = core::Mat4::identity();
+                if (a.camera()) a.camera()->object->zd_MatrixGetM44(&view);
+                boots->aimMatrixSet(view);
+                ai.OBJ_RejoinAndOrient(boots->object, a.object);
+                ai.OBJ_HieSetFather(boots->object, a.object);
+                // (vt+0x114: the hand-to-hand weapons' 0x1000E5E0, nothing)
+            }
+            auto b = std::make_unique<zd_BehaviourPush>();  // 0x100EB6F0
+            b->init(hits);                                  // 0x10105F80
+            a.startResumable(push_, std::move(b));          // 0x10253DA0
+            pushPress_ = -1.0f;
+            attackPress_ = -1.0f;
+        }
+    }
+
+    // --- The aim ---
+    if (a.aimWanted()) {  // 0x100DC4B0
+        // (0x22's reload: b with action 7 changed and m_Reload_OneByOne: [I] the fire-arms')
+        const bool b = false;
+        if (a.canDo(0x32, b) && !a.isRunning(0x32)) {
+            // (and the camera's +0x38 at 0: [I] taken as 0)
+            auto aim = std::make_unique<zd_BehaviourAim>();  // 0x100EB600
+            aim->modeSet(b ? 1 : 2);
+            zd_BehaviourHandle h;
+            a.startResumable(h, std::move(aim));
+        }
+    } else if (a.isRunning(0x32) && a.canDo(0x33, true) && !a.isRunning(0x33) && !(p && p->signalNow(0x1778))) {
+        // The aim's end, unless list 6008 is live (the swing's recovery)
+        zd_BehaviourHandle h;
+        a.startResumable(h, std::make_unique<zd_BehaviourAimEnd>());  // 0x100EB660
+    }
+
+    // (0x100F33D9..0x100F3507, unless 0x43 or 0x46 runs: the GamePad's part, behaviour 0x47 through
+    // 0x100EB7D0 and 0x100EB8F0: [I] not mirrored, docs/deviations.md T37 (13))
+    reloadControl();
+}
+
+void zd_PlayerController::reloadControl() {
+    // 0x100F1A90's end (0x100F3507..0x100F388A): the blocking flags 8 (the puppet in deep water) and
+    // 0x100 (no weapon in hand) set or cleared (the prompt refreshed through 0x100594B0 /
+    // 0x100594F0's tests, inline); then a request: the GamePad inventory's reload pick (Inv+0x584)
+    // or its aim application's 0x10C ([I] neither: no GamePad), else action 20 (R) held, else the
+    // automatic request (0x100E6880); forced unless the shot (0x20) or a reload (0x22) runs, and
+    // while running (action 2 held) only with R held and just pressed; with the actor's vt+0x1F0
+    // and CanDo(0x22, forced): the requests cleared (0x100E6AB0), and the weapon usable (vt+0x1E4):
+    // behaviour 0x22 started resumable (0x100EB500, 0x10253DA0); else with only "no reserve" and a
+    // throwable weapon, the switch to another (0x100EC270: [I] none of the weapons mirrored;
+    // docs/deviations.md T48 (6))
+    PlayableActor& a = actor_;
+    const PlayerManager* in = a.manager();
+    if (!in) return;
+    HumanPuppetFPS* p = a.puppet();
+    u32 set = 0, clear = 0;
+    if (p && p->zd_InDeepWater())
+        set |= 8;
+    else
+        clear |= 8;
+    if (!a.weaponInHand())
+        set |= 0x100;
+    else
+        clear |= 0x100;
+    a.weaponFlagsSet(set);
+    a.weaponFlagsClear(clear);
+    const bool rHeld = in->held(action::Reload);
+    if (!rHeld && !a.reloadRequested()) return;
+    bool force = !a.isRunning(0x20) && !a.isRunning(0x22);
+    if (in->held(action::Run)) force = force && rHeld && in->pressed(action::Reload);
+    if (!a.reloadAllowed()) return;  // vt+0x1F0
+    if (!a.canDo(0x22, force)) return;
+    a.reloadRequestClear();  // 0x100E6AB0
+    if (a.weaponUsable()) {
+        zd_BehaviourHandle h;
+        a.startResumable(h, 0x22);
+    }
+}
+
+}  // namespace rabbids

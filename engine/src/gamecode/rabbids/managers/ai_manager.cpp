@@ -1,0 +1,38 @@
+#include "rabbids/managers/ai_manager.h"
+
+#include "rabbids/managers/enemy_manager.h"
+#include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/gpe/interactive_objects_manager.h"
+#include "rabbids/managers/interest_manager.h"
+#include "rabbids/sound/sound_manager.h"
+
+namespace rabbids {
+
+namespace {
+AIManager* g_aiManager = nullptr;  // DAT_1038D7B4
+}
+
+AIManager::AIManager(const reflx::View&) {
+    // 0x10284B80 (its reflected fields aren't read: nothing here uses them)
+    g_aiManager = this;
+}
+
+AIManager::~AIManager() {
+    if (g_aiManager == this) g_aiManager = nullptr;
+}
+
+AIManager* AIManager::instance() { return g_aiManager; }
+
+void AIManager::zd_Update(f32 dt) {
+    // 0x10284E80
+    updates_++;
+    if (entities_) entities_->update(dt);  // +0x58
+    if (game_) game_->update(dt);          // +0x44
+    if (enemies_) enemies_->update(dt);    // +0x54 (0x10292D70)
+    if (interest_) interest_->update(dt);  // +0x50 (0x10296070)
+    if (sound_) sound_->update(dt);  // +0x40 (after 0x1029FF80)
+    if (interactiveObjects_) interactiveObjects_->update(dt);
+}
+
+}  // namespace rabbids

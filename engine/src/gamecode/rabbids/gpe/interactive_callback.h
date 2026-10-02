@@ -1,0 +1,158 @@
+#pragma once
+
+#include <functional>
+
+#include "rabbids/gpe/interactive_template.h"
+#include "rabbids/string_struct.h"
+
+// rabbids::InteractiveCallback (hash 0x4E7CAE20, size 0x270, registration 0x1015E4D0,
+// constructor 0x1015D4B0, vtable 0x1032B188): a general interactive template whose point,
+// direction, ranges, angles, zone, button and text are data (its reflected fields), and whose
+// owner hooks delegates on its use. Ladders embed two (their bottom and top), doors one
+// (docs/gpe/doors.md 7), the zombies one for the finishing blow (docs/gameplay/melee.md 6). What
+// the classes here use is mirrored: the point and direction each frame (0x1015D790), the slots,
+// the prompt (0x1015DB70) and its refresh (0x1015E020), a text shown for a while (0x1015DF70), the
+// delegates (+0x168 the test, +0x178 the last test, +0x188 the begin, +0x198 the activation,
+// +0x1A8 the end), the forced values a door writes, and the use that ends the interaction at once
+// (+0x160, behaviour 0x35). docs/player.md, Vault and ladders; Doors.
+namespace rabbids {
+
+class InteractiveCallback final : public InteractiveTemplate {
+public:
+    static constexpr const char* kClassName = "rabbids::InteractiveCallback";
+
+    // From the struct the owner embeds it as (an instance's values over its class defaults).
+    explicit InteractiveCallback(const reflx::View& values);
+
+    // 0x1015E270: the owner's object (+0x1C) and AI modifier (+0x20, which a door sets first), and
+    // the object's initial frame (+0x1DC, 0x102FF6F0 from OBJ_SightInitGet and OBJ_BankingInitGet)
+    // and position (+0x20C, OBJ_PosInitGet), which a callback without m_InteractivePositionUpdate
+    // takes its point through.
+    void objectSet(zd_OBJ* o, zd_MDF* m);
+    // vt+0x10 (0x1015E440): the base's reset, the displays off (+0x158), the saved animation −1
+    // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254) and its
+    // user none (+0x250), the point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
+    void zd_Reset() override;
+    // vt+0x48 (0x1015D790): the base's update (the registration, the input), then the point (+0x234)
+    // and the direction (+0x240), then a timed text's countdown (+0x254)
+    void update(f32 dt);
+
+    // What the owner sets (the ladder's reset, 0x10175410; the door's init, 0x101574C0)
+    void baseSet(core::Vec3 position, core::Vec3 direction) {
+        basePosition_ = position;    // +0x228
+        baseDirection_ = direction;  // +0x21C
+    }
+    void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
+    void reachPositionSet(bool on) { reachPosition_ = on; }  // +0xE0
+    void enable(bool on) { enabledSet(on); }                 // +0xA1
+    // The values a door's m_ForceInteractionParams writes (0x101574C0)
+    void allowedAngleSet(f32 deg) { allowedAngle_ = deg; }           // +0xF8
+    void rangeSet(f32 range) { range_ = range; }                     // +0xFC
+    void localPositionSet(core::Vec3 p) { localPosition_ = p; }      // +0x108
+    void globalPositionSet(core::Vec3 p) { globalPosition_ = p; }    // +0x114
+    void zoneSet(core::Vec3 lo, core::Vec3 hi) {                     // +0x120
+        zone_[0] = lo;
+        zone_[1] = hi;
+    }
+    // +0x160 (vt+0xE8): the use ends the actor's interaction there, without an animation
+    // (StartInteraction's behaviour 0x35 instead of 0x34)
+    void endsAtUseSet(bool on) { endsAtUse_ = on; }
+    // +0x188: asked first by vt+0xC4 with the player: false, the use doesn't start (a door's
+    // 0x101567B0)
+    void beginCheckSet(std::function<bool(zd_Player*)> f) { beginCheck_ = std::move(f); }
+    // +0x198: the activation delegate (vt+0xC8 calls it after the base's)
+    void activationSet(std::function<void()> f) { activation_ = std::move(f); }
+    // +0x168: a test with the player that vt+0xC0 ands with the base's
+    void testSet(std::function<bool(zd_Player*)> f) { test_ = std::move(f); }
+    // +0x178: the manager's last test with the player (vt+0xF0; true without one)
+    void lastTestSet(std::function<bool(zd_Player*)> f) { lastTest_ = std::move(f); }
+    // +0x1A8: the end delegate (vt+0xCC calls it first, with the abort)
+    void endSet(std::function<void(bool)> f) { end_ = std::move(f); }
+    // vt+0xF8: the generic action the use plays (m_AnimToPlay; a lock puts its own back after a use)
+    void genericActionSet(i32 a) { animToPlay_ = a; }
+    // +0x13C: the prompt's text (0x10098A10 copies the struct in)
+    void textSet(const StringStruct& s) { text_ = s; }
+    const StringStruct& text() const { return text_; }
+    // 0x1015E020: the prompt shown again (with its new text), or the secondary display's
+    void promptRefresh();
+    // 0x1015DF70: `s` shown for `seconds` to the current user, then the text it replaced back
+    // (update); not while a timed text runs or a selection is busy (0x102B54A0)
+    void timedTextShow(const StringStruct& s, f32 seconds);
+
+    // --- the slots ---
+    void promptShow(bool show) override;                                    // +0x58 (0x1015DB70)
+    // +0x5C (0x1015DD70): the additional button's display (none: m_AdditionalButton −1)
+    f32 pointHeight() const override { return pointHeight_; }                // +0x60 (0x100F65A0)
+    f32 approachSpeedRatio() const override { return speedAtPosition_; }     // +0x64 (0x100F6680)
+    f32 holdTime() const override { return duration_; }                      // +0x68 (0x10179B10)
+    const core::Vec3& direction() const override { return direction_; }      // +0x6C (0x100F65F0)
+    const core::Vec3& point() const override { return position_; }           // +0x70 (0x100F65E0)
+    bool aimBox(core::Vec3* lo, core::Vec3* hi) const override;              // +0x74 (0x1015E0B0)
+    f32 range() const override { return range_; }                            // +0x7C (0x100F66A0)
+    f32 angle() const override { return angle_; }                            // +0x80 (0x100F6540)
+    f32 allowedAngle() const override { return allowedAngle_; }              // +0x84 (0x100F6520)
+    bool useAtOnce() const override { return force_; }                       // +0x8C (0x100F6590)
+    i32 pressMode() const override { return press_; }                       // +0x94 (0x100F6690)
+    i32 primaryAction() const override { return actionOf(button_); }         // +0x98 (0x1015E080)
+    i32 secondaryAction() const override { return actionOf(additionalButton_); }  // +0x9C (0x1015E050)
+    bool reachPosition() const { return reachPosition_; }                    // +0xA0 (0x100F69A0)
+    i32 genericAction() const override { return animToPlay_; }               // +0xB0 (0x100F6670)
+    // +0xC0 (0x1015DB00): the base's (0x10161400), and with a test delegate (+0x168) its answer too
+    // (both asked)
+    bool canInteract(zd_Player* player) override;
+    // +0xC4 (0x1015E300): the begin delegate (+0x188), the base's start, the animation kept
+    void startUse(zd_Player* player) override;
+    // +0xC8 (0x1015E380): the base's lock, then the activation delegate
+    void use(zd_Player* player) override;
+    // +0xCC (0x1015E3E0): the end delegate (+0x1A8) with the abort, then the base's clears (in use,
+    // the user, the lock: +0xA0, +0xA8, +0xA2)
+    void endUse(bool aborted) override;
+    bool interaction35() const override { return endsAtUse_; }               // +0xE8
+    bool lineOfSight() const override { return checkCollision_; }            // +0xEC (0x100F5A40)
+    // +0xF0 (0x1015E210): the last test delegate's answer (+0x178), true without one
+    bool acceptFinal(zd_Player* player) const override { return !lastTest_ || lastTest_(player); }
+
+private:
+    // 0x1015E080: m_Button 0 is INTERACTPRIMARY (10, E), 1 action 8, 3 action 0x16, the others none
+    static i32 actionOf(i32 button) { return button == 0 ? 10 : button == 1 ? 8 : button == 3 ? 0x16 : -1; }
+
+    i32 button_ = 0;                // +0xD0 m_Button
+    i32 additionalButton_ = -1;     // +0xD4 m_AdditionalButton
+    i32 press_ = 0;                 // +0xD8 m_Press
+    f32 duration_ = 0;              // +0xDC m_InteractionDuration
+    bool reachPosition_ = false;    // +0xE0 m_Reach_Position (the ladder's top: "unfolded")
+    f32 speedAtPosition_ = 0;       // +0xF0 m_SpeedAtInteractionPosition
+    f32 allowedAngle_ = 0;          // +0xF8 m_AllowedAngle
+    f32 range_ = 0;                 // +0xFC m_Range
+    f32 angle_ = 0;                 // +0x100 m_Angle
+    f32 directionDeg_ = 0;          // +0x104 m_Direction (deg about Z)
+    core::Vec3 localPosition_;      // +0x108 m_Position (object space)
+    core::Vec3 globalPosition_;     // +0x114 m_PositionGlobal
+    core::Vec3 zone_[2];            // +0x120 m_ZoneInteraction
+    bool checkCollision_ = true;    // +0x139 m_CheckCollisionToInteract
+    bool positionUpdate_ = true;    // +0x13A m_InteractivePositionUpdate
+    bool force_ = false;            // +0x13B m_ForceInteraction
+    StringStruct text_;             // +0x13C m_Text
+    i32 animToPlay_ = 0;            // +0x150 m_AnimToPlay
+    bool displayed_ = false;        // +0x158: the prompt shown
+    bool displayed2_ = false;       // +0x159: the secondary display shown (none here)
+    bool endsAtUse_ = false;        // +0x160 (vt+0xE8)
+    f32 pointHeight_ = 0;           // +0x1D8
+    core::Vec3 initRows_[3];        // +0x1DC: the object's initial frame's X, Y, Z (0x102FF6F0)
+    core::Vec3 initPosition_;       // +0x20C
+    core::Vec3 baseDirection_;      // +0x21C
+    core::Vec3 basePosition_;       // +0x228
+    core::Vec3 position_;           // +0x234
+    core::Vec3 direction_;          // +0x240
+    i32 animSaved_ = -1;            // +0x24C
+    zd_Player* timedUser_ = nullptr;  // +0x250: the user a timed text was shown to
+    f32 timer_ = -1.0f;             // +0x254: a timed text's time left, −1 none
+    StringStruct savedText_;        // +0x258: the text a timed text replaced
+    std::function<bool(zd_Player*)> test_;        // +0x168
+    std::function<bool(zd_Player*)> lastTest_;    // +0x178
+    std::function<bool(zd_Player*)> beginCheck_;  // +0x188
+    std::function<void()> activation_;            // +0x198
+    std::function<void(bool)> end_;               // +0x1A8
+};
+
+}  // namespace rabbids

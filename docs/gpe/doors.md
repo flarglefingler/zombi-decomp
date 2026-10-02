@@ -395,7 +395,7 @@ Opened and Closed rewrite `m_InitialState` (1 / 2 by direction, 0) and call `0x1
 
 ### 11.5 Zombies
 
-A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `rabbids/door_zombies.cpp`) [V]:
+A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `rabbids/gpe/door_zombies.cpp`) [V]:
 
 - **A metal, fake or locked door** (type ≠ 0, or the locks' needed damage `0x10152ED0` < 0): the hits add up in `+0x640`; past 7 the zombies are held off (`+0x688`) for 10 s (the update's timer, `+0x68C`, which then clears both): the path follower fails there and won't claim the link meanwhile. Each hit (the zombie's hit window, its puppet's signal list 1001; latched in `+0x65C`) plays Boom (item 6).
 - **A wooden door**: once a frame (flag `0x400`, which the late update sets), the damage `+0x644` grows by the zombie's rate × dt (1, or `m_Evolve_DoorBreakCoeff` for an evolved zombie); each hit plays Boom through the first part (`m_breaking1PartTime` with the locks' strength) and Crac past it; each lock takes its share (`0x1016D1D0`, the barricades' boards: [I] not mirrored, T46).
