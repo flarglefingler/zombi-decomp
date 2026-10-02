@@ -112,6 +112,22 @@ f32 Shape_Manager::channelFloatGet(i32 channel, i32 param) const {
     return 0.0f;
 }
 
+i32 Shape_Manager::channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank,
+                                        bool attach) {
+    // 0x10279FF0
+    auto it = channels_.find(channel);
+    if (it == channels_.end()) return 0;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    i32 n = 0;
+    for (const ChannelEntry& e : it->second.entries) {
+        if (e.region != region || !e.visual) continue;
+        ai.MATANIM_SetInt(e.inst, i32(e.level), kLevelEnable, 1);
+        ai.MATANIM_AddProjDesc(e.inst, e.level, desc, rank, attach ? 1 : 0);
+        n++;
+    }
+    return n;
+}
+
 i32 Shape_Manager::zd_ChannelEntries(i32 channel, u32 regions) const {
     auto it = channels_.find(channel);
     i32 n = 0;

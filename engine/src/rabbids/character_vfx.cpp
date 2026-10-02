@@ -39,8 +39,9 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     pendulumProbability_ = v.f32Field("m_Pendulum_Probability").value_or(0.0f);
     finishHim_ = v.keyField("m_FinishHim_SFXTemplate").value_or(0);
     finishHimJapan_ = v.keyField("m_FinishHim_SFXTemplate_JAPAN").value_or(0);
+    // (each element an ai::TextureRef: its m_key, the .tex)
     for (size_t i = 0; i < v.arraySize("m_ProjectedTexture"); i++)
-        projectedTextures_.push_back(v.keyElement("m_ProjectedTexture", i).value_or(0));
+        projectedTextures_.push_back(v.element("m_ProjectedTexture", i).keyField("m_key").value_or(0));
 }
 
 void CharacterVFX::init(Puppet* puppet) {
@@ -94,15 +95,18 @@ void CharacterVFX::clear(bool start) {
     stuck_.clear();
     for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
     cutFx_.clear();
-    // (0x10268930 the special zombies' objects; channel 0x3D off (0x102742D0): [I] package 6)
-    // Every visual of the object hidden by its id (0x102753E0); (channels 0xC, 0xD, 0xB, 2 and 1
-    // off for each: [I] package 6)
+    // (0x10268930 the special zombies' objects: [I] none here.) Channel 0x3D off for regions 0x30
+    // (0x102742D0)
+    puppet_->channelSet(0x3D, false, 0x30);
+    // Every visual of the object hidden by its id (0x102753E0), and for each the channels 0xC, 0xD,
+    // 0xB (the putrefaction), 2 and 1 (the rain) off for regions 0x7F; the wounds' 0xE and 0xF stay
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* o = puppet_->object;
     const i64 n = ai.OBJ_MdfCountGetByType(o, kVisual);
     for (i64 i = 0; i < n; i++) {
         zd_MDF* m = ai.OBJ_MDFGet(o, kVisual, i);
         if (zd_MDF* byId = ai.OBJ_MDFGetByID(o, kVisual, ai.MDF_IDGet(m))) ai.MDF_ControlRenderSet(byId, 0);
+        for (i32 channel : {0xC, 0xD, 0xB, 2, 1}) puppet_->channelSet(channel, false, 0x7F);
     }
     if (start) {
         if (zd_MDF* m = ai.OBJ_MDFGetByID(o, kVisual, visualNormal_)) ai.MDF_ControlRenderSet(m, 1);

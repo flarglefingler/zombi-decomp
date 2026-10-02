@@ -73,6 +73,8 @@ AIFunctionTable build() {
     t.MATANIM_SetInt = k3d::MATANIM_SetInt;
     t.MATANIM_CustomBitsGet = k3d::MATANIM_CustomBitsGet;
     t.MATANIM_CustomBitsGetInst = k3d::MATANIM_CustomBitsGetInst;
+    t.MATANIM_AddProjDesc = k3d::MATANIM_AddProjDesc;
+    t.MATANIM_AddHole = k3d::MATANIM_AddHole;
     t.MDF_ControlApplySet = obj::MDF_ControlApplySet;
     t.OBJ_IsRender = obj::OBJ_IsRender;
     t.OBJ_OldPosGet = obj::OBJ_OldPosGet;

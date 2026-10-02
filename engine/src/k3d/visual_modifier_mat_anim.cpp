@@ -45,6 +45,8 @@ MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) {
     commands_ = &owner()->world().matAnimCommands();
     auto inst = MatAnimInstance::create(*mat, sub, *assets(), commands_);  // 0x4EB000
     if (!inst) return nullptr;
+    inst->renderInstanceSet(this);  // +0x10
+    made_.push_back(inst);
     // The render list's command 1 (0x200C01, 0x4D1180): the pair appended to the container (0x4EAFC0)
     // and the render instance's flag 0x80000000 (+0x10), which makes its parts look for one (0x4EAAA0)
     commands_->post(this, [this, inst, sub] { matAnims_.emplace_back(inst, sub); });

@@ -10,6 +10,12 @@
 // pass, core/textureProjection.metal). docs/gameplay/gore.md 6.3.
 namespace k3d {
 
+// A description's matrix, as the projector manager's fill (0x523F20) and the Projector material's
+// AddProjDesc (0x4FD980) make it: the explicit one (+0x44) when its +0x80 isn't 0, else Z the
+// normalised direction (zero when it's zero), Y up (0, 0, 1) made orthogonal (0xB63390), turned by
+// the roll about Z (0xB63EA0), at the origin. Rows X, Y, Z, T (the game's layout, core::Mat4's storage).
+core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& desc);
+
 struct TextureProjector {
     i32 id = -1;
     core::Mat4 matrix;            // +0x20..+0x5C: X, Y, Z (the direction) and the origin

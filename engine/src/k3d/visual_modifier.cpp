@@ -23,6 +23,8 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
 
 VisualModifier::~VisualModifier() {
     if (commands_) commands_->forget(this);  // its instances' registrations still in the render list
+    for (const std::weak_ptr<MatAnimInstance>& w : made_)
+        if (auto inst = w.lock()) inst->renderInstanceSet(nullptr);
 }
 
 std::unique_ptr<VisualModifier> VisualModifier::load(const big::Library& library, u32 viiKey, u32 objectKey) {
@@ -177,6 +179,14 @@ void VisualModifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, 
     binding_->matrix = world;
     binding_->position = position;
     binding_->skeleton = &skeleton;
+}
+
+bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
+    if (!binding_ || !binding_->skeleton) return false;
+    const std::vector<core::Mat4>& owners = binding_->skeleton->owners();
+    bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();
+    matrix = binding_->matrix;
+    return true;
 }
 
 VisualItem VisualModifier::item() const {

@@ -15,6 +15,7 @@ constexpr u32 kThreshold = 0x1D;       // +0xF8 (the read: the curve +0xF4 at th
 constexpr u32 kOpacity = 0x1E;         // +0x100 (+0xFC)
 constexpr u32 kSpeedU = 0x1F;          // +0x108 (+0x104)
 constexpr u32 kSpeedV = 0x20;          // +0x110 (+0x10C)
+constexpr u32 kProjectionCount = 0xB0101;  // Projector's GetInt (0x4FD740): +0x90
 
 // [I] The parameters SplashRabbids hands its UV mapper (0x4ECB50 / 0x4EC900 on +0x160: a modifier's
 // scale, translation or rotation, made when missing, 0x4ED130) aren't mirrored; nothing in the gamecode
@@ -46,6 +47,7 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
         }
         if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
     }
+    if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
 }
 
 f32 MatAnimLayer::curveAt(int k) const {
@@ -88,16 +90,27 @@ bool MatAnimLayer::setFloat(u32 param, f32 value) {
 }
 
 i32 MatAnimLayer::getInt(u32 param) const {
-    (void)param;
+    if (projector_ && param == kProjectionCount) return i32(projector_->count());  // 0x4FD740
     return -1;  // 0x4ED770, SplashRabbids' too
 }
 
 bool MatAnimLayer::setInt(u32 param, i32 value) {
     (void)param, (void)value;
-    return true;  // 0x5F7880, SplashRabbids' too
+    return true;  // 0x5F7880, SplashRabbids' and Projector's (0x4FD970) too
 }
 
-void MatAnimLayer::update(f32 dt) {
+i32 MatAnimLayer::addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance) {
+    if (!projector_) return -1;  // 0x4ED7D0
+    return projector_->addProjDesc(desc, rank, attach, renderInstance);
+}
+
+void MatAnimLayer::update(f32 dt, const VisualModifier* renderInstance) {
+    if (projector_) {
+        // 0x4FE8D0 (after 0x4EDA10, the draw set up again when it changed). FORCE_PROJECTION: the
+        // loader clears it and nothing sets it
+        projector_->update((source().projector.flags & ProjectorFlags::kForce) != 0, renderInstance);
+        return;
+    }
     if (!splash_) return;  // [I] the other classes' updates set up their draws (BasicRabbids 0x4EDA10): nothing kept here
     // 0x503580
     namespace F = SplashFlags;

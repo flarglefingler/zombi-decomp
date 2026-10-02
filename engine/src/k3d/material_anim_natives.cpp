@@ -1,5 +1,6 @@
 #include "k3d/material_anim_natives.h"
 
+#include "abi/texture_projector.h"
 #include "k3d/material_anim.h"
 #include "k3d/material_anim_commands.h"
 #include "k3d/visual_modifier.h"
@@ -61,6 +62,19 @@ i64 MATANIM_CustomBitsGetInst(zd_MDF* m, i64 inst, i64 level) {
     // (the native asks the modifier for its render instance, vt+0x58, and doesn't use it)
     if (!m || !inst) return 0;
     return instanceOf(inst)->customBitsGet(level);
+}
+
+void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach) {
+    // 0x7D4910: nothing without an instance; command 12 {instance, level, the description's copy, rank,
+    // attach} (0x4EAF80)
+    if (!inst || !desc) return;
+    post(instanceOf(inst), [l = i32(level), d = *desc, r = i32(rank), a = u32(attach) != 0](MatAnimInstance& i) {
+        i.addProjDesc(l, d, r, a);
+    });
+}
+
+void MATANIM_AddHole(i64, i64, i32, const core::Vec3*, const core::Vec3*, f32, i64, i64, i32) {
+    // 0x829D80: an empty function
 }
 
 }  // namespace k3d

@@ -73,6 +73,13 @@ public:
     // The registered item as the renderer takes it, with this frame's palette (0x5199A0) from the
     // skeleton's matrices as they are now, and its material animation instances.
     VisualItem item() const;
+    // What a Projector layer's projections follow (k3d/material_anim_projector.h: 0x4FD980, 0x4FE8D0):
+    // the render instance's matrix (vi +0x20), and, with a skin binding (vi +0xB0), its buffer's
+    // (+0x58: the skeleton's owner matrices) bone `rank` and its matrix (+0x00, the skeleton's
+    // object's). False without a binding; [I] a rank past the skeleton's bones (the exe reads past
+    // the buffer) answers the identity.
+    const core::Mat4& zd_Matrix() const { return matrix_; }
+    bool zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
 
     // Material animations (k3d/material_anim.h; k3d/visual_modifier_mat_anim.cpp). The instances live
     // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were
@@ -126,6 +133,9 @@ private:
     u32 visualMaterialKey_ = 0;
     // vi +0xD4
     std::vector<std::pair<std::shared_ptr<MatAnimInstance>, u32>> matAnims_;
+    // Every instance it made, registered or not: their +0x10 is cleared when it goes, so a message
+    // still in the render list doesn't reach a render instance that's gone
+    std::vector<std::weak_ptr<MatAnimInstance>> made_;
     zd_MatAnimCommands* commands_ = nullptr;  // the world's render list, once an instance was made
     Assets* assets() const;                   // the world's run-time assets (null without an owner)
     MatAnimInstance* matAnimFind(u32 sub) const;  // 0x4EB170: the first registered for the entry

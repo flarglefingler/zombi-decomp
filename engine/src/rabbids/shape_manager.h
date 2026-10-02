@@ -110,6 +110,12 @@ public:
     // 0x1027AB70(channel, param): MATANIM_GetFloat of the channel's first entry whose object renders
     // and whose level is on; 0 for none
     f32 channelFloatGet(i32 channel, i32 param) const;
+    // 0x10279FF0(region, channel, desc, rank, attach), the hit effect's wound (docs/gameplay/gore.md
+    // 7.2): for each of the channel's entries of exactly that region with a visual (+4; its object isn't
+    // asked), the level switched on (MATANIM_SetInt 0x10000001, 1) and the projection added to it
+    // (MATANIM_AddProjDesc with the bone's rank and attach). The channel's state (+0x14) stays; nothing
+    // is queued before the map. Returns how many entries it reached (tools)
+    i32 channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach);
     // Tools only: how many of the channel's entries are of a region in `regions`, and its state (+0x14)
     i32 zd_ChannelEntries(i32 channel, u32 regions) const;
     bool zd_ChannelOn(i32 channel) const;

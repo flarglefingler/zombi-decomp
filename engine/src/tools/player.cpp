@@ -73,7 +73,12 @@
 // the puppet that spawned it, the bone it's linked to and its matrix), per state change of an
 // effect object's rabbids::SFX_ParticuleAutoDestroy ("gore fxN state from -> to": 5 stopped, 4
 // waiting to start, 3 alive, 2 decaying, 1 ending, 0 done) and per destruction ("gore fxN
-// destroyed"); fxN numbers the effect objects in the order they were spawned.
+// destroyed"); fxN numbers the effect objects in the order they were spawned. A hit's wound
+// ("gore wound channel C region R by OBJECT bone B rank K size S roll R texture T at X Y Z dir D
+// entries N": CharacterVFX's call 0x10271400 and how many of the Shape_Manager's entries it reached),
+// and every change of a run-time item's Projector layer's projections, as the frame's render update
+// left them ("gore projections OBJECT MTA layer L count C last S", then a line per slot with its
+// texture, bone rank and the projector's origin and direction in the world).
 // --motion [NAME] prints on each row every MOTION body of the run-time objects (those whose object's
 // name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
 // group, its position, and for a bone-linked body the largest difference between its matrix and its
@@ -102,6 +107,7 @@
 #include <memory>
 #include <set>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include "act/modifier.h"
@@ -918,9 +924,39 @@ int main(int argc, char** argv) {
                                 e.to, e.count < 0 ? "" : core::format(", arms off (%d entries)", e.count).c_str(),
                                 e.material < 0 ? "" : core::format(", weapon off (%d levels)", e.material).c_str());
                     break;
+                case zd_GoreEvent::kWound:
+                    std::printf("%6u %7.3f gore wound channel 0x%X region %d by %s bone %08X rank %d size %.4f roll %.4f "
+                                "texture %08X %s at %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f entries %d\n",
+                                f, f * dt, e.channel, e.region, objName(e.owner).c_str(), e.bone, e.rank, e.size, e.roll,
+                                e.templateKey, lib.nameOf(e.templateKey).c_str(), e.position.x, e.position.y, e.position.z, e.axisZ.x,
+                                e.axisZ.y, e.axisZ.z, e.count);
+                    break;
                 default: break;
             }
         }
+    };
+    // --gore: the run-time items' Projector layers' projections, a line when a layer's count or last
+    // slot changes
+    std::map<std::tuple<u32, u32, u32, u32>, std::pair<u32, i32>> projections;
+    auto projectionsCheck = [&](u32 f) {
+        for (const k3d::VisualItem& it : player.visualItems())
+            for (const k3d::MatAnimDraw& d : it.matAnims)
+                for (size_t li = 0; li < d.layers.size(); li++) {
+                    const k3d::MatAnimProjectorDraw* p = d.layers[li].projector.get();
+                    if (!p) continue;
+                    auto& last = projections[{it.objectKey, it.viiKey, d.sub, u32(li)}];
+                    if (last.first == p->count && last.second == p->lastSlot) continue;
+                    last = {p->count, p->lastSlot};
+                    std::printf("%6u %7.3f gore projections %s %s layer %zu count %u last %d\n", f, f * dt,
+                                lib.nameOf(it.objectKey).c_str(), lib.nameOf(d.layers[li].mtaKey).c_str(), li, p->count,
+                                p->lastSlot);
+                    for (u32 k = 0; k < p->count && k < 4; k++) {
+                        const k3d::MatAnimProjectorDraw::Slot& s = p->slots[k];
+                        std::printf("%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f\n",
+                                    f, f * dt, k, s.texture, lib.nameOf(s.texture).c_str(), s.rank, s.origin.x, s.origin.y, s.origin.z,
+                                    -s.direction[0], -s.direction[1], -s.direction[2], s.fade);
+                    }
+                }
     };
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
@@ -971,7 +1007,10 @@ int main(int argc, char** argv) {
             }
             if (melee) pafsCheck(frame);
             if (!probes.empty()) probesCheck(frame);
-            if (gore) goreCheck(frame);
+            if (gore) {
+                goreCheck(frame);
+                projectionsCheck(frame);
+            }
             if (sound) {
                 // The sounds the gamecode started this frame (with the Material switch of their kit
                 // and the globals 10, the fall's height, and 11, the speed, as the frame left

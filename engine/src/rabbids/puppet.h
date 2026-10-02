@@ -234,6 +234,9 @@ public:
     void channelSet(i32 channel, bool on, u32 regions);
     void channelFloatSet(i32 channel, i32 param, f32 value);
     f32 channelFloatGet(i32 channel, i32 param) const;
+    // 0x10271400: a projection on a channel's entries of a region (0x10279FF0: the hit effect's wound);
+    // how many entries it reached (tools), 0 without a Shape_Manager
+    i32 channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach);
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.

@@ -197,6 +197,7 @@ add_library(zd_engine STATIC
   src/k3d/visual_modifier_mat_anim.cpp
   src/k3d/material_anim.cpp
   src/k3d/material_anim_layer.cpp
+  src/k3d/material_anim_projector.cpp
   src/k3d/material_anim_commands.cpp
   src/k3d/material_anim_natives.cpp
   src/k3d/natives.cpp
@@ -568,6 +569,7 @@ set(ZD_RENDER_SOURCES
   src/render/metal/shadows.mm
   src/render/metal/gbuffer.mm
   src/render/metal/forward.mm
+  src/render/metal/projector_material.mm
   src/render/metal/particles.mm
   src/render/metal/texture_projection.mm
   src/render/metal/effects.mm

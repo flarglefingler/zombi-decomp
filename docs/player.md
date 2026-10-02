@@ -157,7 +157,7 @@ the view (vt+0x44, 0x10194DE0): the requests, the view in the puppet's frame, th
 the blend (0x10190AD0)
 first person: no offset, no collision (the third-person sphere cast 0x101945F0 is skipped)
 orthonormalise keeping X: Y = Z × X, Z = X × Y, each normalised; camera.SetMatrix(M)   (0x10190C40)
-viewport: CAM_ViewFocalSet(0, focal); CAM_ViewMatrixSet(viewport, camera)   (exe 0x4B5B40: rows X, Y, −Z, T)
+viewport: CAM_ViewFocalSet(0, focal); CAM_ViewMatrixSet(viewport, camera)   (exe 0x4B5B40: rows X, −Z, Y, T: x right, y down, z the sight)
 ```
 
 - **The eye** is the `CamProp1` bone, a child of Head in `H_M_reg_Skelet.skn` (`05D190B2`, the Casual survivor's skeleton). There's no constant offset. Bind pose: (0.002, 0.054, **1.660**) above the feet, axes X right, Y forward (sight), Z up; the hips are at z 0.999. **In play the animations pose it** [V: decoded, [formats/animation.md](formats/animation.md) 5.5]: standing (the idle, `FPS_WAIT_W00`) it's at (−0.0001, **−0.2001, 1.6000**), 1.60 m up and 0.20 m *behind* the feet, still. The engine plays the animations ([formats/animation.md](formats/animation.md) 7), so its eye is the animated `CamProp1`.

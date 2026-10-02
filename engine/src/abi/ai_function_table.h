@@ -293,7 +293,9 @@ struct AIFunctionTable {
     i64 (*ACT_NodeActionIsFinished)(zd_MDF* kit, i64 tree, i64 node);  // 2476, exe 0x7FD8E0: the action node's action has ended (+0xAB)
     void* zd_unused_2477_2477[1];
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
-    void* zd_unused_2479_2644[166];
+    void* zd_unused_2479_2484[6];
+    void (*MATANIM_AddHole)(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size, i64 a, i64 b, i32 c);  // 2485, exe 0x829D80: nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call (Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size and 0, 0xB0008, 0
+    void* zd_unused_2486_2644[159];
     i64 (*PAR_AreAllSubFXDead)(zd_MDF* par);  // 2645, exe 0x7ED360: every sub-system of the PAR modifier is dead (its generator's state 5)
     void* zd_unused_2646_2691[46];
     i64 (*TBL_NumShapesGet)(zd_MDF* table);  // 2692, exe 0x73AA40: the table's shape count (0x6A0DF0)
@@ -308,7 +310,9 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
     i64 (*TBL_LinkExists)(zd_MDF* table, i64 link);  // 2703, exe 0x73A380: the link exists
-    void* zd_unused_2704_2710[7];
+    void* zd_unused_2704_2705[2];
+    void (*MATANIM_AddProjDesc)(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);  // 2706, exe 0x7D4EA0: a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach read as 32-bit
+    void* zd_unused_2707_2710[4];
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
     void* zd_unused_2712_2717[6];
     i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
@@ -490,6 +494,7 @@ static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*))
 static_assert(offsetof(AIFunctionTable, SKL_RankByChannelGet) == 2458 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_AddHole) == 2485 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_AreAllSubFXDead) == 2645 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_NumShapesGet) == 2692 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_NumShapeObjsGet) == 2693 * sizeof(void*));
@@ -501,6 +506,7 @@ static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGet) == 2699 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 2702 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkExists) == 2703 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));

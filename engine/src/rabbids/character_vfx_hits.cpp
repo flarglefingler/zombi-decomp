@@ -6,6 +6,7 @@
 #include "abi/physics.h"
 #include "abi/texture_projector.h"
 #include "rabbids/character_vfx.h"
+#include "rabbids/gore_log.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/puppet.h"
@@ -106,11 +107,22 @@ void CharacterVFX::hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 typ
     const i32 pick = i32(g_zd_Random.step()) % (n < 0 ? -n : n);
     d.texture = projectedTextures_[size_t(pick)];
     // 0x10271400(region, channel, desc, rank, 1): the Shape_Manager's projection on the material
-    // channel (MATANIM_AddProjDesc, gore.md 7.2). [I] Package 6: recorded
-    (void)region;
-    (void)channel;
-    (void)rank;
-    hook("wound 0x10271400");
+    // channel's entries of the region (0x10279FF0: MATANIM_AddProjDesc, gore.md 7.2)
+    const i32 entries = puppet_->channelProjectionAdd(region, channel, &d, i32(rank), true);
+    zd_GoreEvent e;
+    e.kind = zd_GoreEvent::kWound;
+    e.owner = puppet_->object;
+    e.bone = bone;
+    e.position = bonePos;
+    e.axisZ = dir;
+    e.size = d.width;
+    e.roll = d.roll;
+    e.templateKey = d.texture;
+    e.channel = channel;
+    e.region = region;
+    e.rank = i32(rank);
+    e.count = entries;
+    zd_GoreLogAdd(e);
 }
 
 void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {

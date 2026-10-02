@@ -107,8 +107,14 @@ i32 MatAnimInstance::customBitsGet(i64 level) const {
     return i32(layers_[size_t(l)].group());
 }
 
+void MatAnimInstance::addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach) {
+    // 0x4EAF80: the level from 0 to the last; 0x499A30 then takes its low 16 bits (clamped to the last)
+    if (level < 0 || u32(level) >= layers_.size()) return;
+    layers_[clampLevel(u32(level), layers_.size())].addProjDesc(desc, rank, attach, renderInstance_);
+}
+
 void MatAnimInstance::update(f32 dt) {
-    for (MatAnimLayer& l : layers_) l.update(dt);  // 0x499E80
+    for (MatAnimLayer& l : layers_) l.update(dt, renderInstance_);  // 0x499E80
 }
 
 MatAnimDraw MatAnimInstance::draw(u32 sub) const {
@@ -123,6 +129,8 @@ MatAnimDraw MatAnimInstance::draw(u32 sub) const {
         dl.splash = l.splash();
         std::copy(l.curves(), l.curves() + 4, dl.curves);
         dl.colorAlpha = l.colorAlpha();
+        if (const MatAnimProjector* p = l.projector(); p && p->draw().count)
+            dl.projector = std::make_shared<MatAnimProjectorDraw>(p->draw());
         d.layers.push_back(dl);
     }
     return d;

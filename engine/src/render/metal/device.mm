@@ -308,6 +308,13 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
         sfxGBufferSkinned = makePipeline(skinnedSfx, sfxGBufferPs, gbuf, kDepthFormatMtl(), svd, false, kStencilFormat);
+        id<MTLFunction> projPs = fn("material/ProjectorMaterial", "FW_ps_Main");
+        id<MTLFunction> projVs = fn("material/ProjectorMaterial", "FW_vs_Main");
+        id<MTLFunction> projSkinnedVs = fn("material/ProjectorMaterial", "FW_vs_Main_Skinning");
+        for (u32 b = 0; b < 5; b++) {
+            projForward[b] = makeSfxPipeline(projVs, projPs, kHdrFormat, b, vd);
+            projForwardSkinned[b] = makeSfxPipeline(projSkinnedVs, projPs, kHdrFormat, b, svd);
+        }
         gbufferDepthPass = makePipeline(quad, fn("zd/core/gbufferDepth", "fs_gbuffer_depth"), {}, kDepthFormatMtl(), nil);
     }
     {

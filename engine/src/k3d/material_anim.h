@@ -31,6 +31,9 @@ struct MatAnimDraw {
         bool splash = false;
         f32 curves[4] = {};    // f4_Curves
         f32 colorAlpha = 1;    // f4_Color.w
+        // A Projector layer's projections as its update left them (null for another class, or
+        // without a projection)
+        std::shared_ptr<const MatAnimProjectorDraw> projector;
     };
     std::vector<Layer> layers;
 };
@@ -61,15 +64,24 @@ public:
     f32 getFloat(u32 level, u32 param) const;
     // MATANIM_CustomBitsGetInst (0x4D2710): the layer's group (+0x14), 0 past the last
     i32 customBitsGet(i64 level) const;
+    // The render list's command 12 (MATANIM_AddProjDesc, 0x4EAF80 -> 0x499A30): a level from 0 to the
+    // last (else nothing), its low 16 bits; the layer's vt+0x8C with the render instance (then its
+    // pass mask again, 0x499AA0, and the render instance's vt+0x10: nothing here needs them)
+    void addProjDesc(i32 level, const zd_TextureProjectorDesc& desc, i32 rank, bool attach);
 
     // 0x499E80: every layer's update (vt+0x1C)
     void update(f32 dt);
+
+    // +0x10: the render instance it was made for (0x4D0B30), which a Projector layer's projections
+    // follow
+    void renderInstanceSet(const VisualModifier* ri) { renderInstance_ = ri; }
 
     MatAnimDraw draw(u32 sub) const;
 
 private:
     std::vector<MatAnimLayer> layers_;
     u32 mtaKey_ = 0;  // +0xC: the .mta it copies
+    const VisualModifier* renderInstance_ = nullptr;  // +0x10
     zd_MatAnimCommands* commands_ = nullptr;
 };
 

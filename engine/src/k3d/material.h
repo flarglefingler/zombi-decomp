@@ -232,6 +232,25 @@ struct MaterialLayer {
         UvMapper uv[2];                // +0x50 the distortion map's UVs (mat_UV1), +0xA8 the mask's (mat_UV2)
     } refraction;
 
+    // K3D_material_Projector (material/ProjectorMaterial.fx, "Projector"; vtable 0xC6E250, 0x450
+    // bytes): the blood of the zombies' wounds, a layer that draws only the projections a material
+    // animation instance's copy of it is given (MATANIM_AddProjDesc; k3d/material_anim_projector.h).
+    // Load 0x4FE480, defaults 0x4FDCB0; the draw setup 0x4FDDB0 turns these into defines and
+    // constants. Texture slots: 0 the diffuse (+0x54, colour +0x5C, enable +0x58), 1 the normal map
+    // (+0x70, colour +0x78, enable +0x74), in textureSlots / slotParams. Only the zombies' two library
+    // materials have one (VFX_Zombies_Generic_Shaders_BloodLight / _BloodHeavy.mta).
+    struct Projector {
+        u32 flags = 0;              // +0x50 (bit 2, FORCE_PROJECTION, cleared by the loader): see ProjectorFlags
+        f32 threshold = 0.5f;       // +0x8C: f4_tresholdSelfIllum.x (USE_ALPHATEST)
+        u32 blendState = 0x25;      // +0x3E0: the draw's blend state (0x4AB7F0)
+        f32 specIntensity = 0;      // +0x3E4: f4_specParam.x
+        f32 specPower = 1;          // +0x3E8: f4_specParam.y
+        f32 selfIllum = 0;          // +0x3F4: f4_tresholdSelfIllum.y
+        f32 envBlur = 0.5f;         // +0x3F0: f4_specParam.z
+        f32 envIntensity = 1;       // +0x3EC: f4_specParam.w
+        UvMapper uv;                // +0x3F8: the diffuse's and the normal map's UVs (mat_UV1)
+    } projector;
+
     // A texture slot's key when both the key and the slot's enable flag are set, else 0.
     u32 slotKey(size_t i) const;
     bool isClass(const char* name) const { return classDecoded && className == name; }
@@ -248,6 +267,17 @@ struct MaterialLayer {
     f32 rimMul() const { return rim[0]; }       // f4_RimParams.y
     f32 specCubeIntensity() const { return rim[3] * 0.25f; }  // f4_RimParams.w
 };
+
+// K3D_material_Projector flags (+0x50), from its draw setup 0x4FDDB0 and pass mask 0x4FE890.
+namespace ProjectorFlags {
+constexpr u32 kDistFade = 0x1;          // USE_DIST_FADE
+constexpr u32 kAngularFade = 0x2;       // USE_ANGULAR_FADE
+constexpr u32 kForce = 0x4;             // FORCE_PROJECTION (drawn without projections; the loader clears it)
+constexpr u32 kAlphaTest = 0x8;         // USE_ALPHATEST
+constexpr u32 kDiffuseLighting = 0x10;  // DO_DIFFUSE_LIGHTING
+constexpr u32 kSpecularLighting = 0x20; // DO_SPECULAR_LIGHTING
+constexpr u32 kBoxEnv = 0x40;           // without it the draw's BOX_ENV0/1 are masked out
+}  // namespace ProjectorFlags
 
 // BasicRabbids flags (+0x50) the renderer uses.
 namespace BasicRabbidsFlags {

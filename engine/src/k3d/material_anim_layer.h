@@ -4,6 +4,7 @@
 
 #include "k3d/curve.h"
 #include "k3d/material.h"
+#include "k3d/material_anim_projector.h"
 
 // A layer of a material animation instance (k3d/material_anim.h): the copy its class makes of a .mta's
 // layer (vt+0x4C; SplashRabbids 0x5031F0: a new object of the class, then 0x501420 -> 0x4ED7E0, a
@@ -11,8 +12,10 @@
 // its class's run-time values are its own from then on. The class data stays the source's (the parsed
 // .mta's k3d::MaterialLayer, shared); what the MATANIM calls and the class's per-frame update change is
 // kept here. Of the classes, SplashRabbids' parameters and update are mirrored (0x501310, 0x500CA0,
-// 0x503580); a layer of another class answers as the base class does (K3D_material, vtable 0xC6D048:
-// GetFloat -1 0x4ED740, GetInt -1 0x4ED770, SetFloat and SetInt "changed" 0x5F7880).
+// 0x503580) and Projector's projections (k3d/material_anim_projector.h: its AddProjDesc, update and
+// GetInt 0xB0101); a layer of another class answers as the base class does (K3D_material, vtable
+// 0xC6D048: GetFloat -1 0x4ED740, GetInt -1 0x4ED770, SetFloat and SetInt "changed" 0x5F7880,
+// AddProjDesc -1 0x4ED7D0).
 // docs/formats/material.md, Material animation instances.
 namespace k3d {
 
@@ -40,10 +43,16 @@ public:
     bool setFloat(u32 param, f32 value);
     i32 getInt(u32 param) const;
     bool setInt(u32 param, i32 value);
+    // vt+0x8C: a projection (Projector 0x4FD980, its slot; the others -1, 0x4ED7D0). `renderInstance`:
+    // the instance's +0x10
+    i32 addProjDesc(const zd_TextureProjectorDesc& desc, i32 rank, bool attach, const VisualModifier* renderInstance);
 
     // vt+0x1C, once a frame (SplashRabbids 0x503580: its +0x5C holds the frame it last ran): the
-    // material clock and f4_Curves, with the frame's dt (TIME's, DAT_00D93A64)
-    void update(f32 dt);
+    // material clock and f4_Curves, with the frame's dt (TIME's, DAT_00D93A64); Projector's 0x4FE8D0:
+    // its projections followed into the world through the render instance
+    void update(f32 dt, const VisualModifier* renderInstance);
+    // A Projector layer's projections (null for another class)
+    const MatAnimProjector* projector() const { return projector_.get(); }
 
     // What the renderer draws the layer with (SplashRabbids): f4_Curves as the last update left them
     // (threshold, opacity, U and V translation) and slot 0's colour alpha (+0x7C, param 0x10006)
@@ -65,6 +74,8 @@ private:
     f32 colorAlpha_ = 1;           // +0x7C: slot 0's colour alpha
     std::shared_ptr<const Curve> curves_[4];  // +0xF4, +0xFC, +0x104, +0x10C
     f32 curvesNow_[4] = {};        // f4_Curves (0x503580's locals, into VS_MatConst)
+    // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none
+    std::unique_ptr<MatAnimProjector> projector_;
 };
 
 }  // namespace k3d

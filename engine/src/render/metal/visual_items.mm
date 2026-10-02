@@ -7,7 +7,8 @@
 // (k3d/material_anim.h) draws the instance's active layers instead of its material's. Its SplashRabbids
 // layers draw as the scene's do (the draw loop is the same for every render instance, 0x5A6EA0): blend
 // mode 0 in the G-buffer after the scene's (tech_GBuffer), the others in the forward pass, skinned
-// through FW_vs_Main_Skinning. What isn't the game's yet: docs/deviations.md T21.
+// through FW_vs_Main_Skinning; its Projector layers with projections in the forward pass too
+// (projector_material.mm). What isn't the game's yet: docs/deviations.md T21.
 #include "render/metal/renderer_impl.h"
 
 #include <bit>
@@ -177,6 +178,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     const k3d::MaterialLayer& ml = src->layers[l.index];
                     if (!ml.classDecoded && (i != 0 || neverInSceneColour(ml.className))) continue;
                     if (ml.isClass("Refraction")) continue;
+                    // A Projector layer draws only with a projection (its pass mask, 0x4FE890: none
+                    // without, unless FORCE_PROJECTION, which the loader clears)
+                    if (ml.isClass("Projector") && !l.projector && !(ml.projector.flags & k3d::ProjectorFlags::kForce)) continue;
                     drawn.push_back({l.mtaKey, int(l.index), &l});
                     if (firstLayerOnly) break;
                 }
@@ -214,6 +218,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                             itemShadowSolid.push_back(b);
                             batchQueued = true;
                         }
+                    } else if (mta && mta->castsSpotShadow() && mat->projector) {
+                        shadowRoute = "no shadow: a Projector layer (it excludes pass 2, 0x54A8B0)";
                     } else if (mta && mta->castsSpotShadow() && !mat->sfx && !mat->smog && !mat->decal && !mat->sky) {
                         item.spotShadow = 2;
                         (mat->shadowMask ? itemShadowMasked : itemShadowSolid).push_back(item);
@@ -224,7 +230,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         shadowRoute = "no shadow: a SplashRabbids, smog, decal or sky layer";
                     }
                 }
-                const bool gbuffer = !mat->sfx && !mat->decal && !mat->sky && !mat->smog && mat->alpha != k3d::AlphaMode::Blend;
+                const bool projector = mat->projector != nullptr;
+                const bool gbuffer = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog &&
+                                     mat->alpha != k3d::AlphaMode::Blend;
                 // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
                 // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward). [I] Not one
                 // that refracts (the copy pass isn't made for items)
@@ -235,6 +243,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                              part.depthBatch ? ", depth batch" : "", library->nameOf(dl.mtaKey).c_str(), layer,
                              dl.anim ? " (an instance's)" : "",
                              forward      ? "forward, SplashRabbids"
+                             : projector  ? "forward, Projector"
                              : sfxGBuffer ? "G-buffer, SplashRabbids"
                              : !gbuffer   ? "not drawn (a forward BasicRabbids, refracting SplashRabbids, decal or sky layer, T21)"
                              : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
@@ -243,7 +252,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 if (gbuffer) {
                     (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;
-                } else if (forward) {
+                } else if (forward || projector) {
                     itemBlend.push_back(item);
                 } else if (sfxGBuffer) {
                     itemSfxOpaque.push_back(item);

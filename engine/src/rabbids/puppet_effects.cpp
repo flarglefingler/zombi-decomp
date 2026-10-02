@@ -119,4 +119,10 @@ f32 Puppet::channelFloatGet(i32 channel, i32 param) const {
     return m ? m->channelFloatGet(channel, param) : 0.0f;
 }
 
+i32 Puppet::channelProjectionAdd(i32 region, i32 channel, const zd_TextureProjectorDesc* desc, i32 rank, bool attach) {
+    // 0x10271400
+    Shape_Manager* m = instanceOf<Shape_Manager>(object);
+    return m ? m->channelProjectionAdd(region, channel, desc, rank, attach) : 0;
+}
+
 }  // namespace rabbids

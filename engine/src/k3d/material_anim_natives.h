@@ -30,5 +30,15 @@ void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value);
 i64 MATANIM_CustomBitsGet(zd_MDF* visual, i64 sub, i64 level);
 // 2720 (0x7D5840 -> 0x4D2710): the group of the instance's level `level`, 0 past the last
 i64 MATANIM_CustomBitsGetInst(zd_MDF* visual, i64 inst, i64 level);
+// 2706 (0x7D4EA0 -> 0x7D4910: the render list's command 12, its own copy of the description (0x76D8C0)
+// with the rank and attach at +0x88 / +0x8C, 32-bit -> 0x4EAF80 -> 0x499A30): a projection added to
+// a layer, which only a Projector layer takes (k3d/material_anim_projector.h, 0x4FD980). The DLL pushes
+// the attach as 64-bit (0x1027A07F); the native reads its low 32 bits
+void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);
+// 2485 (0x829D80): nothing. On PC the native is an empty function (the one EVE_Skip shares); its
+// script entry (0x7D4AD0) reads the nine arguments the DLL's one call pushes (Shape_Manager
+// 0x10274020) and calls it
+void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size,
+                     i64 a, i64 b, i32 c);
 
 }  // namespace k3d

@@ -410,6 +410,43 @@ struct RefractionUniforms {
     u32 features[4];
 };
 
+// shaders/material/ProjectorMaterial.metal feature bits (the ProjectorMaterial.fx defines).
+namespace Proj {
+constexpr u32 kDistFade = 1u << 0, kAngularFade = 1u << 1, kForce = 1u << 2, kAlphaTest = 1u << 3;
+constexpr u32 kDiffuseLighting = 1u << 4, kSpecularLighting = 1u << 5, kDiffuse = 1u << 6, kBump = 1u << 7;
+constexpr u32 kBc5 = 1u << 8, kUvTransform = 1u << 9;
+}  // namespace Proj
+
+// A K3D_material_Projector layer (projector_material.mm): what its draw setup (0x4FDDB0) derives from
+// its class data. It draws only a material animation instance's projections.
+struct ProjectorMaterial {
+    k3d::MaterialLayer::Projector p;
+    id<MTLTexture> diffuse, normal;  // samplers 4 and 5 (Internal/White when off)
+    u32 features = 0;                // Proj:: bits
+    u32 blend = 1;                   // its blend state 0x25..0x28 as the forward blend modes 1..4
+    f32 diffuseColor[4] = {1, 1, 1, 1};  // f4_diffuseColor: slot 0's colour (+0x5C)
+};
+
+// shaders/material/ProjectorMaterial.metal ProjUniforms
+struct ProjUniforms {
+    f32 model[16];
+    f32 modelViewProj[16];
+    f32 worldToTexture[12][4];
+    f32 projDirection[4][4];
+    f32 uvMat[2][4];
+    f32 distFade12[4];
+    f32 distFade34[4];
+    f32 globalFade[4];
+    f32 thresholdSelfIllum[4];
+    f32 diffuseColor[4];
+    f32 specParam[4];
+    f32 viewI[3][4];
+    f32 sh[4][4];
+    u32 features[4];
+    u32 lights[12];
+    u32 lightCounts[4];
+};
+
 // The forward lights a SplashRabbids draw gets (VS c55..: up to 3 omni and 6 spot) and its two
 // box environment lights (BOX_ENV0/1).
 struct ForwardLights {
@@ -451,6 +488,8 @@ struct GpuMaterial {
     // K3D_material_Refraction (postprocess/refraction_3DPass.metal): drawn into the refraction
     // effect's perturbation texture only
     std::shared_ptr<RefractionMaterial> refraction;
+    // K3D_material_Projector (material/ProjectorMaterial.metal): a run-time item's projections, forward
+    std::shared_ptr<ProjectorMaterial> projector;
     // SmogRabbids (rabbids/smog.metal): drawn into the smog buffer
     bool smog = false;
     u32 smogMode = 0;
@@ -847,6 +886,7 @@ struct Renderer::Impl {
     void setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void updateSfx(SfxMaterial& m, f32 dt);
     void setupRefraction(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
+    void setupProjector(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void setupSky(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d::Assets& assets);
     void addEnvLight(const k3d::SceneLight& sl, k3d::Assets& assets);
@@ -882,13 +922,16 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
-    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids layers
+    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids layers and Projector layers
     std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
     size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
     bool itemDepthRange = false;   // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
     id<MTLRenderPipelineState> sfxGBufferSkinned;     // FW_vs_Main_Skinning with GM_ps_Main
+    id<MTLRenderPipelineState> projForward[5], projForwardSkinned[5];  // ProjectorMaterial's, by blend mode
+    // A Projector layer's draw in the forward pass (projector_material.mm)
+    void drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam, FrameStats& stats);
     id<MTLRenderPipelineState> gbufferDepthPass;  // zd/core/gbufferDepth.metal
     id<MTLDepthStencilState> depthAlwaysWrite;     // its depth: always written
     MTLVertexDescriptor* skinnedVertexDescriptor;

@@ -262,6 +262,11 @@ ENTRIES = [
     (2458, 'i64', 'zd_MDF* skeleton, i64 joint', "the bone's index in the skeleton (0x635660), -1 for none", None),
     (2476, 'i64', 'zd_MDF* kit, i64 tree, i64 node', "the action node's action has ended (+0xAB)", None),
     (2478, 'i64', 'zd_OBJ* object, i64 type', 'how many modifiers of that type the object has (0x633F00)', None),
+    (2485, 'void', 'i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size, '
+     'i64 a, i64 b, i32 c',
+     "nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call "
+     "(Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size "
+     "and 0, 0xB0008, 0", None),
     (2645, 'i64', 'zd_MDF* par', "every sub-system of the PAR modifier is dead (its generator's state 5)", None),
     (2692, 'i64', 'zd_MDF* table', "the table's shape count (0x6A0DF0)", None),
     (2693, 'i64', 'zd_MDF* table', "how many objects the table's shape links hold (0x6A0E10)", None),
@@ -280,6 +285,11 @@ ENTRIES = [
     (2702, 'i64', 'zd_MDF* kit, i64 list, i64 index',
      "a crossed sound signal's m_mdfRank (the sound kit's rank)", None),
     (2703, 'i64', 'zd_MDF* table, i64 link', 'the link exists', None),
+    (2706, 'void', 'i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach',
+     "a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past "
+     "the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the "
+     "oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach "
+     "read as 32-bit", None),
     (2711, 'i64', 'zd_MDF* kit, i64 tree, i64 key', 'the tree has that variable (0 or 1)', None),
     (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
     (2720, 'i64', 'zd_MDF* visual, i64 inst, i64 level', "the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last",

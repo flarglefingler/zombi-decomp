@@ -90,7 +90,8 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
 // state 0. The copy target is cleared once per frame and kept between objects. Particle
 // batches sort with the rest by their system's position. The run-time objects' forward SplashRabbids
 // layers (a material animation instance's, visual_items.mm) sort with the rest, skinned through
-// FW_vs_Main_Skinning and with their depth range (draw mask 0x100) as in the G-buffer.
+// FW_vs_Main_Skinning and with their depth range (draw mask 0x100) as in the G-buffer, and so do their
+// Projector layers with projections (projector_material.mm).
 void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                                    id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                                    const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats) {
@@ -149,6 +150,10 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     };
     begin(hdrRT, MTLLoadActionLoad);
     for (const Entry& en : entries) {
+        if (en.item && en.item->material->projector) {  // a run-time item's Projector layer
+            drawProjector(enc, *en.item, cam, stats);
+            continue;
+        }
         if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
             [enc setDepthStencilState:depthDecal];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
             [enc setRenderPipelineState:forwardBasic[en.item->material->blendMode]];

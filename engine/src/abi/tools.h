@@ -155,7 +155,9 @@ struct zd_GoreEvent {
         kBloodCamera = 10,
         // The update's zero read: the reads left `from` -> `to`, the arms' opacity in `alpha`; at 0
         // the arms' entries switched off in `count` and the weapon's levels in `material` (-1 none)
-        kBloodState = 11
+        kBloodState = 11,
+        // A hit's wound (rabbids::CharacterVFX 0x10271400, the fields below)
+        kWound = 12
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
@@ -168,8 +170,13 @@ struct zd_GoreEvent {
     // alpha: the alpha set; release: with `now` in `to`
     i32 projector = -1;
     f32 size = 0, roll = 0, nearPlane = 0, farPlane = 0, alpha = 0;
-    // impact: the game material, the weapon type and the SFX manager's count after it (+0x8B8)
+    // impact: the game material, the weapon type and the SFX manager's count after it (+0x8B8);
+    // wound: count the Shape_Manager's entries it reached
     i32 material = -1, weaponType = -1, count = 0;
+    // wound (the hit effect's, 0x10271400): the channel, the region and the bone's rank; owner the
+    // puppet's object, bone, position the bone's, axisZ the direction, size the box's width, roll, and
+    // templateKey the texture
+    i32 channel = 0, region = 0, rank = -1;
 };
 
 // A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.

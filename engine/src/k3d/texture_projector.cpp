@@ -81,8 +81,8 @@ Rows inverse(const Rows& a) {
 
 }  // namespace
 
-void TextureProjector::fill(const zd_TextureProjectorDesc& d) {
-    // 0x523F20
+core::Mat4 projectorMatrix(const zd_TextureProjectorDesc& d) {
+    core::Mat4 matrix;
     const core::Vec3 dir = unit(d.direction);
     if (d.matrix[15] == 0.0f) {
         // 0xB63390(dir, (0, 0, 1) DAT_00DB9350): Z the direction, Y up, X = Y × Z (Y.x + 1 when
@@ -121,6 +121,12 @@ void TextureProjector::fill(const zd_TextureProjectorDesc& d) {
     } else {
         for (int i = 0; i < 16; i++) matrix.m[i] = d.matrix[i];
     }
+    return matrix;
+}
+
+void TextureProjector::fill(const zd_TextureProjectorDesc& d) {
+    // 0x523F20
+    matrix = projectorMatrix(d);
     texture = d.texture;  // 0x523370 (the texture object, resolved by key)
     halfWidth = d.width * 0.5f;
     halfHeight = d.height * 0.5f;

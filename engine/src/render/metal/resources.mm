@@ -191,6 +191,8 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             setupSfx(gm, layer, assets);
         } else if (layer.isClass("Refraction")) {
             setupRefraction(gm, layer, assets);
+        } else if (layer.isClass("Projector")) {
+            setupProjector(gm, layer, assets);
         } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
             if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
         }

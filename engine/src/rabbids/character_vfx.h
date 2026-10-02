@@ -32,9 +32,9 @@ public:
     // 0x10269930: every effect destroyed (the head's stages, the hits', the splashes', the mouth's,
     // the stuck projectiles', the cut limbs'), the cut and stuck sets emptied, the decay ended, every
     // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
-    // and the blood mouth started (0x10265430). [I] The burning, electrified and special zombies'
-    // parts and the material channels (0x3D, 0xC, 0xD, 0xB, 2, 1 off: the Shape_Manager's, package 6)
-    // aren't mirrored.
+    // and the blood mouth started (0x10265430); the material channels off through the Shape_Manager
+    // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F). [I] The burning,
+    // electrified and special zombies' parts aren't mirrored.
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
     // the blood mouth's timer (0x10265540). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles
@@ -49,7 +49,7 @@ public:
     // with RandomRotateSFX, kept in the hits' list (+0x2A0); each draws its hole's size from the
     // generator (a hole only with m_bCanGetHoles: [I] recorded); then the wound on the bone (Head,
     // Spine, the forearms, the legs: its size, roll and texture drawn) handed to the Shape_Manager
-    // (0x10271400: [I] recorded, package 6)
+    // (0x10271400: a projection on the blood channel's entries of the bone's region)
     void hitEffect(core::Vec3 pos, core::Vec3 dir, f32 damage, u32 type, i32 weaponType, i32 level, u32 bone,
                    bool armour);
     // 0x102657C0: the blood splash behind: a ray 5 m from `pos` along −v (v = −dir, tilted: a

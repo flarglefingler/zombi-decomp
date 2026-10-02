@@ -225,6 +225,37 @@ bool readRefraction(res::Reader& r, MaterialLayer& l) {
     return true;
 }
 
+// K3D_material_Projector::Load (0x4FE480), version 1 shipped (both layers read to their end): the
+// version, the flags (bit 2 cleared), and, for a version other than 0, two texture slots ({key,
+// colour, enable}: the diffuse +0x54, the normal map +0x70), the threshold, the blend state, the
+// specular intensity and power, the self-illumination, the cube map's blur and intensity and the UV
+// mapper (0x4ED1E0). Returns false when a UV modifier can't be read.
+bool readProjector(res::Reader& r, MaterialLayer& l) {
+    MaterialLayer::Projector& p = l.projector;
+    const u32 v = l.classVersion = r.readU32();
+    p.flags = r.readU32() & ~ProjectorFlags::kForce;  // +0x50
+    l.classFlags = p.flags;
+    l.textureSlots.assign(2, 0);
+    l.slotParams.assign(2, MaterialLayer::SlotParams{});
+    for (MaterialLayer::SlotParams& s : l.slotParams) s.enabled = 0;  // +0x58, +0x74 (0x4FDCB0)
+    if (v == 0) return true;
+    for (int i = 0; i < 2; i++) {
+        l.textureSlots[i] = r.readU32();
+        for (f32& c : l.slotParams[i].color) c = r.readF32();
+        l.slotParams[i].enabled = r.readU32();
+    }
+    p.threshold = r.readF32();      // +0x8C
+    p.blendState = r.readU32();     // +0x3E0
+    p.specIntensity = r.readF32();  // +0x3E4
+    p.specPower = r.readF32();      // +0x3E8
+    p.selfIllum = r.readF32();      // +0x3F4
+    p.envBlur = r.readF32();        // +0x3F0
+    p.envIntensity = r.readF32();   // +0x3EC
+    // (the draw is the forward pass's, its alpha the projections': Blend)
+    l.alpha = AlphaMode::Blend;
+    return readUvMapper(r, p.uv);   // +0x3F8
+}
+
 // K3D_material_SkyMat::Load (0x4D7A00), class version 9 shipped; the params block is
 // 0x4D6EB0. Top-level colours are stored reversed (w, z, y, x); layer colours in order.
 void readSkyMat(res::Reader& r, MaterialLayer& l) {
@@ -509,6 +540,8 @@ Material parseMaterial(const res::Resource& resource) {
             complete = true;
         } else if (l.className == "Refraction") {
             complete = decoded = readRefraction(r, l);
+        } else if (l.className == "Projector") {
+            complete = decoded = readProjector(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
