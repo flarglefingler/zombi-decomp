@@ -98,6 +98,12 @@ public:
     // sectors, and leave out its visuals that don't render. An unchanged object changes nothing;
     // a caster that moved redraws the spot shadow maps.
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+    // The host's own drawing over the finished frame, after FIRe's (the viewer's developer console,
+    // host/devconsole): called at the end of every frame's encode, the offscreen ones' too, with its
+    // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and
+    // its size. Without one the frame is unchanged.
+    using Overlay = std::function<void(void* commandBuffer, void* texture, u32 width, u32 height)>;
+    void setOverlay(Overlay overlay);
     // One frame of the engine clocks (the global time, the UV modifiers' clock, the SplashRabbids
     // material clocks). dt is clamped to 1/6 s like the game's TIME.
     void advance(f32 dt);

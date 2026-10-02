@@ -58,7 +58,7 @@ void Console::pollLog() {
 
 void Console::execute(const std::string& text, bool typed) {
     pollLog();  // what was logged before, before the command's output
-    if (typed) push(Level::Echo, "] " + text);
+    if (typed) print(Level::Echo, "] " + text);
     for (const Words& words : parseCommands(text)) run(words);
 }
 
@@ -152,7 +152,7 @@ void Console::runStartup() {
     printf(Level::Info, "console: %zu start-up command%s (autoexec.cfg, then the +commands)", commands.size(),
            commands.size() == 1 ? "" : "s");
     for (const Words& w : commands) {
-        push(Level::Echo, "] " + joinWords(w));
+        print(Level::Echo, "] " + joinWords(w));
         run(w);
     }
 }

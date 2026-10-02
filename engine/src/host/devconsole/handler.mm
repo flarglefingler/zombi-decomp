@@ -4,8 +4,7 @@
 
 namespace devconsole {
 
-Handler::Handler(Console& console, platform::AppHandler& viewer)
-    : console_(console), viewer_(viewer) {
+Handler::Handler(Console& console, View& view, platform::AppHandler& viewer) : console_(console), view_(view), viewer_(viewer) {
     // quit closes the window the way its close button does (the app ends with its last window)
     console_.onQuit = [] { [NSApp terminate:nil]; };
 }
@@ -13,7 +12,10 @@ Handler::Handler(Console& console, platform::AppHandler& viewer)
 void Handler::update(f32 dt, const platform::Input& input) {
     console_.runStartup();  // the first frame: autoexec.cfg, then the +commands
     console_.pollLog();
-    viewer_.update(dt, input);
+    view_.update(dt, input.scroll);
+    // While the console is open the viewer sees no keys, buttons or mouse movement
+    static const platform::Input none;
+    viewer_.update(dt, view_.open() ? none : input);
 }
 
 void Handler::render(void* commandBuffer, void* pass, u32 width, u32 height) { viewer_.render(commandBuffer, pass, width, height); }

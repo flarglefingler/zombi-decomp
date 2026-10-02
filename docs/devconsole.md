@@ -2,6 +2,26 @@
 
 zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into zd_viewer only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` comes out identical with it built in.
 
+## The window
+
+` (backtick; ~ on keyboards that need Shift, or any layout's key that types either) opens and closes it: a translucent black bar that drops from the top of the frame, `con_height` of its height (0.4), with the scrollback above an input line. While it's open the viewer gets no input (the game runs on, the player standing still, the free camera still) and the mouse is released; closing it gives both back. Esc closes it too.
+
+| Key | What |
+|---|---|
+| Return | runs the line |
+| Tab | completes the name being typed, or a command's argument (`map`'s level states, `give`'s weapons, a variable's 0 and 1, the names `help`, `toggle` and `reset` take); several candidates extend the word to what they share and are listed |
+| Up, Down | the history (kept between runs in the config folder's `console_history.txt`, 500 lines) |
+| Left, Right, Home, End, Ctrl+A, Ctrl+E | move the caret |
+| Backspace, Delete, Ctrl+U, Cmd+Backspace | erase (Ctrl+U and Cmd+Backspace the whole line) |
+| PageUp, PageDown, the wheel; Cmd+Up, Cmd+Down | scroll the scrollback; to its top and bottom |
+| Cmd+V | pastes (line ends become `;`) |
+| Cmd+C, Cmd+Shift+C | copies the input line; the whole scrollback |
+| Ctrl+L | empties the scrollback (`clear`) |
+
+The text is our own overlay, not the game's FIRe HUD: SF Mono (the system's monospace font, `con_font` points, 13) drawn once by CoreText into a glyph atlas (ASCII, Latin-1 and the symbols the log prints; others show as `?`), and the frame's rectangles and glyphs blended over the finished frame by a small Metal pipeline compiled from source when first drawn (`text_renderer.mm`), so nothing of ours goes into the game-mirrored `shaders/` folder. The renderer calls it after FIRe's draw through `render::Renderer::setOverlay`, in the live window and in offscreen runs alike; with the window closed it encodes nothing. Warnings show in yellow, errors in red, the lines run in blue.
+
+Variables: `con_open` (1 opens it: `+con_open 1` shows it in an offscreen render), `con_height`, `con_font`.
+
 ## Syntax
 
 The Source console's:
@@ -76,6 +96,11 @@ Everything is in `engine/src/host/devconsole/`. Outside it, the console is these
 
 - `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into `zd_viewer`;
 - `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window; the viewer's `camera()` and `playing()` accessors.
+
+Two general hooks the console uses, which do nothing without it:
+
+- `host/platform/app.h` and `macos/app.mm`: `AppHandler::keyPress` (a key press as text, before `Input` sees it; false by default);
+- `host/render/renderer.h` and `metal/renderer.mm`: `Renderer::setOverlay` (the host's drawing over the finished frame, after FIRe's; none by default).
 
 The console reaches the engine and the play session only through what the viewer hands it (`devconsole/viewer_link.h`): the renderer, the library, the scene, the collision world, the play session's test hooks. It never includes gamecode headers, and the gamecode isn't touched.
 

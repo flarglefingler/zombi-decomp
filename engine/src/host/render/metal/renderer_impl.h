@@ -1017,6 +1017,8 @@ struct Renderer::Impl {
     std::vector<fire::Player*> firePlayers;
     std::unique_ptr<FirePass> firePass;
     void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
+    // The host's drawing over the finished frame (Renderer::setOverlay: the developer console)
+    Renderer::Overlay overlay;
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
 

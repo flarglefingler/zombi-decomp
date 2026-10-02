@@ -25,6 +25,18 @@ struct Input {
     bool key(char c) const { return keys[u8(c) & 127]; }
 };
 
+// A key pressed (or repeating) as text, before it reaches Input: what a text field needs (the
+// viewer's developer console, host/devconsole). vk: the Windows virtual key (Input::vk's index, 0
+// for none); text: what it types with its modifiers (UTF-8, empty for keys that type nothing);
+// plain: the key's character without them.
+struct KeyPress {
+    u8 vk = 0;
+    char text[16] = {};
+    char plain[8] = {};
+    bool shift = false, control = false, option = false, command = false;
+    bool repeat = false;
+};
+
 class AppHandler {
 public:
     virtual ~AppHandler() = default;
@@ -38,6 +50,9 @@ public:
     // Polled every frame: while true the mouse is captured (the cursor hidden and held still,
     // Input::rawMouseX/Y report its movement). Released while the window isn't key.
     virtual bool wantsMouseCapture() { return false; }
+    // Every key press first (Esc included): true when the app took it, and then Input doesn't see
+    // it (its release still clears Input's key).
+    virtual bool keyPress(const KeyPress&) { return false; }
 };
 
 void* createMetalDevice();  // id<MTLDevice>, retained for the process lifetime

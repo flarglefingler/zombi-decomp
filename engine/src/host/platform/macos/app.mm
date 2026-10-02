@@ -1,5 +1,6 @@
 #include "platform/app.h"
 
+#include <cstring>
 #include <string>
 
 #import <AppKit/AppKit.h>
@@ -104,6 +105,17 @@ u8 windowsKey(unsigned short code) {
     if (c < 128) self.input->keys[c] = down;
 }
 - (void)keyDown:(NSEvent*)e {
+    platform::KeyPress k;
+    k.vk = windowsKey(e.keyCode);
+    std::strncpy(k.text, e.characters.UTF8String ?: "", sizeof(k.text) - 1);
+    std::strncpy(k.plain, e.charactersIgnoringModifiers.UTF8String ?: "", sizeof(k.plain) - 1);
+    const NSEventModifierFlags f = e.modifierFlags;
+    k.shift = (f & NSEventModifierFlagShift) != 0;
+    k.control = (f & NSEventModifierFlagControl) != 0;
+    k.option = (f & NSEventModifierFlagOption) != 0;
+    k.command = (f & NSEventModifierFlagCommand) != 0;
+    k.repeat = e.isARepeat;
+    if (self.handler->keyPress(k)) return;
     if (e.keyCode == kVK_Escape) {
         if (!e.isARepeat && !self.handler->escape()) [self.window close];
         return;
