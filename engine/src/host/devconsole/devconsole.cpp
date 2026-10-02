@@ -68,6 +68,7 @@ platform::AppHandler& DevConsole::wrap(platform::AppHandler& viewer, std::functi
                                        std::function<bool()> playing) {
     impl_->link.camera = std::move(camera);
     impl_->link.playing = std::move(playing);
+    impl_->link.status = [&viewer] { return viewer.status(); };
     impl_->handler =
         std::make_unique<Handler>(impl_->console, impl_->link, impl_->view, impl_->overlay, *impl_->render, *impl_->game, viewer);
     return *impl_->handler;

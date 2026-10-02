@@ -41,6 +41,9 @@ struct ViewerLink {
     // The view the frame renders (the free camera, or the player's) and whether it's the player's
     std::function<render::Camera&()> camera;
     std::function<bool()> playing;
+    // The viewer's status line (what the window title showed until 2026-10-02): while flying, the
+    // camera as --camera takes it, the draws, the camera's sector and the sound areas
+    std::function<const char*()> status;
 };
 
 }  // namespace devconsole

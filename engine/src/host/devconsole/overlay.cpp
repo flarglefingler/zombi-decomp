@@ -76,6 +76,27 @@ std::vector<std::string> Overlay::lines() {
         const render::Camera& c = link_.camera();
         out.push_back(format("camera %.3f %.3f %.3f  yaw %.1f  pitch %.1f  (flying)", c.position.x, c.position.y, c.position.z,
                              c.yaw * kRadToDeg, c.pitch * kRadToDeg));
+        // The viewer's status, as the window title showed it: the camera as --camera takes it, the
+        // draws, the camera's sector and the sound areas, one per line (its first part, the frame
+        // rate, is above). Its separators and the game's Latin-1 names drawn as ASCII.
+        if (const char* s = link_.status ? link_.status() : nullptr) {
+            std::string text;
+            for (const unsigned char* b = reinterpret_cast<const unsigned char*>(s); *b; b++) {
+                if (b[0] == 0xC2 && b[1] == 0xB7) text += '\n', b++;  // " · "
+                else text += *b < 0x80 ? char(*b) : '?';
+            }
+            bool first = true;
+            for (size_t at = 0; at <= text.size();) {
+                size_t end = text.find('\n', at);
+                if (end == std::string::npos) end = text.size();
+                std::string part = text.substr(at, end - at);
+                while (!part.empty() && part.front() == ' ') part.erase(0, 1);
+                while (!part.empty() && part.back() == ' ') part.pop_back();
+                if (!first && !part.empty()) out.push_back(part);
+                first = false;
+                at = end + 1;
+            }
+        }
     }
     if (player && player->playerCreated()) {
         if (zombiesAge_ >= 0.25f) {  // the list is long (every spawner): four times a second

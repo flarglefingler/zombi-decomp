@@ -750,7 +750,7 @@ int main(int argc, char** argv) {
     // devconsole: what the console reads and drives, now the level is loaded
     console.attach({&renderer, &library, &scene, &assets, &collision, worlds,
                     !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",
-                    playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }});
+                    playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }, {}});
 
     if (!screenshot.empty()) {
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
@@ -1013,5 +1013,5 @@ int main(int argc, char** argv) {
     // devconsole: the console's handler around the viewer's
     platform::AppHandler& handler =
         console.wrap(viewer, [&viewer]() -> render::Camera& { return viewer.camera(); }, [&viewer] { return viewer.playing(); });
-    return platform::run("ZOMBI viewer", width, height, device, handler);
+    return platform::run("ZOMBI", width, height, device, handler);
 }
