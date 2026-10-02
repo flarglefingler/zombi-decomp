@@ -603,6 +603,8 @@ target_link_libraries(zd_viewer PRIVATE zd_render zd_platform zd_play)
 foreach(target zd_play zd_dump zd_scene zd_sound zd_player zd_physics zd_fire zd_nav zd_render zd_platform zd_viewer)
   target_include_directories(${target} PRIVATE src/host)
 endforeach()
+# The developer console (ours, not the game's; docs/devconsole.md), built into zd_viewer only.
+include(src/host/devconsole/devconsole.cmake)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
 # shaders/<dir>/<name>.metallib next to the executables, so files can reuse entry-point names

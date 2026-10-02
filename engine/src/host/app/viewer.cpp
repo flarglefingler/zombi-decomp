@@ -55,6 +55,7 @@
 #include "navigation/implementation.h"
 #include "motion/world.h"
 #include "core/log.h"
+#include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
 #include "fire/display_list/movie_clip.h"
@@ -368,6 +369,10 @@ public:
     // ZD_NO_MOUSE_CAPTURE=1 leaves the cursor alone (the look then needs the mouse held down)
     bool wantsMouseCapture() override { return playing_ && !std::getenv("ZD_NO_MOUSE_CAPTURE"); }
 
+    // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
+    render::Camera& camera() { return camera_; }
+    bool playing() const { return playing_; }
+
 private:
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;
@@ -482,6 +487,8 @@ private:
 }  // namespace
 
 int main(int argc, char** argv) {
+    // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
+    devconsole::DevConsole console(argc, argv);
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg;
@@ -740,6 +747,10 @@ int main(int argc, char** argv) {
     }
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
+    // devconsole: what the console reads and drives, now the level is loaded
+    console.attach({&renderer, &library, &scene, &assets, &collision, worlds,
+                    !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",
+                    playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }});
 
     if (!screenshot.empty()) {
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
@@ -787,6 +798,7 @@ int main(int argc, char** argv) {
             player.fireUseEngineClock(true);
             spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
             giveWeapon(player, library, playState.give);
+            console.runStartup();  // devconsole: autoexec.cfg's and the +commands, after the spawn
             // --play-zplace name,x,y,z,yawDeg: spawners moved before the first frame
             for (const std::string& v : playZplace) {
                 const size_t comma = v.find(',');
@@ -903,6 +915,7 @@ int main(int argc, char** argv) {
             camera = playerCamera(player);
             showPlayer();
         }
+        console.runStartup();  // devconsole: (once) autoexec.cfg's and the +commands, before the frames
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;
@@ -997,5 +1010,8 @@ int main(int argc, char** argv) {
 
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
-    return platform::run("ZOMBI viewer", width, height, device, viewer);
+    // devconsole: the console's handler around the viewer's
+    platform::AppHandler& handler =
+        console.wrap(viewer, [&viewer]() -> render::Camera& { return viewer.camera(); }, [&viewer] { return viewer.playing(); });
+    return platform::run("ZOMBI viewer", width, height, device, handler);
 }

@@ -1,0 +1,84 @@
+# The developer console
+
+zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into zd_viewer only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` comes out identical with it built in.
+
+## Syntax
+
+The Source console's:
+
+- `name` shows a variable (its value, its default when it differs, its help); `name value` sets it. A value with spaces is quoted, or given as several words (`hide Door_01,Door_02` and `hide "Door 01"` both work: the words after the name are joined by spaces).
+- A command takes its arguments as words: `setpos 3 5 55.5 270`.
+- `;` separates commands on one line and `//` starts a comment to the line's end, outside quotes. A quote doesn't span lines.
+- Names are case-insensitive.
+
+## Launch
+
+- **+commands.** On zd_viewer's command line, `+name value...` runs a command or sets a variable; its words run to the next word that starts with `+` or `--`, so put world keys before the +commands. `+set name value` is the same as `+name value` (Source's spelling), `+exec file` runs a config file. They run after the level loads, in order: in the live window on its first frame, in an offscreen run (`--screenshot`) before the frames are played or rendered (after the spawn with `--play`).
+- **autoexec.cfg.** The config folder is `~/Library/Application Support/zdecomp/` (made when first needed; `ZD_CONFIG_DIR` to use another), outside the repository: never commit a user config. Its `autoexec.cfg` runs in the live window before the +commands. It never runs in an offscreen run, so a user's config can't change a render `tools/regress.sh` compares.
+- **Variables read at load.** Before the level loads, the console sets the variables flagged [restart] (`hide`, `show_hidden`...) that autoexec.cfg and the +commands set, so `+hide Door_01` works from the command line.
+- **exec** looks for its file as given (absolute, or from the working directory), then in the config folder, adding `.cfg` when the name has no extension.
+
+```
+engine/build/zd_viewer --wog M01M02_SafeHouseRoomSASS --play +dev_overlay 1 +col_show 1
+engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 +exec subway.cfg
+```
+
+## Variables
+
+Every debug switch the console knows is a variable whose value lives where it acts, read and written through it, so it can't go stale. A variable over an environment variable takes that variable as its first value: the `ZD_*` variables and existing launch commands keep working, and `tools/regress.sh` sets them as before. `cvarlist` shows each one's environment variable in brackets.
+
+- [restart]: read when the level loads (the scene, the renderer's set-up). Setting it says so; `restart` or `map` applies it, since the new process inherits the environment the console set.
+
+| Variable | Environment | What |
+|---|---|---|
+| `no_shafts` | `ZD_NO_SHAFTS` | skips the volumetric light shafts |
+| `fog` | `ZD_FOG` | forces the fog on, "density,max" |
+| `force_refraction` | `ZD_FORCE_REFRACTION` | refraction on wherever the camera is, with these `+0x16C` flags |
+| `log_view` | `ZD_LOG_VIEW` | logs the combined view settings every frame |
+| `snd_log` | `ZD_SND_LOG` | logs every sound the level's emitters start |
+| `no_mouse_capture` | `ZD_NO_MOUSE_CAPTURE` | play mode looks by dragging |
+| `hide` [restart] | `ZD_HIDE` | hides the objects whose name contains one of the texts ("a,b"), and their children |
+| `show_hidden` [restart] | `ZD_SHOW_HIDDEN` | draws the objects the level hides at load |
+| `no_shadows` [restart] | `ZD_NO_SHADOWS` | no spot shadow maps (the level's lights at the next load, the torch's at once) |
+| `first_layer` [restart] | `ZD_FIRST_LAYER` | each material's first active layer only |
+| `srgb_color_maps` [restart] | `ZD_SRGB_COLOR_MAPS` | also sRGB-decodes the colour maps |
+| `no_env_capture` [restart] | `ZD_NO_ENV_CAPTURE` | environment lights without a cubemap draw nothing |
+| `pc_vignette`, `pc_normals`, `pc_lens_dirt` [restart] | `ZD_PC_VIGNETTE`, `ZD_PC_NORMALS`, `ZD_PC_LENS_DIRT` | the PC build's look where we deviate ([deviations.md](deviations.md) #1–3) |
+| `lens_dirt_strength` [restart] | `ZD_LENS_DIRT_STRENGTH` | scales the restored lens dirt |
+| `no_sound` [restart] | `ZD_NO_SOUND` | no sound |
+| `dyn_brute` [restart] | `ZD_DYN_BRUTE` | the DYN tests every triangle |
+| `fire_trace` [restart] | `ZD_FIRE_TRACE` | FIRe's ActionScript trace (1, 2) |
+
+## Commands
+
+| Command | What |
+|---|---|
+| `help [name]` | what a variable or command does |
+| `find <text>` | the variables and commands whose name, help or environment variable contains the text |
+| `cvarlist [text]` | every variable (with its value) and command, or those whose name starts with the text |
+| `echo <text>` | prints the text |
+| `exec <file>` | runs a config file |
+| `toggle <variable> [a b]` | switches a variable between 0 and 1 (or a and b) |
+| `reset <variable>` | sets a variable back to its default |
+| `clear` | empties the scrollback |
+| `quit`, `exit` | closes the viewer |
+| `maps [text]` | lists the level states |
+| `map <level state>` | loads a level state (below) |
+| `restart` | starts the viewer again on the same level, from where the view is |
+
+## Levels
+
+`map <level state>` is the honest version of a level change: the viewer is started again (`execv`, the same executable and working directory) with `--wog` set to the level state (a unique part of its name is enough; Tab completes it) in place of `--wog`, `--map` and the world keys, and without `--camera`, `--play-start` and `--play-zplace`, which belong to the old level; `--play` is added when the player was playing. The console's settings carry over: the environment it set is inherited, and the variables that changed since the launch, with this launch's +commands that aren't variables (except `setpos`, `map`, `restart`, `quit`...), are passed as +commands. `restart` does the same on the same level, with `--camera` (or `--play-start` in play) where the view is. An in-process reload (the scene, the renderer's uploads, the play session and the sound world made again) is later work. Both need the live window.
+
+## Where it touches the viewer
+
+Everything is in `engine/src/host/devconsole/`. Outside it, the console is these lines, each marked `devconsole:`, and deleting the folder with them leaves the viewer as it was:
+
+- `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into `zd_viewer`;
+- `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window; the viewer's `camera()` and `playing()` accessors.
+
+The console reaches the engine and the play session only through what the viewer hands it (`devconsole/viewer_link.h`): the renderer, the library, the scene, the collision world, the play session's test hooks. It never includes gamecode headers, and the gamecode isn't touched.
+
+## Its log
+
+The scrollback shows the console's output and the log: while the console lives, stdio's `stderr` is a stream of ours that writes every byte straight on to file descriptor 2 in the same call, as `stderr` did (unbuffered: the terminal's output is byte for byte what it was, and nothing is lost if the process dies), and keeps the complete lines for the scrollback. It catches everything written to `stderr` through stdio in the process, the gamecode library's log included (its copy of `core/log` writes to the same `stderr`); writes that skip stdio (`os_log`) aren't seen. The console's own output goes to the terminal too.
