@@ -1,5 +1,6 @@
 #pragma once
 
+#include <utility>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -183,7 +184,13 @@ public:
         speed = groundSpeed_;
         return true;
     }
-    f32 animationSpeed() const { return speed_; }  // +0x264
+    f32 animationSpeed() const { return speed_; }  // +0x264 (vt+0xAC, 0x1005E8F0)
+    // vt+0xB4 (0x1005E9D0): at rest, its speed (vt+0xAC) at most 1e−7 (BunnyPuppet's 0x1008D780
+    // asks its ragdoll first); behaviour 9's end and the actors' vt+0x74 (0x10054340) ask it
+    virtual bool atRest() const;
+    // vt+0x158 (0x10254C80: true; BaseEnemy_Puppet's 0x100CF020): a corpse may go cheap (the
+    // actor's 0x10254F20)
+    virtual bool corpseQuiet() const { return true; }
     f32 yawSpeed() const { return yawSpeed_; }      // +0x268
     f32 pitchSpeed() const { return pitchSpeed_; }  // +0x26C
 
@@ -267,10 +274,26 @@ public:
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
     bool zd_InDeepWater() const { return deepWater_ || (inWater_ && !(waterDepth() <= 1.2f)); }
 
-    // --- The ragdoll (rabbids/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3) ---
+    // --- The ragdoll (rabbids/puppet_ragdoll.cpp; docs/gameplay/melee.md 5.3, docs/formats/
+    // motion.md 5.3) ---
     // 0x10276530: a ragdoll may run: m_bAuthorizeRagdoll (+0x44), and one runs already (+0x280,
-    // +0x284) or the enemy manager's ragdolls (+0x298) are under its cap (+0x29C)
+    // +0x284) or the enemy manager's awake ragdolls (+0x298) are under its cap (+0x29C)
     bool ragdollAllowed() const;
+    // 0x10275F30 (every movement step, the corpses' switch): with the object applied (OBJ_IsApply),
+    // the ragdoll's (MOTION 1) bodies in mode 0 or 2 (vt+0x14C) counted: +0x280 some, +0x282 all;
+    // +0x281 idle: each counted body asleep (vt+0xD8) or disabled (vt+0xE0); on its change the
+    // enemy manager's live count (+0x298) up when it wakes, down when it sleeps
+    void ragdollStateUpdate();
+    // 0x10276F90: each repulsive zone (vt+0x134) of the object's MOTION 0 switched (vt+0xDC) on
+    // with m_bAuthorizeForcefield (+0x45) unless fully ragdolled (+0x282)
+    void repulsiveZonesUpdate();
+    // +0x282: fully ragdolled (0x10275F30), which list 1007, the steering's follow (0x102806F0) and
+    // the rest test (0x1008D780) read
+    bool ragdollFull() const { return ragdollFull_; }
+    // 0x10276160(out, body, up, down, side): the sight the lying body `body` gives (its pose by
+    // 0x10276320 picking its matrix's row: 1, 2 Y; 3 X; 4, 5, 6 −X; else (1, 0, 0)), made
+    // horizontal and unit; (1, 0, 0) without the body
+    core::Vec3 ragdollSight(u32 body, f32 up, f32 down, f32 side) const;
     // 0x10276080: when allowed, an effector command to the ragdoll (the object's MOTION component of
     // index 1, physics::Interface vt+0x2C -> the entity's vt+0x48) with a value (a list 3000
     // signal's length, a time): 0x32 / 0x34 / 0x36 / 0x3D clear +0x285, 0x33 / 0x35 / 0x3C / 0x3E
@@ -283,6 +306,15 @@ public:
         ragdollUsed_ = b284;
     }
     bool ragdollUsed() const { return ragdollUsed_; }  // +0x284
+    // +0x284 alone (behaviour 9, the corpses, a scripted phase's m_Ragdoll)
+    void ragdollUsedSet(bool on) { ragdollUsed_ = on; }
+    // Tools: the commands sent to the ragdoll since the last take, and the flags +0x280..+0x285 as
+    // bits 1, 2, 4, 8, 0x10, 0x20
+    std::vector<std::pair<i32, f32>> zd_RagdollCommandsTake() { return std::exchange(zd_ragdollCommands_, {}); }
+    u32 zd_RagdollFlagsGet() const {
+        return u32(ragdollSome_) | u32(ragdollIdle_) << 1 | u32(ragdollFull_) << 2 | u32(ragdoll283_) << 3 |
+               u32(ragdollUsed_) << 4 | u32(ragdollLimp_) << 5;
+    }
     // 0x10276320(body, up, down, side): the pose of the ragdoll's (MOTION component 1) body `body`
     // by its matrix's rows' z (vt+0x7C): 1 row X above `up`, 2 below `down`, else 4 row Y at least
     // `side`, 3 at most −`side`, else 5 / 6 by row Z's sign; 0 without the body ("Stance %s", a
@@ -387,11 +419,15 @@ protected:
     // The ragdoll (puppet_ragdoll.cpp)
     void ragdollFieldRead(const reflx::View& puppetBase);
     bool authorizeRagdoll_ = false;    // +0x44 m_bAuthorizeRagdoll
-    bool ragdoll280_ = false;          // +0x280 ([I] its writer isn't traced: never set)
-    bool categoryLock_ = false;        // +0x282: list 1007 ignored ([I] its writer isn't traced)
+    bool authorizeForcefield_ = false; // +0x45 m_bAuthorizeForcefield
+    bool ragdollSome_ = false;         // +0x280: some ragdoll body limp or powered (0x10275F30)
+    bool ragdollIdle_ = true;          // +0x281: those bodies asleep or disabled (0x10275F30; the
+                                       // constructor 0x102708B0's 1)
+    bool ragdollFull_ = false;         // +0x282: all of them (0x10275F30); list 1007 ignored
     bool ragdoll283_ = false;          // +0x283
     bool ragdollUsed_ = false;         // +0x284
     bool ragdollLimp_ = false;         // +0x285: list 1007 ignored too
+    std::vector<std::pair<i32, f32>> zd_ragdollCommands_;  // (tools)
 };
 
 }  // namespace rabbids

@@ -217,6 +217,15 @@ void RigidBody::updateInertia() {
     }
 }
 
+void RigidBody::applyLinearImpulse(Vec3 j) {
+    // 0x8EBEE0: unless keyframed (proxy +0x4A bit 3), v += j × the inverse mass, in its order
+    if (proxy.flags & Proxy::Keyframed) return;
+    const f32 k = inverseMass_;
+    linearVelocity.y = j.y * k + linearVelocity.y;
+    linearVelocity.z = j.z * k + linearVelocity.z;
+    linearVelocity.x = linearVelocity.x + j.x * k;
+}
+
 void RigidBody::setMass(f32 m) {
     // 0x880160 -> 0x8EC930: each volumetric entry's mass × (m / the old mass); the body woken
     const f32 old = mass_;

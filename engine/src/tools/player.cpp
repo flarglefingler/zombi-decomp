@@ -726,6 +726,16 @@ int main(int argc, char** argv) {
                                 u32(z.brainState), z.health, z.position.x, z.position.y, z.position.z,
                                 z.finishHimEnabled ? 1 : 0);
                 if (z.effects[0]) std::printf("%6u %7.3f zombie %s effects %s\n", f, f * dt, objName(z.spawner).c_str(), z.effects);
+                // The ragdoll: the commands sent, and a line when its flags, the corpse's state or
+                // the enemy manager's counts change
+                if (z.ragdollCommands[0] || !b || b->ragdollFlags != z.ragdollFlags || b->cheap != z.cheap ||
+                    b->released != z.released || b->ragdollsAwake != z.ragdollsAwake || b->deadCount != z.deadCount ||
+                    b->cadaverCount != z.cadaverCount || (b->timeDead == 0.0f) != (z.timeDead == 0.0f))
+                    std::printf("%6u %7.3f zombie %s ragdoll [%s] flags 0x%02X dead %.3f cheap %d released %d awake %u/%u "
+                                "dead %u cadavers %u\n",
+                                f, f * dt, objName(z.spawner).c_str(), z.ragdollCommands, z.ragdollFlags, z.timeDead,
+                                z.cheap ? 1 : 0, z.released ? 1 : 0, z.ragdollsAwake, z.ragdollMax, z.deadCount,
+                                z.cadaverCount);
             }
         lastZombies = now;
     };

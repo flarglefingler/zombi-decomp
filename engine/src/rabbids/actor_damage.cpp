@@ -104,16 +104,22 @@ void Actor::actorUpdate(f32 dt) {
         // +0x318: [I] not mirrored)
         pafsDispatch();
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
-        // yet and allowed (0x1025DA60 forced): started directly (0x1019AF50), then vt+0x1C4
-        // (nothing for the player)
-        if (dead()) {
-            if (const zd_BehaviourSlot* s = table_->slot(2);
-                s && s->factory && (s->channels & behaviours_.mask()) == s->channels && !isRunning(2) &&
-                behaviours_.canDo(s->priority, s->channels, s->blocked, true))
+        // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
+        // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
+        // counted while vt+0x188. ((The +0x18 gate, vt+8: none here.) The death over (vt+0x18C):
+        // the revive (vt+0x180, behaviour 1) or the decay (vt+0x19C, behaviour 3, once released)
+        // [I] aren't mirrored)
+        const zd_BehaviourSlot* s = table_->slot(2);
+        if (dead() && s && s->factory && (s->channels & behaviours_.mask()) == s->channels) {
+            if (!isRunning(2) && behaviours_.canDo(s->priority, s->channels, s->blocked, true)) {
+                timeDead_ = 0.0f;
                 if (std::unique_ptr<zd_Behaviour> b = deathBehaviour()) {
                     zd_BehaviourHandle h;
                     startDirect(h, std::move(b));
                 }
+            } else if (deathCounting()) {
+                timeDead_ = dt + timeDead_;
+            }
         }
         // (the falls' starts and the fall reference: the player's, PlayableActor::
         // fallReferenceUpdate)

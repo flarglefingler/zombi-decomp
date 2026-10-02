@@ -53,6 +53,10 @@ public:
     // a bone-linked one at its bone as the capsule sweep sees it, the others at the object, with
     // no collision to switch (docs/deviations.md T37); none for another modifier
     zd_Entity* zd_EntityGet(zd_MDF* motion) override;
+    // vt+0x5C / +0x70: a point-to-point joint between two MOTION bodies (motion::Joint), its release
+    zd_Joint* zd_PointToPointCreate(const char* name, zd_Body* a, zd_Body* b, const core::Vec3* anchorA,
+                                    const core::Vec3* anchorB) override;
+    void zd_JointRelease(zd_Joint* joint) override;
     zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) override;
     zd_Result* zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
                                        zd_QueryParams* params) override;
@@ -68,10 +72,10 @@ public:
     zd_QueryParams* zd_QueryParamsNew() override;
     void zd_QueryParamsRelease(zd_QueryParams* params) override;
     void zd_QueriesRun(i32 context) override;
-    // vt+0x10C: [I] 0, as the engine option `RagdollMaxCount` without a value gives: MOTION isn't
-    // simulated, so the gamecode takes its paths without a ragdoll (the enemy manager's cap,
-    // docs/deviations.md T38)
-    u32 zd_RagdollMaxCountGet() const override { return 0; }
+    // vt+0x10C (0x645530): the MOTION manager's RagdollMaxCount (5); [I] 0 without one (the tools
+    // that don't run MOTION, whose stand-in entities can't take a ragdoll: the gamecode then takes
+    // its paths without one, as a bare `RagdollMaxCount` option would give)
+    u32 zd_RagdollMaxCountGet() const override;
 
 private:
     struct Ray;

@@ -20,7 +20,8 @@ struct MeshGeometry;
 
 class MotionBody {
 public:
-    MotionBody(Modifier& owner, const Body& data, u32 index) : owner_(owner), data_(data), index_(index) {}
+    MotionBody(Modifier& owner, const Body& data, u32 index)
+        : disabled(data.flags & 0x40), owner_(owner), data_(data), index_(index) {}
     MotionBody(const MotionBody&) = delete;
     MotionBody& operator=(const MotionBody&) = delete;
 
@@ -82,6 +83,11 @@ public:
     // The .mtn body flag 0x100 the effectors set on their contact bodies (0x7A1FC0; [I] kept here,
     // the file being shared: docs/deviations.md T51 (5))
     bool effectorContact = false;
+    // The .mtn body flag 0x40 (disabled), which its properties apply (0x73E0F0) and its wrapper's
+    // enable writes back (0x72A2A0: set while the wrapper is disabled); [I] kept here likewise
+    bool disabled = false;
+    // 0x72A2A0: with a wrapper, `disabled` from its enable (vt+0xE0)
+    void enableWriteBack();
 
 private:
     void applyProperties();  // 0x73E0F0

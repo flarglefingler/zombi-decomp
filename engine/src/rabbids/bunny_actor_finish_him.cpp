@@ -65,9 +65,8 @@ void BunnyActor::finishHimRefresh() {
         on = on && alive;
         on = on && !p->effects().boneCut(kHead);
         on = on && !cb.inUse();  // 0x10161CB0
-        // vt+0x18C (0x10254EC0): m_DeathDuration (+0x228) within the time since the death (+0x2F4).
-        // That timer runs only once dead ([I] not mirrored: 0), where `alive` has already failed
-        const bool deathOver = false;
+        // vt+0x18C (0x10254EC0): m_DeathDuration (+0x228) within the time since the death (+0x2F4)
+        const bool deathOver = this->deathOver();
         const bool e8b = false;  // [I] +0xE8B: its writer isn't traced (the reset clears it)
         on = on && !deathOver && !e8b && !d2e() && (armoured() & 1) == 0;
         if (on) {

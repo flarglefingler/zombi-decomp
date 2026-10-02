@@ -67,6 +67,10 @@ public:
     // 0x10265500 (the death's enter, the head off): the blood mouth's effects destroyed
     void mouthStop();
 
+    // 0x10265D00 (a corpse's cheap test, the puppet's vt+0x158): no effect going on: +0x1B6,
+    // +0x1B7, the decay (+0x1BE) and +0x356 clear, the objects +0x214, +0x21C and +0x220 gone. [I]
+    // Only the decay is mirrored (the burning and special zombies' parts aren't)
+    bool quiet() const { return !decaying_; }
     // 0x10266D00: a bone in the cut set (+0x2CC)
     bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
     // 0x10266D50: a bone holding a projectile (+0x2D4)

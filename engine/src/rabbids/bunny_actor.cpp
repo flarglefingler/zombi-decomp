@@ -74,7 +74,6 @@ BunnyActor::BunnyActor(const reflx::View& values)
     helmetMax_ = values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
     jammer_ = t.b("m_RadarJammer_Enabled");
     speedCategory_ = speedCategoryInit_;
-    keepCadaver_ = values.base("rabbids::ActorDetector").base("rabbids::Actor").boolField("m_KeepCadaver").value_or(false);
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
     damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
     finishHim_ = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
@@ -83,6 +82,20 @@ BunnyActor::BunnyActor(const reflx::View& values)
 BunnyActor::~BunnyActor() = default;
 
 BaseEnemy_Puppet* BunnyActor::body() const { return dynamic_cast<BaseEnemy_Puppet*>(puppet_); }
+
+bool BunnyActor::deathClockOn() const {
+    // 0x10095CC0
+    if (jammer_) return cc1_;
+    if (!deadStance_) return true;
+    const BaseEnemy_Puppet* p = body();  // vt+0xA4
+    return p ? p->ragdollFull() : true;
+}
+
+void BunnyActor::corpseSet(bool cheap) {
+    // 0x10095FD0: the Actor's (0x10254CC0); (made cheap with a body whose +0xAAC is set, its sound
+    // list +0xA84 stopped: 0x1008D770, 0x1008D9F0, never set here)
+    Actor::corpseSet(cheap);
+}
 
 void BunnyActor::zd_Reset() {
     // 0x1009B940 -> 0x10259420 (the ActorDetector's) -> 0x10256AC0 (the Actor's) -> 0x1025CE00
@@ -403,7 +416,34 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             phases_.push_back(ph);
         }
     }
-    // (the rope constraint, m_Offset: [I] not mirrored)
+    // The rope (m_Constraint, +0xDD4: the hung zombie's): every ragdoll body's sleep thresholds
+    // lowered (angular 0.3, linear 0.3, still 0.4 s), the last rope's joint released (vt+0x70),
+    // then a point-to-point joint (vt+0x5C) from the rope's MOTION body 0 at its origin to the
+    // ragdoll's head (body 6) at (m_ConstraintLength, 0, 0) in it (+0xEF4). (Its loot callback's
+    // generics 0x1000027 / 0x1000028, the rope's own object (+0xEF0) and skeleton, m_Offset: [I]
+    // not mirrored)
+    if (zd_OBJ* rope = t.constraint ? g_ai_EngineInterface->zd_LevelObjectGet(t.constraint) : nullptr) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (zd_MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
+            physics::Interface& phys = *g_physics_Interface;
+            physics::zd_Body* top = phys.zd_EntityGet(rm)->zd_BodyGet(0);
+            physics::zd_Entity* ragdoll = phys.zd_EntityGet(ai.OBJ_MDFGet(puppet_->object, 0x44, 1));
+            physics::zd_Body* head = ragdoll->zd_BodyGet(6);
+            const u32 n = ragdoll->zd_BodyCountGet();
+            for (u32 i = 0; i < n; i++) {
+                physics::zd_Body* b = ragdoll->zd_BodyGet(i);
+                b->zd_SleepingAngularVelocitySet(0.3f);  // vt+0xC8
+                b->zd_SleepingLinearVelocitySet(0.3f);   // vt+0xC0
+                b->zd_SleepingStillDurationSet(0.4f);    // vt+0xD0
+            }
+            const core::Vec3 onTop{0.0f, 0.0f, 0.0f}, onHead{t.constraintLength, 0.0f, 0.0f};
+            if (rope_) {
+                phys.zd_JointRelease(rope_);
+                rope_ = nullptr;
+            }
+            rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
+        }
+    }
     // The health, as the reset's (0x10097500 with +0x2C0 × the coefficient)
     healthSet(maxHealth() * 1.0f, false, true);
 }

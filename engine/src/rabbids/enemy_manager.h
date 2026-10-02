@@ -11,9 +11,12 @@
 // 0x10293ED0, constructor 0x10293E60): the zombies alive and dead, the music's stress and the
 // enemies' globals. A zombie registers on its actor's first apply (rabbids::BunnyActor's start,
 // 0x10291350). Its update (0x10292D70) rates each one (0 calm, 1 aware, 2 attacking, 3 dead: then
-// it leaves the list) and sets the music's MC_State (Stress while an aware or attacking zombie is
-// within ms_StressMusicZombieDistance of player 0) and the global sound parameters 1–3 (the
-// nearest threat, the zombies alive, the threats). docs/gameplay/zombies.md 3.2, 5.9.
+// it leaves the list for the dead) and sets the music's MC_State (Stress while an aware or
+// attacking zombie is within ms_StressMusicZombieDistance of player 0) and the global sound
+// parameters 1–3 (the nearest threat, the zombies alive, the threats); then the dead whose death
+// is over become cadavers, which it keeps at most ms_MaxCadaverCount of, the nearest players' first,
+// ms_MaxNonCheapCadaverCount of them full ragdolls and the others cheap. docs/gameplay/zombies.md
+// 3.2, 5.9; docs/formats/motion.md 5.3, 5.4.
 namespace rabbids {
 
 class Entity;
@@ -68,9 +71,29 @@ public:
     // The ragdolls: how many run (+0x298) and the cap (+0x29C, physics::Interface vt+0x10C's
     // RagdollMaxCount, read by the reset 0x10292110), which the puppets' 0x10276530 compare
     u32 ragdolls() const { return ragdolls_; }
+    // +0x174 / +0x184: the dead and the cadavers (the tools)
+    const std::vector<Enemy>& dead() const { return dead_; }
+    const std::vector<Enemy>& cadavers() const { return cadavers_; }
     u32 ragdollMax() const { return ragdollMax_; }
+    // A puppet's ragdoll woke (+0x298 + 1) or went idle (− 1; 0x10275F30). [I] A reset while some
+    // are awake lets the count wrap, as the original's unsigned field does
+    void ragdollAwake(bool awake) { ragdolls_ = awake ? ragdolls_ + 1 : ragdolls_ - 1; }
 
 private:
+    // The update's end (0x10292D70, from 0x1029361A): the dead whose actor's death is over (vt+0x18C)
+    // to the cadavers (0x10293DE0), those without an actor dropped; the cadavers sorted (0x102902C0
+    // with 0x10291710); each one past ms_MaxCadaverCount made full (vt+0x1A0(0)), released
+    // (0x10254CB0) and dropped, the others cheap (vt+0x1A0(1)) when they may (0x10254F20) once
+    // ms_MaxNonCheapCadaverCount aren't, else full; (the multiplayer's auto-death, 0x10254BE0 with
+    // 0x10254C00: the game flags' bit 6, [I] clear)
+    void cadaversUpdate();
+    // 0x102902C0 (MSVC's std::sort: an insertion sort, 0x1028FD60, up to 32 entries) with
+    // 0x10291710: the nearer to a player first (0x102DB110), a cheap one's distance × 1.1; an entry
+    // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
+    // mirrored (the insertion sort's order is kept)
+    void cadaversSort();
+    u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
+    u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
     zd_OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
     f32 sinceThreat_ = 0;       // +0x130
@@ -81,6 +104,7 @@ private:
     i32 threats_ = 0;
     std::vector<Enemy> alive_;  // +0x164
     std::vector<Enemy> dead_;   // +0x174
+    std::vector<Enemy> cadavers_;  // +0x184
     i32 typeCounts_[32] = {};   // +0x194
     u32 registrations_ = 0;     // +0x278
     u32 ragdolls_ = 0;          // +0x298

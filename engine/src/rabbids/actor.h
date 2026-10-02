@@ -69,6 +69,37 @@ public:
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
     virtual bool dead() const { return healthOf(false) == 0.0f || healthOf(true) == 0.0f; }
 
+    // --- The corpse (actor_corpse.cpp; docs/formats/motion.md 5.3, docs/gameplay/zombies.md 5.9) ---
+    // +0x2F4: the time dead, 0 at the death's start, counted by the update while vt+0x188
+    f32 timeDead() const { return timeDead_; }
+    // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
+    f32 deathDuration() const { return deathDuration_; }
+    // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
+    virtual bool deathClockOn() const { return true; }
+    // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010
+    // adds the player's zombie's part, +0xE7A: never here)
+    bool deathCounting() const { return deathClockOn() && !keepCadaver_; }
+    // vt+0x18C (0x10254EC0): the death over: m_DeathDuration (vt+0x170) not negative and within
+    // the time dead (the enemy manager then takes the zombie as a cadaver)
+    bool deathOver() const { return 0.0f <= deathDuration() && deathDuration() <= timeDead_; }
+    // 0x10254C00: m_AutoDeathTimer (+0x22C) not negative and within the time dead
+    bool autoDeathOver() const { return 0.0f <= autoDeathTimer_ && autoDeathTimer_ <= timeDead_; }
+    // 0x10254CB0 / 0x10254C30: +0x2C5, released by the enemy manager's cadaver list (past
+    // ms_MaxCadaverCount): the decay's start test (vt+0x19C) reads it
+    void releasedSet(bool on) { released_ = on; }
+    bool released() const { return released_; }
+    // vt+0x1A0 (0x10254CC0; BunnyActor's 0x10095FD0), each frame from the enemy manager's cadaver
+    // list: the corpse made cheap (its puppet object's applied modifiers other than the MTNs off,
+    // their ranks kept, +0x2D0) or not (them on again); not cheap and not fully ragdolled, the
+    // puppet laid down (category 2), +0x284 and the ragdoll's 0x35; the puppet's ragdoll state
+    // (0x10275F30); +0x2C8
+    virtual void corpseSet(bool cheap);
+    bool cheap() const { return cheap_; }  // +0x2C8
+    // 0x10254F20: a corpse may go cheap: cheap already or at rest (vt+0x74: its puppet's vt+0xB4,
+    // still without one), no paf queued (+0x350), its death its only behaviour (0x1025DA00 is 1
+    // and 0x1025DA10(2)), and its puppet quiet (vt+0x158)
+    bool cheapAllowed() const;
+
     // --- The behaviours (+0x320; docs/player.md, Behaviours) ---
     const zd_BehaviourManager& behaviours() const { return behaviours_; }
     zd_BehaviourManager& behavioursMutable() { return behaviours_; }
@@ -226,6 +257,7 @@ protected:
     f32 maxHealth_ = 0;               // +0x2C0
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
     bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
+    bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
 
 private:
     // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)
@@ -245,7 +277,13 @@ private:
     u32 comboNumber_[3] = {};                    // +0x1E0 m_DamageCombo_*HitNumber
     f32 comboTimer_[3] = {};                     // +0x1EC m_DamageCombo_*HitTimer
     f32 comboNoAnimTimer_[3] = {};               // +0x1F8 m_DamageCombo_*HitNoAnimTimer
+    f32 deathDuration_ = 0;                      // +0x228 m_DeathDuration
+    f32 autoDeathTimer_ = 0;                     // +0x22C m_AutoDeathTimer
     // State
+    f32 timeDead_ = 0;                           // +0x2F4
+    bool released_ = false;                      // +0x2C5
+    bool cheap_ = false;                         // +0x2C8
+    std::vector<i64> frozen_;                    // +0x2D0 (count +0x2D4): the ranks a cheap corpse switched off
     std::vector<zd_Paf> pafs_;                   // +0x34C (count +0x350)
     bool pafFrame_ = false;                      // +0x308: a paf was dispatched this frame
     f32 pafMax_ = 0;                             // +0x30C: its largest damage

@@ -37,14 +37,17 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
     if (owner_ && ph && !ph->cutAnimOnHit) owner_->behavioursMutable().maskSet(owner_->behaviours().mask() & ~4u);
     if (p && p->category(2)) {
         // A dead body's stance: the actor's health to 0 (vt+0xE0(0, 0, 1)), its +0x2C4 cleared
-        // (0x10254E80), the generic action kept at the exit (+0x31C), the actor's +0xE8A
+        // (0x10254E80), the generic action kept at the exit (+0x31C), the actor's +0xE8A (its time
+        // dead waits for the ragdoll, BunnyActor vt+0x184)
         owner_->healthSet(0.0f, false, true);
         keepGeneric_ = true;
+        if (auto* b = dynamic_cast<BunnyActor*>(owner_)) b->deadStanceSet();
     }
     if (ragdoll_ && p) {
-        // The puppet in category 2, its +0x284, its ragdoll started (0x10276080(0x35, 0.1)): [I]
-        // MOTION's ragdoll isn't mirrored
+        // The puppet in category 2, its +0x284, its ragdoll started (0x10276080(0x35, 0.1))
         p->categorySet(2);
+        p->ragdollUsedSet(true);
+        p->ragdollCommand(0x35, 0.1f);
     }
 }
 

@@ -166,14 +166,60 @@ void Steering::update(f32 dt, core::Vec3 push, f32 avoid) {
 
 void Steering::afterAnim(f32 dt) {
     // FUN_1027FAF0: the root motion unless +0x21C (the punch's contact sets it), which is cleared,
-    // then 0x102806F0 (nothing: the puppet's +0x282 is never set), then 0x1027FB50
+    // then the ragdoll's follow (0x102806F0), then 0x1027FB50
     if (!rootMotionOff_) {
         const u32 bits = puppet_->customFlags();  // vt+0x118
         const f32 blend = puppet_->hasCommand() ? puppet_->target().blend : 0.0f;
         rootMotion(dt, bits, blend, [&] { return puppet_->mbMove(); });
     }
     rootMotionOff_ = false;
+    ragdollFollow(dt);
     applyToDyn(dyn_, dt, puppet_->object, puppet_->groundTimer(), puppet_->customFlags());
+}
+
+void Steering::ragdollFollow(f32 dt) {
+    // FUN_102806F0
+#pragma clang fp contract(off)
+    if (!puppet_->ragdollFull()) return;
+    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1);
+    if (!motion) return;
+    physics::Interface& phys = *g_physics_Interface;
+    core::Vec3 point;
+    phys.zd_EntityGet(motion)->zd_BodyGet(0)->zd_PositionGet(&point);  // vt+0x2C, vt+0x28(0), vt+0x84
+    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();         // vt+0xF4
+    physics::zd_Ray* ray = phys.zd_RayNew();                            // vt+0xBC
+    const core::Vec3 down{0.0f, 0.0f, -1.0f};
+    ray->zd_Set(&point, &down);   // vt+8
+    params->zd_QueryMaskSet(2, 0);  // +0x10 / +0x14
+    physics::zd_World* world = phys.zd_WorldGet(0);
+    ray->zd_Commit();     // vt+0x10
+    params->zd_Commit();  // vt+8
+    physics::zd_Result* result = phys.zd_CastRayWorld(0, world, ray, 1, params);  // vt+0x84
+    phys.zd_QueriesRun(0);  // vt+0xFC
+    if (result && result->zd_CountGet() != 0) {
+        const physics::zd_CastHit* hit = result->zd_CountGet() != 0 ? result->zd_HitGet(0) : nullptr;
+        point = hit->position;  // +0x1C
+    }
+    const core::Vec3 pos = puppet_->object->zd_PosGet();  // vt+0x18
+    const f32 r = 1.0f / dt;
+    velocitySet({(point.x - pos.x) * r, (point.y - pos.y) * r, (point.z - pos.z) * r});  // 0x10282190
+    SteeringTarget& t = puppet_->targetMutable();  // +0x1C4
+    t.dir = puppet_->ragdollSight(5, 0.707f, -0.707f, 0.707f);  // 0x10276160 (0x3F34FDF4)
+    t.sightExact = true;  // +0x50
+    // 0x1003C1F0: the result (vt+0xB8), the params (vt+0xF8), the ray (vt+0xC0) released
+    if (result) phys.zd_ResultRelease(result);
+    phys.zd_QueryParamsRelease(params);
+    phys.zd_RayRelease(ray);
+}
+
+void Steering::velocitySet(core::Vec3 v) {
+    // FUN_10282190
+#pragma clang fp contract(off)
+    speed_ = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);  // +0x1F8
+    if (!(0.0001f < speed_)) return;
+    dir_ = v;  // +0x1C8
+    const f32 k = 1.0f / std::sqrt((dir_.x * dir_.x + dir_.y * dir_.y) + dir_.z * dir_.z);
+    dir_ = {dir_.x * k, dir_.y * k, dir_.z * k};
 }
 
 void Steering::wobble(f32 avoid) {

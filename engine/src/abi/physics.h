@@ -124,7 +124,7 @@ protected:
     ~zd_Result() = default;
 };
 
-// A MOTION body (a rigid body of a .mtn entity; its wrapper's vtable isn't named).
+// A MOTION body (a rigid body of a .mtn entity; the body wrapper, vtable 0xCA2038).
 class zd_Body {
 public:
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
@@ -135,6 +135,26 @@ public:
     // vt+0x7C: the body's world matrix (rows X, Y, Z, T; the zombie's lying pick reads its body 5's
     // rows, 0x10276320)
     virtual void zd_MatrixGet(core::Mat4* out) const = 0;
+    // vt+0x30 (0x7249B0): an impulse through the centre of mass (nothing on a static body); with
+    // `shot` scaled first as a shot's (0x7247C0: by m / √((1 − m)·0.4 + m), the shoot sensibility
+    // and a floating zone's factor); with `wake` the body woken (behaviour 9's paf impulse,
+    // 0x10261440)
+    virtual void zd_ImpulseApply(const core::Vec3* impulse, bool shot, bool wake) = 0;
+    // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds
+    // (linear and angular velocity, still duration; the hung zombie's 0.3, 0.3, 0.4, 0x100994A0)
+    virtual void zd_SleepingLinearVelocitySet(f32 v) = 0;
+    virtual void zd_SleepingAngularVelocitySet(f32 v) = 0;
+    virtual void zd_SleepingStillDurationSet(f32 t) = 0;
+    // vt+0xD8 (0x726410): asleep
+    virtual bool zd_IsAsleep() const = 0;
+    // vt+0xDC (0x729120) / vt+0xE0 (0x7261B0): enabled (CUT switches the lost part's off,
+    // 0x102663C0; the puppet the repulsive zones, 0x10276F90)
+    virtual void zd_EnableSet(bool on) = 0;
+    virtual bool zd_IsEnabled() const = 0;
+    // vt+0x134 (0x7263E0): a repulsive zone (flag 0x100)
+    virtual bool zd_IsRepulsiveZone() const = 0;
+    // vt+0x14C (0x725B60): the move mode: 0 limp, 1 keyframed, 2 powered, 3 static
+    virtual u32 zd_MoveModeGet() const = 0;
 
 protected:
     ~zd_Body() = default;
@@ -148,9 +168,22 @@ public:
     // vt+0x48: an effector command of the ragdoll (the .mtn's effector configurations, ids 50-62:
     // the puppet's 0x10276080, the event 0xE path to 0x7A0DA0) with a value (its evolution's time)
     virtual void zd_Command(i32 command, f32 value) = 0;
+    // vt+0x50 (0x72DF80): the contact analysis on (m_contactAnalyze, +0x18)
+    virtual bool zd_ContactAnalyzeGet() const = 0;
+    // vt+0x7C (0x72DE20): the contact analysis's state bits (+0xD8: 1 / 2 no contact, 4 / 8 a
+    // contact, 0x10 / 0x20 not moving, 0x40 / 0x80 moving, 0x100 an impact; the zombie's rest test
+    // reads 0x30, 0x1008D780)
+    virtual u32 zd_ContactStateGet() const = 0;
 
 protected:
     ~zd_Entity() = default;
+};
+
+// A joint the gamecode made (the engine's joint wrapper, 0x72AB70, vtable 0xCA2198): the hung
+// zombie's rope (0x100994A0).
+class zd_Joint {
+protected:
+    ~zd_Joint() = default;
 };
 
 class Interface {
@@ -158,6 +191,14 @@ public:
     virtual zd_World* zd_WorldGet(i32 index) = 0;  // vt+0x1C (0x645820)
     // vt+0x2C (0x645300): a MOTION modifier's (component class 0x44) entity, null without one
     virtual zd_Entity* zd_EntityGet(zd_MDF* motion) = 0;
+    // vt+0x5C (0x643C40 -> 0x72B1E0): a point-to-point joint named `name` from body `a` (anchored
+    // at `anchorA` in it) to body `b` (at `anchorB`), the library's (0x87C3A0) in the world (or in
+    // the entity when both are of one, then `b`'s parent joint)
+    virtual zd_Joint* zd_PointToPointCreate(const char* name, zd_Body* a, zd_Body* b, const core::Vec3* anchorA,
+                                            const core::Vec3* anchorB) = 0;
+    // vt+0x70 (0x6445E0 -> 0x72B540): the joint wrapper deleted (its destructor, 0x72AC10, doesn't
+    // touch the library's joint)
+    virtual void zd_JointRelease(zd_Joint* joint) = 0;
     // vt+0x84 (0x644330 -> 0x7336A0): a ray against a world, queued in query context `context`
     // with room for `maxHits` hits, nearest first (the pistol's bullet asks for 3, 0x100576E0).
     virtual zd_Result* zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits,
@@ -180,7 +221,8 @@ public:
     // vt+0xFC (0x6446D0): runs the context's queued queries and fills their results.
     virtual void zd_QueriesRun(i32 context) = 0;
     // vt+0x10C (0x645530): RagdollMaxCount (DAT_00D32700, 5 by default; the engine option
-    // `RagdollMaxCount:N`, a bare `RagdollMaxCount` 0), the enemy manager's ragdoll cap (+0x29C)
+    // `RagdollMaxCount:N`, a bare `RagdollMaxCount` 0), the enemy manager's ragdoll cap (+0x29C,
+    // read at its reset 0x10292110)
     virtual u32 zd_RagdollMaxCountGet() const = 0;
 
 protected:

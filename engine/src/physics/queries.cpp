@@ -6,7 +6,10 @@
 
 #include "cob/cob.h"
 #include "motion/collision_group.h"
+#include "motion/joint.h"
 #include "motion/modifier.h"
+#include "motion/physics.h"
+#include "motion/physics_body.h"
 #include "motion/physics_entity.h"
 #include "motion/world.h"
 #include "mth/matrix.h"
@@ -133,6 +136,17 @@ struct Queries::Body final : zd_Body {
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         *out = mth::mul(skeleton->bone(b.boneChannel), o->matrix);
     }
+    // [I] Nothing simulated: an impulse does nothing, every body awake, enabled, keyframed (mode
+    // 1), no zone
+    void zd_ImpulseApply(const core::Vec3*, bool, bool) override {}
+    void zd_SleepingLinearVelocitySet(f32) override {}
+    void zd_SleepingAngularVelocitySet(f32) override {}
+    void zd_SleepingStillDurationSet(f32) override {}
+    bool zd_IsAsleep() const override { return false; }
+    void zd_EnableSet(bool) override {}
+    bool zd_IsEnabled() const override { return true; }
+    bool zd_IsRepulsiveZone() const override { return false; }
+    u32 zd_MoveModeGet() const override { return 1; }
     const motion::Modifier* modifier = nullptr;
     size_t index = 0;
 };
@@ -140,10 +154,34 @@ struct Queries::Body final : zd_Body {
 struct Queries::Entity final : zd_Entity {
     u32 zd_BodyCountGet() const override { return u32(bodies.size()); }
     zd_Body* zd_BodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
-    // [I] The effectors aren't simulated (no ragdoll is ever started: the cap is 0, vt+0x10C)
+    // [I] The effectors aren't simulated (no ragdoll is ever started: the cap is 0, vt+0x10C), nor
+    // the contact analysis
     void zd_Command(i32, f32) override {}
+    bool zd_ContactAnalyzeGet() const override { return false; }
+    u32 zd_ContactStateGet() const override { return 0; }
     std::vector<Body> bodies;
 };
+
+zd_Joint* Queries::zd_PointToPointCreate(const char*, zd_Body* a, zd_Body* b, const core::Vec3* anchorA,
+                                         const core::Vec3* anchorB) {
+    // 0x643C40 -> 0x72B1E0 (the name only the library's debug name). [I] Between MOTION's bodies
+    // only: the stand-ins' (no MOTION run) get none
+    auto* x = dynamic_cast<motion::PhysicsBody*>(a);
+    auto* y = dynamic_cast<motion::PhysicsBody*>(b);
+    if (!x || !y) return nullptr;
+    return motion::Joint::pointToPoint(*x, *y, *anchorA, *anchorB).release();
+}
+
+void Queries::zd_JointRelease(zd_Joint* joint) {
+    // 0x6445E0 -> 0x72B540: the wrapper's destructor (0x72AC30)
+    delete static_cast<motion::Joint*>(joint);
+}
+
+u32 Queries::zd_RagdollMaxCountGet() const {
+    // 0x645530: DAT_00D32700 (the manager's option, 5)
+    const motion::Physics* p = motion::Physics::instance();
+    return p ? p->ragdollMaxCount : 0;
+}
 
 zd_Entity* Queries::zd_EntityGet(zd_MDF* m) {
     const auto* motion = m ? dynamic_cast<const motion::Modifier*>(obj::Modifier::from(m)) : nullptr;

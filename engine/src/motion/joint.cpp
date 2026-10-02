@@ -2,7 +2,9 @@
 
 #include "crt/libm.h"
 #include "mot/body.h"
+#include "mot/entity.h"
 #include "mot/joint_hinge.h"
+#include "mot/joint_point_to_point.h"
 #include "mot/joint_spherical.h"
 #include "mot/world.h"
 #include "motion/mtn_constraint.h"
@@ -10,6 +12,23 @@
 #include "motion/physics_entity.h"
 
 namespace motion {
+
+mot::Constraint& Joint::addLibrary(PhysicsBody& base, PhysicsBody& attached, std::unique_ptr<mot::Constraint> j) {
+    mot::Entity* eb = base.library().entity();
+    mot::Entity* ea = attached.library().entity();
+    if (ea != eb) return eb->world()->addConstraint(std::move(j));
+    return eb->addConstraint(std::move(j));
+}
+
+std::unique_ptr<Joint> Joint::pointToPoint(PhysicsBody& base, PhysicsBody& attached, core::Vec3 anchorBase,
+                                           core::Vec3 anchorAttached) {
+    // 0x72B1E0
+    mot::Constraint& lib = addLibrary(
+        base, attached, std::make_unique<mot::PointToPoint>(base.library(), &attached.library(), anchorBase, anchorAttached));
+    auto joint = std::make_unique<Joint>(lib, base, attached);
+    if (&base.entity() == &attached.entity()) attached.parentJoint = joint.get();
+    return joint;
+}
 
 namespace {
 

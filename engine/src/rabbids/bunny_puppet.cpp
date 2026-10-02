@@ -73,7 +73,9 @@ void BunnyPuppet::zd_Init() {
 }
 
 void BunnyPuppet::zd_Start() {
-    // 0x1008DEB0: the target at its position, its axes the object's
+    // 0x1008DEB0: (0x101FFEF0: nothing) the ragdoll's MOTION component kept (+0xB1C), the target at
+    // its position, its axes the object's
+    ragdollMotion_ = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 1);
     SteeringTarget t;
     t.pos = object->zd_PosGet();
     t.dir = object->zd_SightGet();
@@ -83,8 +85,24 @@ void BunnyPuppet::zd_Start() {
     g_ai_EngineInterface->zd_CallbackAdd(dyn_, ai::kCallbackAfterApply, modifier, &callbackAfterDyna);
     g_ai_EngineInterface->zd_WorldCallbackAdd(modifier, 0, 1, &callbackAfterPhysics);
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+    // The ragdoll's start command (0x10276080(0xE, 0): the random spawn effector, none in the
+    // zombie's file). (The Wii U's head scales, with the game flags' bits 6 and 12: [I] not
+    // mirrored, taken as clear)
+    ragdollCommand(0xE, 0.0f);
     // +0xA5C, the sound kit (class 0x16), then the sound helper on the object's kits (0x10039B30)
     sounds_.init(object);
+}
+
+bool BunnyPuppet::atRest() const {
+    // 0x1008D780: the speed (vt+0xAC) at most 1e−7, unless fully ragdolled with its MOTION
+    // component: then its hips (body 0) asleep, or with contact analysis on (entity vt+0x50) its
+    // state's not-moving bits (vt+0x7C & 0x30), else not
+    const bool still = std::fabs(speed_) <= 1e-07f;
+    if (!ragdollFull() || !ragdollMotion_) return still;
+    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(ragdollMotion_);
+    if (e->zd_BodyGet(0)->zd_IsAsleep()) return true;           // vt+0x28(0) -> vt+0xD8
+    if (e->zd_ContactAnalyzeGet()) return (e->zd_ContactStateGet() & 0x30) != 0;
+    return false;
 }
 
 void BunnyPuppet::zd_Update(f32 dt) {
@@ -129,7 +147,9 @@ void BunnyPuppet::movementStep(f32 dt) {
     if (0.0f < s) steering_.maxSpeedSet(s);
     steering_.update(dt, push, avoid);   // 0x1027F580
     speed_ = steering_.measuredSpeed();  // +0x264 = the steering's +0x1FC (+0x4AC)
-    // [I] The MOTION bodies' states (0x10275F30, 0x10276F90: the ragdoll's) aren't mirrored.
+    // The ragdoll's state (0x10275F30) and the repulsive zones' switch (0x10276F90), alive or not
+    ragdollStateUpdate();
+    repulsiveZonesUpdate();
     // The crawl-ahead test while the actor is alive: no leg missing (0x10266E60 on the effects'
     // dismemberment map: [I] none, the effects aren't mirrored), and no zone of ID 14 (filter
     // 0x10001: zones) overlapping the soft collision's zone contains the position m_ShouldCrawl_Factor

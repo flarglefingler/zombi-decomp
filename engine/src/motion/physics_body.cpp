@@ -280,7 +280,35 @@ void PhysicsBody::setEnabled(bool on) {
     // 0x729120
     if (on == enabled()) return;
     flags = on ? flags | 1 : flags & ~1u;
+    if (motionBody) motionBody->enableWriteBack();  // 0x72A2A0
     updateActive();
+}
+
+core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
+    // 0x7247C0, in its order
+#pragma clang fp contract(off)
+    const f32 m = mass();  // vt+0x44
+    const f32 d = std::sqrt((1.0f * 1.0f - m) * 0.4f + m);
+    const f32 k = m / d;
+    j = {j.x * k, j.y * k, j.z * k};
+    const f32 s = shootSensibility;  // +0x88
+    j = {j.x * s, j.y * s, j.z * s};
+    const f32 f = 1.0f;  // [I] +0x98: no floating zone (its +0x118)
+    return {j.x * f, j.y * f, j.z * f};
+}
+
+void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
+    // 0x7249B0
+    if (isStatic()) return;  // vt+0xC
+    if (shot) j = shotImpulse(j);
+    // 0x87FB90
+    mot::RigidBody* r = rigid();
+    if (!r) return;
+    if (r->proxy.state != 2 || wake) {
+        r->applyLinearImpulse({j.x, j.y, j.z});  // 0x8EBEE0
+        if (wake)
+            if (mot::World* w = r->world()) w->wakeBody(*r);  // 0x890C60
+    }
 }
 
 void PhysicsBody::setInserted(bool on) {

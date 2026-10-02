@@ -14,6 +14,7 @@
 #include "rabbids/bunny_actor.h"
 #include "rabbids/bunny_controller.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/enemy_manager.h"
 #include "rabbids/shape_manager.h"
 #include "rabbids/crouch_area.h"
 #include "rabbids/door.h"
@@ -457,6 +458,25 @@ public:
                 std::string hooks;
                 for (const char* h : body->zd_EffectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);
                 std::snprintf(s.effects, sizeof(s.effects), "%s", hooks.c_str());
+            }
+            s.timeDead = a->timeDead();
+            s.cheap = a->cheap();
+            s.released = a->released();
+            if (const EnemyManager* em = EnemyManager::instance()) {
+                s.ragdollsAwake = em->ragdolls();
+                s.ragdollMax = em->ragdollMax();
+                s.deadCount = u32(em->dead().size());
+                s.cadaverCount = u32(em->cadavers().size());
+            }
+            if (Puppet* rp = a->puppet()) {
+                std::string cmds;
+                for (const auto& [c, v] : rp->zd_RagdollCommandsTake()) {
+                    char one[32];
+                    std::snprintf(one, sizeof one, "%s0x%X(%.3f)", cmds.empty() ? "" : " ", u32(c), v);
+                    cmds += one;
+                }
+                std::snprintf(s.ragdollCommands, sizeof(s.ragdollCommands), "%s", cmds.c_str());
+                s.ragdollFlags = rp->zd_RagdollFlagsGet();
             }
             const Puppet* p = a->puppet();
             if (!p) continue;

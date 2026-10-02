@@ -18,6 +18,10 @@
 // finishing blow's callback (docs/gameplay/melee.md 5.3, 6). Its specials (the jammer, the screamer,
 // the spitter, the explosive, the armored), its loot and serum callbacks, the auto-injector and the
 // sniff pose aren't mirrored (docs/deviations.md T32, T38). docs/gameplay/zombies.md 2, 4.
+namespace physics {
+class zd_Joint;
+}
+
 namespace rabbids {
 
 class zd_BunnyController;
@@ -216,8 +220,17 @@ public:
     f32 habituationTime() const { return habituationTime_; }     // +0xC2C m_TimeBeforeDecrementProba
     f32 habituationRate() const { return habituationRate_; }     // +0xC30 m_ProbaDecrementation
 
+    // +0xE8A: a scripted phase laid it dead (0x100ADA60)
+    void deadStanceSet() { deadStance_ = true; }
+
     // Entity's and Actor's virtuals
     core::Vec3 eye() const override;     // vt+0x5C (0x100534E0 -> the puppet's vt+0xF0)
+    // vt+0x184 (0x10095CC0): a jammer's +0xCC1; a dead stance's (+0xE8A) once its puppet is fully
+    // ragdolled (+0x282; without a puppet at once); else at once
+    bool deathClockOn() const override;
+    // vt+0x1A0 (0x10095FD0): the Actor's (0x10254CC0), then, made cheap, its puppet's sound list
+    // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0: [I] neither is mirrored, never set)
+    void corpseSet(bool cheap) override;
     f32 maxSpeed() const override;       // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
     bool blocked(bool walls, bool actors, bool strict) const override;  // vt+0x17C (0x100974B0)
 
@@ -310,13 +323,15 @@ private:
     std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0
     i32 speedCategory_ = 0;      // +0x46C
     f32 roamingRadius_ = 0;      // +0xC10
-    bool keepCadaver_ = false;   // +0x234 m_KeepCadaver
     bool firstAttackPunch_ = true;  // +0xD2C
     f32 rage_ = 0;               // +0xE40
     bool inRageRadius_ = false;  // +0xE44
     f32 idleExtra_ = 1;          // +0xE54
     i32 linkVariant_ = 0;        // +0xE60: the climb's variant, or −1 a drop from a crawl
     bool sleeper_ = false;       // +0xE89
+    bool deadStance_ = false;    // +0xE8A: a scripted phase's dead stance (0x100ADA60)
+    physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
+    bool cc1_ = false;           // +0xCC1: a jammer's ([I] its writer isn't traced)
     i32 itemPolicy_ = 0;         // +0xEDC
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;

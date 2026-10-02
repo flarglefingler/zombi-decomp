@@ -37,6 +37,8 @@ public:
     void setMass(f32 m);
     f32 mass() const { return mass_; }
     f32 inverseMass() const { return inverseMass_; }
+    // 0x8EBEE0: an impulse through the centre of mass: v += j / m, unless keyframed
+    void applyLinearImpulse(Vec3 j);
     // +0xC8: the centre of mass in the body's frame; 0x880050 sets it alone
     Vec3 localCenterOfMass() const { return com_; }
     void setLocalCenterOfMass(Vec3 c);

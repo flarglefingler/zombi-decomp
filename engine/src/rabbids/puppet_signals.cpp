@@ -90,9 +90,9 @@ void Puppet::signalsPlay() {
     // rabbids/behaviour_push.h) and [I] 1008's reader isn't traced
     hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
     signal1008_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3F0);
-    // List 1007, unless +0x282: a signal of the puppet's kit action sets the category to its id
+    // List 1007, unless fully ragdolled (+0x282): a signal of the puppet's kit action sets the category to its id
     // (vt+0x120) unless the ragdoll went limp (+0x285) (the zombies' hits, kicks and get-ups)
-    if (!categoryLock_) {
+    if (!ragdollFull_) {
         const i64 n7 = ai.ACT_CurNumSignalsGet(kit, 0x3EF);
         for (i64 i = 0; i < n7; i++) {
             if (i32(ai.ACT_CurSignalInvokingActionGet(kit, 0x3EF, i)) != kitAction) continue;

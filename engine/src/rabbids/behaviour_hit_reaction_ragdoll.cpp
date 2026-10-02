@@ -4,11 +4,13 @@
 
 #include "rabbids/actor_detector.h"
 #include "rabbids/base_enemy_puppet.h"
+#include "rabbids/interfaces.h"
 
 namespace rabbids {
 
 void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     // 0x10261440
+#pragma clang fp contract(off)
     restTime_ = 1.0f;
     maxTime_ = 5.0f;
     zd_BehaviourHitReaction::enter(resumed);  // 0x10260650
@@ -21,12 +23,25 @@ void zd_BehaviourHitReactionRagdoll::enter(bool resumed) {
     if (!enemy) return;
     if (enemy->category(6))
         if (auto* d = dynamic_cast<ActorDetector*>(owner_)) d->omniscientSet(1, -1.0f);  // vt+0x150
-    enemy->categorySet(2);               // vt+0x120
-    enemy->ragdollFlagsSet(false, true); // +0x284 = 1 (+0x283 kept)
-    enemy->ragdollCommand(0x35, 0.0f);   // 0x10276080
-    // (The paf's first record's body (its kind's MOTION component, its part's body) pushed by the
-    // impulse along the direction, its z kept from −0.9 to 0 at 0, through the body's vt+0x30. [I]
-    // MOTION isn't simulated: not mirrored)
+    enemy->categorySet(2);              // vt+0x120
+    enemy->ragdollUsedSet(true);        // +0x284 = 1
+    enemy->ragdollCommand(0x35, 0.0f);  // 0x10276080
+    // The paf's first record's body (its kind's MOTION component, its part's body) pushed through
+    // its centre (vt+0x30, a shot's, woken) by the paf's impulse along its direction, whose z
+    // between −0.9 and 0 is taken as 0
+    if (paf_.parts.empty()) return;
+    const zd_PafBodyPart& r = paf_.parts[0];
+    zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(enemy->object, 0x44, r.kind());
+    if (!motion) return;
+    physics::zd_Body* body = g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(r.part()));
+    if (!body) return;
+    const f32 x = paf_.dir.x, y = paf_.dir.y;
+    f32 z = paf_.dir.z;
+    if (z < 0.0f && -0.9f < z) z = 0.0f;
+    const f32 k = 1.0f / std::sqrt(y * y + x * x + z * z);
+    const f32 j = paf_.impulse;
+    const core::Vec3 impulse{j * (k * x), j * (k * y), j * (k * z)};
+    body->zd_ImpulseApply(&impulse, true, true);
 }
 
 i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
@@ -37,9 +52,7 @@ i32 zd_BehaviourHitReactionRagdoll::update(f32 dt, bool abort) {
     if (0.0f <= -maxTime_) maxTime_ = 0.0f;
     if (abort) return kAborted;
     const Puppet* p = owner_->enemyPuppet();
-    // vt+0xB4 (0x1008D780): the body's speed (vt+0xAC, +0x264) at most 1e-7; [I] with +0x282 (never
-    // set here) the ragdoll's rest would be asked of MOTION
-    const bool rests = p && std::fabs(p->animationSpeed()) <= 1e-07f;
+    const bool rests = p && p->atRest();  // vt+0xB4 (0x1008D780)
     if ((!p || !rests || restTime_ != 0.0f) && maxTime_ != 0.0f) return kRunning;
     return kDone;
 }

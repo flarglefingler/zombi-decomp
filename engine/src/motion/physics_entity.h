@@ -84,6 +84,8 @@ public:
     physics::zd_Body* zd_BodyGet(u32 i) override;
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void zd_Command(i32 command, f32 value) override;
+    bool zd_ContactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)
+    u32 zd_ContactStateGet() const override { return analysis.state; }    // vt+0x7C (0x72DE20)
 
 private:
     void extractTree(f32 factor, bool twoWay);                                     // 0x72CFB0

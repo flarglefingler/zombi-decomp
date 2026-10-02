@@ -73,7 +73,7 @@ public:
     // 0x80000 without one
     i32 hitGeneric(const zd_HitKey& key) const;
     // 0x100CEF30 (the not-upright wait's enter, rabbids/behaviour_wait_upright.h): lying (category
-    // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.7071:
+    // 2), the lying category the body's pose gives (0x10276320 on the ragdoll's body 5, ±0.707:
     // 1 → 0x17, 3 → 0x12, 4 → 0x13, 5 → 0x15, 6 → 0x14, else 2; vt+0x120); whether it crawls
     // (vt+0x124 is 4)
     bool lyingPoseSet();
@@ -81,8 +81,10 @@ public:
     // the head's stages, the cut limbs and their set, the blood mouth
     CharacterVFX& effects() { return effects_; }
     const CharacterVFX& effects() const { return effects_; }
-    // What the zombie's effects and hits call that isn't mirrored (the hole, the ragdoll's body, the
-    // hat's ejection 0x1008CA20), recorded
+    // vt+0x158 (0x100CF020): the ragdoll idle (+0x281) and the effects quiet (0x10265D00)
+    bool corpseQuiet() const override { return ragdollIdle_ && effects_.quiet(); }
+    // What the zombie's effects and hits call that isn't mirrored (the hole, the hat's ejection
+    // 0x1008CA20), recorded
     // for the tools (zd_player --melee's effects)
     void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
     std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }

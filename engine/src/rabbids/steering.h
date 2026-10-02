@@ -55,9 +55,18 @@ public:
     // write its position and sight.
     void update(f32 dt, core::Vec3 push, f32 avoid);
     // FUN_1027FAF0 (the puppet's after-anim callback for a zombie, its after-apply for the player):
-    // the root motion unless +0x21C, then 0x102806F0 (the fully ragdolled puppet's ground ray: [I]
-    // never, +0x282 is never set), then the push into the DYN (0x1027FB50)
+    // the root motion unless +0x21C, then the ragdoll's follow (0x102806F0), then the push into the
+    // DYN (0x1027FB50). ((Its +0x1A4 == 1 debug display, 0x1027F250, isn't mirrored)
     void afterAnim(f32 dt);
+    // FUN_102806F0: with the puppet fully ragdolled (+0x282), the object follows its ragdoll: a
+    // ray 1 m down from the ragdoll's (MOTION 1) body 0 (mask 2, world 0, one hit, nothing
+    // ignored), the velocity to its hit (or to the body without one) over dt as the speed and
+    // direction (0x10282190), the target's sight the way body 5 lies (the puppet's 0x10276160(5,
+    // 0.707, −0.707, 0.707)) at once (+0x50)
+    void ragdollFollow(f32 dt);
+    // FUN_10282190: the speed (+0x1F8) the velocity's length (√((x² + y²) + z²)), and above 1e−4
+    // the direction (+0x1C8) the velocity made unit
+    void velocitySet(core::Vec3 v);
     // FUN_1027E570: the current mode's STEERING_SPEED_MAX_* set (the compass rose's track-list speed):
     // climbing, crawling, aiming by the category, else RUN when running, else NORMAL
     void maxSpeedSet(f32 s);

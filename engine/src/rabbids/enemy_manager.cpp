@@ -45,13 +45,91 @@ Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
 EnemyManager::EnemyManager(const reflx::View& values) {
     // 0x10293E60 (0x10293ED0's field this code reads)
     stressDistance_ = values.f32Field("ms_StressMusicZombieDistance").value_or(30.0f);
+    maxCadavers_ = values.u32Field("ms_MaxCadaverCount").value_or(8);
+    maxNonCheapCadavers_ = values.u32Field("ms_MaxNonCheapCadaverCount").value_or(2);
+}
+
+void EnemyManager::cadaversSort() {
+    // 0x1028FD60's insertion: an entry before the first goes first, else it moves down while it
+    // comes before its predecessor
+#pragma clang fp contract(off)
+    PlayerManager* pm = PlayerManager::instance();
+    const auto before = [&](const Enemy& a, const Enemy& b) {
+        // 0x10291710
+        const auto* x = a.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(a.modifier)) : nullptr;
+        const auto* y = b.modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(b.modifier)) : nullptr;
+        if (!x || !y) return true;
+        f32 dx = 0.0f, dy = 0.0f;
+        if (pm) {
+            pm->nearestPlayer(x->object->zd_PosGet(), &dx);  // 0x102DB110 (FLT_MAX without one)
+            pm->nearestPlayer(y->object->zd_PosGet(), &dy);
+        }
+        if (x->cheap()) dx = dx * 1.1f;
+        if (y->cheap()) dy = dy * 1.1f;
+        return dx < dy;
+    };
+    for (size_t i = 1; i < cadavers_.size(); i++) {
+        Enemy v = cadavers_[i];
+        if (before(v, cadavers_[0])) {
+            for (size_t k = i; k > 0; k--) cadavers_[k] = cadavers_[k - 1];
+            cadavers_[0] = v;
+            continue;
+        }
+        size_t k = i;
+        while (before(v, cadavers_[k - 1])) {
+            cadavers_[k] = cadavers_[k - 1];
+            k--;
+        }
+        cadavers_[k] = v;
+    }
+}
+
+void EnemyManager::cadaversUpdate() {
+    // 0x10292D70 from 0x1029361A. (The debug display's names, DAT_10379E8C +0x1080, and texts aren't
+    // mirrored)
+    const auto actorOf = [](const Enemy& e) -> Actor* {
+        return e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
+    };
+    for (auto it = dead_.begin(); it != dead_.end();) {
+        Actor* a = actorOf(*it);
+        if (!a) {
+            it = dead_.erase(it);
+            continue;
+        }
+        if (a->deathOver()) {  // vt+0x18C
+            cadavers_.push_back(*it);
+            it = dead_.erase(it);
+            continue;
+        }
+        ++it;
+    }
+    cadaversSort();
+    u32 kept = 0, full = 0;
+    for (auto it = cadavers_.begin(); it != cadavers_.end();) {
+        Actor* a = actorOf(*it);
+        if (!a) {
+            it = cadavers_.erase(it);
+            continue;
+        }
+        if (maxCadavers_ <= kept) {
+            a->corpseSet(false);     // vt+0x1A0(0)
+            a->releasedSet(true);    // 0x10254CB0
+            it = cadavers_.erase(it);
+            continue;
+        }
+        kept++;
+        const bool cheap = a->cheapAllowed() && maxNonCheapCadavers_ <= full;  // 0x10254F20
+        a->corpseSet(cheap);  // vt+0x1A0
+        if (!cheap) full++;
+        ++it;
+    }
 }
 
 void EnemyManager::update(f32 dt) {
     // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the zones list (+0x13C:
-    // empty, so nobody is in a zone, +0x310), the cadavers' list and its sort, the many-enemies
-    // latch (+0x128), the debug texts; the weapon level (switch 9) is 0: the player's weapon
-    // (+0xDE0) isn't read here
+    // empty, so nobody is in a zone, +0x310), the many-enemies latch (+0x128: set above 7 alive,
+    // cleared once all are dead; nothing here reads it), the debug texts; the weapon level (switch
+    // 9) is 0: the player's weapon (+0xDE0) isn't read here
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Vec3 pp{};
@@ -122,6 +200,7 @@ void EnemyManager::update(f32 dt) {
     g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
     g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
     g_slib_ai->zd_SwitchSet(nullptr, 9, 0);                       // Weapon_Level ([I] above)
+    cadaversUpdate();
 }
 
 EnemyManager::~EnemyManager() {

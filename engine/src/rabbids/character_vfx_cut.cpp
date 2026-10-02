@@ -50,9 +50,9 @@ void CharacterVFX::cut(u32 part) {
     e.owner = puppet_->object;
     e.bone = part;
     zd_GoreLogAdd(e);
-    // The ragdoll's body off: the object's MOTION 1 (physics vt+0x2C -> vt+0x28(body) -> vt+0xDC(0)).
-    // [I] MOTION isn't in the engine: recorded
-    if (s->body != -1) hook("ragdoll body off 0x102663C0");
+    // The ragdoll's body off: the object's MOTION 1 (physics vt+0x2C -> vt+0x28(body) -> vt+0xDC(0))
+    if (zd_MDF* motion = g_AIFunctionTable->OBJ_MDFGet(puppet_->object, 0x44, 1); motion && s->body != -1)
+        g_physics_Interface->zd_EntityGet(motion)->zd_BodyGet(u32(s->body))->zd_EnableSet(false);
     if (part == kHead) {
         headOff(s->bone);
         return;

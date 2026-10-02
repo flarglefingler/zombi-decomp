@@ -6,8 +6,9 @@
 // under vtable 0x103243DC: the zombie's table's factory 0x10090DA0, or the defaults of 0x10254630
 // and the finishing blow's kill 0x100991A0; enter 0x10261440, update 0x10261ED0): the hit's enter,
 // then, when the combo animates, the action frozen and stopped, the body laid down (category 2) and
-// handed to the ragdoll (+0x284, command 0x35) with the paf's impulse on the hit body; it ends once
-// the ragdoll rests after 1 s, or after 5 s. docs/gameplay/melee.md 5.3, 6.
+// handed to the ragdoll (+0x284, command 0x35) with the paf's impulse on the hit body (central, a
+// shot's); it ends once the ragdoll rests after 1 s, or after 5 s. docs/gameplay/melee.md 5.3, 6;
+// docs/formats/motion.md 5.3.
 namespace rabbids {
 
 class zd_BehaviourHitReactionRagdoll final : public zd_BehaviourHitReaction {

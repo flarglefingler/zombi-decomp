@@ -154,6 +154,11 @@ void MotionBody::setTriangleMaterials(mot::ShapeMesh& mesh, const MeshGeometry& 
     }
 }
 
+void MotionBody::enableWriteBack() {
+    // 0x72A2A0
+    if (wrapper_) disabled = !wrapper_->enabled();
+}
+
 void MotionBody::applyProperties() {
     // 0x73E0F0, in its order
     PhysicsBody& w = *wrapper_;
@@ -190,7 +195,7 @@ void MotionBody::applyProperties() {
         if (data_.type == Body::Dynamic || data_.type == Body::Keyframed) w.setKeyframed(data_.type == Body::Keyframed);
         w.setGravityDisabled(f & 0x20);  // 0x742CA0
     }
-    w.setEnabled(!(f & 0x40));  // 0x742B50
+    w.setEnabled(!disabled);  // 0x742B50 (the flag 0x40)
     if (!w.isStatic()) w.setCanSleep(!(f & 0x8));  // 0x742890
     // 0x743360: the object's matrix without its scale (0xB652B0)
     w.setMatrix(owner_.objectRotationMatrix());

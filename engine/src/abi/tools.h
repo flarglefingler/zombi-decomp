@@ -273,6 +273,15 @@ struct zd_ZombieState {
     u32 comboCount = 0;
     char effects[256] = {};
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
+    // Its ragdoll (docs/formats/motion.md 5.3): the commands sent since the last read ("0x32(0.000)
+    // 0x33(1.320)"), the puppet's flags +0x280..+0x285 (bits 1 some limp or powered, 2 idle, 4 all,
+    // 8 +0x283, 0x10 +0x284, 0x20 +0x285), the actor's time dead, cheap and released; the enemy
+    // manager's awake ragdolls and cap, dead and cadavers
+    char ragdollCommands[128] = {};
+    u32 ragdollFlags = 0;
+    f32 timeDead = 0;
+    bool cheap = false, released = false;
+    u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

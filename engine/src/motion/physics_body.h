@@ -104,6 +104,17 @@ public:
     // secondary axis and the attached one's through m, about the base's axis; joint vt+0x24), a
     // spherical joint's target matrix (vt+0x18)
     void driveParentMotor(const core::Mat4& m);
+    // vt+0x30 (0x7249B0): an impulse through the centre of mass, nothing on a static body: with
+    // `shot` scaled as a shot's (shotImpulse), then the library's 0x87FB90: unless the body sleeps
+    // and `wake` is clear, v += j / m (0x8EBEE0: not on a keyframed body); with `wake` the body
+    // woken (0x890C60)
+    void applyImpulse(core::Vec3 j, bool shot, bool wake);
+    // 0x7247C0: a shot's impulse: × m / √((1·1 − m)·0.4 + m) (vt+0x44's mass), × the shoot
+    // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118; [I] no floating zones
+    // yet: 1)
+    core::Vec3 shotImpulse(core::Vec3 j) const;
+    // vt+0x134 (0x7263E0): a repulsive zone (flag 0x100)
+    bool repulsiveZone() const { return flags & 0x100; }
     // vt+0x84 (0x725C20 -> 0x8789F0): the body's origin
     core::Vec3 position() const;
     // vt+0x80 (0x729950 -> 0x878C90): the origin (the library's vt+0x4C, 0x8E6CD0: the rotation
@@ -120,8 +131,9 @@ public:
     void setSleepingStillDuration(f32 t);
     bool asleep() const;               // vt+0xD8 (0x726410: library state 2)
 
-    // vt+0xDC / +0xE0 (0x729120, 0x7261B0): the enable (flag 1), then 0x729D10: the library body
-    // enabled while flags 2, 1 and 0x800 (inserted) are all set, and the lists
+    // vt+0xDC / +0xE0 (0x729120, 0x7261B0): the enable (flag 1), written back into its .mtn body's
+    // flag 0x40 (0x72A2A0), then 0x729D10: the library body enabled while flags 2, 1 and 0x800
+    // (inserted) are all set, and the lists
     void setEnabled(bool on);
     bool enabled() const { return flags & 1; }
     // 0x752160: the inserted flag (0x800), then 0x729D10
@@ -182,6 +194,15 @@ public:
     void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
+    void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }  // vt+0x30
+    void zd_SleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
+    void zd_SleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
+    void zd_SleepingStillDurationSet(f32 t) override { setSleepingStillDuration(t); }     // vt+0xD0
+    bool zd_IsAsleep() const override { return asleep(); }                       // vt+0xD8
+    void zd_EnableSet(bool on) override { setEnabled(on); }                     // vt+0xDC
+    bool zd_IsEnabled() const override { return enabled(); }                    // vt+0xE0
+    bool zd_IsRepulsiveZone() const override { return repulsiveZone(); }        // vt+0x134
+    u32 zd_MoveModeGet() const override { return moveMode(); }                  // vt+0x14C
 
 private:
     std::unique_ptr<mot::Body> library_;  // +0xC

@@ -96,6 +96,8 @@ public:
     // 0x1025DE30: the four passes, ended, suspended, running, pending
     void update(f32 dt);
 
+    // 0x1025DA00: the records in the four lists (a corpse is cheap only with its death alone)
+    size_t count() const { return ended_.size() + suspended_.size() + running_.size() + pending_.size(); }
     // Tools: the ids of the pending, running and suspended behaviours ("12 3C 34p")
     std::string text() const;
 

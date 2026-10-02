@@ -33,9 +33,13 @@ public:
     // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
     // the action kit, Callback_AfterDyna_Update on the DYN, Callback_AfterPhysics_Update on the
     // world's event 1), its user-manager listener (+0xA40, event 0x2000), the sound helper on its
-    // object's sound kits again (0x10039B30: the voice merged after the init). [I] The ragdoll's MTN
-    // and start command (0xE), BeforeDestroy_CB and the Wii U aim scales aren't mirrored.
+    // object's sound kits again (0x10039B30: the voice merged after the init), the ragdoll's MTN
+    // (+0xB1C) and start command (0xE). [I] BeforeDestroy_CB and the Wii U aim scales aren't
+    // mirrored.
     void zd_Start() override;
+    // vt+0xB4 (0x1008D780): the rest test, the ragdoll's when fully ragdolled (docs/formats/
+    // motion.md 5.3)
+    bool atRest() const override;
     // vt+0x1C (0x10251910): vt+0x48 (0x10086160: the delegate, the sound parameter), vt+0x4C
     // (0x10086180: the ground timer, the movement step vt+0x6C, the animation step vt+0x78)
     void zd_Update(f32 dt) override;
@@ -100,8 +104,8 @@ private:
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
     // blend)) while the DYN's feet sphere is on, else its reset; the compass rose's speed into the
     // steering's maximum (when positive); the steering's update (0x1027F580); +0x264 = the measured
-    // speed; then, alive, the crawl-ahead test (+0xAC8 / +0xAC9). [I] The MOTION bodies' states
-    // (0x10275F30, 0x10276F90: the ragdoll's) aren't mirrored.
+    // speed; the ragdoll's state (0x10275F30) and the repulsive zones' switch (0x10276F90); then,
+    // alive, the crawl-ahead test (+0xAC8 / +0xAC9)
     void movementStep(f32 dt);
     // vt+0x78 (0x1008DA20): the action request (vt+0x134, 0x10273880), then the compass rose
     // (0x1026CD60) with the command test and the speed category
@@ -112,6 +116,7 @@ private:
     bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim
     i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
     zd_MDF* zde4_ = nullptr;   // +0xA60
+    zd_MDF* ragdollMotion_ = nullptr;  // +0xB1C: the ragdoll's MOTION component (rank 1)
     User user_;                // +0xA40
     f32 shouldCrawlFactor_ = 0;  // +0xA50 m_ShouldCrawl_Factor
     // +0xAC8: room to stand ahead (no leg missing, 0x10266E60, and no zone of ID 14 at the position

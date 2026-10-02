@@ -25,15 +25,6 @@ PhysicsBody* wrapperOf(Modifier* m, u32 index) {
     return m->body(index).wrapper();
 }
 
-// 0x87C2D0 / 0x87C4B0 / 0x87C3A0: the library joint of the base and attached bodies, in the
-// entity when they're of one (0x8E4420), else in the world (0x890D00)
-mot::Constraint& addLibraryJoint(PhysicsBody& base, PhysicsBody& attached, std::unique_ptr<mot::Constraint> j) {
-    mot::Entity* eb = base.library().entity();
-    mot::Entity* ea = attached.library().entity();
-    if (ea != eb) return eb->world()->addConstraint(std::move(j));
-    return eb->addConstraint(std::move(j));
-}
-
 }  // namespace
 
 MtnConstraint::MtnConstraint(const Constraint& i, Modifier& m) : info(i), own(m), strength(i.motorStrength) {}
@@ -81,7 +72,7 @@ void MtnConstraint::createJoint() {
             d.motorTarget = info.motorTarget;
             d.maxVelocity = info.motorMaxVelocity;
             d.maxForce = motorGain(strength);
-            mot::Constraint& lib = addLibraryJoint(*base, *attached, std::make_unique<mot::Hinge>(b, &a, d));
+            mot::Constraint& lib = Joint::addLibrary(*base, *attached, std::make_unique<mot::Hinge>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
             joint->hingeStrength_ = strength;
             joint->hingeMode_ = info.motorMode;
@@ -105,7 +96,7 @@ void MtnConstraint::createJoint() {
             d.motorOn = info.motorOn != 0;
             d.maxVelocity = info.motorMaxVelocity;
             d.maxForce = motorGain(strength);
-            mot::Constraint& lib = addLibraryJoint(*base, *attached, std::make_unique<mot::Spherical>(b, &a, d));
+            mot::Constraint& lib = Joint::addLibrary(*base, *attached, std::make_unique<mot::Spherical>(b, &a, d));
             joint = std::make_unique<Joint>(lib, *base, *attached);
             joint->sphericalStrength_ = strength;
             joint->sphericalMotor_ = info.motorOn != 0;
@@ -114,10 +105,7 @@ void MtnConstraint::createJoint() {
             break;
         }
         case Constraint::PointToPoint: {
-            mot::Constraint& lib = addLibraryJoint(
-                *base, *attached, std::make_unique<mot::PointToPoint>(b, &a, info.anchorOnBase, info.anchorOnAttached));
-            joint = std::make_unique<Joint>(lib, *base, *attached);
-            if (&base->entity() == &attached->entity()) attached->parentJoint = joint.get();
+            joint = Joint::pointToPoint(*base, *attached, info.anchorOnBase, info.anchorOnAttached);  // 0x72B1E0
             break;
         }
         default: return;

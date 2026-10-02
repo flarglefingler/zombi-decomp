@@ -19,6 +19,9 @@ Actor::Actor(const reflx::View& values, const char* className)
     pathFindRecomputeCoef_ = curveGet(values.keyField("m_PathFindRecomputeCoef").value_or(0));
     pathFindLayer_ = values.i32Field("m_PathFindLayer").value_or(0);
     alwaysLookingAtTarget_ = values.boolField("m_IsAlwaysLookingAtTarget").value_or(false);
+    deathDuration_ = values.f32Field("m_DeathDuration").value_or(0.0f);
+    autoDeathTimer_ = values.f32Field("m_AutoDeathTimer").value_or(0.0f);
+    keepCadaver_ = values.boolField("m_KeepCadaver").value_or(false);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
     legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
     damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));
@@ -55,9 +58,13 @@ core::Vec3 Actor::velocity() const {
 void Actor::actorReset() {
     // 0x10256AC0, after the Entity's reset: the controller and the behaviour manager made again
     // (the manager's lists emptied: a fresh actor's are empty), +0x2C0 = m_Health, +0x2BC = the head
-    // health (with m_UseHeadHealth) or m_Health, +0x2F4 / +0x300 / +0x304 = 0
+    // health (with m_UseHeadHealth) or m_Health, +0x2F4 / +0x300 / +0x304 = 0, +0x2C5 and +0x2C8
+    // cleared
     maxHealth_ = health_;
     fallReference_ = 0;
+    timeDead_ = 0;
+    released_ = false;
+    cheap_ = false;
 }
 
 void Actor::healthSet(f32 value, bool head, bool notify) {
