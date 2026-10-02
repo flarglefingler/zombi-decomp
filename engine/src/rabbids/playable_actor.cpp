@@ -77,6 +77,9 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
     ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
+    // The close headshot's blood (playable_actor_blood.cpp)
+    headshotBloodScreen_ = t.key("m_Headshot_BloodScreen");                // +0xB60
+    headshotProjectionDistance_ = t.f("m_Headshot_ProjectionDistance");    // +0xB68
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
     const reflx::View vt = actor.element("m_ViewTweaks", 0);
@@ -183,8 +186,10 @@ void PlayableActor::zd_Update(f32 dt) {
     easy = manager_->options.easy;
     controller_.update(dt, input_);
     behaviours_.update(dt);
-    // vt+0x50 (0x100DB2E0): ... 0x102531D0 -> 0x1025B300, the command resolved into the puppet's
-    // target
+    // vt+0x50 (0x100DB2E0): 0x100E34D0, 0x100E47B0, the blood (0x100DC8B0), 0x100E5300, 0x100E2EE0,
+    // 0x100E1260, then 0x102531D0 -> 0x1025B300, the command resolved into the puppet's target. [I]
+    // The others aren't mirrored
+    headshotBloodUpdate();
     commandResolve();
 }
 

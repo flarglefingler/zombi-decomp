@@ -144,7 +144,18 @@ struct zd_PafInfo {
 struct zd_GoreEvent {
     enum Kind : i32 {
         kSpawn = 0, kState = 1, kDestroy = 2, kProjector = 3, kProjectorAlpha = 4, kProjectorRelease = 5, kImpact = 6,
-        kRetire = 7, kCut = 8
+        kRetire = 7, kCut = 8,
+        // The player's close headshot blood (rabbids::PlayableActor::headshotBlood, 0x100DC660):
+        // object the camera blood's copy (null without), templateKey its template, count the arms'
+        // blood channel's entries switched on (-1 without a Shape_Manager), material the weapon's
+        // levels switched on (-1 without a weapon), to the zero reads left (4)
+        kBlood = 9,
+        // The update (0x100DC8B0) fathering the copy `object` to the camera's view object `owner` at
+        // `position`
+        kBloodCamera = 10,
+        // The update's zero read: the reads left `from` -> `to`, the arms' opacity in `alpha`; at 0
+        // the arms' entries switched off in `count` and the weapon's levels in `material` (-1 none)
+        kBloodState = 11
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)

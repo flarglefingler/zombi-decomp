@@ -205,6 +205,8 @@ AIFunctionTable build() {
     t.IO_MouseButtonJustPressed = io::IO_MouseButtonJustPressed;
     t.IO_MouseButtonJustReleased = io::IO_MouseButtonJustReleased;
     t.OBJ_HieSetFather = obj::OBJ_HieSetFather;
+    t.OBJ_HieGetFather = obj::OBJ_HieGetFather;
+    t.OBJ_SetViewportVisibility = obj::OBJ_SetViewportVisibility;
     t.OBJ_HieResetFather = obj::OBJ_HieResetFather;
     t.OBJ_RejoinAndOrient = obj::OBJ_RejoinAndOrient;
     t.TIME_Elapsed = time_::TIME_Elapsed;

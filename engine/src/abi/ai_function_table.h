@@ -152,7 +152,9 @@ struct AIFunctionTable {
     i64 (*OBJ_CustomBitsGet)(zd_OBJ* object);  // 1072, exe 0x6CDA30: the object's custom bits (+0x20, from mu32_CustomBitsInit)
     void* zd_unused_1073_1079[7];
     zd_OBJ* (*OBJ_Duplicate)(zd_OBJ* model);  // 1080, exe 0x6CE3F0: a new object in the world, copied from a model object with its modifiers
-    void* zd_unused_1081_1089[9];
+    void* zd_unused_1081_1087[7];
+    zd_OBJ* (*OBJ_HieGetFather)(zd_OBJ* object);  // 1088, exe 0x6CE960: the object's father in its hierarchy (+0xC's +8), null for none
+    void* zd_unused_1089_1089[1];
     void (*OBJ_HieResetFather)(zd_OBJ* object);  // 1090, exe 0x6CE9C0: the object out of its father's hierarchy (0x62F1D0 with none)
     void (*OBJ_HieSetFather)(zd_OBJ* object, zd_OBJ* father);  // 1091, exe 0x6CEA60: the object follows `father` from where it is (0x62F1D0)
     void* zd_unused_1092_1095[4];
@@ -277,7 +279,9 @@ struct AIFunctionTable {
     i64 (*ZDE_OverlapSnPBvBvGetAllMdf)(zd_MDF* zde, zd_MDF** out, i64 max);  // 2404, exe 0x80A7F0: the zone modifiers the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
     void* zd_unused_2405_2405[1];
     i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
-    void* zd_unused_2407_2410[4];
+    void* zd_unused_2407_2408[2];
+    void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 v0, i64 v1);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450), most others do nothing (0xBC68D0)
+    void* zd_unused_2410_2410[1];
     zd_OBJ* (*OBJ_DuplicatePosSet)(zd_OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
     void* zd_unused_2412_2413[2];
     void (*OBJ_DestroyRequest)(zd_OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
@@ -402,6 +406,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_ControlRenderSet) == 1069 * sizeof(v
 static_assert(offsetof(AIFunctionTable, OBJ_ControlSet) == 1070 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_CustomBitsGet) == 1072 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_HieGetFather) == 1088 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_HieResetFather) == 1090 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_HieSetFather) == 1091 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_IsApply) == 1096 * sizeof(void*));
@@ -478,6 +483,7 @@ static_assert(offsetof(AIFunctionTable, ACT_NodeMBMoveGet) == 2386 * sizeof(void
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllObj) == 2402 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_SetViewportVisibility) == 2409 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DuplicatePosSet) == 2411 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DestroyRequest) == 2414 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));

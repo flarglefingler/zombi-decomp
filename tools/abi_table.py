@@ -143,6 +143,7 @@ ENTRIES = [
      'the run-time control flags |= set, &= ~clear, then the applied and rendered bits (0x632BA0, 0x632D10)', None),
     (1072, 'i64', 'zd_OBJ* object', "the object's custom bits (+0x20, from mu32_CustomBitsInit)", None),
     (1080, 'zd_OBJ*', 'zd_OBJ* model', 'a new object in the world, copied from a model object with its modifiers', None),
+    (1088, 'zd_OBJ*', 'zd_OBJ* object', "the object's father in its hierarchy (+0xC's +8), null for none", None),
     (1090, 'void', 'zd_OBJ* object', "the object out of its father's hierarchy (0x62F1D0 with none)", None),
     (1091, 'void', 'zd_OBJ* object, zd_OBJ* father', "the object follows `father` from where it is (0x62F1D0)", None),
     (1096, 'i64', 'zd_OBJ* object', "the object applies (run-time control flag 0x400)", None),
@@ -250,6 +251,9 @@ ENTRIES = [
      None),
     (2406, 'i64', 'zd_MDF* zde, const core::Vec3* position',
      'the zone is active and the world point is inside it (0x775D90: its body vt+0x94)', None),
+    (2409, 'void', 'zd_OBJ* object, i64 v0, i64 v1',
+     "each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 "
+     "for its instance (0x756450), most others do nothing (0xBC68D0)", None),
     (2411, 'zd_OBJ*', 'zd_OBJ* model, const core::Vec3* position',
      "OBJ_Duplicate with the model's transform at that position (0x633320 with the block)", None),
     (2414, 'void', 'zd_OBJ* object', 'the object destroyed (0x6CDCF0 with 1)', None),

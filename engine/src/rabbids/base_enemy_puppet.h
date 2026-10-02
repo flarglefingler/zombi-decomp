@@ -81,8 +81,8 @@ public:
     // the head's stages, the cut limbs and their set, the blood mouth
     CharacterVFX& effects() { return effects_; }
     const CharacterVFX& effects() const { return effects_; }
-    // What the zombie's effects and hits call that isn't mirrored (the player's blood 0x100DC660,
-    // the wound 0x10271400, the hole, the ragdoll's body, the hat's ejection 0x1008CA20), recorded
+    // What the zombie's effects and hits call that isn't mirrored (the wound 0x10271400, the hole,
+    // the ragdoll's body, the hat's ejection 0x1008CA20), recorded
     // for the tools (zd_player --melee's effects)
     void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
     std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }

@@ -6,6 +6,7 @@
 #include "rabbids/base_enemy_puppet.h"
 #include "rabbids/bunny_actor.h"
 #include "rabbids/bunny_puppet.h"
+#include "rabbids/playable_actor.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -121,11 +122,15 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     // A cut (local_10)
     bool cut = !armourHit_ && (decap || (level == 3 && bone_ != kSpine) || (head_ && comboAnimate_));
     // A player (a sender of type 0x15) that killed it by the head or hit it with a 0x100000 type,
-    // within its +0xB68 of it: the player's 0x100DC660 (the blood on its view). [I] Not mirrored:
-    // gore, recorded without the distance test
+    // within its m_Headshot_ProjectionDistance (+0xB68; the objects' positions, 3D): the player's
+    // blood (0x100DC660)
     if (((deadNow && head_) || (paf_.type & 0x100000)) && !armourHit_) {
-        const Entity* s = paf_.sender.get();
-        if (s && s->type() == 0x15 && enemy) enemy->zd_EffectHook("player splatter 0x100DC660");
+        Entity* s = paf_.sender.get();
+        if (auto* pa = s && s->type() == 0x15 ? dynamic_cast<PlayableActor*>(s) : nullptr) {
+            const core::Vec3 d = s->object->zd_PosGet() - owner_->object->zd_PosGet();
+            const f32 r = pa->headshotProjectionDistance();
+            if (d.y * d.y + d.x * d.x + d.z * d.z <= r * r) pa->headshotBlood();
+        }
     }
     if (enemy) {
         // (A projectile of weapon type 4 stuck in the body, +0x70: 0x10269250. [I] Not mirrored: no
