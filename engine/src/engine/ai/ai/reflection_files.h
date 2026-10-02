@@ -9,7 +9,7 @@
 // The files an AI modifier's values come from: the instance's .reflx and its class's defaults,
 // the .rflxi named after the class (rabbids::PlayableActor -> rabbids_PlayableActor.rflxi; [I]:
 // how the engine finds a class's defaults isn't traced). The engine loads them and hands their
-// data sections and reference tables to the gamecode's reader (abi/reflx.h, src/reflx).
+// data sections and reference tables to the gamecode's reader (abi/reflx.h, src/gamecode/reflx).
 namespace ai {
 
 class ReflectionFiles {

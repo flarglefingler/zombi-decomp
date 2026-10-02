@@ -47,7 +47,7 @@ Header + section 1 + section 2 = file size.
 
 ## Sectors
 
-Each area splits into sectors: boxes, with portals between them and, per sector, a list of the sectors seen from it. A view draws only what's in the sectors it reaches from the one the camera is in. The runtime is `K3D_VisibilityManager` (`0x47BFF0`, `DAT_00D93DCC`); the engine's is `engine/src/k3d/visibility.cpp`.
+Each area splits into sectors: boxes, with portals between them and, per sector, a list of the sectors seen from it. A view draws only what's in the sectors it reaches from the one the camera is in. The runtime is `K3D_VisibilityManager` (`0x47BFF0`, `DAT_00D93DCC`); the engine's is `engine/src/engine/graphics/k3d/visibility.cpp`.
 
 **Where they are.** In a world's section 1, right after the render settings: `zd_WOR_Load` (`0x6A35F0`) calls `0x6EA230` when the settings have a version (`0x6A39BA`), after the settings' tail (`0x48A170`, `0x48A720` and, above settings version `0x15`, `0x489B10`). Every world has the block (486, all version 12); only the areas' `*_SECTO` worlds fill it: 11 worlds, 344 sectors, 340 portals (`zd_dump <Data> --check-worlds`). The `SCT_*` objects in those worlds (`mu8_SpecialObject` 30) are the editor's boxes, not drawn.
 
@@ -113,7 +113,7 @@ References with flag `0x10000000` aren't components: their role is the byte offs
 
 An object's event component (reference role 13) is an `.eve` whose references include a track list, a `.tre` (tag `TRE_`, loaded by `0x70C200`, which marks lists from version `0x25` on invalid). Layout: `u32 u32_NumTracks`, `u32 m_Flags`, `f32 m_FrameDelay` (seconds per event frame), then per track `u32 u32_ObjIdx` (0: the owner), `u16 u16_NumEvents`, `u8 u8_Type`, `u8 u8_SpecFlags`, `u16 u16_Flags` (`0x200` loops), `m_channel` (u8 at version `0x1E`, else u32), a u8, `u32 u32_Modifier`, `u32 u32_Param1`, `u32 u32_Param2`, and the events. A type-1 track's event (`0x790E40`, `0x839340`, `0x839230`) is `u16` flags, `u16` delay in frames, `u32` word count and all but the first of those words: a compiled AI script that runs when the track reaches it (playback `0x791060`, from the per-object update `0x770770`). The last event only ends the track. The editor fields after a track's events aren't decoded.
 
-The engine (`engine/src/k3d/events.cpp`) reads only the one shape the lights use: a single looping type-1 track whose events each call `OBJ_RotateLocal` on the owner with a constant vector (push the owner `0x00190000`, build a vector `0x080C0000` from three float constants `0x00150000` + value, call token `0x1BBCFFFF`). See [lighting.md](lighting.md#spinning-lights).
+The engine (`engine/src/engine/graphics/k3d/events.cpp`) reads only the one shape the lights use: a single looping type-1 track whose events each call `OBJ_RotateLocal` on the owner with a constant vector (push the owner `0x00190000`, build a vector `0x080C0000` from three float constants `0x00150000` + value, call token `0x1BBCFFFF`). See [lighting.md](lighting.md#spinning-lights).
 
 ## Prefab groups (`.igr`, tag `GRP`, version 2)
 

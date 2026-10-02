@@ -559,7 +559,7 @@ It returns the n-th kept report whose flags match typeMask (1 wall, 2 ground), c
 - `ZDE_OverlapBvPos` (2406, `0x80A610` → `0x775D90`): the zone is active (`0x775DE0`: its body is in its world) and the point is inside its body (vt+`0x94`); 0 or 1, EDX cleared. The body's shape (`0x75EC10`, `0x75E6E0`): a sphere of the radius at the centre, or a box of half-extents (max − min) / 2 at centre + (min + max) / 2.
 - `ZDE_OverlapSnPBv*GetAll{Obj,Mdf}`: the zone body's overlap pairs, filtered by object activity and the script filters, up to a maximum count. The pairs are the LyN sweep-and-prune's (the zone body's reference, `+0x6C` / count `+0x70`, as the DYN's, section 2.4): boxes, not shapes.
 - The script filters (`SCR_AddFilter` 1329, `0x667E20` → `0x63C7C0`; the world's context `+0x6958`): an id whose low 16 bits are the list (0 objects, 1 modifiers, up to 4; 16 filters each, 0x14 bytes) and four values. The zone and ray queries test what they find against them, then clear them all (`0x63C8C0`). The modifier filters (`0x63CBF0`): `0x10001` the class (`+0x10`) is a, `0x20001` a or b, `0x30001` a, b or c, `0x40001` any of the four, `0x50001` class a and the modifier's vt+`0x2C`(b, c, d), `0x90001` the ID (`+0x14`, a u16) is a. The object filters (`0x63CDB0`, not read in detail): component classes the object has (`0x10000`–`0x40000`: one of a..d) or not (`0xD0000`–`0x100000`), custom bits (`0x50000`, `0x60000`), the flags `+0x18` / `+0x14` (`0x70000`, `0x80000`), objects left out (`0x90000`–`0xC0000`).
-- **In the engine** (`src/zde`, `wor/query_filters.h`): the file, the modifier's flags, the point test in the object's frame [I: the body at the object's matrix, scaled by it unless flag 1; inclusive; deviations.md T22], the apply change (vt+`0x9C`, from `obj::GameObject::zd_ControlApplySet`), the filters (the modifier filters; [I] an object filter passes everything) and `ZDE_OverlapSnPBvBvGetAllObj` over the run-time zones whose world boxes overlap [I: the sweep-and-prune's boxes, the zones only: deviations.md T26]. A door's stop queries its zone for the puppets' body zones (ID 13; [../gpe/doors.md](../gpe/doors.md) 8.2).
+- **In the engine** (`src/engine/physics/zde`, `wor/query_filters.h`): the file, the modifier's flags, the point test in the object's frame [I: the body at the object's matrix, scaled by it unless flag 1; inclusive; deviations.md T22], the apply change (vt+`0x9C`, from `obj::GameObject::zd_ControlApplySet`), the filters (the modifier filters; [I] an object filter passes everything) and `ZDE_OverlapSnPBvBvGetAllObj` over the run-time zones whose world boxes overlap [I: the sweep-and-prune's boxes, the zones only: deviations.md T26]. A door's stop queries its zone for the puppets' body zones (ID 13; [../gpe/doors.md](../gpe/doors.md) 8.2).
 
 **Player zones** (object space):
 
@@ -784,7 +784,7 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 
 Done (2026-09-30): 1, 3, 4 (the superset of overlapping boxes), 5's harness in `zd_physics`, 6, and 7's pre-pass carry (which no shipped COB triggers, 2.4). Not done: 2, COBs that follow their object, the lift parenting, 8, 9.
 
-The module layout follows LyN: `engine/src/cob`, `dyn`, `motion`, and later `zde`.
+The module layout follows LyN: `engine/src/engine/physics/cob`, `dyn`, `motion`, and later `zde`.
 
 1. **COB (data).**
    - Load `.coi` (§1.2).

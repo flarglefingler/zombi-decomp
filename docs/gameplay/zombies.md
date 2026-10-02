@@ -596,7 +596,7 @@ The DLL's global `0x1039A0BC` (from `rabbids_Library_start`, `0x1000C584`); the 
 
 **A point** (`0x38` bytes kept by the DLL, filled by `0xBC40E0`): the position, the up (0, 0, 1; turned by a moving navmesh's frame), the navmesh's kind (+`0x18`, 1), "a link point" (+`0x1C`), the link's side (+`0x20`), **the link's client id** (+`0x28`: the `Crossable_Gen`'s), its index (+`0x30`), whether the navmesh rides no actor (+`0x34`) [V].
 
-**The projection request** (`0x24` bytes, `0x100A6BC0`): the position, the up (0, 0, 1), the surface (callers −1), the area mask (0xFF), the layer, the radius (5) [V]. The engine's interface is `engine/src/abi/navigation.h` (implementation `engine/src/navigation`, over `engine/src/pilot`).
+**The projection request** (`0x24` bytes, `0x100A6BC0`): the position, the up (0, 0, 1), the surface (callers −1), the area mask (0xFF), the layer, the radius (5) [V]. The engine's interface is `engine/src/abi/navigation.h` (implementation `engine/src/engine/navigation/navigation`, over `engine/src/engine/navigation/pilot`).
 
 The navmesh data, layers and which file a level state keeps: [../formats/nav.md](../formats/nav.md). In the Safe House states it's `5111458B`'s layer 0 (3,216 triangles over the room, the hub and the subway).
 
@@ -842,7 +842,7 @@ The voice kit the spawn merges: `SND_Zombie_Male_Basic_IA_01..03.skm` → `Zmb_B
 
 ## 10. Implementation plan
 
-The engine work goes in the modules the exe has (`nav` for the navigation world modifier and `navigation::Interface`'s implementation, `act`, `skl`, `tbl`, `obj`, `physics`), the gamecode in `engine/src/rabbids` one class per file, reaching the engine only through the table and the interfaces ([../conventions.md](../conventions.md)). Each package below is sized for one agent, ends with a check, and states its temporary differences in [../deviations.md](../deviations.md).
+The engine work goes in the modules the exe has (`nav` for the navigation world modifier and `navigation::Interface`'s implementation, `act`, `skl`, `tbl`, `obj`, `physics`), the gamecode in `engine/src/gamecode/rabbids` one class per file, reaching the engine only through the table and the interfaces ([../conventions.md](../conventions.md)). Each package below is sized for one agent, ends with a check, and states its temporary differences in [../deviations.md](../deviations.md).
 
 ### Stage 1: one zombie in the Safe House subway
 

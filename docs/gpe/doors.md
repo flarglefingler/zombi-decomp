@@ -418,7 +418,7 @@ Engine (the stand-ins: [../deviations.md](../deviations.md) T22, T26):
 5. **Object methods** (`zd_OBJ`): vt+`0x24` / +`0x2C` / +`0x34`, the X, Y and Z axes (`0x7107E0`, `0x710970`, `0x710780`).
 6. **Interfaces**: `physics::Interface` vt+`0x2C` (`zd_EntityGet`) returns no entity.
 
-Gamecode (`engine/src/rabbids`; the stand-ins: [../deviations.md](../deviations.md) T27):
+Gamecode (`engine/src/gamecode/rabbids`; the stand-ins: [../deviations.md](../deviations.md) T27):
 7. `rabbids::Entity` (`entity.h/.cpp`): reset `0x1025CE00` (the apply and render ranks), init `0x1025CAA0` (out of the world, then spawned by the entity manager on one of its next updates, `rabbids::EntityManager`, [../gameplay/zombies.md](../gameplay/zombies.md) 3.2; the sound helper at `+0x78` on the object's kits), start `0x1025CA20` (`AfterPhysics_CB`), the update split (`0x10251910` → vt+`0x48` / `0x4C` / `0x50`), its own part (`0x1025B790`).
 8. The state machine (`state_machine.h/.cpp`, the controller's): its reset (`0x100147A0`), the leaf test (`0x10013B30`) and the post that queues while it runs (`0x100144C0`), besides the dispatch (`0x100144F0`) and the update (`0x10014800`).
 9. `rabbids::InteractiveCallback`: the setters the door's init uses, the initial frame (`0x1015E270`, `0x102FF6F0`) and the `m_Position` through it without `m_InteractivePositionUpdate`, the begin check (`+0x188`) and the use (`+0x198`), the use that ends the interaction (`+0x160` → behaviour `0x35`: prio 5, channel `0x01`, blocks nothing; the actor's `StartInteraction`), the prompt's refresh (`0x1015E020`) and a timed text (`0x1015DF70`).
