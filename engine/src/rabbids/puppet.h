@@ -228,6 +228,12 @@ public:
     static void effectDestroy(zd_OBJRef*& ref);
     // 0x10272890: an SFX_ParticuleAutoDestroy object's sub-effects on or off (0x1011FE80)
     static void effectActiveSet(zd_OBJRef* ref, bool on);
+    // The material animation channels of the object's Shape_Manager (0x100717C0; rabbids/
+    // shape_manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
+    // 0x102742F0 (0x1027B490: a parameter set), 0x10274290 (0x1027AB70: a parameter read, 0 without)
+    void channelSet(i32 channel, bool on, u32 regions);
+    void channelFloatSet(i32 channel, i32 param, f32 value);
+    f32 channelFloatGet(i32 channel, i32 param) const;
     // 0x10274760: the surface under `position` (GMatManager's ground ray from 0.3 m up, or the
     // water's), kept (+0x1F4) and set as the Material switch of the item's play; the rain's wet
     // add. `position` becomes the hit's.

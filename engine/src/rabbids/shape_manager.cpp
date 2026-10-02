@@ -96,6 +96,7 @@ void Shape_Manager::zd_Reset() {
     spawn_.hasHat = false;
     accessoryLink_ = -1;
     accessory_ = nullptr;
+    noChannels_ = false;  // +0xF1
 }
 
 void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinColor, i32) {
