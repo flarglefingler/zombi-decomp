@@ -7,10 +7,12 @@
 // entity's m_aiPuppetObject names (the cricket bat's WPN_BaseballBat_Puppet_First.obj, the boots'
 // WPN_BootsHM_Puppet.obj). It plays its own kit's actions (the bat's WEAPON_MELEE_01_BaseBallBat.ack:
 // 0 Wait, 1 Shoot; the boots': 0 Wait, 1 Attack), which time a shot (rabbids/weapons/weapon_entity.h), and
-// the player's puppet hangs it on a bone with a table link (Puppet::SetWeapon). Mirrored: its init,
+// the player's puppet hangs it on a bone with a table link (Puppet::SetWeapon). The weapon's states
+// play its actions (0 Wait, 1 Shoot, 3 Reload...), which pose its own skeleton, and its skinned
+// visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
 // its kind, its update's action request; not its component parts (charger, cosmetic), cartridges,
 // muzzle flash and idle effects, slave puppet (the third-person one) or the alternate visual.
-// docs/gameplay/melee.md 2.3.
+// docs/gameplay/melee.md 2.3, firearms.md 10.4.
 namespace rabbids {
 
 class Weapon_Puppet final : public Puppet {

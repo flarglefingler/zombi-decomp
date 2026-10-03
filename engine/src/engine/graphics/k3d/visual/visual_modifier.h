@@ -80,6 +80,8 @@ public:
     // the buffer) answers the identity.
     const core::Mat4& zd_Matrix() const { return matrix_; }
     bool zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const;
+    // Tools: the skeleton its skin binding draws with (+0xB0's +0x58), null without a binding
+    const skl::Modifier* zd_SkinSkeleton() const { return binding_ ? binding_->skeleton : nullptr; }
 
     // Material animations (k3d/material_anim/material_anim.h; k3d/visual/visual_modifier_mat_anim.cpp). The instances live
     // with the render instance (vi +0xD4, 0x4EAD20: (instance, .mat entry) pairs in the order they were

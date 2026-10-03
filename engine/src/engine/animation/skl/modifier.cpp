@@ -94,6 +94,14 @@ void Modifier::stateChange(u32 flags) {
     for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
 }
 
+void Modifier::enterWorld() {
+    // 0x637FA0 (0x63EBC0, the base's control flags: obj::Modifier's)
+    if (skeleton_.bones().empty()) return;  // (+0x2C: no .skn)
+    for (size_t i = 0; i < locals_.size(); i++) locals_[i] = skeleton_.bones()[i].local;  // 0x637FE0
+    ownersUpdate();  // (the .skn's owner matrices, +0x64 = 1)
+    if (owner()) bind(*owner());  // 0x638050(+0x20)
+}
+
 void Modifier::bind(obj::GameObject& object) {
     // 0x638050 -> 0x63DA50
     for (const auto& m : object.modifiers()) m->zd_SkinBind(*this);

@@ -31,7 +31,7 @@ Research for the player's first fight: the cricket bat in hand, the swing and th
 | Object | Key | AI | Components |
 |---|---|---|---|
 | `WPN_BaseballBat_Entity.obj` | `A9D00266` | H2H (`A9D00267`) | ZDE `A9D00265` (the swing's zone, 4.1); ACI `_FPS` ID 5 → **`HumanFPSActionKit_Melee.ack`** (`5AD048E5`); ACI `_TPS` ID 6 |
-| `WPN_BaseballBat_Puppet_First.obj` | `A9D00262` | `rabbids::Weapon_Puppet` | skeleton, sound kit, four visual instances (one shown: the offline variant `A9D0026B`), ACI → `WEAPON_MELEE_01_BaseBallBat.ack`, a particle system |
+| `WPN_BaseballBat_Puppet_First.obj` | `A9D00262` | `rabbids::Weapon_Puppet` | skeleton, sound kit, four visual instances (one shown: the offline variant `A9D0026B`), ACI → `WEAPON_MELEE_01_BaseBallBat.ack` (0 `Wait`, 1 `Shoot`: they time the swing; no bone of the bat moves, and its visuals aren't skinned meshes, [firearms.md](firearms.md) 10.4), a particle system |
 | `WPN_Boots01_Entity.obj` | `A8D00176` | H2H (`A8D0017E`) | the "front kick" weapon the shove uses (ZDE `A8D00182`) |
 | `WPN_BootsHM_Puppet.obj` | `A8D004C6` | `rabbids::Weapon_Puppet` | its puppet: skeleton, ACI (0 Wait, 1 Attack: the kick that times the shot), a table whose group is a third-person body (`H_M_Third.grp`) and whose one shape is a police torso (`Weapon_BootsHM.shp`: `H_M_COP_med_Body.obj` on `Hips`); control `0x400C43`, never rendered, so the torso never shows (a table's shape objects render only while their owner does, [../formats/visual.md](../formats/visual.md#the-first-person-body)) |
 

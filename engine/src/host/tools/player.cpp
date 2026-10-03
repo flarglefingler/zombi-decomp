@@ -51,7 +51,9 @@
 // the heartbeat list's item and the behaviours, a line per paf the gamecode sends (its target,
 // type, damage, impulse, position, direction, weapon type, body part, normal, material, sender)
 // and, with --zombies, a line per zombie row with its hits (the damage, bone, headshot and combo
-// grade of the last); with a fire-arm in use, a line per row with its clip, reserve, the reload's
+// grade of the last); with a weapon in use, a line per row with its puppet as the engine plays it
+// (its action, whether its visual draws with its own skeleton, the bone furthest from the bind
+// pose: docs/gameplay/firearms.md 10.4); with a fire-arm in use, a line per row with its clip, reserve, the reload's
 // blocking flags and request, handling level and recoil, and for each press its
 // aim ray, cone, draws and bullet ray with its hit records, and for each shot its paf records
 // (docs/gameplay/firearms.md 4). --paf type,damage,period (implies --melee) sends the player a paf of that
@@ -122,6 +124,8 @@
 #include "obj/game_object.h"
 #include "core/log.h"
 #include "k3d/scene.h"
+#include "k3d/visual/visual_modifier.h"
+#include "mth/matrix.h"
 #include "skl/modifier.h"
 #include "dyn/dyn.h"
 #include "snd/slib/system.h"
@@ -527,6 +531,41 @@ int main(int argc, char** argv) {
                         "", p.health, p.maxHealth, p.dead ? 1 : 0, p.heartbeatItem, p.behaviours, p.aiming ? 1 : 0, p.action,
                         ratio, p.actionSpeed, nameOf(p.weaponObject).c_str(), p.weaponState, p.weaponPuppetAction,
                         p.weaponShots, p.weaponEntitiesHit, p.kickState, p.kickPuppetAction, p.kickShots, p.kickEntitiesHit);
+            // The weapon in use's puppet as the engine plays it: its action tree's action and ratio
+            // (as the arms' above), whether its visual draws with its own skeleton, and the bone
+            // its pose moved furthest from the bind pose (its slide, magazine or bolt), in mm
+            if (p.weaponPuppetObject) {
+                obj::GameObject* wo = obj::GameObject::from(p.weaponPuppetObject);
+                auto* wk = static_cast<act::Modifier*>(wo->modifier(act::kComponent, 0));
+                auto* ws = static_cast<skl::Modifier*>(wo->modifier(skl::kComponent, 0));
+                std::string tree = "-";
+                if (wk && wk->tree().root && wk->tree().root->type == act::Node::kAction) {
+                    const auto* a = static_cast<const act::NodeAction*>(wk->tree().root);
+                    tree = core::format("A%d[%.4f]", a->number == 0xFFFF ? -1 : int(a->number), a->ratio);
+                }
+                int own = 0;
+                for (const auto& m : wo->modifiers())
+                    if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->skinned())
+                        own = v->zd_SkinSkeleton() == ws ? 1 : v->zd_SkinSkeleton() ? 2 : own;
+                std::string moved = "-";
+                if (ws) {
+                    const std::vector<core::Mat4>& owners = ws->owners();
+                    const skl::Skeleton& sk = ws->skeleton();
+                    f32 best = 0.0f;
+                    for (size_t i = 0; i < owners.size() && i < sk.invBind().size(); i++) {
+                        const core::Mat4 bind = mth::invertAffine(sk.invBind()[i]);
+                        const f32 dx = owners[i].m[12] - bind.m[12], dy = owners[i].m[13] - bind.m[13],
+                                  dz = owners[i].m[14] - bind.m[14];
+                        const f32 d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
+                        if (d > best + 0.05f) {
+                            best = d;
+                            moved = core::format("%s %.1f", sk.bones()[i].name.c_str(), d);
+                        }
+                    }
+                }
+                std::printf("%6s wpup %s act %d tree %s skin %s moved %s\n", "", lib.nameOf(wo->key()).c_str(),
+                            p.weaponPuppetAction, tree.c_str(), own == 1 ? "own" : own == 2 ? "other" : "none", moved.c_str());
+            }
             // A fire-arm in use: its clip, reserve, the reload's flags, handling and recoil
             if (p.weaponFireArm)
                 std::printf("%6s gun clip %d/%d reserve %d flags 0x%x request %d category %d level %d recoil gauge %.4f at shot "

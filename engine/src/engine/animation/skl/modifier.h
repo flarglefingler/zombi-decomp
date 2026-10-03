@@ -54,6 +54,13 @@ public:
     // matrix buffer skl+0x4C + skl[0x48]·0xC, which the skinned visuals read: k3d/visual/skin.h).
     const std::vector<core::Mat4>& owners();
 
+    // vt+0x1C (0x637FA0), the component's (re)init: the modifier's own (0x63EBC0: the control
+    // flags), then, with its skeleton, the bind pose back in its buffers (0x637FE0: the locals and
+    // the owners copied from the .skn's, 0x637770, the owners up to date, +0x64) and its own
+    // object's skinned visuals bound to it (0x638050): an object with a skeleton of its own (a
+    // weapon's puppet, WPN_*_PuppetFirst.obj) draws its visual with its own bones. [I] 0x71B220
+    // (with +0x68: 0x71B1C0 empties a 0x408-byte block, whose readers aren't traced) isn't mirrored.
+    void enterWorld() override;
     // vt+0x40 (0x6382C0): when its object moved (flag 2), its object's modifiers get the object's
     // world matrix, the Hips bone's world position (the object's own without a Hips) and this
     // skeleton (0x63DAC0 -> their vt+0x48, obj::Modifier::zd_SkinPlace). The buffer flip

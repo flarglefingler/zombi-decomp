@@ -52,6 +52,7 @@ struct zd_PlayerState {
     // what their shots counted (+0x58C) and reached (+0x598); aiming (+0xCAD)
     zd_OBJ* weaponObject = nullptr;
     i32 weaponState = -1, weaponPuppetAction = -1;
+    zd_OBJ* weaponPuppetObject = nullptr;  // the weapon in use's puppet (+0xBC), whose actions those are
     u32 weaponShots = 0, weaponEntitiesHit = 0;
     zd_OBJ* kickObject = nullptr;
     i32 kickState = -1, kickPuppetAction = -1;
