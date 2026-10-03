@@ -297,8 +297,9 @@ void Weapon_Entity::armingEnter() {
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
     // (crosshairArmed). [I] The draw sound (vt+0x94 with 4: Wea_HandGun_Swap_In for the pistol), the
-    // inventory's equipped slot (0x1024A7E0) and the types 0x52 / 0xF's parts aren't mirrored.
-    // Then the HUD's reload state (0x10053DB0).
+    // inventory's equipped slot (0x1024A7E0) and the type 0x52's part aren't mirrored. Then the
+    // HUD's reload state (0x10053DB0). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
+    // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
     autoRefireArmed_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     if (playable && playable->manager())
@@ -308,6 +309,12 @@ void Weapon_Entity::armingEnter() {
     crosshairArmed();
     hudStateUpdate();  // 0x10053DB0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
+    if (weaponType_ == 0xF)
+        if (Weapon_Puppet* p = cartridgePuppet()) {
+            p->cartridges(2);
+            p->cartridgesShownSet(clip_ == clipCapacity_);
+            p->cartridgesRender(false);
+        }
 }
 
 void Weapon_Entity::readyEnter() {
@@ -329,10 +336,13 @@ void Weapon_Entity::readyUpdate() {
 }
 
 void Weapon_Entity::disarmingEnter() {
-    // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); (+0x5A8, the types 0x52 /
-    // 0xF's parts: [I] not mirrored) hidden and not applied (vt+0x54 with 0, 0); event 6 queued
+    // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); (+0x5A8, the type 0x52's part:
+    // [I] not mirrored) hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
+    // destroyed (0x1005DA00(3)); event 6 queued
     crosshairDisarmed();
     controlSet(false, false);
+    if (weaponType_ == 0xF)
+        if (Weapon_Puppet* p = cartridgePuppet()) p->cartridges(3);
     machine_.post(kHolstered);
 }
 

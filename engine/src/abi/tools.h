@@ -53,6 +53,10 @@ struct zd_PlayerState {
     zd_OBJ* weaponObject = nullptr;
     i32 weaponState = -1, weaponPuppetAction = -1;
     zd_OBJ* weaponPuppetObject = nullptr;  // the weapon in use's puppet (+0xBC), whose actions those are
+    // Its shells, the double-barrelled shotgun's (docs/gameplay/firearms.md 6.7): +0x36C left,
+    // +0x370 left fired, +0x378 right, +0x37C right fired (null none), and +0x374 / +0x380
+    zd_OBJ* weaponCartridges[4] = {};
+    bool weaponCartridgeLeftShown = false, weaponCartridgeRightShown = false;
     u32 weaponShots = 0, weaponEntitiesHit = 0;
     zd_OBJ* kickObject = nullptr;
     i32 kickState = -1, kickPuppetAction = -1;

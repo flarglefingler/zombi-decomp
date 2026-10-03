@@ -251,7 +251,8 @@ struct AIFunctionTable {
     void (*ACT_CurActionNodeSet)(zd_MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
     void* zd_unused_1966_2003[38];
     void (*SKL_GlobalHorizonGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
-    void* zd_unused_2005_2249[245];
+    void (*SKL_GlobalSightGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2005, exe 0x716850: a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone
+    void* zd_unused_2006_2249[244];
     void (*OBJ_MdfMergeById)(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id);  // 2250, exe 0x6CFCD0: a copy of from's modifier of that class and ID inserted among the object's by class order (0x631C70)
     void* zd_unused_2251_2271[21];
     void (*ACT_TreeVarFloatSet)(zd_MDF* kit, i64 tree, i64 key, f32 value);  // 2272, exe 0x801B30: a tree variable's value
@@ -470,6 +471,7 @@ static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalHorizonGet) == 2004 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalSightGet) == 2005 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfMergeById) == 2250 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurNumSignalsGet) == 2328 * sizeof(void*));

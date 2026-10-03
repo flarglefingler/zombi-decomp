@@ -456,11 +456,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
   src/gamecode/rabbids/weapons/weapon_entity_press_hits.cpp
   src/gamecode/rabbids/weapons/weapon_entity_reload.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_special_reload.cpp
   src/gamecode/rabbids/projectiles/projectile_base.cpp
   src/gamecode/rabbids/projectiles/projectile_ray.cpp
   src/gamecode/rabbids/projectiles/effect_base.cpp
   src/gamecode/rabbids/projectiles/effect_bullet_impact.cpp
   src/gamecode/rabbids/weapons/weapon_puppet.cpp
+  src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_melee_attack.cpp
@@ -548,6 +550,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp
+                            src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

@@ -19,6 +19,7 @@ void SKL_OwnerTranslationSet(zd_MDF* skeleton, i64 joint, const core::Vec3* t); 
 void SKL_LocalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);                  // 1888 (0x717460)
 void SKL_LocalSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);              // 1892 (0x7189E0)
 void SKL_GlobalHorizonGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);          // 2004 (0x715A90)
+void SKL_GlobalSightGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);            // 2005 (0x716850)
 i64 SKL_RankByChannelGet(zd_MDF* skeleton, i64 joint);                            // 2458 (0x71A870)
 
 }  // namespace skl

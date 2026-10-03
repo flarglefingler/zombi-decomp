@@ -565,6 +565,28 @@ int main(int argc, char** argv) {
                 }
                 std::printf("%6s wpup %s act %d tree %s skin %s moved %s\n", "", lib.nameOf(wo->key()).c_str(),
                             p.weaponPuppetAction, tree.c_str(), own == 1 ? "own" : own == 2 ? "other" : "none", moved.c_str());
+                // The double-barrelled shotgun's shells: each one's render bit and its distance from
+                // its bone (mm), then +0x374 / +0x380
+                static const char* const kShell[4] = {"L", "Lfx", "R", "Rfx"};
+                static const u32 kShellBone[4] = {0x78A9653F, 0x7A7BA4E8, 0x41C77FC1, 0x3EFBECB5};
+                std::string shells;
+                for (int i = 0; i < 4; i++) {
+                    if (!p.weaponCartridges[i]) {
+                        shells += core::format(" %s -", kShell[i]);
+                        continue;
+                    }
+                    const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
+                    f32 d = -1.0f;
+                    if (ws) {
+                        const core::Mat4 b = wo->matrix * ws->bone(kShellBone[i]);
+                        const f32 dx = c->matrix.m[12] - b.m[12], dy = c->matrix.m[13] - b.m[13], dz = c->matrix.m[14] - b.m[14];
+                        d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
+                    }
+                    shells += core::format(" %s %d %.1f", kShell[i], (c->control & obj::GameObject::kControlRender) ? 1 : 0, d);
+                }
+                if (p.weaponCartridges[0] || p.weaponCartridges[1] || p.weaponCartridges[2] || p.weaponCartridges[3])
+                    std::printf("%6s shells%s shown %d %d\n", "", shells.c_str(), p.weaponCartridgeLeftShown ? 1 : 0,
+                                p.weaponCartridgeRightShown ? 1 : 0);
             }
             // A fire-arm in use: its clip, reserve, the reload's flags, handling and recoil
             if (p.weaponFireArm)

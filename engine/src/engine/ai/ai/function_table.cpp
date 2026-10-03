@@ -133,6 +133,7 @@ AIFunctionTable build() {
     t.SKL_LocalGet = skl::SKL_LocalGet;
     t.SKL_LocalSet = skl::SKL_LocalSet;
     t.SKL_GlobalHorizonGet = skl::SKL_GlobalHorizonGet;
+    t.SKL_GlobalSightGet = skl::SKL_GlobalSightGet;
     t.SKL_RankByChannelGet = skl::SKL_RankByChannelGet;
     t.ACT_ActionCustomBitGet = act::ACT_ActionCustomBitGet;
     t.ACT_ActionExists = act::ACT_ActionExists;

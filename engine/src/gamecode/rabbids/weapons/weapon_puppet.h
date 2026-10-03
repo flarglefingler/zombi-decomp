@@ -10,9 +10,10 @@
 // the player's puppet hangs it on a bone with a table link (Puppet::SetWeapon). The weapon's states
 // play its actions (0 Wait, 1 Shoot, 3 Reload...), which pose its own skeleton, and its skinned
 // visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
-// its kind, its update's action request; not its component parts (charger, cosmetic), cartridges,
-// muzzle flash and idle effects, slave puppet (the third-person one) or the alternate visual.
-// docs/gameplay/melee.md 2.3, firearms.md 10.4.
+// its kind, its update's action request, and the double-barrelled shotgun's four shells for its
+// special reload (weapon_puppet_cartridges.cpp); not its component parts (charger, cosmetic), the
+// other guns' cartridges (m_Cartridge_*), the muzzle flash and idle effects, the slave puppet (the
+// third-person one) or the alternate visual. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4.
 namespace rabbids {
 
 class Weapon_Puppet final : public Puppet {
@@ -25,9 +26,10 @@ public:
     void zd_Reset() override { puppetReset(); }
     // vt+0x14 (0x1005F1C0): the Puppet's init (0x10275DC0), the first visual (+0x354, class 3),
     // action 0 set on the node at once (ACT_NodeActionSet with the flags +0x104), the skeleton
-    // (+0x1FC). [I] A copy's slave puppet (m_SlavePuppetTemplate: none for the bat and the boots),
-    // the alternate visual (a game flag: off) and the AI modifier's callbacks on events 1, 2, 0xE,
-    // 0xF (0x10010E20, 0x1005C470) aren't mirrored.
+    // (+0x1FC); a copy's whose actor (+0xBC) is a weapon (class 0x43C9E1AA) of type 0xF: its shells
+    // made (cartridges(2)). [I] A copy's slave puppet (m_SlavePuppetTemplate: none for the bat and
+    // the boots), the alternate visual (a game flag: off) and the AI modifier's callbacks on events
+    // 1, 2, 0xE, 0xF (0x10010E20, 0x1005C470) aren't mirrored.
     void zd_Init() override;
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x10271390: the kit merge when asked, the
     // ground timer vt+0x160, the movement step vt+0x6C, the animation step vt+0x78 = the request
@@ -48,10 +50,48 @@ public:
     // enter, 0x10055620; the Browning's puppet: 1)
     bool haveLastShootAnimation() const { return haveLastShootAnimation_; }
 
+    // --- The double-barrelled shotgun's shells (weapon_puppet_cartridges.cpp; firearms.md 6.7) ---
+    // Four copies of W02_Cartridge_DBS.obj (5AD069FC), each on a bone of its skeleton (W02_DBS.skn)
+    // by a table link: the shells the special reload puts in, B_W02_DBS_CartridgeLeft (+0x36C) and
+    // _CartridgeRight (+0x378), and the fired ones it takes out, _CartridgeLeFfx (+0x370) and
+    // _CartridgeRightfx (+0x37C); +0x374 / +0x380 the left / right one to show when a reload begins.
+    // 0x1005DA00: 0 one barrel's reload begins (the left and the right fired shells hidden, the
+    // left fired one shown, the right one as +0x380; +0x374 set, +0x380 cleared), 1 both barrels'
+    // (the fired ones hidden, the left and the right as +0x374 / +0x380, both cleared), 2 the shells
+    // made where they're missing, 3 destroyed
+    void cartridges(i32 mode);
+    // 0x1005D9A0: the four shells are there
+    bool cartridgesMade() const;
+    // 0x1005D370: the right shell (+0x378) rendered with `right`, the left one (+0x36C) with `left`
+    void cartridgesShow(bool right, bool left);
+    // 0x1005D3E0: +0x380 set, and +0x374 unless `rightOnly`
+    void cartridgesShownSet(bool rightOnly) {
+        rightShown_ = true;
+        if (!rightOnly) leftShown_ = true;
+    }
+    // 0x1005D4C0: with VFX_Ejection_Right_Shotgun (+0x340), a copy at the right fired shell's bone,
+    // and with `both` and VFX_Ejection_Left_Shotgun (+0x348) one at the left's: the empty shells
+    // thrown out (none in the shotgun's data)
+    void cartridgesEject(bool both);
+    // 0x1005E5E0: each shell rendered or not (its object's vt+0x74)
+    void cartridgesRender(bool render);
+    // Tools: the shells' objects (+0x36C, +0x370, +0x378, +0x37C; null none) and +0x374, +0x380
+    zd_OBJ* zd_Cartridge(int i) const;
+    bool zd_LeftShown() const { return leftShown_; }
+    bool zd_RightShown() const { return rightShown_; }
+
 private:
     i32 attachType_ = -1;          // +0x330
     bool haveLastShootAnimation_ = false;  // +0x32C
     zd_MDF* visual_ = nullptr;     // +0x354: the first visual (class 3)
+    u32 ejectRight_ = 0;           // +0x340 VFX_Ejection_Right_Shotgun (an object's key)
+    u32 ejectLeft_ = 0;            // +0x348 VFX_Ejection_Left_Shotgun
+    // The shells (references, null none): +0x36C left, +0x370 left fired, +0x378 right, +0x37C
+    // right fired; their table links' serials (+0x384, +0x388, +0x38C, +0x390, −1 none)
+    zd_OBJRef* cartridge_[4] = {};
+    i64 cartridgeLink_[4] = {-1, -1, -1, -1};
+    bool leftShown_ = true;        // +0x374
+    bool rightShown_ = true;       // +0x380
 };
 
 }  // namespace rabbids

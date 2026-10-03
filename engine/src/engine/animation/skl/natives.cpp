@@ -69,6 +69,17 @@ void SKL_GlobalHorizonGet(zd_MDF* m, i64 joint, core::Vec3* out) {
     *out = {g.at(0, 0), g.at(1, 0), g.at(2, 0)};
 }
 
+void SKL_GlobalSightGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x716850: the bone's world matrix (0x6379F0), its second row; zero for an unknown bone
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    if (!s || s->skeleton().find(u32(joint)) == -1) {
+        *out = {};
+        return;
+    }
+    const core::Mat4 g = s->owner()->matrix * s->bone(u32(joint));
+    *out = {g.at(0, 1), g.at(1, 1), g.at(2, 1)};
+}
+
 i64 SKL_RankByChannelGet(zd_MDF* m, i64 joint) {
     // 0x71A870: the bone's index (0x635660)
     Modifier* s = obj::modifierOf<Modifier>(m, kComponent);

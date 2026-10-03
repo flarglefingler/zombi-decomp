@@ -20,7 +20,8 @@
 //   its first update, 9 ready (the weapon puppet's idle, action 0); 8 disarming (event 8, vt+0x150:
 //   hidden) then 6; 10 a shot (event 10, Shoot vt+0x154) with its children 0xB charging (its
 //   default: m_Charging_Duration), 0xC shooting (the weapon puppet's action 1, the hits and their
-//   pafs each update, until the action ends) and 0xD reloading; 0xE (the reload's, not mirrored).
+//   pafs each update, until the action ends) and 0xD reloading; 0xE the reload
+//   (weapon_entity_reload.cpp; the double-barrelled shotgun's, weapon_entity_special_reload.cpp).
 //
 // docs/gameplay/melee.md 3, 4; docs/gameplay/firearms.md 4. Mirrored: what the hand-to-hand weapons
 // (the cricket bat, the player's boots) use, and the fire-arms' shot (the hits at the press with
@@ -269,6 +270,13 @@ protected:
     void reloadUpdate(f32 dt);
     void reloadExit();
     void reloadOneByOneUpdate(f32 dt);  // 0x10056570: a one-by-one reload's update
+    // The double-barrelled shotgun's special reload (type 0xF; weapon_entity_special_reload.cpp):
+    // 0x10056E20's and 0x10056570's parts, and the arming's and the disarming's shells
+    void specialReloadEnter();
+    void specialReloadUpdate(f32 dt);
+    void specialReloadPlay(i32 action, i32 arms, i32 armsFromAim, i32 armsExpert, i32 armsFromAimExpert);
+    bool puppetActionPlayed(i32 action) const;  // 0x1025BE80: no puppet, or its action has played
+    Weapon_Puppet* cartridgePuppet() const;
     void reloadRoundInsert();           // 0x10056400: one round into the clip
     f32 reloadRoundTime() const;        // 0x10056370: when a round goes in, into its cycle
     bool reloadExpert() const;          // the owner's vt+0x210 at the weapon's handling level
@@ -342,6 +350,11 @@ protected:
     i32 reloadCount_ = 0;                       // +0x4C4: the one-by-one reload's rounds
     bool reloadRoundIn_ = false;                // +0x4CC: this cycle's round went in
     f32 reloadTimer_ = 0;                       // +0x618
+    // The special reload's (type 0xF)
+    i32 reloadBothBarrels_ = 0;                 // +0x6AC: 1 both barrels, 0 one
+    bool reloadBarrelRoundIn_ = false;          // +0x6B0: this barrel's round went in
+    bool reloadFromAim_ = false;                // +0x6B1: begun from the aim (the arms' 76)
+    f32 reloadEjectTimer_ = 0;                  // +0x6B4: the begin's time, −1 once ejected
     f32 openingAngleIdleData_ = 0;              // +0x290 m_Prescision_OpeningAngle_Idle (degrees)
     f32 openingAngleMoveData_ = 0;              // +0x298 m_Prescision_OpeningAngle_Move
     zd_MTH_tt_Curve* precisionAutomatic_ = nullptr;  // +0x2A0 m_Precision_Automatic_ShootContinue

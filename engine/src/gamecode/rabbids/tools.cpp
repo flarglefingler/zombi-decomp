@@ -132,6 +132,12 @@ public:
         weapon(actor.frontKick(), s.kickObject, s.kickState, s.kickPuppetAction, s.kickShots, s.kickEntitiesHit);
         weapon(actor.weaponInUse(), s.weaponObject, s.weaponState, s.weaponPuppetAction, s.weaponShots, s.weaponEntitiesHit);
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->puppet()) s.weaponPuppetObject = w->puppet()->object;
+        if (const Weapon_Entity* w = actor.weaponInUse())
+            if (const auto* wp = dynamic_cast<const Weapon_Puppet*>(w->puppet())) {
+                for (int i = 0; i < 4; i++) s.weaponCartridges[i] = wp->zd_Cartridge(i);
+                s.weaponCartridgeLeftShown = wp->zd_LeftShown();
+                s.weaponCartridgeRightShown = wp->zd_RightShown();
+            }
         if (const Weapon_Entity* w = actor.weaponInUse(); w && w->computePafOnShoot()) {
             s.weaponFireArm = true;
             s.weaponClip = w->clip();

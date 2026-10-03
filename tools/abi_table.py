@@ -226,6 +226,8 @@ ENTRIES = [
     (1965, 'void', 'zd_MDF* kit, i64 node', "the component's current action node (+0x10B4)", None),
     (2004, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
      "a bone's world X axis (its world matrix's first row), zero for an unknown bone", None),
+    (2005, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
+     "a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone", None),
     (2250, 'void', 'zd_OBJ* object, zd_OBJ* from, i64 type, i64 id',
      "a copy of from's modifier of that class and ID inserted among the object's by class order (0x631C70)", None),
     (2272, 'void', 'zd_MDF* kit, i64 tree, i64 key, f32 value', "a tree variable's value", None),

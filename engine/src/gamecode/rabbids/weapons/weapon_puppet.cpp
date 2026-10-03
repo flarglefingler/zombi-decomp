@@ -2,6 +2,7 @@
 
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -10,10 +11,13 @@ constexpr i64 kVisual = 3, kSkeleton = 6, kTable = 7, kDyn = 0x15;
 }
 
 Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
-    // 0x1005C650 (the effects' and parts' fields aren't read)
+    // 0x1005C650 (the other effects' and the parts' fields aren't read); the shells' flags +0x374
+    // and +0x380 set, their links −1
     Tuning t(values, kClassName);
     attachType_ = t.i("m_Weapon_AttachType");
     haveLastShootAnimation_ = t.b("m_HaveLastShootAnimation");
+    ejectRight_ = t.key("VFX_Ejection_Right_Shotgun");
+    ejectLeft_ = t.key("VFX_Ejection_Left_Shotgun");
 }
 
 void Weapon_Puppet::zd_Init() {
@@ -30,6 +34,10 @@ void Weapon_Puppet::zd_Init() {
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     visual_ = ai.OBJ_MDFGet(object, kVisual, 0);    // +0x354
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
+    // (The slave puppet and the alternate visual: [I] not mirrored.) Its actor a weapon of type
+    // 0xF, and a copy: the shells made
+    const auto* w = dynamic_cast<const Weapon_Entity*>(entity());
+    if (w && w->weaponType() == 0xF && ai.OBJ_IsDuplicated(object) != 0) cartridges(2);
 }
 
 void Weapon_Puppet::zd_Update(f32 dt) {
