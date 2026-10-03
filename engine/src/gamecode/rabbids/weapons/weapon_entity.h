@@ -94,6 +94,8 @@ public:
     // 0x10072470: the automatic re-fire armed (+0x4B8, weapon types 2, 0x11, 0x12, and +0x4B9, a
     // shot made since the arming)
     bool autoRefireReady() const { return autoRefire_ && autoRefireArmed_; }
+    // 0x10071D10's part (the holder's first-person puppet): +0x4B9 = +0x4B8 and not `signal`
+    void autoRefireSignal(bool signal) { autoRefireArmed_ = autoRefire_ && !signal; }
     // +0x5E0: the automatic precision curve's x (the controller's, at the press)
     void automaticPrecisionSet(f32 x) { automaticPrecisionX_ = x; }
     // vt+0x98 (0x10053020): bank item `item` of the weapon puppet's sound kit (`kitRank`) into

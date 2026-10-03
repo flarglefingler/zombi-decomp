@@ -117,8 +117,13 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     }
     actor_.lookInput(*in_);  // 0x100EFA70
     const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
-    // (0x22 isn't mirrored: never running; the pad's run button, +0x1F0, no pad)
+    // No run while a reload (0x22) runs, unless the run action changed since the run last started
+    // (+0x1F0, read before this frame's): then the run, forced, displaces the reload (equal
+    // priorities, conflicting channels: its update aborted, the reload cancelled, docs/gameplay/
+    // firearms.md 6.8). +0x1F0 set when the run action (page 0, mask 4) changed this frame (its
+    // condition's vt+0x20: pressed or released)
     const bool noRun = actor_.isRunning(0x22) && !runLatch_;
+    if (const PlayerManager* m = actor_.manager(); m && m->changed(action::Run)) runLatch_ = true;
     const bool crouched = actor_.isRunning(0x46);
     // (deep water, FUN_10273F60, and the aim, 0x100DC4B0: neither here)
     const bool deepWater = false, aiming = false;

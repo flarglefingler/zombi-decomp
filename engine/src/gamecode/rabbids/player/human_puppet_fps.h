@@ -193,12 +193,18 @@ private:
     // puppet_signals.cpp), then the lower body's
     void signals() override {
         signalsPlay();
+        autoRefireSignals();
         cameraSignals();
         lowerBodyUpdate();
     }
+    // 0x10071D10's lists 0x177D (6013), after the base's signals (and 0x1772 / 0x3F5, the actor's
+    // +0xE4F / +0xE58: [I] not mirrored): with the actor's weapon in hand armed for the
+    // re-fire (+0x4B8, +0x4B9) and its attack action playing (0x100E0690), signal list 6013 live
+    // (the end of the shot action's chambering: the pump's, the bolt's) disarms it
+    void autoRefireSignals();
     // 0x10071D10's list 4001, after the base's signals: each of its signals that begins (flag 1)
     // sets the player's camera's death flag to its id being non-zero (0x10191E10). [I] The list's
-    // neighbours there (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) aren't mirrored
+    // neighbours there (0x1772, 0x3F5, 0x3F4, 0x177B, 0x1774) aren't mirrored (0x177D is autoRefireSignals')
     void cameraSignals();
     // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
     // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's

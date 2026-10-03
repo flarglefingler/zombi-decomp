@@ -52,7 +52,7 @@ private:
     // +0x198 / +0x19C: the mouse's look offset on a ladder, accumulated (cleared by the reset only)
     f32 ladderMouseX_ = 0, ladderMouseY_ = 0;
     bool uturnLatch_ = false;       // +0x1AC
-    bool runLatch_ = false;         // +0x1F0: the pad's run button (no pad: stays 0)
+    bool runLatch_ = false;         // +0x1F0: the run action changed since the run last started
     // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)
     f32 attackTime_ = 0;            // +0x58: how long the attack has been held (−1 not held)
     f32 pushTime_ = 0;              // +0x5C: the push's held time, from −1.35 after an attack (its lock-out)

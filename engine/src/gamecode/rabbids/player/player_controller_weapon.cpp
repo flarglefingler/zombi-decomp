@@ -22,6 +22,7 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_template.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/behaviours/player/behaviour_refire.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_controller.h"
 #include "rabbids/player/player_manager.h"
@@ -146,15 +147,20 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     a.startResumable(swing_, std::move(b));                 // 0x10253DA0
                 } else {
                     // (+0x1F4, the ammunition, 0x100533B0: read only for weapon types 0xB, 0xC,
-                    // 0x13, 0x14, not kept.) The automatic re-fire armed with a round (0x10072470,
-                    // 0x100542C0): behaviour 0x5F started directly ([I] not mirrored: types 2, 0x11,
-                    // 0x12 only); else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
+                    // 0x13, 0x14, not kept.) The re-fire armed with a round (0x10072470, 0x100542C0:
+                    // types 2, 0x11, 0x12, a shot whose chambering wasn't seen through): behaviour
+                    // 0x5F started directly; else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
                     // +0x88. Then PA vt+0x12C -> 0x100E22D0: +0xBC0 / +0xBC2 cleared ([I] their
                     // reader, 0x100DD0E0's latch on signal list 6012, isn't mirrored)
                     if (!(w->autoRefireReady() && !w->clipEmpty())) {
                         auto b = std::make_unique<zd_BehaviourShoot>();
                         b->init(0, hits, action, b2);            // 0x1025EBF0
                         a.startResumable(swing_, std::move(b));  // 0x10253DA0
+                    } else {
+                        // The chambering first: behaviour 0x5F (0x100EB560) started directly
+                        // (0x10253F60); the press's hits go
+                        zd_BehaviourHandle h;
+                        a.startDirect(h, std::make_unique<zd_BehaviourRefire>());
                     }
                 }
                 attackPress_ = -1.0f;

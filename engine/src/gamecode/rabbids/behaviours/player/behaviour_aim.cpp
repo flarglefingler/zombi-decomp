@@ -2,6 +2,7 @@
 
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/behaviours/player/behaviour_refire.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
@@ -61,11 +62,18 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
     HumanPuppetFPS* p = pa->puppet();
     // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
     // of this: the gait 2 (0x100E0780(2)) when the puppet's isn't; the first-person puppet's
-    // category 5. (The fire-arms' automatic fire, +0x4B8 / +0x4B9, and the DRC's parts: [I] not
-    // mirrored.)
-    if (p && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
-        if (p->gait() != 2) pa->setGait(2);
-        if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
+    // category 5; the weapon in use (+0xDE0) armed for the re-fire (+0x4B8, +0x4B9) with a round:
+    // behaviour 0x5F (0x100EB560) started directly (0x10253F60), its chambering. (The DRC's parts:
+    // [I] not mirrored.)
+    if (!(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
+        if (p) {
+            if (p->gait() != 2) pa->setGait(2);
+            if (Puppet* first = p->puppetOfKind(1); first && !first->category(5)) first->categorySet(5);
+        }
+        if (const Weapon_Entity* w = pa->weaponInUse(); w && w->autoRefireReady() && !w->clipEmpty()) {
+            zd_BehaviourHandle h;
+            pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
+        }
     }
     // Mode 0: the take-out's action blended into 51 over a third of a second (vt+0x13C on 51)
     if (mode_ == 0 && p) {

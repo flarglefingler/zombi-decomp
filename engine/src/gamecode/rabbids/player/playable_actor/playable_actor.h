@@ -247,6 +247,17 @@ public:
     // m_Shoot_MaxInputTimeWhenInteraction (+0x828), m_Footkick_MaxInputTimeWhenInteraction (+0x84C)
     f32 shootMaxInputInteraction() const { return shootMaxInputInteraction_; }
     f32 footkickMaxInputInteraction() const { return footkickMaxInputInteraction_; }
+    // 0x100E5C30(0): the weapon in hand's action for the attack (its vt+0x118: −1 for a
+    // Weapon_Entity, so 40 IronSight_Shoot; 41 IronSight_ShootBlank with an empty clip), −1 without
+    i32 attackAction() const;
+    // 0x100E0690: the puppet plays the attack action (−1 without a weapon in hand)
+    bool attackActionPlaying() const;
+    // vt+0x1F8 (0x10255E70): no weapon in hand, or it may chain into its next shot (its vt+0x134)
+    bool chainReady() const;
+    // 0x100E19E0, behaviour 0x5F's enter: unless the attack action plays already, it played again
+    // from 0.15 of it (weapon types 0x11, 0x12) or 0.3 (type 2), and the weapon in use's puppet's 1
+    // Shoot from the same ratio: their chambering part
+    void refireStart();
     // Tools only (docs/deviations.md 7): a copy of a weapon's template selected and taken out, as
     // the inventory's pick would (zd_player / zd_viewer --give), its clip `clip` rounds (−1: full)
     // and `reserve` rounds of its type in the stand-in reserve (zd_Reserve)

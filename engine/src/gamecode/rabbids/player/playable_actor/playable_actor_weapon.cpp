@@ -316,6 +316,54 @@ f32 PlayableActor::footkickSpeed(f32 ratio, f32 strain) const {
     return (g_AIFunctionTable->MTH_FloatCurve(footkickCurve_, ratio) - 1.0f) * strain + 1.0f;
 }
 
+i32 PlayableActor::attackAction() const {
+    // 0x100E5C30
+    Weapon_Entity* w = weaponInHand();
+    if (!w) return -1;
+    const bool empty = w->clipEmpty();  // 0x100542C0
+    i32 a = w->shootAction(0);          // vt+0x118
+    if (a == -1) a = 0x28;
+    if (empty) a = 0x29;
+    return a;
+}
+
+bool PlayableActor::attackActionPlaying() const {
+    // 0x100E0690
+    const HumanPuppetFPS* p = puppet();
+    const i32 current = p ? p->actions().action() : -1;  // +0xBC's +0xE8
+    return current == attackAction();
+}
+
+bool PlayableActor::chainReady() const {
+    // 0x10255E70
+    const Weapon_Entity* w = weaponInHand();
+    return !w || w->chainReady();
+}
+
+void PlayableActor::refireStart() {
+    // 0x100E19E0: the ratio by the weapon in use's (+0xDE0) type: 0.15 for 0x11 / 0x12, 0.3 for 2,
+    // else 0; the attack action played (0x1025BF60 with b1 1) and the puppet's pending ratio set
+    // (vt+0x94(0), 0x10273610); the weapon in use's puppet's (+0xBC, vt+0x94(0)) 1 Shoot (vt+0x128
+    // with b1 1) and the same ratio
+    if (attackActionPlaying() || !weaponInUse_) return;
+    const i32 type = weaponInUse_->weaponType();
+    f32 r = 0.0f;
+    if (type == 0x11 || type == 0x12)
+        r = 0.15f;  // 0x3E19999A
+    else if (type == 2)
+        r = 0.3f;  // 0x3E99999A
+    const i32 a = attackAction();
+    HumanPuppetFPS* p = puppet();
+    if (p) {
+        p->playAction(a, true, false, 0);
+        p->actions().ratioSet(r);
+    }
+    if (Puppet* wp = weaponInUse_->puppet()) {
+        wp->playAction(1, true, false, 0);
+        wp->actions().ratioSet(r);
+    }
+}
+
 bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
     // Tools only, not the game's (docs/deviations.md 7): a copy of the weapon's template selected
     // (+0xDD8) as the inventory's pick would (0x100E6BE0: [I] the inventory, the pickup and the save

@@ -187,6 +187,14 @@ core::Vec3 HumanPuppetFPS::look() {
     return look_;
 }
 
+void HumanPuppetFPS::autoRefireSignals() {
+    // 0x10071D10's part
+    PlayableActor* pa = actor();
+    Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr;
+    if (!w || !pa->attackActionPlaying()) return;
+    if (w->autoRefireReady()) w->autoRefireSignal(signalNow(0x177D));  // vt+0x64
+}
+
 void HumanPuppetFPS::cameraSignals() {
     // 0x10071D10: list 4001's count on the action kit (+0xE4), then with the actor's playable actor
     // (vt+0xAC -> vt+0x12C) and its player's camera (0x100723A0: the player's +0x38 slots, the

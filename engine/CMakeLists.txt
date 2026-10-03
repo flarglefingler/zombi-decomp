@@ -465,6 +465,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_melee_attack.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_push.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_refire.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_reload.cpp
   src/gamecode/rabbids/player/player_controller_weapon.cpp
   src/gamecode/rabbids/entity/actor_detector.cpp
