@@ -288,6 +288,9 @@ public:
     u32 weaponFlags() const { return weaponDisabled_; }          // +0xDE8 (6.5)
     void reloadPromptUpdate();        // 0x100E6330: the RELOAD prompt
     void reloadStart(f32 length, f32 speed);  // vt+0x1DC (0x100E64C0): the arms' reload, the weapon's
+    // 0x100E5F50: the end callback of a one-by-one reload's arms actions (34 / 64 / 81 / 82, then
+    // each 35 / 83): the next round (35, 83 expert) or the end (36, 84)
+    void reloadRoundEnded(i32 action, i32 reason);
     void weaponReloadStart(f32 length, f32 speed);  // the Actor's 0x10255F50: the weapon's reload
     bool reloadDone() const;          // vt+0x1EC (0x100E5CF0)
     void reloadCancel();              // vt+0x1E0 (0x100E5990)

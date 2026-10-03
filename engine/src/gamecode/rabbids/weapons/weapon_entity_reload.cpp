@@ -89,21 +89,54 @@ AttackType& Weapon_Entity::currentAttack() {
     return const_cast<AttackType&>(*attack_);
 }
 
+bool Weapon_Entity::reloadExpert() const {
+    // vt+0x210 (0x100E5C90) of the owner's playable actor at the handling level (0x1019ABE0)
+    const PlayableActor* pa = playableOf(owner_);
+    const u32 level = pa && pa->player() ? pa->player()->weaponLevel(u32(handlingCategory_)) : 0;
+    return pa && pa->expertReload(i32(level));
+}
+
+void Weapon_Entity::reloadStart(f32 length, f32 speed) {
+    // 0x100DD410 (the unlimited ammunition: [I] off)
+    if (clipCapacity_ == -1) return;
+    AttackType& attack = currentAttack();
+    if (0.0f < length) attack.reloadingDuration = length;
+    attack.reloadingAnimationSpeed = speed;
+    machine_.dispatch(0xE);  // 0x100144F0
+}
+
+void Weapon_Entity::reloadRound(f32 length, f32 speed, bool end) {
+    // 0x10055FB0 (the unlimited ammunition: [I] off)
+    if (clipCapacity_ == -1) return;
+    AttackType& attack = currentAttack();
+    if (0.0f < length) attack.reloadingDuration = length;
+    attack.reloadingAnimationSpeed = speed;
+    i32 a = reloadExpert() ? 0xD : 3;
+    if (end) a = 4;
+    if (puppet_ && puppet_->hasAction(a, false)) {  // 0x10272F90
+        puppet_->playAction(a, false, false, 0);   // vt+0x128
+        puppet_->actions().speedSet(a, attack.reloadingAnimationSpeed);  // 0x102735D0
+        g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
+        puppetAction_ = a;  // +0x47C
+    }
+}
+
 void Weapon_Entity::reloadEnter() {
     // 0x10056E20 (the state 0xE's enter): +0x4BA and +0x4BB cleared (and the shotguns' +0x6B0,
-    // +0x6B4; their one-by-one branch for type 0xF: [I] not mirrored); the weapon puppet's action
-    // (+0x47C) 3 Reload, 13 with the expert reload (the owner's vt+0x210 at its level), played
-    // unless type 2 and when the puppet has it, at m_Reloading_AnimationSpeed (0x102735D0), which
-    // also goes to the sound global 15 (SND_InstanceParamSet 0xA5); the timer (+0x618) 0; the
-    // one-by-one count (+0x4C4) 0; then, not one by one, m_Reloading_Duration the weapon puppet's
-    // (class 0x2EFD4EEB) action's length when it has one: its length in the data, not over the
-    // speed just set (docs/known-bugs.md #72); the owner's blocking flag 0x10 (the prompt hidden)
+    // +0x6B4; type 0xF's branch, the double-barrelled shotgun's: [I] not mirrored, docs/deviations.md
+    // T48 (6)); the weapon puppet's action (+0x47C) 3 Reload, 13 with the expert reload (the
+    // owner's vt+0x210 at its level), played unless type 2 and when the puppet has it, at
+    // m_Reloading_AnimationSpeed (0x102735D0), which also goes to the sound global 15
+    // (SND_InstanceParamSet 0xA5); the timer (+0x618) 0; the one-by-one count (+0x4C4): 0, or, one
+    // by one (m_Reload_OneByOne), +0x4CC cleared and the rounds missing, at most the reserve's;
+    // then, not one by one, m_Reloading_Duration the weapon puppet's (class 0x2EFD4EEB) action's
+    // length when it has one: its length in the data, not over the speed just set
+    // (docs/known-bugs.md #72); the owner's blocking flag 0x10 (the prompt hidden)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     reloadTransferred_ = false;
     reloadTransferNow_ = false;
     PlayableActor* pa = playableOf(owner_);
-    const u32 level = pa && pa->player() ? pa->player()->weaponLevel(u32(handlingCategory_)) : 0;
-    puppetAction_ = pa && pa->expertReload(i32(level)) ? 0xD : 3;
+    puppetAction_ = reloadExpert() ? 0xD : 3;
     AttackType& attack = currentAttack();
     if (weaponType_ != 2 && puppet_ && puppet_->hasAction(puppetAction_, false)) {
         puppet_->playAction(puppetAction_, false, false, 0);
@@ -111,7 +144,16 @@ void Weapon_Entity::reloadEnter() {
         ai.SND_InstanceParamSet(-1, 0xA5, attack.reloadingAnimationSpeed);
     }
     reloadTimer_ = 0.0f;
-    reloadCount_ = 0;  // (m_Reload_OneByOne's count: [I] not mirrored, no such weapon here)
+    if (!reloadOneByOne_) {
+        reloadCount_ = 0;
+    } else {
+        reloadRoundIn_ = false;
+        if (weaponType_ != 0xF) {
+            reloadCount_ = clipCapacity_ - clip_;
+            const i32 r = reserve();  // 0x100533F0
+            if (r < reloadCount_) reloadCount_ = r;
+        }
+    }
     if (!reloadOneByOne_ && 0 <= puppetAction_ && dynamic_cast<const Weapon_Puppet*>(puppet_) &&
         puppet_->hasAction(puppetAction_, false)) {
         const f32 d = puppet_->actionDuration(puppetAction_);  // 0x1025BD90
@@ -121,12 +163,14 @@ void Weapon_Entity::reloadEnter() {
 }
 
 void Weapon_Entity::reloadUpdate(f32 dt) {
-    // 0x10056C60: the rounds moved once (+0x4BA) when the arms' list 1010 asked (+0x4BB), or the
-    // weapon puppet's action has played, or the timer passed m_Reloading_Duration; then, played or
-    // past it, back to ready (event 9), moving them first if they weren't; the timer + dt. (A
-    // one-by-one reload's update, 0x10056570, and its count's rounds, +0x4C4: [I] not mirrored, no
-    // such weapon here.)
-    if (reloadOneByOne_) return;
+    // 0x10056C60: one by one, 0x10056570; else the rounds moved once (+0x4BA) when the arms' list
+    // 1010 asked (+0x4BB), or the weapon puppet's action has played, or the timer passed
+    // m_Reloading_Duration; then, played or past it, back to ready (event 9), moving them first if
+    // they weren't; the timer + dt. (Its count's branch, +0x4C4 ≠ 0, is type 0xF's: not mirrored.)
+    if (reloadOneByOne_) {
+        reloadOneByOneUpdate(dt);
+        return;
+    }
     const AttackType& attack = *attack_;
     auto played = [&] { return !puppet_ || puppet_->actions().zd_NotPlaying(puppetAction_); };  // 0x1025BE80
     const bool transferNow = reloadTransferNow_ || played() || attack.reloadingDuration < reloadTimer_;
@@ -144,6 +188,74 @@ void Weapon_Entity::reloadUpdate(f32 dt) {
         machine_.dispatch(9);
     }
     reloadTimer_ = dt + reloadTimer_;
+}
+
+f32 Weapon_Entity::reloadRoundTime() const {
+    // 0x10056370: 0.24 s into the cycle for types 2 and 0x10 (the pump shotgun, the Benelli), else
+    // 0; 0.05 s earlier at an expert level
+    f32 t = 0.0f;
+    if (weaponType_ == 2 || weaponType_ == 0x10) t = 0.24f;
+    if (reloadExpert()) t = t - 0.05f;
+    return t;
+}
+
+void Weapon_Entity::reloadRoundInsert() {
+    // 0x10056400: the count less one; a round into the clip (at most its capacity); the inventory's
+    // count less what the clip gained (0x1024A630: the tools' stand-in reserve here, T48 (6)); the
+    // HUD's state (0x10053DB0); +0x4CC set; the weapon's sound item 2 (vt+0x98, into a list of its
+    // own). (The unlimited ammunition: [I] off.)
+    const i32 before = clip_;
+    reloadCount_ = reloadCount_ - 1;
+    if (clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
+    if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) pa->zd_ReserveTake(weaponType_, clip_ - before);
+    hudStateUpdate();
+    reloadRoundIn_ = true;
+    zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
+    soundPlay(2, l, 0);
+}
+
+void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
+    // 0x10056570. Type 0xF (the double-barrelled shotgun's special reload: its puppet's 9..12 / 14..17
+    // and the arms' 73..92 played from here, its shells, 0x1005D370, 0x1005D3E0, 0x1005D4C0,
+    // 0x1005DA00): [I] not mirrored, docs/deviations.md T48 (6). The others: while rounds are
+    // missing, a cycle of m_Reloading_Duration (the owner's end callback 0x100E5F50 sets it to its
+    // 35 / 83's length over the speed) puts a round in (0x10056400) once its timer passes 0x10056370's
+    // time (+0x4CC; the pad's m_Rumble_Reload: [I] no pad), then starts again; with none missing or
+    // no reserve left, the end: the weapon puppet's current action, once it has played, stopped
+    // (vt+0x12C, then 0) while it has 4 ReloadEnd (13 expert) to wait for, which the owner's
+    // callback plays (type 2); without it, stopped and event 9 queued at once; with it played, event
+    // 9 queued (0x100144C0)
+    if (weaponType_ == 0xF) return;
+    if (0 < reloadCount_) {
+        if (currentAttack().reloadingDuration <= reloadTimer_) {
+            reloadRoundIn_ = false;
+            reloadTimer_ = 0.0f;
+        } else {
+            if (reloadRoundTime() <= reloadTimer_ && !reloadRoundIn_) {
+                reloadRoundInsert();
+                reloadRoundIn_ = true;
+            }
+            reloadTimer_ = reloadTimer_ + dt;
+        }
+        if (0 < reloadCount_ && reserve() != 0) return;
+    }
+    const i32 end = reloadExpert() ? 0xD : 4;
+    auto played = [&](i32 a) { return !puppet_ || puppet_->actions().zd_NotPlaying(a); };  // 0x1025BE80
+    const bool hasEnd = puppet_ && puppet_->hasAction(end, false);  // 0x10272F90
+    if (played(puppetAction_) && puppetAction_ != end && hasEnd) {
+        puppet_->stopAction(puppetAction_);  // vt+0x12C
+        puppet_->stopAction(0);
+        return;
+    }
+    if (!hasEnd) {
+        if (puppet_) {
+            puppet_->stopAction(puppetAction_);
+            puppet_->stopAction(0);
+        }
+        machine_.post(9);
+        return;
+    }
+    if (puppetAction_ == end && puppet_->actions().zd_NotPlaying(end)) machine_.post(9);  // 0x10273350
 }
 
 void Weapon_Entity::reloadExit() {

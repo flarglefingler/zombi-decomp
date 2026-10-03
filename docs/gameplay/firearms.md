@@ -476,6 +476,32 @@ Expert (level ≥ 3, r 1): 81, the transfer at 1.033 s, done at 2.867 s. After a
 
 Signal list **1006** (0.333–0.867 s in 34) has no reader (no `0x3EE` in the DLL or the exe) [V by absence].
 
+### 6.7 One round at a time: the shotguns [V]
+
+`m_Reload_OneByOne` is set for the three shotguns only: the Remington 870 (`WPN_ShotGun01_Entity`, type 2, 4 rounds), the Benelli M4 (type `0x10`, 7) and the double-barrelled hunting shotgun (type `0xF`, 2) [V data]. The rifles (the Lee-Enfield, type `0x11`, and the Remington 770, `0x12`: the game's "carbines") reload a magazine like the pistol.
+
+```
+the start (0x100E64C0): the arms' 34 (64 from the aim's end; 81 / 82 expert) at r, and, but for type 0xF, the end
+    callback 0x100E5F50 on it and nothing more (no weapon reload yet)
+0x100E5F50(action, reason), when an arms action ends by itself (reason 0):
+    r = the handling modifiers' Reload ratio (1 without)
+    the weapon not in 0xE: its reload (0x100DD410: m_Reloading_Duration = 35's length / r, the speed r, event 0xE)
+    the clip not full and a reserve: 35 (83 expert) at r with this callback again;
+        the weapon's round (0x10055FB0: the duration that length / r, its puppet's 3 Reload (13 expert) at r, +0x47C)
+    else: 36 (84 expert) at r; for type 2 the weapon's round with the end: its puppet's 4 ReloadEnd (the pump)
+    (PA+0xDEC would cancel instead, vt+0x1E0: it is never set, only cleared)
+the weapon's 0xE: its enter counts the rounds missing, at most the reserve's (+0x4C4; +0x4CC cleared); its update
+(0x10056570, not type 0xF) runs cycles of m_Reloading_Duration, putting one round in (0x10056400: the count − 1, the
+clip + 1, the inventory − 1, the HUD's state, the weapon's sound item 2) once its timer passes 0.24 s (types 2 and
+0x10; 0.19 s expert, 0x10056370); with none missing or no reserve left, the end: the puppet's action stopped once it
+has played (vt+0x12C) while 4 ReloadEnd (13 expert) is to come; without it in the kit (the Benelli's), stopped and
+event 9 queued at once; with it played, event 9 queued (0x100144C0)
+```
+
+Behaviour `0x22` ends when 36 has played (`PA` vt+`0x1EC`: 34 / 35 aren't done while one by one). The right mouse pressed during it (action 7 changed) forces the aim over it (`0x100F3247`..`0x100F32C3`), in mode 1: `0x22` stops and cancels (the weapon ready again, its rounds in so far kept), and the aim plays 93 `ReloadToAim` (94 at an expert level). The Remington 870 with 1 round and 6 in reserve (`shotgun_reload`): 34 at 0.85, then three 35 (0.82 s each), each putting a shell in 0.24 s into it (its puppet's `B_weaponRemington870_cartridge` moving the shell in), clip 1 → 4, then 36 with its puppet's 4 (`B_weaponRemington870_slide`, the pump, 47 mm) and back to ready; sounds `Wea_Shotguns_Reload_Begin`, `Wea_ShotGun_Reload` ×3, `Wea_Shotguns_Reload_End`, `Wea_ShotGun_Pump`. The Benelli (`shotgun_benelli_reload`, 5 and 6): two shells, the weapon ready as the second goes in (its kit has no 4), the arms finishing 35 and playing 36.
+
+**The double-barrelled shotgun** (type `0xF`) has its own: the arms' 72 / 76 (85 / 89 expert) start the weapon's reload at once, whose update plays the special reload's actions on both (its puppet's 9..12, 14..17 expert: begin, right barrel, left barrel, end; the arms' 73..92) and shows and hides four shells (`+0x36C`..`+0x37C`, copies of `5AD069FC`: `0x1005D370`, `0x1005D3E0`, `0x1005D4C0`, `0x1005DA00`, `0x1005E5E0`). [I] Not mirrored (deviations.md T48 (6)): with it the weapon stays in its reload until the aim takes over.
+
 ## 7. Aiming, recoil and the camera
 
 ### 7.1 The handling level [V]
@@ -773,7 +799,7 @@ Renders: `pistol_slide` (the slide back, the shot's second frame), `pistol_magaz
 | Gamecode, the shot | ~~the controller's fire-arm path, the press's hits, behaviour `0x20`, the shooting enter's gun parts, the empty shot, the paf record's order, behaviour `0x13`~~ (package 2, done); the flash call (package 7) | `player_controller_weapon.cpp`, `weapon_entity*.cpp`, `behaviour_shoot.cpp`, `behaviour_arms_aim.cpp`; T48 |
 | Gamecode, new classes | ~~`rabbids::Projectile_Base` / `Projectile_Ray` / `Projectile_Bullet` (the launch, the machine 6 → 7 → 8, the impact), `rabbids::Effect_Base` / `Effect_BulletImpact` (the apply, the damage with the order and the distance curve, the paf `0x101`, the life time), `rabbids::GMatManager`'s `m_ListPenetratingCoefByGMat` (`0x102A9020`)~~ (packages 2 and 3, done); the bullet's first update in the shot's frame (the engine's object pass) | one class per file; T48 (4) |
 | Gamecode, the player | ~~the handling level and its table (`0x10059710`, `0x1019ABE0`, `0x10289C40`, `0x10289D90`: the take-out, lowering and aim speeds, the recoil's level), the aim's zoom (`0x100DC1F0`'s curve into the running zoom's slot, the aim's update's wait), the recoil (`0x1007B350`, `0x10079530`'s part, vt+`0x184`), the arms' IK coefficients by weapon, the aim's sounds 20 / 21 and global 22~~ (package 4, done); ~~the reload's speed and the expert reloads~~ (package 5, done); the kills' count (`0x1019AB40`) | `playable_actor_weapon.cpp`, `human_puppet_fps*.cpp`; T37 (9), (12), (14) |
-| Gamecode, the reload | ~~behaviour `0x22`, the controller's trigger and the automatic request, the weapon's `0xE`, the transfer, `PA+0xDE8` and the prompt (`0x100E6330`, `0x10053DB0`, `0x10054210`)~~ (package 5, done); the one-by-one reloads and the shotguns' (none of these weapons), `0xD` (`m_HaveReload_AfterShoot`, unused), the GamePad's reload pick, the pad's rumble | `behaviour_reload.cpp`, `playable_actor_reload.cpp`, `weapon_entity_reload.cpp`; T48 (6) |
+| Gamecode, the reload | ~~behaviour `0x22`, the controller's trigger and the automatic request, the weapon's `0xE`, the transfer, `PA+0xDE8` and the prompt (`0x100E6330`, `0x10053DB0`, `0x10054210`)~~ (package 5, done); ~~the one-by-one reloads~~ (mirrored with the weapon puppets, 6.7) but the double-barrelled shotgun's special one (type `0xF`), `0xD` (`m_HaveReload_AfterShoot`, unused), the GamePad's reload pick, the pad's rumble | `behaviour_reload.cpp`, `playable_actor_reload.cpp`, `weapon_entity_reload.cpp`; T48 (6) |
 | Gamecode, the inventory | `rabbids::Inventory`, `AppInventory`'s slots (the counts, the selection `0x100E6BE0` with the clip from the slot, the shot's and the transfer's counts), `PickableObject` and the pickups, the loot (`PlayerZombieSpawner`, John Doe), the save's profiles (`m_DefaultProfile`, `m_RebirthState`), the weapon cycle (behaviour `0x25`) | the tools give the weapon today (deviations.md #7) |
 | Effects | the muzzle flash, the casing, the bullet's visual and trail (`.trg`, not loaded); ~~the impacts by material, decals, `rabbids::SFXManager` (`0x1028E1F0`)~~ (gore package 2, the bullet's call wired with it) | 8 |
 | Data | `_kit_projectiles_effects.wor` (`5AD02962`: `Projectile_Bullet`, `Effect_BulletImpact`) and `_kit_VFX_weapons.wor` (`06D02352`: the impacts, blood, casings) read on demand like the weapons' kit (T37 (11)) | T10 |
@@ -798,7 +824,7 @@ Packages sized for one agent each, each with its check, merged one at a time aft
 
 - The aim assist's strafe tracking (7.4: it acts on PC with the keys), and the snap with its option.
 - The keys 1–4, the GamePad's inventory and loot screens, the workbench's upgrades and perks (the 88 damage, the 16 rounds, the precision and firing-speed perks), the save.
-- The other guns: their paf types (type 2 → `0x104`), the continuous fire (`0x5F`, `m_ShootIsContinue`), the one-by-one reloads, the shotguns' pellets (`m_Dispersion_Offset`), the scope.
+- The other guns: their paf types (type 2 → `0x104`), the continuous fire (`0x5F`, `m_ShootIsContinue`), the double-barrelled shotgun's special reload (6.7; the others' one-by-one reloads are mirrored), the shotguns' pellets (`m_Dispersion_Offset`), the scope.
 
 ## 13. Open questions
 

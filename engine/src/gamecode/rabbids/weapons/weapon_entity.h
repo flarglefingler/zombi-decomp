@@ -189,6 +189,15 @@ public:
     void hudStateUpdate();       // 0x10053DB0: the owner's blocking flags 1 and 0x40, its prompt
     void transfer(bool rumble);  // 0x100560E0: the rounds from the reserve into the clip
     void reloadTransferNowSet() { reloadTransferNow_ = true; }  // +0x4BB (behaviour 0x22's update)
+    // 0x100DD410 (the Actor's 0x10255F50 on its weapon in hand): with a clip that isn't endless,
+    // the reload's length (when positive) and speed in the current attack (m_Reloading_Duration,
+    // m_Reloading_AnimationSpeed) and the event 0xE (the reload's state)
+    void reloadStart(f32 length, f32 speed);
+    // 0x10055FB0, a one-by-one reload's round (the owner's end callback 0x100E5F50): with a clip
+    // that isn't endless, the length (when positive) and speed in the current attack, and the
+    // weapon puppet's 3 Reload (13 at an expert level; 4 ReloadEnd with `end`) at that speed when
+    // it has it (the sound global 15 too), made +0x47C
+    void reloadRound(f32 length, f32 speed, bool end);
     bool reloadOneByOne() const { return reloadOneByOne_; }                            // +0x28C
     bool reloadBlankShotBeforeForced() const { return reloadBlankShotBeforeForced_; }  // +0x28D
     AttackType& currentAttack();  // +0x570, which the reload's start writes
@@ -257,6 +266,10 @@ protected:
     void reloadEnter();                 // 0xE's (0x10056E20, 0x10056C60, 0x10057220)
     void reloadUpdate(f32 dt);
     void reloadExit();
+    void reloadOneByOneUpdate(f32 dt);  // 0x10056570: a one-by-one reload's update
+    void reloadRoundInsert();           // 0x10056400: one round into the clip
+    f32 reloadRoundTime() const;        // 0x10056370: when a round goes in, into its cycle
+    bool reloadExpert() const;          // the owner's vt+0x210 at the weapon's handling level
     void readyEnter();                  // 9's enter (vt+0xF4 = 0x10053F50)
     void readyUpdate();                 // 9's update (vt+0xF0 = 0x10053F10)
     void disarmingEnter();              // 8's enter (vt+0xF8 = 0x10059120)
@@ -325,6 +338,7 @@ protected:
     bool reloadTransferred_ = false;            // +0x4BA: the rounds moved
     bool reloadTransferNow_ = false;            // +0x4BB: the arms' list 1010 asked for them
     i32 reloadCount_ = 0;                       // +0x4C4: the one-by-one reload's rounds
+    bool reloadRoundIn_ = false;                // +0x4CC: this cycle's round went in
     f32 reloadTimer_ = 0;                       // +0x618
     f32 openingAngleIdleData_ = 0;              // +0x290 m_Prescision_OpeningAngle_Idle (degrees)
     f32 openingAngleMoveData_ = 0;              // +0x298 m_Prescision_OpeningAngle_Move

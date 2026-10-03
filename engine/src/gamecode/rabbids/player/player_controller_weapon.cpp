@@ -227,8 +227,11 @@ void zd_PlayerController::weaponControl(f32 dt) {
 
     // --- The aim ---
     if (a.aimWanted()) {  // 0x100DC4B0
-        // (0x22's reload: b with action 7 changed and m_Reload_OneByOne: [I] the fire-arms')
-        const bool b = false;
+        // (0x100F3247..0x100F32C3) a one-by-one reload (0x22 running, the weapon in hand's
+        // m_Reload_OneByOne) gives way to the aim when action 7 changed (page 0): forced, and the
+        // aim in mode 1 (93 / 94 ReloadToAim)
+        const Weapon_Entity* held = a.weaponInHand();
+        const bool b = a.isRunning(0x22) && in->changed(action::Aim) && held && held->reloadOneByOne();
         if (a.canDo(0x32, b) && !a.isRunning(0x32)) {
             // (and the camera's +0x38 at 0: [I] taken as 0)
             auto aim = std::make_unique<zd_BehaviourAim>();  // 0x100EB600

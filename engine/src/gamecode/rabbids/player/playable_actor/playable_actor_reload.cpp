@@ -17,6 +17,14 @@ namespace {
 constexpr i32 kReload = 0x22, kReloadFromAim = 0x40, kReloadExpert = 0x51, kReloadFromAimExpert = 0x52;
 constexpr i32 kAimToNeutre = 0x30, kShoot = 0x28, kShootBlank = 0x29;
 constexpr i32 kReloadCancel = 0x24, kReloadCancelExpert = 0x54;
+constexpr i32 kReloadRound = 0x23, kReloadRoundExpert = 0x53;
+constexpr i32 kReloadShotgun = 0x48, kReloadShotgunFromAim = 0x4C, kReloadShotgunExpert = 0x55,
+              kReloadShotgunFromAimExpert = 0x59;
+
+void reloadRoundCallback(void* context, i32 action, i32 reason) {
+    // 0x100E5F50 as an arms action's end callback
+    static_cast<PlayableActor*>(context)->reloadRoundEnded(action, reason);
+}
 }  // namespace
 
 void PlayableActor::weaponFlagsSet(u32 bits) {
@@ -55,19 +63,30 @@ void PlayableActor::reloadPromptUpdate() {
 
 void PlayableActor::reloadStart(f32 length, f32 speed) {
     // vt+0x1DC (0x100E64C0): +0xDEC cleared; with a weapon in hand, its arms' action: 34 Reload, 64
-    // from the aim's end (48), 81 / 82 the expert ones (vt+0x210 at its handling level; the shotgun's
-    // 72 / 76, 85 / 89: type 0xF); played (0x1025BF60), at its handling modifiers' Reload ratio when
-    // it has them, the length the action's over it; (the one-by-one reload's end callback
-    // 0x100E5F50: [I] none of these weapons); the length `length` when it isn't 0; then the
-    // weapon's reload (the Actor's 0x10255F50)
+    // from the aim's end (48), 81 / 82 the expert ones (vt+0x210 at its handling level); for type
+    // 0xF (the double-barrelled shotgun) 72 / 76, 85 / 89; played (0x1025BF60), at its handling
+    // modifiers' Reload ratio when it has them, the length the action's over it; one by one
+    // (m_Reload_OneByOne) but for type 0xF, the end callback 0x100E5F50 on it, which goes on with
+    // the rounds, and nothing more; else the length `length` when it isn't 0, then the weapon's
+    // reload (the Actor's 0x10255F50)
     reloadAimLock_ = false;  // +0xDEC
     Weapon_Entity* w = weaponInHand();
     HumanPuppetFPS* p = puppet();
     if (!w || !p) return;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
     const i32 current = p->actions().action();
-    i32 a = current == kAimToNeutre ? kReloadFromAim : kReload;
-    if (expertReload(i32(level))) a = a == kReload ? kReloadExpert : kReloadFromAimExpert;
+    const bool special = w->weaponType() == 0xF;
+    i32 a = special ? (current == kAimToNeutre ? kReloadShotgunFromAim : kReloadShotgun)
+                    : (current == kAimToNeutre ? kReloadFromAim : kReload);
+    if (expertReload(i32(level))) {
+        switch (a) {
+            case kReload: a = kReloadExpert; break;
+            case kReloadFromAim: a = kReloadFromAimExpert; break;
+            case kReloadShotgun: a = kReloadShotgunExpert; break;
+            case kReloadShotgunFromAim: a = kReloadShotgunFromAimExpert; break;
+            default: break;
+        }
+    }
     p->playAction(a, true, false, 0);
     const GameManager* gm = GameManager::instance();
     const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
@@ -77,20 +96,60 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
         speed = m->reload;
         d = d / speed;
     }
+    if (w->reloadOneByOne() && !special) {
+        p->actions().endCallbackSet(this, &reloadRoundCallback);  // 0x1025BC10
+        return;
+    }
     if (length != 0.0f) d = length;
     weaponReloadStart(d, speed);
+}
+
+void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
+    // 0x100E5F50, when the action ended by itself (reason 0): r the handling modifiers' Reload ratio
+    // (1 without); the weapon not in its reload (0xE) yet: its reload (0x100DD410) with 35's length
+    // over r; then, with the clip not full and a reserve (and not after a 35 with the unlimited
+    // ammunition: [I] off): 35 (83 expert) at r with this callback again, and the weapon's round
+    // (0x10055FB0) of that length over r; else 36 (84 expert) at r and, for type 2 (the pump
+    // shotgun), the weapon's round with the end (its puppet's 4 ReloadEnd). (+0xDEC, which would
+    // cancel instead, vt+0x1E0, is never set: only cleared.)
+    Weapon_Entity* w = weaponInHand();
+    HumanPuppetFPS* p = puppet();
+    if (!w || !p || reason != 0) return;
+    (void)action;
+    const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
+    const GameManager* gm = GameManager::instance();
+    const zd_WeaponModifiers* m = gm ? gm->weaponModifiers(u32(w->handlingCategory()), i32(level)) : nullptr;
+    const f32 r = m ? m->reload : 1.0f;
+    if (!w->machine().currentIs(0xE)) w->reloadStart(p->actionDuration(kReloadRound) / r, r);  // 0x10013B30, 0x100DD410
+    const bool expert = expertReload(i32(level));
+    if (!w->clipFull() && w->reserve() != 0) {  // 0x100541A0, 0x100533F0
+        if (reloadAimLock_) {
+            reloadCancel();
+            return;
+        }
+        const i32 b = expert ? kReloadRoundExpert : kReloadRound;
+        p->playAction(b, true, false, 0);
+        p->actions().speedSet(b, r);
+        p->actions().endCallbackSet(this, &reloadRoundCallback);
+        w->reloadRound(p->actionDuration(b) / r, r, false);
+    } else {
+        if (reloadAimLock_) {
+            reloadCancel();
+            return;
+        }
+        const i32 b = expert ? kReloadCancelExpert : kReloadCancel;
+        p->playAction(b, true, false, 0);
+        p->actions().speedSet(b, r);
+        if (w->weaponType() != 2) return;
+        w->reloadRound(p->actionDuration(b) / r, r, true);
+    }
 }
 
 void PlayableActor::weaponReloadStart(f32 length, f32 speed) {
     // The Actor's 0x10255F50: the weapon in hand, with a clip that isn't endless, gets the reload's
     // length (when positive) and speed in its current attack (+0x570: m_Reloading_Duration,
-    // m_Reloading_AnimationSpeed) and the event 0xE (its reload)
-    Weapon_Entity* w = weaponInHand();
-    if (!w || w->clipEndless()) return;
-    AttackType& attack = w->currentAttack();
-    if (0.0f < length) attack.reloadingDuration = length;
-    attack.reloadingAnimationSpeed = speed;
-    w->machineDispatch(0xE);
+    // m_Reloading_AnimationSpeed) and the event 0xE (its reload): the weapon's 0x100DD410 inline
+    if (Weapon_Entity* w = weaponInHand()) w->reloadStart(length, speed);
 }
 
 bool PlayableActor::reloadDone() const {
