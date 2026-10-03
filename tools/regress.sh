@@ -244,7 +244,14 @@ run_text() {
   local tool=${a[1]}
   local rest=(${a[2,-1]})
   rest=("${(@)rest//\~/ }")
-  $BIN/$tool $DATA ${rest[@]} 2>&1 | grep -v -E " ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ " > $OUT/$name.txt
+  # stdout is block-buffered into the pipe and stderr isn't, so mixing them put a warning wherever
+  # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
+  local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
+  {
+    $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
+    grep -v -E "$filter" $OUT/$name.stderr
+  } > $OUT/$name.txt
+  rm -f $OUT/$name.stderr
   echo "ran $name"
 }
 
