@@ -248,7 +248,7 @@ void Puppet::soundsAlwaysSet(bool on) {
     soundsAlways_ = on;
     if (on) return;
     soundListStop(ownSounds_);                        // 0x1003A440
-    playSoundAt(0x52, ownSounds_, object, -1, -1, 0);  // (kept from playing by the flag)
+    playSoundAt(0x52, ownSounds_, object, -1, -1, 0);  // (kept from playing by the flag: known-bugs.md #79)
 }
 
 void Puppet::afterPhysics(f32) {
