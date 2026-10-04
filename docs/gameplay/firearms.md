@@ -712,17 +712,18 @@ else 0x1028E430: a copy at the hit, its Z the normal (OBJ_BankingSet), applied, 
 the sound (0x102A4F10): at most m_Sound_LimitationPlayInCountTrameLimitation (4) a frame, then muted until a 10-frame counter wraps
 ```
 
-`m_PistolSFX.m_SfxByMat`: [0] `VFX_Impact_Gun_Default`, [12] `VFX_Impact_Generic_WoodenFence`, [41] `VFX_Impct_Ladder_Gun`, [42] `VFX_Impact_RottenMeat`; default `VFX_Impact_Gun_Default`. The material is the hit surface's sound id (the `.mta`'s, or the MOTION shape's; [../formats/physics.md](../formats/physics.md)).
+`m_PistolSFX.m_SfxByMat`: [0] `VFX_Impact_Gun_Default`, [12] `VFX_Impact_Generic_WoodenFence`, [41] `VFX_Impct_Ladder_Gun`, [42] `VFX_Impact_RottenMeat`; default `VFX_Impact_Gun_Default`. The manager's reset (vt+`0x48`, `0x1028E7F0`) fills every pistol and shotgun entry whose template isn't loaded with `m_GenericSFX`'s (4 `VFX_Impact_Generic_Concrete`, 5–8 `…_Metal`, 10–12 `…_Wood`, 14 `…_Glass`, 18–19 `…_Water`, 20 `…_Mud`, 42–43 `VFX_Impact_RottenMeat`; [gameplay/gore.md](gore.md) 6.2) [V]. The material is the hit surface's sound id (the `.mta`'s, or the MOTION shape's; [../formats/physics.md](../formats/physics.md)).
 
 | Material | Visual | Decal | Sound (variable 4) |
 |---|---|---|---|
-| 0 Generic, 1–11, 13–24 (dirt, gravel, sand, concrete, metals, woods, glass, waters, mud, armour) | `Gun_Default`: sparks (4 stretched quads, 30–50 m/s, 0.1–0.18 s), smoke (1.5–2 s), puffs, a flash; no light | **`VFX_Decal_Concrete_01_DA`** | the material's (`_Concrete`, `_Metal_*`, `_Wood_*`, `_Glass`, `_Water_*`, `_Mud`, `_Zmb_Armo_Body` for 24; 0 Generic `_Default`) |
+| 0 Generic, 1–3, 9, 13, 15–17, 21–24 (dirt, gravel, sand, the other metals and woods, armour) | `Gun_Default`: sparks (4 stretched quads, 30–50 m/s, 0.1–0.18 s), smoke (1.5–2 s), puffs, a flash; no light | **`VFX_Decal_Concrete_01_DA`** (0.1–0.14 m) | the material's (`_Metal_*`, `_Wood_*`, `_Zmb_Armo_Body` for 24; 0 Generic `_Default`) |
+| 4, 5–8, 10–11, 14, 18–19, 20 (concrete, metals, woods, glass, waters, mud) | the generic table's (the reset): `VFX_Impact_Generic_Concrete`, `…_Metal`, `…_Wood`, `…_Glass`, `…_Water`, `…_Mud` | concrete 0.08–0.12 m, metal 0.08–0.11, wood 0.1–0.14, glass 0.18–0.35 ([gameplay/gore.md](gore.md) 6.1) | the material's (`_Concrete`, `_Metal_*`, `_Wood_*`, `_Glass`, `_Water_*`, `_Mud`) |
 | 12 Wood_Fence | `WoodenFence` (debris, dust, smoke) | `VFX_Decal_Wood_01_DA` | `_Wood_Fence` |
 | 37 Zombie_Head | none | none | silent (a HOLE in the switch) |
 | 38–40 Zombie_Body / Arm / Leg | none | none | `_Zmb_Gen_Body` / `_Arm` / `_Leg` + `Wea_Imp_Bullet_Zmb.smx` (bus 18) |
 | 41 (rotten fruit, `Zombie_Eye`, bones) | **the ladder's sparks** | none | `_Flesh` |
 | 42 (rotten meat, a dead cat) | `RottenMeat` | `VFX_Blood_Splatter_03_DA` | `_Flesh` |
-| 43 (gore, cadavers) | `Gun_Default` | concrete | silent |
+| 43 (gore, cadavers) | `RottenMeat` (the generic table's, by the reset) | `VFX_Blood_Splatter_03_DA` | silent |
 | a miss (material 0xFF, 100 m out) | none | none | none |
 
 The 41 / 43 rows look like a mismatch between the SFX table (the `.gms` ids: 41 Ladder, 43 Flesh) and the switch and `.mta` (the `.sva` ids) ([../known-bugs.md](../known-bugs.md) #59). **On a zombie the bullet makes only the impact sound here; its blood comes from the zombie's `CharacterVFX::m_Hit_SFXTemplates`** (the blood and gore research): `VFX_Blood_Zombies_HandGun` (`06D00160`), `VFX_Impact_ArmorZombies_HandGun` (`5800B000`), `VFX_Blood_Zombies_HeadShot`, `_HalfHeadShot`, `_HeadBreak`, `_Arm{Left,Right}Shot`, `_Leg{Left,Right}Shot` (and `_Japan` variants), `_BloodSpurt`.
