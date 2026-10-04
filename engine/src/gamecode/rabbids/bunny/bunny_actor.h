@@ -77,10 +77,10 @@ public:
     bool attacking() const;
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
-    // vt+0x160 (0x10097F20): the special zombies' immunities and the ground's (+0x478, +0xD26,
-    // +0xE94: none here), then the ActorDetector's (0x10258810): the dispatch by type (0x10255510),
-    // and the detector learns its attacker. [I] The learning (0x102583B0, the detection of a player
-    // attacker, +0x410) is the perception's (docs/gameplay/zombies.md 10, package 8): not mirrored
+    // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
+    // special zombies' immunities (+0xD26, +0xE94: none here), then the ActorDetector's
+    // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
+    // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)

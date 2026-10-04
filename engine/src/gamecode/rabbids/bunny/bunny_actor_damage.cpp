@@ -6,6 +6,7 @@
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/weapons/weapon_entity.h"
 
@@ -29,12 +30,18 @@ i32 weaponSwitch(i32 weaponType) {
 }  // namespace
 
 void BunnyActor::pafReceive(const zd_Paf& paf) {
-    // 0x10097F20. Without +0x478 (a special zombie's), a zombie whose puppet is on the ground
-    // (category 6) keeps a player attacker's object reference (+0x410: the perception's, [I] not
-    // kept); the immunities of the specials' parts (+0xD26 armour, +0xE94 the jammer's bones, a
-    // pushed zombie's with +0xA64) don't apply to this one. Then the ActorDetector's 0x10258810: the
-    // dispatch (0x10255510) and the detector's learning, not made for a push (0x8002 or 0x8004
-    // bits) while its own puppet is in a push window (+0xA64 ≥ 0)
+    // 0x10097F20. A radar jammer (+0x478), or a zombie whose puppet (vt+0x94(0)) is on the ground
+    // (category 6: a sleeper), keeps a player sender's (type 0x15) object reference as its
+    // attacker (+0x410, OBJ_ObjRefGet), the target 0x10258260 falls back on; the immunities of the
+    // specials' parts (+0xD26 armour, +0xE94 the jammer's bones) don't apply to this one. Then the
+    // ActorDetector's 0x10258810: the dispatch (0x10255510) and the detector's learning, not made
+    // for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window (+0xA64 ≥ 0), nor
+    // (a jammer's, [I] not mirrored) while its behaviour 0x50 runs (0x1025DA10)
+    const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
+    if (jammer_ || (first && first->category(6))) {
+        Entity* s = paf.sender.get();  // 0x1025C1C0
+        if (s && s->type() == 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(s->object);
+    }
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
     if (bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004)) return;
     pafDispatch(paf);

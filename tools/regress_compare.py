@@ -29,7 +29,8 @@ def main():
         n = new / b.name
         if not n.exists():
             continue
-        x, y = b.read_text().splitlines(), n.read_text().splitlines()
+        # (the data's names are Latin-1 here and there: a Palace shelf is "Etag\xe8res")
+        x, y = b.read_text(errors="replace").splitlines(), n.read_text(errors="replace").splitlines()
         if x == y:
             print(f"ok    {b.stem}: identical ({len(x)} lines)")
             continue
