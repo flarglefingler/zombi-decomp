@@ -1,0 +1,101 @@
+{
+  // Build and run tasks for the ZOMBI reimplementation (docs/engine.md, docs/devconsole.md).
+  // Cmd+Shift+B builds; Terminal > Run Task... lists the rest. The run tasks build first.
+  // In the viewer: ` opens the developer console (help, find, give, setpos, nav_show...).
+  "version": "2.0.0",
+  "options": { "cwd": "${workspaceFolder}" },
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "shell",
+      "command": "cmake -S engine -B engine/build -G Ninja && ninja -C engine/build",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": { "base": "$gcc", "fileLocation": ["autoDetect", "${workspaceFolder}/engine/build"] },
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "Rebuild from scratch",
+      "type": "shell",
+      "command": "rm -rf engine/build && cmake -S engine -B engine/build -G Ninja && ninja -C engine/build",
+      "group": "build",
+      "problemMatcher": { "base": "$gcc", "fileLocation": ["autoDetect", "${workspaceFolder}/engine/build"] },
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "Play: Safe House subway with the bat",
+      "type": "shell",
+      "command": "engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity +dev_overlay 1",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Play: Safe House subway with a weapon...",
+      "type": "shell",
+      "command": "engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give ${input:weapon} +dev_overlay 1",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Play: any level...",
+      "type": "shell",
+      "command": "engine/build/zd_viewer --wog ${input:wog} --play --play-give ${input:weapon} +dev_overlay 1",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Fly: any level (free camera)...",
+      "type": "shell",
+      "command": "engine/build/zd_viewer --wog ${input:wog} +dev_overlay 1",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "List level states...",
+      "type": "shell",
+      "command": "engine/build/zd_viewer --list-wogs ${input:wogFilter}",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
+      "label": "Regression check (slow: about 15 min)",
+      "type": "shell",
+      "command": "tools/regress.sh",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "weapon",
+      "type": "pickString",
+      "description": "Weapon to start with (pistol and guns: name,clip,spare rounds)",
+      "options": [
+        "WPN_BaseballBat_Entity",
+        "WPN_HandGunBrowningMP_Entity,13,26",
+        "WPN_ShotGun01_Entity,4,12",
+        "WPN_BenelliM4_Entity,5,15",
+        "WPN_HunterShotGun_Entity,2,8",
+        "WPN_LeeEnfield_Entity,5,15",
+        "WPN_Remington770_Entity,5,15"
+      ],
+      "default": "WPN_BaseballBat_Entity"
+    },
+    {
+      "id": "wog",
+      "type": "promptString",
+      "description": "Level state (use \"List level states...\" to find one), e.g. M01M02_SafeHouseRoomSASS",
+      "default": "M01M02_SafeHouseSUBtoSafeHouseSAS1"
+    },
+    {
+      "id": "wogFilter",
+      "type": "promptString",
+      "description": "Text to filter the level states by (empty lists all 669)",
+      "default": "SafeHouse"
+    }
+  ]
+}
