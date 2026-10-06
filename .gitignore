@@ -22,3 +22,7 @@ __pycache__/
 /engine/build/
 /engine/build-*/
 .claude/worktrees/
+
+# VS Code: the shared tasks are tracked; personal settings are not
+/.vscode/*
+!/.vscode/tasks.json
