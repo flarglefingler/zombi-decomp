@@ -182,6 +182,33 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     skyPass = makePipeline(fn("material/skyMat", "vs_SkyMatMain"), fn("material/skyMat", "ps_SkyMatMain"), {kHdrFormat},
                            kDepthFormatMtl(), vd);
     lighting = makePipeline(quad, fn("lighting/deferredLight", "ps_Main_Lighting2D"), {kHdrFormat}, noDepth, nil);
+    aoPositionPass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_ComputePosFromZ"),
+                                  {MTLPixelFormatRGBA16Float}, noDepth, nil);
+    // 0x51A6B0 selects tech_AmbientOcclusion16 (+0x2fe0), not its 32-tap variant.
+    aoComputePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclusion16"),
+                                 {MTLPixelFormatR8Unorm}, noDepth, nil);
+    aoBlurPass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclBlur"),
+                              {MTLPixelFormatR8Unorm}, noDepth, nil);
+    aoEdgePass = makePipeline(quad, fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclEdge"),
+                              {MTLPixelFormatR8Unorm}, noDepth, nil);
+    aoResolvePass = makePipeline(quad, fn("lighting/ambientOcclusion", "zd_ps_Main_AmbientResolve"),
+                                 {MTLPixelFormatR8Unorm}, noDepth, nil);
+    {
+        // tech_AmbientApply: result = lit scene * grayscale AO factor (0x51A570).
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = quad;
+        pd.fragmentFunction = fn("lighting/ambientOcclusion", "ps_Main_AmbientApply");
+        auto* c = pd.colorAttachments[0];
+        c.pixelFormat = kHdrFormat;
+        c.blendingEnabled = YES;
+        c.sourceRGBBlendFactor = MTLBlendFactorZero;
+        c.destinationRGBBlendFactor = MTLBlendFactorSourceColor;
+        c.sourceAlphaBlendFactor = MTLBlendFactorZero;
+        c.destinationAlphaBlendFactor = MTLBlendFactorSourceAlpha;
+        NSError* error = nil;
+        aoApplyPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!aoApplyPass) LOG_ERROR("ambient AO apply pipeline: %s", error.localizedDescription.UTF8String);
+    }
     envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm}, noDepth,
                                nil);
     envFilterPass = makePipeline(quad, fn("lighting/environmentLight", "EnvFilterMainPS"), {MTLPixelFormatRGB10A2Unorm},

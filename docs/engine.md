@@ -243,6 +243,7 @@ Files (`src/host/render/metal/`): one `Renderer::Impl`, declared in `renderer_im
 - `particles.mm`: the particle quads and the mesh particles.
 - `texture_projection.mm`: the texture projectors' pass after the CrackDirt decals (`encodeTextureProjection`: the projectors the view keeps, each one's screen rectangle, its stencil volume (the rectangle's bit 0x02 cleared, the renderer's box mesh inverting it where its faces fail the depth test), constants and quad into the albedo and the light parameters where the stencil has bits 0x80 and 0x02; [gameplay/gore.md](gameplay/gore.md) 6.3).
 - `effects.mm`: the shaft mesh, the lens flares and the refraction perturbation pass (`encodeRefraction`).
+- `ambient_occlusion.mm`: the settings-gated PC AO position, sample, depth blur, edge resolve and multiply passes.
 - `postprocess.mm`: the downscale, DOF, bloom and the post chain (`encodePost`), and the noise texture.
 - `view_settings.mm`: the render settings, the world modifiers and volumes combined per view (`settingsAt`).
 - `debug.mm`: `ZD_PICK`, `ZD_SHOW_COLLISION`, `ZD_ENV_DUMP` and `ZD_SHADOW_DUMP`; `gpu_profiler.mm`: `ZD_PROFILE`.
@@ -251,6 +252,9 @@ Files (`src/host/render/metal/`): one `Renderer::Impl`, declared in `renderer_im
 ## Shaders
 
 `engine/shaders/` is laid out like the game's `Shaders/` folder, so each file can be read next to the `.fx` it follows. The shaders are hand-written Metal; the game's HLSL is only a reference for structure, names and formulas. The rules:
+
+The [PC shader audit](formats/shader-audit.md) inventories the frame passes, cache families,
+two source-backed corrections and cached effects that startup settings leave inactive.
 
 - `<dir>/<name>.fx` is `<dir>/<name>.metal` and `<dir>/<name>.fxh` is `<dir>/<name>.h`: same folder, same name, same case. Code lives in the file whose `.fx` or `.fxh` holds its counterpart; comments give the game's function, technique and constant names and the exe addresses.
 - Entry points keep the game's names (`GM_vs_Main`, `FW_ps_Main`, `ps_Main_ShaftBlur`, `PS_LogBlur`, ...). Where one game entry point becomes several Metal functions (a define the game compiles as a variant, or a split of ours), the name gets a suffix: `GM_ps_Main_AlphaTest` (`USE_ALPHATEST`), `FW_vs_Main_Particle`, `vs_Main_ShadowMapDB_Mask` (`USE_MASK`), `PS_Main_ChromaticAberration`.
@@ -273,6 +277,7 @@ engine/shaders/
   core/textureProjection.metal         textureProjection.fx: VS_TextureProjection, PS_TextureProjection_Deferred
   editor/picking_Rendering.metal       picking_Rendering.fx: PS_Picking (ZD_PICK)
   lighting/precompLighting.h           precompLighting.fxh: GetPrecompLightingAndShadow
+  lighting/ambientOcclusion.metal      ambientOcclusion.fx: position, selected 16-tap AO, depth blur, edge resolve and apply
   lighting/deferredLight.metal         deferredLight.fx: ps_Main_Lighting2D
   lighting/environmentLight.metal      environmentLight.fx: EnvFilterMainPS, EnvCopyMainPS
   lighting/lensFlare.h                 lensFlare.fxh: the element's constants

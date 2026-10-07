@@ -609,6 +609,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [enc endEncoding];
 
+    // AO is its own render-settings group (0x8). In the shipped startup views it resolves
+    // off; an applied/scripted block or ZD_FORCE_AO may enable the PC's dormant path.
+    if (vs.ao) encodeAmbientOcclusion(cb, cam, fu, w, h, vs.aoContrast);
+
     // Volumetric shafts (0x4AEF60 -> 0x4C8510, blur 0x4C80D0): into the quarter-size shaft
     // target, composited after the transparent draws
     shaftsThisFrame = !shaftJobs.empty() && shadowMaps && std::getenv("ZD_NO_SHAFTS") == nullptr;

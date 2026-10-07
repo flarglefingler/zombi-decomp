@@ -236,6 +236,8 @@ struct ViewSettings {
     f32 rimColor[3] = {1, 1, 1};
     f32 lightFactor = 1;
     f32 envIntensity = 1;
+    bool ao = false;                       // group 0x8, settings +0xC8
+    f32 aoContrast = 0.55f;                // settings +0xCC
     f32 exposure = kMiddleGray;
     f32 saturation = 1;
     f32 noise = 0;
@@ -307,6 +309,7 @@ struct SettingsSource {
 namespace Group {
 constexpr u32 kColours = 0x2;         // ambient, light factor, environment intensity, rim colour
 constexpr u32 kFog = 0x4;
+constexpr u32 kAo = 0x8;             // separate from material RGBAO maps
 constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
@@ -764,6 +767,8 @@ struct Renderer::Impl {
     id<MTLDepthStencilState> gbufferStencil;
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
+    id<MTLTexture> aoPosRT, aoRT, aoTempRT, aoResultRT;  // quarter-size work, full-size result; lazy
+    id<MTLRenderPipelineState> aoPositionPass, aoComputePass, aoBlurPass, aoEdgePass, aoResolvePass, aoApplyPass;
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
@@ -1038,6 +1043,8 @@ struct Renderer::Impl {
     std::vector<LodGroup> lodGroups;
 
     bool updateLods(core::Vec3 camera, f32 fovY);
+    void encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu,
+                                u32 w, u32 h, f32 contrast);
 
     bool lodShown(const DrawItem& d) const { return d.lodGroup < 0 || lodGroups[d.lodGroup].current == d.lodLevel; }
     f32 viewFovY = 1.05f;  // the main camera's vertical field of view (camera +0x84), for the LOD measure

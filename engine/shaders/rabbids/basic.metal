@@ -111,7 +111,9 @@ static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, consta
         albedo.rgb += rim * frame.rimColor.rgb;
     }
     GBufferOut out;
-    out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.lmScale.w > 0.0 ? 0.0 : 1.0);
+    // basic.fx GM_ps_Main writes the dynamic flag only for USE_SH variants. A static mesh
+    // without a lightmap is still static; deferred dynamic-only lights must skip it.
+    out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, draw.params.x > 0.0 ? 1.0 : 0.0);
     out.lightParams = float4(params.r, params.g, draw.rimParams.w, params.b);
     // w: what the draw's depth range takes off (zd: 1 - MaxZ, 0 for the full range), so the
     // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there

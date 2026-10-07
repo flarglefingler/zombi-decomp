@@ -23,6 +23,8 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     }
     v.lightFactor = rs.lightFactor;
     v.envIntensity = rs.envIntensity;
+    v.ao = rs.ao.enabled != 0;
+    v.aoContrast = rs.ao.contrast;
     // ReadExposure: the adapted luminance is clamped to t_LuminanceControl.xy. Eye adaptation
     // isn't done, so the measured luminance is taken as 1 before the clamp.
     const f32* lc = rs.hdr.luminanceControl;
@@ -197,6 +199,12 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     };
     const f32 bs = std::clamp(b, 0.0f, 1.0f);
     switch (group) {
+    case Group::kAo: {  // settings +0xC8..+0xCC, view +0x2E68..+0x2E6C
+        out.ao = b >= 1.0f ? to.ao : (from.ao || to.ao);
+        out.aoContrast = lerp(from.ao ? from.aoContrast : 0.0f,
+                              to.ao ? to.aoContrast : 0.0f, bs);
+        break;
+    }
     case Group::kColours:  // 0x6AA330
         for (int i = 0; i < 3; i++) {
             out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
@@ -447,7 +455,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
 // its coverage when the composite's priority is at least as high. Timed cross-fades only
 // happen when scripts switch world modifiers, so there are none here.
 ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
-    static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kCamera,       Group::kBloom,
+    static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
                                   Group::kDof,      Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
                                   Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
@@ -503,6 +511,10 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
     }
+    if (const char* f = std::getenv("ZD_FORCE_AO")) {  // diagnostic override, outside shipped settings
+        s.ao = true;
+        s.aoContrast = f32(std::atof(f));
+    }
     if (std::getenv("ZD_LOG_VIEW")) {
         auto info = [&](u32 group) {
             const int g = std::countr_zero(group);
@@ -520,6 +532,8 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
                  s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
                  s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(), s.camera.near, s.camera.far,
                  s.camera.objectDistance, s.camera.distanceScale);
+        LOG_INFO("view AO: %s, contrast %.3f, group 0x8 priority %s", s.ao ? "on" : "off", s.aoContrast,
+                 info(Group::kAo).c_str());
     }
     return s;
 }
