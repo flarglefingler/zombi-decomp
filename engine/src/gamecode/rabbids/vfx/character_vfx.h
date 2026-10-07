@@ -12,7 +12,8 @@
 // rabbids::CharacterVFX (hash 0xDCF126E8, size 0x35C, registration 0x1026BB30, constructor
 // 0x10264C00): a character's effects, the zombie's m_CharacterVFX (BaseEnemy_Puppet +0x5D4): the
 // blood of its hits, the splash behind, the head's stages, the cut limbs (their bones shrunk every
-// frame), the blood mouth. docs/gameplay/gore.md 2.1, 3, 4, 5. [I]s: docs/deviations.md T47.
+// frame), the blood mouth, the pool under the body (never armed). docs/gameplay/gore.md 2.1, 3, 4,
+// 5, 11. [I]s: docs/deviations.md T47.
 namespace rabbids {
 
 class Puppet;
@@ -37,9 +38,9 @@ public:
     // electrified and special zombies' parts aren't mirrored.
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
-    // the blood mouth's timer (0x10265540). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles
-    // 0), the decay's end (0x102661A0: the decay behaviour isn't mirrored), the burning arms, the
-    // puddle (0x10265610: never armed, known-bugs.md #52), the special zombies' and the water
+    // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52).
+    // [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end (0x102661A0: the
+    // decay behaviour isn't mirrored), the burning arms, the special zombies' and the water
     // curtains' parts aren't mirrored.
     void update(f32 dt);
 
@@ -94,6 +95,12 @@ private:
     // 0x10265540: the mouth's timer, then a 1 s spread (a new table draw each time), which switches
     // the spread effect's sub-effects (+0x268, never made: known-bugs.md #53)
     void mouthUpdate(f32 dt);
+    // 0x10265610 (character_vfx_hits.cpp): the blood pool under the body. With its trigger (+0x1C0),
+    // no pool yet (+0x26C), not decaying, enabled and the puppet at rest (vt+0xB4): a ray 0.5 m down
+    // from m_BoneId_Default, the puppet's object ignored; at its hit m_BloodPuddle_SFXTemplate
+    // spawned (Z the hit's normal, Y the object's sight, 0.01 m above the hit) into +0x26C.
+    // Unreachable: nothing arms the trigger (known-bugs.md #52)
+    void puddle();
     // 0x10266F00: every cut bone's local rotation rows scaled by 0.01 (SKL_LocalGet / LocalSet)
     void shrink();
     // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
@@ -110,6 +117,7 @@ private:
     u32 halfHeadshot_ = 0, halfHeadshotJapan_ = 0;  // +0xC0, +0xC8: m_HalfHeadshot_SFXTemplate(_JAPAN)
     u32 bloodspurt_ = 0;         // +0xD0: m_Headshot_Bloodspurt_SFXTemplate
     u32 bloodSplash_ = 0;        // +0xE0: m_BloodSplash_SFXTemplate
+    u32 bloodPuddle_ = 0;        // +0xE8: m_BloodPuddle_SFXTemplate
     u32 bloodMouth_ = 0;         // +0xF0: m_BloodMouth_SFXTemplate
     u32 bloodMouthBone_ = 0;     // +0xF8: m_BloodMouth_BoneId
     f32 spreadTimerMin_ = 0, spreadTimerMax_ = 0;  // +0x104, +0x108: m_BloodMouthSpread_TimerMin / Max
@@ -127,6 +135,9 @@ private:
     bool headSmashed_ = false;    // +0x1BB
     bool decaying_ = false;       // +0x1BE
     bool mouthOn_ = false;        // +0x1BF
+    // +0x1C0: the puddle's trigger. Never armed in the original (0x10265E73, 0x10269A70 only clear
+    // it; known-bugs #52), so never set here either
+    bool puddleArmed_ = false;
     bool enabled_ = false;        // +0x1C1
     f32 mouthTimer_ = 0;          // +0x1C4
     f32 spreadTimer_ = 0;         // +0x1C8
@@ -136,6 +147,7 @@ private:
     zd_OBJRef* headSmashFx_ = nullptr;   // +0x260
     zd_OBJRef* mouthFx_ = nullptr;       // +0x264
     zd_OBJRef* mouthSpreadFx_ = nullptr; // +0x268 (never made)
+    zd_OBJRef* puddleFx_ = nullptr;      // +0x26C (never made: known-bugs.md #52)
     std::vector<zd_OBJRef*> hitFx_;      // +0x2A0
     std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
     std::set<u32> cut_;                  // +0x2CC

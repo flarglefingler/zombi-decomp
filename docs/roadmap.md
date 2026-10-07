@@ -25,14 +25,14 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 0: first thing
 
-- [ ] **Preserve the blood puddle** (Owner: Claude). Mirror `0x10265610` in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/`):
+- [x] **Preserve the blood puddle** (Owner: Claude). `0x10265610` is mirrored in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/character_vfx_hits.cpp`, `CharacterVFX::puddle`), called from the update (`0x1026AC20`) after the mouth's timer, as the original does:
   - the trigger `+0x1C0`;
   - the effect `+0x26C`;
   - the template `+0xE8` (`m_BloodPuddle_SFXTemplate`, `VFX_Zombies_Generic_BloodDeadZombi`).
 
-  Gates: trigger set, no puddle yet, not decaying, enabled, and the puppet at rest (vt+0xB4). It casts a ray 0.5 m down from `m_BoneId_Default`, ignoring the zombie. At the first hit it builds a frame from the hit normal and the puppet object's sight `[I]`, lifts z by 0.01, and calls `effectSpawn(template, 0, m, false)`. The reset destroys it.
+  Gates: trigger set, no puddle yet, not decaying, enabled, and the puppet at rest (vt+0xB4). It casts a ray 0.5 m down from `m_BoneId_Default`, ignoring the zombie. At the first hit it builds a frame from the hit normal and the puppet object's sight (its vt+0x2C, exe `0x710970`: traced, no `[I]`), lifts z by 0.01, and calls `effectSpawn(template, 0, m, false)`. The clear destroys it and clears the trigger (`0x10269A70`); the decay's start does too, which isn't mirrored yet.
 
-  **Never arm the trigger:** the original never sets `+0x1C0` (known-bugs #52). This is preserved, unreachable code, and later a candidate switch for the enhanced profile.
+  **The trigger is never armed:** the original never sets `+0x1C0` (known-bugs #52), so this is preserved, unreachable code, and every regression case is identical. Later it's a candidate switch for the enhanced profile ([gameplay/gore.md](gameplay/gore.md) 11, 13).
 
 ## Phase 1: verify and finish what exists
 
