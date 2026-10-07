@@ -77,10 +77,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1b, in parallel: SDL3 (host only)
 
-- [ ] **Move `host/platform`** (Owner: Claude) (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view.
+- [x] **Move `host/platform`** (Owner: Claude) (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view. Done: SDL 3.4.16 fetched and built statically (`host/platform/sdl3.cmake`), the window's CAMetalLayer from SDL's Metal view set up as MTKView's was, the frames paced by the display, Esc as before; the Cocoa app code is gone ([engine.md](engine.md), Build and run).
 - [ ] **Gamepads** (Owner: Claude) through SDL's gamepad API, fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own.
-- [ ] **Proper text input** (Owner: Claude) for the developer console (dead keys, input methods).
-- [ ] **Get right** (Owner: Claude): mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical.
+- [x] **Proper text input** (Owner: Claude) for the developer console (dead keys, input methods): SDL's text input while its window is open, a composition shown at the caret ([devconsole.md](devconsole.md), The window).
+- [x] **Get right** (Owner: Claude): mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical: it never starts SDL; `tools/regress.sh` passes, every text and 59 of 60 renders identical (`ravens_flat_disco_room` varies run to run with the build before SDL too).
 
 ## Phase 2: make the game playable start to finish
 

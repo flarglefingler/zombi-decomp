@@ -29,6 +29,13 @@ public:
     bool escape() override { return viewer_.escape(); }
     bool wantsMouseCapture() override { return !view_.open() && viewer_.wantsMouseCapture(); }
     bool keyPress(const platform::KeyPress& key) override { return view_.keyPress(key) || viewer_.keyPress(key); }
+    // The typed text, while the console's window is open (the platform's text input: dead keys and
+    // input methods)
+    bool wantsTextInput() override { return view_.open() || viewer_.wantsTextInput(); }
+    void textInput(const char* utf8) override {
+        if (!view_.textInput(utf8)) viewer_.textInput(utf8);
+    }
+    void textComposition(const char* utf8) override { view_.setComposition(utf8); }
 
 private:
     void pick(const RenderCommands::PendingPick& pick);

@@ -28,8 +28,8 @@ Color colorOf(Level level) {
     return {};
 }
 
-// The text a key types, if it's printable: no control characters, nor the private-use code points
-// AppKit gives the arrow and function keys (U+F700..U+F8FF)
+// Typed or pasted text without what isn't printable: control characters, and the private-use code
+// points AppKit gives the arrow and function keys (U+F700..U+F8FF)
 std::string printable(const char* utf8) {
     const std::string s = utf8;
     std::string out;
@@ -78,6 +78,7 @@ void View::setOpen(bool open) {
     open_ = open;
     if (!live_) slide_ = open ? 1.0f : 0.0f;  // offscreen: no slide
     blink_ = 0;
+    if (!open) composition_.clear();
 }
 
 void View::update(f32 dt, f32 wheel) {
@@ -142,7 +143,13 @@ bool View::keyPress(const platform::KeyPress& k) {
         case kPageDown: scroll_ = std::max(0, scroll_ - std::max(1, rows_ - 2)); return true;
         default: break;
     }
-    input_.insert(printable(k.text));
+    return true;  // (what it types comes through textInput)
+}
+
+bool View::textInput(const char* utf8) {
+    if (!open_) return false;
+    blink_ = 0;
+    input_.insert(printable(utf8));
     return true;
 }
 
@@ -211,11 +218,19 @@ f32 View::draw(TextRenderer& text, u32 width, u32 height, f32 scale) {
     // The input line, scrolled sideways to keep the caret in view
     text.text(pad, inputY, "]", colorOf(Level::Echo));
     const size_t inputCols = cols - 2;
-    const std::string& line = input_.text();
-    const size_t caretCol = TextRenderer::columns(line.substr(0, input_.caret()));
+    // (an input method's composition shown at the caret, underlined, the caret after it)
+    const std::string& typed = input_.text();
+    const std::string line = typed.substr(0, input_.caret()) + composition_ + typed.substr(input_.caret());
+    const size_t compStart = TextRenderer::columns(typed.substr(0, input_.caret()));
+    const size_t caretCol = compStart + TextRenderer::columns(composition_);
     const size_t first = caretCol >= inputCols ? caretCol - inputCols + 1 : 0;
     const f32 x0 = pad + 2 * cw;
     text.text(x0, inputY, line.substr(TextRenderer::byteOffset(line, first)), {255, 255, 255, 255}, inputCols);
+    if (caretCol > compStart) {
+        const size_t from = std::max(compStart, first);
+        text.rect(x0 + f32(from - first) * cw, inputY + lh - std::round(lh * 0.1f), f32(caretCol - from) * cw,
+                  std::max(1.0f, scale), {255, 255, 255, 230});
+    }
     if (std::fmod(blink_, 1.0f) < 0.6f || !live_)
         text.rect(x0 + f32(caretCol - first) * cw, inputY, std::max(2.0f, std::round(cw * 0.15f)), lh - std::round(lh * 0.1f),
                   {255, 255, 255, 230});

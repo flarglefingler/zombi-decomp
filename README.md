@@ -12,7 +12,7 @@ The LyN engine is reimplemented natively (C++20, Metal) from `ZOMBI.exe`. The ga
 
 ## Build and run
 
-Needs macOS with Metal, CMake, Ninja, Python 3, and your own copy of the game in `references/app_339230/depot_339231` (git-ignored).
+Needs macOS with Metal, CMake, Ninja, Python 3, and your own copy of the game in `references/app_339230/depot_339231` (git-ignored). The first configure downloads SDL3 (a pinned release, built in; [docs/engine.md](docs/engine.md)).
 
 ```bash
 cmake -S engine -B engine/build -G Ninja && ninja -C engine/build

@@ -6,6 +6,8 @@ zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console
 
 ` (backtick; ~ on keyboards that need Shift, or any layout's key that types either) opens and closes it: a translucent black bar that drops from the top of the frame, `con_height` of its height (0.4), with the scrollback above an input line. While it's open the viewer gets no input (the game runs on, the player standing still, the free camera still) and the mouse is released; closing it gives both back. Esc closes it too.
 
+What's typed comes through the platform's text input (SDL's, on only while the window is open), so dead keys and input methods work: é from a dead ´ then e, or an input method's candidates. What an input method or a dead key is still composing shows at the caret, underlined, until it's typed. On a layout where ` itself is a dead key, the input method takes it while the window is open, so it doesn't close it there: Esc does. The keys below are the key presses the platform hands the console before the game (`AppHandler::keyPress`).
+
 | Key | What |
 |---|---|
 | Return | runs the line |
@@ -151,7 +153,7 @@ Checked on 2026-10-02: a copy with the folder, the CMake line and those calls de
 
 General hooks the console uses, which stay meaningful without it:
 
-- `host/platform/app.h` and `macos/app.mm`: `AppHandler::keyPress` (a key press as text, before `Input` sees it; false by default);
+- `host/platform/app.h` and `sdl/app.mm`: `AppHandler::keyPress` (a key press, with the characters it gives, before `Input` sees it; false by default), `wantsTextInput`, `textInput` and `textComposition` (the platform's text input while the console's window is open: what's typed, and what an input method is composing), and `platform::quit()` (`quit`'s way out, as the window's close button);
 - `host/render/renderer.h` and `metal/renderer.mm`: `Renderer::setOverlay` (the host's drawing over the finished frame, after FIRe's; none by default);
 - `host/render`: `render::DebugSettings` and `Renderer::debugSettings()`, the switches the renderer reads every frame gathered in one struct (filled from the same environment variables in `device.mm`, the reads in the passes switched from cached members to its fields; the GPU profiler made when `profile` first turns on and kept); `Renderer::pick` (ZD_PICK's list on demand); `setCollision` and `setNavMesh` keep their world and build their meshes the first frame they're drawn (so they can be switched on later), and the two overlays now store the depth they test against, so a pick after them still reads it.
 
@@ -164,7 +166,6 @@ The console works on what the viewer hands it (`devconsole/viewer_link.h`: the r
 - An in-process `map` (the scene, the renderer's uploads, the play session and the sound world made again), in place of the restart.
 - `god` and `notarget`, once a tools hook for each is wanted in the gamecode (Dev commands, above).
 - Source's `bind` (keys to commands, kept in a config file) and saving the changed variables (`host_writeconfig`), so the config folder holds them without autoexec.cfg.
-- Text input through AppKit's `NSTextInputClient`, for dead keys and input methods (the window takes the keys' typed characters).
 - noclip without the teleport: the DYN's own no-collision mode, if the engine gets one for the game's needs.
 
 ## Its log

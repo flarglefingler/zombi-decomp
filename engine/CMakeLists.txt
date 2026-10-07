@@ -601,10 +601,14 @@ set(ZD_RENDER_SOURCES
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
-add_library(zd_platform STATIC src/host/platform/macos/app.mm src/host/platform/macos/audio.cpp)
-target_link_libraries(zd_platform PUBLIC zd_engine "-framework AppKit" "-framework Metal" "-framework MetalKit"
-                      "-framework QuartzCore" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/macos/app.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+# The platform: SDL3's window, input and frame loop (fetched at a pinned release,
+# src/host/platform/sdl3.cmake), and the CoreAudio output.
+include(src/host/platform/sdl3.cmake)
+add_library(zd_platform STATIC src/host/platform/sdl/app.mm src/host/platform/sdl/keyboard.cpp
+            src/host/platform/macos/audio.cpp)
+target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore"
+                      "-framework CoreGraphics" "-framework AudioToolbox" "-framework CoreAudio")
+set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/sdl/app.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
 # The viewer. It loads the shader libraries from shaders/ next to the executable.
 add_executable(zd_viewer src/host/app/viewer.cpp)
