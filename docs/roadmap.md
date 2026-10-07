@@ -1,0 +1,123 @@
+# Roadmap
+
+The plan, in order. It's shared by every agent working on this repo (Claude, Codex). Read [CLAUDE.md](../CLAUDE.md), [fidelity.md](fidelity.md) and [conventions.md](conventions.md) first: they're the rules, and this file is the work.
+
+## How to work
+
+- **Verify, don't guess.** Fix only what you've shown differs from the original: the exe (`ZOMBI.exe`), the DLL (`Rabbids.win32.f.dll`) or the data. If ours already matches, leave it, even if it feels off in play. If something can't be settled from code or data, change nothing: write it up as a retail check (what to do in the real game, and what to look for) in the spec's retail-check section. The user owns the game and checks.
+- **A verification pass reports a checklist.** Each item is *faithful* (with the evidence: addresses, data, measurements), *fixed* (what was wrong), or *needs retail* (what to look for). Verify the whole system, not just the reported symptom.
+- **Trace, cite, mark.** Cite the address at the code that mirrors it. Anything inferred is `[I]` and gets a Temporary entry in [deviations.md](deviations.md). Original bugs are reproduced and listed in [known-bugs.md](known-bugs.md).
+- **Numbering.** Deviation (`T…`) and known-bug (`#…`) numbers collide between parallel branches. Take the next free number after main's highest *at merge time*, and fix every reference.
+- **Branches.** Work on your own branch or worktree, merge `main` into it often, and keep edits to files another agent owns small. Claim a task below (put your name in its Owner field and commit that) before starting, so two agents don't take the same one.
+- **Check before merging.** `tools/regress.sh` (57 renders, 123 headless checks, about 15 minutes) must pass, with every difference explained. Store baselines from main's build before your change, then compare. New behaviour gets new cases.
+- **Don't rebuild `engine/build` while a viewer runs from it** (`pgrep -f engine/build/zd_viewer`). The user often has one open. Build into another directory (`engine/build-check`) and run `ZD_BIN=engine/build-check tools/regress.sh`.
+- **References are read-only.** Game files stay in `references/` (git-ignored). The Wii U shader sources (`references/ZombiU/content/assets/shaders`, `.fx` / `.fxh`) and the Just Dance 4 ELF are for names, structure and maths, never copied. The PC shader cache (`Cache/fxlist_PC.fxl`) is the authority for PC shader maths.
+- **Layout.** New files go into the matching class or family folder ([engine.md](engine.md), Layout). The game code reaches the engine only through the AI function table and `abi/`.
+- **Docs are the spec.** Update them in the same commit. Scratch output and screenshots go outside the repo.
+- **Push.** After a merge round, push `main` to the private GitHub remote, first checking that no game files are in the diff.
+
+## Phase 0: first thing
+
+- [ ] **Preserve the blood puddle** (Owner: Claude). Mirror `0x10265610` in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/`):
+  - the trigger `+0x1C0`;
+  - the effect `+0x26C`;
+  - the template `+0xE8` (`m_BloodPuddle_SFXTemplate`, `VFX_Zombies_Generic_BloodDeadZombi`).
+
+  Gates: trigger set, no puddle yet, not decaying, enabled, and the puppet at rest (vt+0xB4). It casts a ray 0.5 m down from `m_BoneId_Default`, ignoring the zombie. At the first hit it builds a frame from the hit normal and the puppet object's sight `[I]`, lifts z by 0.01, and calls `effectSpawn(template, 0, m, false)`. The reset destroys it.
+
+  **Never arm the trigger:** the original never sets `+0x1C0` (known-bugs #52). This is preserved, unreachable code, and later a candidate switch for the enhanced profile.
+
+## Phase 1: verify and finish what exists
+
+### Rendering
+- [ ] **Inventory every pass of the original's frame**, post-processing included: bloom, tonemapping, grading, lens flares, lens dirt, vignette, grain, colour fringing, refraction, shafts, fog and smog, and any depth of field or motion blur. List each pass in the exe; check ours exists and matches the PC shader cache.
+- [ ] **Check every shader** against the PC shader cache.
+- [ ] **Compare side by side** with the retail captures in `references/reference-photos/` (Safe House rooms, outside the saferoom, the news stand, a menu/UI reference, `flickering-decals.mov`). The flickering decals tie to the old CrackDirt decal nondeterminism.
+- [ ] **The first-person arms and weapon go black or badly lit in some spots.** Verify the arms' lights, ambient, probes and the torch's FPS fill against retail; if retail is the same, leave it.
+- [ ] **Volumetric regressions,** likely ours:
+  - **Brick Lane Flats:** on the ground outside, the disco ball's shaft and painted texture show through the apartment's high outer wall.
+  - **Front Swamp crypt:** the whole shaft shows instead of only what's seen through the grate. The `swamp_crypt_shaft` case exists, so find why it didn't catch this. Suspects: the grate missing from the shadow map (alpha-tested casters), or a re-baselined change.
+
+### AI and zombies
+- [ ] **Zombies lose the player as soon as they round a corner** ("dumb as a doorknob"). Verify sight, the 1 s memory, the last-known-position hand-off, smell and noise, the search, and interest points. Ask the user for retail impressions.
+- [ ] **The outfit and head picks** leave pieces missing or odd: trace `Shape_Manager` / the characters manager fully.
+- [ ] **Build the special zombie types:** spitter, exploder, riot police (armour), radar jammer, the others in the data.
+- [ ] **Verify the rest of the brain:** attacks, traversal, the managers.
+
+### Weapons
+- [ ] **Automatic fire** (rifles, SMGs).
+- [ ] **Muzzle flash, shell ejection, bullet trails, impacts** (firearms.md package 7).
+- [ ] **Inventory the original way** (firearms.md package 6):
+  - **The backpack:** Tab, put the weapon away, the third-person kneel, the bag out, the inventory UI.
+  - **The HUD:** the loot popup on the left when an item is picked up or given.
+  - **The rest:** weapon switching and ammo pickups; the spare rounds come from the backpack (it replaces `PlayableActor::zd_Reserve`).
+  - **Until missions exist:** a temporary console `give_item`.
+- [ ] **The hammer**, after the inventory: ripping boards off doors, barricading doors with planks.
+
+### Player
+- [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection.
+- [ ] **Some vaults end with the player on top of the object,** where retail doesn't.
+- [ ] **Ladders:**
+  - pulling one down from the top lacks its sound and model swap;
+  - the climb seems too fast;
+  - the weapon must be put away before getting on.
+
+### UI and sound
+- [ ] **Verify the HUD** against the original (health, battery, crosshairs, ammo, prompts).
+- [ ] **Sound: environmental processing,** traced from the exe's XAudio2 / X3DAudio use and the data's parameters:
+  - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
+  - occlusion and obstruction (muffling behind surfaces);
+  - distance filters and 3D panning.
+- [ ] **Verify the rest of sound.**
+
+### Leftovers
+- [ ] **`wor::Objects::pass` should re-read each rank's list count live,** as the exe does (`0x601010`; duplicates join at once, `0x6108D0`). This removes the bullet's one-frame lag, but it shifts every spawn's timing, so do it alone, with a full re-baseline.
+- [ ] **Rebuild `zombie_fight`:** the bat's view kick moved the random draws, and the third hit is now a critical. Add a tools-only switch that suppresses criticals.
+- [ ] **The blood mouth starts several times per zombie** in the first second (`pistol_critical`): pooled copies, or a lifecycle bug? Verify.
+- [ ] **A cheap-cadaver case:** more than 2 cadavers, three kills.
+- [ ] **Console `god` and `notarget`:** they need a tools-only hook in the game code's tools export (`abi/tools.h`).
+
+## Phase 1b, in parallel: SDL3 (host only)
+
+- [ ] **Move `host/platform`** (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view.
+- [ ] **Gamepads** through SDL's gamepad API, fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own.
+- [ ] **Proper text input** for the developer console (dead keys, input methods).
+- [ ] **Get right:** mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical.
+
+## Phase 2: make the game playable start to finish
+
+- [ ] **The game flow.** Research spec first, then packages:
+  - level scripts, missions and objectives (they also drive the Safe House's objective lights);
+  - rooms streamed in behind doors (doors stage 5; `--all-slots` is only a viewing aid);
+  - checkpoints and saves;
+  - death and rebirth as a new survivor.
+- [ ] **The Prepper pad** (the Wii U GamePad's DRC screens, overlays on PC): scanner, map and minimap, the backpack screen.
+- [ ] **The main menu, options, localisation.**
+- [ ] **Weather.**
+- [ ] **Play it through and fix** until it can be beaten start to finish with no weird bugs.
+
+## Milestone: the faithful game is complete
+
+- [ ] **A `pc` branch on GitHub**, plus a `v1.0-pc` tag: faithful ZOMBI PC, no enhancements. Fixes to reimplementation mistakes found later get copied over to it.
+
+## Phase 3, on main: the definitive version
+
+Only after the milestone. Everything is behind options, and the faithful behaviour stays the default and regression-tested.
+- **Profiles:**
+  - `pc`: the default, faithful;
+  - `wiiu`: Wii U parity (sprint screen effects, damage camera shake, …), traced from dormant DRC code in the PC binaries or the user's Wii U dump in `references/ZombiU`;
+  - `enhanced`: opt-in per-bug fixes and quality of life (better lighting, fixed water, the blood puddle, …).
+- **Settings:** trace how the main menu's Settings page is built and add our own settings (graphics options PC lacks, the profile, enhancements). Use the game's option list if it's data-driven; otherwise a runtime patch layer or a launcher. Never ship modified game files.
+- **The patch layer and mod support.**
+- **Achievements:** the Steam version's own, if the exe has them, which would make them faithful.
+- **More platforms:** shaders and the host layer.
+- **Phone or companion support** for the GamePad screens.
+
+## Open retail checks
+
+Things only the real game can settle, gathered from the specs:
+- [melee.md](gameplay/melee.md) §11, item 8: shoving a flat body, a sleeper's hit, how long finisher prompts last.
+- [gore.md](gameplay/gore.md) §14: how long the arm blood lasts, no death cry on a headshot (#79), the drool, no pools.
+- [motion.md](formats/motion.md) §12: ragdoll timing, the corpse push distance (12.11), the Palace scaffold sleeper (12.12), props.
+- [firearms.md](gameplay/firearms.md): no sideways recoil, about 5° of kick, the RELOAD prompt at 3 rounds or fewer.
+- [fire.md](formats/fire.md) 7.5: the health bar at level start; the crosshair after an unarmed shove (#50).

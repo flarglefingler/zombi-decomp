@@ -48,7 +48,7 @@ In the viewer, `` ` `` opens the developer console. More in [docs/engine.md](doc
 - the inventory, the Prepper pad;
 - menus and options, weather.
 
-`tools/regress.sh` (57 renders, 123 headless checks) has to pass before anything is merged. Specs are in [docs/](docs/).
+`tools/regress.sh` (57 renders, 123 headless checks) has to pass before anything is merged. Specs are in [docs/](docs/); the plan is [docs/roadmap.md](docs/roadmap.md).
 
 ## Rules
 

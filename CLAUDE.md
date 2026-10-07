@@ -7,6 +7,7 @@ A faithful native macOS/Metal reimplementation of ZOMBI (ZombiU PC, Ubisoft 2012
 - [docs/fidelity.md](docs/fidelity.md): what "faithful" means (match the original, bugs included; no guessing, no improving).
 - [docs/conventions.md](docs/conventions.md): how the code is organised and how work is checked. **Follow it.**
 - [docs/engine.md](docs/engine.md): build, run, layout, tools, debug variables.
+- [docs/roadmap.md](docs/roadmap.md): the plan, the working rules for parallel agents, and who owns which task.
 - The spec for what you're working on: `docs/formats/*.md`, [docs/player.md](docs/player.md), [docs/levels.md](docs/levels.md).
 
 ## Rules (summary of the two docs above)
