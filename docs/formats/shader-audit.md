@@ -91,8 +91,8 @@ settings fields and sample-pattern limit.
 
 Built with `ninja -C engine/build-check`. Captured the pre-change branch's 60 render baselines
 and added an AO-on baseline for the new `gs_park_ao` case. The final
-`ZD_BIN=engine/build-check tools/regress.sh` run against all 61 is in progress; the preceding
-60-render suite and its 123 headless gameplay checks passed. The standard gas-station view resolves AO off at group priority 216;
+`ZD_BIN=engine/build-check tools/regress.sh` run passed all 61 render views and 123 headless
+gameplay checks. The standard gas-station view resolves AO off at group priority 216;
 its capture is pixel-identical before and after the AO pass. `ZD_FORCE_AO=0.55` on the same
 1280×720 view runs the gated pass and changes 8,573 pixels by more than two 8-bit levels.
 The shader corrections changed only a handful of pixels in the standard views, so the
