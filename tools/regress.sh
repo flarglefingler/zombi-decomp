@@ -5,6 +5,12 @@
 #   tools/regress.sh --update     store baselines from the current build (a known-good state)
 #   tools/regress.sh              run again and compare with the baselines
 #   tools/regress.sh --only NAME  only the cases whose name contains NAME
+#   tools/regress.sh --texts      only the headless checks (gameplay and game code changes)
+#   tools/regress.sh --renders    only the renders (renderer, shaders, anything visual)
+#   tools/regress.sh -j N         N cases at a time (default ZD_REGRESS_JOBS or 4)
+#
+# Which to run (docs/roadmap.md, How to work): docs only, nothing; gameplay, --texts; visual,
+# --renders (and --texts if gameplay is touched too); engine-wide changes, everything.
 #
 # Outputs go to out/regress/{base,new} (git-ignored). Images pass when at most ZD_REGRESS_PIXELS
 # pixels (default 300) differ by more than 2; text outputs must match exactly (timing lines
@@ -17,10 +23,15 @@ DATA=${ZD_DATA:-references/app_339230/depot_339231/Data}
 BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the viewer runs)
 MODE=new
 ONLY=""
+KIND=all
+JOBS=${ZD_REGRESS_JOBS:-4}
 while [[ $# -gt 0 ]]; do
   case $1 in
     --update) MODE=base ;;
     --only) ONLY=$2; shift ;;
+    --texts) KIND=texts ;;
+    --renders) KIND=renders ;;
+    -j) JOBS=$2; shift ;;
     *) echo "unknown option $1"; exit 2 ;;
   esac
   shift
@@ -51,6 +62,7 @@ RENDERS=(
   "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
   "gs_park||--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
+  "gs_park_ao|ZD_FORCE_AO=0.55|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_shadows||--wog MBrkLnGS_TopoNIGHT --camera -138.9,128.5,11.1,200,-18"
   "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-input 10~.~-31,0;20~.;30~F;5~."
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
@@ -266,17 +278,37 @@ run_text() {
   echo "ran $name"
 }
 
-for r in $RENDERS; do
-  IFS='|' read -r n e a <<< "$r"
-  run_render "$n" "$e" "$a"
-done
-for t in $TEXTS; do
-  IFS='|' read -r n c <<< "$t"
-  run_text "$n" "$c"
-done
+# The cases run JOBS at a time, in batches; each one's old outputs are removed first, and only
+# the cases that ran are compared (a subset never compares stale outputs of an earlier run)
+SELECTED=()
+RUNNING=0
+launch() {
+  "$@" &
+  (( ++RUNNING >= JOBS )) && { wait; RUNNING=0; }
+}
+if [[ $KIND != texts ]]; then
+  for r in $RENDERS; do
+    IFS='|' read -r n e a <<< "$r"
+    [[ -n $ONLY && $n != *$ONLY* ]] && continue
+    SELECTED+=$n
+    rm -f $OUT/$n.png $OUT/$n.log
+    launch run_render "$n" "$e" "$a"
+  done
+fi
+if [[ $KIND != renders ]]; then
+  for t in $TEXTS; do
+    IFS='|' read -r n c <<< "$t"
+    [[ -n $ONLY && $n != *$ONLY* ]] && continue
+    SELECTED+=$n
+    rm -f $OUT/$n.txt
+    launch run_text "$n" "$c"
+  done
+fi
+wait
+printf '%s\n' $SELECTED > $OUT/.selected
 
 if [[ $MODE == base ]]; then
   echo "baselines stored in out/regress/base"
   exit 0
 fi
-exec $ROOT/.venv/bin/python tools/regress_compare.py out/regress/base out/regress/new "${ZD_REGRESS_PIXELS:-300}"
+exec $ROOT/.venv/bin/python tools/regress_compare.py out/regress/base out/regress/new "${ZD_REGRESS_PIXELS:-300}" $OUT/.selected

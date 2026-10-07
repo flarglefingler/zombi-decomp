@@ -36,7 +36,8 @@ def read_settings(r):
     s["light_factor"], s["env_intensity"], s["rim_color"] = r.f32(), r.f32(), r.u32()
     if v > 0x14:
         r.skip(16)
-    r.u32(); r.skip(12)                                   # 0x489B10
+    r.u32()                                               # 0x489B10 (AO, group 0x8)
+    s["ao_enabled"], s["ao_contrast"], s["ao_reserved"] = r.u32(), r.f32(), r.u32()
     cv = r.u32()                                          # 0x489DE0: the camera block (+0xD4..+0xF8, group 0x10)
     s["camera_far"] = r.f32()                             # +0xD4: clip planes (0x4B5FB0 -> 0x4A0910)
     if cv > 2: s["camera_near"] = r.f32()                 # +0xD8

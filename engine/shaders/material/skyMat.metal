@@ -53,10 +53,12 @@ fragment float4 ps_SkyMatMain(SkyVertexOut in [[stage_in]],
         float sd = saturate(dot(d, sunDir));
         sky = mix(sky, k.c[4].rgb, saturate(pow(sd, k.c[6].x) * k.c[6].z + k.c[6].w) * k.c[4].w);
     }
+    float alpha = 1.0;
     if (flags & 0x1) {  // USE_LAYER0: replaces the gradient
         float4 l = layer0.sample(samp, in.uv + k.c[8].xy);
         l.rgb *= k.c[9].rgb * in.color.rgb;
         sky = l.rgb * (1.0 + l.a * k.c[9].a);
+        alpha = l.a;  // skyMat.fx keeps layer 0 alpha, even when higher layers change RGB.
     }
     if (flags & 0x2) {
         float4 l = layer1.sample(samp, in.uv + k.c[10].xy) * k.c[11] * in.color;
@@ -70,5 +72,5 @@ fragment float4 ps_SkyMatMain(SkyVertexOut in [[stage_in]],
         float4 l = layer3.sample(samp, in.uv + k.c[14].xy) * k.c[15] * in.color;
         sky = mix(sky, l.rgb, l.a);
     }
-    return float4(sky, 1.0);
+    return float4(sky, alpha);
 }

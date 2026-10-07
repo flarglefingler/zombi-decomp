@@ -96,6 +96,13 @@ struct RenderSettings {
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
+    // 0x489B10: ambient occlusion (group 0x8). The third word at +0xD0 is saved but the
+    // PC view setter only consumes the switch and contrast (0x480C82, 0x480C8F).
+    struct AmbientOcclusion {
+        u32 enabled = 0;             // +0xC8 -> view +0x2E68
+        f32 contrast = 0.55f;        // +0xCC -> view +0x2E6C
+        u32 reserved = 0;            // +0xD0
+    } ao;
     // The camera block (0x489DE0, settings +0xD4..+0xF8; group 0x10, copied whole). Applied to
     // the camera every frame (0x4B5FB0). Defaults: 0x48A7A0.
     struct Camera {

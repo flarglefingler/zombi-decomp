@@ -150,9 +150,11 @@ RenderSettings readSettings(res::Reader& r) {
     s.rimColor = r.readU32();
     if (s.version > 0x14) r.skip(16);  // four floats at +0xB0, clamped to 1 below version 0x17
 
-    // 0x489B10
+    // 0x489B10: version, switch and contrast. The view ignores the last word.
     r.readU32();
-    r.skip(12);
+    s.ao.enabled = r.readU32();
+    s.ao.contrast = r.readF32();
+    s.ao.reserved = r.readU32();
 
     // 0x489DE0: the camera block (+0xD4..+0xF8; group 0x10)
     u32 v = r.readU32();

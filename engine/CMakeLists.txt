@@ -592,6 +592,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/particles.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
+  src/host/render/metal/ambient_occlusion.mm
   src/host/render/metal/postprocess.mm
   src/host/render/metal/view_settings.mm
   src/host/render/metal/debug.mm

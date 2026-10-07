@@ -260,7 +260,7 @@ The world's section 1 starts with four editor views (`0x6151B0`, 84 bytes each a
 | `u32` colour | `+0xA4` | white | |
 | `u8`, `f32`, `u32`, `u32` | `+0xA8 +0xAC +0xC0 +0xC4` | 0, 1.0, 1.0, white | `+0xAC` light factor (flag 8), `+0xC4` rim colour |
 | 4 × `f32` | `+0xB0` | 1, 1, 1, 1 | |
-| sub-blocks | | | `0x489B10` (v1, 3 values), `0x489DE0` (the camera block, v4: `+0xD4` far and `+0xD8` near clip planes, `+0xE0` and `+0xE4` object distances; group `0x10`, see Camera clip planes below), `0x47A650` (fog and smog, v7; see Fog below) |
+| sub-blocks | | | `0x489B10` (AO switch and contrast, group `0x8`; see below), `0x489DE0` (the camera block, v4: `+0xD4` far and `+0xD8` near clip planes, `+0xE0` and `+0xE4` object distances; group `0x10`, see Camera clip planes below), `0x47A650` (fog and smog, v7; see Fog below) |
 | HDR block | `+0x124` | | `0x47A920`, below |
 
 HDR block, in file order: `u32` version (6), floats at `+0x04 +0x08 +0x0C +0x14 +0x1C +0x24 [+0x18 +0x20 +0x28] +0x2C`, `vec4 t_BlueShiftVector` (0.47, 0.45, 0.43), `vec4 t_LuminanceVector` (0.2125, 0.7154, 0.0721), `vec4 t_GaussianVector` (3, 3, 3, 1.5), floats at `+0x9C +0x78 +0xA8 +0xA4 +0x74 +0x10 +0x30`, `vec4 t_LuminanceControl` (1, 1, 0, 0). `hdr_Rendering.fx` clamps the adapted luminance to `LUMINANCE_CONTROL.xy`, so in the Safe House exposure is fixed.
@@ -307,6 +307,42 @@ precomp.a   = Lightmap1.a;                                  // mask for dynamic 
 ```
 
 The precomputed light is stored in RGB10A2 buffers divided by `MAX_RGB10A2_RANGE` (4, `postprocess/hdr.fxh`). That's why the SH path adds `f4_Ambient / MAX_RGB10A2_RANGE`: lightmap and SH values are in those packed units, and the real light is 4× larger.
+
+The G-buffer's albedo alpha marks **`USE_SH`**, not merely the absence of a lightmap:
+`rabbids/basic.fx` `GM_ps_Main` writes `data.dynamic = 1` only for that define. In the PC cache,
+53 of the 172 BasicRabbids G-buffer pixel variants carry it. The deferred lights' dynamic-only
+path excludes the others, including static geometry with neither SH nor a lightmap. The Metal
+draw's `DrawUniforms.params.x` is the corresponding flag ([shader audit](shader-audit.md)).
+
+## Screen-space ambient occlusion
+
+This is separate from the per-material RGBAO texture. The render-settings sub-block
+`0x489B10` loads a switch at `+0xC8` and contrast at `+0xCC` (default 0 and 0.55). The view
+setter `0x480C60` copies them to `+0x2E68` and `+0x2E6C`. The exe's `0x4AEF60` calls the AO
+compute path `0x51A6B0` only when that switch is on, then calls `0x51A570` after the lights to
+multiply the scene. Group `0x8` decides which applied world modifier or volume supplies the
+switch. In shipped startup views it resolves off ([shader audit](shader-audit.md)).
+
+`lighting/ambientOcclusion.metal` follows the PC frame's `tech_ComputePosFromZ`,
+`tech_AmbientOcclusion16` (the selected 16 of the generated 32 offsets), two
+`tech_AmbientOcclBlur` draws, `tech_AmbientOcclEdge`, the full-resolution
+copy/stencil/edge-blur resolve and `tech_AmbientApply` (`0x51A6B0`, Ghidra). The position and
+AO work targets are quarter resolution rounded up to multiples of 16; AOResult is full view
+resolution. Metal folds the PC's copy, stencil mask and edge-only blur into one resolve shader.
+These targets are created only when enabled. The 16-tap pass takes its centre depth from the
+full-resolution G-buffer and its neighbours from the quarter-resolution position texture. It reconstructs view position from linear depth,
+samples neighbours with the source's view-distance falloff and near-distance clip, rejects blur
+neighbours separated by more than 0.1 m, then multiplies the lit scene by
+`(1 - occlusion)^2 * contrast + (1 - contrast)`. The exe builds the 32 offsets from a run-time
+random table (`0x51B320`); the Metal host uses the same five-candidates-per-offset,
+closest-pair merging and two-stage sorting scheme with a fixed seed so captured frames
+stay reproducible. Its exact sample offsets differ from an arbitrary PC run
+([deviations.md](../deviations.md) T62).
+
+`ZD_FORCE_AO=0.55` is a diagnostic override for an AO-on capture; it does not change the
+shipped settings or defaults. `ZD_LOG_VIEW=1` reports the selected group priority and switch.
+The `gs_park` and `gs_park_ao` render regressions hold the same camera with the shipped switch
+off and the diagnostic override on.
 
 ## Gamma
 
