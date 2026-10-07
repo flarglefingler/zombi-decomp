@@ -30,8 +30,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 ## Phase 1: verify and finish what exists
 
 ### Rendering
-- [ ] **Inventory every pass of the original's frame**, post-processing included: bloom, tonemapping, grading, lens flares, lens dirt, vignette, grain, colour fringing, refraction, shafts, fog and smog, and any depth of field or motion blur. List each pass in the exe; check ours exists and matches the PC shader cache.
-- [ ] **Check every shader** against the PC shader cache.
+- [ ] **Inventory every pass of the original's frame** (Owner: Codex), post-processing included: bloom, tonemapping, grading, lens flares, lens dirt, vignette, grain, colour fringing, refraction, shafts, fog and smog, and any depth of field or motion blur. List each pass in the exe; check ours exists and matches the PC shader cache.
+- [ ] **Check every shader** (Owner: Codex) against the PC shader cache.
 - [ ] **Compare side by side** with the retail captures in `references/reference-photos/` (Safe House rooms, outside the saferoom, the news stand, a menu/UI reference, `flickering-decals.mov`). The flickering decals tie to the old CrackDirt decal nondeterminism.
 - [ ] **The first-person arms and weapon go black or badly lit in some spots.** Verify the arms' lights, ambient, probes and the torch's FPS fill against retail; if retail is the same, leave it.
 - [x] **Volumetric regressions** (Owner: Codex): the shadow-map caster pass now traverses from each light's camera, as the original does (`0x4B3A90` → `0x47DDD0` → `0x47D990`), and the no-start-sector path still clips casters to its frustum (`0x47E0A0`). The PC shaft shader was already using that shadow map. The Ravens Flat exterior leak is gone while the disco room stays lit. In the crypt, the grate shapes the shaft when the Front Gates art is absent; `M04M05_FrontSwamptoFrontGates` loads geometry above the grate that darkens it. Both world states and both Ravens views have regression cases ([formats/lighting.md](formats/lighting.md), Volumetric shafts).
