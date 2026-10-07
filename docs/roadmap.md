@@ -77,10 +77,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1b, in parallel: SDL3 (host only)
 
-- [ ] **Move `host/platform`** (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view.
-- [ ] **Gamepads** through SDL's gamepad API, fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own.
-- [ ] **Proper text input** for the developer console (dead keys, input methods).
-- [ ] **Get right:** mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical.
+- [ ] **Move `host/platform`** (Owner: Claude) (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view.
+- [ ] **Gamepads** (Owner: Claude) through SDL's gamepad API, fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own.
+- [ ] **Proper text input** (Owner: Claude) for the developer console (dead keys, input methods).
+- [ ] **Get right** (Owner: Claude): mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical.
 
 ## Phase 2: make the game playable start to finish
 
