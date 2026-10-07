@@ -52,17 +52,12 @@ CAMetalLayer* setUpLayer(SDL_MetalView view, id<MTLDevice> device) {
 class Loop {
 public:
     Loop(SDL_Window* window, CAMetalLayer* layer, id<MTLCommandQueue> queue, platform::AppHandler& handler)
-        : window_(window), layer_(layer), queue_(queue), handler_(handler), presented_(dispatch_semaphore_create(0)) {}
+        : window_(window), layer_(layer), queue_(queue), handler_(handler) {}
 
     void run() {
         gRunning = true;
         while (gRunning) {
-            // The frames are paced by the display: the next starts once the last is on screen (as
-            // MTKView's display link drew them), so the input is read right after a refresh
-            if (inFlight_) dispatch_semaphore_wait(presented_, dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC));
-            inFlight_ = false;
-            SDL_Event e;
-            while (gRunning && SDL_PollEvent(&e)) event(e);
+            pollEvents();
             if (!gRunning) break;
             // No frames while the window can't be seen (MTKView drew none either)
             if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
@@ -73,10 +68,9 @@ public:
             frame();
         }
         gRunning = false;
-        // The last frame done and presented before its layer goes with the window (a present to a
-        // layer that's gone crashes, under the Metal HUD at least)
+        // The last frame done (and so presented) before its layer goes with the window (a present to
+        // a layer that's gone crashes, under the Metal HUD at least)
         [lastFrame_ waitUntilCompleted];
-        if (inFlight_) dispatch_semaphore_wait(presented_, dispatch_time(DISPATCH_TIME_NOW, 100 * NSEC_PER_MSEC));
         // Never leave the cursor hidden and detached
         if (captured_) SDL_SetWindowRelativeMouseMode(window_, false);
         if (typing_) SDL_StopTextInput(window_);
@@ -133,37 +127,41 @@ private:
         }
     }
 
-    void frame() {
-        syncCapture();
-        syncTextInput();
-        pads_.read(input_.pads);
-        // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
-        const Uint64 now = SDL_GetTicksNS();
-        const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
-        last_ = now;
-        handler_.update(dt, input_);
-        input_.mouseDX = input_.mouseDY = input_.scroll = 0;
-        input_.rawMouseX = input_.rawMouseY = 0;
+    void pollEvents() {
+        SDL_Event e;
+        while (gRunning && SDL_PollEvent(&e)) event(e);
+    }
 
+    void frame() {
         @autoreleasepool {
+            // The display paces the frames (vsync): the drawable comes once one of the layer's three
+            // is free, so the next frame is encoded while the GPU draws the last (MTKView's overlapped
+            // too); the input is read after the wait, just before it's used
             id<CAMetalDrawable> drawable = [layer_ nextDrawable];
-            if (drawable) {
-                // The pass MTKView's currentRenderPassDescriptor gave: the drawable, cleared to grey
-                MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-                pass.colorAttachments[0].texture = drawable.texture;
-                pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-                pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-                pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
-                id<MTLCommandBuffer> cb = [queue_ commandBuffer];
-                handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width),
-                                u32(drawable.texture.height));
-                dispatch_semaphore_t presented = presented_;
-                [drawable addPresentedHandler:^(id<MTLDrawable>) { dispatch_semaphore_signal(presented); }];
-                [cb presentDrawable:drawable];
-                [cb commit];
-                lastFrame_ = cb;
-                inFlight_ = true;
-            }
+            pollEvents();
+            if (!gRunning) return;
+            syncCapture();
+            syncTextInput();
+            pads_.read(input_.pads);
+            // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
+            const Uint64 now = SDL_GetTicksNS();
+            const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
+            last_ = now;
+            handler_.update(dt, input_);
+            input_.mouseDX = input_.mouseDY = input_.scroll = 0;
+            input_.rawMouseX = input_.rawMouseY = 0;
+            if (!drawable) return;
+            // The pass MTKView's currentRenderPassDescriptor gave: the drawable, cleared to grey
+            MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            pass.colorAttachments[0].texture = drawable.texture;
+            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
+            id<MTLCommandBuffer> cb = [queue_ commandBuffer];
+            handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width), u32(drawable.texture.height));
+            [cb presentDrawable:drawable];
+            [cb commit];
+            lastFrame_ = cb;
         }
     }
 
@@ -197,9 +195,7 @@ private:
     platform::AppHandler& handler_;
     platform::Input input_;
     platform::sdl::Gamepads pads_;
-    dispatch_semaphore_t presented_;
     id<MTLCommandBuffer> lastFrame_;
-    bool inFlight_ = false;  // a frame waits to be presented
     bool captured_ = false, typing_ = false;
     Uint64 last_ = 0;
 };
