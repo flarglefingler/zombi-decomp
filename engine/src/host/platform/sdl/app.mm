@@ -1,4 +1,4 @@
-// The live window (docs/engine.md, Build and run): SDL3's window and events, with the
+// The live window (docs/engine.md, Build and run): SDL3's window, events and gamepads, with the
 // frame drawn into the CAMetalLayer of SDL's Metal view. It stands in for the exe's window and
 // input layer; the game reads what it gathers through the engine's IO (engine/base/io).
 
@@ -11,6 +11,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include "core/log.h"
+#include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"
 #include "render/renderer.h"
 
@@ -126,6 +127,8 @@ private:
                 in.mouseDown = (in.mouseButtons & 3) != 0;
                 break;
             case SDL_EVENT_MOUSE_WHEEL: in.scroll += e.wheel.y; break;
+            case SDL_EVENT_GAMEPAD_ADDED: pads_.added(e.gdevice.which); break;
+            case SDL_EVENT_GAMEPAD_REMOVED: pads_.removed(e.gdevice.which); break;
             default: break;
         }
     }
@@ -133,6 +136,7 @@ private:
     void frame() {
         syncCapture();
         syncTextInput();
+        pads_.read(input_.pads);
         // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
         const Uint64 now = SDL_GetTicksNS();
         const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
@@ -192,6 +196,7 @@ private:
     id<MTLCommandQueue> queue_;
     platform::AppHandler& handler_;
     platform::Input input_;
+    platform::sdl::Gamepads pads_;
     dispatch_semaphore_t presented_;
     id<MTLCommandBuffer> lastFrame_;
     bool inFlight_ = false;  // a frame waits to be presented
@@ -216,7 +221,7 @@ void quit() {
 }
 
 int run(const char* title, u32 width, u32 height, void* device, AppHandler& handler) {
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
+    if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         LOG_ERROR("SDL: %s", SDL_GetError());
         return 1;
     }
@@ -245,7 +250,7 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         SDL_RaiseWindow(window);
         Loop loop(window, layer, [mtl newCommandQueue], handler);
         loop.run();
-    }
+    }  // (the gamepads closed before SDL goes)
     SDL_Metal_DestroyView(view);
     SDL_DestroyWindow(window);
     SDL_Quit();

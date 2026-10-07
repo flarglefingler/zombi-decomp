@@ -349,6 +349,61 @@ The default table is `Mng_Player.reflx` `m_PadMapping_KeyboardMouse` (128 slots 
 
 No crouch or jump binding. Esc is hard-coded; Tab is ignored while Shift is held (the Steam overlay). The remap menu (`0x101A8600`, 20 actions) saves bindings in the global save (`Options.keyBindings`). Option defaults (`0x1018E490`): mouse sensitivity 50, pad sensitivity 50, FOV 60, invert off.
 
+## The pad
+
+How ZOMBI PC reads an Xbox 360 pad, traced for the pad's support. **Status:** the host reads SDL's gamepads every frame into XInput's own state, the four user indices (`platform::XInputPad`, `host/platform/sdl/gamepad.cpp`), the input the exe's pad starts from; nothing past it is mirrored yet: the engine has no `io::Interface`, and the gamecode reads the keyboard and the mouse only (deviations.md T5, T35 (11); [roadmap.md](roadmap.md), Phase 1b, the pad in the game).
+
+**The exe's XInput pad** [V] (Gear's input library, `gear/input/gamepad.h`):
+- `0x54F850` polls `XInputGetState` for the user indices 0–3 that have no pad and, for one that answers, makes an XInput pad (`0x567110`) and registers it with the input manager (`0x552D50`, `interactivedevicemanager.cpp`).
+- The pad's poll (`0x5677A0`) reads `XInputGetState` into its state (connected or not; `XInputGetCapabilities` when it connects). Its update (`0x567340`) reads the state only when `dwPacketNumber` changed: each button into Gear's pad buttons as 0 or 255 (A 0, B 1, X 2, Y 3, D-pad down 4, left 5, up 6, right 7, Back 8 and 20, Start 10, LB 11, RB 13, the left stick's click 15, the right's 16), the triggers as they are, 0..255, into 12 (left) and 14 (right), and each stick's axes as `sThumb` / 32768 (stick 0 the left, 1 the right; y up) through `0x56E360`.
+- **Dead zones**, per axis (`0x56E360` → `0x56F610`): an axis under its stick's dead zone reads 0, otherwise its value as it is (not rescaled from the dead zone's edge), and ±1 past the saturation (1). The XInput pad sets the left stick's to 7849 / 32768 (0.23953) and the right's to 8689 / 32768 (0.26517) on both axes (`0x567110`; XInput's `XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE` and `_RIGHT_`); the radial dead zone (`+0xB0`) stays 0, so the per-axis rule is the one used.
+- **Pressed**: a button's value at least the pad's threshold (`0x5681D0`): 30 for the XInput pad (`XINPUT_GAMEPAD_TRIGGER_THRESHOLD`; Gear's default 128, `0x57F540`). So a trigger is a button past 30 / 255, and an axis too (below).
+- **Rumble**: `0x567910` sends the two motors' speeds (`XInputSetState`).
+
+**LyN's pad layer** [V]: the game names a pad's buttons by mask (`0xBB6F60`): `0x1` A, `0x2` B, `0x4` X, `0x8` Y, `0x10` LB, `0x20` RB, `0x40` LT, `0x80` RT, `0x100` Back (Gear's 20 for a device of type 3), `0x200` Start, `0x400` the left stick's click, `0x800` the right's, `0x1000` up, `0x2000` right, `0x4000` down, `0x8000` left, `0x10000` Gear's 9 (none on an XInput pad); a mask is pressed, just pressed or just released (`0xBB8190`, `0xBB80C0`, `0xBB8130`). The sticks (`0xBB7940`): stick 0 or 1 is the dead-zoned axes, scaled to length 1 when longer (its radial dead zone, `0xDF731C`, is never set: 0); stick 2 is the triggers as axes, (right / 255, left / 255).
+
+**`io::Interface`** [V] (the exe's, vtable `0xD14768`; the pads 0–6 through its `+0x10` object, vtable `0xD1C900`): vt+`0x2C` whether the pad is there (`0xBB4A00`), +`0x30` a stick (`0xBB4260`), +`0x64` `0xBB4AB0` (the pad in use [I]), +`0xA0` / +`0xA4` / +`0xA8` a mask held, just pressed, just released (`0xBB4960`, `0xBB4820`, `0xBB48C0`), +`0x18` / +`0x1C` / +`0x20` a pad's index (`0x10196F80` asks +`0x20` for the Xbox pad's device type, 1).
+
+**The DLL** [V]:
+- The key tests (`0x10001A80` held, `0x10001840` just pressed, `0x10001960` just released) take a pad, a mask and an action: the action's key through the keyboard table and `IO_*`, or the mask through `io::Interface` +`0xA0` / +`0xA4` / +`0xA8`, and only while the game's window is the active one.
+- **The game's Xbox 360 table**: `Mng_Player.reflx`'s `m_PadMapping_Xbox360Pad` (28 groups, `+0x8B0`) lists each group's actions, and `0x10005210` (in the device type's table at `0x103194B4`) makes each group's binding: a button, two buttons, a button held, or a stick. The default table:
+
+| Group | Pad (`0x10005210`) | Actions (`m_PadMapping_Xbox360Pad`) |
+|---|---|---|
+| 0 | A | 10 use; `0x200`, `0x103` |
+| 1 | B | 8 secondary interact (a commode's PUSH); `0x201`, `0x119` |
+| 2 | X | 20 reload, 15; `0x10C`, `0x101` |
+| 3 | Y | 18 scan; `0x10D`, `0x106` |
+| 4 | Back | 25 inventory; `0x11A` |
+| 5 | Start | `0x208` |
+| 6 | the left stick's click (`0x400`, `0x800` second) | 2 run |
+| 7 | the right stick's click (`0x800`, `0x400` second) | 31 torch |
+| 8 | up | 23 next weapon; `0x202` |
+| 9 | right | 12 holster 2; `0x204`, `0x116`, `0x11E` |
+| 10 | down | 30 previous weapon; `0x203` |
+| 11 | left | 11 holster 1; `0x207`, `0x115`, `0x11D` |
+| 12 | `0x10000` | — |
+| 13 | LB | 24 scanner; `0x11B`, `0x10E`, `0x105` |
+| 14 | RB | 32 U-turn; `0x11C`, `0x10F`, `0x104` |
+| 15 | LT | 7 aim; `0x10A` |
+| 16 | RT | 6 fire, 4; `0x10B` |
+| 17 | the left stick (`0x10004860`) | 16; `0x108`, `0x110` |
+| 18 | the right stick | 17 look; `0x107` |
+| 19 | LB and RB (`0x10`, `0x20`) | 1 |
+| 20 | RT, 0.5 (`0x10004BA0`) | 9 push (the shove) |
+| 21 | RT, 0.5 (`0x10004B40`) | — |
+| 22 | RT, and the stick clicks (`0x10004D00`) | 22 |
+| 23 | right, held 0.5 s (`0x10004AC0`) | 14 holster 4; `0x118` |
+| 24 | left, held 0.5 s | 13 holster 3; `0x117` |
+| 25 | LT and up (`0x40`, `0x1000`) | 5 scope |
+| 26 | LT and down (`0x40`, `0x4000`) | — |
+| 27 | none (mask 0) | — |
+
+  The actions `0x1xx` and `0x2xx` are the menus' and other contexts'. What each binding kind tests (the two masks of groups 6, 7, 19, 25, 26; the 0.5 of 20, 21, 23, 24) is in their vtables at `0x103194D0`–`0x10319650`, not traced yet.
+- The move stick (`0x10004860`, group 17's binding): `io::Interface` +`0x30`'s stick, with the keys over it on the moving stick (Movement, Keys to stick): stick 0, or 1 while `[0x10379E8C]+0x10D1` is set (the sticks swapped [I]).
+- The look (`0x100EFA70`, group 18's): the right stick through its binding, scaled by the calibration factor (`0x100E33B0`), its length through the rotation tweak curves (`0x100F3CA0`; `0x100F4020` while aiming) into the pad's yaw and pitch (Camera, Mouse look). Not traced further yet; `0x101989F0`'s motion sensor part is the Wii U pads' (device types 4 and 6).
+- The platform (`0x101990B0`): with a pad there and in use (`io::Interface` +`0x2C`, +`0x64`), the HUD's glyph set + 1 ([formats/fire.md](formats/fire.md) 7.1).
+
 ## Spawn
 
 - **Chain** [V]: the game flow's state `0x10` → `0x102D93A0` spawns the player: `OBJ_Duplicate(PC_Actor.obj)`, then the camera (`0x102DC1D0`), then `PlayableActor::Init` (`0x100E2BD0`): the puppets (survivor + fixed part), then the transform (`0x1025C850`).

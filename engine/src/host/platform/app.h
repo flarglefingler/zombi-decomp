@@ -2,9 +2,20 @@
 
 #include "core/types.h"
 
-// Window + main loop. The implementation (platform/sdl/) is SDL3's window and events with a Metal
-// layer from SDL's Metal view; everything above this layer is plain C++.
+// Window + main loop. The implementation (platform/sdl/) is SDL3's window, events and gamepads
+// with a Metal layer from SDL's Metal view; everything above this layer is plain C++.
 namespace platform {
+
+// A pad as XInput reports it: XInputGetState's XINPUT_GAMEPAD, which ZOMBI.exe's pad device reads
+// (0x5677A0) and turns into LyN's pad state (0x567340; docs/player.md, The pad). The platform
+// fills it from SDL's gamepad API.
+struct XInputPad {
+    bool connected = false;
+    u32 packet = 0;                 // dwPacketNumber: changes whenever the state does
+    u16 buttons = 0;                // wButtons, XINPUT_GAMEPAD_* (DPAD_UP 0x1 ... Y 0x8000)
+    u8 leftTrigger = 0, rightTrigger = 0;           // bLeftTrigger, bRightTrigger: 0..255
+    i16 thumbLX = 0, thumbLY = 0, thumbRX = 0, thumbRY = 0;  // sThumb*: -32768..32767, y up
+};
 
 struct Input {
     bool keys[128] = {};  // indexed by lowercase ASCII ('w', 'a', ...); shift is separate
@@ -21,6 +32,8 @@ struct Input {
     // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
     // the window (x right, y down, like the game's IO_MouseMove).
     f32 rawMouseX = 0, rawMouseY = 0;
+    // XInput's four user indices, read every frame (nothing in the game reads them yet)
+    XInputPad pads[4];
 
     bool key(char c) const { return keys[u8(c) & 127]; }
 };

@@ -601,11 +601,11 @@ set(ZD_RENDER_SOURCES
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"
                       "-framework Foundation")
-# The platform: SDL3's window, input and frame loop (fetched at a pinned release,
+# The platform: SDL3's window, input, frame loop and gamepads (fetched at a pinned release,
 # src/host/platform/sdl3.cmake), and the CoreAudio output.
 include(src/host/platform/sdl3.cmake)
 add_library(zd_platform STATIC src/host/platform/sdl/app.mm src/host/platform/sdl/keyboard.cpp
-            src/host/platform/macos/audio.cpp)
+            src/host/platform/sdl/gamepad.cpp src/host/platform/macos/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore"
                       "-framework CoreGraphics" "-framework AudioToolbox" "-framework CoreAudio")
 set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/sdl/app.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
