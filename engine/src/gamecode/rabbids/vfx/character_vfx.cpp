@@ -30,6 +30,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     halfHeadshotJapan_ = v.keyField("m_HalfHeadshot_SFXTemplate_JAPAN").value_or(0);
     bloodspurt_ = v.keyField("m_Headshot_Bloodspurt_SFXTemplate").value_or(0);
     bloodSplash_ = v.keyField("m_BloodSplash_SFXTemplate").value_or(0);
+    bloodPuddle_ = v.keyField("m_BloodPuddle_SFXTemplate").value_or(0);
     bloodMouth_ = v.keyField("m_BloodMouth_SFXTemplate").value_or(0);
     bloodMouthBone_ = v.u32Field("m_BloodMouth_BoneId").value_or(0);
     spreadTimerMin_ = v.f32Field("m_BloodMouthSpread_TimerMin").value_or(0.0f);
@@ -84,8 +85,12 @@ void CharacterVFX::clear(bool start) {
         Puppet::effectDestroy(mouthSpreadFx_);
         mouthOn_ = false;
     }
-    // (+0x26C the puddle's, +0x1C0 its trigger: never made; 0x102697F0 the stuck projectiles' list:
-    // [I] empty, no such weapon)
+    // The puddle's effect destroyed and its trigger cleared (0x10269A70): never made, as nothing
+    // arms it (known-bugs.md #52). (The decay's start does the same, 0x10265E56..0x10265E73: [I]
+    // not mirrored, T47 (5))
+    if (puddleFx_) Puppet::effectDestroy(puddleFx_);
+    puddleArmed_ = false;
+    // (0x102697F0 the stuck projectiles' list: [I] empty, no such weapon)
     if (decaying_) {
         decaying_ = false;
         enabled_ = false;  // (+0x274 the decay's effect: [I] the decay isn't mirrored)
@@ -119,6 +124,8 @@ void CharacterVFX::update(f32 dt) {
     // 0x1026AC20 (see the header for what isn't mirrored)
     shrink();       // 0x10266F00
     mouthUpdate(dt);  // 0x10265540
+    // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
+    puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
 }
 
 void CharacterVFX::shrink() {
