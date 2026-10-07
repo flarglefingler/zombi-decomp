@@ -9,7 +9,14 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - **Trace, cite, mark.** Cite the address at the code that mirrors it. Anything inferred is `[I]` and gets a Temporary entry in [deviations.md](deviations.md). Original bugs are reproduced and listed in [known-bugs.md](known-bugs.md).
 - **Numbering.** Deviation (`T…`) and known-bug (`#…`) numbers collide between parallel branches. Take the next free number after main's highest *at merge time*, and fix every reference.
 - **Branches.** Work on your own branch or worktree, merge `main` into it often, and keep edits to files another agent owns small. Claim a task below (put your name in its Owner field and commit that) before starting, so two agents don't take the same one.
-- **Check before merging.** `tools/regress.sh` (61 renders, 123 headless checks, about 15 minutes) must pass, with every difference explained. Store baselines from main's build before your change, then compare. New behaviour gets new cases.
+- **Check before merging, sized to the change.** `tools/regress.sh` compares against baselines stored from main's build before your change; every difference must be explained, and new behaviour gets new cases. The full suite (57 renders, 123 headless checks) is slow, so run what the change can affect:
+  - docs only: nothing;
+  - tools, the console, the host layer without rendering: build, plus `--only <name>` for the cases that use it;
+  - gameplay and game code (zombies, weapons, the player): `--texts`, the headless checks;
+  - renderer, shaders, anything visual: `--renders`, plus `--texts` if gameplay is touched too;
+  - engine-wide changes (the object pass, the physics core, animation, the archive reader, anything both sides use): the full suite.
+
+  `-j N` runs N cases at a time (default 4). Only the cases that ran are compared, and a case that didn't finish is a failure.
 - **Don't rebuild `engine/build` while a viewer runs from it** (`pgrep -f engine/build/zd_viewer`). The user often has one open. Build into another directory (`engine/build-check`) and run `ZD_BIN=engine/build-check tools/regress.sh`.
 - **References are read-only.** Game files stay in `references/` (git-ignored). The Wii U shader sources (`references/ZombiU/content/assets/shaders`, `.fx` / `.fxh`) and the Just Dance 4 ELF are for names, structure and maths, never copied. The PC shader cache (`Cache/fxlist_PC.fxl`) is the authority for PC shader maths.
 - **Layout.** New files go into the matching class or family folder ([engine.md](engine.md), Layout). The game code reaches the engine only through the AI function table and `abi/`.
