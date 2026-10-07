@@ -704,8 +704,8 @@ struct Renderer::Impl {
         f32 fade = 1;            // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
         f32 zNear = 0, zFar = 0; // the camera's clip planes (far / 100, far)
-        // The sectors the caster collection reaches (0x4B4150): traversed from the main camera's
-        // position with this map's frustum, every frame (updateShadowCasters)
+        // The sectors the caster collection reaches (0x4B4150): traversed from this map's
+        // light camera with its frustum, every frame (updateShadowCasters)
         k3d::SectorView sectors;
         u64 casterSignature = 0;  // which casters that keeps; a change redraws the map
     };
@@ -1102,7 +1102,7 @@ struct Renderer::Impl {
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     bool updateSpinningLights(f32 time);
     void updateShadowLevels(core::Vec3 camera, bool changed);
-    void updateShadowCasters(core::Vec3 camera);
+    void updateShadowCasters();
 
     // Each map is drawn into the top-left resolution x resolution corner of its slice; the lookups
     // clamp to that corner, as the original's clamp sampler (sampler state 13: bilinear, compare) does

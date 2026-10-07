@@ -455,7 +455,19 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
     std::vector<u16> start = pointQuery(cam.eye, 0xFF, 10);
     if (start.empty()) {
         start = boxQuery({cam.eye, {0.1f, 0.1f, 0.1f}, 0.1f}, 0xFF, 10);
-        if (start.empty()) return;
+        if (start.empty()) {
+            // 0x47E0A0 visits every registered sector when the view has no starting sector;
+            // 0x47D820 still tests each item's bounds against the full view volume. Treating
+            // this as "everything visible" also kept off-frustum shadow casters.
+            out.everything = false;
+            out.volumes.push_back(cam.frustum);
+            for (size_t i = 0; i < sectors_.size(); i++) {
+                if (!sectors_[i].used) continue;
+                out.first[i] = i32(out.pairs.size());
+                out.pairs.push_back({u16(i), 0, -1});
+            }
+            return;
+        }
     } else {
         // Sectors of a higher level than the first found, within 0.05, take over
         const u8 level = sectors_[start[0]].levelMask;
@@ -593,7 +605,10 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
 
 std::string SectorSystem::describe(const SectorView& view) const {
     if (empty()) return "";
-    if (view.cameraSectors.empty()) return "no sector (all drawn)";
+    if (view.cameraSectors.empty()) {
+        if (view.everything) return "no sector (all drawn)";
+        return core::format("no sector · checks %zu sectors against frustum", sectorCount());
+    }
     std::string s = "sector ";
     for (size_t i = 0; i < view.cameraSectors.size(); i++) {
         if (i) s += ", ";

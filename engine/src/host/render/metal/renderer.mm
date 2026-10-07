@@ -223,7 +223,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // settings' camera block +0xDC) for their depth range
     collectVisualItems(vs.camera.dc);
     updateShadowLevels(cam.position, updateSpinningLights(globalTime));
-    updateShadowCasters(cam.position);  // the casters from the main camera's sectors (0x47D990)
+    updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
     // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
     // levels as the view picks them, so a change redraws them. Moving casters (SplashRabbids with
     // their clocks, the run-time objects' visuals) redraw every map every frame, as the original

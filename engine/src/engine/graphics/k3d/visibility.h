@@ -63,8 +63,8 @@ struct SectorCamera {
 
 // One view's result: the sectors it reached and through which volumes.
 struct SectorView {
-    // No sectors are loaded, sector culling is off (ZD_NO_SECTORS), or the camera is in no
-    // sector: 0x47E0A0 then hands every sector the whole frustum, so nothing is culled.
+    // No sectors are loaded or sector culling is off (ZD_NO_SECTORS). A camera outside every
+    // sector still tests every sector's items against the view frustum (0x47E0A0 -> 0x47D820).
     bool everything = true;
     std::vector<u16> cameraSectors;  // where the traversal started
     std::vector<ViewVolume> volumes; // volumes[0] is the camera frustum

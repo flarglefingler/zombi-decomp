@@ -113,23 +113,18 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
 // The casters are collected like a view's items, with the shadow camera as the view (0x4B3A90 ->
 // 0x4B4150 -> 0x47DDD0, the visibility flags pushed to 0x11, sectors on): through portals and
 // visible lists within the map's frustum, a caster only when one of its sectors is reached with
-// its sphere inside that volume (0x47D820). The traversal's starting point is not the light:
-// 0x47D990, for a view whose flags lack 2, takes the global camera's position (DAT_00D93CB0 +
-// 0x150) into the visibility manager's +0x234, which both the starting sectors' query and the
-// portals' clipping (0x50B800, 0x50C0C0) read; only the frustum (+0x3C) is the shadow camera's.
-// So a spot's casters follow the player's camera: from inside the Front Swamp crypt (sector 14,
-// no portal outside) the grate's light reaches no outdoor sector, and the containers stacked over
-// the grate don't cast into its map, while from above ground they do. With the camera in no
-// sector every caster is kept (0x47E0A0). [I] That +0x150 holds the main camera's position while
-// the maps are drawn (the flag-2 branch, a view's own position at +0x270, is the one for views
-// with their own eye, the environment captures). The game redraws every map every frame; the
-// engine redraws a map when the set of casters it keeps changes.
-void Renderer::Impl::updateShadowCasters(core::Vec3 camera) {
+// its sphere inside that volume (0x47D820). 0x47D990 takes the current view's derived position
+// (DAT_00D93CB0 + 0x150) as the traversal start. The shadow pass installs the light camera's
+// matrices (0x4B3A90), then 0x47DDD0 calls 0x47C7B0 -> 0x47C890 to refresh that position before
+// 0x47D990. Thus the start follows the light, not the player's camera. [I] We use the light eye
+// itself rather than 0x47C890's frustum-derived point. The game redraws every map every
+// frame; the engine redraws a map when the set of casters it keeps changes.
+void Renderer::Impl::updateShadowCasters() {
     const bool sectors = sectorSystem && debug.sectors && !sectorSystem->empty();
     for (ShadowJob& s : shadowJobs) {
         if (!s.resolution) continue;
         k3d::SectorView view;
-        if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, camera, s.zNear, s.zFar), view);
+        if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
         u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
         for (size_t i = 0; i < shadowSolid.size(); i++) if (sectorVisible(shadowSolid[i], view)) add(i);
