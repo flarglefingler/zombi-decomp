@@ -34,7 +34,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **Check every shader** against the PC shader cache.
 - [ ] **Compare side by side** with the retail captures in `references/reference-photos/` (Safe House rooms, outside the saferoom, the news stand, a menu/UI reference, `flickering-decals.mov`). The flickering decals tie to the old CrackDirt decal nondeterminism.
 - [ ] **The first-person arms and weapon go black or badly lit in some spots.** Verify the arms' lights, ambient, probes and the torch's FPS fill against retail; if retail is the same, leave it.
-- [ ] **Volumetric regressions,** likely ours:
+- [ ] **Volumetric regressions** (Owner: Codex), likely ours:
   - **Brick Lane Flats:** on the ground outside, the disco ball's shaft and painted texture show through the apartment's high outer wall.
   - **Front Swamp crypt:** the whole shaft shows instead of only what's seen through the grate. The `swamp_crypt_shaft` case exists, so find why it didn't catch this. Suspects: the grate missing from the shadow map (alpha-tested casters), or a re-baselined change.
 
