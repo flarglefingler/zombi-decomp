@@ -179,8 +179,16 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     gbufferOpaque = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main"), gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     gbufferMask = makePipeline(basicGM, fn("rabbids/basic", "GM_ps_Main_AlphaTest"), gbuf, kDepthFormatMtl(), vd, false,
                                kStencilFormat);
+    basicOpaquePass = makePipeline(fn("material/basicOpaque", "GM_vs_Main"), fn("material/basicOpaque", "GM_ps_Main"),
+                                    gbuf, kDepthFormatMtl(), vd, false, kStencilFormat);
     for (u32 b = 1; b < 5; b++)
         forwardBasic[b] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
+    vertexTransparencyPass = makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_Vertex"),
+                                             fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
+    vertexNoLightingPass = makeSfxPipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting_Scene"),
+                                           fn("material/vertexTransparency", "ps_Transparency_Vertex_Scene"), kHdrFormat, 1, vd);
+    selfIllumPass = makeSfxPipeline(fn("material/selfIllumOpaque", "VS_RenderSelfIllum"),
+                                    fn("material/selfIllumOpaque", "PS_RenderSelfIllum"), kHdrFormat, 0, vd);
     trailPass = makePipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting"),
                              fn("material/vertexTransparency", "ps_Transparency_Vertex"),
                              {kHdrFormat}, kDepthFormatMtl(), nil, true);

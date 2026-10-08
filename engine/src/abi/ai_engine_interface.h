@@ -3,6 +3,7 @@
 #include "abi/ai_function_table.h"
 #include "abi/ai_model.h"
 #include "abi/handles.h"
+#include "abi/reflx.h"
 
 // ai::EngineInterface: the engine's AI services, the interface the DLL asks the registry for
 // under that name (kept in its global 0x1035C2E4). Slots are the original's; zd_ names because
@@ -63,6 +64,19 @@ public:
     // reads a model's class off this to test it as the original tests the instance (a projectile's
     // impact effect, 0x10044F30; docs/deviations.md T11)
     virtual const char* zd_ModelClassNameGet(zd_MDF* aiModifier) = 0;
+    // A kit object the world runs, by its key: one the tools took into the world by its key (the
+    // kit's managers and the GamePad's applications), not a copy; null without one. The original's
+    // kit worlds hold their objects and a reference names them (the DRC manager's
+    // m_AvailableApplications, docs/gameplay/inventory.md 2.3); here the tools load them by name
+    // (docs/deviations.md T71).
+    virtual zd_OBJ* zd_KitObjectGet(u32 key) = 0;
+    // A model object's AI values (its .reflx over its class's .rflxi), handed to `read` for the
+    // call's length; false without an AI modifier or values. A model has no instance here (T11),
+    // where the original reads the model's instance's fields: the inventory's item templates'
+    // pickups (their m_Pickable_CapacityMax, their weapons' clip capacity; docs/gameplay/
+    // inventory.md 6.1, docs/deviations.md T71)
+    using ModelValuesFn = void (*)(void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults);
+    virtual bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) = 0;
 
 protected:
     ~EngineInterface() = default;

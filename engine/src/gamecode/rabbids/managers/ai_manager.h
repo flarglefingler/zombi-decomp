@@ -12,6 +12,7 @@
 namespace rabbids {
 
 class CharactersCyclingManager;
+class DRCManager;
 class EnemyManager;
 class EntityManager;
 class GameManager;
@@ -74,6 +75,10 @@ public:
     // +0x4C, set by the manager's attach (its vt+0x0C, 0x1028ED80); its update (vt+0x4C) is empty
     SFXManager* sfx() const { return sfx_; }
     void sfxSet(SFXManager* m) { sfx_ = m; }
+    // +0x5C, set by the manager's attach (its vt+0x0C); its update (vt+0x4C) isn't mirrored
+    // (docs/gameplay/inventory.md 9)
+    DRCManager* drc() const { return drc_; }
+    void drcSet(DRCManager* m) { drc_ = m; }
     // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
     CharactersCyclingManager* characters() const { return characters_; }
     void charactersSet(CharactersCyclingManager* m) { characters_ = m; }
@@ -81,6 +86,7 @@ public:
 private:
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
+    DRCManager* drc_ = nullptr;                       // +0x5C
     EntityManager* entities_ = nullptr;  // +0x58
     LevelManager* level_ = nullptr;      // +0x3C
     GameManager* game_ = nullptr;        // +0x44

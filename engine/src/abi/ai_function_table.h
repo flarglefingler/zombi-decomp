@@ -94,7 +94,7 @@ struct AIFunctionTable {
     i64 (*IO_MouseButtonJustPressed)(i64 buttonMask);  // 585, exe 0x6BDE40: the mouse button went down since the last frame
     i64 (*IO_MouseButtonJustReleased)(i64 buttonMask);  // 586, exe 0x6BDF00: the mouse button went up since the last frame
     void* zd_unused_587_588[2];
-    i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)
+    i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle; 8 the wheel up, 16 down: 0x45F0F0)
     void* zd_unused_590_590[1];
     void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
     void* zd_unused_592_611[20];

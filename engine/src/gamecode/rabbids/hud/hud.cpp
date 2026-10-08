@@ -39,13 +39,6 @@ void zd_Hud::partsDelete() {
     for (auto& c : crosshairs_) c.reset();
 }
 
-void zd_Hud::lootLogClear() {
-    // 0x1012E070: DisplayLogLootEvent("0"), the lines removed (RemoveLogLootEvent "logLootLine_%d"
-    // each: none here), the count and timer reset
-    event(firePlayer_, "DisplayLogLootEvent", {number(0)});
-    lootTimer_ = -1;
-}
-
 void zd_Hud::infoLogClear() {
     // 0x1012DF50: the same for the info messages
     event(firePlayer_, "DisplayLogInfoMessageEvent", {number(0)});
@@ -111,7 +104,8 @@ void zd_Hud::update(f32 dt) {
         if (i != crosshair_) crosshairs_[i]->visibleSet(false);  // vt+0x14(0)
         crosshairs_[i]->update(dt);                              // vt+0x20
     }
-    // (the loot and info logs' lines, +0xA0 / +0xB0: vt+0x10 each, none here)
+    // The loot log's lines (+0xA0: vt+0x10 each); (the info log's, +0xB0: none here)
+    for (LootLine& l : lootLines_) l.element->update(dt);
     hitScreen_->update();  // 0x1012C6D0
     for (auto& e : elements_) e->update(dt);  // vt+0x10
     // The rebirth message (+0x1C): 1 shows it (0x1012FD00(1)) and counts its time to +0x28, then
@@ -132,8 +126,9 @@ void zd_Hud::update(f32 dt) {
         slots_ = {};
         activeTextSend(0, true);
     }
-    // (+0xC4 / +0xC8 >= 0: the logs' lines and fades, when lines were added; +0xD8, the GamePad's
-    // HUD's updates: not here)
+    // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8, and the GamePad's HUD's
+    // updates, +0xD8: not here)
+    lootUpdate(dt);
 }
 
 void zd_Hud::weaponDisplay(u8 shown) {

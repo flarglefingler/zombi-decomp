@@ -9,6 +9,7 @@
 #include "cam/view.h"
 #include "core/log.h"
 #include "ai/instance.h"
+#include "ai/reflection_files.h"
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
 #include "fire/player.h"
@@ -19,6 +20,7 @@
 #include "time/time.h"
 #include "wor/natives.h"
 #include "wor/world.h"
+#include "reflx/reflection.h"
 
 namespace tools {
 
@@ -136,6 +138,14 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
         if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
+        // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
+        // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
+        // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
+        if (!objects_.load(requireKey(library, "Mng_DRC.obj"))) LOG_WARN("player: no DRC manager");
+        if (!objects_.load(requireKey(library, "DRC_AppInventory.obj"))) LOG_WARN("player: no inventory application");
+        // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
+        // lines (docs/gameplay/inventory.md 8)
+        if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
@@ -411,6 +421,39 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
     if (comma != std::string::npos) std::sscanf(spec.c_str() + comma + 1, "%d,%d", &clip, &reserve);
     const u32 key = library.keyByName(name + ".obj");
     return key && tools_->zd_PlayerWeaponGive(key, clip, reserve);
+}
+
+bool PlayerSession::inventoryProfile(const big::Library& library, const std::string& name) {
+    // rabbids_Universe.reflx's m_SaveManager (rabbids::SaveManager): m_RebirthState (a
+    // rabbids_save::PlayerState) or m_DefaultProfile's player's state, its inventoryLayout and
+    // inventoryState.currentItem (docs/gameplay/inventory.md 3.3)
+    if (name != "rebirth" && name != "new") return false;
+    const u32 key = library.keyByName("rabbids_Universe.reflx");
+    if (!key) return false;
+    zd_InventoryStateInfo state;
+    try {
+        const ai::ReflectionFiles files(library, key, "rabbids::Universe");
+        const reflx::Reflected r(files.instance(), files.defaults());
+        const reflx::View save = r.view().element("m_SaveManager", 0);
+        const reflx::View s = name == "rebirth" ? save.structField("m_RebirthState")
+                                                : save.structField("m_DefaultProfile").structField("player").structField("state");
+        const reflx::View layout = s.structField("inventoryLayout");
+        state.nbSlot = layout.i32Field("nb_slot").value_or(0);
+        state.nbHolster = layout.i32Field("nb_holster").value_or(0);
+        state.hotkeys = layout.u32Field("hotkeyAssignments").value_or(0xFFFFFFFF);
+        const size_t n = layout.arraySize("items");
+        for (size_t i = 0; i < n && i < 30; i++) {
+            const reflx::View it = layout.element("items", i);
+            state.items[i] = {it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0), it.i32Field("countMax").value_or(0)};
+        }
+        state.itemCount = i32(n < 30 ? n : 30);
+        state.currentItem = s.structField("inventoryState").i32Field("currentItem").value_or(-1);
+    } catch (const std::exception& e) {
+        LOG_WARN("profile %s: %s", name.c_str(), e.what());
+        return false;
+    }
+    tools_->zd_InventoryStateSet(&state);
+    return true;
 }
 
 void PlayerSession::setSound(snd::System* system) {

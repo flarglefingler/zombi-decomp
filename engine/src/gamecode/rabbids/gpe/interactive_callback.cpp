@@ -162,6 +162,15 @@ void InteractiveCallback::endUse(bool aborted) {
     InteractiveTemplate::endUse(aborted);
 }
 
+bool InteractiveCallback::offered() const {
+    // 0x1015DAA0. [I] Without the game manager's HUD the DLL calls 0x1012F9B0 on none; taken as no
+    if (user()) {
+        const zd_Hud* hud = zd_GameHud();
+        if (hud && hud->activeTextEmpty()) return true;
+    }
+    return displayed_ || displayed2_;
+}
+
 void InteractiveCallback::promptShow(bool show) {
     // 0x1015DB70 (its filter delegate, +0x1C0: none). Not when forced (m_ForceInteraction), nor
     // without the HUD; the icon of its action (vt+0x98 with its press mode, vt+0x94) for the

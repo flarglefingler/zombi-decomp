@@ -2,6 +2,7 @@
 
 #include "ai/function_table.h"
 #include "ai/modifier.h"
+#include "ai/reflection_files.h"
 #include "core/log.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
@@ -41,6 +42,21 @@ zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
 zd_OBJ* Engine::zd_ObjectGet(u32 key) { return key ? objects_.model(key) : nullptr; }
 
 zd_OBJ* Engine::zd_LevelObjectGet(u32 key) { return key ? objects_.levelObject(key) : nullptr; }
+
+zd_OBJ* Engine::zd_KitObjectGet(u32 key) { return key ? objects_.kitObject(key) : nullptr; }
+
+bool Engine::zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) {
+    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;
+    if (!m || !read || m->component().className.empty()) return false;
+    try {
+        const ReflectionFiles files(objects_.library(), m->component().reflxKey, m->component().className);
+        read(context, &files.instance(), files.defaults());
+    } catch (const std::exception& e) {
+        LOG_WARN("%s: %s", m->component().className.c_str(), e.what());
+        return false;
+    }
+    return true;
+}
 
 const char* Engine::zd_ModelClassNameGet(zd_MDF* aiModifier) {
     const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;

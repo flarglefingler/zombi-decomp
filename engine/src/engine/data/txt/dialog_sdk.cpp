@@ -32,13 +32,15 @@ const std::string* DialogSdk::line(u32 key) {
 }
 
 const TextFile::Entry* DialogSdk::entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
-    // 0x6E2680: the modifier's file of that rank; 0x6E2950: its entry with that rank field (a
-    // sub-entry under `sub` isn't read: no prompt has one)
+    // 0x6E2680: the modifier's file of that rank; 0x6E2950: its entry with that rank field (0x709750);
+    // `sub` (unsigned) below its variants' count (+0x30): that variant (+0x1C), else the entry itself.
+    // [I] A variant is the entry of its id in the same file (the exe holds it as an entry already)
     const Modifier* m = obj::modifierOf<Modifier>(txt, kComponent);
     if (!m || txtRank < 0 || size_t(txtRank) >= m->files().size()) return nullptr;
     const TextFile* f = file(m->files()[size_t(txtRank)]);
     const TextFile::Entry* e = f ? f->byRank(u32(txdRank)) : nullptr;
-    return e && sub < 0 ? e : nullptr;
+    if (e && u32(sub) < e->variants.size()) return f->byId(e->variants[u32(sub)]);
+    return e;
 }
 
 const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {

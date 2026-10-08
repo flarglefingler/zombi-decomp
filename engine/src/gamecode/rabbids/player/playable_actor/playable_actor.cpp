@@ -85,6 +85,10 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
     // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
     frontKickTemplate_ = t.key("m_Weapon_FrontKick_Template");             // +0x91C
+    inventoryTemplate_ = t.key("m_BackPack_Inventory_Template");           // +0x914
+    // m_SpoolableActions (+0xB7C): each one's delay (0.3 s in PC_Actor.reflx); the timers 0
+    for (size_t i = 0; i < 3 && i < actor.arraySize("m_SpoolableActions"); i++)
+        spoolableActions_[i].delay = actor.element("m_SpoolableActions", i).f32Field("delay").value_or(0.0f);
     pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
     meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
     delayAutoReload_ = t.f("m_Delay_AutoReload");                          // +0x90C
@@ -203,6 +207,9 @@ void PlayableActor::zd_Update(f32 dt) {
     sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
     grabLevelUpdate();
+    // m_SpoolableActions' running timers counted down to 0
+    for (SpoolableAction& s : spoolableActions_)
+        if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours

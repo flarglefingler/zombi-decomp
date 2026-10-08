@@ -78,6 +78,7 @@ struct DrawUniforms {
     f32 instanceColor[4];
     f32 extraParam[4];
     f32 uvScale[4];
+    f32 materialUv[2][4];  // BasicOpaque mat_UV1, matching CommonReg.h
     f32 decalDiffuse[4];
     f32 decalSpecular[4];
     f32 decalAlpha[4];
@@ -471,6 +472,20 @@ struct GpuMaterial {
     f32 diffuseMultiplier[4] = {1, 1, 1, 1};
     f32 rimParams[4] = {4, 1, 0.5f, 0};  // f4_RimParams
     u32 features[4] = {};                // DrawUniforms.features
+    bool basicOpaque = false;            // material/basicOpaque.fx, tech_CreateGBufMono
+    bool basicXyzMapping = false;        // material +0x218, USE_XYZ_MAPPING (0x49AB40)
+    k3d::UvMapper basicUv;               // its diffuse mapper, including planar gizmos
+    bool vertexTransparency = false;     // material/vertexTransparency.fx, lit technique
+    bool vertexNoLighting = false;
+    f32 vertexSelfIllum[3] = {0, 0, 0};
+    bool selfIllum = false;              // material/selfIllumOpaque.fx, tech_RenderSelfIllum
+    f32 basicLightParams[4] = {12, 0, 1, 0};
+    f32 selfIllumColor[4] = {1, 1, 1, 1};
+    f32 selfIllumMaskColor[4] = {1, 1, 1, 1};
+    f32 selfIllumThreshold = 0.5f;
+    bool selfIllumMask = false;
+    bool selfIllumOpacityMask = false;
+    id<MTLTexture> selfIllumMaskTexture;
     // CrackDirt decals (uv1Params holds the specular map, normalMap the bump map)
     bool decal = false;
     u32 decalBlend = 0;                  // 0 alpha blend, 1 additive, 2 multiply
@@ -566,8 +581,9 @@ using namespace detail;
 struct Renderer::Impl {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
-    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, lighting, shadow, shadowMask;
+    id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, basicOpaquePass, lighting, shadow, shadowMask;
     id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
+    id<MTLRenderPipelineState> vertexTransparencyPass, vertexNoLightingPass, selfIllumPass;
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;

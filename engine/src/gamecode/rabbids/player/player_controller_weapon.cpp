@@ -2,14 +2,14 @@
 // the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
 // 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
 // the release of a continuous attack (behaviour 0x21), the push (the attack's push action without
-// the aim: behaviour 0x2B) and the aim (behaviours 0x32 / 0x33), each press kept 0.3 s while it
-// can't start. docs/gameplay/melee.md 3.1, docs/gameplay/firearms.md 3.1, 8.6.
+// the aim: behaviour 0x2B), the weapon cycle (the wheel: behaviour 0x25) and the aim (behaviours
+// 0x32 / 0x33), each press kept 0.3 s while it can't start. docs/gameplay/melee.md 3.1,
+// docs/gameplay/firearms.md 3.1, 8.6, docs/gameplay/inventory.md 4.2.
 //
 // [I] Not mirrored: the Wii U pad's (DRC) parts (its aim application, actions 0x10A..0x10C), the
 // reload's and the shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250:
 // page 0) and its enabled masks (taken as enabled), the game flow's sequence check (0x10288D60),
-// and the actions after the aim's but the reload (the weapon switch, the scope). docs/deviations.md
-// T37, T48.
+// and the actions after the aim's but the reload (the scope). docs/deviations.md T37, T48.
 
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/behaviours/player/behaviour_aim.h"
@@ -17,6 +17,7 @@
 #include "rabbids/behaviours/player/behaviour_melee_attack.h"
 #include "rabbids/behaviours/player/behaviour_push.h"
 #include "rabbids/behaviours/player/behaviour_shoot.h"
+#include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
@@ -264,6 +265,9 @@ void zd_PlayerController::weaponControl(f32 dt) {
         }
     }
 
+    // --- The weapon cycle ---
+    cycleControl();
+
     // --- The aim ---
     if (a.aimWanted()) {  // 0x100DC4B0
         // (0x100F3247..0x100F32C3) a one-by-one reload (0x22 running, the weapon in hand's
@@ -287,6 +291,46 @@ void zd_PlayerController::weaponControl(f32 dt) {
     // (0x100F33D9..0x100F3507, unless 0x43 or 0x46 runs: the GamePad's part, behaviour 0x47 through
     // 0x100EB7D0 and 0x100EB8F0: [I] not mirrored, docs/deviations.md T37 (13))
     reloadControl();
+}
+
+void zd_PlayerController::cycleControl() {
+    // 0x100F2F1E..0x100F3222 (docs/gameplay/inventory.md 4.2, firearms.md 2.4)
+    PlayableActor& a = actor_;
+    const PlayerManager* in = a.manager();
+    if (!in) return;
+    PlayableActor::SpoolableAction& next = a.spoolableAction(1);      // +0xB84 / +0xB88
+    PlayableActor::SpoolableAction& previous = a.spoolableAction(2);  // +0xB8C / +0xB90
+    // The presses, unless the scope (action 5) is held: action 23 (the wheel up, the d-pad's up)
+    // held and changed (its binding's vt+0x1C and vt+0x20) arms the next weapon's timer with its
+    // delay; else action 30 (the wheel down, the d-pad's down) the previous one's. ([I] The pad's
+    // slot (+4, −1 none) and the game flow's sequence check (0x10288D60) pass, as elsewhere here.)
+    if (!in->held(action::Scope)) {
+        if (in->held(action::NextWeapon) && in->changed(action::NextWeapon))
+            next.timer = next.delay;
+        else if (in->held(action::PreviousWeapon) && in->changed(action::PreviousWeapon))
+            previous.timer = previous.delay;
+    }
+    // The cycle, unless the inventory's application (the DRC manager's 12) has its +0xA4 (a GamePad
+    // screen's flag: [I] clear, no screen here), out of a crouch area (vt+0x134) and with the puppet
+    // (+0xBC's vt+0x94(0)) not in deep water (0x10273F60): with a timer running (or the GamePad's
+    // aim application's press, which also opens application 7: [I] none), CanDo(0x25) and the
+    // puppet's (vt+0xA8) flag list 0x177C not live, behaviour 0x25 (0x100D8920) started resumable
+    // into a handle let go (0x10253DA0, 0x1001D5A0): mode 0 the next melee weapon while the first
+    // timer runs (then cleared), else mode 1 the previous gun (that timer cleared)
+    if (a.inCrouchArea()) return;
+    HumanPuppetFPS* p = a.puppet();
+    if (p && p->zd_InDeepWater()) return;
+    if (!(0.0f < next.timer || 0.0f < previous.timer)) return;
+    if (!a.canDo(0x25, false)) return;
+    if (p && p->signalNow(0x177C)) return;
+    zd_BehaviourHandle h;
+    if (0.0f < next.timer) {
+        a.startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(0, -1));
+        next.timer = 0.0f;
+    } else if (0.0f < previous.timer) {
+        a.startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(1, -1));
+        previous.timer = 0.0f;
+    }
 }
 
 void zd_PlayerController::reloadControl() {

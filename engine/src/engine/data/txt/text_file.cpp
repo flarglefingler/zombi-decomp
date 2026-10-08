@@ -10,6 +10,12 @@ const TextFile::Entry* TextFile::byRank(u32 rank) const {
     return nullptr;
 }
 
+const TextFile::Entry* TextFile::byId(u32 id) const {
+    for (const Entry& e : entries)
+        if (e.id == id) return &e;
+    return nullptr;
+}
+
 TextFile parseTextFile(const res::Resource& resource) {
     resource.expectTag("TXD_");
     const auto data = resource.data();
@@ -30,7 +36,8 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.readF32();  // mf_Period
         e.lineKey = r.readU32();  // mat_TextEntries[0..3].h_Key
         r.skip(12);
-        r.skip(4 * size_t(enabled + disabled + linked + variants));  // their u_RefIds
+        r.skip(4 * size_t(enabled + disabled + linked));  // their u_RefIds
+        for (u32 v = 0; v < variants; v++) e.variants.push_back(r.readU32());  // mat_VariantsItems
         r.skip(0x40);  // the stream's skip of 0x40 bytes (the OASIS label)
         r.skip(8);     // mu_OasisLineId, mu_OasisDialogId (0x54B530: skipped)
         e.user0 = r.readU16();  // mu16_User0

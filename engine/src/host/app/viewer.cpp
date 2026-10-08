@@ -5,7 +5,7 @@
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon[,clip,reserve]] [--play-paf type,damage,period]
+//              [--play-give weapon[,clip,reserve]] [--play-profile rebirth|new] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
@@ -233,6 +233,8 @@ io::Input rawInput(const platform::Input& in) {
     io::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
+    // The wheel as DirectInput's lZ, 120 a notch (up positive), which IO's masks 8 and 16 read
+    r.wheel = i32(std::lround(in.scroll * 120.0f));
     r.mouseX = in.rawMouseX;
     r.mouseY = in.rawMouseY;
     for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
@@ -249,10 +251,18 @@ struct Play {
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
+    std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     std::vector<std::string> zplace, zapply;  // --play-zplace / --play-zapply, at the first spawn
 };
 
-// --play-give: the weapon given (tools' stand-in for the pickup)
+// --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
+// --profile; a tools stand-in for the save manager's, docs/deviations.md T71)
+void loadProfile(tools::PlayerSession& player, const big::Library& library, const std::string& name) {
+    if (name.empty()) return;
+    if (!player.inventoryProfile(library, name)) LOG_ERROR("--play-profile: %s isn't rebirth or new", name.c_str());
+}
+
+// --play-give: the weapon given through the inventory (a tools' stand-in, docs/deviations.md 7)
 void giveWeapon(tools::PlayerSession& player, const big::Library& library, const std::string& spec) {
     if (spec.empty()) return;
     if (!player.weaponGive(library, spec)) LOG_ERROR("--play-give: %s isn't a weapon entity", spec.c_str());
@@ -278,8 +288,8 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
 // The game session (tools/player_session.h: the game flow's direct start, until play): the player at
 // --play-start's place (the test switch) or the game's spawn; with neither a --play-start nor a
 // Player_Start_LD in the loaded worlds, at the camera (the test switch: a level without a start).
-// --play-zplace and --play-zapply before its first frame, --play-give at play. False (logged) when
-// it can't start.
+// --play-profile (the save's player state the spawn loads), --play-zplace and --play-zapply before
+// its first frame, --play-give at play. False (logged) when it can't start.
 bool startSession(Play& play, const render::Camera& camera) {
     tools::PlayerSession& player = *play.player;
     std::optional<core::Mat4> start;
@@ -291,6 +301,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     }
     try {
         player.startSession(start ? &*start : nullptr);
+        loadProfile(player, *play.library, play.profile);
         applySpawners(player, *play.library, play.zplace, play.zapply);
         player.runToPlay(1.0f / 60.0f);
     } catch (const std::exception& e) {
@@ -539,6 +550,7 @@ int main(int argc, char** argv) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
+    std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
@@ -584,6 +596,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
@@ -768,6 +781,7 @@ int main(int argc, char** argv) {
     playState.library = &library;
     playState.worlds = worlds;
     playState.give = playGive;
+    playState.profile = playProfile;
     playState.zplace = playZplace;
     playState.zapply = playZapply;
     if (!playStart.empty()) {

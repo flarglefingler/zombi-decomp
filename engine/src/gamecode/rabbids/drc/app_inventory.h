@@ -1,0 +1,160 @@
+#pragma once
+
+#include <array>
+#include <vector>
+
+#include "abi/ai_model.h"
+#include "core/math.h"
+#include "reflx/reflection.h"
+
+// rabbids::AppInventory (size 0xA10, a rabbids::DRCApplication: constructor 0x101F2C60 over
+// 0x101CE120, vtables 0x1033C6A8 / 0x1033C754; DRC_AppInventory.obj, the DRC manager's application
+// 12): the GamePad's inventory application, which holds the inventory's counts: 30 slots of {type,
+// count, countMax} (a weapon's count is its clip's rounds), the equipped slot and the current type.
+// docs/gameplay/inventory.md 2.2–6. What's mirrored is the slots' model (the load, the add, the
+// counts, the selection's and the wheel's queries, the shot's and the transfer's counts); its
+// screen (its update, the drag and drop, the HUD_COMMANDER elements) is the backpack's
+// (inventory.md 9), not yet.
+namespace rabbids {
+
+class Inventory;
+class PlayableActor;
+
+// The save's inventory layout (rabbids_save::InventoryLayout) and current item
+// (rabbids_save::PlayerInventoryState): what the load (0x101F9610) reads
+struct zd_InventoryLayout {
+    i32 nbSlot = 0;                   // nb_slot
+    i32 nbHolster = 0;                // nb_holster (never read: docs/gameplay/inventory.md 2.2)
+    u32 hotkeys = 0xFFFFFFFF;         // hotkeyAssignments (4 × 5 bits, 31 = none)
+    struct Item {
+        i32 type = -1, count = 0, countMax = 0;
+    };
+    std::vector<Item> items;          // items
+    i32 currentItem = -1;             // inventoryState.currentItem
+};
+
+class AppInventory final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::AppInventory";
+    static constexpr i32 kSlots = 30;
+
+    struct Slot {
+        i32 type = -1;     // +0
+        i32 count = 0;     // +4
+        i32 countMax = 0;  // +8
+    };
+
+    explicit AppInventory(const reflx::View& values);
+
+    // vt+0x14 (0x101FF8C0): everything emptied: 30 slots in use, no holsters, nothing equipped or
+    // current, not naked
+    void zd_Init() override;
+
+    // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
+    // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
+    // (behaviour 0x25), the empty slots counted
+    void load(const zd_InventoryLayout& layout);
+    // 0x101F9610's first part: the slots in use, the hotkeys and the items into the slots (the torch's
+    // state from its item, the counts clamped, the types' instances made); the tools' --give fills
+    // the slots this way too (PlayableActor::zd_WeaponGive)
+    void slotsLoad(const zd_InventoryLayout& layout);
+    // Tools only (docs/deviations.md 7): the first free slot in use loaded with {type, count} as the
+    // load loads a slot (PlayableActor::zd_WeaponGive); false when none is free
+    bool zd_SlotPut(i32 type, i32 count);
+
+    // --- Adding (app_inventory_add.cpp; inventory.md 6.2, 6.3) ---
+    // 0x101F31E0: an item come in (`matrix` where the rest is dropped); what was placed
+    i32 add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax);
+    // 0x101F77A0: the slots filled; what was placed
+    i32 place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const core::Mat4& matrix);
+    // 0x101F8620: whether `count` of `type` fits
+    bool fits(i32 type, i32 count) const;
+
+    // --- What the inventory reads (app_inventory.cpp) ---
+    // 0x101F6CD0: the count of an ammunition type (101–110) (−1 for others): over the slots in use and
+    // the holsters with a backpack and not naked, else over the first 12 slots and the holsters
+    i32 ammunition(i32 type) const;
+    // 0x101F68B0: the count of an ammunition type (100..111) over the slots in use and the holsters,
+    // whatever the backpack; 0 for others
+    i32 ammunitionTotal(i32 type) const;
+    // 0x101F6E30: the count of a type over the slots in use and the holsters ([I] the quest items'
+    // application's, for theirs, isn't mirrored: 0)
+    i32 countOf(i32 type) const;
+    // 0x101F7030: the current type's slot's count (that slot found again when it no longer holds the
+    // type, 0x101F6B20), −1 without
+    i32 currentCount();
+    // 0x101FA470: the current type, its slot to be found, the search's direction
+    void currentSet(i32 type, bool forward);
+    // 0x101FA450: the equipped slot the current slot when the current type is `type`
+    void equip(i32 type);
+    // 0x1024A2E0's: the equipped slot's count − 1 (when not 0; a throwable's emptied stack loses its
+    // hotkey, 0x101F9470); false without an equipped slot or with an empty one
+    bool shotTaken();
+    // 0x101F9240: n rounds of `ammo` moved stack by stack (the first first, 0x101F6710) into the
+    // equipped slot, emptied stacks cleared
+    void transfer(i32 ammo, i32 n);
+    // 0x101F70A0 / 0x101F74B0: the next melee weapon's type from the equipped slot forward, the
+    // previous gun's backward (wrapping, skipping the duplicate throwable stacks); −1 none
+    i32 nextMelee() const;
+    i32 previousGun() const;
+    // 0x101F6910: the first weapon slot (the holsters' + 30 first), −1 none
+    i32 firstWeaponSlot() const;
+
+    const Slot& slot(i32 i) const { return slots_[size_t(i)]; }
+    i32 slotCount() const { return nbSlot_; }        // m_NbSlot (+0xD8)
+    i32 equipped() const { return equipped_; }       // +0x8EC
+    i32 currentType() const { return currentType_; } // +0x8F0
+    i32 currentSlot() const { return currentSlot_; } // +0x8F4
+    i32 emptySlots() const { return emptySlots_; }   // +0x138
+    bool naked() const { return naked_; }            // +0x9DC
+    void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
+
+private:
+    // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
+    // type's instance)
+    void slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor);
+    // 0x101F6B20: the slot of `type` from the equipped slot in the direction (wrapping, skipping
+    // the duplicate throwable stacks), or the first one with nothing equipped; −1 none
+    i32 findSlot(i32 type, bool forward) const;
+    // 0x101F69E0: the slots of the throwable stacks after the first of their type (0x51, 0x52, 0x55,
+    // 0x12F), which the searches skip
+    std::vector<i32> skipped() const;
+    // 0x101F6710: the first stack of `type` into +0x8E8 when none is there yet
+    void firstStack(i32 type);
+    // 0x101F91E0: the empty slots counted (+0x138)
+    void emptyCount();
+    // 0x101F9470: the hotkey holding `slot` cleared
+    void hotkeyClear(i32 slot);
+    // 0x101F4210 / 0x101F42B0: a stack of `type` with room among the holsters / the slots in use
+    // topped up from *n; false without one
+    bool holsterStack(i32 type, i32* n);
+    bool slotStack(i32 type, i32* n);
+    // 0x101F6030 / 0x101F6140: a new holster (with none, a free slot among the first 12) / a new
+    // slot among those in use takes all of *n; false without a free one
+    bool newHolster(i32 type, i32* n, i32 countMax);
+    bool newSlot(i32 type, i32* n, i32 countMax);
+    // A holster or a slot by the searches' index (0..nbSlot−1 the slots, then the holsters)
+    Slot& entry(i32 i) { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
+    const Slot& entry(i32 i) const { return i < nbSlot_ ? slots_[size_t(i)] : holsters_[size_t(i - nbSlot_)]; }
+    // 0x102AC010: a backpack (the DRC manager's +0x6D9)
+    static bool backpack();
+
+    std::array<Slot, kSlots> slots_{};       // +0x144
+    std::array<Slot, 32> holsters_{};        // +0x48C's (+0x490)
+    i32 nbSlot_ = kSlots;                    // m_NbSlot (+0xD8)
+    i32 nbHolster_ = 0;                      // m_NbHolster (+0xDC)
+    i32 nbSlotBackpack_[3] = {};             // m_NbSlotLittleBackpack / Medium / Big (+0xE0..+0xE8)
+    i32 emptySlots_ = 0;                     // +0x138
+    i32 hotkeys_[4] = {-1, -1, -1, -1};      // +0x894
+    i32 hotkeyTypes_[4] = {-1, -1, -1, -1};  // +0x8A4
+    i32 hotkeyCounts_[4] = {};               // +0x8B4
+    i32 stack_ = -1;                         // +0x8E8: the stack the transfer takes from
+    i32 equipped_ = -1;                      // +0x8EC
+    i32 currentType_ = -1;                   // +0x8F0
+    mutable i32 currentSlot_ = -1;           // +0x8F4
+    bool forward_ = true;                    // +0x8F8
+    Inventory* inventory_ = nullptr;         // +0x90C
+    bool naked_ = false;                     // +0x9DC
+};
+
+}  // namespace rabbids
