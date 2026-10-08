@@ -62,9 +62,9 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **The hammer**, after the inventory: ripping boards off doors, barricading doors with planks.
 
 ### Player
-- [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection.
-- [ ] **Some vaults end with the player on top of the object,** where retail doesn't.
-- [ ] **Ladders:**
+- [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection. (Owner: Codex)
+- [ ] **Some vaults end with the player on top of the object,** where retail doesn't. (Owner: Codex)
+- [ ] **Ladders:** (Owner: Codex)
   - pulling one down from the top lacks its sound and model swap;
   - the climb seems too fast;
   - the weapon must be put away before getting on.
