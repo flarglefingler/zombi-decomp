@@ -78,7 +78,7 @@ struct zd_EntityCommand {
     i32 f50 = -1, f54 = -1;         // +0x50 / +0x54 (the walk and run set +0x50 = 2)
     zd_CommandOrientation sight;    // +0x58
     zd_CommandOrientation look;     // +0x8C
-    f32 blend = 0;                  // +0xC0: the root motion's share of the steering's own (target +0x44)
+    f32 blend = 0;                  // +0xC0: the steering's share of the move against the root motion's (target +0x44)
     f32 fC4 = 0;                    // +0xC4
 
     // 0x10259F00
@@ -135,7 +135,7 @@ struct zd_CommandContext {
     core::Vec3 eye;           // the actor's vt+0x5C (the puppet's cached CamProp1 position)
     core::Vec3 look;          // the puppet's look (vt+0xFC)
     core::Vec3 puppetPos;     // the actor's +0x188: the puppet's position at the last follow
-    i32 i14C = -1;            // the actor's +0x14C
+    i32 i14C = -1;            // the actor's +0x14C: its command's (+0xC0) look type (+0x8C)
 };
 
 // 0x1025B300 (the follow mode +0x1A4 being 0): the command resolved into the puppet's target.

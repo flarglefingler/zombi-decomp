@@ -139,6 +139,8 @@ struct Queries::Body final : zd_Body {
     // [I] Nothing simulated: an impulse does nothing, every body awake, enabled, keyframed (mode
     // 1), no zone
     void zd_ImpulseApply(const core::Vec3*, bool, bool) override {}
+    void zd_ImpulseApplyAt(const core::Vec3*, const core::Vec3*, bool, bool, bool) override {}
+    void zd_MatrixSet(const core::Mat4*) override {}
     void zd_SleepingLinearVelocitySet(f32) override {}
     void zd_SleepingAngularVelocitySet(f32) override {}
     void zd_SleepingStillDurationSet(f32) override {}

@@ -133,6 +133,7 @@ public:
     i32 generic() const { return generic_; }      // +0x21C
     f32 timer() const { return timer_; }          // +0xF8
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
+    void genericMapSet(GenericActionMap* m) { genericMap_ = m; }
     zd_MDF* kit() const { return kit_; }          // +0xE4
     i64 node() const { return node_; }            // +0x110
 

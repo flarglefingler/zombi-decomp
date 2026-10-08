@@ -38,11 +38,14 @@ public:
     // the end of the load (0x635D20). A skinned mesh's vertices are in the object's space at bind,
     // and its palette takes them to the bones' (k3d/visual/skin.h).
     const std::vector<core::Mat4>& invBind() const { return invBind_; }
+    // skn+0x18: each bone's matrix in the object's space at bind (TBL_DuplicateShapeObj's)
+    const std::vector<core::Mat4>& bind() const { return bind_; }
 
 private:
     std::vector<Bone> bones_;
     std::vector<i32> parents_;
     std::vector<core::Mat4> invBind_;
+    std::vector<core::Mat4> bind_;
     std::optional<edge::Skeleton> edge_;
 };
 

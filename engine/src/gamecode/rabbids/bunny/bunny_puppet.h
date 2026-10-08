@@ -75,15 +75,22 @@ public:
     // update pushes its neighbours (BunnyActor 0x100953D0, docs/gameplay/melee.md 5.4)
     void signals() override;
     i32 pushedId() const { return pushedId_; }  // +0xA64
-    // 0x1008CA20: the hat comes off once (+0xACA): its shape object duplicated, thrown by
-    // m_HatEjection_ImpulsionFactor along the hit and up (MOTION); [I] recorded only (gore and
-    // MOTION aren't mirrored)
-    void hatEject() {
-        if (hatEjected_) return;
-        hatEjected_ = true;
-        zd_EffectHook("hat ejection 0x1008CA20 (when it wears one)");
-    }
+    // --- The hat and the armored zombie's helmet (bunny_puppet_helmet.cpp; docs/gameplay/
+    // zombie_types.md 4) ---
+    // 0x1008CA20(dir, pos, sound): the hat comes off once (+0xACA): the worn part of body part 0x40
+    // (the armored body's helmet, an outfit's hat), when rendered, copied from the table
+    // (TBL_DuplicateShapeObj) and thrown by m_HatEjection_ImpulsionFactor along the hit and up
+    // (MOTION: each body at the copy's matrix, the impulse at the hit's position; its collisions
+    // with the zombie's MOTION component 0 off), the worn one hidden; with `sound`, item 0x1B and
+    // the helmet's parameter 10 off
+    void hatEject(core::Vec3 dir, core::Vec3 pos, bool sound);
     bool hatEjected() const { return hatEjected_; }  // +0xACA
+    // 0x100869C0: +0x270 (the helmet worn) and the sounds' instance parameter 10 (id 0x78) on the
+    // helper's list and the lists +0x1B4 and +0x18C; the update (vt+0x48) calls it with +0x270
+    void helmetSet(bool on);
+    // 0x10086A80: the armored zombie's generic map: the global map 1, made once from map 0 with
+    // the kick's reaction 0x80025 its action 105 (HIT_KICK_FRONT_HEAVY_CRS)
+    void armoredMapSet();
 
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
@@ -97,8 +104,8 @@ private:
     static void callbackAfterAnim(ai::Model* puppet);
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
-    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the head's matrices, the effects'
-    // update. [I] Its anti-penetration, look-at and water ray aren't mirrored.
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the head's matrices, the effects'
+    // update. [I] Its anti-penetration, hat bone and water ray aren't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
@@ -113,6 +120,7 @@ private:
 
     i32 forcedCategory_ = -1;  // +0xACC
     bool hatEjected_ = false;  // +0xACA
+    f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
     bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim
     i32 pushedId_ = -1;                 // +0xA64 (the constructor's −1)
     zd_MDF* zde4_ = nullptr;   // +0xA60

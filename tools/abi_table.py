@@ -128,6 +128,9 @@ ENTRIES = [
     (764, 'f32', 'f32 min, f32 max', "min + (max - min) × the engine's random table's next value (core::randomTable)", None),
     (789, 'void', 'const core::Vec3* axis, f32 angle, core::Mat4* out',
      "the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)", None),
+    (812, 'void', 'const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out',
+     "from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length "
+     "the lerp of theirs", None),
     (823, 'f32', 'core::Vec3* v', "the vector's length (0x478EA0: (x² + y²) + z², then its square root)", None),
     (1052, 'i64', 'zd_OBJ* object', 'mu8_ApplyPrio, the rank the object pass runs it at', None),
     (1053, 'void', 'zd_OBJ* object, i64 rank', '', None),
@@ -142,6 +145,7 @@ ENTRIES = [
     (1070, 'void', 'zd_OBJ* object, i64 set, i64 clear',
      'the run-time control flags |= set, &= ~clear, then the applied and rendered bits (0x632BA0, 0x632D10)', None),
     (1072, 'i64', 'zd_OBJ* object', "the object's custom bits (+0x20, from mu32_CustomBitsInit)", None),
+    (1074, 'void', 'zd_OBJ* object, i64 set, i64 clear', "the object's custom bits (+0x20) |= set, then &= ~clear", None),
     (1080, 'zd_OBJ*', 'zd_OBJ* model', 'a new object in the world, copied from a model object with its modifiers', None),
     (1088, 'zd_OBJ*', 'zd_OBJ* object', "the object's father in its hierarchy (+0xC's +8), null for none", None),
     (1090, 'void', 'zd_OBJ* object', "the object out of its father's hierarchy (0x62F1D0 with none)", None),
@@ -173,6 +177,11 @@ ENTRIES = [
     (1329, 'void', 'i64 filter, i64 a, i64 b, i64 c, i64 d',
      "a filter queued in the world's query context for the next zone or ray query (0x63C7C0)", None),
     (1381, 'zd_OBJ*', 'zd_OBJRef* ref', "the object a reference names (0x606D50), null once it's destroyed", None),
+    (1473, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out',
+     "a bone's world matrix (0x6379F0) without its translation; the object's world matrix for an unknown bone", None),
+    (1474, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* m',
+     "a bone's world rotation: its local's 3x3 becomes m against its parent's world matrix (the object's for a "
+     "root) inverted, its translation kept; its children follow", None),
     (1477, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
      "a bone's world translation (0x6379F0); the object's position for an unknown bone", None),
     (1499, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
@@ -296,6 +305,9 @@ ENTRIES = [
     (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
     (2720, 'i64', 'zd_MDF* visual, i64 inst, i64 level', "the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last",
      None),
+    (2724, 'zd_OBJ*', 'zd_MDF* table, i64 channel, i64 id, core::Mat4* bind',
+     "a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of "
+     "the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one", None),
 ]
 
 

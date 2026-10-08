@@ -268,7 +268,7 @@ void Entity::commandResolve() {
     ctx.eye = eye();                        // vt+0x5C
     ctx.up = {m.m[8], m.m[9], m.m[10]};     // vt+0x34
     ctx.puppetPos = lastPuppetPos_;         // +0x188
-    ctx.i14C = -1;                          // +0x14C ([I] not traced)
+    ctx.i14C = command_.look.type;          // +0x14C: the command's look type, before its resolve
     puppet_->targetSet(zd_EntityCommandResolve(command_, ctx));  // vt+0x110
 }
 
