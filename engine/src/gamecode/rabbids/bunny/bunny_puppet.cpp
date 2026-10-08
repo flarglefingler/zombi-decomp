@@ -4,6 +4,7 @@
 
 #include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/pad_rumble.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -39,9 +40,16 @@ BunnyPuppet::~BunnyPuppet() {
 }
 
 void BunnyPuppet::effectSignal(i32 id) {
-    // 0x100861D0: (the pad's rumble, 0x102BE6B0(1.0 for 0.3 s): [I] no pad) the head cut off
-    // (0x102663C0) and smashed (0x10267630)
+    // 0x100861D0: the pad's rumble (0x100861EF..0x1008624F: an inline descriptor, priority 2, mode 1,
+    // no curve, force 1.0 for 0.3 s, to 0x102BE6B0), then the head cut off (0x102663C0) and smashed
+    // (0x10267630)
     if (id != 1) return;
+    PadRumbleDescriptor smash;
+    smash.priority = 2;
+    smash.mode = 1;
+    smash.force = 1.0f;
+    smash.duration = 0.3f;  // 0x3E99999A
+    PadRumble::queue(smash);
     effects_.cut(0x07C159A2);  // Head
     effects_.headSmash();
 }
