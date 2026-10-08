@@ -367,10 +367,14 @@ TEXTS=(
   # what holds each prop at 5 s (--motion-support: FLOAT over nothing, SUNK into a surface), in the
   # subway and in the supermarket, where the hanging bottles are static litter (known-bugs.md #104)
   "props_support_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
-  "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --input 300~. --every 300 --motion-support PHY"
+  "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
+  "sound_propagation_clear|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -76,8,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-clear.wav"
+  "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
+  "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
+  "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"

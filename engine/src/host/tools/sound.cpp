@@ -13,6 +13,7 @@
 //   --inspect-set <key|name>    show a set's environmental inserts and aux sends
 //   --inspect-mix <name>        show a room mix's reverb preset and aux sends
 //   --source-only               render only --source-set; retain the world's room mix
+//   --probe-propagation         print the source voice's resulting low-pass in the render log
 //   --stop-source-at S          silence --source-set at S seconds for a reverb-tail check
 //   --probe-fields --path ...   print the sound field areas at the path points
 //   --scan-environment          list shipped filter/send data for trace checks
@@ -48,6 +49,7 @@
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "snd/world.h"
+#include "snd/propagation_world.h"
 #include "wor/group.h"
 
 namespace {
@@ -324,7 +326,7 @@ int main(int argc, char** argv) {
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false;
+    bool scanPan = false, probePropagation = false;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
@@ -357,6 +359,7 @@ int main(int argc, char** argv) {
         else if (a == "--stop-source-at") stopSourceAt = std::strtof(value().c_str(), nullptr);
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
+        else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--inspect-mix") inspectMix = value();
         else if (a == "--scan-environment") scanEnvironment = true;
         else if (a == "--scan-fields") scanFields = true;
@@ -672,6 +675,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     if (renderPath.empty()) return 0;
+    snd::PropagationWorld propagationWorld(lib, scene, worlds);
+    system.setPropagationInterfaces(&propagationWorld.physics(), &propagationWorld.navigation());
 
     snd::Listener listener;
     listener.position = scene.focus;
@@ -736,8 +741,10 @@ int main(int argc, char** argv) {
                         system.instanceCount(), system.voiceCount(), system.streamCount(),
                         rms > 0 ? 20 * std::log10(rms) : -999.0, st.c_str());
             if (sourceId) for (const auto& v : system.voices(sourceId)) {
-                std::printf("  source voice %s: level %d mB, bus %u\n",
+                std::printf("  source voice %s: level %d mB, bus %u",
                             lib.nameOf(v.waveKey).c_str(), v.level, v.bus);
+                if (probePropagation) std::printf(", low-pass %u Hz", v.lowpass);
+                std::printf("\n");
             }
         }
     }

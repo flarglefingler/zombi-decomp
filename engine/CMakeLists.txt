@@ -265,6 +265,8 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/mixer.cpp
   src/engine/sound/snd/slib/reverb.cpp
   src/engine/sound/snd/slib/stream.cpp
+  src/engine/sound/snd/slib/propagation.cpp
+  src/engine/sound/snd/propagation_world.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp

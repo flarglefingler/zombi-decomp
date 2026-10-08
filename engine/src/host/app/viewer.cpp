@@ -73,6 +73,7 @@
 #include "platform/audio.h"
 #include "render/renderer.h"
 #include "snd/world.h"
+#include "snd/propagation_world.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "vfx/particles.h"
@@ -1077,11 +1078,18 @@ int main(int argc, char** argv) {
 
     // Sound: the level's ambience, heard from the camera. Declared in this order so the output
     // stops before the sound world and engine go away.
+    std::unique_ptr<snd::PropagationWorld> soundGeometry;
     std::unique_ptr<snd::System> soundSystem;
     std::unique_ptr<snd::SoundWorld> soundWorld;
     std::unique_ptr<platform::AudioOutput> audio;
     if (!std::getenv("ZD_NO_SOUND")) {
         soundSystem = std::make_unique<snd::System>(library, dataDir);
+        if (playState.player) {
+            soundSystem->setPropagationInterfaces(&playState.player->physics(), &playState.player->navigation());
+        } else {
+            soundGeometry = std::make_unique<snd::PropagationWorld>(library, scene, worlds);
+            soundSystem->setPropagationInterfaces(&soundGeometry->physics(), &soundGeometry->navigation());
+        }
         soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, scene);
         if (std::getenv("ZD_SND_LIST")) soundWorld->list();
         snd::System* system = soundSystem.get();
