@@ -82,14 +82,14 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ### UI and sound
 - [ ] **Verify the HUD** against the original (health, battery, crosshairs, ammo, prompts).
-- [ ] **Sound pan matrix, T66 (3).** (Owner: Codex) Trace `0x5F2BB0`/`0x5F2EA0` and the shipped pan insert tables, replace the stereo equal-power stand-in with the original per-channel matrix, and check left/right/rear WAVs plus text regressions. Keep wall/door propagation separate.
+- [x] **Sound pan matrix, T66 (3).** (Owner: Codex) The single-micro stereo route now uses the shipped channel positions, flags, side and distance bounds, spread and MIC angular thresholds (`0x5F2980`, `0x5F2BB0`, `0x5F2EA0`, `0x5F3310`, `0x5D3D90`). Left/right/rear, blended stereo-channel and 2D spread WAV checks are in [formats/sound.md](formats/sound.md). Against the starting `f1643ef` text baseline, 166 cases were identical; the only difference was an added diagnostic blend-range print in `sound_filter_distance`, which was removed and that case then matched exactly. The wall/door path remains separate.
 - [ ] **Sound: environmental processing,** (Owner: Codex) traced from the exe's XAudio2 / X3DAudio use and the data's parameters:
   - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
   - occlusion and obstruction (muffling behind surfaces);
   - distance filters and 3D panning.
 - [ ] **Verify the rest of sound.** (Owner: Codex)
   - Verified this pass: shipped distance/filter curves, bus routing and levels, kit random level and user pitch, the two field layers' area/bind behaviour, and the DLL's timed and signal footstep paths. Added `Categories.sca` voice limits and stealing (`0x5C9030`, `0x5CB200`, `0x5C90D0`) and the snapshot's group type-1 low-pass (`0x5DBF40`, `0x5DFB20`, `0x5F52A0`). [formats/sound.md](formats/sound.md) records the addresses and remaining checks.
-  - Open: the wall/door propagation cutoff (`0x5CE550`, `0x5CF860`, `0x5CF1F0`) and channel pan matrix (`0x5F2BB0`, `0x5F2EA0`) still need their complete interface and state trace before a faithful implementation. The equal-distance open/wall WAVs remain identical. Aimed footsteps still need the exact retail walk check; category limits now reject a same-frame duplicate in the regression.
+  - Open: the wall/door propagation cutoff (`0x5CE550`, `0x5CF860`, `0x5CF1F0`) still needs its complete interface and state trace before a faithful implementation. The equal-distance open/wall WAVs remain identical. Aimed footsteps still need the exact retail walk check; category limits now reject a same-frame duplicate in the regression.
   - Regression against the pre-change `bc19c77` text baseline: 58 existing cases differ in sound and breath logs (refused capped voices, then different local sound random draws; `sound_filter_distance` also prints the new inspection fields). After stripping those audio lines, every existing case's game state is identical. Main's new screamer case has no starting baseline; the added `zombie_screamer_bus_filter` case passes repeatably and logs the 300 Hz zombie-bus cutoff.
 
 ### Leftovers

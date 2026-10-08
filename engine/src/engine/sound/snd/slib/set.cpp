@@ -33,6 +33,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
         case Insert::kPan: {  // 0x5FB740
             if (version < 0x1000) throw core::LoadError(core::format("pan insert version %#x", version));
             in.flags = r.readU32();
+            in.flags &= ~0xB0000u; // 0x5FB740 rebuilds these from the channel flags.
             const u32 n = version < 0x1004 ? r.readU32() : 8;
             for (int k = 0; k < 2; k++) {
                 for (u32 i = 0; i < n; i++) {
@@ -41,12 +42,16 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 }
                 for (f32& value : in.pan.bounds[k]) value = r.readF32();
             }
-            skipU32(2);
+            for (f32& value : in.pan.distanceBounds) value = r.readF32();
             if (version > 0x1000) {
                 if (version < 0x1004) skipU32(1);
                 for (u32 i = 0; i < n; i++) {
                     const u32 value = r.readU32();
-                    if (i < 8) in.pan.channelFlags[i] = value;
+                    if (i < 8) {
+                        in.pan.channelFlags[i] = value;
+                        // 0x5FB740 accumulates these per-channel bits in the insert flag.
+                        in.flags |= value & 0xB0000u;
+                    }
                 }
                 if (version > 0x1001) {
                     if (version == 0x1002) {

@@ -2,6 +2,7 @@
 
 #include <memory>
 #include <mutex>
+#include <span>
 #include <vector>
 
 #include "core/types.h"
@@ -10,8 +11,8 @@
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
 // 2.7 engine with a 48 kHz mastering voice). Voices are PCM sources, resampled to the output
 // rate (32 kHz -> 48 kHz for nearly every wave) with a windowed-sinc filter and mixed to
-// stereo with a gain per side. Levels (set, file, 3D, bus) are summed in mB by snd::System;
-// the mixer only sees the final linear gains.
+// stereo with one output gain pair per source channel. Levels (set, file, 3D, bus) are
+// summed in mB by snd::System; the mixer only sees the final linear matrix.
 //
 // Threads: the game thread adds voices and sets gains; the platform's audio thread calls
 // render(). Both take the mixer's mutex, the game thread only for short updates.
@@ -45,6 +46,8 @@ public:
     VoiceId play(std::shared_ptr<Source> source, f32 gainLeft, f32 gainRight, f32 delay = 0);
     // Gains per output side; changes are ramped over one render block.
     void setGain(VoiceId id, f32 left, f32 right);
+    // Row-major [source channel][left, right] matrix, as SLib's 0x5D4A70 builds.
+    void setMatrix(VoiceId id, std::span<const f32> gains);
     // Playback rate as a factor of the source's (SLib's per-voice frequency, 0x5D5390:
     // round(sampleRate * clamp(pitch, 0.001, 20)) Hz). Takes effect at the next render block.
     void setPitch(VoiceId id, f32 pitch);

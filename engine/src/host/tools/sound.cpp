@@ -16,6 +16,7 @@
 //   --stop-source-at S          silence --source-set at S seconds for a reverb-tail check
 //   --probe-fields --path ...   print the sound field areas at the path points
 //   --scan-environment          list shipped filter/send data for trace checks
+//   --scan-pan                  count shipped pan modes and stereo sets
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-user N               list the sets whose user inserts read source N (3..18: instance
 //                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
@@ -39,6 +40,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -321,6 +323,8 @@ int main(int argc, char** argv) {
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, sourceOnly = false;
+    bool source2d = false;
+    bool scanPan = false;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
@@ -348,9 +352,11 @@ int main(int argc, char** argv) {
             waveKey = value();
             wavePath = value();
         } else if (a == "--source-set") sourceSet = value();
+        else if (a == "--source-2d") source2d = true;
         else if (a == "--source") sourceArg = value();
         else if (a == "--stop-source-at") stopSourceAt = std::strtof(value().c_str(), nullptr);
         else if (a == "--inspect-set") inspectSet = value();
+        else if (a == "--scan-pan") scanPan = true;
         else if (a == "--inspect-mix") inspectMix = value();
         else if (a == "--scan-environment") scanEnvironment = true;
         else if (a == "--scan-fields") scanFields = true;
@@ -365,6 +371,40 @@ int main(int argc, char** argv) {
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
+    if (scanPan) {
+        std::map<u32, u32> insertFlags, channelFlags;
+        u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;
+        for (const auto& archive : lib.archives()) for (const big::Entry& entry : archive->entries()) {
+            if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".set") continue;
+            auto set = system.set(entry.key);
+            if (!set) continue;
+            const snd::Insert* pan = set->insert(snd::Insert::kPan);
+            if (!pan) continue;
+            panSets++;
+            insertFlags[pan->flags]++;
+            for (u32 flags : pan->pan.channelFlags) channelFlags[flags]++;
+            const bool stereo = std::any_of(set->files.begin(), set->files.end(), [&](u32 key) {
+                const auto* format = system.waveFormat(key);
+                return format && format->channels > 1;
+            });
+            if (stereo) {
+                stereoSets++;
+                if (printed < 12 && (pan->flags & 0x10000u)) {
+                    std::printf("stereo dynamic %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
+                    printed++;
+                }
+            }
+            if ((pan->flags & 0x100000u) && randomPrinted++ < 4)
+                std::printf("random spread %08X %s flags %08X\n", entry.key, entry.name.c_str(), pan->flags);
+            if (!stereo && std::fabs(pan->pan.positions[0][0]) > 0.05f && monoPrinted++ < 4)
+                std::printf("mono fixed %08X %s position %.3f\n", entry.key, entry.name.c_str(),
+                            pan->pan.positions[0][0]);
+        }
+        std::printf("pan sets %u, with stereo waves %u\n", panSets, stereoSets);
+        for (auto [flags, count] : insertFlags) std::printf("insert flags %08X: %u\n", flags, count);
+        for (auto [flags, count] : channelFlags) std::printf("channel flags %08X: %u\n", flags, count);
+        return 0;
+    }
     if (list) {
         for (const snd::SceneMix::Group& g : system.sceneMix().groups) {
             if (!g.defined) continue;
@@ -653,10 +693,10 @@ int main(int argc, char** argv) {
     snd::PlayParams sourceParams;
     if (!sourceSet.empty()) {
         const u32 key = setKey(sourceSet);
-        sourceParams.positioned = true;
-        if (std::sscanf(sourceArg.c_str(), "%f,%f,%f", &sourceParams.position.x,
-                        &sourceParams.position.y, &sourceParams.position.z) != 3 || !key) {
-            std::fprintf(stderr, "--source-set requires a valid set and --source x,y,z\n");
+        sourceParams.positioned = !source2d;
+        if ((!source2d && std::sscanf(sourceArg.c_str(), "%f,%f,%f", &sourceParams.position.x,
+                        &sourceParams.position.y, &sourceParams.position.z) != 3) || !key) {
+            std::fprintf(stderr, "--source-set requires a valid set and, unless --source-2d is used, --source x,y,z\n");
             return 2;
         }
         sourceId = system.play(key, u32(snd::SlibType::Set), sourceParams);
