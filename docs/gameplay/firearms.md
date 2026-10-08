@@ -691,8 +691,8 @@ The weapon's play (vt+`0x98` = `0x10053020`; vt+`0x94` = `0x100531C0` with an ow
 | **Shot** | the shooting enter, vt+`0x98(0)` | `Wea_HandGun.snk` (the weapon puppet's `.skm`), 0 | `Wea_HandGun_Shoot.smp` → `_Shoot_Switch.smp` (variable 3: `_Gen`, `_Street`, `_Ext_Wide`, `_Indoor`, `_Warehouse`, all the L9A1's waves; `_Gen` reuses `_Ext_Wide`'s) + `SMX_Gun_Shoot.smx` | 21 `WEAPON_PC_Shoot`, −1663 mB; the snapshot ducks the ambience −400 and the music −200 mB, out in about 0.25 s; the Indoor sample 1.08 s, its tail baked in |
 | Shot in a door's bind | the same | 11–15 | `Wea_HandGun_Shoot_Bind_{Gen,Street,ExtWide,Indoor,Warehouse}.smp`, cross-faded | 21 |
 | **Dry click** | state 10's update with an empty clip, vt+`0x98(6)` | 6 | `Wea_HandGun_Shoot_Empty.set` (every gun's kit has its item 6, `Wea_<gun>_Shoot_Empty.set`; a continuous gun's plays through `0x1005EDB0`, 8.6) | 27 `WEAPON`, +1 mB |
-| Take-out | the arming, vt+`0x94(4)` | 4 | `Wea_HandGun_Swap_In_Gen.set` | 20 `PC_Foleys`, −599 |
-| Holster | none: item 5 `Swap_Out` has no caller, 49's list 2000 is empty | | | |
+| Take-out | the arming, vt+`0x94(4)` at the owner's actor's object | 4 | `Wea_HandGun_Swap_In_Gen.set` (the bat's `Wea_Mel_Bat_SwapIn.set`) | 20 `PC_Foleys`, −599 |
+| Put away | the switch and the lowering (`0x100E6890`, `0x100E5A40`) call `0x100DD480` on the weapon in use / in hand: its vt+`0x98(5)` (49's list 2000 is empty) | 5 | `Wea_HandGun_Swap_Out_Gen.set` (the bat's `Wea_Mel_Bat_SwapOut.set`) | 20, −599 |
 | A round loaded | vt+`0x98(2)` (`0x10056400`, `0x10056570`, `0x10056C60`) | 2: not in the kit | silent | |
 | Aim in / out | 47 (and 51's leaf) at 0.067 s / 48 at 0.2 s; the aim's items 20 / 21 (7.2) | `Pc_SoundBank_Commun` (rank 0) bank 0, 79 | `PC_Fol_Short.set` | 20, −599 |
 | Reload | 34 at 0 s (and 64); 0.133 s, 2.433 s | rank 0 bank 1, 1; bank 0, 79 | `Wea_HandGun_Reload.set`; `PC_Fol_Short.set` | 20, −599 |

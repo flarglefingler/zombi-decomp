@@ -64,6 +64,14 @@ public:
     // (0x63EBC0), which the scene's draws follow (scene.cpp: not rendered at start, not drawn).
     void zd_SceneDrawnSet();
     bool zd_SceneDrawn() const { return sceneDrawn_; }
+    // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:
+    // a pickup's highlight) draws the instance's layers as the run-time items do, in place of its
+    // scene draw (wor::Objects::visualItems, placements): the scene's static draws have no instance
+    bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty(); }
+    // Shown as an item: registered, or a level visual drawn as one (its object's changes aren't
+    // flushed, so it never registers) while the scene's rule shows it (its render flag and its
+    // object's control 0x20, as wor::Objects::placements)
+    bool zd_ItemShown() const;
 
     const VisualInstance& visualInstance() const { return *vi_; }
     // The instance's draw mask at run time (vi +0x18; the depth range reads +0xA0's copy):

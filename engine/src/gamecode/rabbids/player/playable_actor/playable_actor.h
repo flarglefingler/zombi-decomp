@@ -592,7 +592,6 @@ private:
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
     std::vector<f32> rotationModifiers_;  // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
     // The weapons
-    void weaponLowerSound();         // 0x100DD480
     void weaponAimUpdate(f32 dt);    // 0x100E6DF0
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
     f32 delayAutoReload_ = 0.5f;     // +0x90C m_Delay_AutoReload

@@ -85,7 +85,7 @@ void PlayableActor::switchWeapon() {
         const i32 cur = p->actions().action();
         if (p->actionDuration(cur) * p->actions().nodeRatio(cur) < 0.1f) lower = false;
     }
-    weaponLowerSound();  // 0x100DD480
+    weaponInUse_->swapOutSound();  // 0x100DD480 on the weapon in use (+0xDE0)
     if (lower) p->playAction(a, true, false, 0);  // 0x1025BF60
     // Its speed: 3 with the front kick out, else the weapon in use's handling modifiers' Switch_In
     // (+4; 1 without)
@@ -151,21 +151,15 @@ f32 PlayableActor::zoomDone() const {
     return zoomCurve_ ? zoomT_ / g_AIFunctionTable->MTH_FloatCurveMaxXGet(zoomCurve_) : 1.0f;
 }
 
-void PlayableActor::weaponLowerSound() {
-    // 0x100DD480: the effects kit's item 5, into a list of its own
-    zd_SoundInstanceList l{{0}, 0};
-    playSound(5, l, -1, -1, 0);
-}
-
 void PlayableActor::lowerWeapon(f32 speed) {
     // 0x100E5A40: 49 Weapon_TakeIn (54 from the aim, vt+0x1CC, or a swing's action, 0x100DF230), 52
     // Weapon_StandToCrouch in a crouch area (vt+0x134)
-    const bool armed = weaponInHand() != nullptr;
+    Weapon_Entity* inHand = weaponInHand();  // vt+0x1D4
     i32 a = (aiming_ || swingOrAimAction(puppet()->actions().action())) ? kTakeInFromAim : kTakeIn;
     if (inCrouchArea()) a = kStandToCrouch;
     if (0.0f < speed) {
         puppet()->playAction(a, true, false, 0);  // 0x1025BF60
-        if (armed) weaponLowerSound();             // 0x100DD480
+        if (inHand) inHand->swapOutSound();       // 0x100DD480 on the weapon in hand
         if (kickOut_) speed = 3.0f;
         puppet()->actions().speedSet(a, speed);   // 0x1025BF00
         puppet()->actions().endCallbackSet(this, &loweredCallback);  // 0x1025BC10

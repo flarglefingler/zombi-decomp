@@ -263,10 +263,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 // list's, as the scene's
                 const bool forwardBasic = basic && mat->alpha == k3d::AlphaMode::Blend;
                 // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
-                // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward). [I] Not one
-                // that refracts (the copy pass isn't made for items; no run-time object's material has one)
+                // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward), one that
+                // refracts with its copy pass as the scene's (a pickup's shimmer, the weapons' library's
+                // Pickable layer). [I] Not a skinned one (the copy and refraction pipelines aren't
+                // skinned; no skinned run-time object's material refracts)
                 const bool sfxGBuffer = mat->sfx && mat->sfx->p.blendMode == 0;
-                const bool forward = mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
+                const bool forward = mat->sfx && mat->sfx->p.blendMode != 0 && (!mat->sfx->refraction || !palette);
                 // A CrackDirt layer: the G-buffer's decals (tech_CrackDirt_GM), after the scene's
                 const bool decal = mat->decal;
                 if (log)

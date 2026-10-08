@@ -274,6 +274,10 @@ the use (vt+0xEC, 0x101698D0): the pickup's sound (its kit's item 1, +0x78); wit
 
 So in the campaign a full inventory never reaches the use: the prompt turns into "INVENTORY IS FULL" for 1.5 s.
 
+**The highlight** [V data]: a pickup's materials append the weapons' library `VFX_Weapons_Generic_Shaders.mat` (`06D1009A`) to their material animation instance (its layers: 14 / 15 the blood, 1 / 2 the rain, then **51 `_Pickable`**, **52 `_Highlighted`**, 53 `_ScanVisibility`, all inactive). Group 51 (`0x33`), on from the start until the pickup goes, is the idle shimmer: a SplashRabbids additive layer (blend 3, alpha 0.35, self-illumination 0.2) of `VFX_Gradient_Vrt_05_DA` scaled 0.3 and scrolling up 0.5 a second (and turning 0.7 rad/s) through `VFX_Distortion_TVGlitch_01_4x4_D`, refracting the scene behind by 0.03. Group 52 (`0x34`), on while the callback is offered (the prompt shown, or a user with the HUD's active text empty), is the grab highlight: `VFX_TEST_WhiteSquare_D`, additive white at alpha 0.1, self-illumination 1: the box turns pale. Group 53 (the scanner's) is never looked up (`0x10169690` keeps 0x33's and 0x34's only).
+
+**In the engine** (deviations.md T73): a level object's visuals are the scene's static draws, which have no material animation instance; a level visual with an instance registered draws through the run-time items instead (the instance's active layers, `k3d::VisualModifier::zd_DrawnAsItem`), its scene draw hidden, and a destroyed level object's scene draws stay hidden (`wor::Objects::placements`). Renders `inventory_pickup_highlight` (the desk box offered: pale) and `inventory_pickup_gone` (the same view after E: gone).
+
 ## 8. The loot popup [V]
 
 The HUD's loot log (`hud+0xA0` its lines {element, row, id, ratio, kind} of 0x14, count `+0xA4`; `+0xBC` the next id; `+0xC4` the timer; `+0xCC` shown; `+0xCE`; `+0xD0` the alpha), on FIRe's player 4 (HUD.feu's `MessageLoot`: `logLootAdder`, `logLootRemover`, `displaylogLoot`):
