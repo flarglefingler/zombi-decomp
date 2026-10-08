@@ -62,7 +62,7 @@ void Weapon_Entity::hudStateUpdate() {
 }
 
 void Weapon_Entity::transfer(bool rumble) {
-    // 0x100560E0: (with `rumble`, the pad's m_Rumble_Reload: [I] no pad) an infinite reserve
+    // 0x100560E0: with `rumble`, the pad's m_Rumble_Reload; an infinite reserve
     // (m_Projectile_ReserveCapacity −1) fills the clip; else the rounds missing, at most the
     // reserve's, when there's one; the owner's inventory loses what the clip gained (0x1024A630:
     // the tools' stand-in reserve here), its blocking flag 0x10 cleared (the prompt refreshed); with
@@ -80,7 +80,10 @@ void Weapon_Entity::transfer(bool rumble) {
         pa->zd_ReserveTake(weaponType_, clip_ - before);
         pa->weaponFlagsClear(0x10);
     }
-    if (rumble) hudStateUpdate();
+    if (rumble) {
+        PadRumble::queue(rumbleReload_);
+        hudStateUpdate();
+    }
 }
 
 AttackType& Weapon_Entity::currentAttack() {
@@ -229,7 +232,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
     // 0x10056570. Type 0xF: its special reload (specialReloadUpdate). The others: while rounds are
     // missing, a cycle of m_Reloading_Duration (the owner's end callback 0x100E5F50 sets it to its
     // 35 / 83's length over the speed) puts a round in (0x10056400) once its timer passes 0x10056370's
-    // time (+0x4CC; the pad's m_Rumble_Reload: [I] no pad), then starts again; with none missing or
+    // time (+0x4CC; the pad's m_Rumble_Reload), then starts again; with none missing or
     // no reserve left, the end: the weapon puppet's current action, once it has played, stopped
     // (vt+0x12C, then 0) while it has 4 ReloadEnd (13 expert) to wait for, which the owner's
     // callback plays (type 2); without it, stopped and event 9 queued at once; with it played, event
@@ -245,6 +248,7 @@ void Weapon_Entity::reloadOneByOneUpdate(f32 dt) {
         } else {
             if (reloadRoundTime() <= reloadTimer_ && !reloadRoundIn_) {
                 reloadRoundInsert();
+                PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0
                 reloadRoundIn_ = true;
             }
             reloadTimer_ = reloadTimer_ + dt;

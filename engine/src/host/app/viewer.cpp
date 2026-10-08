@@ -244,6 +244,8 @@ io::Input rawInput(const platform::Input& in) {
     r.mouseButtons = in.mouseButtons;
     r.mouseX = in.rawMouseX;
     r.mouseY = in.rawMouseY;
+    for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
+    r.windowActive = in.windowActive;
     return r;
 }
 
@@ -400,6 +402,7 @@ private:
             LOG_ERROR("play: the gamecode library isn't loaded");
             return;
         }
+        play_.player->setPadRumbleOutput(platform::rumble);
         try {
             play_.player->createPlayer();
         } catch (const std::exception& e) {

@@ -67,6 +67,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/magic_box.cpp
   src/engine/graphics/cam/view.cpp
   src/engine/base/io/input.cpp
+  src/engine/base/io/pad.cpp
   src/engine/base/time/time.cpp
   src/engine/base/lyn/user_manager.cpp
   src/engine/base/mth/trmatrix.cpp
@@ -360,6 +361,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/player/player_manager.cpp
+  src/gamecode/rabbids/player/player_manager_pad.cpp
+  src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
   src/gamecode/rabbids/sound/sound_bank_object.cpp

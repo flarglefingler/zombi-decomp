@@ -21,6 +21,8 @@ public:
     void removed(SDL_JoystickID id);
     // This frame's state of each user index
     void read(XInputPad (&pads)[4]);
+    // Gear's XInputSetState motors (0x567910), for the requested pulse duration.
+    void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
 
 private:
     SDL_Gamepad* slots_[4] = {};
