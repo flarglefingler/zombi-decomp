@@ -263,6 +263,11 @@ TEXTS=(
   "shotgun_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,4,6 --input 80~.;40~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;60~RMB --every 5 --melee"
   "rifle_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_Remington770_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
   "rifle_lee_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_LeeEnfield_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
+  # the fire modes' rumble and sounds (docs/gameplay/firearms.md 8.6): an automatic's held burst, its release and a
+  # one-frame tap; an automatic emptied by a held burst, then pressed again; the pump shotgun's last round and dry click
+  "auto_burst|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_MP5_Entity,30,0 --input 60~pad:on;45~pad:lt=255;40~pad:lt=255~pad:rt=255;40~pad:lt=255;1~pad:lt=255~pad:rt=255;40~pad:lt=255;60~pad:on --every 20 --melee --sound --rumble"
+  "auto_burst_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_AK47_Entity,5,0 --input 60~pad:on;45~pad:lt=255;60~pad:lt=255~pad:rt=255;20~pad:lt=255;2~pad:lt=255~pad:rt=255;30~pad:lt=255 --every 1000 --melee --sound --rumble"
+  "shotgun_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,0 --input 80~pad:on;40~pad:lt=255;2~pad:lt=255~pad:rt=255;100~pad:lt=255;2~pad:lt=255~pad:rt=255;60~pad:lt=255 --every 1000 --sound --rumble"
   "pistol_reload_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;40~.;60~W+LShift --every 5 --melee"
   "pistol_reload_sprint_late|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;100~.;60~W+LShift --every 5 --melee"
   "shotgun_reload_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;10~R;120~.;60~W+LShift --every 5 --melee"

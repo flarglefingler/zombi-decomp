@@ -56,12 +56,14 @@ public:
     void listParamSet(bool own, u32 id, f32 value) const { soundListParamSet(own ? own_ : tracked_, id, value); }
     void listOwnerSet(bool own, zd_OBJ* object, i32 position, i32 orientation, i32 mode) const;
     const zd_SoundInstanceList& tracked() const { return tracked_; }
+    // 0x1003A1C0: `item` of the kit of rank `kitRank` played into `list` at once, without play's test
+    // of what the list still plays (a weapon puppet's 0x1005EDB0 calls it directly); a tracked list
+    // is emptied first when the reset flag is up. The instance, −1 without the kit
+    i32 playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, zd_OBJ* owner, i64 flags, i32 switchVariable,
+                i32 switchValue, u32 bank);
 
 private:
-    i32 playKit(zd_SoundInstanceList& list, i32 kitRank, i32 item, zd_OBJ* owner, i64 flags, i32 switchVariable,
-                i32 switchValue, u32 bank);  // 0x1003A1C0
-
-    zd_OBJ* object_ = nullptr;       // (0x1000B810's handle)
+    zd_OBJ* object_ = nullptr;      // (0x1000B810's handle)
     bool reset_ = false;             // +8: the next tracked play resets its list
     zd_SoundInstanceList own_;       // +0xC
     zd_SoundInstanceList tracked_;   // +0x20

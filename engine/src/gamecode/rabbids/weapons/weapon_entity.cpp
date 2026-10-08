@@ -311,9 +311,9 @@ void Weapon_Entity::holsteredEnter() {
 }
 
 void Weapon_Entity::armingEnter() {
-    // vt+0xFC = 0x10052CC0: (+0x5A8; 0x10059200, the reload's state, +0x608, +0x690, +0x660 / +0x664
-    // / +0x65C, +0x630: [I] the reload's and the continuous fire's, not mirrored) the automatic
-    // re-fire disarmed (+0x4B9); the holder's first-person puppet's object kept (+0x4D0) when the
+    // vt+0xFC = 0x10052CC0: (+0x5A8; 0x10059200, the reload's state, +0x608, +0x690: [I] the
+    // reload's, not mirrored) the automatic re-fire disarmed (+0x4B9); the continuous fire's sounds
+    // forgotten, not stopped (+0x660 / +0x664 / +0x65C −1, +0x630 0); the holder's first-person puppet's object kept (+0x4D0) when the
     // owner is a player with a pad slot (its +0x328's +0x1C ≠ −1: the player always has one, T24),
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
@@ -322,6 +322,8 @@ void Weapon_Entity::armingEnter() {
     // HUD's reload state (0x10053DB0). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
     autoRefireArmed_ = false;
+    continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
+    continuousSoundStarted_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     if (playable && playable->manager())
         holderObjectKeep();
@@ -474,7 +476,8 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // 0x10055620: +0x610, +0x4C0 cleared; the shot's timer (+0x6A4) = fmod(the attack's skip timer)
     // + dt; (the DRC's part, [I] none); unless the primary attack is continuous (+0x1C8), the
     // weapon's sound item 0 (vt+0x98 into a list of its own: the fire-arms' shot; the hand-to-hand
-    // weapons' kits have no item 0); the pad's rumble m_Rumble_Shoot; the weapon
+    // weapons' kits have no item 0; a continuous gun's shot is its loop, 0x100550F0); then for every
+    // shot, continuous or not, the pad's rumble m_Rumble_Shoot (0x100557AF); the weapon
     // puppet's action 1, or 6 (LastShoot) for the clip's last round with m_HaveLastShootAnimation
     // (+0x47C), played when it has it (0x10272F90, vt+0x128; the firing perk's speed, +0x3F8 /
     // +0x3FC / +0x3D4: [I] no perks), the cartridge's timers (+0x4BC, +0x4C0) reset
@@ -484,8 +487,8 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     if (!attackPrimary_.shootIsContinue) {
         zd_SoundInstanceList l{{0}, 0};
         soundPlay(0, l, 0);
-        PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0
     }
+    PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0 (0x100557AF), outside the test above
     const auto* wp = dynamic_cast<const Weapon_Puppet*>(puppet_);
     puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
     if (puppet_ && puppet_->hasAction(puppetAction_, false)) {
@@ -633,30 +636,67 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
     // bind's progression (instance parameter 5, 0x73; +0x660 / +0x664): [I] not mirrored, package 7)
     // the switch's value at the weapon's object (the sound manager's 0x102A46C0); not continuous
     // (the primary attack's m_ShootIsContinue, +0x1C8): the item on the puppet's kit with switch
-    // variable 3 (0x10274DE0), else into +0x65C ([I] the continuous loop isn't mirrored)
+    // variable 3 (0x10274DE0); continuous: the weapon puppet's direct play (0x1005EDB0), its
+    // instance kept (+0x65C): a continuous gun's dry click (item 6, 0x10059050) plays here
     if (!puppet_) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
-    if (!attackPrimary_.shootIsContinue) puppet_->playSound(item, list, 3, value, kitRank);
-}
-
-void Weapon_Entity::continuousSound(bool start) {
-    // 0x100550F0: the first continuous shot starts item 0 when more than one round remains;
-    // the last round only arms +0x630. Ending the behaviour stops the kept instance.
-    if (!attackPrimary_.shootIsContinue) return;
-    if (!start || clipEmpty()) {
-        if (continuousSoundStarted_) soundListStop(continuousSound_);
-        continuousSoundStarted_ = false;
+    if (!attackPrimary_.shootIsContinue) {
+        puppet_->playSound(item, list, 3, value, kitRank);
         return;
     }
-    if (continuousSoundStarted_) return;
-    continuousSoundStarted_ = true;
-    if (ammunition() <= 1 || !puppet_) return;
+    if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+}
+
+void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank) {
+    // vt+0x94 (0x100531C0), with a weapon puppet (+0xBC): (items 0, 1 and 3 without +0x630: the
+    // binds' cross-fade, 0x102A4800 → 0x1005EDE0 into +0x660 / +0x664: [I] not mirrored, as vt+0x98's)
+    // the switch's value at the weapon's object (0x102A46C0); a continuous primary attack (+0x1C8):
+    // weapon types 0x13, 0xC, 0x14, 0xB with at most one round (0x100533B0) +0x65C = −1 and on to the
+    // puppet's play at `at`, the others (and those with more) the direct play (0x1005EDB0) into
+    // +0x65C; not continuous: the puppet's play at `at` (0x10274E90)
+    if (!puppet_) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
-    puppet_->playSound(0, continuousSound_, 3, value, 0);  // 0x10053020 -> 0x1005EDB0
+    if (attackPrimary_.shootIsContinue) {
+        const bool automatic = weaponType_ == 0x13 || weaponType_ == 0xC || weaponType_ == 0x14 || weaponType_ == 0xB;
+        if (!automatic || 1 < ammunition()) {
+            if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+            return;
+        }
+        continuousInstance_ = -1;
+    }
+    puppet_->playSoundAt(item, list, at, 3, value, kitRank);
+}
+
+void Weapon_Entity::continuousSound(bool start) {
+    // 0x100550F0: weapon types 0x13, 0xC, 0x14, 0xB loop only with more than one round (0x100533B0),
+    // and one round left sets +0x630 (so a start with it stops instead); a start (`start`, the clip
+    // not empty) with +0x630 clear and the loop allowed sets it and plays item 0 (vt+0x94 into +0x648
+    // at the weapon's object; item 1 with the firing perks, +0x3F8 / +0x3FC, +0x3D4: [I] no perks);
+    // otherwise, with +0x630 set: cleared, +0x65C's instance stopped (SND_InstanceStop) and −1, the
+    // loop's list stopped (0x1025C080 → the puppet's 0x10274FF0 → 0x1003A440), the binds' +0x660 /
+    // +0x664 stopped ([I] never played here)
+    bool loop = true;
+    if (weaponType_ == 0x13 || weaponType_ == 0xC || weaponType_ == 0x14 || weaponType_ == 0xB) {
+        loop = 1 < ammunition();
+        if (ammunition() == 1) continuousSoundStarted_ = true;
+    }
+    if (start && !clipEmpty() && !continuousSoundStarted_) {
+        if (!loop) return;
+        continuousSoundStarted_ = true;
+        soundPlayAt(0, continuousSound_, object, 0);
+        return;
+    }
+    if (!continuousSoundStarted_) return;
+    continuousSoundStarted_ = false;
+    if (continuousInstance_ != -1) {
+        g_AIFunctionTable->SND_InstanceStop(continuousInstance_);
+        continuousInstance_ = -1;
+    }
+    if (puppet_) soundListStop(continuousSound_);
 }
 
 void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {

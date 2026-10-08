@@ -140,7 +140,7 @@ public:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
     // messages the frame posted (0xB60CF0 at the render's start, k3d/material_anim/material_anim_commands.h).
-    void renderUpdate(f32 dt);
+    void renderUpdate(f32 dt, core::Vec3 viewBackward);
     // The render list the MATANIM natives post to (k3d/material_anim/material_anim_commands.h)
     k3d::zd_MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
 

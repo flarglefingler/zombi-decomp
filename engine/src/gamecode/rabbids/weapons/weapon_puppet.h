@@ -50,6 +50,15 @@ public:
     // enter, 0x10055620; the Browning's puppet: 1)
     bool haveLastShootAnimation() const { return haveLastShootAnimation_; }
 
+    // 0x1005EDB0 (a continuous gun's plays, the weapon's 0x10053020 / 0x100531C0): bank item `item`
+    // of the kit of rank `kitRank` played into `list` straight through the sound helper's kit play
+    // (0x1003A1C0, flags 0, bank 0) following this object, with the switch value set; unlike the
+    // puppet's 0x10274DE0, no test of what the list still plays, no instance parameter 10, no
+    // recorded item or follow mode. The instance (the weapon keeps it, +0x65C)
+    i32 playSoundDirect(i32 item, zd_SoundInstanceList& list, i32 switchVariable, i32 switchValue, i32 kitRank) {
+        return sounds_.playKit(list, kitRank, item, object, 0, switchVariable, switchValue, 0);
+    }
+
     // 0x1005EFA0 / 0x1005D7C0 / 0x1005D8F0: the gun's flash and its loose casing particle.
     void muzzleFlash(u32 muzzleBone, i32 weaponType);
     void casingEject(u32 ejectBone, i32 weaponType);

@@ -60,6 +60,7 @@ private:
     f32 attackPress_ = -1.0f;       // +0x8C: TIME_Get at the attack's press, −1 none
     zd_BehaviourHandle push_;       // +0x94: the push's behaviour (0x2B)
     f32 pushPress_ = -1.0f;         // +0x98: TIME_Get at the push's press, −1 none
+    i32 ammunitionAtShot_ = 0;      // +0x1F4: the weapon in use's ammunition when its shot started (0x100F2757)
     const ControlInput* in_ = nullptr;  // this frame's input
 };
 
