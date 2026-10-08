@@ -8,6 +8,7 @@
 #include "motion/mtn/effector.h"
 #include "motion/game_materials.h"
 #include "motion/geometry.h"
+#include "motion/hit_surface.h"
 #include "motion/mtn/motion_body.h"
 #include "motion/mtn/mtn_constraint.h"
 #include "motion/physics.h"
@@ -225,6 +226,11 @@ std::shared_ptr<const MeshGeometry> Modifier::meshGeometry(u32 geoKey) const {
 std::shared_ptr<const GameMaterials> Modifier::gameMaterials() const {
     if (!library_ || !file_->gmlKey) return nullptr;
     return loadGameMaterials(*library_, file_->gmlKey);
+}
+
+std::shared_ptr<const std::vector<u32>> Modifier::surfaceSounds() const {
+    if (!library_ || !file_->matKey) return nullptr;
+    return loadSurfaceSounds(*library_, file_->matKey);
 }
 
 }  // namespace motion

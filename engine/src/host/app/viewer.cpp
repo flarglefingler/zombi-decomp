@@ -58,7 +58,6 @@
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
-#include "motion/world.h"
 #include "core/log.h"
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
@@ -799,15 +798,12 @@ int main(int argc, char** argv) {
             LOG_ERROR("--play-start needs x,y,z,yawDeg");
         }
     }
-    // The level's static MOTION bodies, whose surfaces the player's ground rays read (footsteps)
-    const motion::World motion = motion::buildWorld(library, scene.motionObjects);
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
         playState.player->loadNavigation(worlds);
-        playState.player->setMotion(&motion);
         playState.player->setLevelMotion(library, scene.motionObjects);
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());

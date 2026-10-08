@@ -13,6 +13,8 @@ public:
     f32 volume() const override;                       // 0x879EF0
     Matrix3 unitInertia() const override;              // 0x8799B0
     V4 support(V4 dir) const override;                 // 0x879CA0
+    bool castRay(const QueryRecord& q, ShapeHits& hits) const override;  // 0x8EDAF0 (mot/queries/ray_box.cpp)
+    bool anyRayHit(const QueryRecord& q) const override;                 // 0x8ED550
 
     Vec3 halfExtents;  // +0x18
 };

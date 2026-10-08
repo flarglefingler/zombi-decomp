@@ -1,7 +1,9 @@
 #pragma once
 
 #include "core/types.h"
+#include "mot/material.h"
 #include "mot/math.h"
+#include "mot/queries/query_record.h"
 #include "mot/v4.h"
 
 // A library shape (docs/formats/motion_library.md 8.1). Every shape starts with a 0x18-byte header:
@@ -10,8 +12,6 @@
 // data uses are the sphere (0x8002), the box (0x8003), the capsule (0x8004), the convex hull (0x8005)
 // and the triangle mesh (6), one file each.
 namespace mot {
-
-struct Material;
 
 class Shape {
 public:
@@ -37,10 +37,22 @@ public:
     // and the GJK routines walk; [I] none for a mesh (the meshes' pairs have their own routines)
     virtual V4 support(V4 dir) const { return {}; }
 
+    // vt+0xC: the record's ray (in the shape's frame) against the shape, its hits appended to
+    // `hits` (cleared first by the primitives); whether it hit. vt+0x10: the any-hit test (a cast
+    // with room for no hit). The casts are mot/queries/ray_*.cpp; none for type 7, which no data
+    // has (docs/formats/motion_library.md 9.3)
+    virtual bool castRay(const QueryRecord& q, ShapeHits& hits) const { return false; }
+    virtual bool anyRayHit(const QueryRecord& q) const { return false; }
+
+    // The material a hit gives (+0x10: the default one, 0x8797C0, when it has none of its own)
+    const Material* hitMaterial() const;
+
     const Material* material = nullptr;  // +0x10 (null: the default material, 0x8797C0)
 
 private:
     Type type_;
 };
+
+inline const Material* Shape::hitMaterial() const { return material ? material : &Material::defaultMaterial(); }
 
 }  // namespace mot

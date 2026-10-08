@@ -49,7 +49,6 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
     objects_.setWorldCallbacks(&callbacks_);
-    physics_.setCollision(collision);
     physics_.setObjects(&objects_);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));

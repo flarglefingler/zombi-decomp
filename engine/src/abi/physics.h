@@ -74,30 +74,41 @@ public:
     // [I] The DLL writes the query mask's two dwords at +0x10 / +0x14 directly (the interaction
     // manager's line of sight: 1, 0; the crouch's headroom sweep: 2, 0); this is that write.
     virtual void zd_QueryMaskSet(u32 low, u32 high) = 0;
+    // vt+4 (0x647690): back to the defaults (flags 0, the mask 0x52801, the all-mask 0, the
+    // materials' masks −1 / 0, no object ignored), then committed (vt+8)
+    virtual void zd_Reset() = 0;
+    // [I] The engine's sound propagation ORs flags into +0x08 directly (0x5CF8B4: 0x80, the mesh
+    // triangles' back faces too; docs/formats/motion_library.md 9.1); this is that write. The DLL
+    // never sets them.
+    virtual void zd_QueryFlagsAdd(u32 flags) = 0;
 
 protected:
     ~zd_QueryParams() = default;
 };
 
-// A cast hit (0x38 bytes in the original, filled by 0x7348A0: +4 the body, +0xC the shape, +0x14
-// the triangle, +0x1C the position, +0x28 the normal, +0x34 a fraction [I]).
+class zd_Body;
+
+// A cast hit (0x38 bytes in the original, filled by 0x7348A0: +4 the entity, +8 the body wrapper,
+// +0xC the shape wrapper, +0x10 the shape's index, +0x14 the triangle, +0x1C the position, +0x28
+// the normal, +0x34 the distance; docs/formats/motion_library.md 9.4).
 class zd_CastHit {
 public:
     // vt+0xC (0x7347D0 -> 0x645540): the surface's sound id, a value of the Material switch
     // variable: on a triangle mesh the material of the triangle's .geo element in the body's MOTION
     // component's .mat (its .mta +0x20), on another shape the shape's own (+0x14); 0 without one.
     virtual u32 zd_MaterialGet() const = 0;
-    // vt+0x10 (0x7A0770 -> 0x645210): the surface's game material id (an index into the game
+    // vt+0x10 (0x7346F0 -> 0x645210): the surface's game material id (an index into the game
     // materials' manager's lists, Mng_GMat): on a triangle mesh the triangle's layer-0 id in its
     // .geo's per-triangle game materials (+0x8C, 0x645280; 0 without them), on another shape the
     // shape's own (+0x10).
     virtual u32 zd_GameMaterialGet() const = 0;
     // vt+0x14: the object whose body was hit (body vt+4 -> the modifier's +0x20).
     virtual zd_OBJ* zd_ObjectGet() const = 0;
-    // The hit body's kind (the body, +4, its vt+0xC: a byte, bits 1-2 of a hit record's flags) and
-    // the hit shape's part (the shape, +8, its vt+8: a byte, the record's body part from bit 3);
-    // the shape itself (+8), which the gamecode tells hits apart by. [I] What the two methods read
-    // isn't traced (docs/gameplay/melee.md 4.4)
+    // The hit body's kind (the entity, +4, its vt+0xC, 0x72DE40 -> 0x7510C0: its MTN modifier's
+    // rank among its object's; a byte, bits 1-2 of a hit record's flags) and part (the body
+    // wrapper, +8, its vt+8, 0x725990: its index in its entity; the record's body part from bit
+    // 3); and the hit's +8 itself (the body wrapper), which the gamecode tells hits apart by
+    // (0x10066FC7)
     virtual u8 zd_BodyKindGet() const = 0;
     virtual u8 zd_ShapePartGet() const = 0;
     virtual const void* zd_ShapeGet() const = 0;
@@ -105,6 +116,9 @@ public:
     // 0x7261E0) (a zone effect's ground snap and line of sight, 0x10040E50, 0x10041610)
     virtual bool zd_BodyStaticGet() const = 0;
     virtual bool zd_BodyKeyframedGet() const = 0;
+    // [I] The DLL reads the hit's +8 directly (the melee sweeps' impulses on a wall's body,
+    // 0x100675AC, 0x100681D3); this is that read: the body wrapper, null for none
+    virtual zd_Body* zd_BodyGet() const = 0;
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28

@@ -132,6 +132,8 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;630~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
+  # the supermarket basement's litter hanging by the generator room: the data's (known-bugs.md #104)
+  "supermarket_basement_litter||--wog M02_SupermarketEXTtoSupermarketIN --play --play-start 173.6,169.6,-2.6,175 --play-input 30~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
@@ -348,6 +350,14 @@ TEXTS=(
   "prop_package_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
   "prop_cone_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
   "prop_drum_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
+  # the weapons' hits on the props (MOTION package 7: the queries on MOTION's bodies): a pistol shot
+  # pushes the package (0x1003C2E0), a bat swing knocks the office chair (0x100675AC)
+  "pistol_prop_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"
+  "bat_prop_knock|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 10 --melee --gore --motion PFB_GPE_PHY_OfficeChair.obj"
+  # what holds each prop at 5 s (--motion-support: FLOAT over nothing, SUNK into a surface), in the
+  # subway and in the supermarket, where the hanging bottles are static litter (known-bugs.md #104)
+  "props_support_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
+  "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --input 300~. --every 300 --motion-support PHY"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
