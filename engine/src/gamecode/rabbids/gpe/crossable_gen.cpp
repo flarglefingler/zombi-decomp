@@ -1,6 +1,7 @@
 #include "rabbids/gpe/crossable_gen.h"
 
 #include <map>
+#include <cmath>
 
 #include "abi/physics.h"
 #include "rabbids/interfaces.h"
@@ -9,6 +10,11 @@
 namespace rabbids {
 
 namespace {
+
+f32 distanceSquared(core::Vec3 a, core::Vec3 b) {
+    const f32 x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
+    return (x * x + y * y) + z * z;
+}
 
 // 0x1014C1B0: the links by client id (DAT_10372704, a map made on first use)
 std::map<u64, Crossable_Gen*>& registry() {
@@ -116,9 +122,20 @@ void Crossable_Gen::build() {
     built_ = true;
     g_navigation_Interface->zd_LinkEnable(clientId_, enable_);  // vt+0x20
     registry()[clientId_] = this;
-    // (With a NET (+0x58), its nodes whose object has custom bit 1, or all of them with fewer than
-    // 3, are listed at the nearer end (+0xCC / +0xDC): [I] the engine loads no NET, none of the
-    // Safe House's links has one)
+    // 0x1014BAA0: each NET node whose object has custom bit 1 (all nodes if fewer than 3) goes
+    // on the nearer end's list, preserving rank order.
+    if (net_) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        const i64 count = ai.NET_GetNodeCount(net_);
+        for (i64 i = 0; i < count; i++) {
+            zd_OBJ* n = ai.NET_NodeGetObj(net_, i);
+            if (!n || ((ai.OBJ_CustomBitsGet(n) & 1) == 0 && count >= 3)) continue;
+            core::Vec3 pos{};
+            ai.NET_NodeGetPos(net_, i, &pos);
+            const int end = distanceSquared(pos, b) <= distanceSquared(pos, a) ? 1 : 0;
+            netEndRanks_[end].push_back(i32(i));
+        }
+    }
 }
 
 void Crossable_Gen::remove() {
@@ -126,10 +143,31 @@ void Crossable_Gen::remove() {
     // the link removed (vt+0x18) and unregistered
     desc_ = {};
     desc_.type = 1;
+    netEndRanks_[0].clear();
+    netEndRanks_[1].clear();
     if (!built_) return;
     if (g_navigation_Interface) g_navigation_Interface->zd_LinkRemove(clientId_);
     registry().erase(clientId_);
     built_ = false;
+}
+
+std::vector<zd_OBJ*> Crossable_Gen::nodePath(core::Vec3 start, core::Vec3 destination) const {
+    // 0x1014C3D0: a request crossing from one side to the other. The first candidate rank on
+    // each side is passed to NET_ShortPathDijkstra; its ranks become node objects.
+    if (!net_ || netEndRanks_[0].empty() || netEndRanks_[1].empty()) return {};
+    const int sideStart = distanceSquared(start, end(1)) <= distanceSquared(start, end(0)) ? 1 : 0;
+    const int sideEnd = distanceSquared(destination, end(1)) <= distanceSquared(destination, end(0)) ? 1 : 0;
+    if (sideStart == sideEnd) return {};
+    i32 ranks[100]{};
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 n = ai.NET_ShortPathDijkstra(net_, ranks, 100, 0, netEndRanks_[sideStart].front(),
+                                             netEndRanks_[sideEnd].front());
+    if (n <= 0 || n > 100) return {};
+    std::vector<zd_OBJ*> objects;
+    objects.reserve(size_t(n));
+    for (i64 i = n; i-- > 0;)
+        if (zd_OBJ* object = ai.NET_NodeGetObj(net_, ranks[i])) objects.push_back(object);
+    return objects;
 }
 
 void Crossable_Gen::placeSet(core::Vec3 position, core::Vec3 sight) {

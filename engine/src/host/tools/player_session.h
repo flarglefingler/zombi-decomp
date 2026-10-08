@@ -189,6 +189,7 @@ public:
     int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
+    int spawnerEvolved(const big::Library& library, const std::string& name);
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }
     // zd_player --give / zd_viewer --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
     // to the player through the inventory, its clip (full when left out) and its ammunition's

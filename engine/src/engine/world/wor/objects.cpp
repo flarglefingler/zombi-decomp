@@ -16,6 +16,7 @@
 #include "k3d/visual/visual_modifier.h"
 #include "lyn/user_manager.h"
 #include "motion/mtn/modifier.h"
+#include "net/modifier.h"
 #include "mth/matrix.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
@@ -110,6 +111,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<dyn::Modifier>(dyn::Dyn{}, ref.key, key));
+                }
+                break;
+            case net::kComponent:
+                try {
+                    o->modifierAdd(net::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
             case ai::kComponent:
