@@ -46,8 +46,8 @@ private:
     // (+0x254, the surface +0x258) with a water splash for its base effect (0x4B9000AC on 0x14,
     // else 0x4BD038BC)
     void waterTest();
-    // The states (effect_zone.h): 7 the wait ([I] not mirrored: no data mirrored waits, the
-    // explosive zombie's package), 8 the zone's life, 9 its end
+    // The states (effect_zone.h): 7 the wait ([I] not mirrored: only the molotov waits, 0x1003FE70
+    // / 0x1003F000), 8 the zone's life, 9 its end
     void state7Update(f32) override {}
     void state8Enter() override;       // vt+0x6C (0x1003F3A0)
     void state8Update(f32 dt) override;  // vt+0x70 (0x1003EE70)
@@ -62,8 +62,8 @@ private:
     // the filters 0x10001 / 0x13 and 0x90001 / 0xD, at most 16) not cooling down and in sight
     // (0x801, 4 hits from the zone + 0.5 up to their centre: a static or keyframed body whose game
     // material has a penetrating coefficient blocks), each with the damage of its curve at the
-    // horizontal distance; a paf (and the cool-down) only for a positive damage; then the first
-    // shake ([I] m_ShakeCams isn't read: empty for the spitter's)
+    // horizontal distance; a paf (and the cool-down) only for a positive damage (the curve's, before
+    // m_EffectsType's bonuses); then the first pass's shake ([I] not mirrored)
     void pafPass();
 
     // The reflected fields (0x10042610)
@@ -94,7 +94,8 @@ private:
         u32 sfx = 0;                // m_Sfx
     };
     std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
-    // (+0x188 m_ShakeCams: [I] not read, see pafPass)
+    // (+0x188 m_ShakeCams {m_radius, m_shake}: [I] not read, the camera shake it asks for isn't
+    // mirrored; see pafPass)
 
     // State
     struct Cooling {

@@ -48,7 +48,7 @@ f32 curveWithin(zd_MTH_tt_Curve* c, f32 x) {
 Effect_Explosion::Effect_Explosion(const reflx::View& values)
     : Effect_Zone(values.base("rabbids::Effect_Zone"), kClassName) {
     // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers. [I]
-    // m_ShakeCams isn't read (its record's names aren't traced; empty for the spitter's zone)
+    // m_ShakeCams isn't read: the player camera's shake it asks for isn't mirrored (pafPass)
     pafType_ = 0x1000;
     Tuning t(values, kClassName);
     vfxFalling_ = t.key("m_VFX_Falling");
@@ -245,7 +245,7 @@ void Effect_Explosion::state8Enter() {
     if (sfxCopy_) {
         const core::Vec3 d = projectorDir(sfxCopy_);
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(sfxCopy_)) fx->directionSet(d);
-        // (a rabbids::GFX_LightAnim's +0x104 = d, 0x1003E4C0: [I] not mirrored, the explosive's)
+        // (a rabbids::GFX_LightAnim's +0x104 = d, 0x1003E4C0: [I] not mirrored, the class isn't)
     }
     if (zone_) zoneCurrent_ = ai.ZDE_SizeGet(zone_);  // +0x240
     deployTime_ = 0.0f;                              // +0x250
@@ -285,7 +285,7 @@ void Effect_Explosion::state8Enter() {
             ai.OBJ_ControlRenderSet(copy, 1);
             const core::Vec3 dir = projectorDir(copy);
             if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(copy)) fx->directionSet(dir);
-            // (a rabbids::GFX_LightAnim's +0x104 and +0x1AC: [I] not mirrored, the explosive's)
+            // (a rabbids::GFX_LightAnim's +0x104 and +0x1AC: [I] not mirrored, the class isn't)
             copies_.push_back(copy);
         }
     }
@@ -301,7 +301,7 @@ void Effect_Explosion::state8Enter() {
     if (!onWater_ || fromGPE_) {
         sounds_.play(oneShots_, dist2 <= 81.0f ? 3 : 4, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     } else {
-        // (0x102A4EB0: the sound manager's explosion on water: [I] not mirrored, the explosive's)
+        // (0x102A4EB0: the sound manager's explosion on water: [I] not mirrored)
     }
     // The player within R and its health above the player's curve there: item 6 on the player
     if (dist2 < radius_ * radius_ && player) {
@@ -311,7 +311,7 @@ void Effect_Explosion::state8Enter() {
             sounds_.play(oneShots_, 6, player->object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     }
     // (m_GenerateAoEPhysic from a GPE or weapon types 0x51 / 0x12F, not the spitter's: the
-    // impulses, 0x100407A0: [I] not mirrored, the explosive's)
+    // impulses, 0x100407A0: [I] not mirrored; never the zombies' (the explosive's weapon type is −1))
 }
 
 void Effect_Explosion::state8Update(f32 dt) {
@@ -354,7 +354,7 @@ void Effect_Explosion::state9Enter() {
             const i64 n = ai.MDF_Geti(par, 0x32, 0);
             for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
         }
-        // (a rabbids::GFX_LightAnim's 0x1013C600: [I] not mirrored, the explosive's)
+        // (a rabbids::GFX_LightAnim's 0x1013C600: [I] not mirrored, the class isn't)
     }
     copies_.clear();
 }
@@ -484,14 +484,17 @@ void Effect_Explosion::pafPass() {
         } else if (weaponType_ == 0x12F) {
             type = 0x1002;
         }
-        effectsApply(&type, &dmg);  // 0x1003B9E0
-        if (0.0f < dmg) {
-            zd_PafSend(target, type, dir, dmg, 0.0f, owner_, zp, weaponType_, 0, 0, zd_PafBodyPart{}, nullptr);
+        f32 sent = dmg;
+        effectsApply(&type, &sent);  // 0x1003B9E0
+        if (0.0f < dmg) {  // (the curve's damage, before the bonuses)
+            zd_PafSend(target, type, dir, sent, 0.0f, owner_, zp, weaponType_, 0, 0, zd_PafBodyPart{}, nullptr);
             cooling_.push_back({o, 0.0f});
         }
     }
-    // (the shake of the players within m_ShakeCams' radii, the first pass: [I] not mirrored, the
-    // list isn't read)
+    // (The first pass with m_ShakeCams: each valid player (0x102DB610) within the smallest of its
+    // radii (3D) shakes with that entry's m_shake, PA 0x100E31B0(m_shake, 0x16, −2, 1): the
+    // explosive zombie's 10, Hit_ExplosionHeavy, within 20 m. [I] Not mirrored: the player camera's
+    // shakes aren't, so the list isn't read)
     shakePending_ = false;
 }
 

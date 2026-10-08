@@ -234,7 +234,7 @@ So the forearm and the shin are lost, and the stump (`…ShotBones` and `…Shot
 ### 5.2 What cuts limbs [V]
 
 - **A heavy hit** (combo level 3: dead, more than 120 damage, or the third grade, melee.md 5.3) on a forearm or a shin, not armoured (3.1). Firearms only: the bat always hits the head.
-- **Explosions** (type bit `0x1000`, `0x10260650`): `0x10254A90` takes `round(damage / random(m_DamageExplosion_DismemberedLimbThresholdMin..Max))` limbs (a table draw), `0x102673F0` spawns `m_Exploded_SFXTemplate` on `Spine1` and cuts that many random limbs among the two forearms and the two shins (plus the head when more than two), each pick an LCG draw. `0x10254B90` decides the ejection.
+- **Explosions** (type bit `0x1000`, `0x10260650`): `0x10254A90` takes `round(damage / random(m_DamageExplosion_DismemberedLimbThresholdMin..Max))` limbs (a table draw), `0x102673F0` spawns `m_Exploded_SFXTemplate` on `Spine1` and cuts that many random limbs among the two forearms and the two shins (plus the head when more than two), each pick an LCG draw. `0x10254B90` decides the ejection. (Mirrored with [zombie_types.md](zombie_types.md)'s package 4: once per body (`CV+0x1BC`, its effect `+0x270` let go by the clear), not decaying; the bone the hit takes is the first limb cut, a forearm replaced by the next cut, a leg by the head.)
 - **The bear trap**: the brain's wolf-trap state `0x16` (one of its callbacks, `0x100B6A20`, registered with it at `0x100B1A9D` [I: which of the state's callbacks it is]) does `CUT(RightLeg)`; the trap's blood is `m_TrapBloodSplash_SFXTemplate` (`0x1026ABA0`, from the trap behaviour `0x100A12A0`).
 - **Crossbow bolts** (weapon type 4) never cut: they note the bone (`CV+0x2D4`).
 

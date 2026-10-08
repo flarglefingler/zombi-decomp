@@ -79,7 +79,8 @@ public:
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
-    // explosive's trigger (+0xD26) and the tank's weak point (+0xE94) ([I] not yet), then the ActorDetector's
+    // explosive's trigger (+0xD26, bunny_actor_explosive.cpp) and the tank's weak point (+0xE94,
+    // [I] not yet), then the ActorDetector's
     // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
     // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const zd_Paf& paf) override;
@@ -109,6 +110,10 @@ public:
     bool d2e() const { return doctor_; }
     // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
     bool explosive() const { return explosive_; }      // +0xD26
+    // The explosive's (bunny_actor_explosive.cpp; docs/gameplay/zombie_types.md 6). 0x10096150:
+    // once, its zone object's copy (+0xD28) moved to the zombie and its Effect_Explosion applied
+    // and started; exploded (+0xD27)
+    void explode();
     bool spitter() const { return spitter_; }          // +0xCD8
     // The spitter's (bunny_actor_spitter.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
     // spitting range at the distance `d`: the close-range latch (+0xCE4) set under
@@ -275,7 +280,8 @@ protected:
     // then the behaviour manager
     void zd_Update2(f32 dt) override;
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
-    // (0x102531D0 -> 0x1025B300); [I] its sounds and flicker aren't mirrored
+    // (0x102531D0 -> 0x1025B300); the explosive's gas leak; [I] its other sounds and the flicker
+    // aren't mirrored
     void zd_Update3(f32 dt) override;
     void controllerForget() override;
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
@@ -299,6 +305,12 @@ private:
     void armouredTake(const zd_ZombiTunning& t);
     void specialsTake(const zd_ZombiTunning& t);
     void linkTypesSet();
+    // The explosive (bunny_actor_explosive.cpp): its zone object's copy (the take's and the
+    // start's), the paf receiver's trigger (true when it exploded: the paf is now a kill, 0x80000)
+    // and the gas leak (vt+0x50's part)
+    void explosiveZoneMake();
+    bool explosiveTrigger(zd_Paf& paf);
+    void gasLeakUpdate();
     // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
@@ -386,6 +398,10 @@ private:
     f32 armoredBurnDuration_ = 0;    // +0x508 m_Armored_BurnDuration
     bool armoredCanGrab_ = false;    // +0x4EC m_Armored_CanGrab
     bool explosifCanGrab_ = false;   // +0x4D6 m_Explosif_CanGrab
+    u32 explosifZoneObj_ = 0;        // +0x4CC m_Explosif_EffectZoneObj (its key)
+    bool explodeOnMembersShoot_ = false;  // +0x4D4 m_Explosif_ExplodeOnMembersShoot
+    bool explodeOnPush_ = false;     // +0x4D5 m_Explosif_ExplodeOnPush
+    f32 explosifStopSound_ = 0;      // +0x4E4 m_Explosif_DistanceToStopSound
     f32 jammerReappear_[2] = {};     // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
     f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
     f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
@@ -410,6 +426,7 @@ private:
     std::vector<u32> jammerPoints_;  // +0xCB0: the teleport points (the tuning's)
     bool explosive_ = false;         // +0xD26
     bool exploded_ = false;          // +0xD27
+    zd_OBJRef* explosiveZone_ = nullptr;  // +0xD28: the zone object's copy (its reference)
     bool spitter_ = false;           // +0xCD8
     f32 spitClock_ = 0;              // +0xCDC: counted by vt+0x48 (every zombie)
     f32 spitIn_ = 0;                 // +0xCE0: m_Spitter_TimeBetweenTwoSpits + a draw × Random…

@@ -73,6 +73,11 @@ public:
     // 0x10267630 (the finishing blow's kill, the BunnyPuppet's vt+0x5C): once (+0x1BB),
     // m_FinishHim_SFXTemplate on Neck, its frame the neck's horizon (SKL_GlobalHorizonGet) made level
     void headSmash();
+    // 0x102673F0 (an explosion's hit, the hit reaction's enter, docs/gameplay/gore.md 5.2): once
+    // (+0x1BC), not decaying and enabled: m_Exploded_SFXTemplate on m_BoneId_Default (+0x270), then
+    // `limbs` cuts drawn among the forearms, the legs and (with `head`) the head; the bone the hit
+    // takes: Spine, or the cuts' (the first; a forearm replaced by the next; a leg by the head)
+    u32 explode(i32 limbs, bool head);
     // 0x10265500 (the death's enter, the head off): the blood mouth's effects destroyed
     void mouthStop();
 
@@ -137,6 +142,7 @@ private:
     u32 headshot_ = 0, headshotJapan_ = 0;  // +0xB0, +0xB8: m_Headshot_SFXTemplate(_JAPAN)
     u32 halfHeadshot_ = 0, halfHeadshotJapan_ = 0;  // +0xC0, +0xC8: m_HalfHeadshot_SFXTemplate(_JAPAN)
     u32 bloodspurt_ = 0;         // +0xD0: m_Headshot_Bloodspurt_SFXTemplate
+    u32 explodedTpl_ = 0;        // +0xD8: m_Exploded_SFXTemplate
     u32 bloodSplash_ = 0;        // +0xE0: m_BloodSplash_SFXTemplate
     u32 bloodPuddle_ = 0;        // +0xE8: m_BloodPuddle_SFXTemplate
     u32 bloodMouth_ = 0;         // +0xF0: m_BloodMouth_SFXTemplate
@@ -154,6 +160,7 @@ private:
     bool headOff_ = false;        // +0x1B9
     bool halfHeadShown_ = false;  // +0x1BA
     bool headSmashed_ = false;    // +0x1BB
+    bool exploded_ = false;       // +0x1BC
     bool decaying_ = false;       // +0x1BE
     bool mouthOn_ = false;        // +0x1BF
     // +0x1C0: the puddle's trigger. Never armed in the original (0x10265E73, 0x10269A70 only clear
@@ -166,6 +173,7 @@ private:
     zd_OBJRef* bloodspurtFx_ = nullptr;  // +0x258
     zd_OBJRef* halfHeadFx_ = nullptr;    // +0x25C
     zd_OBJRef* headSmashFx_ = nullptr;   // +0x260
+    zd_OBJRef* explodedFx_ = nullptr;    // +0x270
     zd_OBJRef* mouthFx_ = nullptr;       // +0x264
     zd_OBJRef* mouthSpreadFx_ = nullptr; // +0x268 (never made)
     zd_OBJRef* puddleFx_ = nullptr;      // +0x26C (never made: known-bugs.md #52)

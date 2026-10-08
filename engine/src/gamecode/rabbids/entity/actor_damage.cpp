@@ -8,12 +8,15 @@
 
 #include "rabbids/entity/actor.h"
 #include "rabbids/behaviours/behaviour_death.h"
+#include "rabbids/behaviours/bunny/behaviour_hit_explosion.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_down.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_ragdoll.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/entity_manager.h"
 #include "rabbids/puppet/puppet.h"
+#include "rabbids/random.h"
 
 namespace rabbids {
 
@@ -140,17 +143,42 @@ void Actor::actorUpdate(f32 dt) {
     }
 }
 
+namespace {
+// The table's behaviour of `id` (0x1025D300, when the table has a factory for it), else the class
+// the DLL makes in its place (0x98 bytes: 0x1025FD60 under the id's vtable; 0xA0 for 9)
+template <typename T>
+std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
+    std::unique_ptr<zd_Behaviour> b = table.create(id);
+    if (auto* t = dynamic_cast<T*>(b.get())) {
+        b.release();
+        return std::unique_ptr<T>(t);
+    }
+    return std::make_unique<T>();
+}
+}  // namespace
+
 void Actor::pafDispatch(const zd_Paf& paf) {
     // 0x10255510
     const u32 t = paf.type;
     std::unique_ptr<zd_Behaviour> b;
     if (t & 0x1000) {
-        // (an explosion: behaviour 0xF or the default 0x98-byte one, 0x10262500. [I] Not mirrored)
+        // An explosion: behaviour 0xF, the table's (when its factory is set) or the same class
+        // made in its place (0x98 bytes, 0x1025FD60 under vtable 0x103244AC), with the paf
+        // (0x10262500)
+        auto e = hitMake<zd_BehaviourHitExplosion>(*table_, 0xF);
+        e->initExplosion(paf);
+        b = std::move(e);
     } else if (t & 0x400) {
         // (+0x318's behaviour, vt+0x11C; +0x31C the damage. [I] Not mirrored)
     } else if (t & 0x80000) {
-        // (killed outright: vt+0x1A4, the statistics, the entity manager's destroy list. [I] Not
-        // mirrored: no paf of this type here)
+        // Killed outright, taken away: vt+0x1A4 (the zombie's 0x10095F80: the game player's kill
+        // notice 0x1010AB30, the statistic 0xE, the death callbacks vt+0x1B0 = 0x10254210; [I] none
+        // mirrored, as the death's own); with health left and a sender with an actor (vt+0xAC), the
+        // kill's credit (0x102A80E0, the weapon's experience 0x10059710 / 0x1019AB40, the game
+        // player's kill count +0x450, the achievements of weapon types 4 and 0x52: [I] not
+        // mirrored, as the hits' statistics); then the entity manager's destroy list (0x102A7010):
+        // its object goes at the manager's next update, the health untouched, no death, no corpse
+        if (EntityManager* m = EntityManager::instance()) m->destroyAdd(this);
     } else if (t & 0x100) {
         b = hitBehaviour(paf);  // vt+0x120
     } else if (t & 0x4000) {
@@ -168,20 +196,6 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     }
     // (type 0x200, the burn: vt+0x118(paf, 0). [I] Not mirrored)
 }
-
-namespace {
-// The table's behaviour of `id` (0x1025D300, when the table has a factory for it), else the class
-// the DLL makes in its place (0x98 bytes: 0x1025FD60 under the id's vtable; 0xA0 for 9)
-template <typename T>
-std::unique_ptr<T> hitMake(const zd_BehaviourTable& table, i32 id) {
-    std::unique_ptr<zd_Behaviour> b = table.create(id);
-    if (auto* t = dynamic_cast<T*>(b.get())) {
-        b.release();
-        return std::unique_ptr<T>(t);
-    }
-    return std::make_unique<T>();
-}
-}  // namespace
 
 std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {
     // 0x10254630: with the puppet (vt+0x94(0)) standing (not in categories 7, 2 or 3) and its action
@@ -215,6 +229,29 @@ std::unique_ptr<zd_Behaviour> Actor::deathBehaviour() {
     // player's both have one, 0x1000D9D0), else the default death (0x58 bytes, vtable 0x1031A388)
     if (const zd_BehaviourSlot* s = table_->slot(2); s && s->factory) return table_->create(2);
     return std::make_unique<zd_BehaviourDeath>();
+}
+
+bool Actor::explosionEjects(f32 damage) const {
+    // 0x10254B90
+#pragma clang fp contract(off)
+    const f32 t = (ejectionThreshold_[1] - ejectionThreshold_[0]) * g_zd_RandomTable.next() + ejectionThreshold_[0];
+    return t < damage;
+}
+
+i32 Actor::explosionLimbs(f32 damage) const {
+    // 0x10254A90
+#pragma clang fp contract(off)
+    const f32 t = (limbThreshold_[1] - limbThreshold_[0]) * g_zd_RandomTable.next() + limbThreshold_[0];
+    if (!(0.0001f < t)) return 0;
+    f32 n = damage / t;
+    n = 0.0f < n ? n + 0.5f : n - 0.5f;
+    return i32(n);  // (cvttss2si, then the float's fistp under truncation)
+}
+
+bool Actor::burnDraw() const {
+    // 0x10254B40
+#pragma clang fp contract(off)
+    return f32(i32(g_zd_Random.step())) * 7.629453e-06f < burningProbability_;
 }
 
 i32 Actor::comboGrade(f32 damage, bool fatal, bool& down, bool& animate) {

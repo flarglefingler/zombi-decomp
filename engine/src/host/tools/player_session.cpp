@@ -46,6 +46,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     motion_.sound = &slibAi_;     // DAT_00DF81FC: MOTION's contact sounds
     objects_.setCollision(collision);
     objects_.setUserManager(&users_);
+    objects_.setWorldCallbacks(&callbacks_);
     physics_.setCollision(collision);
     physics_.setObjects(&objects_);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));

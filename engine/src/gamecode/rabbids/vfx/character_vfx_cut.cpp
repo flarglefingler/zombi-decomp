@@ -1,6 +1,6 @@
 // rabbids::CharacterVFX's cuts and head stages: CUT (0x102663C0), the half head (0x102678D0),
-// the head off (0x10267940) and the finishing blow's head smash (0x10267630). docs/gameplay/gore.md
-// 4.1, 4.2, 5.1.
+// the head off (0x10267940), the finishing blow's head smash (0x10267630) and an explosion's cuts
+// (0x102673F0). docs/gameplay/gore.md 4.1, 4.2, 5.1, 5.2.
 
 #include <cmath>
 
@@ -14,7 +14,8 @@
 namespace rabbids {
 
 namespace {
-constexpr u32 kHead = 0x07C159A2, kHeadDeform1 = 0x64C9BE01, kNeck = 0x8023796D;
+constexpr u32 kHead = 0x07C159A2, kHeadDeform1 = 0x64C9BE01, kNeck = 0x8023796D, kSpine = 0x530EC1CB;
+constexpr u32 kLeftForeArm = 0x89B93A80, kRightForeArm = 0x7257A1AA, kLeftLeg = 0x060DF401, kRightLeg = 0x863D09FC;
 constexpr u32 kLeftUpLeg = 0x176183F0, kRightUpLeg = 0x757F1291, kLeftArm = 0xEB830ADA, kRightArm = 0x6BB3F727;
 
 // [I] The game flags' "Japan version" (DAT_10379E8C +0x1139): set only for territory 2, which the
@@ -153,6 +154,34 @@ void CharacterVFX::headSmash() {
     m.m[13] = neck.m[13];
     m.m[14] = neck.m[14];
     headSmashFx_ = puppet_->effectSpawn(kJapan ? finishHimJapan_ : finishHim_, kNeck, &m, false);  // +0x260
+}
+
+u32 CharacterVFX::explode(i32 limbs, bool head) {
+    // 0x102673F0: once (+0x1BC), not decaying (+0x1BE) and enabled (+0x1C1)
+    u32 bone = kSpine;
+    if (exploded_ || decaying_ || !enabled_) return bone;
+    exploded_ = true;
+    explodedFx_ = puppet_->effectSpawn(explodedTpl_, boneDefault_, nullptr, false);  // +0x270, 0x102728D0
+    // The parts it may cut: the head (with `head`), the forearms, the legs; `limbs` times, one of
+    // those left drawn (the generator modulo their count), cut, and replaced by the last. The bone
+    // given: the first cut, then the next cut while it's a forearm, the head over a leg
+    std::vector<u32> parts;
+    if (head) parts.push_back(kHead);  // (0x10107270)
+    for (u32 p : {kLeftForeArm, kRightForeArm, kLeftLeg, kRightLeg}) parts.push_back(p);
+    for (u32 n = u32(limbs); n != 0; n--) {
+        if (parts.empty()) continue;
+        const i32 count = i32(parts.size());
+        const size_t i = size_t(i32(g_zd_Random.step()) % count);
+        cut(parts[i]);  // 0x102663C0
+        if (bone == kLeftLeg || bone == kRightLeg) {
+            if (parts[i] == kHead) bone = kHead;
+        } else if (bone != kHead) {
+            bone = parts[i];
+        }
+        parts[i] = parts.back();
+        parts.pop_back();
+    }
+    return bone;
 }
 
 }  // namespace rabbids

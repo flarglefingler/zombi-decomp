@@ -33,6 +33,8 @@ struct ParticleItem;
 // (k3d/scene.h).
 namespace wor {
 
+class WorldCallbacks;
+
 class Objects {
 public:
     // classes: the gamecode's classes, which the AI modifiers instantiate.
@@ -50,6 +52,9 @@ public:
     void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; }
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
+    // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
+    // leave (null for none).
+    void setWorldCallbacks(WorldCallbacks* callbacks) { worldCallbacks_ = callbacks; }
 
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
@@ -181,6 +186,7 @@ private:
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     lyn::UserManager* users_ = nullptr;
+    WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)

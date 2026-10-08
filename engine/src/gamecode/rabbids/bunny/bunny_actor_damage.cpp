@@ -33,20 +33,24 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     // 0x10097F20. A radar jammer (+0x478), or a zombie whose puppet (vt+0x94(0)) is on the ground
     // (category 6: a sleeper), keeps a player sender's (type 0x15) object reference as its
     // attacker (+0x410, OBJ_ObjRefGet), the target 0x10258260 falls back on; the explosive's trigger
-    // (+0xD26) and the tank's weak point (+0xE94): [I] not mirrored yet (docs/gameplay/
-    // zombie_types.md 6.2, 11.1). Then the
-    // ActorDetector's 0x10258810: the dispatch (0x10255510) and the detector's learning, not made
-    // for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window (+0xA64 ≥ 0), nor
-    // (a jammer's, [I] not mirrored) while its behaviour 0x50 runs (0x1025DA10)
+    // (+0xD26: bunny_actor_explosive.cpp, which may turn the paf into a kill) and the tank's weak
+    // point (+0xE94: [I] not mirrored, no tank in the data; docs/gameplay/zombie_types.md 6.2,
+    // 11.1). Then the ActorDetector's 0x10258810: the dispatch (0x10255510) and the detector's
+    // learning, not made for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window
+    // (+0xA64 ≥ 0), nor (a jammer's, [I] not mirrored) while its behaviour 0x50 runs (0x1025DA10)
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
     if (jammer_ || (first && first->category(6))) {
         Entity* s = paf.sender.get();  // 0x1025C1C0
         if (s && s->type() == 0x15) attacker_ = g_AIFunctionTable->OBJ_ObjRefGet(s->object);
     }
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
-    if (bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004)) return;
-    pafDispatch(paf);
-    attackerLearn(paf);
+    const bool dispatch =
+        !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
+    zd_Paf p = paf;  // (the receiver changes the paf it's handed)
+    explosiveTrigger(p);
+    if (!dispatch) return;
+    pafDispatch(p);
+    attackerLearn(p);
 }
 
 std::unique_ptr<zd_Behaviour> BunnyActor::hitBehaviour(const zd_Paf& paf) {

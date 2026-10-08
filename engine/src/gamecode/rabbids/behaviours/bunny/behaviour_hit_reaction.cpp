@@ -67,8 +67,15 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         if (!explosion) {
             if (enemy && !(paf_.type & 0x8000)) bone_ = zd_PafBone(paf_.parts);
         } else {
-            // [I] An explosion's kill (0x10254B90), level (0x10254A90) and bone (0x102673F0) aren't
-            // mirrored (no explosion here); one that doesn't kill becomes a push (0x8000)
+            // An explosion: thrown (killed, +0x7C) past a draw of the ejection threshold
+            // (0x10254B90); without armour, the limbs it cuts (0x10254A90) and, with an enemy
+            // puppet, their cut by its CharacterVFX (0x102673F0, the head with more than two) and
+            // the bone it gives; not thrown, a push (0x8000)
+            kill_ = owner_->explosionEjects(paf_.damage);
+            if (zombie->armoured() == 0) {
+                explosionLevel = owner_->explosionLimbs(paf_.damage);
+                if (enemy) bone_ = enemy->effects().explode(explosionLevel, 2u < u32(explosionLevel));
+            }
             if (!kill_) paf_.type = 0x8000;
         }
     } else {

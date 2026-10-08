@@ -47,7 +47,8 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     // instance's vt+0x2C). [I] The engine moves a following instance to the object each frame
     // (update); the orientation and the mode aren't mirrored.
     if (!system_ || !object || !instance || !position) return;
-    following_.push_back({System::InstanceId(instance), object});
+    if (obj::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
+    following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref()});
 }
 
 const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
@@ -74,9 +75,11 @@ void SlibAi::stop(i32 instance) {
 void SlibAi::update() {
     if (!system_) return;
     following_.erase(std::remove_if(following_.begin(), following_.end(),
-                                    [&](const auto& f) { return !system_->playing(f.first); }),
+                                    [&](const auto& f) {
+                                        return !system_->playing(f.first) || !obj::GameObject::resolve(f.second);
+                                    }),
                      following_.end());
-    for (const auto& [id, object] : following_) system_->setPosition(id, object->zd_PosGet());
+    for (const auto& [id, ref] : following_) system_->setPosition(id, obj::GameObject::resolve(ref)->zd_PosGet());
 }
 
 }  // namespace snd

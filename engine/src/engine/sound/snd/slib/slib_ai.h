@@ -43,7 +43,9 @@ public:
 
 private:
     System* system_ = nullptr;
-    std::vector<std::pair<System::InstanceId, zd_OBJ*>> following_;
+    // The instances following an object, by the object's reference: [I] one destroyed (an
+    // explosion's zone, a zombie taken away) leaves its sounds where it last was
+    std::vector<std::pair<System::InstanceId, zd_OBJRef*>> following_;
     std::vector<System::InstanceId> started_;
 };
 

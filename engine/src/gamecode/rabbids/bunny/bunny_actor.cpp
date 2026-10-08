@@ -113,6 +113,8 @@ void BunnyActor::zd_Reset() {
     armour_ = 0;
     helmetDamage_ = 0.0f;
     reviveSet(true);
+    // The explosive's zone copy let go (+0xD28, 0x1009BA3E: its object stays)
+    explosiveZone_ = nullptr;
     pushed_.clear();  // +0xE64 (0x10042030)
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
     finishHimReset();
@@ -156,8 +158,13 @@ void BunnyActor::zd_Start() {
     // A zombie that doesn't roam drops the interest points from its capacity, unless an
     // omniscience was set (+0x3CD)
     if (roamingRadius_ <= 1e-07f && !omniscientCalled_) capacitySet(capacity_ & ~0x1000u, true);
-    // (+0xE46 = 0; the explosive's object, the MDF +0xE5C off, the friends' hook, the auto-injector
-    // 0x10097840: [I] not mirrored)
+    // (+0xE46 = 0.) An explosive: not exploded (+0xD27) and its zone object's copy made when it
+    // holds none (bunny_actor_explosive.cpp). (The spitter's dying zone, the MDF +0xE5C off, the
+    // friends' hook, the auto-injector 0x10097840: [I] not mirrored)
+    if (explosive_) {
+        exploded_ = false;
+        explosiveZoneMake();
+    }
     // 0x100975C0: the link types its paths may take and the area masks (bunny_actor_specials.cpp)
     linkTypesSet();
 }
@@ -223,6 +230,7 @@ void BunnyActor::zd_Update2(f32 dt) {
 void BunnyActor::zd_Update3(f32) {
     // 0x10094640 -> 0x102531D0 -> 0x1025B300
     commandResolve();
+    gasLeakUpdate();  // (bunny_actor_explosive.cpp)
 }
 
 void BunnyActor::controllerForget() {

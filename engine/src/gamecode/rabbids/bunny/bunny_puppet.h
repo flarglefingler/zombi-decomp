@@ -96,6 +96,15 @@ public:
     // 0x10086A80: the armored zombie's generic map: the global map 1, made once from map 0 with
     // the kick's reaction 0x80025 its action 105 (HIT_KICK_FRONT_HEAVY_CRS)
     void armoredMapSet();
+    // 0x10097D50 (the explosive zombie's gas leak, zombie_types.md 6.5): on, item 105 (0x69) of
+    // the kit of rank 0 played into +0xA98 (0x10274DE0: unless that list's item still plays); off,
+    // that list stopped (0x10274FF0 -> 0x1003A440)
+    void gasLeakSet(bool on) {
+        if (on)
+            playSound(0x69, gasLeak_, -1, -1, 0);
+        else
+            soundListStop(gasLeak_);
+    }
 
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
@@ -124,6 +133,7 @@ private:
     void animationStep(f32 dt);
 
     i32 forcedCategory_ = -1;  // +0xACC
+    zd_SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
     bool hatEjected_ = false;  // +0xACA
     f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor
     bool needToUsePushedAnim_ = false;  // +0xA49 m_needToUsedPushedAnim

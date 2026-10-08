@@ -217,6 +217,15 @@ public:
     f32 headshotMultiplier() const { return headshotMultiplier_; }  // +0x1C0 m_Damage_HeadshotMultiplier
     f32 legFallProbability() const { return legFallProbability_; }  // +0x1D0 m_DamageHitLegFallProbability
     u32 killedBy() const { return killedBy_; }                       // +0x358
+    // The explosions' (actor_damage.cpp; docs/gameplay/zombie_types.md 6.4). 0x10254B90: thrown
+    // (killed) when `damage` passes a draw of the table between m_DamageExplosion_
+    // EjectionThresholdMin and Max; 0x10254A90: the limbs it cuts, `damage` over a draw between
+    // m_DamageExplosion_DismemberedLimbThresholdMin and Max, rounded half away from 0 (none for a
+    // draw at most 0.0001); 0x10254B40: set on fire, a draw of the generator below
+    // m_DamageExplosion_BurningProbability
+    bool explosionEjects(f32 damage) const;
+    i32 explosionLimbs(f32 damage) const;
+    bool burnDraw() const;
 
 protected:
     // The reset's part (0x10256AC0, after the Entity's 0x1025CE00): the maximum health from
@@ -229,9 +238,10 @@ protected:
     // timers (0x10255AC0) aren't mirrored; the fall's reference is the player's (PlayableActor::
     // fallReferenceUpdate, called after)
     void actorUpdate(f32 dt);
-    // 0x10255510: a paf by its type: 0x80000 kills (vt+0x1A4), 0x100 / 0x8000 / 0x2000 / 0x100000
-    // / 0x20000 / 0x10000 the hit behaviour (vt+0x120, started directly). [I] The explosions
-    // (0x1000), 0x400, 0x4000, 0x40000 and 0x200's own paths aren't mirrored.
+    // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
+    // takes the actor away (vt+0x1A4, the entity manager's destroy list), 0x100 / 0x8000 / 0x2000
+    // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly. [I] 0x400,
+    // 0x4000, 0x40000 and 0x200's own paths aren't mirrored.
     void pafDispatch(const zd_Paf& paf);
     // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
@@ -290,6 +300,9 @@ private:
     f32 comboNoAnimTimer_[3] = {};               // +0x1F8 m_DamageCombo_*HitNoAnimTimer
     f32 deathDuration_ = 0;                      // +0x228 m_DeathDuration
     f32 autoDeathTimer_ = 0;                     // +0x22C m_AutoDeathTimer
+    f32 ejectionThreshold_[2] = {};              // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
+    f32 limbThreshold_[2] = {};                  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
+    f32 burningProbability_ = 0;                 // +0x214 m_DamageExplosion_BurningProbability
     // State
     f32 timeDead_ = 0;                           // +0x2F4
     bool released_ = false;                      // +0x2C5

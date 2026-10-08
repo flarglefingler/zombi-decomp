@@ -4,6 +4,7 @@
 #include "rabbids/behaviours/bunny/behaviour_finish_him_freeze.h"
 #include "rabbids/behaviours/bunny/behaviour_generic_action.h"
 #include "rabbids/behaviours/bunny/behaviour_grab.h"
+#include "rabbids/behaviours/bunny/behaviour_hit_explosion.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_down.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_ragdoll.h"
 #include "rabbids/behaviours/bunny/behaviour_move_and_play.h"
@@ -56,7 +57,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x0C, nullptr, 5, 0x02, 0x02);
         table.add(0x0D, nullptr, 5, 0x06, 0x06);
         table.add(0x0E, nullptr, 5, 0x06, 0x06);
-        table.add(0x0F, nullptr, 5, 0x06, 0x06);
+        table.add(0x0F, &make<zd_BehaviourHitExplosion>, 5, 0x06, 0x06);  // an explosion's hit (0x10090D70)
         table.add(0x15, nullptr, 4, 0x12, 0x12);
         table.add(0x51, &generic<0x51>, 6, 0x16, 0x10);
         table.add(0x04, nullptr, 2, 0x03, 0x03);

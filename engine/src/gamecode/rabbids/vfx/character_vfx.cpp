@@ -31,6 +31,7 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     halfHeadshot_ = v.keyField("m_HalfHeadshot_SFXTemplate").value_or(0);
     halfHeadshotJapan_ = v.keyField("m_HalfHeadshot_SFXTemplate_JAPAN").value_or(0);
     bloodspurt_ = v.keyField("m_Headshot_Bloodspurt_SFXTemplate").value_or(0);
+    explodedTpl_ = v.keyField("m_Exploded_SFXTemplate").value_or(0);
     bloodSplash_ = v.keyField("m_BloodSplash_SFXTemplate").value_or(0);
     bloodPuddle_ = v.keyField("m_BloodPuddle_SFXTemplate").value_or(0);
     bloodMouth_ = v.keyField("m_BloodMouth_SFXTemplate").value_or(0);
@@ -76,6 +77,10 @@ void CharacterVFX::clear(bool start) {
     if (headSmashed_) {
         headSmashed_ = false;
         Puppet::effectDestroy(headSmashFx_);
+    }
+    if (exploded_) {
+        exploded_ = false;
+        Puppet::effectDestroy(explodedFx_);
     }
     // 0x10267F10, 0x10265A00: the hits' and the splashes' effects
     for (zd_OBJRef*& r : hitFx_) Puppet::effectDestroy(r);

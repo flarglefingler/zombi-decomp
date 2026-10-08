@@ -20,6 +20,7 @@
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
 #include "wor/world.h"
+#include "wor/world_callbacks.h"
 #include "txt/modifier.h"
 #include "vfx/modifier.h"
 #include "vfx/particles.h"
@@ -485,6 +486,10 @@ void Objects::flush() {
         if (o->destroyed) {
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
             if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
+            // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
+            // (0x6059A0)
+            if (worldCallbacks_)
+                for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
         }
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }

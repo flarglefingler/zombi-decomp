@@ -27,6 +27,10 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     armoredBurnDuration_ = t.f("m_Armored_BurnDuration");
     armoredCanGrab_ = t.b("m_Armored_CanGrab");    // +0x4EC
     explosifCanGrab_ = t.b("m_Explosif_CanGrab");  // +0x4D6
+    explosifZoneObj_ = t.key("m_Explosif_EffectZoneObj");                  // +0x4CC
+    explodeOnMembersShoot_ = t.b("m_Explosif_ExplodeOnMembersShoot");      // +0x4D4
+    explodeOnPush_ = t.b("m_Explosif_ExplodeOnPush");                      // +0x4D5
+    explosifStopSound_ = t.f("m_Explosif_DistanceToStopSound");            // +0x4E4
     jammerReappear_[0] = t.f("m_JammerTimeBeforeReappearing");
     jammerReappear_[1] = t.f("m_JammerTimeBeforeReappearingMaxRand");
     jammerReattack_[0] = t.f("m_JammerTimeBeforeReAttaquing");
@@ -115,14 +119,14 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     explosive_ = t.explosif;  // +0xD26
     if (explosive_) {
         // The explosive: the stats, walking, not exploded (+0xD27); its zone object (a copy of
-        // m_Explosif_EffectZoneObj in +0xD28) and its body's category 0x19: [I] the explosive's
-        // package
+        // m_Explosif_EffectZoneObj in +0xD28) and its body's category 0x19
         maxHealth_ = explosifStats_.health;
         punchDamage_ = explosifStats_.punch;
         exploded_ = false;
         speedCategory_ = 1;
         rage_ = 0.0f;
         headshotMultiplierSet(explosifStats_.headshot);
+        explosiveZoneMake();
         if (BaseEnemy_Puppet* p = body()) {
             if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x19);
             p->categorySet(0x19);
