@@ -6,7 +6,7 @@
 // docs/gameplay/firearms.md 3.1.
 //
 // [I] Not mirrored: the Wii U pad's (DRC) parts (its aim application, actions 0x10A..0x10C), the
-// fire-arms' continuous and automatic fire (behaviours 0x21 and 0x5F), the reload's and the
+// grabs' escape (behaviour 0x21), the reload's and the
 // shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
 // enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
 // after the aim's but the reload (the weapon switch, the scope). docs/deviations.md T37, T48.
@@ -91,6 +91,15 @@ void zd_PlayerController::weaponControl(f32 dt) {
         }
     }
     if (!attacking) attackTime_ = -1.0f;
+
+    // [I] A continuous shot's 0x1025E900 update has no input read and otherwise keeps cycling
+    // until the clip is empty. End its resumable record when the fire or aim hold ends. The
+    // release's retail caller is still to be found; this is the controller boundary that owns
+    // the hold state in 0x100F1A90.
+    if (!attacking && w && w->attack(0).shootIsContinue && !swing_.null() && !swing_.ended()) {
+        if (const zd_BehaviourRecord* r = swing_.record(); r && r->behaviour && r->behaviour->id() == 0x20)
+            swing_.kill(true);
+    }
 
     // --- The swing or the shot ---
     // The last shot's handle (+0x88) forgotten once it ended (0x100A14D0); else the chain: the
