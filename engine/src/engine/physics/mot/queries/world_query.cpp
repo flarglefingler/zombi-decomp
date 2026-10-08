@@ -138,7 +138,7 @@ QueryResult castRayWorld(const World& world, Vec3 origin, Vec3 dir, f32 length, 
                    {std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)}};
     std::vector<Body*> candidates;
     for (Body* b : world.broadPhase().proxies())
-        if (proxyAnswers(q, *b, box, 0.0f)) candidates.push_back(b);
+        if (proxyAnswers(q, *b, box, Vec3{})) candidates.push_back(b);
     return castRayBodies(candidates, origin, dir, length, maxHits, filter);
 }
 

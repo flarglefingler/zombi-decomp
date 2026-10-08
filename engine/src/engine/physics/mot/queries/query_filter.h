@@ -35,13 +35,14 @@ inline bool entryPasses(const QueryRecord& q, const ShapeEntry& e) {
 
 // [I] The broadphase's walk (0x913A60 for a cast, 0x9132D0 for a box): a proxy whose shapes' query
 // flags (or'ed, +0x28) share a bit with the any-mask (0x91407A) and whose box meets the cast's box
-// widened by `margin` (the tree's segment test isn't transcribed: docs/deviations.md T52; any
-// proxy the segment meets passes, so only the candidates' count differs)
-inline bool proxyAnswers(const QueryRecord& q, const Body& b, const Aabb& box, f32 margin) {
+// widened by `margin` (a sweep's shape's half extents; the tree's segment test isn't transcribed:
+// docs/deviations.md T52; any proxy the segment meets passes, so only the candidates' count
+// differs)
+inline bool proxyAnswers(const QueryRecord& q, const Body& b, const Aabb& box, Vec3 margin) {
     if ((b.proxy.queryFlags & q.any) == 0) return false;
     const Aabb& a = b.proxy.aabb;
-    return !(a.min.x > box.max.x + margin || box.min.x - margin > a.max.x || a.min.y > box.max.y + margin ||
-             box.min.y - margin > a.max.y || a.min.z > box.max.z + margin || box.min.z - margin > a.max.z);
+    return !(a.min.x > box.max.x + margin.x || box.min.x - margin.x > a.max.x || a.min.y > box.max.y + margin.y ||
+             box.min.y - margin.y > a.max.y || a.min.z > box.max.z + margin.z || box.min.z - margin.z > a.max.z);
 }
 
 }  // namespace mot

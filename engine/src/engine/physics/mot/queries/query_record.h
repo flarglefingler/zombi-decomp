@@ -8,7 +8,7 @@
 // A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
 // sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,
 // its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
-// frame before the shape's cast reads it (0x8D41F0, 0x8D47F0). A shape's hit (0x24 bytes, the local
+// frame before the shape's cast reads it (0x8D41F0, 0x8D47F0, 0x8D3950). A shape's hit (0x24 bytes, the local
 // hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
 namespace mot {
 
@@ -22,6 +22,29 @@ struct RayDescriptor {
     Vec3 origin;
 };
 
+// A sphere sweep's (at +0x58): +0x60 the unit direction, +0x6C the length, +0x70 the radius,
+// +0x74 the centre at the start, +0x80 / +0x8C the sphere's box there (the centre ∓ the radius)
+struct SphereDescriptor {
+    Vec3 dir;
+    f32 length = 0;
+    f32 radius = 0;
+    Vec3 centre;
+    Vec3 boxMin, boxMax;
+};
+
+// A capsule sweep's (at +0x58): +0x60 the unit direction, +0x6C the length, +0x70 the centre at
+// the start, +0x7C the axis (unit), +0x88 the half length, +0x8C the radius, +0x90 / +0x9C the
+// capsule's box there (the centre ∓ (|axis| × half length + radius))
+struct CapsuleDescriptor {
+    Vec3 dir;
+    f32 length = 0;
+    Vec3 centre;
+    Vec3 axis;
+    f32 halfLength = 0;
+    f32 radius = 0;
+    Vec3 boxMin, boxMax;
+};
+
 struct QueryRecord {
     // +0x10: the flags (the params' +0x08: 0 from the gamecode's queries, 0x80 from the sound
     // propagation's ray, 0x5CF8B4). 0x2 the hits from inside and the exits, 0x4 every triangle of
@@ -33,7 +56,10 @@ struct QueryRecord {
     u32 materialAny = ~0u;   // +0x28: its material's queriesFlags likewise
     u32 materialAll = 0;     // +0x2C
     u32 maxHits = 0;         // +0x50 & 0x7FFFFFFF (0: an any-hit test)
-    RayDescriptor ray;       // +0x58
+    // +0x58: the descriptor, by the query's type (one of them)
+    RayDescriptor ray;
+    SphereDescriptor sphere;
+    CapsuleDescriptor capsule;
 };
 
 // A shape's hit (0x24 bytes): +0 the point, +0xC the normal, +0x18 the distance along the cast in

@@ -2,9 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <functional>
 
-#include "cob/cob.h"
 #include "mot/body.h"
 #include "mot/queries/world_query.h"
 #include "motion/collision_group.h"
@@ -16,15 +14,13 @@
 #include "motion/physics_entity.h"
 #include "motion/physics_shape.h"
 #include "motion/physics_world.h"
-#include "motion/world.h"
 #include "mth/matrix.h"
 #include "mth/trmatrix.h"
 #include "obj/game_object.h"
-#include "physics/capsule_cast.h"
 #include "skl/modifier.h"
 #include "wor/objects.h"
 
-// The worlds are tags: world 0 is the one the rays can hit.
+// The worlds are tags: the MOTION manager's worlds by index.
 struct physics::zd_World {
     i32 index = 0;
 };
@@ -56,13 +52,19 @@ struct Queries::Ray final : zd_Ray {
 
 struct Queries::Sweep final : zd_SphereSweep {
     void zd_Set(f32 r, const core::Vec3* o, const core::Vec3* d) override {
+        // 0x645F20: the radius (+4), the centre (+8), the length (+0x20: SQRTSS of 0x478EA0's
+        // (x² + y²) + z²) and the unit direction (+0x14: the delta times 1 / the length)
+#pragma clang fp contract(off)
         radius = r;
         origin = *o;
-        delta = *d;
+        length = std::sqrt((d->x * d->x + d->y * d->y) + d->z * d->z);
+        const f32 inv = 1.0f / length;
+        dir = {d->x * inv, d->y * inv, d->z * inv};
     }
+    // vt+0x10: the descriptor 0x87DCB0 copies (the same values here)
     void zd_Commit() override {}
-    f32 radius = 0;
-    core::Vec3 origin, delta;
+    f32 radius = 0, length = 0;
+    core::Vec3 origin, dir;
 };
 
 struct Queries::Capsule final : zd_CapsuleSweep {
@@ -113,28 +115,22 @@ struct Queries::Params final : zd_QueryParams {
 };
 
 struct Queries::Hit final : zd_CastHit {
-    // [I] The surface and game material of the MOTION stand-in's hit on the same segment
-    // (motion/world.h), 0 when it hits nothing; a level collision object isn't a run-time object:
-    // none. A hit of a run-time object's body: that object, its body's kind and index, its shape's
-    // sound id and game material (docs/deviations.md T37)
+    // 0x7348A0's hit: its surface (vt+0xC), game material (vt+0x10), object (vt+0x14), body kind
+    // and part, and its +8 (the body wrapper) the gamecode tells hits apart by
     u32 zd_MaterialGet() const override { return material; }
     u32 zd_GameMaterialGet() const override { return gameMaterial; }
     zd_OBJ* zd_ObjectGet() const override { return object; }
     u8 zd_BodyKindGet() const override { return kind; }
     u8 zd_ShapePartGet() const override { return part; }
-    const void* zd_ShapeGet() const override { return reinterpret_cast<const void*>(shape); }
-    // The hit's body wrapper (+8): its vt+0xC (0x726450) and vt+0x100 (0x7261E0). [I] A sweep's
-    // stand-in hit (no body): a level object's static, a run-time object's body (at its bone, T37)
-    // keyframed
-    bool zd_BodyStaticGet() const override { return body ? body->isStatic() : level; }
-    bool zd_BodyKeyframedGet() const override { return body ? body->keyframed() : !level; }
+    const void* zd_ShapeGet() const override { return body; }
+    // The hit's body wrapper (+8): its vt+0xC (0x726450) and vt+0x100 (0x7261E0)
+    bool zd_BodyStaticGet() const override { return body && body->isStatic(); }
+    bool zd_BodyKeyframedGet() const override { return body && body->keyframed(); }
     motion::PhysicsBody* body = nullptr;
-    bool level = false;
     u32 material = 0;
     u32 gameMaterial = 0;
     zd_OBJ* object = nullptr;
     u8 kind = 0, part = 0;
-    uintptr_t shape = 0;
 };
 
 // [I] MOTION isn't simulated (T37): a run-time object's MOTION component answers with its bodies
@@ -261,25 +257,20 @@ struct Queries::Result final : zd_Result {
 };
 
 struct Queries::Cast {
+    enum Kind { Ray, Sphere, Capsule } kind = Ray;
     i32 context = 0;
     zd_World* world = nullptr;
-    core::Vec3 origin, delta;
-    f32 radius = -1;  // a sphere sweep's; −1 for a ray
     i32 maxHits = 0;
-    u64 mask = 0;
-    std::vector<u32> ignored;
     Result* result = nullptr;
-    // A capsule sweep's (`capsule` set): its axis, half-length, centre, unit direction and length
-    bool capsule = false;
-    core::Vec3 axis;
-    f32 halfLength = 0, length = 0;
-    std::vector<const zd_OBJ*> ignoredObjects;
-    // A ray's descriptor as 0x7336A0 hands it to the library (the ray's committed origin, unit
-    // direction and length) and the filter's ignored library entities and flags
-    core::Vec3 dir;
-    f32 rayLength = 0;
-    std::vector<const mot::Entity*> entities;
+    // The library's filter: the params' any-mask, flags and ignored MOTION entities (0x733D30)
+    u64 mask = 0;
     u32 flags = 0;
+    std::vector<const mot::Entity*> entities;
+    // The descriptor as the record pushes copy it (0x87D990 a ray, 0x87DCB0 a sphere, 0x87D810 a
+    // capsule): the origin (a sweep's centre), the unit direction and the length; a sweep's
+    // radius, a capsule's axis and half length
+    core::Vec3 origin, dir, axis;
+    f32 length = 0, radius = 0, halfLength = 0;
 };
 
 Queries::Queries() = default;
@@ -335,26 +326,32 @@ void Queries::zd_WorldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* 
     p->world(u32(world->index)).disablePairs(*ba, *eb, flag);
 }
 
+namespace {
+
+// The params' library filter (0x733D30 at the params' +0x48), or 0xD42790's without params (any
+// −1: 0x733560, 0x7336A0)
+template <class P>
+void filterOf(const P* p, u64& mask, u32& flags, std::vector<const mot::Entity*>& entities) {
+    mask = p ? p->mask : ~0ull;
+    flags = p ? p->flags : 0u;
+    if (p) entities = p->entities;
+}
+
+}  // namespace
+
 zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) {
+    // 0x7336A0 -> 0x87E790 -> 0x87D990
     auto* result = new Result;
     const Ray& r = *static_cast<Ray*>(ray);
-    const Params* p = static_cast<Params*>(params);
     Cast c;
+    c.kind = Cast::Ray;
     c.context = context;
     c.world = world;
     c.origin = r.origin;
-    c.delta = r.delta;
     c.dir = r.dir;
-    c.rayLength = r.length;
+    c.length = r.length;
     c.maxHits = maxHits;
-    // the params' filter (+0x48), or 0xD42790's without params (any −1)
-    c.mask = p ? p->mask : ~0ull;
-    if (p) {
-        c.ignored = p->ignored;
-        c.ignoredObjects = p->ignoredObjects;
-        c.entities = p->entities;
-        c.flags = p->flags;
-    }
+    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
@@ -362,18 +359,19 @@ zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i
 
 zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_SphereSweep* sweep, i32 maxHits,
                                             zd_QueryParams* params) {
+    // vt+0x8C -> 0x87E790 -> 0x87DCB0
     auto* result = new Result;
     const Sweep& s = *static_cast<Sweep*>(sweep);
-    const Params* p = static_cast<Params*>(params);
     Cast c;
+    c.kind = Cast::Sphere;
     c.context = context;
     c.world = world;
     c.origin = s.origin;
-    c.delta = s.delta;
+    c.dir = s.dir;
+    c.length = s.length;
     c.radius = s.radius;
     c.maxHits = maxHits;
-    c.mask = p ? p->mask : motion::kDefaultQueryMask;
-    if (p) c.ignored = p->ignored;
+    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
@@ -381,211 +379,62 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
 
 zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
                                              zd_QueryParams* params) {
+    // vt+0x94 (0x7331B0) -> 0x87E790 -> 0x87D810
     auto* result = new Result;
     const Capsule& s = *static_cast<Capsule*>(sweep);
-    const Params* p = static_cast<Params*>(params);
     Cast c;
+    c.kind = Cast::Capsule;
     c.context = context;
     c.world = world;
-    c.capsule = true;
     c.origin = s.centre;
     c.axis = s.axis;
     c.halfLength = s.halfLength;
     c.radius = s.radius;
-    c.delta = s.direction * s.length;
+    c.dir = s.direction;
     c.length = s.length;
     c.maxHits = maxHits;
-    c.mask = p ? p->mask : motion::kDefaultQueryMask;
-    if (p) {
-        c.ignored = p->ignored;
-        c.ignoredObjects = p->ignoredObjects;
-    }
+    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
 }
 
-void Queries::capsuleCast(const Cast& c) {
-    // [I] The library's capsule cast stand-in (docs/deviations.md T37): each shape's first contact
-    // with the capsule (its segment, centre ± axis × half-length, and its radius) moving along
-    // delta, nearest first, at most maxHits
-    const core::Vec3 p0 = c.origin - c.axis * c.halfLength, p1 = c.origin + c.axis * c.halfLength;
-    std::vector<Hit>& out = c.result->hits;
-    auto distanceOf = [&](f32 time) { return time * c.length; };
-    // The level's collision objects (T8): one hit per instance, its nearest triangle's contact
-    if (collision_) {
-        const core::Vec3 e0 = p0 + c.delta, e1 = p1 + c.delta;
-        const f32 r = c.radius;
-        const core::Vec3 lo{std::min({p0.x, p1.x, e0.x, e1.x}) - r, std::min({p0.y, p1.y, e0.y, e1.y}) - r,
-                            std::min({p0.z, p1.z, e0.z, e1.z}) - r};
-        const core::Vec3 hi{std::max({p0.x, p1.x, e0.x, e1.x}) + r, std::max({p0.y, p1.y, e0.y, e1.y}) + r,
-                            std::max({p0.z, p1.z, e0.z, e1.z}) + r};
-        std::vector<const cob::Instance*> candidates;
-        collision_->query(lo, hi, candidates);
-        for (const cob::Instance* inst : candidates) {
-            if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || !inst->geometry) continue;
-            if (std::find(c.ignored.begin(), c.ignored.end(), inst->objectKey) != c.ignored.end()) continue;
-            const cob::Geometry& g = *inst->geometry;
-            bool found = false;
-            zd_CapsuleContact best;
-            core::Vec3 bestNormal;
-            for (const cob::Geometry::Element& el : g.elements)
-                for (const auto& t : el.triangles) {
-                    const core::Vec3 a = mth::mulPoint(inst->matrix, g.points[t[0]]);
-                    const core::Vec3 b = mth::mulPoint(inst->matrix, g.points[t[1]]);
-                    const core::Vec3 cc = mth::mulPoint(inst->matrix, g.points[t[2]]);
-                    if (std::max({a.x, b.x, cc.x}) < lo.x || std::min({a.x, b.x, cc.x}) > hi.x ||
-                        std::max({a.y, b.y, cc.y}) < lo.y || std::min({a.y, b.y, cc.y}) > hi.y ||
-                        std::max({a.z, b.z, cc.z}) < lo.z || std::min({a.z, b.z, cc.z}) > hi.z)
-                        continue;
-                    const core::Vec3 n = core::cross(b - a, cc - a);
-                    if (core::dot(n, n) == 0.0f) continue;
-                    zd_CapsuleContact k;
-                    if (!zd_SweepTriangle(p0, p1, c.delta, a, b, cc, r, k)) continue;
-                    if (found && !(k.time < best.time)) continue;
-                    best = k;
-                    bestNormal = core::normalize(n);
-                    found = true;
-                }
-            if (!found) continue;
-            Hit h;
-            h.level = true;
-            h.position = best.onTarget;
-            const core::Vec3 d = best.onCapsule - best.onTarget;
-            h.normal = core::dot(d, d) > 0.0f ? core::normalize(d) : bestNormal;
-            h.distance = distanceOf(best.time);
-            h.shape = reinterpret_cast<uintptr_t>(inst);
-            // [I] The physics world's static meshes, which the COBs stand in for here, can lie a few
-            // centimetres off them (the Safe House's concrete pillar's face 4.6 cm in front of its
-            // COB's): the contact is moved along its normal onto the MOTION mesh triangle a probe
-            // finds there (10 cm either side), whose surface it takes (motionSurface); its distance
-            // is kept (docs/deviations.md T37 (1))
-            core::Vec3 onMesh;
-            if (motionSurface(h, h.position + h.normal * 0.1f, h.normal * -0.2f, c.mask, &onMesh)) h.position = onMesh;
-            out.push_back(h);
-        }
-    }
-    // The run-time objects' bodies (bodyShapesEach): each capsule or sphere's first contact
-    bodyShapesEach(c, [&](const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s, core::Vec3 q0,
-                          core::Vec3 q1) {
-        zd_CapsuleContact k;
-        if (!zd_SweepSegment(p0, p1, c.delta, q0, q1, c.radius + s.radius, k)) return;
-        Hit h;
-        const core::Vec3 d = k.onCapsule - k.onTarget;
-        const core::Vec3 n = core::dot(d, d) > 0.0f ? core::normalize(d) : core::Vec3{0, 0, 1};
-        h.position = k.onTarget + n * s.radius;
-        h.normal = n;
-        h.distance = distanceOf(k.time);
-        bodyHitSet(h, o, mi, bi, si, s);
-        out.push_back(h);
-    });
-    std::stable_sort(out.begin(), out.end(), [](const Hit& a, const Hit& b) { return a.distance < b.distance; });
-    if (out.size() > size_t(std::max(0, c.maxHits))) out.resize(size_t(std::max(0, c.maxHits)));
-}
-
-void Queries::bodyShapesEach(const Cast& c, const BodyShapeFn& fn) const {
-    // The run-time objects' bone-linked MOTION bodies (m_linkedEntityType 1: a ragdoll's), at their
-    // bones (the skeleton's owner matrix through the object's), each shape whose query flags share
-    // a bit with the mask (motion/collision_group.h, [I] the library's test); capsules round their
-    // shape's Y axis (docs/formats/motion.md 2), spheres: their core segment (a point for a sphere)
-    if (!objects_) return;
-    for (const auto& up : objects_->all()) {
-        const obj::GameObject& o = *up;
-        if (o.destroyed || !(o.control & obj::GameObject::kControlApplied)) continue;
-        if (std::find(c.ignoredObjects.begin(), c.ignoredObjects.end(), &o) != c.ignoredObjects.end()) continue;
-        auto* skeleton = static_cast<skl::Modifier*>(o.modifier(skl::kComponent, 0));
-        if (!skeleton) continue;
-        for (size_t mi = 0; mi < o.modifierCount(motion::kComponent); mi++) {
-            const auto* m = dynamic_cast<const motion::Modifier*>(o.modifier(motion::kComponent, mi));
-            if (!m) continue;
-            const std::vector<motion::Body>& bodies = m->file().bodies;
-            for (size_t bi = 0; bi < bodies.size(); bi++) {
-                const motion::Body& body = bodies[bi];
-                if (body.linkedEntityType != 1 || skeleton->skeleton().find(body.boneChannel) < 0) continue;
-                const core::Mat4 bodyWorld = mth::mul(skeleton->bone(body.boneChannel), o.matrix);
-                for (size_t si = 0; si < body.shapes.size(); si++) {
-                    const motion::Shape& s = body.shapes[si];
-                    if (!(motion::queryFlags(s) & c.mask)) continue;
-                    if (s.type != motion::Shape::Capsule && s.type != motion::Shape::Sphere) continue;
-                    const core::Mat4 w = mth::mul(s.transform(), bodyWorld);
-                    const core::Vec3 centre{w.m[12], w.m[13], w.m[14]};
-                    core::Vec3 q0 = centre, q1 = centre;
-                    if (s.type == motion::Shape::Capsule) {
-                        const core::Vec3 y = core::normalize(core::Vec3{w.m[4], w.m[5], w.m[6]});
-                        q0 = centre - y * s.halfLength;
-                        q1 = centre + y * s.halfLength;
-                    }
-                    fn(o, mi, bi, si, s, q0, q1);
-                }
-            }
-        }
-    }
-}
-
-void Queries::bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi, size_t si, const motion::Shape& s) {
-    h.object = const_cast<obj::GameObject*>(&o);
-    // [I] The body's kind (its vt+0xC): the index of its MOTION component among the object's, which
-    // the paf records' reader picks the component with (0x1025C0A0)
-    h.kind = u8(mi & 3);
-    h.part = u8(bi);
-    h.material = s.soundMaterialId;     // 0x645540: a shape that isn't a mesh, its own (+0x14)
-    h.gameMaterial = s.gameMaterialId;  // 0x645210: its own (+0x10)
-    h.shape = reinterpret_cast<uintptr_t>(&o) ^ (uintptr_t(mi + 1) << 20) ^ (uintptr_t(bi) << 8) ^ si;
-}
-
-zd_OBJ* Queries::levelObjectOf(u32 objectKey) {
-    if (!objects_ || !motion_) return nullptr;
+zd_OBJ* Queries::levelObjectOf(const motion::Modifier& m) {
+    if (!objects_) return nullptr;
+    const u32 key = m.objectKey();
     // A level object the world runs (one with a gamecode instance), else a stand-in of it
     for (const auto& up : objects_->all())
-        if (up->zd_level && !up->destroyed && up->key() == objectKey) return up.get();
-    std::unique_ptr<obj::GameObject>& o = levelObjectsByKey_[objectKey];
+        if (up->zd_level && !up->destroyed && up->key() == key) return up.get();
+    std::unique_ptr<obj::GameObject>& o = levelObjectsByKey_[key];
     if (!o) {
-        o = std::make_unique<obj::GameObject>(*objects_, objectKey, false);
-        if (const core::Mat4* m = motion_->objectTransform(objectKey)) o->matrix = *m;
+        o = std::make_unique<obj::GameObject>(*objects_, key, false);
+        o->matrix = m.objectMatrix();
         o->initMatrix = o->matrix;
     }
     return o.get();
 }
 
-zd_OBJ* Queries::levelObjectOf(const cob::Instance& inst) {
-    if (!objects_) return nullptr;
-    if (inst.zd_followsObject)
-        for (const auto& up : objects_->all())
-            if (up->zd_level && !up->destroyed && up->key() == inst.objectKey) return up.get();
-    std::unique_ptr<obj::GameObject>& o = levelObjects_[&inst];
-    if (!o) {
-        o = std::make_unique<obj::GameObject>(*objects_, inst.objectKey, false);
-        o->matrix = inst.matrix.toMat4();
-        o->initMatrix = o->matrix;
-    }
-    return o.get();
-}
-
-bool Queries::motionSurface(Hit& h, core::Vec3 from, core::Vec3 delta, u64 mask, core::Vec3* point) const {
-    h.material = 0;
-    h.gameMaterial = 0;
-    motion::World::Hit m;
-    if (!motion_ || !motion_->rayCast(from, delta, mask, m)) return false;
-    h.material = m.soundMaterial;      // 0x645540
-    h.gameMaterial = m.gameMaterial;   // 0x645280
-    if (point) *point = m.point;
-    return true;
-}
-
-void Queries::rayCast(const Cast& c) {
-    // 0x7336A0: the library's ray (0x87E790 -> 0x87D990, run by the context: mot/queries/
-    // world_query.h) against the world's bodies, the params' filter (its any-mask, the ignored
-    // objects' MOTION entities), at most maxHits hits nearest first; each library hit into the
-    // engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry (+0x10),
-    // triangle (+0x14), position, normal and distance
+void Queries::libraryCast(const Cast& c) {
+    // The library's cast (0x87E790, run by the context: mot/queries/world_query.h) against the
+    // world's bodies, the params' filter, at most maxHits hits nearest first; each library hit into
+    // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
+    // (+0x10), triangle (+0x14), position, normal and distance
     motion::Physics* p = motion::Physics::instance();
     if (!p || !c.world || u32(c.world->index) >= p->worldCount()) return;
+    const mot::World& world = p->world(u32(c.world->index)).library();
     mot::QueryFilter f;
     f.any = c.mask;
     f.ignored = c.entities;
     f.flags = c.flags;
-    const mot::QueryResult r = mot::castRayWorld(p->world(u32(c.world->index)).library(), c.origin, c.dir, c.rayLength,
-                                                 u32(std::max(0, c.maxHits)), f);
+    const u32 maxHits = u32(std::max(0, c.maxHits));
+    mot::QueryResult r;
+    if (c.kind == Cast::Ray)
+        r = mot::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
+    else if (c.kind == Cast::Sphere)
+        r = mot::castSphereWorld(world, mot::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
+    else
+        r = mot::castCapsuleWorld(
+            world, mot::capsuleDescriptor(c.origin, c.axis, c.halfLength, c.radius, c.dir, c.length), maxHits, f);
     c.result->hit = r.hit;
     for (const mot::QueryHit& q : r.hits) {
         auto* body = static_cast<motion::PhysicsBody*>(q.body->userData);
@@ -600,7 +449,6 @@ void Queries::rayCast(const Cast& c) {
 
 void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 triangle) {
     h.body = &body;
-    h.level = body.isStatic();
     // hit vt+0xC (0x7347D0 -> 0x645540) and vt+0x10 (0x7346F0 -> 0x645210)
     h.material = motion::hitSurface(body, entry, triangle);
     h.gameMaterial = motion::hitGameMaterial(body, entry, triangle);
@@ -608,7 +456,7 @@ void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 tr
     // engine's world doesn't run has none [I]: the level object the world runs, else a stand-in of
     // it (docs/deviations.md T22)
     const motion::Modifier* m = body.entity().owner;
-    h.object = m && m->owner() ? const_cast<obj::GameObject*>(m->owner()) : (m ? levelObjectOf(m->objectKey()) : nullptr);
+    h.object = m && m->owner() ? const_cast<obj::GameObject*>(m->owner()) : (m ? levelObjectOf(*m) : nullptr);
     // The entity's vt+0xC (0x72DE40 -> 0x7510C0): its modifier's rank among its object's MTNs; the
     // body wrapper's vt+8 (0x725990): its index in its entity
     u8 rank = 0;
@@ -617,35 +465,12 @@ void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 tr
             if (m->owner()->modifier(motion::kComponent, i) == m) rank = u8(i);
     h.kind = rank;
     h.part = u8(body.index());
-    // the hit's +8, which the gamecode tells hits apart by (0x10066FC7): the body wrapper
-    h.shape = reinterpret_cast<uintptr_t>(&body);
 }
 
 void Queries::zd_QueriesRun(i32 context) {
-    for (const Cast& c : queued_) {
-        if (c.context != context || !c.world || c.maxHits < 0) continue;
-        if (!c.capsule && c.radius < 0.0f) {
-            rayCast(c);  // (either world: the library's)
-            continue;
-        }
-        if (c.world->index != 0) continue;
-        if (c.capsule) {
-            if (c.maxHits >= 1) capsuleCast(c);
-            continue;
-        }
-        if (!collision_) continue;
-        // [I] The sweep's mask isn't tested: the stand-in's collision objects answer every mask
-        cob::World::RayHit hit;
-        if (!collision_->sphereCast(c.origin, c.delta, c.radius, hit, &c.ignored)) continue;
-        c.result->hit = true;
-        if (c.maxHits < 1) continue;  // (room for no hit: whether it hit only)
-        Hit h;
-        h.level = true;
-        h.position = hit.point;
-        h.normal = hit.normal;
-        h.distance = hit.fraction * std::sqrt(core::dot(c.delta, c.delta));
-        c.result->hits.push_back(h);
-    }
+    // vt+0xFC (0x8D2760): the context's queued casts, in the order they were queued
+    for (const Cast& c : queued_)
+        if (c.context == context && c.world && c.maxHits >= 0) libraryCast(c);
     std::erase_if(queued_, [&](const Cast& c) { return c.context == context; });
 }
 

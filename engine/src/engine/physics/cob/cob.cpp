@@ -9,7 +9,6 @@
 #include "core/log.h"
 #include "k3d/light.h"  // readModifierHeader
 #include "k3d/scene.h"
-#include "mth/wml.h"
 
 namespace cob {
 
@@ -147,56 +146,6 @@ void World::query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& ou
             continue;
         out.push_back(&i);
     }
-}
-
-namespace {
-bool ignoredBy(const std::vector<u32>* ignored, u32 objectKey) {
-    return ignored && std::find(ignored->begin(), ignored->end(), objectKey) != ignored->end();
-}
-}  // namespace
-
-bool World::sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& hit, const std::vector<u32>* ignored) const {
-    const core::Vec3 end = origin + delta;
-    const core::Vec3 lo{std::min(origin.x, end.x) - radius, std::min(origin.y, end.y) - radius, std::min(origin.z, end.z) - radius};
-    const core::Vec3 hi{std::max(origin.x, end.x) + radius, std::max(origin.y, end.y) + radius, std::max(origin.z, end.z) + radius};
-    std::vector<const Instance*> candidates;
-    query(lo, hi, candidates);
-    bool found = false;
-    hit.fraction = 1;
-    const mth::wml::Sphere sphere{origin, radius};
-    for (const Instance* inst : candidates) {
-        if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || !inst->geometry) continue;
-        if (ignoredBy(ignored, inst->objectKey)) continue;
-        const Geometry& g = *inst->geometry;
-        for (size_t e = 0; e < g.elements.size(); e++) {
-            const Geometry::Element& el = g.elements[e];
-            for (size_t t = 0; t < el.triangles.size(); t++) {
-                const core::Vec3 a = mth::mulPoint(inst->matrix, g.points[el.triangles[t][0]]);
-                const core::Vec3 b = mth::mulPoint(inst->matrix, g.points[el.triangles[t][1]]);
-                const core::Vec3 c = mth::mulPoint(inst->matrix, g.points[el.triangles[t][2]]);
-                // [I] The stand-in leaves out the triangles out of the sweep's box and those without an
-                // area (for which the swept test answers "touching" wherever they are)
-                if (std::max({a.x, b.x, c.x}) < lo.x || std::min({a.x, b.x, c.x}) > hi.x || std::max({a.y, b.y, c.y}) < lo.y ||
-                    std::min({a.y, b.y, c.y}) > hi.y || std::max({a.z, b.z, c.z}) < lo.z || std::min({a.z, b.z, c.z}) > hi.z)
-                    continue;
-                const core::Vec3 n = core::cross(b - a, c - a);
-                if (core::dot(n, n) == 0.0f) continue;
-                const mth::wml::Triangle tri{a, b - a, c - a};
-                f32 time = 0;
-                int quantity = 0;
-                core::Vec3 points[6];
-                if (!mth::wml::findIntersection(tri, {0, 0, 0}, sphere, delta, time, 1.0f, quantity, points)) continue;
-                if (time < 0.0f) time = 0.0f;  // already touching (666 / 667 with −1)
-                if (time > hit.fraction || (found && time == hit.fraction)) continue;
-                hit.fraction = time;
-                hit.point = quantity > 0 ? points[0] : origin + delta * time;
-                hit.normal = core::normalize(n);
-                hit.cob = inst;
-                found = true;
-            }
-        }
-    }
-    return found;
 }
 
 size_t World::triangleCount() const {

@@ -101,24 +101,6 @@ public:
     // The instances whose world box overlaps [lo, hi], in the order they were added.
     void query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const;
     size_t triangleCount() const;
-
-    // A sweep's hit: the point, the triangle's world normal, the fraction of the segment, the
-    // instance and its triangle (element, index in it).
-    struct RayHit {
-        core::Vec3 point, normal;
-        f32 fraction = 1;
-        const Instance* cob = nullptr;
-        u32 element = 0, triangle = 0;
-    };
-    // [I] A stand-in for the gamecode's sphere sweep against "Physics Main World" (physics::Interface
-    // vt+0x8C; docs/deviations.md T25 (3)): MOTION's library sweeps aren't implemented yet, and the
-    // level's MOTION bodies are built from the same .geo meshes as its COBs. For each of the COBs
-    // the DYN collides with, those of the objects in `ignored` (keys) left out, the first contact of
-    // a sphere of `radius` moving from origin along delta with their triangles (Wml's moving
-    // sphere against a triangle, mth/wml.h; a sphere already touching one at the start hits at 0).
-    // hit.fraction: the contact's fraction of delta.
-    bool sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& hit,
-                    const std::vector<u32>* ignored = nullptr) const;
 };
 
 // Loads the .coi, meshes and material lists of the scene's collision objects. An object is active

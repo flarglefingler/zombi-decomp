@@ -135,7 +135,6 @@
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
-#include "motion/world.h"
 #include "obj/game_object.h"
 #include "core/log.h"
 #include "k3d/scene.h"
@@ -391,9 +390,6 @@ int main(int argc, char** argv) {
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
     player.loadNavigation(worlds);
-    // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
-    const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
-    player.setMotion(&motion);
     player.setLevelMotion(lib, scene.motionObjects);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     std::unique_ptr<snd::System> sound;
