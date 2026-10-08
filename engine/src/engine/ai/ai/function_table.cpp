@@ -103,10 +103,12 @@ AIFunctionTable build() {
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;
     t.TBL_ObjGetById = tbl::TBL_ObjGetById;
+    t.TBL_DuplicateShapeObj = tbl::TBL_DuplicateShapeObj;
     t.TBL_NumShapesGet = tbl::TBL_NumShapesGet;
     t.OBJ_ApplyRankGet = obj::OBJ_ApplyRankGet;
     t.OBJ_ApplyRankSet = obj::OBJ_ApplyRankSet;
     t.OBJ_CustomBitsGet = obj::OBJ_CustomBitsGet;
+    t.OBJ_CustomBitsSet = obj::OBJ_CustomBitsSet;
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
     t.OBJ_BankingSet = obj::OBJ_BankingSet;

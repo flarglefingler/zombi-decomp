@@ -42,6 +42,7 @@ Skeleton Skeleton::load(const res::Resource& resource) {
         global[i] = p < 0 ? s.bones_[i].local : mth::mul(s.bones_[i].local, global[size_t(p)]);
         s.invBind_.push_back(mth::invertAffine(global[i]));
     }
+    s.bind_ = global;  // skn+0x18
     // u32 b_HasMorph (0x636950): morph targets follow when set, and they aren't read
     if (r.readU32()) {
         LOG_WARN(".skn: morph targets aren't read; no Edge skeleton");

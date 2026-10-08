@@ -22,6 +22,8 @@ Actor::Actor(const reflx::View& values, const char* className)
     deathDuration_ = values.f32Field("m_DeathDuration").value_or(0.0f);
     autoDeathTimer_ = values.f32Field("m_AutoDeathTimer").value_or(0.0f);
     keepCadaver_ = values.boolField("m_KeepCadaver").value_or(false);
+    burnDuration_ = values.f32Field("m_BurnDuration").value_or(0.0f);
+    burnDamageAmount_ = values.f32Field("m_BurnDamageAmount").value_or(0.0f);
     headshotMultiplier_ = values.f32Field("m_Damage_HeadshotMultiplier").value_or(0.0f);
     legFallProbability_ = values.f32Field("m_DamageHitLegFallProbability").value_or(0.0f);
     damageCoefFromDotDir_ = curveGet(values.keyField("m_DamageCoefFromDotDir").value_or(0));

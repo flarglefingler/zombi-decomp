@@ -145,6 +145,7 @@ ENTRIES = [
     (1070, 'void', 'zd_OBJ* object, i64 set, i64 clear',
      'the run-time control flags |= set, &= ~clear, then the applied and rendered bits (0x632BA0, 0x632D10)', None),
     (1072, 'i64', 'zd_OBJ* object', "the object's custom bits (+0x20, from mu32_CustomBitsInit)", None),
+    (1074, 'void', 'zd_OBJ* object, i64 set, i64 clear', "the object's custom bits (+0x20) |= set, then &= ~clear", None),
     (1080, 'zd_OBJ*', 'zd_OBJ* model', 'a new object in the world, copied from a model object with its modifiers', None),
     (1088, 'zd_OBJ*', 'zd_OBJ* object', "the object's father in its hierarchy (+0xC's +8), null for none", None),
     (1090, 'void', 'zd_OBJ* object', "the object out of its father's hierarchy (0x62F1D0 with none)", None),
@@ -304,6 +305,9 @@ ENTRIES = [
     (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
     (2720, 'i64', 'zd_MDF* visual, i64 inst, i64 level', "the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last",
      None),
+    (2724, 'zd_OBJ*', 'zd_MDF* table, i64 channel, i64 id, core::Mat4* bind',
+     "a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of "
+     "the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one", None),
 ]
 
 

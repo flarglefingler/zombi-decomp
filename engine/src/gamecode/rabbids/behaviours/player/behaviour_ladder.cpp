@@ -119,8 +119,9 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
     const bool noReach = !callback_->reachPosition();  // vt+0xA0 (1 in every shipped ladder)
     const i32 act = p.actions().action();              // +0xE8
     if (act != kUpEnter && act != kDownEnter) {
-        // The weapon down (its action no longer playing, or no weapon: PA vt+0x1D4, none here)
-        const bool weaponDown = true;
+        // 0x100FB490: wait for 49/54 Weapon_TakeIn to finish before starting 310/321.
+        // PA vt+0x1D4 is 0x100E6D30, which accepts no lowering action or a finished one.
+        const bool weaponDown = a.loweredOrNone();
         if (p.actions().zd_NotPlaying(act) || weaponDown) {
             // The entry: the callback's point brought down by its height (vt+0x60), 0.5 m out
             // along its direction (not normalised); the actor's object within 0.316 m of it

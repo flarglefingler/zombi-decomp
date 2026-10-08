@@ -140,6 +140,14 @@ public:
     // and a floating zone's factor); with `wake` the body woken (behaviour 9's paf impulse,
     // 0x10261440)
     virtual void zd_ImpulseApply(const core::Vec3* impulse, bool shot, bool wake) = 0;
+    // vt+0x34 (0x724A30): an impulse at the world point `point` (nothing on a static body), `shot`
+    // scaled as a shot's (0x7247C0), with `pointShot` the point moved 60% of the way to the world
+    // centre of mass first (0x724660(point, 0): × 0.4 + × 0.6), `wake` waking the body (the
+    // armored zombie's thrown helmet, 0x1008CA20)
+    virtual void zd_ImpulseApplyAt(const core::Vec3* impulse, const core::Vec3* point, bool shot, bool pointShot,
+                                   bool wake) = 0;
+    // vt+0x78 (0x729CB0): the body's world matrix set (rows X, Y, Z, T; 0x79FA10, 0x878CC0)
+    virtual void zd_MatrixSet(const core::Mat4* m) = 0;
     // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds
     // (linear and angular velocity, still duration; the hung zombie's 0.3, 0.3, 0.4, 0x100994A0)
     virtual void zd_SleepingLinearVelocitySet(f32 v) = 0;
@@ -224,6 +232,10 @@ public:
     // `RagdollMaxCount:N`, a bare `RagdollMaxCount` 0), the enemy manager's ragdoll cap (+0x29C,
     // read at its reset 0x10292110)
     virtual u32 zd_RagdollMaxCountGet() const = 0;
+    // The world's vt+0xC (0x730950; the world from vt+0x1C): the collisions between every body of
+    // `a` and every body of `b` switched off (vt+0x14, 0x7307A0: the library's pair filter
+    // 0x8779F0), `flag` handed on (the armored zombie's thrown helmet and its body, 0x1008CA20)
+    virtual void zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) = 0;
 
 protected:
     ~Interface() = default;

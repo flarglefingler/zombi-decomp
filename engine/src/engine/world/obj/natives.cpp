@@ -67,6 +67,14 @@ void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank) {
 
 i64 OBJ_CustomBitsGet(zd_OBJ* object) { return object ? i64(GameObject::from(object)->customBits) : 0; }
 
+void OBJ_CustomBitsSet(zd_OBJ* object, i64 set, i64 clear) {
+    // 0x6CDBA0: +0x20 |= set, then &= ~clear
+    if (!object) return;
+    u32& bits = GameObject::from(object)->customBits;
+    bits |= u32(set);
+    bits &= ~u32(clear);
+}
+
 i64 OBJ_IsRender(zd_OBJ* object) {
     return object && (GameObject::from(object)->control & GameObject::kControlRendered) ? 1 : 0;
 }

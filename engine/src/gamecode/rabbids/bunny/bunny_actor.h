@@ -367,6 +367,8 @@ private:
     zd_SpecialStats superStats_;     // +0x554, +0x558, +0x55C m_SuperZombie_*
     zd_SpecialStats screamerStats_;  // +0x574, +0x578, +0x57C m_Screamer_*
     f32 armoredBurnDuration_ = 0;    // +0x508 m_Armored_BurnDuration
+    bool armoredCanGrab_ = false;    // +0x4EC m_Armored_CanGrab
+    bool explosifCanGrab_ = false;   // +0x4D6 m_Explosif_CanGrab
     f32 jammerReappear_[2] = {};     // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
     f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
     f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
