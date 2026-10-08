@@ -217,6 +217,12 @@ public:
     // mode 1, docs/gameplay/zombies.md 3.1), so a spawner that waits for its script spawns. A test
     // switch (docs/deviations.md 7); how many were applied.
     int spawnerApply(const big::Library& library, const std::string& name);
+    // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
+    bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    // zd_player --custom-bits: the level object `name`'s custom bits |= set, then &= ~clear, as
+    // OBJ_CustomBitsSet does (a test switch for what its interaction does, docs/deviations.md 7);
+    // false without the object
+    bool customBitsSet(const big::Library& library, const std::string& name, u32 set, u32 clear);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }

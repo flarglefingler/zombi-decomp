@@ -1,0 +1,429 @@
+#include "rabbids/missions/mission_manager.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/player/player_manager.h"
+
+namespace rabbids {
+
+namespace {
+MissionManager* g_instance = nullptr;  // DAT_1039602C
+
+void missionLog(i32 mission, i32 objective, i32 what) {
+    zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
+    zd_FlowLogAdd(e);
+}
+}  // namespace
+
+MissionManager::MissionManager(const reflx::View& values) {
+    // 0x102E5970: the global; +0xAC = 1; then 0x102E7340 before the values are in (the loops over the
+    // missions and the active list find none): the HUD's recap reset and the queues emptied
+    g_instance = this;
+    showMissions_ = true;
+    recapReset();
+    for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++) missions_.emplace_back(values.element("m_missions", i));
+    for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
+        genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
+    displayTree_ = values.boolField("m_displayTree").value_or(false);
+    missionActivationDuration_ = values.f32Field("m_missionActivationDisplayDuration").value_or(0.0f);
+    missionValidationDuration_ = values.f32Field("m_missionValidationDisplayDuration").value_or(0.0f);
+    missionDeactivationDuration_ = values.f32Field("m_missionDesactivationDisplayDuration").value_or(0.0f);
+    objectiveActivationDuration_ = values.f32Field("m_objectiveActivationDisplayDuration").value_or(0.0f);
+    objectiveValidationDuration_ = values.f32Field("m_objectiveValidationDisplayDuration").value_or(0.0f);
+    objectiveDeactivationDuration_ = values.f32Field("m_objectiveDesactivationDisplayDuration").value_or(0.0f);
+    nextObjectiveActivationDelay_ = values.f32Field("m_nextObjectiveActivationDelay").value_or(0.0f);
+}
+
+MissionManager::~MissionManager() {
+    if (g_instance == this) g_instance = nullptr;
+}
+
+MissionManager* MissionManager::instance() { return g_instance; }
+
+void MissionManager::recapReset() {
+    if (zd_Hud* hud = zd_GameHud()) {
+        hud->recapDisplay(0, 1);  // 0x1012ECC0
+        hud->recapHideAll(1);     // 0x1012F530
+    }
+    missionEntries_.clear();
+    objectiveEntries_.clear();
+}
+
+void MissionManager::zd_Reset() {
+    // 0x102E9B00
+    bannerClock_ = 0;
+    recapFlags_ = 0;
+    showMissions_ = true;
+    reminderDone_ = false;
+    reminderFrames_ = 0;
+    // 0x102E7340
+    genericObjectivesRemove();
+    for (s_mission& m : missions_) {
+        m.active = m.validated = false;
+        for (s_objective& o : m.objectives) {
+            o.active = o.validated = false;
+            markerApply(o, false);
+            // (a sector but 20: the macro map's 0x10215940(sector, 0), AI manager slot 0x18: [I] the
+            // pad's map isn't mirrored)
+        }
+    }
+    active_.clear();
+    recapReset();
+}
+
+void MissionManager::zd_Init() {
+    // 0x102E8A60
+    for (size_t i = 0; i < missions_.size(); i++) {
+        s_mission& m = missions_[i];
+        m.index = i32(i);
+        for (size_t k = 0; k < m.objectives.size(); k++) {
+            m.objectives[k].index = i32(k);
+            m.objectives[k].missionIndex = i32(i);
+        }
+    }
+    recapReset();
+    sounds_.init(object);                    // 0x10039B30 (+0xD0)
+    soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
+    // (0x101BE270: the missions restored from the profile, [I] no saves)
+}
+
+s_mission* MissionManager::mission(i32 enumID) {
+    // 0x102E6B40
+    for (s_mission& m : missions_)
+        if (m.enumID == enumID) return &m;
+    return nullptr;
+}
+
+s_mission* MissionManager::missionAt(u32 index) {
+    // 0x102E6B80
+    return index < missions_.size() ? &missions_[index] : nullptr;
+}
+
+s_objective* MissionManager::objective(i32 missionID, i32 objectiveID) {
+    // 0x102E6BB0
+    s_mission* m = mission(missionID);
+    return m ? m->objective(objectiveID) : nullptr;
+}
+
+void MissionManager::markerApply(const s_objective& o, bool apply) const {
+    // (the objective's +0x3C reference, its object's first AI modifier whose instance is a
+    // rabbids::MiniMap_Objective (0x1001AFB0: OBJ_MDFGet 0x45 and the class registrator's test with
+    // hash 0x299AA557), MDF_ControlApplySet on it.) [I] By the AI modifier's class name: the class
+    // isn't mirrored, so the world has no such instance
+    if (!o.miniMapObjective) return;
+    zd_OBJ* obj = g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective);
+    if (!obj) return;
+    for (i64 i = 0;; i++) {
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);
+        if (!m) return;
+        const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        if (name && reflx::hashName(name) == 0x299AA557u) {
+            g_AIFunctionTable->MDF_ControlApplySet(m, apply ? 1 : 0);
+            return;
+        }
+    }
+}
+
+void MissionManager::sound(i32 item) {
+    // 0x102E7310 (0x10039F00(list +0x114, item, the object, 0, 0, 0xFFFFFFFF, -1, -1, 0))
+    sounds_.play(soundList_, item, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
+}
+
+i32 MissionManager::itemCount(i32 type) const {
+    // The DRC manager's application 12 (0x102AABF0(0xC): its slot of that type), the inventory's
+    // (0x101F6E30). [I] Through DRCManager::application, the listed object of type 12
+    const DRCManager* drc = DRCManager::instance();
+    const auto* app = drc ? dynamic_cast<const AppInventory*>(drc->application(DRCManager::kInventory)) : nullptr;
+    return app ? app->countOf(type) : 0;
+}
+
+bool MissionManager::bannerHeld() {
+    // 0x102E6FF0: the DRC manager (AIManager +0x5C) and not 0x102AC010 (the game flags' bit 6 or the
+    // backpack, DRC +0x6D9)
+    const DRCManager* drc = DRCManager::instance();
+    if (!drc) return false;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const bool multiplayer = flow && (flow->flags() & 0x40u);
+    return !(multiplayer || drc->hasBackpack());
+}
+
+bool MissionManager::genericObjectivesRemove() {
+    // 0x102E6810: the generic objectives (m_genericObjectiveType 1) out of the active missions
+    bool removed = false;
+    for (s_mission* m : active_) {
+        const size_t before = m->objectives.size();
+        m->objectives.erase(std::remove_if(m->objectives.begin(), m->objectives.end(),
+                                           [](const s_objective& o) { return o.genericObjectiveType == 1; }),
+                            m->objectives.end());
+        removed = removed || m->objectives.size() != before;
+    }
+    return removed;
+}
+
+void MissionManager::activeAdd(s_mission* m) {
+    // 0x102E6190: once
+    if (std::find(active_.begin(), active_.end(), m) == active_.end()) active_.push_back(m);
+}
+
+void MissionManager::activeRemove(const s_mission* m) {
+    const auto it = std::find(active_.begin(), active_.end(), m);
+    if (it != active_.end()) active_.erase(it);
+}
+
+bool MissionManager::activate(i32 missionID, i32 objectiveID) {
+    // 0x102E7070
+    s_mission* m = mission(missionID);
+    if (!m) return false;
+    missionStart(*m, objectiveID);
+    activeAdd(m);
+    return true;
+}
+
+void MissionManager::missionStart(s_mission& m, i32 objectiveID) {
+    // 0x102E5FC0
+    if (m.validated) return;
+    const bool was = m.active;
+    m.active = true;
+    m.validated = false;
+    if (!was) missionLog(m.enumID, 0, 1);
+    missionEntryAdd(1, m.index);
+    if (s_objective* o = m.objective(objectiveID)) objectiveStart(*o, 0.0f);
+    // (the AI director, DAT_10395FF4's 0x102E2950(5, the mission): [I] not mirrored)
+}
+
+void MissionManager::objectiveStart(s_objective& o, f32 delay) {
+    // 0x102E60A0: unless validated (an active one is activated again, its banner too)
+    if (o.validated) return;
+    const bool was = o.active;
+    o.active = true;
+    o.validated = false;
+    if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
+    // (the save's snapshot of the missions, 0x101BFC40 -> 0x102E7850: [I] no saves)
+    entryAdd(1, 1, o.missionIndex, o.index, delay);
+    // (m_OasisRank_Voice >= 0: the Prepper's line through the dialogue manager, 0x10298830(the
+    // menus' text owner, 2, 0, voice, 0, 0): [I] the dialogues aren't mirrored)
+    markerApply(o, true);
+    // (a sector but 20: the macro map's 0x10215940(sector, 1): [I] not mirrored)
+}
+
+bool MissionManager::validate(i32 missionID, i32 objectiveID) {
+    // 0x102E71B0
+    sound(4);
+    s_mission* m = mission(missionID);
+    if (!m) return false;
+    s_objective* o = m->objective(objectiveID);
+    if (!o || o->type != 0) return false;
+    if (!o->validated) {
+        if (o->enumID == i32(m->objectives.size())) completionMask(*m);
+        o->active = o->validated = true;
+        playerFlags_ = 0x101;
+        missionLog(m->enumID, o->enumID, 2);
+        // (each player in the manager's slots, PM+0x10C4: the objective's m_ScoreReward, "Objective
+        // reward", 0x10024280 and 0x102A8160: [I] no score)
+    }
+    return true;
+}
+
+bool MissionManager::missionSilence(i32 missionID) {
+    // 0x102E8650
+    s_mission* m = mission(missionID);
+    if (!m) return false;
+    m->active = false;
+    m->validated = true;
+    for (s_objective& o : m->objectives) {
+        o.active = false;
+        o.validated = true;
+        markerApply(o, false);
+    }
+    activeRemove(m);
+    missionLog(m->enumID, 0, 3);
+    return true;
+}
+
+bool MissionManager::objectiveSilence(i32 missionID, i32 objectiveID) {
+    // 0x102E8740
+    s_mission* m = mission(missionID);
+    if (!m) return false;
+    s_objective* o = m->objective(objectiveID);
+    if (!o) return false;
+    o->active = false;
+    o->validated = true;
+    markerApply(*o, false);
+    missionLog(m->enumID, o->enumID, 3);
+    if (m->validated) return true;
+    bool all = true;
+    for (const s_objective& k : m->objectives)
+        if (!k.validated) {
+            all = false;
+            break;
+        }
+    m->active = !all;
+    m->validated = all;
+    if (all) {
+        activeRemove(m);
+        missionLog(m->enumID, 0, 3);
+    }
+    return true;
+}
+
+bool MissionManager::reset(i32 missionID) {
+    // 0x102E7560
+    s_mission* m = mission(missionID);
+    if (!m || std::find(active_.begin(), active_.end(), m) == active_.end()) return false;
+    // 0x102E74B0
+    m->active = m->validated = false;
+    for (s_objective& o : m->objectives) objectiveReset(o);
+    activeRemove(m);
+    missionLog(m->enumID, 0, 4);
+    return true;
+}
+
+void MissionManager::objectiveReset(s_objective& o) {
+    // 0x102E74F0
+    o.active = o.validated = false;
+    markerApply(o, false);
+    // (a sector but 20: the macro map's 0x10215940(sector, 0): [I] not mirrored)
+}
+
+bool MissionManager::missionActive(i32 id) {
+    const s_mission* m = mission(id);
+    return m && m->active;
+}
+
+bool MissionManager::missionValidated(i32 id) {
+    const s_mission* m = mission(id);
+    return m && m->validated;
+}
+
+bool MissionManager::objectiveActive(i32 missionID, i32 objectiveID) {
+    const s_objective* o = objective(missionID, objectiveID);
+    return o && o->active;
+}
+
+bool MissionManager::objectiveValidated(i32 missionID, i32 objectiveID) {
+    const s_objective* o = objective(missionID, objectiveID);
+    return o && o->validated;
+}
+
+void MissionManager::completionMask(const s_mission& m) {
+    // 0x102E7C00: the profile's progression mask of the difficulty (2 survival, SM+0xAFE; else 0
+    // casual, SM+0xAFD, or 1) gets the mission's bit (its index); on a change the mask set, the
+    // profile's change count (+0xEBC) up, [I] the UbiServices progress ("chicken" / "normal" /
+    // "survival" and the count of bits) not sent; the completion percentage goes to 0x1019F8A0, empty
+    Universe* u = Universe::instance();
+    if (!u) return;
+    SaveManager& sm = u->saves();
+    const u32 mode = sm.survivorMode() ? 2u : (sm.casual() ? 0u : 1u);
+    const u32 mask = sm.progressionMask(mode);
+    const u32 now = mask | (1u << (u32(m.index) & 0x1F));
+    if (now != mask) {
+        sm.progressionMaskSet(mode, now);
+        sm.changed();
+    }
+}
+
+bool MissionManager::objectiveDone(const s_objective& o) const {
+    // 0x102E8240: with player 0 (PM+0x10C4, +0x10C8): a plain objective when validated; an item
+    // objective when the player's actor (+0x44) and the inventory holds its item (0x101F6E30)
+    const PlayerManager* pm = PlayerManager::instance();
+    zd_Player* p = pm ? const_cast<PlayerManager*>(pm)->slot(0) : nullptr;
+    if (!p) return false;
+    if (o.type == 0) return o.validated;
+    if (o.type == 1 && p->actor) return itemCount(o.itemType) != 0;
+    return false;
+}
+
+void MissionManager::objectiveComplete(s_objective& o) {
+    // 0x102E83F0
+    if (!o.active) return;
+    o.active = false;
+    o.validated = true;
+    missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
+    // (mission 5 objective 6, 7 / 6, 13 / 1, 15 / 1, 17 / 1, 19 / 1 by index: achievements and the
+    // stats, 0x102B12E0, 0x100F6510, 0x1019F8A0, 0x102DCA50: [I] not mirrored; the save's snapshot:
+    // [I] no saves)
+    entryAdd(1, 0, o.missionIndex, o.index, 0.0f);
+    playerFlags_ = 0x101;
+    markerApply(o, false);
+    // (a sector but 20: the macro map's 0x10215940(sector, 0): [I] not mirrored)
+}
+
+void MissionManager::missionComplete(s_mission& m) {
+    // 0x102E82C0
+    m.active = false;
+    m.validated = true;
+    // (the save's snapshot: [I] no saves)
+    completionMask(m);
+    missionEntryAdd(0, m.index);
+    playerFlags_ = 0x101;
+    missionLog(m.enumID, 0, 2);
+    // (the AI director, DAT_10395FF4: 0x102E2950(2, -1), (1, 1), (4, the mission), (5, ...), 0x102E14E0,
+    // (5, ...): [I] not mirrored)
+}
+
+bool MissionManager::missionStep(s_mission& m) {
+    // 0x102E80D0: each active objective that's done completed, and the one it names activated after
+    // its delay (the manager's when < 0); in mission 18 every time, the letters (seven of item 0x218)
+    // activate objective 9; then whether every objective is validated
+    for (s_objective& o : m.objectives) {
+        if (!o.active || !objectiveDone(o)) continue;
+        objectiveComplete(o);
+        if (o.nextObjectiveEnumID != 0)
+            if (s_objective* next = m.objective(o.nextObjectiveEnumID))
+                objectiveStart(*next, o.nextActivationDelay < 0.0f ? nextObjectiveActivationDelay_ : o.nextActivationDelay);
+        if (m.enumID == 0x12 && itemCount(0x218) == 7)
+            if (s_objective* letters = m.objective(9))
+                if (!letters->active && !letters->validated) objectiveStart(*letters, 0.0f);
+    }
+    for (const s_objective& o : m.objectives)
+        if (!o.validated) return false;
+    return true;
+}
+
+void MissionManager::zd_Update(f32 dt) {
+    // 0x102E8B50
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!flow) return;
+    const u32 flags = flow->flags();
+    if ((flags & 0x40u) || !(flags & 0x20u) || (flags & 0x18u)) return;
+    if (!reminderDone_) {
+        if (u32(flow->mode() - 1) < 2u) {
+            // (the game manager's 0x10288DF0 and 0x10288D60: [I] true, as its other tests: nothing
+            // registers with it)
+            if (++reminderFrames_ >= 15) {
+                // 0x102E72C0: the mission's reminder (m_ReminderDialogs, "mission reminder list") through
+                // the dialogue manager: [I] not mirrored
+                reminderDone_ = true;
+            }
+        } else {
+            reminderDone_ = true;
+        }
+    }
+    // +0xB4 from the DRC manager's +0x2A0 (AIManager +0x5C): [I] the stand-in
+    if (!player_) player_ = true;
+    for (size_t i = 0; i < active_.size();) {
+        s_mission* m = active_[i];
+        if (!missionStep(*m)) {
+            i++;
+            continue;
+        }
+        active_.erase(active_.begin() + i32(i));
+        missionComplete(*m);
+        if (m->nextMissionEnumID != 0 && m->nextMissionObjectiveEnumID != 0)
+            activate(m->nextMissionEnumID, m->nextMissionObjectiveEnumID);
+    }
+    // (+0x64 m_displayTree: the debug display 0x102E61F0, [I] not mirrored)
+    displayUpdate(dt);
+}
+
+}  // namespace rabbids

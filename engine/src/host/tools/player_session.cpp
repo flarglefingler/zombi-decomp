@@ -138,6 +138,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
         if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
+        // The mission manager (Mng_Mission.obj, in _kit_interne, [I] by name), after the game manager
+        // whose HUD its reset and init send the recap's reset to
+        if (!objects_.load(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");
         // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
         // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
         // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
@@ -412,6 +415,14 @@ int PlayerSession::spawnerApply(const big::Library& library, const std::string& 
         applied++;
     }
     return applied;
+}
+
+bool PlayerSession::customBitsSet(const big::Library& library, const std::string& name, u32 set, u32 clear) {
+    const u32 key = library.keyByName(name + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    if (!o) return false;
+    o->customBits = (o->customBits | set) & ~clear;
+    return true;
 }
 
 bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {

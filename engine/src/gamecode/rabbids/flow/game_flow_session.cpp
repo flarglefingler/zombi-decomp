@@ -2,7 +2,10 @@
 // start (0x11), the loading (0xD, its end 0xF), the set-up (0x10), the start (0x13) and play (0x14),
 // under the session's set-up (0xC) and the session (0x12).
 
+#include <cstdio>
+
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
@@ -63,12 +66,12 @@ void zd_GameFlow::directStartEnter() {
 
 void zd_GameFlow::playersMake() {
     // 0x1019CDE0: single player (+0x84 bit 6 clear): +0x84 & ~0x1000, the controller's pad
-    // (0x10196F80(1): io::Interface vt+0x20, the Xbox pad's index, -1 without a pad) and a player of
-    // type 0 on it (0x102DC630(0, pad, 1, 1)). (The multiplayer's two players and DAT_10395FE4's
-    // +0x8C / 0x102DF440: [I] not mirrored)
+    // (0x10196F80(1): io::Interface vt+0x20, the Xbox pad's index, -1 without a pad) and player 0 on
+    // it, type 1 with the flag that becomes the game player's +0x25 (0x102DC630(0, pad, 1, 1)). (The
+    // multiplayer's two players and DAT_10395FE4's +0x8C / 0x102DF440: [I] not mirrored)
     flags_ &= ~0x1000u;
     const i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
-    if (PlayerManager* pm = PlayerManager::instance()) pm->playerAdd(0, pad);
+    if (PlayerManager* pm = PlayerManager::instance()) pm->playerAdd(0, pad, 1, true);
 }
 
 void zd_GameFlow::directStartUpdate() {
@@ -119,6 +122,11 @@ void zd_GameFlow::loadingUpdate() {
             // to it % 3 when it has none (0x101BE880)
             const u32 r = g_zd_Random.step();
             if (SaveManager* sm = saveManager(); sm && sm->voice() == -1) sm->voiceSet(i32(r % 3));
+            if (const SaveManager* sm = saveManager()) {
+                zd_FlowEvent e{zd_FlowEvent::kNote};
+                std::snprintf(e.text, sizeof(e.text), "loading: the session's kits not requested (the voice kit's index %d)", sm->voice());
+                zd_FlowLogAdd(e);
+            }
             lm->kitsSet({});                       // 0x101B24A0
             lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
             loadRequested_ = true;
@@ -185,14 +193,20 @@ void zd_GameFlow::loadingEndUpdate() {
 void zd_GameFlow::setUpEnter() {
     // 0x1019E370: the rebirth rule: 4 for the post-credits M17 (mode 7), 0x44 in Survival
     // (0x101BD280); the player manager's +0x10FC list emptied (0x10299270, [I] not mirrored); each
-    // active player's actor (0x102D93A0) and the HUD's +0xDD from the player's +0x25 ([I] not
-    // mirrored); the HUD's init (0x1012F690); the multiplayer's 0x101A4A00; the timer (+0x10) 0
+    // active player (0x102DB580) its actor (0x102D93A0), then the HUD's +0xDD from its +0x25 (1 for
+    // the single player: the HUD's init then makes its GamePad part, which hosts HUD_COMMANDER, and
+    // its start puts FIRe's players 1, 2 and 5 on the GamePad's display); the HUD's init
+    // (0x1012F690); the multiplayer's 0x101A4A00; the timer (+0x10) 0
     if (mode_ == 7)
         rule_ = 4;
     else if (SaveManager* sm = saveManager(); sm && sm->survivorMode())
         rule_ = 0x44;
     if (PlayerManager* pm = PlayerManager::instance())
-        if (pm->playersReady()) pm->playerSpawn(0);
+        if (pm->playersReady()) {
+            pm->playerSpawn(0);
+            if (const zd_Player* p = pm->slot(0))
+                if (zd_Hud* hud = zd_GameHud()) hud->zd_DrcHudSet(p->drc);
+        }
     if (zd_Hud* hud = zd_GameHud()) hud->init();
     setUpTime_ = 0;
 }

@@ -21,6 +21,13 @@ struct KeyByMission {
     KeyByMission() = default;
     explicit KeyByMission(const reflx::View& v);
 
+    // 0x101B1B70: the last entry whose mission is active (or, unless `activeOnly`, validated) and whose
+    // objective (0: any) is too; entry 0 with no mission always counts. -1 for none (or without the
+    // mission manager)
+    i32 pick(bool activeOnly) const;
+    // 0x101B1F40: the state of the pick (any progression), else entry 0's, else none (0)
+    u32 key() const;
+
     std::vector<Entry> keys;  // m_Keys (+4 data, +8 count)
 };
 

@@ -3,6 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--give-item type,count[,frame]]
+//           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -245,6 +246,21 @@ int main(int argc, char** argv) {
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
     bool flowLog = false;  // --flow: the game flow's states and events
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
+    bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
+    // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
+    struct MissionAct {
+        i32 action = 0, mission = 0, objective = 0;
+        f32 start = 0;
+    };
+    std::vector<MissionAct> missionActs;
+    // --custom-bits NAME,set,clear,T (any number): a level object's custom bits at T seconds, before the
+    // frame (a test switch)
+    struct CustomBitsSet {
+        std::string name;
+        u32 set = 0, clear = 0;
+        f32 start = 0;
+    };
+    std::vector<CustomBitsSet> customBits;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -268,6 +284,32 @@ int main(int argc, char** argv) {
             flowLog = true;
         } else if (a == "--seq") {
             seqLog = true;
+        } else if (a == "--missions") {
+            missionLog = true;
+        } else if (a == "--mission") {
+            static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
+            char action[16] = {};
+            MissionAct m;
+            m.action = -1;
+            if (std::sscanf(value().c_str(), "%15[a-z],%d,%d,%f", action, &m.mission, &m.objective, &m.start) == 4)
+                for (i32 k = 0; k < 5; k++)
+                    if (std::string(action) == kActions[k]) m.action = k;
+            if (m.action < 0) {
+                std::fprintf(stderr, "--mission needs ACTION,M,O,T (activate, validate, silence, osilence or reset; e.g. validate,1,1,2)\n");
+                return 2;
+            }
+            missionActs.push_back(m);
+        } else if (a == "--custom-bits") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            CustomBitsSet c;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%i,%i,%f", reinterpret_cast<i32*>(&c.set), reinterpret_cast<i32*>(&c.clear), &c.start) != 3) {
+                std::fprintf(stderr, "--custom-bits needs NAME,set,clear,T (e.g. GPE_Generator,1,0,2)\n");
+                return 2;
+            }
+            c.name = v.substr(0, comma);
+            customBits.push_back(c);
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -475,6 +517,14 @@ int main(int argc, char** argv) {
             case zd_FlowEvent::kEvent:
                 return flowLog ? core::format("flow event %#x %s", e.a, e.b ? "dispatched" : "posted") : "";
             case zd_FlowEvent::kNote: return flowLog ? core::format("flow %s", e.text) : "";
+            case zd_FlowEvent::kMission: {
+                if (!missionLog) return "";
+                static const char* const kWhat[] = {"?", "activated", "validated", "validated in silence", "reset", "completed"};
+                const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
+                if (e.b == 0) return core::format("mission %d %s", e.a, what);
+                return core::format("mission %d objective %d %s", e.a, e.b, what);
+            }
+            case zd_FlowEvent::kBanner: return missionLog ? core::format("banner %s", e.text) : "";
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -486,7 +536,7 @@ int main(int argc, char** argv) {
     };
     // (the play's frames numbered from 0)
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog) return;
+        if (!flowLog && !seqLog && !missionLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
@@ -515,7 +565,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog) return;
+        if (!flowLog && !seqLog && !missionLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
@@ -1339,6 +1389,20 @@ int main(int argc, char** argv) {
                 if (g.frame == frame) {
                     const bool ok = player.inventoryItemGive(g.type, g.count);
                     std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count, ok ? "" : " refused");
+                }
+            // --mission, --custom-bits: at `start`, before the frame
+            for (const MissionAct& m : missionActs)
+                if (frame == u32(std::lround(m.start / dt))) {
+                    static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
+                    const bool done = player.missionAct(m.action, m.mission, m.objective);
+                    std::printf("%6u %7.3f mission %s %d %d: %s\n", frame, frame * dt, kActions[m.action], m.mission,
+                                m.objective, done ? "done" : "refused");
+                }
+            for (const CustomBitsSet& c : customBits)
+                if (frame == u32(std::lround(c.start / dt))) {
+                    const bool done = player.customBitsSet(lib, c.name, c.set, c.clear);
+                    std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set, c.clear,
+                                done ? "" : " (no object)");
                 }
             player.frame(dt, step.input);
             frame++;

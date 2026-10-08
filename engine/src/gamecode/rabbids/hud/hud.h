@@ -93,6 +93,19 @@ public:
     // d, e as "%.2d"
     void dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i);
 
+    // +0xDD, which the game flow's set-up (0x1019E370) writes from the game player's +0x25
+    void zd_DrcHudSet(bool on) { drcHud_ = on; }
+
+    // The missions' recap (rabbids/hud/hud_recap.cpp; the mission manager's banners)
+    // 0x1012ECC0: displayRecapEvent(a, "1", "MAIN MISSION", b), a and b as "%d"
+    void recapDisplay(i32 a, i32 b);
+    // 0x1012F530: hideAllRecapEvent(the byte as "%d")
+    void recapHideAll(u8 v);
+    // 0x1012D9B0 / 0x1012DA40: displayRecapSubEvent (a mission's line) / displayRecapObjectiveEvent (an
+    // objective's) with the state's word (1 "on", 2 "off", 3 "validate", 4 "offToutNu") and the line
+    void recapSubDisplay(const std::string& text, i32 state);
+    void recapObjectiveDisplay(const std::string& text, i32 state);
+
     // Tools: the slots' texts (5, 4, 1, 2: +0x74, +0x78, +0x7C, +0x80)
     const std::string& slot(size_t i) const { return slots_[i]; }
     u32 player() const { return player_; }  // +0x00: the game player
@@ -145,8 +158,10 @@ private:
     bool lootFirst_ = false;  // +0xCE: DisplayLogLootEvent("2") to send (at y 34, which no line reaches)
     f32 lootAlpha_ = 0;       // +0xD0: the container's alpha
     f32 infoTimer_ = -1;      // +0xC8 (the info log's)
-    // +0xDC, +0xDD: [I] the GamePad's HUD, set from the game players (0x1019E370: their +0x25) and a
-    // mode (0x1010F980): taken as clear, so the GamePad's part (+0xD8, 0x10128A30) isn't made
+    // +0xDC, +0xDD: the GamePad's HUD: +0xDD set from the game players by the game flow's set-up
+    // (0x1019E370: their +0x25, 1 for the single player), +0xDC a mode (0x1010F980, [I] taken as clear).
+    // [I] The GamePad's part (+0xD8, 0x10128A30), which the init makes with +0xDD, isn't made yet
+    // (docs/gameplay/inventory.md 9.1)
     bool drcMode_ = false;    // +0xDC
     bool drcHud_ = false;     // +0xDD
     f32 queueTimer_ = 0;      // +0xE0

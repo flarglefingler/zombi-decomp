@@ -25,6 +25,16 @@ public:
     void newGame(u32 slot);
     // 0x101BD280: the current profile's survivorMode (+0xAFE)
     bool survivorMode() const { return false; }
+    // 0x101BD080: the current profile's casual difficulty (+0xAFD; the progress's "chicken")
+    bool casual() const { return false; }
+    // 0x101BCD50 / 0x101BE8B0: the missions completed at a difficulty (0 casual +0x314, 1 normal +0x318,
+    // 2 survival +0x31C; another: 0, not kept), a bit per mission index (the mission manager's 0x102E7C00)
+    u32 progressionMask(u32 mode) const { return mode < 3 ? progressionMasks_[mode] : 0; }
+    void progressionMaskSet(u32 mode, u32 mask) {
+        if (mode < 3) progressionMasks_[mode] = mask;
+    }
+    // 0x101BCDE0: the profile changed (+0xEBC counted up)
+    void changed() { changes_++; }
     // 0x101BE4F0: the session restored from the profile after a load ([I] nothing to restore)
     void restore() {}
     // The current profile's player character's voice index (its DNA's +0x70, -1 none), which the
@@ -33,7 +43,9 @@ public:
     void voiceSet(i32 v) { voice_ = v; }  // 0x101BE880
 
 private:
+    u32 progressionMasks_[3] = {};  // +0x314, +0x318, +0x31C
     bool hasProfile_ = false;  // +0xAF4
+    u32 changes_ = 0;          // +0xEBC
     u32 slot_ = 0;             // +0xEB4
     i32 voice_ = -1;
 };

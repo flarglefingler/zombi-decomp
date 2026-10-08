@@ -22,6 +22,11 @@ reflx::zd_Method g_methods[] = {
     {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
+    {"Exec_ActivateMissionObjective", 0, 0, &exec::activateMissionObjective},  // 0x1001B1F0
+    {"Exec_ValidateMissionObjective", 0, 0, &exec::validateMissionObjective},  // 0x1001BF40
+    {"Exec_ResetMission", 0, 0, &exec::resetMission},                          // 0x1001BB20
+    {"Exec_ValidateMissionInSilence", 0, 0, &exec::validateMissionInSilence},  // 0x1001BF10
+    {"Exec_ValidateMissionObjectiveInSilence", 0, 0, &exec::validateMissionObjectiveInSilence},  // 0x1001BF70
 };
 }  // namespace
 

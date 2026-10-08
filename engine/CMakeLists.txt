@@ -452,6 +452,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
   src/gamecode/rabbids/string_struct.cpp
   src/gamecode/rabbids/hud/hud.cpp
+  src/gamecode/rabbids/hud/hud_recap.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_element.cpp
   src/gamecode/rabbids/hud/hud_crosshair.cpp
@@ -478,6 +479,11 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
+  src/gamecode/rabbids/scripts/trigger_test_missions.cpp
+  src/gamecode/rabbids/missions/mission.cpp
+  src/gamecode/rabbids/missions/mission_manager.cpp
+  src/gamecode/rabbids/missions/mission_display.cpp
   src/gamecode/rabbids/managers/game_manager_items.cpp
   src/gamecode/rabbids/hud/fire_manager.cpp
   src/gamecode/rabbids/managers/shape_manager.cpp

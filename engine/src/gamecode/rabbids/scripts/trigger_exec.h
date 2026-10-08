@@ -45,6 +45,12 @@ i32 teleporter(ai::Model*, const reflx::zd_MethodParams*);               // 0x10
 i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams*);             // 0x1001FA60
 i32 playSnd(ai::Model*, const reflx::zd_MethodParams*);                  // 0x10021870
 i32 startFade(ai::Model*, const reflx::zd_MethodParams*);                // 0x10022C70
+// (rabbids/scripts/trigger_exec_missions.cpp)
+i32 activateMissionObjective(ai::Model*, const reflx::zd_MethodParams*);          // 0x1001E570
+i32 validateMissionObjective(ai::Model*, const reflx::zd_MethodParams*);          // 0x10023F50
+i32 resetMission(ai::Model*, const reflx::zd_MethodParams*);                      // 0x10021EC0
+i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams*);          // 0x10023EE0
+i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams*); // 0x10023FF0
 }  // namespace exec
 
 }  // namespace sharedLib

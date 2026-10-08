@@ -313,6 +313,13 @@ TEXTS=(
   "inventory_pickup_upstairs|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.91,-37.40,62.95,180 --profile rebirth --input 20~.~0,8;30~.;40~E;30~. --every 30 --interact --inventory"
   "inventory_pickup_full|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
+  # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
+  "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~. --every 30 --flow"
+  "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --input 600~. --every 600 --seq"
+  "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --input 120~. --every 120 --seq"
+  "missions_nightmare|zd_player --wog M00_Nightmare --input 720~. --every 720 --missions --hud"
+  "missions_generator|zd_player --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
+  "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"

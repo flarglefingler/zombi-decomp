@@ -63,6 +63,10 @@ struct zd_Player {
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
+    // +0x25: the request's flag (0x102DC630's last argument, 1 for the single player's), which the
+    // game player takes with its pad and type when it's made (0x102D92C0); the game flow's set-up
+    // gives the HUD its +0xDD from it (0x1019E370)
+    bool drc = false;
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
@@ -92,9 +96,11 @@ public:
     // (+0x10E4, +0x10E8) taken down, the slots inactive (+0x10C4), the requests (+0x10F4) dropped.
     // [I] Slot 0's record is kept (its actor isn't made yet in a direct start)
     void playersRemove();
-    // 0x102DC630 (0x1019CDE0): a local player of `type` on `pad` unless one has that pad: [I] slot 0
-    // made active at once (the original queues it, +0x10F0, for 0x102DA610), the count (+0x10E4) one more
-    void playerAdd(i32 type, i32 pad);
+    // 0x102DC630(index, pad, type, flag) (0x1019CDE0): unless a player or a request has that pad and
+    // while there's room, the request {pad, type, flag} queued (+0x10F0, 0x1026B9C0) and the game
+    // player made (0x102D92C0), which takes the request's pad (+0x2C), type (+0x30) and flag (+0x25).
+    // [I] Single player's slot 0 made active at once, the count (+0x10E4) one more
+    void playerAdd(u32 index, i32 pad, i32 type, bool flag);
     // 0x102DC390: no player waiting to be made (+0x110C) and one at least (+0x10E4)
     bool playersReady() const { return active_ && count_ != 0; }
     u32 playerCount() const { return count_; }  // +0x10E4

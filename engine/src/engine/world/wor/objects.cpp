@@ -484,7 +484,7 @@ void Objects::worldFrameEnd() {
         // re-init, only the pause flags: the modifiers' vt+0x1C (the AI instances' values re-applied
         // and their resets, vt+0x10), the matrix, the sectors and the change flags aren't mirrored;
         // nor 0x601BC0's deletion of the copies OBJ_Duplicate made (+0x18 & 0x10000000) before it
-        // (docs/deviations.md T72)
+        // (docs/deviations.md T73)
         for (const auto& o : objects_) {
             if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
             o->flags &= ~0x30C000u;

@@ -1,0 +1,207 @@
+// rabbids::MissionManager's recap banners (docs/gameplay/flow/scripts.md 5.2): the missions' and the
+// objectives' changes queued (+0x8C missions, +0x9C objectives) and shown on the HUD's recap one at a
+// time, a queue at a time (displayRecapSubEvent for a mission's line, displayRecapObjectiveEvent for
+// an objective's, each "on", "validate", then "off" / "offToutNu" when its time is over).
+
+#include <cstdio>
+
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/missions/mission_manager.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/string_struct.h"
+
+namespace rabbids {
+
+namespace {
+// The HUD's states (0x1012D9B0 / 0x1012DA40): 1 "on", 2 "off", 3 "validate", 4 "offToutNu"
+constexpr i32 kOn = 1, kOff = 2, kValidate = 3, kOffAll = 4;
+
+// A line of the mission texts' file (0x102E6C80 / 0x102E6D20: 0x10010D10 with the player manager's
+// menus' text owner, m_LocalizationMenuBank, its file 2, the rank, sub-rank 0)
+std::string missionText(i32 rank) {
+    const PlayerManager* pm = PlayerManager::instance();
+    StringStruct s;
+    s.owner = pm ? pm->localizationMenuBank() : 0;
+    s.txtRank = 2;
+    s.txdRank = rank;
+    s.subRank = 0;
+    return s.text();
+}
+
+void bannerLog(const MissionManager::zd_DisplayEntry& e, const char* event, i32 state, const std::string& text) {
+    static const char* const kStates[] = {"", "on", "off", "validate", "offToutNu"};
+    zd_FlowEvent f{zd_FlowEvent::kBanner, e.missionIndex, e.objectiveIndex, state};
+    std::snprintf(f.text, sizeof f.text, "%s %s \"%s\"", event, kStates[state], text.c_str());
+    zd_FlowLogAdd(f);
+}
+}  // namespace
+
+void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objectiveIndex, f32 delay) {
+    // 0x102E7A60 (0x102E7B90: the kind, the phase and the duration: an objective's activation +0x74,
+    // validation +0x78; a mission's +0x68, +0x6C)
+    zd_DisplayEntry e;
+    e.kind = kind;
+    e.phase = phase;
+    e.time = 0;
+    e.duration = kind != 0 ? (phase == 1 ? objectiveActivationDuration_ : objectiveValidationDuration_)
+                           : (phase == 1 ? missionActivationDuration_ : missionValidationDuration_);
+    e.missionIndex = missionIndex;
+    e.objectiveIndex = objectiveIndex;
+    e.delay = delay;
+    if (kind == 1) {
+        const s_mission& m = missions_[size_t(missionIndex)];
+        if (m.hasGenericObjective && m.objectives[size_t(objectiveIndex)].genericObjectiveType != 1) return;
+        if (phase == 0)
+            for (zd_DisplayEntry& k : objectiveEntries_)
+                if (k.phase == 1 && k.missionIndex == missionIndex && k.objectiveIndex == objectiveIndex) k.skip = true;
+        objectiveEntries_.push_back(e);
+        return;
+    }
+    if (phase == 0 && !missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+        missionEntries_[0].skip = true;
+    showMissions_ = missionEntries_.empty() && phase == 1;
+    missionEntries_.push_back(e);
+}
+
+void MissionManager::missionEntryAdd(i32 phase, i32 missionIndex) {
+    zd_DisplayEntry e;
+    e.kind = 0;
+    e.phase = phase;
+    e.missionIndex = missionIndex;
+    e.objectiveIndex = -1;
+    if (phase == 1) {
+        // 0x102E5FC0: the activation's (+0x68); +0xAC when the queue is empty
+        e.duration = missionActivationDuration_;
+        showMissions_ = missionEntries_.empty();
+    } else {
+        // 0x102E82C0: the validation's (+0x6C), superseding the first activation of the mission; +0xAC
+        // cleared
+        e.duration = missionValidationDuration_;
+        if (!missionEntries_.empty() && missionEntries_[0].phase == 1 && missionEntries_[0].missionIndex == missionIndex)
+            missionEntries_[0].skip = true;
+        showMissions_ = false;
+    }
+    missionEntries_.push_back(e);
+}
+
+bool MissionManager::entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool merged) {
+    // 0x102E7E50
+    if (0.0f < e.delay) {
+        const f32 d = e.delay - dt;
+        e.delay = -d < 0.0f ? d : 0.0f;
+        return false;
+    }
+    // (the time runs while the game manager's HUD gauges show, 0x10288C10)
+    const GameManager* gm = GameManager::instance();
+    if (gm && gm->zd_HudGaugesShown()) e.time = e.time + dt;
+    if (e.skip) e.time = 999.0f;
+    const bool over = e.duration < e.time;
+    const bool validation = e.phase == 0;
+    if (validation) e.validated = true;
+    const bool off = e.phase == 2;
+    i32 state = kOn;
+    if (e.validated)
+        state = off ? kOff : kValidate;
+    else if (off)
+        state = kOffAll;
+    const bool line = e.line || state != kOn;
+    if (e.send) {
+        std::string text;
+        bool have = false;
+        if (e.kind == 0) {
+            if (line) {
+                const s_mission* m = missionAt(u32(e.missionIndex));
+                text = m ? missionText(m->oasisRankName) : std::string();
+                have = !text.empty();
+            }
+        } else if (e.kind == 1) {
+            const s_mission* m = missionAt(u32(e.missionIndex));
+            const s_objective* o = m && u32(e.objectiveIndex) < m->objectives.size() ? &m->objectives[size_t(e.objectiveIndex)] : nullptr;
+            const std::string ot = o ? missionText(o->oasisRankText) : std::string();
+            if (!ot.empty() && hud) {
+                hud->recapObjectiveDisplay(ot, state);
+                bannerLog(e, "displayRecapObjectiveEvent", state, ot);
+                if (state == kOn) sound(3);
+            }
+            if (line) {
+                text = m ? missionText(m->oasisRankName) : std::string();
+                have = !text.empty();
+                if (state == kOff || state == kOffAll)
+                    state = kOffAll;
+                else if (state == kOn || state == kValidate)
+                    state = kOn;
+            }
+        }
+        if (have && hud && (!merged || (state != kOff && state != kOffAll))) {
+            hud->recapSubDisplay(text, state);
+            bannerLog(e, "displayRecapSubEvent", state, text);
+        }
+    }
+    e.send = false;
+    // Its time over: going off (the deactivation's duration), unless it's going off already or
+    // superseded, and (but a validation's) unless 0x102E6FF0 holds it (the DRC manager without a
+    // backpack: an activation stays up until it's superseded)
+    if (over && !off && !e.skip && (validation || !bannerHeld())) {
+        e.time = 0;
+        e.phase = 2;
+        e.send = true;
+        e.duration = e.kind == 0 ? missionDeactivationDuration_ : objectiveDeactivationDuration_;
+    }
+    return e.duration < e.time;
+}
+
+void MissionManager::displayUpdate(f32 dt) {
+    // 0x102E8B50's end
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!flow || !(flow->flags() & 1u)) {
+        bannerClock_ = 0;
+        return;
+    }
+    bannerClock_ = bannerClock_ + dt;
+    if (bannerClock_ <= 1.0f) return;
+    zd_Hud* hud = zd_GameHud();  // 0x100241F0
+    if (!hud) return;
+    const bool missions = !missionEntries_.empty();
+    const bool objectives = !objectiveEntries_.empty();
+    if (missions || objectives) {
+        if (!(recapFlags_ & 1u)) {
+            recapFlags_ |= 1u;
+            hud->recapDisplay(1, 0);
+            sound(1);
+        }
+    } else if (recapFlags_ & 1u) {
+        recapFlags_ &= ~1u;
+        hud->recapDisplay(0, 0);
+        sound(2);
+    }
+    // The queue whose turn it is, or the other when it's empty
+    if (showMissions_ ? !missions : !objectives) showMissions_ = !showMissions_;
+    if (!showMissions_) {
+        if (!objectives) return;
+        bool merged = missions && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
+        if (objectiveEntries_.size() > 1) merged = merged || objectiveEntries_[1].missionIndex == objectiveEntries_[0].missionIndex;
+        if (entryStep(objectiveEntries_[0], dt, hud, merged)) {
+            objectiveEntries_.erase(objectiveEntries_.begin());  // 0x102E9040
+            showMissions_ = !showMissions_;
+            if (!objectiveEntries_.empty()) objectiveEntries_[0].line = !merged;
+            if (!missionEntries_.empty()) missionEntries_[0].line = !merged;
+        }
+    } else if (missions) {
+        bool merged = objectives && missionEntries_[0].missionIndex == objectiveEntries_[0].missionIndex;
+        if (missionEntries_.size() > 1) merged = merged || missionEntries_[1].missionIndex == missionEntries_[0].missionIndex;
+        if (entryStep(missionEntries_[0], dt, hud, merged)) {
+            missionEntries_.erase(missionEntries_.begin());
+            showMissions_ = !showMissions_;
+            if (!missionEntries_.empty()) {
+                missionEntries_[0].line = !merged;
+                if (missionEntries_[0].phase == 1) showMissions_ = true;
+            }
+            if (!objectiveEntries_.empty()) objectiveEntries_[0].line = !merged;
+        }
+    }
+}
+
+}  // namespace rabbids

@@ -1,0 +1,164 @@
+#pragma once
+
+#include <vector>
+
+#include "abi/ai_model.h"
+#include "rabbids/missions/mission.h"
+#include "rabbids/sound/sound_kit_player.h"
+#include "reflx/reflection.h"
+
+// rabbids::MissionManager (hash 0x2E5D4D94, 0x130 bytes; registration 0x102E9D50, constructor
+// 0x102E5970, vtable 0x1034F4C0): the missions and their objectives (docs/gameplay/flow/scripts.md
+// 5), one object, Mng_Mission.obj in _kit_interne. The level scripts give, validate and test them
+// (sharedLib::TriggerExec's and TriggerTest's mission methods); its update chains an objective
+// done to the next, a mission done to the next, and shows the changes on the HUD (the recap
+// banners, rabbids/missions/mission_display.cpp).
+namespace rabbids {
+
+class zd_Hud;
+
+class MissionManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::MissionManager";
+
+    // 0x102E5970: the global DAT_1039602C; the values (0x102E9D50: m_missions +0x34,
+    // m_ReminderDialogs +0x44 [I] not read, m_genericObjectives +0x54, m_displayTree +0x64, the
+    // durations +0x68..+0x7C, m_nextObjectiveActivationDelay +0x80); +0xAC = 1, then 0x102E7340
+    explicit MissionManager(const reflx::View& values);
+    ~MissionManager() override;
+
+    // DAT_1039602C
+    static MissionManager* instance();
+
+    // vt+0x10 (0x102E9B00): the banners' clock (+0xB0), +0x128, +0xC8, the reminder's latch (+0xCA,
+    // +0xCC) cleared, +0xAC = 1; then 0x102E7340: the generic objectives out of the active missions
+    // (0x102E6810), every mission's and objective's flags cleared with their markers off, the active
+    // list emptied, the HUD's recap reset (displayRecapEvent 0 1, hideAllRecapEvent 1) and both
+    // display queues emptied
+    void zd_Reset() override;
+    // vt+0x14 (0x102E8A60): each mission's index (+0x38) and each objective's (+0x4C, +0x48 its
+    // mission's), the HUD's recap reset, the display queues emptied, the sound helper (+0xD0) on the
+    // object with its list (+0x114); then the save's restore (0x101BE270, [I] no saves)
+    void zd_Init() override;
+    // vt+0x1C (0x102E8B50): nothing unless the game flow is in play (GF+0x84: 0x20 set, 0x40 and
+    // 0x18 clear); the Prepper's reminder after 15 frames of a continued game (+0xCA); the active
+    // missions' objectives (0x102E80D0), a mission done out of the list (0x102E82C0) with its next
+    // mission activated; then the banners (mission_display.cpp)
+    void zd_Update(f32 dt) override;
+
+    // The finds: 0x102E6B40 (by number), 0x102E6B80 (by index), 0x102E6BB0 (an objective by numbers)
+    s_mission* mission(i32 enumID);
+    s_mission* missionAt(u32 index);
+    s_objective* objective(i32 mission, i32 objective);
+
+    // 0x102E7070: the mission activated (0x102E5FC0: unless validated, active, its banner queued, the
+    // objective activated) and put in the active list (0x102E6190) even if it was validated; false
+    // without the mission
+    bool activate(i32 mission, i32 objective);
+    // 0x102E71B0: the validation's sound (item 4); a plain objective (m_type 0) not yet validated is
+    // validated and active (+0x38 = 0x101), the mission's completion's mask (0x102E7C00) when its
+    // number is the mission's objective count, the pad's flags; [I] the score reward to the players
+    // (0x10024280, 0x102A8160) isn't mirrored. False without the mission or the objective, or for an
+    // objective of another type
+    bool validate(i32 mission, i32 objective);
+    // 0x102E8650: the mission and every objective validated, inactive, their markers off, out of the
+    // active list; no banner
+    bool missionSilence(i32 mission);
+    // 0x102E8740: the objective validated, inactive, its marker off; unless the mission was
+    // validated, the mission validated (out of the active list) when all its objectives are, else
+    // (re)marked active
+    bool objectiveSilence(i32 mission, i32 objective);
+    // 0x102E7560: a mission in the active list reset (0x102E74B0: its flags and its objectives'
+    // cleared, their markers off) and out of it; false otherwise
+    bool reset(i32 mission);
+
+    // The tests: 0x102E6E90, 0x102E6FB0, 0x102E6ED0, 0x102E6F40 (false without the mission or objective)
+    bool missionActive(i32 mission);
+    bool missionValidated(i32 mission);
+    bool objectiveActive(i32 mission, i32 objective);
+    bool objectiveValidated(i32 mission, i32 objective);
+
+    // +0xB4: the pad's player data (the DRC manager's +0x2A0, AIManager +0x5C), which the validation
+    // (0x10023F50) needs. [I] The DRC manager isn't mirrored: a stand-in from the first update
+    bool hasPlayer() const { return player_; }
+
+    // One recap banner waiting or showing (0x24 bytes; 0x102E7A60, 0x102E7B90)
+    struct zd_DisplayEntry {
+        i32 kind = -1;           // +0x00: 0 a mission's, 1 an objective's
+        i32 phase = -1;          // +0x04: 1 activated, 0 validated, 2 going off
+        i32 missionIndex = 0;    // +0x08
+        i32 objectiveIndex = -1; // +0x0C
+        bool validated = false;  // +0x10: phase 0 seen
+        bool skip = false;       // +0x11: superseded (its time jumps to 999)
+        f32 time = 0;            // +0x14
+        f32 duration = 0;        // +0x18
+        bool send = true;        // +0x1C: the HUD's events due
+        bool line = true;        // +0x1D: the mission's line sent with an objective's
+        f32 delay = 0;           // +0x20: before it starts
+    };
+
+private:
+    void missionStart(s_mission& m, i32 objective);       // 0x102E5FC0
+    void objectiveStart(s_objective& o, f32 delay);       // 0x102E60A0
+    void activeAdd(s_mission* m);                         // 0x102E6190
+    void activeRemove(const s_mission* m);
+    bool missionStep(s_mission& m);                       // 0x102E80D0
+    bool objectiveDone(const s_objective& o) const;       // 0x102E8240
+    void objectiveComplete(s_objective& o);               // 0x102E83F0
+    void missionComplete(s_mission& m);                   // 0x102E82C0
+    void completionMask(const s_mission& m);              // 0x102E7C00
+    bool genericObjectivesRemove();                       // 0x102E6810
+    void objectiveReset(s_objective& o);                  // 0x102E74F0
+    // The objective's marker (m_MiniMapObjective: its rabbids::MiniMap_Objective's AI modifier,
+    // 0x1001AFB0) applied or not
+    void markerApply(const s_objective& o, bool apply) const;
+    // 0x102E7310: an item of the manager's sound kit (0x10039F00 on the helper +0xD0, list +0x114)
+    void sound(i32 item);
+    // The inventory's count of an item type (0x101F6E30), for the item objectives and mission 18's
+    // letters; 0 without the inventory's application
+    i32 itemCount(i32 type) const;
+    // 0x102E6FF0: an activation's banner stays up past its time (no backpack yet: the DRC manager
+    // and neither the multiplayer bit nor its backpack, 0x102AC010)
+    static bool bannerHeld();
+    // The HUD's recap reset (0x1012ECC0(0, 1), 0x1012F530(1)) and both queues emptied
+    void recapReset();
+
+    // --- the banners (rabbids/missions/mission_display.cpp) ---
+    // 0x102E7A60: a banner queued: an objective's (kind 1) on the objectives' queue unless its mission
+    // has the generic objective and it isn't the generic one, a validation superseding the same
+    // objective's activations; a mission's (kind 0) on the missions' queue, a validation superseding
+    // the first activation of the same mission, +0xAC set when it's the only activation
+    void entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objectiveIndex, f32 delay);
+    // 0x102E5FC0's and 0x102E82C0's mission banners
+    void missionEntryAdd(i32 phase, i32 missionIndex);
+    // 0x102E7E50: one banner's frame; true when it's over
+    bool entryStep(zd_DisplayEntry& e, f32 dt, zd_Hud* hud, bool merged);
+    // 0x102E8B50's end: once GF+0x84 bit 0 has been set for more than a second, the recap shown or
+    // hidden (displayRecapEvent, sounds 1 / 2) and the first banner of one queue at a time stepped
+    void displayUpdate(f32 dt);
+
+    std::vector<s_mission> missions_;            // +0x34 m_missions
+    std::vector<s_objective> genericObjectives_; // +0x54 m_genericObjectives
+    bool displayTree_ = false;                   // +0x64 m_displayTree ([I] the debug display isn't mirrored)
+    f32 missionActivationDuration_ = 0;          // +0x68
+    f32 missionValidationDuration_ = 0;          // +0x6C
+    f32 missionDeactivationDuration_ = 0;        // +0x70
+    f32 objectiveActivationDuration_ = 0;        // +0x74
+    f32 objectiveValidationDuration_ = 0;        // +0x78
+    f32 objectiveDeactivationDuration_ = 0;      // +0x7C
+    f32 nextObjectiveActivationDelay_ = 0;       // +0x80
+    std::vector<zd_DisplayEntry> missionEntries_;    // +0x8C (data +0x90, count +0x94)
+    std::vector<zd_DisplayEntry> objectiveEntries_;  // +0x9C (data +0xA0, count +0xA4)
+    bool showMissions_ = true;                   // +0xAC: the missions' queue steps (else the objectives')
+    f32 bannerClock_ = 0;                        // +0xB0
+    bool player_ = false;                        // +0xB4 (a stand-in)
+    u16 playerFlags_ = 0;                        // the pad's +0x13C (0x101: the objectives changed)
+    std::vector<s_mission*> active_;             // +0xBC (data), +0xC0 (count)
+    bool reminderDone_ = false;                  // +0xCA
+    u32 reminderFrames_ = 0;                     // +0xCC
+    zd_SoundKitPlayer sounds_;                   // +0xD0
+    zd_SoundInstanceList soundList_;             // +0x114
+    u32 recapFlags_ = 0;                         // +0x128: bit 0 the recap shown
+};
+
+}  // namespace rabbids

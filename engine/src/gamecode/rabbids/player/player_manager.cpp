@@ -139,15 +139,16 @@ void PlayerManager::playersRemove() {
     active_ = false;
 }
 
-void PlayerManager::playerAdd(i32 type, i32 pad) {
+void PlayerManager::playerAdd(u32 index, i32 pad, i32 type, bool flag) {
     // 0x102DC630: none with that pad already (a slot's +0x2C, the requests' first word), room left
-    // (+0x10F4 + +0x10E4 < +0x10B8), then the request (0x1026B9C0, 0x102DA610, 0x102D92C0(type, ...)).
+    // (+0x10F4 + +0x10E4 < +0x10B8), then the request (0x1026B9C0, 0x102DA610, 0x102D92C0(index, ...)).
     // [I] Single player's one slot, made now
-    (void)type;
-    if (active_) return;
+    if (index != 0 || active_) return;
     active_ = true;
     count_++;
     player_.pad = pad;
+    player_.type = type;
+    player_.drc = flag;
 }
 
 void PlayerManager::playerSpawn(u32 index) {

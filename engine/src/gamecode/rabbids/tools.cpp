@@ -29,6 +29,7 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/local_time.h"
 #include "rabbids/mat_anim_group.h"
+#include "rabbids/missions/mission_manager.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -331,6 +332,19 @@ public:
             out[n++] = e;
         }
         return n;
+    }
+    bool zd_MissionAct(i32 action, i32 mission, i32 objective) override {
+        // The exec bodies' checks (rabbids/scripts/trigger_exec_missions.cpp) and calls
+        MissionManager* mm = MissionManager::instance();
+        if (!mm) return false;
+        switch (action) {
+            case 0: return mm->objective(mission, objective) && mm->activate(mission, objective);
+            case 1: return mm->objective(mission, objective) && mm->hasPlayer() && mm->validate(mission, objective);
+            case 2: return mm->missionSilence(mission);
+            case 3: return mm->objectiveSilence(mission, objective);
+            case 4: return mm->reset(mission);
+            default: return false;
+        }
     }
     void zd_InventoryStateSet(const zd_InventoryStateInfo* state) override {
         PlayerManager* m = PlayerManager::instance();

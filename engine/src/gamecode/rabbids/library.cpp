@@ -39,6 +39,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/missions/mission_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -162,6 +163,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230
     registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
+    registerClass<MissionManager>();            // 0x102E9D50
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();

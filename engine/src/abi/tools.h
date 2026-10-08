@@ -308,8 +308,9 @@ struct zd_FlowEvent {
         kEvent = 2,     // the flow's event a, dispatched now (b 1) or posted (b 0)
         kSequence = 3,  // object's rabbids::Sequencer_LD: sequence a complete (a -1: all of them, b 1 with m_Reinit)
         kMission = 4,   // mission a, objective b (0: the mission itself): c 1 activated, 2 validated, 3 validated in
-                        // silence, 4 reset
-        kBanner = 5,    // the HUD's mission banner: mission a, objective b, c 0 activation, 1 validation; text its line
+                        // silence, 4 reset, 5 completed (the update's: inactive, its validation's banner queued)
+        kBanner = 5,    // the HUD's recap event: mission index a, objective index b, c its state (1 on, 2 off, 3
+                        // validate, 4 offToutNu); text the event, the state and the line
         kNote = 6,      // something worth a line (text)
     };
     i32 kind = 0;
@@ -369,6 +370,11 @@ public:
     // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
+    // A test switch (docs/deviations.md 7): a level script's mission exec, for a step the engine can't
+    // run yet (zd_player --mission): action 0 activates the objective (Exec_ActivateMissionObjective's
+    // 0x1001E570), 1 validates it (0x10023F50), 2 validates the mission in silence (0x10023EE0), 3 the
+    // objective in silence (0x10023FF0), 4 resets the mission (0x10021EC0); the method's result.
+    virtual bool zd_MissionAct(i32 action, i32 mission, i32 objective) = 0;
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;

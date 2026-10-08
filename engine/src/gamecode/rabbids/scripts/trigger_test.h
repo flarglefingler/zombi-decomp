@@ -31,6 +31,11 @@ i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams*);  // 0x1003
 i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams*);       // 0x10031830
 i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams*);      // 0x10031C30
 i32 pivotInBV(ai::Model*, const reflx::zd_MethodParams*);           // 0x10033600
+// (rabbids/scripts/trigger_test_missions.cpp)
+i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams*);     // 0x10031750
+i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams*);  // 0x100317C0
+i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams*);           // 0x100316F0
+i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams*);              // 0x10031690
 }  // namespace test
 
 }  // namespace sharedLib
