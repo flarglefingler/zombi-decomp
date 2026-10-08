@@ -34,17 +34,26 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             if (version < 0x1000) throw core::LoadError(core::format("pan insert version %#x", version));
             in.flags = r.readU32();
             const u32 n = version < 0x1004 ? r.readU32() : 8;
-            for (int k = 0; k < 2; k++) skipU32(n + 4);  // per-channel positions, then 4 floats
+            for (int k = 0; k < 2; k++) {
+                for (u32 i = 0; i < n; i++) {
+                    const f32 value = r.readF32();
+                    if (i < 8) in.pan.positions[k][i] = value;
+                }
+                for (f32& value : in.pan.bounds[k]) value = r.readF32();
+            }
             skipU32(2);
             if (version > 0x1000) {
                 if (version < 0x1004) skipU32(1);
-                skipU32(n);  // channel flags
+                for (u32 i = 0; i < n; i++) {
+                    const u32 value = r.readU32();
+                    if (i < 8) in.pan.channelFlags[i] = value;
+                }
                 if (version > 0x1001) {
                     if (version == 0x1002) {
                         skipU32(size_t(n) * 12);
                     } else {
                         if (version < 0x1006) skipU32(size_t(n) * 5);
-                        if (version > 0x1004) skipU32(4);
+                        if (version > 0x1004) for (f32& value : in.pan.spread) value = r.readF32();
                     }
                 }
             }

@@ -399,7 +399,9 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "no set %s\n", inspectSet.c_str());
             return 2;
         }
-        std::printf("set %08X %s, group %u\n", key, lib.nameOf(key).c_str(), set->group);
+        std::printf("set %08X %s, group %u, priority %u, max %u, limitation %u, category %08X\n",
+                    key, lib.nameOf(key).c_str(), set->group, set->priority,
+                    set->playingMax, set->playingLimitation, set->category);
         for (size_t j = 0; j < set->files.size(); j++) {
             const u32 wave = set->files[j];
             if (const auto* format = system.waveFormat(wave))
@@ -409,6 +411,21 @@ int main(int argc, char** argv) {
                             j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
         }
         for (const snd::Insert& in : set->inserts) {
+            if (in.type == snd::Insert::kPan) {
+                std::printf("  pan: version %04X flags %08X spread %.3f/%.3f/%.3f/%.3f\n",
+                            in.version, in.flags, in.pan.spread[0], in.pan.spread[1],
+                            in.pan.spread[2], in.pan.spread[3]);
+                for (int side = 0; side < 2; side++) {
+                    std::printf("    side %d positions", side);
+                    for (f32 value : in.pan.positions[side]) std::printf(" %.3f", value);
+                    std::printf(" bounds");
+                    for (f32 value : in.pan.bounds[side]) std::printf(" %.3f", value);
+                    std::printf("\n");
+                }
+                std::printf("    channels");
+                for (u32 value : in.pan.channelFlags) std::printf(" %08X", value);
+                std::printf("\n");
+            }
             if (in.type == snd::Insert::kFilter)
                 std::printf("  filter: version %u low %u Hz, words %u/%u/%u, curves %08X/%08X, flags %08X, occlusion floor %u Hz\n",
                             in.version, in.lowFrequencyCut, in.filterFrequencies[0], in.filterFrequencies[1],
@@ -430,6 +447,16 @@ int main(int argc, char** argv) {
         }
         std::printf("mix %08X %s: priority %u, complete %d\n", key, lib.nameOf(key).c_str(),
                     mix->priority, mix->complete);
+        for (const auto& group : mix->groups) {
+            if (!group.defined) continue;
+            std::printf("  bus %u: %d mB, flags %08X, inserts %zu\n", group.id,
+                        group.level, group.flags, group.inserts.size());
+            for (const auto& in : group.inserts) {
+                std::printf("    insert %u v%u:", in.type, in.version);
+                for (u32 word : in.data) std::printf(" %08X", word);
+                std::printf("\n");
+            }
+        }
         for (size_t i = 0; i < mix->reverb.size(); i++) {
             const auto& p = mix->reverb[i];
             if (p.defined) std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
@@ -479,12 +506,16 @@ int main(int argc, char** argv) {
     if (scanEnvironment) {
         size_t filters = 0, fieldFilters = 0, sends = 0, mixSends = 0;
         size_t filterModes[4] = {}, lowCurves = 0, highCurves = 0;
+        size_t volumes3d = 0, spherical = 0, perAxis = 0, busLowpasses = 0, overriding = 0;
+        f32 nearest = 1e30f, farthest = 0;
         for (const auto& archive : lib.archives()) {
             for (const big::Entry& e : archive->entries()) {
                 if (e.name.size() >= 4 && e.name.substr(e.name.size() - 4) == ".smx") {
                     auto mix = system.sceneMixResource(e.key);
                     if (mix) for (const auto& group : mix->groups) {
                         if (!group.defined) continue;
+                        if (group.flags & 1) overriding++;
+                        for (const auto& in : group.inserts) if (in.type == 1) busLowpasses++;
                         for (const auto& send : group.auxSends) if (send.present) {
                             mixSends++;
                             std::printf("mix send %08X %s: bus %u level %d mB flags %08X\n", e.key,
@@ -496,6 +527,17 @@ int main(int argc, char** argv) {
                 auto set = system.set(e.key);
                 if (!set) continue;
                 const snd::Insert* filter = set->insert(snd::Insert::kFilter);
+                if (const snd::Insert* v3 = set->insert(snd::Insert::kVolume3d)) {
+                    volumes3d++;
+                    spherical += (v3->volume3d.flags & 1) != 0;
+                    perAxis += (v3->volume3d.flags & 0xE) != 0;
+                    for (int axis = 0; axis < 3; axis++) {
+                        if (!(v3->volume3d.flags & 1) && !(v3->volume3d.flags & (2u << axis))) continue;
+                        if ((v3->volume3d.flags & 1) && axis != 0) continue;
+                        nearest = std::min(nearest, v3->volume3d.range[axis][0]);
+                        farthest = std::max(farthest, v3->volume3d.range[axis][2]);
+                    }
+                }
                 const bool hasSend = std::any_of(set->auxSends.begin(), set->auxSends.end(),
                                                   [](const auto& send) { return send.present; });
                 if (filter) {
@@ -525,6 +567,9 @@ int main(int argc, char** argv) {
                     filters, fieldFilters, sends, mixSends);
         std::printf("filter modes: %zu/%zu/%zu/%zu; curves low/high %zu/%zu\n",
                     filterModes[0], filterModes[1], filterModes[2], filterModes[3], lowCurves, highCurves);
+        std::printf("distance: %zu volume inserts (%zu spherical, %zu per-axis), near minimum %.2f m, far maximum %.2f m; "
+                    "%zu group low-passes, %zu overriding group definitions\n",
+                    volumes3d, spherical, perAxis, nearest, farthest, busLowpasses, overriding);
         return 0;
     }
     if (scanFields) {

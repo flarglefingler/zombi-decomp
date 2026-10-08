@@ -14,6 +14,7 @@ namespace {
 
 constexpr u32 kDefaultSceneMix = 0x87006F28;  // _Smx_Config.smx, if default.cfg can't be read
 constexpr u32 kDefaultVariables = 0x87006F2A; // Variables_SWITCH.sva, likewise
+constexpr u32 kDefaultCategories = 0x87006F2C; // Categories.sca, likewise
 constexpr int kMaxDepth = 8;                   // nested multi-players
 
 // FUN_005CA5E0: an index drawn with probability weights[i] / sum; -1 when the weights sum to
@@ -62,6 +63,7 @@ Config parseConfig(const std::string& text) {
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
         if (key == "SND_SceneMix") c.sceneMix = u32(v);
         else if (key == "SND_SoundVariablesFile") c.variables = u32(v);
+        else if (key == "SND_Category") c.categories = u32(v);
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
         else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
@@ -83,6 +85,8 @@ struct System::Track {
     u32 waveKey = 0;
     Millibel fileVolume = 0;
     u32 channels = 1;
+    u32 formatRate = 48000; // first wave's decoded sample rate (0x5C9260)
+    u32 rate = 48000; // +0x128: current voice frequency; 0x5C9260 defaults to 48 kHz
     Millibel level = kSilence;  // last applied total, for tools
     u32 lowpass = 20000, highpass = 0;  // last applied cutoffs, for tools
 };
@@ -102,6 +106,8 @@ struct System::SetPlay {
     Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
     std::vector<Track> tracks;
     std::vector<UserState> users;         // the set's user inserts
+    bool admitted = false;                // 0x5C9030 has accepted this set instance
+    u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
     f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
     // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
@@ -168,6 +174,7 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     }
     if (!config_.sceneMix) config_.sceneMix = kDefaultSceneMix;
     if (!config_.variables) config_.variables = kDefaultVariables;
+    if (!config_.categories) config_.categories = kDefaultCategories;
     try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
@@ -181,6 +188,13 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
         variables_ = parseSwitchVariables(res::Resource(std::move(*bytes)));
     } catch (const std::exception& e) {
         LOG_WARN("switch variables %08X: %s; switches read 0", config_.variables, e.what());
+    }
+    try {
+        auto bytes = lib_.read(config_.categories);
+        if (!bytes) throw core::LoadError("not in any archive");
+        categories_ = parseCategories(res::Resource(std::move(*bytes)));
+    } catch (const std::exception& e) {
+        LOG_WARN("categories %08X: %s; playing limits unavailable", config_.categories, e.what());
     }
     if (!headers_.load(dataDir / "SoundHeaders.bin")) {
         LOG_WARN("no SoundHeaders.bin in %s; wave headers are read from the archives", dataDir.c_str());
@@ -388,11 +402,90 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     t.slot = slot;
     t.waveKey = waveKey;
     t.channels = format->channels;
+    t.formatRate = format->sampleRate;
+    t.rate = format->sampleRate;
     t.voice = mixer_.play(std::move(source), 0, 0, delay);
     // The file volume is added for every mode except the chains (0x5C6EB0).
     if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
     if (!t.voice) return false;
     sp.tracks.push_back(t);
+    return true;
+}
+
+// 0x5C9030 / 0x5C90D0 / 0x5CB200. A refused set does not draw random volume or choose a
+// file. Category maxima count a leaf against its parents, with per-owner counts where the
+// category's flag bit 0 is set. The set's own modes count only that set resource's instances.
+bool System::admitSet(Instance& inst, SetPlay& sp) {
+    if (!sp.set || sp.set->playingLimitation == 0) return true;
+    const SoundSet& set = *sp.set;
+    auto category = [&](u32 id) -> const Category* {
+        for (const Category& c : categories_) if (c.id == id) return &c;
+        return nullptr;
+    };
+    struct Candidate { Instance* instance; SetPlay* set; };
+    std::vector<Candidate> active;
+    auto collect = [&](Instance& owner) {
+        for (SetPlay& other : owner.sets)
+            if (&other != &sp && other.admitted && !other.finished && other.set) active.push_back({&owner, &other});
+    };
+    for (auto& other : instances_) if (!other->ended) collect(*other);
+    collect(inst);
+    Candidate victim{};
+    // 0x5C9260 clamps the resource's u16 priority into [0, 255] on the instance.
+    auto priority = [](const SetPlay& play) -> u16 { return std::min<u16>(play.set->priority, 255); };
+    if (set.playingLimitation == 5) {
+        if (!set.category || categories_.empty()) return true;
+        const Category* full = nullptr;
+        for (const Category* c = category(set.category); c; c = category(c->parent)) {
+            u32 count = 0;
+            for (const Candidate& a : active) {
+                if (c->perOwner && a.instance->params.owner != inst.params.owner) continue;
+                for (const Category* p = category(a.set->set->category); p; p = category(p->parent)) {
+                    if (p->id == c->id) { ++count; break; }
+                }
+            }
+            if (count >= c->maximum) { full = c; break; }
+            if (!c->parent) break;
+        }
+        if (!full) return true;
+        for (const Candidate& a : active) {
+            if (a.set->set->playingLimitation != 5 || a.set->set->category != set.category) continue;
+            // 0x5C90D0 treats a zero owner as an unfiltered candidate search.
+            if (full->perOwner && inst.params.owner && a.instance->params.owner != inst.params.owner) continue;
+            const u16 p = priority(*a.set);
+            if (!victim.set || p < priority(*victim.set) ||
+                (p == priority(*victim.set) && a.set->startOrder < victim.set->startOrder)) victim = a;
+        }
+        if (!victim.set || priority(*victim.set) > priority(sp) ||
+            (priority(*victim.set) == priority(sp) && !full->stealEqual)) return false;
+    } else {
+        u32 count = 0;
+        for (const Candidate& a : active) {
+            if (a.set->key != sp.key) continue;
+            ++count;
+            if (set.playingLimitation == 2) {
+                if (!victim.set || a.set->startOrder < victim.set->startOrder) victim = a; // 0x5C6C40
+            } else if (set.playingLimitation == 4) {
+                if (!victim.set || priority(*a.set) < priority(*victim.set) ||
+                    (priority(*a.set) == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))
+                    victim = a; // 0x5C6AA0
+            } else {
+                // 0x5C6B70 / 0x5C8F60: lowest current frequency, then priority, then age.
+                const u32 rate = a.set->tracks.empty() ? 48000 : a.set->tracks.front().rate;
+                const u32 victimRate = victim.set && !victim.set->tracks.empty() ? victim.set->tracks.front().rate : 48000;
+                if (!victim.set || rate < victimRate ||
+                    (rate == victimRate && (priority(*a.set) < priority(*victim.set) ||
+                     (priority(*a.set) == priority(*victim.set) && a.set->startOrder < victim.set->startOrder))))
+                    victim = a;
+            }
+        }
+        if (count < set.playingMax) return true;
+        if (set.playingLimitation == 1 || !victim.set) return false;
+    }
+    // 0x5C8500 stops the chosen set and releases its playing count. Its urgent fade still uses
+    // the mixer's short stop ramp here (T40); the choice and admission above follow the exe.
+    for (Track& track : victim.set->tracks) mixer_.stop(track.voice);
+    victim.set->finished = true;
     return true;
 }
 
@@ -500,6 +593,9 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     inst->params = params;
     addChild(*inst, key, type, 0);
     for (SetPlay& sp : inst->sets) {
+        if (!admitSet(*inst, sp)) { sp.finished = true; continue; }
+        sp.admitted = true;
+        sp.startOrder = nextSetOrder_++;
         startSet(sp);
         if (!sp.finished) {
             updateUsers(*inst, sp, 0);  // init (0x5CC160)
@@ -845,8 +941,17 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
     }
     s.weight = mbToLinear(clampMb(i64(inst.params.volume) + s.fade));
     for (const SceneMix::Group& g : mix.groups) {
-        if (!g.defined || (g.flags & 1)) continue;
-        busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
+        if (!g.defined) continue;
+        if (!(g.flags & 1)) busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
+        // 0x5DBF40 writes the snapshot weight into every group insert's +8 before
+        // 0x5DFB20 registers it. A higher-priority insert of the same type replaces an
+        // active one; an equal-priority insert leaves the first one in place.
+        for (const SceneMix::GroupInsert& in : g.inserts) {
+            if (in.type != 1 || in.data.empty()) continue;
+            auto [it, added] = busLowpasses_.try_emplace(g.id);
+            if (added || mix.priority > it->second.priority)
+                it->second = {mix.priority, in.data[0], s.weight};
+        }
     }
     if (ending) s.state = 0;  // FUN_005D5910: ended (its last levels still count this frame)
 }
@@ -934,6 +1039,22 @@ void System::applyGains(Instance& inst) {
         // voice this way (docs/formats/sound.md, User inserts)
         lowpass = std::min(lowpass, sp.userLowCut);
         highpass = std::max(highpass, sp.userHighCut);
+        if (filter && sp.set) {
+            // 0x5DF210 resolves a bus's active insert through its parent buses. The
+            // type-1 insert is a low-pass target: 0x5F52A0 interpolates the set's
+            // final cutoff toward that target using the snapshot's linear weight.
+            u32 group = sp.set->group;
+            for (int depth = 0; depth < 16; depth++) {
+                if (const auto it = busLowpasses_.find(group); it != busLowpasses_.end()) {
+                    lowpass = u32(std::clamp(roundAway(f32(lowpass) +
+                        (f32(it->second.frequency) - f32(lowpass)) * it->second.weight), 0, 20000));
+                    break;
+                }
+                const SceneMix::Group* parent = sceneMix_.find(group);
+                if (!parent || parent->output >= 0x80000000u || parent->output == group) break;
+                group = parent->output;
+            }
+        }
         for (Track& t : sp.tracks) {
             const Millibel total = clampMb(mb + t.fileVolume);
             t.level = total;
@@ -946,6 +1067,9 @@ void System::applyGains(Instance& inst) {
             }
             mixer_.setGain(t.voice, l, r);
             mixer_.setPitch(t.voice, sp.pitch);
+            // 0x5D5390 writes the pitched integer frequency to the instance's +0x128,
+            // which limitation 3 compares on the next admission (0x5C8F60).
+            t.rate = u32(roundAway(f32(t.formatRate) * std::clamp(sp.pitch, 0.001f, 20.0f)));
             mixer_.setFilter(t.voice, f32(lowpass), f32(highpass), config_.filterResonanceFactor);
             t.lowpass = lowpass;
             t.highpass = highpass;
@@ -959,6 +1083,7 @@ void System::update(f32 dt) {
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
     busReverbSends_.clear();
+    busLowpasses_.clear();
     for (auto& ip : instances_) {
         if (ip->ended) continue;
         for (Snapshot& s : ip->snapshots) {
