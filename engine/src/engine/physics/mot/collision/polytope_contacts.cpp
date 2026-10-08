@@ -1,27 +1,12 @@
 #include "mot/collision/polytope_contacts.h"
 
-#include <bit>
 #include <cmath>
 
-#include "mot/collision/contact_reduction.h"
+#include "mot/collision/polygon_clip.h"
 
 namespace mot {
 
 namespace {
-
-// A point of a clipped polygon: its position and, in the w lane, a feature id (0x893A20)
-struct ClipPoint {
-    f32 x = 0, y = 0, z = 0;
-    u32 w = 0;
-};
-
-// A clip plane: the inside is n·p ≤ d
-struct ClipPlane {
-    Vec3 n;
-    f32 d = 0;
-};
-
-constexpr u32 kClipMax = 0x80;
 
 // A point through a frame: ((r0·p.x + T) + r1·p.y) + r2·p.z per component (Frame::apply)
 Vec3 apply3(const Frame& f, Vec3 p) { return f.apply(V4::from(p)).xyz(); }
@@ -47,60 +32,6 @@ u32 incidentFace(const Frame& fb, const Polytope& b, Vec3 n) {
         }
     }
     return best;
-}
-
-// 0x90F9D0: the polygon clipped by a plane (Sutherland–Hodgman; a distance within 1e−5 counts as
-// 0, the inside the distances' sign bit clear), a crossing's point between the two and the feature
-// id of the one outside
-u32 clipByPlane(ClipPoint* out, const ClipPoint* in, u32 n, const ClipPlane& plane) {
-    f32 dist[kClipMax];
-    auto distance = [&](const ClipPoint& p) {
-        f32 d = ((plane.d - p.x * plane.n.x) - p.y * plane.n.y) - p.z * plane.n.z;
-        if (!(std::fabs(d) - 1e-5f >= 0.0f)) d = 0.0f;  // COMISS: a NaN too
-        return d;
-    };
-    for (u32 i = 0; i < n; i++) dist[i] = distance(in[i]);
-    auto signOf = [](f32 v) { return u32(std::bit_cast<i32>(v) >> 31); };
-    u32 count = 0;
-    u32 prevSign = signOf(dist[n - 1]);
-    u32 prev = n - 1;
-    for (u32 k = 0; k < n; k++) {
-        const f32 dk = dist[k];
-        const u32 sign = signOf(dk);
-        if (sign != prevSign) {
-            const f32 dp = dist[prev];
-            const f32 inv = 1.0f / (dp - dk);
-            const ClipPoint& a = in[prev];
-            const ClipPoint& c = in[k];
-            ClipPoint& o = out[count++];
-            o.x = ((c.x - a.x) * dp) * inv + a.x;
-            o.y = ((c.y - a.y) * dp) * inv + a.y;
-            o.z = ((c.z - a.z) * dp) * inv + a.z;
-            o.w = (a.w & prevSign) | (c.w & sign);
-        }
-        if (std::bit_cast<i32>(dk) > -1) out[count++] = in[k];
-        prevSign = sign;
-        prev = k;
-    }
-    return count;
-}
-
-// 0x90F920: the polygon clipped by each plane in turn (nothing once fewer than three points stay)
-u32 clipPolygon(ClipPoint* poly, u32 n, const ClipPlane* planes, u32 planeCount) {
-    ClipPoint bufA[kClipMax], bufB[kClipMax];
-    u32 m = clipByPlane(bufA, poly, n, planes[0]);
-    if (m < 3) return 0;
-    ClipPoint* cur = bufA;
-    ClipPoint* other = bufB;
-    for (u32 p = 1; p + 1 < planeCount; p++) {
-        m = clipByPlane(other, cur, m, planes[p]);
-        if (m < 3) return 0;
-        ClipPoint* t = cur;
-        cur = other;
-        other = t;
-    }
-    m = clipByPlane(poly, cur, m, planes[planeCount - 1]);
-    return m < 3 ? 0 : m;
 }
 
 // 0x893BC0: an edge pair's contact: the closest points of the two edges (in the world; the
@@ -223,44 +154,9 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
         }
     }
     n = clipPolygon(poly, n, planes, planeCount);
-    // 0x90FDF0: the points on or below the plane and their separations
+    // 0x90FC70 against the reference plane
     f32 sep[kClipMax];
-    u32 kept = 0;
-    for (u32 i = 0; i < n; i++) {
-        const ClipPoint& p = poly[i];
-        const f32 s = ((p.x * nw.x + -dw) + p.y * nw.y) + p.z * nw.z;
-        if (std::bit_cast<i32>(s) < 1) {
-            poly[kept] = p;
-            sep[kept] = s;
-            kept++;
-        }
-    }
-    // 0x9102F0: a point within 1e−4 of an earlier one replaced by the last
-    const f32 eps = std::bit_cast<f32>(0x38D1B717u);
-    for (u32 i = 0; i + 1 < kept; i++) {
-        for (u32 j = i + 1; j < kept;) {
-            const f32 dx = poly[i].x - poly[j].x, dy = poly[i].y - poly[j].y, dz = poly[i].z - poly[j].z;
-            if (0.0f < ((eps * eps - dx * dx) - dy * dy) - dz * dz) {
-                kept--;
-                poly[j] = poly[kept];
-                sep[j] = sep[kept];
-                continue;
-            }
-            j++;
-        }
-    }
-    // 0x90FED0: four kept
-    if (reduce && 4 < kept) {
-        u32 pick[4];
-        pickFour(kept, [&](u32 i) { return Vec3{poly[i].x, poly[i].y, poly[i].z}; }, nw, pick);
-        const ClipPoint p4[4] = {poly[pick[0]], poly[pick[1]], poly[pick[2]], poly[pick[3]]};
-        const f32 s4[4] = {sep[pick[0]], sep[pick[1]], sep[pick[2]], sep[pick[3]]};
-        for (u32 i = 0; i < 4; i++) {
-            poly[i] = p4[i];
-            sep[i] = s4[i];
-        }
-        kept = 4;
-    }
+    const u32 kept = filterClipped(sep, poly, n, {nw, dw}, reduce);
     u32 count = 0;
     for (u32 i = 0; i < kept; i++) {
         if (max <= count) return count;

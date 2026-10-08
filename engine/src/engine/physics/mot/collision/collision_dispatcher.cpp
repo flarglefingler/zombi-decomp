@@ -1,8 +1,10 @@
 #include "mot/collision/collision_dispatcher.h"
 
+#include "mot/collision/collide_box_box.h"
 #include "mot/collision/collide_mesh_box.h"
 #include "mot/collision/collide_mesh_capsule.h"
 #include "mot/collision/collide_mesh_sphere.h"
+#include "mot/collision/collide_sphere_box.h"
 #include "mot/shapes/shape.h"
 
 namespace mot {
@@ -22,6 +24,9 @@ Entry lookup(u32 a, u32 b) {
     constexpr u32 mesh = Shape::TriMesh;
     if (a == mesh && b == sphere) return {collideMeshSphere, false};   // 0x91B920
     if (a == sphere && b == mesh) return {collideMeshSphere, true};    // vtable 0xCB3240 -> 0x904B00
+    if (a == sphere && b == box) return {collideSphereBox, false};     // 0x926520 -> 0x9260B0
+    if (a == box && b == sphere) return {collideSphereBox, true};      // vtable 0xCB3268 -> 0x904C90
+    if (a == box && b == box) return {collideBoxBox, false};           // 0x92A030 -> 0x927D10
     if (a == mesh && b == box) return {collideMeshBox, false};         // 0x91D4D0
     if (a == box && b == mesh) return {collideMeshBox, true};          // vtable 0xCB327C -> 0x904650
     if (a == mesh && b == capsule) return {collideMeshCapsule, false}; // 0x91F5C0

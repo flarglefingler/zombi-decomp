@@ -201,7 +201,11 @@ int motionCheck(const big::Library& lib) {
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
                 for (const motion::Body& b : f.bodies) {
                     counts[std::string("body ") + bodyType(b.type)]++;
-                    for (const motion::Shape& s : b.shapes) counts[std::string("shape ") + shapeType(s.type)]++;
+                    if (b.flags & 0x1000) counts["body flag 0x1000 (edge-edge axes)"]++;
+                    for (const motion::Shape& s : b.shapes) {
+                        counts[std::string("shape ") + shapeType(s.type)]++;
+                        if (b.type == 1) counts[std::string("shape ") + shapeType(s.type) + " on a dynamic body"]++;
+                    }
                 }
                 for (const motion::Constraint& c : f.constraints) counts[std::string("constraint ") + constraintType(c.type)]++;
                 counts["effectors"] += f.effectors.size();
