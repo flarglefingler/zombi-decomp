@@ -68,8 +68,13 @@ void MotionBody::create(PhysicsEntity& entity) {
         w.flags = (data_.flags & 0x2000) ? w.flags | 0x4000 : w.flags & ~0x4000u;
         for (int i = 0; i < 4; i++) w.repulsive.bones[i] = z.adaptToSkeletonBone[i];
     }
-    // [I] the other zones' tails (0x73E630's floating parameters, 0x73E4E0's door strengths) go to
-    // the wrapper with the props' package (docs/formats/motion.md 11, 6)
+    // 0x73E4E0: a door zone's strengths (its .mtn's +0xE0, +0xE4 into the wrapper's +0xE4, +0xE8)
+    if (data_.type == Body::Door && data_.door) {
+        w.door.rotationStrength = data_.door->rotationStrength;
+        w.door.centrifugalStrength = data_.door->centrifugalStrength;
+    }
+    // [I] the floating zones' tail (0x73E630) isn't applied: they aren't run (docs/deviations.md
+    // T51 (8))
 }
 
 void MotionBody::createShapes() {
