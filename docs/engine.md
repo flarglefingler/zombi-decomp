@@ -144,6 +144,7 @@ Inside a module, the files of one class split over several files, or a family of
 | `k3d/visual/` | VIS: the visual (`.geo` / `.lod`), its skin, the visual modifier (and its material animations), the `VIS_*` natives |
 | `mot/` | the world and its description, entities, bodies, rigid bodies and their contacts, materials, the library's maths (`v4`, `math`, `rotation`) |
 | `mot/shapes/` | sphere, box, capsule, convex hull, triangle mesh and its shared data ([formats/motion_library.md](formats/motion_library.md) 8.1) |
+| `mot/shapes/convex/` | the convex hull's construction: quickhull, its polytope, face planes, mass properties and support map (8.1) |
 | `mot/collision/` | the pair filter, the broadphase and the narrowphase: its dispatcher, the pair routines and triangle tests, the patch filter, the records and manifolds, the zones' overlap records and tests (8.2-8.5) |
 | `mot/solver/` | the islands and an island's solve: its rows and contact rows (3, 4, 6) |
 | `mot/joints/` | the constraint base and the joints (point-to-point, hinge, spherical), the cone and their rows (5) |

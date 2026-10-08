@@ -147,7 +147,7 @@ Shape factory `0x7A7090`; class sizes 0x98 / 0xA0.
 | 1 | box | `0xCA883C` | vec3 halfExtents (+0x90) | `0x736270` → `0x87A690` (0x8003) |
 | 2 | capsule (axis local Y) | `0xCA8824` | f32 radius (+0x94), f32 halfLength (+0x90) | `0x735E90` → `0x87A800` (0x8004) |
 | 3 | triangle mesh from a `.geo` | `0xCA8884` | u32 `.geo` key | `0x7A7430` → `0x736A80` → `0x881D10` (6) |
-| 4 | convex hull from a `.geo`'s points | `0xCA886C` | u32 `.geo` key | `0x7A7360` → `0x7366E0` → `0x881980` (0x8005; 0.03 is quickhull's tolerance, not a margin) |
+| 4 | convex hull from a `.geo`'s points | `0xCA886C` | u32 `.geo` key | `0x7A7360` → `0x7366E0` → `0x881980` (0x8005; 0.03 is quickhull's tolerance in the points' unit box, not a margin; [motion_library.md](motion_library.md) 8.1) |
 
 Every shipped shape has 0x18 (rules and query flags from the tables), plus 0x1 (door zones, 249) or 0x4 (190). Capsule halfLength is half the cylinder part [V: `Puppet_HM_First_Capsule` mass 1309 = 1000 · (π·0.5²·1.0 + 4/3·π·0.5³)].
 
