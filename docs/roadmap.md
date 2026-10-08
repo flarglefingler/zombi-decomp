@@ -60,6 +60,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 ### Weapons
 - [x] **Automatic fire** (Owner: Codex; rifles, SMGs; traced in firearms.md 8.6, all four shipped continuous templates checked headlessly).
 - [x] **Muzzle flash, shell ejection, bullet trails, impacts** (Owner: Codex; firearms.md package 7). The bullet's TRG XMen modifier now builds its history strip and draws the active `VertexLitTransparency` layer; its midpoint stencil and fade rate remain [I] (deviations T67, renumber at merge).
+- [ ] **Trace the bullet trail's remaining XMen details** (Owner: Codex): the `0x543C50` smoothing stencil, the fade rate at `+0x58`, and the `0x5431E0` camera-facing axis. Replace the three [I] choices only where the exe and data establish them.
 - [ ] **Inventory the original way** (firearms.md package 6):
   - **The backpack:** Tab, put the weapon away, the third-person kneel, the bag out, the inventory UI.
   - **The HUD:** the loot popup on the left when an item is picked up or given.
