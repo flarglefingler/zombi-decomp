@@ -176,6 +176,36 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
             }
             if (u32 texKey = b->uv1ParamsKey()) gm.uv1Params = texture(texKey, assets);
         }
+        if (layer.isClass("BasicOpaque")) {
+            gm.basicOpaque = true;
+            gm.basicXyzMapping = layer.basicOpaque.xyzMapping != 0;
+            gm.basicUv = layer.basicOpaque.uv[0];
+            std::copy(std::begin(layer.basicOpaque.color), std::end(layer.basicOpaque.color), gm.diffuseMultiplier);
+            std::copy(std::begin(layer.basicOpaque.lightParams), std::end(layer.basicOpaque.lightParams), gm.basicLightParams);
+            std::copy(std::begin(gm.basicLightParams), std::end(gm.basicLightParams), gm.rimParams);
+        } else if (layer.isClass("VertexLitTransparency")) {
+            gm.vertexTransparency = true;
+            gm.vertexNoLighting = layer.vertexTransparency.noLighting != 0;
+            gm.alpha = k3d::AlphaMode::Blend;
+            gm.blendMode = 1;  // shipped bus windows and trail: alpha blend (0x4F6930 / 0x4AB7F0)
+            std::copy(std::begin(layer.vertexTransparency.color), std::end(layer.vertexTransparency.color), gm.diffuseMultiplier);
+            std::copy(std::begin(layer.vertexTransparency.selfIllum), std::end(layer.vertexTransparency.selfIllum), gm.vertexSelfIllum);
+        } else if (layer.isClass("SelfIllum")) {
+            gm.selfIllum = true;
+            gm.alpha = k3d::AlphaMode::Blend;  // tech_RenderSelfIllum draws directly into the scene target
+            std::copy(std::begin(layer.selfIllum.diffuseColor), std::end(layer.selfIllum.diffuseColor), gm.selfIllumColor);
+            for (int c = 0; c < 4; c++) {
+                gm.diffuseMultiplier[c] = gm.selfIllumColor[c];
+                gm.selfIllumMaskColor[c] = layer.selfIllum.maskColor[c] * layer.selfIllum.maskIntensity
+                                           * layer.selfIllum.colorMultiplier;
+            }
+            gm.diffuseMultiplier[3] *= layer.selfIllum.intensity;  // 0x4F5821: +0x58 scales alpha only
+            gm.selfIllumThreshold = layer.selfIllum.opacityThreshold;
+            gm.selfIllumOpacityMask = layer.selfIllum.opacityMask && !layer.selfIllum.field5C && layer.slotKey(0) &&
+                                      layer.selfIllum.blendState == 0x1B;
+            gm.selfIllumMask = layer.slotKey(1) != 0;  // 0x4F57DE: +0x88, not +0x7C
+            if (gm.selfIllumMask && layer.slotKey(1)) gm.selfIllumMaskTexture = texture(layer.slotKey(1), assets);
+        }
         if (layer.isClass("SmogRabbids")) {
             gm.smog = true;
             gm.smogMode = layer.smog.mode;

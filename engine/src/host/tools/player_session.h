@@ -191,9 +191,19 @@ public:
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }
     // zd_player --give / zd_viewer --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
-    // to the player, its clip (full when left out) and a stand-in reserve of its ammunition (none
-    // when left out; abi/tools.h, docs/deviations.md 7). False when NAME isn't a weapon entity.
+    // to the player through the inventory, its clip (full when left out) and its ammunition's
+    // reserve in the slots after it (none when left out; abi/tools.h, docs/deviations.md 7). False
+    // when NAME isn't a weapon entity.
     bool weaponGive(const big::Library& library, const std::string& spec);
+    // zd_player --profile / zd_viewer --play-profile: the save's player state the actor's first spawn
+    // loads into the inventory (docs/gameplay/inventory.md 3.3), read from rabbids_Universe.reflx's
+    // save manager: "rebirth" its m_RebirthState, "new" its m_DefaultProfile's player's state. Before
+    // the spawn. False for another name or unreadable data (docs/deviations.md T71)
+    bool inventoryProfile(const big::Library& library, const std::string& name);
+    // The console's give_item, zd_player --give-item: an item given as a script's
+    // Exec_InventoryAddItem gives it (abi/tools.h)
+    bool inventoryItemGive(i32 type, i32 count) { return tools_->zd_InventoryItemGive(type, count); }
+    zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).

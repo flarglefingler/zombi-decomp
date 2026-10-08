@@ -27,6 +27,8 @@ public:
     zd_OBJ* zd_ObjectGetByName(const char* name) override;
     const char* zd_ModelClassNameGet(zd_MDF* aiModifier) override;
     zd_OBJ* zd_LevelObjectGet(u32 key) override;
+    zd_OBJ* zd_KitObjectGet(u32 key) override;
+    bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) override;
 
 private:
     wor::Objects& objects_;

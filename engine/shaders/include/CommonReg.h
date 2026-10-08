@@ -69,6 +69,7 @@ struct DrawUniforms {
     float4 instanceColor;  // VS_Object_param.f4_ExtraColor
     float4 extraParam;     // VS_Object_param.f3_ExtraParam
     float4 uvScale;    // xy: UV modifier scale (1 = none)
+    float4 materialUv[2];  // BasicOpaque mat_UV1: texture UV or planar position rows (0x5A4BC0)
     // crackDirt.fx constants
     float4 decalDiffuse;   // f4_Diffuse
     float4 decalSpecular;  // f4_Specular: yz mask hardness (smoothstep edges), w noise UV scale

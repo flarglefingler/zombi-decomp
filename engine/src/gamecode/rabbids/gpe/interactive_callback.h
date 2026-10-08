@@ -42,6 +42,7 @@ public:
         basePosition_ = position;    // +0x228
         baseDirection_ = direction;  // +0x21C
     }
+    void basePositionSet(core::Vec3 position) { basePosition_ = position; }  // +0x228 (a pickup's, 0x10169BB0)
     void pointHeightSet(f32 h) { pointHeight_ = h; }        // +0x1D8
     void reachPositionSet(bool on) { reachPosition_ = on; }  // +0xE0
     void enable(bool on) { enabledSet(on); }                 // +0xA1
@@ -75,6 +76,9 @@ public:
     const StringStruct& text() const { return text_; }
     // 0x1015E020: the prompt shown again (with its new text), or the secondary display's
     void promptRefresh();
+    // 0x1015DAA0: offered: a user while the game manager's HUD has no active text (0x1012F9B0), or
+    // the prompt or the secondary display shown (+0x158, +0x159)
+    bool offered() const;
     // 0x1015DF70: `s` shown for `seconds` to the current user, then the text it replaced back
     // (update); not while a timed text runs or a selection is busy (0x102B54A0)
     void timedTextShow(const StringStruct& s, f32 seconds);

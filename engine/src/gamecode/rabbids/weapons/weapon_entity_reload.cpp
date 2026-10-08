@@ -7,6 +7,7 @@
 
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/inventory/inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_puppet.h"
@@ -23,11 +24,38 @@ PlayableActor* playableOf(Entity* owner) {
 
 i32 Weapon_Entity::reserve() const {
     // 0x100533F0: −1 for an endless clip; 0 without an owner; else the owner's inventory's count of
-    // its type's ammunition (Inventory 0x1024A590(m_WeaponType)). [I] The inventory isn't mirrored
-    // (package 6): the tools' stand-in reserve (PlayableActor::zd_Reserve)
+    // its type's ammunition (Inventory 0x1024A590(m_WeaponType), docs/gameplay/inventory.md 5)
     if (clipCapacity_ == -1) return -1;
     const PlayableActor* pa = playableOf(owner_);
-    return pa ? pa->zd_Reserve(weaponType_) : 0;
+    if (!pa) return 0;
+    const Inventory* inv = pa->inventory();
+    return inv ? inv->ammunitionOf(weaponType_) : 0;
+}
+
+i32 Weapon_Entity::ammunitionOf(i32 type) {
+    // 0x10053510
+    switch (type) {
+        case 1: case 0xE: return 0x65;
+        case 2: case 0xF: case 0x10: return 0x66;
+        case 3: case 0x54: return 0x67;
+        case 4: return 0x68;
+        case 6: return 6;
+        case 8: return 8;
+        case 10: return 0x6E;
+        case 0xB: case 0xC: return 0x6A;
+        case 0xD: return 0x6C;
+        case 0x11: case 0x12: return 0x6D;
+        case 0x13: case 0x14: return 0x6B;
+        case 0x15: return 0x15;
+        case 0x16: return 0x16;
+        case 0x51: return 0x51;
+        case 0x52: return 0x52;
+        case 0x53: return 0x53;
+        case 0x55: return 0x55;
+        case 0x12E: return 0x12E;
+        case 0x12F: return 0x12F;
+        default: return -1;
+    }
 }
 
 bool Weapon_Entity::clipFull() const {
@@ -64,9 +92,9 @@ void Weapon_Entity::hudStateUpdate() {
 void Weapon_Entity::transfer(bool rumble) {
     // 0x100560E0: with `rumble`, the pad's m_Rumble_Reload; an infinite reserve
     // (m_Projectile_ReserveCapacity −1) fills the clip; else the rounds missing, at most the
-    // reserve's, when there's one; the owner's inventory loses what the clip gained (0x1024A630:
-    // the tools' stand-in reserve here), its blocking flag 0x10 cleared (the prompt refreshed); with
-    // `rumble`, the HUD's state
+    // reserve's, when there's one; the owner's inventory moves what the clip gained into the weapon's
+    // slot (0x1024A630, docs/gameplay/inventory.md 5), its blocking flag 0x10 cleared (the prompt
+    // refreshed); with `rumble`, the HUD's state
     const i32 before = clip_;
     if (reserveCapacity_ == -1) {
         if (clipCapacity_ != -1) clip_ = clipCapacity_;
@@ -77,7 +105,7 @@ void Weapon_Entity::transfer(bool rumble) {
         if (0 < r && clipCapacity_ != -1) clip_ = clip_ + n < clipCapacity_ ? clip_ + n : clipCapacity_;
     }
     if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) {
-        pa->zd_ReserveTake(weaponType_, clip_ - before);
+        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
         pa->weaponFlagsClear(0x10);
     }
     if (rumble) {
@@ -215,13 +243,14 @@ f32 Weapon_Entity::reloadRoundTime() const {
 
 void Weapon_Entity::reloadRoundInsert() {
     // 0x10056400: the count less one; a round into the clip (at most its capacity); the inventory's
-    // count less what the clip gained (0x1024A630: the tools' stand-in reserve here, T48 (6)); the
-    // HUD's state (0x10053DB0); +0x4CC set; the weapon's sound item 2 (vt+0x98, into a list of its
-    // own). (The unlimited ammunition: [I] off.)
+    // rounds the clip gained moved into the weapon's slot (0x1024A630); the HUD's state (0x10053DB0);
+    // +0x4CC set; the weapon's sound item 2 (vt+0x98, into a list of its own). (The unlimited
+    // ammunition: [I] off.)
     const i32 before = clip_;
     reloadCount_ = reloadCount_ - 1;
     if (clipCapacity_ != -1) clip_ = clip_ + 1 < clipCapacity_ ? clip_ + 1 : clipCapacity_;
-    if (PlayableActor* pa = playableOf(owner_); pa && pa->player()) pa->zd_ReserveTake(weaponType_, clip_ - before);
+    if (PlayableActor* pa = playableOf(owner_); pa && pa->player())
+        if (Inventory* inv = pa->inventory()) inv->transfer(clip_ - before);
     hudStateUpdate();
     reloadRoundIn_ = true;
     zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0

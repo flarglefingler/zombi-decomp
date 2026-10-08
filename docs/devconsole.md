@@ -122,21 +122,22 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 
 ## Dev commands
 
-Tools-only, flagged [dev] (they change the game; [deviations.md](deviations.md) #7). They reach the game only through the test hooks the play session already has for the viewer's `--play-*` options and the viewer's own teleport (`tools/player_session.h` over `abi/tools.h`); none touches a gamecode class, and the console adds no hook.
+Tools-only, flagged [dev] (they change the game; [deviations.md](deviations.md) #7). They reach the game only through the test hooks the play session has for the viewer's `--play-*` options, the viewer's own teleport and the console's own tools hooks (`tools/player_session.h` over `abi/tools.h`: one virtual each in `zd_RabbidsTools`, implemented in `rabbids/tools.cpp`); none includes a gamecode class. `give_item`'s hook (`zd_InventoryItemGive`) is the first of the console's own; `god` and `notarget` are to follow it the same way.
 
 | Command | What | Through |
 |---|---|---|
 | `getpos` | where the view is, as `setpos` takes it: in play the player's feet and sight's yaw, flying the free camera with its pitch | the puppet's matrix, the viewer's camera |
 | `setpos <x y z> [yaw [pitch]]` | in play the player's feet there, facing the yaw (degrees from +X; its own when left out), the DYN stopped; flying, the free camera | the viewer's teleport (`zd_PlayerTeleport`, Enter's) |
-| `give <weapon entity>[,clip,reserve]` | a weapon given, as `--play-give` (`give WPN_HandGunBrowningMP_Entity 12 24` works too); Tab lists the `WPN_*_Entity` objects | `zd_PlayerWeaponGive` |
+| `give <weapon entity>[,clip,reserve]` | a weapon given, as `--play-give` (`give WPN_HandGunBrowningMP_Entity 12 24` works too): its type in the inventory's first free slot with the clip, its ammunition's reserve in stacks after it, selected and taken out; Tab lists the `WPN_*_Entity` objects | `zd_PlayerWeaponGive` |
+| `give_item <item type> [count]` | an inventory item given as a script's `Exec_InventoryAddItem` gives it ([gameplay/inventory.md](gameplay/inventory.md) 6): the slots, a line on the loot log, a weapon taken out when nothing is equipped (1 the Browning, 6 the bat, 101 handgun rounds, 202 a first-aid kit; inventory.md 2.1 lists the types); refused when it doesn't fit | `zd_InventoryItemGive` |
 | `noclip [0\|1]` | play mode: W/A/S/D move along the view, Space up, Left Ctrl down, Shift three times faster (`noclip_speed`, 8 m/s), through walls. The player is teleported there every frame before the game's (the DYN stopped each time), so the mouse, the torch and the weapons still work; those keys are taken out of the game's input. Near a wall the DYN's one frame of response can nudge the view | the viewer's teleport |
 | `timescale <x>` | scales the frame time the viewer hands everything: the game's frame (then clamped by TIME at 1/6 s), the engine clocks, the particles, the free camera's speed. The viewer's own frame rate (the status line) is the scaled one; the overlay's is real | the host's frame time |
 | `zombie_omniscient <name>` | makes the living zombie of each spawner whose name contains the text omniscient once it spawns, as `--play-omniscient` (without a name: the list) | `zd_ZombieOmniscientSet` |
 | `zombie_list [name]` | the zombie spawners and their zombies (status, place, health, brain state, behaviour) | `zd_ZombiesGet` |
 
-`noclip`, `timescale` and `zombie_omniscient` act every frame of the live window; an offscreen run plays its frames without the console (use `--play-omniscient` there). `give` and `setpos` work in both: offscreen they run after the spawn, before the input script.
+`noclip`, `timescale` and `zombie_omniscient` act every frame of the live window; an offscreen run plays its frames without the console (use `--play-omniscient` there). `give`, `give_item` and `setpos` work in both: offscreen they run after the spawn, before the input script.
 
-Not done, because no existing hook does it and the console mustn't add one to the gamecode: `god` (no damage: the pafs reach the player inside the gamecode, and the tools' interface can't set its health) and `notarget` (zombies ignoring the player: the detector's targets are the gamecode's). Each would be a tools hook in `abi/tools.h` and `rabbids/tools.cpp`, beside `zd_ZombieOmniscientSet`.
+Not done yet: `god` (no damage: the pafs reach the player inside the gamecode) and `notarget` (zombies ignoring the player: the detector's targets are the gamecode's). Each is a tools hook in `abi/tools.h` and `rabbids/tools.cpp`, as `give_item`'s `zd_InventoryItemGive` is.
 
 ## Levels
 
@@ -164,7 +165,7 @@ The console works on what the viewer hands it (`devconsole/viewer_link.h`: the r
 ## Later
 
 - An in-process `map` (the scene, the renderer's uploads, the play session and the sound world made again), in place of the restart.
-- `god` and `notarget`, once a tools hook for each is wanted in the gamecode (Dev commands, above).
+- `god` and `notarget`: a tools hook each, as `give_item`'s (Dev commands, above).
 - Source's `bind` (keys to commands, kept in a config file) and saving the changed variables (`host_writeconfig`), so the config folder holds them without autoexec.cfg.
 - noclip without the teleport: the DYN's own no-collision mode, if the engine gets one for the game's needs.
 

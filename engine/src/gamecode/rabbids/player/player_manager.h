@@ -7,6 +7,7 @@
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "core/math.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "reflx/reflection.h"
@@ -24,8 +25,8 @@ class Door;
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
 constexpr u32 Run = 2, Scope = 5, Fire = 6, Aim = 7, Push = 9, InteractSecondary = 8, InteractPrimary = 10, Reload = 20,
-              Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29, Torch = 31,
-              UTurn = 32;
+              NextWeapon = 23, Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29,
+              PreviousWeapon = 30, Torch = 31, UTurn = 32;
 constexpr u32 kCount = 64;  // gameplay actions are below this; 0x100+ are the menus'
 }  // namespace action
 
@@ -97,6 +98,13 @@ public:
     // stops its DYN (no fall speed carried over).
     void teleport(const core::Mat4& to);
     bool spawned() const { return spawned_; }
+    // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
+    // which the actor's spawn applies (0x100E2BD0 → 0x101BE380 → Inventory 0x1024A7A0); none: the
+    // inventory stays as its reset left it. [I] The save manager isn't mirrored (the game flow's)
+    void zd_InventoryStateSet(const zd_InventoryLayout* layout) {
+        hasInventoryState_ = layout != nullptr;
+        if (layout) inventoryState_ = *layout;
+    }
 
     // The controller's input this frame: the keyboard and m_PadMapping_Xbox360Pad bindings,
     // keys over the move stick, the right look stick, and the mouse with the options.
@@ -194,6 +202,8 @@ private:
     zd_Player player_;  // slot 0
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
+    bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
+    zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
 };
 

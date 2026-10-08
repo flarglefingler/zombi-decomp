@@ -1,0 +1,276 @@
+// rabbids::AppInventory's add: an item come in (0x101F31E0), the slots it fills (0x101F77A0 and its
+// stacks and new slots) and the fit (0x101F8620). docs/gameplay/inventory.md 6.2, 6.3. The game
+// flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
+#include "rabbids/drc/app_inventory.h"
+
+#include "rabbids/behaviours/player/behaviour_weapon_switch.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/weapons/weapon_entity.h"
+
+namespace rabbids {
+
+namespace {
+
+// 0x101F8530: the quest items (the campaign's), which the quest items' application holds
+bool questItem(i32 t) {
+    switch (t) {
+        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
+        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
+        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
+        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
+        case 0x217: case 0x218: return true;
+        default: return false;
+    }
+}
+
+// The game player's actor (the application's +0x98 → +0x44, vt+0x12C)
+PlayableActor* playerActor() {
+    PlayerManager* m = PlayerManager::instance();
+    return m ? m->actor() : nullptr;
+}
+
+}  // namespace
+
+i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax) {
+    // 0x101F31E0
+    if (type == -1 || type == 0x259) return 0;
+    const i32 asked = count;
+    bool kept = false;  // local_5: a throwable's or an over-full item's count kept for the return
+    if (countMax < count) {
+        if (type != 0x200 && (0x56 < type || type == 0x51 || type == 0x52 || type == 0x55)) {
+            if (0 < countMax) count = countMax;
+            kept = true;
+        }
+    }
+    // (0x20B: the DRC manager's +0x6D4 = 5 unless 5 or 6: [I] the screen's, not mirrored)
+    const bool quest = questItem(type);
+    const bool mapPiece = type == 0x218 || (600 < type && type < 0x267);  // bVar1 (campaign)
+    if (naked_ && quest && (type == 0x214 || type == 0x215 || type == 0x216)) {
+        // A backpack while naked: dressed again, with the bat and the torch (0x101F76A0, the
+        // identity), and 0x1019CB80 ([I] the game player's, not mirrored)
+        naked_ = false;
+        const core::Mat4 identity = core::Mat4::identity();
+        place(6, 1, -1, true, false, identity);
+        place(0x1F6, 1, 99, true, false, identity);
+    }
+    // (0x218: +0x9FC = 1, the screen's.) The loot log's line (the game manager's HUD, +0x508:
+    // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
+    // clamped) unless a map piece (docs/gameplay/inventory.md 8)
+    if (!mapPiece && type != 0x218)
+        if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
+    // (a map piece, not dressed: the quest items' application's map, 0x102AAF10 → 0x1021A0E0 /
+    // 0x10219560, the sound 0x1C: [I] not mirrored, no quest items' application)
+    i32 placed = 0;
+    if (!quest) {
+        if (!mapPiece) {
+            placed = place(type, count, countMax, false, true, matrix);
+            // (something placed: the GamePad's notice, 0x101CF150(1): the screen's)
+            // A weapon with nothing equipped: behaviour 0x25 (mode 2, the type) started resumably,
+            // unless the puppet's signal list 0x177C is live (0x100D8920, 0x10253DA0)
+            if (((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F) && equipped_ == -1) {  // 0x100E0630
+                if (PlayableActor* a = playerActor(); a && a->puppet() && !a->puppet()->signalNow(0x177C)) {
+                    zd_BehaviourHandle h;
+                    a->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>(2, type));
+                }
+            }
+        }
+    }
+    // (a quest item, not naked: the quest items' application's add (0x10210870; a backpack:
+    // 0x10211BA0 / 0x10211450, the DRC manager's 0x102AE950), its notice and its achievement:
+    // [I] not mirrored, docs/deviations.md T71)
+    emptyCount();  // 0x101F91E0
+    // Ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
+    if (u32(type - 100) < 0xC) {
+        if (PlayableActor* a = playerActor())
+            if (Weapon_Entity* w = a->weaponInHand(); w && w->ammunitionType() == type) w->hudStateUpdate();
+    }
+    // (0x1C3..0x1C8: the actor's object's notice 0x102A80E0(5): the objectives', not mirrored)
+    return kept ? asked : placed;
+}
+
+bool AppInventory::holsterStack(i32 type, i32* n) {
+    // 0x101F4210
+    i32 found = -1;
+    for (i32 i = 0; i < nbHolster_ && found == -1; i++)
+        if (holsters_[size_t(i)].type == type && holsters_[size_t(i)].count != holsters_[size_t(i)].countMax) found = i;
+    if (found == -1) return false;
+    Slot& h = holsters_[size_t(found)];
+    const i32 room = h.countMax - h.count;
+    if (room < *n) {
+        *n -= room;
+        h.count += room;
+        return true;
+    }
+    h.count += *n;
+    *n = 0;
+    return true;
+}
+
+bool AppInventory::slotStack(i32 type, i32* n) {
+    // 0x101F42B0
+    i32 found = -1;
+    for (i32 i = 0; i < nbSlot_ && found == -1; i++)
+        if (slots_[size_t(i)].type == type && slots_[size_t(i)].count != slots_[size_t(i)].countMax) found = i;
+    if (found == -1) return false;
+    Slot& s = slots_[size_t(found)];
+    const i32 room = s.countMax - s.count;
+    if (room <= *n) {
+        *n -= room;
+        s.count += room;
+        return true;
+    }
+    s.count += *n;
+    *n = 0;
+    return true;
+}
+
+bool AppInventory::newHolster(i32 type, i32* n, i32 countMax) {
+    // 0x101F6030: without holsters, the first free slot among the first 12 (whatever nbSlot is)
+    if (nbHolster_ < 1) {
+        for (i32 i = 0; i < 12; i++) {
+            if (slots_[size_t(i)].type != -1) continue;
+            slots_[size_t(i)] = {type, *n, countMax};
+            *n = 0;
+            return true;
+        }
+        return false;
+    }
+    for (i32 i = 0; i < nbHolster_; i++) {
+        if (holsters_[size_t(i)].type != -1) continue;
+        holsters_[size_t(i)] = {type, *n, countMax};
+        *n = 0;
+        return true;
+    }
+    return false;
+}
+
+bool AppInventory::newSlot(i32 type, i32* n, i32 countMax) {
+    // 0x101F6140
+    for (i32 i = 0; i < nbSlot_; i++) {
+        if (slots_[size_t(i)].type != -1) continue;
+        slots_[size_t(i)] = {type, *n, countMax};
+        *n = 0;
+        return true;
+    }
+    return false;
+}
+
+i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bool flag, const core::Mat4& matrix) {
+    // 0x101F77A0
+    if (count < 0) count = 1;
+    if (type == 0x1F7 || type == 0x1F6) {
+        countMax = 99;
+        holsterFirst = true;
+    }
+    i32 n = count;
+    // Holster first unless a backpack and dressed (0x102AC010)
+    if (naked_ || !backpack()) holsterFirst = true;
+    // Campaign ammunition (100..110): the pickup's stack size (0x1024A450)
+    if (u32(type - 100) < 0xB && inventory_) inventory_->pickableCapacity(type, nullptr, &countMax);
+    bool taken = false;  // param_5's high byte: a new slot or holster taken
+    bool any;            // cVar4 at the end
+    auto weapon = [](i32 t) { return u32(t - 1) < 0x55; };
+    if (!holsterFirst) {
+        // The holsters' stacks; dressed, the slots' stacks and a new slot (a weapon's even with
+        // nothing left); then what's left (or a weapon's empty clip with no slot taken) a new holster
+        while (0 < n && holsterStack(type, &n)) {}
+        if (!naked_) {
+            while (0 < n && slotStack(type, &n)) {}
+            if (0 < n || weapon(type)) taken = newSlot(type, &n, countMax);
+        }
+        if (n != 0)
+            any = newHolster(type, &n, countMax);
+        else if (taken)
+            any = true;
+        else if (weapon(type))
+            any = newHolster(type, &n, countMax);
+        else
+            any = false;
+    } else {
+        while (0 < n && holsterStack(type, &n)) {}
+        if (0 < n || (count == 0 && weapon(type))) taken = newHolster(type, &n, countMax);
+        if (!naked_) {
+            while (0 < n && slotStack(type, &n)) {}
+            if (n < 1 && (n != 0 || taken || !weapon(type)))
+                any = taken;
+            else
+                any = newSlot(type, &n, countMax);
+        } else {
+            any = taken;
+        }
+    }
+    // The item's instance when anything was placed or a slot taken (0x10249EC0(type, flag))
+    if ((n < count || any) && inventory_) inventory_->itemInstance(type, flag);
+    // Left over: the matrix turned 30° about Z and the actor's 0x100DEC20(type, left, countMax,
+    // matrix) drops it at the feet: [I] not mirrored (docs/deviations.md T71)
+    (void)matrix;
+    return count - n;
+}
+
+bool AppInventory::fits(i32 type, i32 count) const {
+    // 0x101F8620 (the campaign's: a map piece is refused by its first test, which only the versus
+    // modes pass). Full: the GamePad's message 0x1A (0x101CF150, the screen's) and false
+    (void)count;
+    if (type == 0x218 || (0x258 < type && type < 0x267)) return true;
+    if (questItem(type)) {
+        // Not naked, or not a little or medium backpack: the quest items' application's fit
+        // (0x10210D10: its count under 18). [I] Not mirrored: it fits
+        return true;
+    }
+    if (type == -1) return true;
+    if (u32(type - 0x65) < 10) {
+        // Ammunition: a free entry, or a stack of the type with room left (the pickup's stack size,
+        // 0x1024A450, less what it holds, summed over the stacks met)
+        i32 room = 0;
+        auto stackRoom = [&](const Slot& s) {
+            i32 max = 0;
+            if (inventory_) inventory_->pickableCapacity(type, nullptr, &max);
+            room += max - s.count;
+            return 0 < room;
+        };
+        if (!naked_) {
+            for (i32 i = 0; i < nbSlot_ + nbHolster_; i++) {
+                const Slot& s = entry(i);
+                if (s.type == -1) return true;
+                if (s.type == type && stackRoom(s)) return true;
+            }
+            return false;
+        }
+        if (nbHolster_ < 1) {
+            for (i32 i = 0; i < 12; i++) {
+                const Slot& s = slots_[size_t(i)];
+                if (s.type == -1) return true;
+                if (s.type == type && stackRoom(s)) return true;
+            }
+            return false;
+        }
+        for (i32 i = 0; i < nbHolster_; i++) {
+            const Slot& s = holsters_[size_t(i)];
+            if (s.type == -1) return true;
+            if (s.type == type && stackRoom(s)) return true;
+        }
+        return false;
+    }
+    // Anything else: a free entry (dressed: among the slots in use and the holsters; naked: the
+    // first 12 slots, or the holsters)
+    if (!naked_) {
+        for (i32 i = 0; i < nbSlot_ + nbHolster_; i++)
+            if (entry(i).type == -1) return true;
+        return false;
+    }
+    if (nbHolster_ < 1) {
+        for (i32 i = 0; i < 12; i++)
+            if (slots_[size_t(i)].type == -1) return true;
+        return false;
+    }
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == -1) return true;
+    return false;
+}
+
+}  // namespace rabbids

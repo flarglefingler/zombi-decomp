@@ -15,8 +15,8 @@ namespace rabbids {
 namespace {
 
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);
-// negative entries are mouse button masks, 0 unused (slot 102, bound to Look, is the mouse's
-// movement). Code, not data: the bindings per slot are Mng_Player's.
+// negative entries are mouse button masks (slots 106 / 107, MWUp / MWDn, the wheel's 8 / 16), 0
+// unused (slot 102, bound to Look, is the mouse's movement). Code, not data: the bindings per slot are Mng_Player's.
 constexpr i32 kSlotKeys[128] = {
     27,  112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 38,  40,  37,  //
     39,  42,  145, 19,  64,  15,  61,  8,   45,  36,  34,  33,  46,  35,  9,   20,  //
@@ -175,6 +175,9 @@ bool PlayerManager::createPlayer() {
     player_.camera = camera;
     player_.actor = actor;
     actor->setPlayer(&player_);
+    // 0x100E2BD0's start: the inventory (PlayerInventory.obj's copy) and its game player. [I] Here
+    // after the puppet, which the original's SetupPuppets makes after it: the objects' order only
+    actor->inventoryCreate();
     // The puppet's outfit (SetupPuppets' end, 0x100E4CE8..0x100E4D4C): the survivor's
     // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
     // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
@@ -208,6 +211,11 @@ void PlayerManager::spawn(const core::Mat4& start) {
         m.at(2, c) = axes[c].z;
         m.at(c, 3) = start.at(c, 3);
     }
+    // 0x100E2BD0, the first spawn: the save manager's player state applied (0x101BE380: its
+    // inventory part, docs/gameplay/inventory.md 3.1) before the placement (0x1025C850). [I] The
+    // viewer's teleport spawns again: only the first applies it
+    const bool first = !spawned_;
+    if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
     puppet_->setMatrix(m);
     // The actor's object there too, the puppet's position and the fall's reference kept
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
@@ -228,6 +236,8 @@ void PlayerManager::spawn(const core::Mat4& start) {
     actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);
     camera_->update(0.0f);
+    // 0x100E2BD0's end: behaviour 0x26 with the Browning when the inventory has one
+    if (first) actor_->inventorySpawned();
     spawned_ = true;
 }
 

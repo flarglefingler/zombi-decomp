@@ -26,11 +26,13 @@
 namespace rabbids {
 
 class CAM_PlayableActorCamera;
+class Inventory;
 class PlayerManager;
 class InteractiveTemplate;
 class CrouchArea;
 class Ladder;
 class Weapon_Entity;
+struct zd_InventoryLayout;
 struct zd_Player;
 struct zd_WeaponModifiers;
 
@@ -270,9 +272,48 @@ public:
     // from 0.15 of it (weapon types 0x11, 0x12) or 0.3 (type 2), and the weapon in use's puppet's 1
     // Shoot from the same ratio: their chambering part
     void refireStart();
-    // Tools only (docs/deviations.md 7): a copy of a weapon's template selected and taken out, as
-    // the inventory's pick would (zd_player / zd_viewer --give), its clip `clip` rounds (−1: full)
-    // and `reserve` rounds of its type in the stand-in reserve (zd_Reserve)
+    // --- The inventory (playable_actor_inventory.cpp; docs/gameplay/inventory.md 3, 4) ---
+    // 0x100E2BD0's start: the inventory (m_BackPack_Inventory_Template's copy, +0xDAC / +0xDB0) and
+    // its game player (Inventory 0x1024A5F0)
+    void inventoryCreate();
+    Inventory* inventory() const { return inventory_; }  // +0xDB0
+    // 0x100E2BD0's part after the front kick: the save's state applied (the save manager's
+    // 0x101BE380: its inventory part, Inventory 0x1024A7A0), then after the placement behaviour 0x26
+    // with the Browning when the inventory has one. [I] The save manager isn't mirrored: the tools
+    // hand the state (docs/deviations.md T71)
+    void inventoryLoad(const zd_InventoryLayout& layout);
+    void inventorySpawned();
+    // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
+    // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
+    void selectWeapon(i32 type, bool forward);
+    // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
+    // first, 0x1024A320, when none was ever selected)
+    void selectNextMelee();
+    void selectPreviousGun();
+    // 0x100E5740(type, select, sound): the weapon in hand's slot holding `type`: its HUD state
+    // (0x10051050), a gun kept; else with `select` its selection; with `sound` the effects kit's 0x14
+    void weaponPrepare(i32 type, bool select, bool sound);
+    // 0x100E6AC0: the switch is over (neither 49 nor 54 playing; 30 neither pending nor playing)
+    bool switchOver() const;
+    // +0xDF8: the weapon type in use when behaviour 0x25 entered
+    void lastWeaponTypeSet(i32 type) { lastWeaponType_ = type; }
+    // m_SpoolableActions (+0xB7C, 3 x rabbids::PlayableActor::SpoolableAction, registration
+    // 0x100EB130: delay +0, timer +4): a press kept for its delay while what it asks for can't
+    // start; [1] the wheel up's (action 23: +0xB84 / +0xB88), [2] the wheel down's (action 30:
+    // +0xB8C / +0xB90). The constructor clears the timers (0x100E7C70), the actor's update counts
+    // them down (0x100DB340), the controller arms and uses them (0x100F1A90)
+    struct SpoolableAction {
+        f32 delay = 0;
+        f32 timer = 0;
+    };
+    SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
+    // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
+    // battery (+0xEC0)
+    void flashLightLoad(bool on, f32 battery);
+    // Tools only (docs/deviations.md 7): a weapon given through the inventory, as a save's layout
+    // loaded would hold it (zd_player / zd_viewer --give): its type's slot with `clip` rounds (−1:
+    // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
+    // once (the selection and the switch, 0x100E6BE0)
     bool zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve);
     // 0x100E6DC0 / 0x100E6D90 / 0x100E6D30: the lowering asked for and not set yet, being lowered,
     // lowered (or never)
@@ -321,11 +362,6 @@ public:
     bool expertReload(i32 level) const;  // vt+0x210 (0x100E5C90)
     bool reloadRequested() const { return reloadRequested_; }  // 0x100E6880: the automatic request (+0xDF4)
     void reloadRequestClear() { reloadRequested_ = false; emptyClip_ = false; }  // 0x100E6AB0
-    // Tools only (docs/deviations.md 7): a stand-in for the inventory's reserve of a weapon type's
-    // ammunition (Inventory 0x1024A590 / 0x1024A630, package 6) until the inventory is mirrored
-    i32 zd_Reserve(i32 weaponType) const;
-    void zd_ReserveTake(i32 weaponType, i32 n);
-    void zd_ReserveSet(i32 weaponType, i32 n) { zd_reserve_[weaponType] = n; }
     // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle.
     void rumbleClimbObstacle() { PadRumble::queue(rumbleClimbObstacle_); }
     // 0x10194510: the third-person camera transition's m_Rumble_Decorpo.
@@ -565,15 +601,25 @@ private:
     bool reloadAimLock_ = false;     // +0xDEC: cleared by the reload's start ([I] its readers aren't traced)
     f32 reloadRequestTimer_ = 0;     // +0xDF0
     bool reloadRequested_ = false;   // +0xDF4: the automatic request
-    std::map<i32, i32> zd_reserve_;  // (tools: the reserve's stand-in by weapon type)
     u32 frontKickTemplate_ = 0;      // +0x91C m_Weapon_FrontKick_Template
     zd_OBJ* frontKickObject_ = nullptr;   // +0xE10
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
     bool kickOut_ = false;           // +0xE20 ([I] its writer isn't traced: never)
     Weapon_Entity* weaponInUse_ = nullptr;     // +0xDE0
     Weapon_Entity* weaponSelected_ = nullptr;  // +0xDD8
-    std::vector<Weapon_Entity*> inventory_;    // +0xDB8 (count +0xDBC; [I] the inventory isn't mirrored: empty)
-    i32 inventoryIndex_ = -1;                  // +0xDC4
+    i32 weaponIndex_ = -1;                     // +0xDDC: its inventory instance's index
+    Weapon_Entity* weaponPicked_ = nullptr;    // +0xDCC: the last weapon selected of types 1..0x16
+    i32 weaponPickedIndex_ = -1;               // +0xDD0
+    i32 lastWeaponType_ = -1;                  // +0xDF8
+    SpoolableAction spoolableActions_[3] = {};  // +0xB7C m_SpoolableActions
+    // +0xDB8 (count +0xDBC) and +0xDC4: the respawn's weapon list (0x100E13A0 → 0x100E5E90, the
+    // versus modes'), empty in the campaign
+    std::vector<Weapon_Entity*> weaponList_;
+    i32 weaponListIndex_ = -1;
+    // The inventory (0x100E2BD0)
+    u32 inventoryTemplate_ = 0;          // +0x914 m_BackPack_Inventory_Template (PlayerInventory.obj)
+    zd_OBJ* inventoryObject_ = nullptr;  // +0xDAC
+    Inventory* inventory_ = nullptr;     // +0xDB0
     bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
     bool emptyClip_ = false;         // +0xDEF
     bool aiming_ = false;            // +0xCAD

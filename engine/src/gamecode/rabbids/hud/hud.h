@@ -3,6 +3,7 @@
 #include <array>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "core/types.h"
 
@@ -10,8 +11,8 @@
 // player (the game manager's +0x508: 0xEC bytes, constructor 0x1012C9F0; no vtable or RTTI, so
 // zd_). Its parts here: the cross HUD's four active text slots, which the interactions' prompts
 // go to (0x1012E530) and its update sends as displayActiveTextEvent (0x1012EEE0), the crosshairs,
-// the hit screen and the ten HUD elements it moves through the interface's movie elements.
-// docs/formats/fire.md 7.
+// the hit screen, the ten HUD elements it moves through the interface's movie elements and the loot
+// log on the left (hud_loot_log.cpp). docs/formats/fire.md 7, docs/gameplay/inventory.md 8.
 namespace rabbids {
 
 class zd_Crosshair;
@@ -70,8 +71,22 @@ public:
     // 0x1012C6B0), which its update sends (0x1012C6D0)
     void hitScreenAlphaSet(f32 a);
     void hitScreenVisibleSet(bool v);
-    // 0x1012E070: the loot log emptied (DisplayLogLootEvent "0"); the player's death does it too
+    // 0x1012E070 (hud_loot_log.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
+    // RemoveLogLootEvent and its element deleted); the player's death does it too
     void lootLogClear();
+    // 0x1012D4C0 (hud_loot_log.cpp): a line on the loot log: `text`, or with a `type` the item's name
+    // (GameManager::itemName); `kind` 8 a level up, 10 replacing the line of kind 10; the older lines
+    // one row down, the log shown and its fade restarted. (Nothing with the game flow's +0xF4: [I]
+    // clear here)
+    void lootAdd(const std::string& text, i32 kind, i32 type, i32 count);
+    // Tools: the loot log's lines and its timer and alpha
+    struct zd_LootLineInfo {
+        i32 id, row, kind;
+        f32 ratio;
+    };
+    std::vector<zd_LootLineInfo> lootLines() const;
+    f32 lootTimer() const { return lootTimer_; }
+    f32 lootAlpha() const { return lootAlpha_; }
     // 0x1012EFE0: displayWeaponEvent(the byte's "%d")
     void weaponDisplay(u8 shown);
     // 0x1012EB30: displayDpadInventoryEvent with nine arguments: a, f, g, h, i as "%d", then b, c,
@@ -88,6 +103,11 @@ private:
     void partsDelete();
     // 0x1012DF50: the info log emptied
     void infoLogClear();
+    // 0x10130020's loot part (hud_loot_log.cpp): while the timer runs (+0xC4 >= 0), each line below
+    // row 4 slides 0.1 of a row a frame toward its row (y (row + ratio) × 50, its frame round((row +
+    // ratio) × 0.25 × 45)), a line at row 4 removed; after 8 s the container fades 0.02 a frame, then
+    // the log is emptied
+    void lootUpdate(f32 dt);
     // The isDRC argument (0x1012E530, 0x1012EEE0): the game player's device type is 4 (the
     // GamePad), or true without the player
     bool isDrc() const;
@@ -110,7 +130,20 @@ private:
     std::array<std::string, 4> slots_;
     // +0x84: to send. [I] The constructor leaves it as the allocator gives it: taken as clear
     bool dirty_ = false;
-    f32 lootTimer_ = -1;      // +0xC4 (the loot log's lines: none are added here)
+    // +0xA0 / +0xA4: the loot log's lines, 0x14 bytes each {element, row, id, ratio, kind}
+    struct LootLine {
+        std::unique_ptr<zd_HudElement> element;  // +0 (0x101252B0's, "logLootLine_<id>")
+        i32 row = 0;                             // +4
+        i32 id = 0;                              // +8
+        f32 ratio = 0;                           // +0xC: the slide toward the row, 0 to 1
+        i32 kind = 0;                            // +0x10
+    };
+    std::vector<LootLine> lootLines_;
+    i32 lootNextId_ = 0;      // +0xBC: the next line's id (back to 0 past 100)
+    f32 lootTimer_ = -1;      // +0xC4: the time since the last line, −1 none
+    bool lootShown_ = false;  // +0xCC: DisplayLogLootEvent("1") sent
+    bool lootFirst_ = false;  // +0xCE: DisplayLogLootEvent("2") to send (at y 34, which no line reaches)
+    f32 lootAlpha_ = 0;       // +0xD0: the container's alpha
     f32 infoTimer_ = -1;      // +0xC8 (the info log's)
     // +0xDC, +0xDD: [I] the GamePad's HUD, set from the game players (0x1019E370: their +0x25) and a
     // mode (0x1010F980): taken as clear, so the GamePad's part (+0xD8, 0x10128A30) isn't made
