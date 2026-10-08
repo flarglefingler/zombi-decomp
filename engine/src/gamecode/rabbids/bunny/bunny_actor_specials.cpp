@@ -167,8 +167,8 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         headshotMultiplierSet(evolveStats_.headshot);
         healthSet(1.0f * maxHealth_, false, true);
     }
-    // 0x100993E0: the super zombie (+0xD24): the stats, running, the health at once (0x100967E0,
-    // [I] Normal); the puppet's 0x10087170 and CharacterVFX's 0x1026AA30: [I] its package
+    // 0x100993E0: the super zombie (+0xD24): the stats, running, its body's rush map (0x10087170)
+    // and look (CharacterVFX 0x1026AA30), the health at once (0x100967E0, [I] Normal)
     superZombie_ = t.superZombie;
     if (superZombie_) {
         maxHealth_ = superStats_.health;
@@ -176,6 +176,10 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         headshotMultiplierSet(superStats_.headshot);
         speedCategory_ = 3;
         rage_ = 1.0f;
+        if (BaseEnemy_Puppet* p = body()) {  // vt+0xA4
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
+            p->effects().superLookStart();
+        }
         healthSet(1.0f * maxHealth_, false, true);
     }
     // (0x10099340, the stuck zombie +0xE78 / +0xE74: [I] its package)
@@ -199,8 +203,9 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->categorySet(0x1A);
         }
     }
-    // The doctor (+0xD2E); its eye's text (m_Text_ExtractDoctorEye into +0xA0C) and the serum
-    // callback's generics (+0x8D0 vt+0xFC / 0xF8 with 0x1000032): [I] its package
+    // The doctor (+0xD2E); its eye's text (m_Text_ExtractDoctorEye into +0xA0C, +0x9A0 = 0) and
+    // the serum callback's generics (+0x8D0 vt+0xFC / 0xF8 with 0x1000032): [I] the serum callback
+    // isn't mirrored (the auto-injector, the inventory), nor the extraction (the GamePad)
     doctor_ = t.doctor;
 }
 

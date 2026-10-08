@@ -84,6 +84,7 @@ struct System::Track {
     Millibel fileVolume = 0;
     u32 channels = 1;
     Millibel level = kSilence;  // last applied total, for tools
+    u32 lowpass = 20000, highpass = 0;  // last applied cutoffs, for tools
 };
 
 // A user insert's runtime state (the insert instance, 0x5CB570; events 0x5CC0D0).
@@ -103,6 +104,9 @@ struct System::SetPlay {
     std::vector<UserState> users;         // the set's user inserts
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
     f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
+    // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
+    // filter insert takes the lowest and the highest with its own, 0x5F52A0)
+    u32 userLowCut = 20000, userHighCut = 0;
     bool sequence = false;                // modes 2, 3, 5, 6, 9
     u32 slot = 0;                         // sequences: the current slot
     i32 loopsDone = 0;
@@ -648,13 +652,23 @@ f32 System::userSource(const Instance& inst, const UserState& u) const {
 }
 
 // 0x5CB710: the value onto its target. 1 volume (+0x24 += round(y * 100) mB), 2 pitch (+0x28
-// *= y). The others aren't applied: 3 / 4 the child filters, 5..8 the four send levels (mB),
-// 9 / 0x11 the high / low-pass frequencies, 0x12 per-voice. The per-channel form (with a
-// mu_InsertFlag mask on a multichannel instance) isn't used by the data seen.
+// *= y), 0x11 the low-pass frequency (+0x30 = the lower of it and round(y)), 9 the high-pass
+// frequency (+0x34 = the higher; +0x30 no higher than 20 kHz). They also set the filter's mode
+// (+0x2C, 0 low-pass or 1 high-pass) when no insert has yet: [I] not kept, the mixer runs both
+// cutoffs (every one in the data is a zombie voice's low-pass: its set's filter insert, when it has
+// one, a low-pass too; docs/deviations.md T66 (5)).
+// The others aren't applied: 3 / 4 the child filters, 5..8 the four send levels (mB), 0x12
+// per-voice. The per-channel form (with a mu_InsertFlag mask on a multichannel instance) isn't
+// used by the data seen.
 void System::userApply(SetPlay& sp, const UserState& u) {
     switch (u.in->userTarget()) {
         case 1: sp.userMb += roundAway(u.y * 100.0f); break;
         case 2: sp.pitch *= u.y; break;
+        case 0x11: sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(u.y)))); break;
+        case 9:
+            sp.userLowCut = std::min(sp.userLowCut, 20000u);
+            sp.userHighCut = std::max(sp.userHighCut, u32(i64(std::nearbyint(u.y))));
+            break;
         default: break;
     }
 }
@@ -763,9 +777,12 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
 }
 
 void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
-    // +0x24 and +0x28 are rebuilt every update (0x5D5390 resets them to 0 and 1).
+    // +0x24 / +0x28 and the cutoffs +0x30 / +0x34 are rebuilt every update (0x5D5390 resets them to
+    // 0, 1, 20 kHz and 50 Hz; the high-pass's 50 counts only in a high-pass mode, so 0 here)
     sp.userMb = 0;
     sp.pitch = 1;
+    sp.userLowCut = 20000;
+    sp.userHighCut = 0;
     for (UserState& u : sp.users) userEvent(inst, sp, u, event);
 }
 
@@ -912,6 +929,11 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
             }
         }
+        // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
+        // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its
+        // voice this way (docs/formats/sound.md, User inserts)
+        lowpass = std::min(lowpass, sp.userLowCut);
+        highpass = std::max(highpass, sp.userHighCut);
         for (Track& t : sp.tracks) {
             const Millibel total = clampMb(mb + t.fileVolume);
             t.level = total;
@@ -925,6 +947,8 @@ void System::applyGains(Instance& inst) {
             mixer_.setGain(t.voice, l, r);
             mixer_.setPitch(t.voice, sp.pitch);
             mixer_.setFilter(t.voice, f32(lowpass), f32(highpass), config_.filterResonanceFactor);
+            t.lowpass = lowpass;
+            t.highpass = highpass;
             mixer_.setReverbSend(t.voice, g * wetSend);
         }
     }
@@ -1087,6 +1111,9 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
             v.level = t.level;
             v.userVolume = clampMb(sp.userMb);
             v.pitch = sp.pitch;
+            v.lowpass = t.lowpass;
+            v.highpass = t.highpass;
+            v.userLowCut = sp.userLowCut;
             out.push_back(v);
         }
     }
