@@ -81,7 +81,8 @@ void MotionBody::createShapes() {
         const mot::Transform local = mot::Transform::fromMat4(s.transform());
         std::unique_ptr<mot::Shape> shape;
         f32 density = 0.0f;
-        const bool volumetric = s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule;
+        const bool volumetric =
+            s.type == Shape::Sphere || s.type == Shape::Box || s.type == Shape::Capsule || s.type == Shape::Hull;
         if (volumetric && !w.isStatic()) density = w.density();
         switch (s.type) {
             case Shape::Sphere: shape = std::make_unique<mot::ShapeSphere>(s.radius); break;      // 0x735850
@@ -98,13 +99,17 @@ void MotionBody::createShapes() {
                 shape = std::move(m);
                 break;
             }
-            case Shape::Hull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 [I: the points only, mot/shapes/shape_convex.h]
+            case Shape::Hull: {  // 0x7A7360 -> 0x7366E0 -> 0x881980 (quickhull within 0.03, 0x3CF5C28F)
                 std::shared_ptr<const mot::MeshData> mesh = owner_.meshData(s.geoKey);
                 if (!mesh) continue;
                 const core::Vec3 sc = owner_.objectScale();
                 std::vector<core::Vec3> points;
                 for (const core::Vec3& p : mesh->points()) points.push_back({p.x * sc.x, p.y * sc.y, p.z * sc.z});
-                shape = std::make_unique<mot::ShapeConvex>(std::move(points));
+                shape = mot::ShapeConvex::build(points.data(), u32(points.size()), 0.03f);
+                // [I] On a quickhull failure 0x881980 adds no library shape and 0x7366E0 goes on
+                // with the null entry; the shape is skipped here (no .mtn hull of the data fails,
+                // docs/deviations.md T49)
+                if (!shape) continue;
                 break;
             }
             default: continue;

@@ -132,6 +132,11 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/shapes/shape_box.cpp
   src/engine/physics/mot/shapes/shape_capsule.cpp
   src/engine/physics/mot/shapes/shape_convex.cpp
+  src/engine/physics/mot/shapes/convex/quickhull.cpp
+  src/engine/physics/mot/shapes/convex/convex_polytope.cpp
+  src/engine/physics/mot/shapes/convex/face_planes.cpp
+  src/engine/physics/mot/shapes/convex/mass_properties.cpp
+  src/engine/physics/mot/shapes/convex/support_map.cpp
   src/engine/physics/mot/shapes/shape_mesh.cpp
   src/engine/physics/mot/shapes/mesh_data.cpp
   src/engine/physics/mot/collision/closest_point_triangle.cpp
@@ -322,7 +327,8 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
                             src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
-                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
+                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
+                            src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
                             src/engine/physics/mot/collision/closest_point_triangle.cpp src/engine/physics/mot/collision/collide_triangle_sphere.cpp
                             src/engine/physics/mot/collision/collide_triangle_capsule.cpp src/engine/physics/mot/collision/mesh_patch_filter.cpp
                             src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
