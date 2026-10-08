@@ -111,11 +111,26 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
             radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
         }
-        // SH from the probe cloud for a dynamic instance without a lightmap (0x529FF0 -> 0x4D04E0):
-        // at the binding's position (its Hips) when it has one, else the bounds' centre
-        if (it.dynamicState >= 3 && probeCloud && probeCloud->probeCloud &&
-            probeCloud->probeCloud->sample(skinned ? it.skinPosition : center, du.sh))
+        // 0x529FF0 -> 0x4D04E0: a dynamic, unlightmapped instance has USE_SH on either a hit
+        // or a miss. 0x5AE200 zeros the block at creation; 0x4D0570 changes it only on a hit.
+        // Its +0x44 frame stamp and +0xC flag 0x80000 skip a second successful lookup in the
+        // same frame. [I] T21: this renderer's one collection per visual per frame stands in for
+        // the exe's visibility-manager update timing. Copies of the same .obj don't share SH.
+        if (it.dynamicState >= 3) {
             du.params[0] = 1;
+            const core::Vec3 p = skinned ? it.skinPosition : center;
+            if (it.shData) {
+                if (!it.shData->hasHit || it.shData->frameStamp != shFrameStamp) {
+                    if (k3d::sampleProbeClouds(probeClouds, p, it.shData->coefficients)) {
+                        it.shData->hasHit = true;
+                        it.shData->frameStamp = shFrameStamp;
+                    }
+                }
+                std::copy(it.shData->coefficients, it.shData->coefficients + 16, du.sh);
+            } else {
+                k3d::sampleProbeClouds(probeClouds, p, du.sh);
+            }
+        }
         // The depth range (draw mask 0x100, 0x4D3E70 / 0x497E30): +0xBC = 1 - min(0.05 x f, 0.999),
         // f the .vii's +0xAC, or the camera's +0x120 when that's 0; the draw sets it as the
         // viewport's MaxZ (0x5A5B80 / 0x5A5EC0 / 0x5A6200 -> 0x5A24D0, SetViewport)

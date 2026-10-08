@@ -16,6 +16,19 @@
 
 namespace k3d {
 
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16]) {
+    // 0x4D0570 walks the active clouds in list order. 0xB72310 first tests the point against
+    // each cloud's box in the light object's space; 0x4CF790 then looks for a tetrahedron.
+    for (const SceneLight& sl : clouds) {
+        if (!sl.light || !sl.light->probeCloud) continue;
+        const core::Vec3 q = sl.transform.inverse().transformPoint(p);
+        const core::Vec3 h = sl.light->boxHalfSize;
+        if (std::fabs(q.x) > h.x || std::fabs(q.y) > h.y || std::fabs(q.z) > h.z) continue;
+        if (sl.light->probeCloud->sample(p, out)) return true;
+    }
+    return false;
+}
+
 std::optional<res::Resource> Assets::load(u32 key) {
     auto bytes = lib_.read(key);
     if (!bytes) throw core::LoadError(core::format("key %08X not in any archive", key));
@@ -500,7 +513,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         }
                     }
                     if (light->type == LightType::PointCloud) {
-                        if (!scene.probeCloud && light->probeCloud) scene.probeCloud = light;
+                        if (light->probeCloud) scene.probeClouds.push_back(std::move(sl));
                     } else {
                         scene.lights.push_back(std::move(sl));
                     }
@@ -598,15 +611,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // more; that byte is the object's mu8_DynamicState (obj+0x4D, copied by 0x63F550). Static
     // objects (state 0, 22,388 of the 26,431 objects with a visual; every water surface) without
     // a lightmap get the ambient term only.
-    if (scene.probeCloud) {
-        for (auto* list : {&scene.instances, &scene.hiddenInstances})
-            for (DrawInstance& inst : *list) {
-                if (inst.lightmapKey || inst.dynamicState < 3) continue;
-                auto mesh = assets.mesh(inst.meshKey);
-                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-                inst.hasSh = scene.probeCloud->probeCloud->sample(c, inst.sh);
-            }
-    }
+    for (auto* list : {&scene.instances, &scene.hiddenInstances})
+        for (DrawInstance& inst : *list) {
+            if (inst.lightmapKey || inst.dynamicState < 3) continue;
+            // 0x529FF0 -> 0x4D04E0 adds USE_SH even on a miss. 0x5AE200 initially zeros
+            // PS_SHData, and 0x4D0570 leaves it unchanged if no cloud contains this position.
+            inst.hasSh = true;
+            auto mesh = assets.mesh(inst.meshKey);
+            core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            sampleProbeClouds(scene.probeClouds, c, inst.sh);
+        }
 
     if (!positions.empty()) {
         auto median = [&](f32 core::Vec3::*axis) {

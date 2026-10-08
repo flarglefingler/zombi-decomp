@@ -112,6 +112,7 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
     float3 reflected = reflect(normalize(worldPos - frame.cameraPos.xyz), n);
 
     uint debugView = frame.counts.y;
+    if (debugView == 11) return float4(dynamicPixel ? 1.0 : 0.0, 0.0, 0.0, 1.0);  // USE_SH / dynamic-only light mask
     if (debugView == 3) return float4(albedo.rgb, 1.0);
     if (debugView == 4) return float4(n * 0.5 + 0.5, 1.0);
     if (debugView == 6) {
