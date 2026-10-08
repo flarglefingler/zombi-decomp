@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -41,6 +42,8 @@ struct Config {
     Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
     u32 maxStreams = 10;                         // SND_MaxStream[PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
+    u32 occlusionInitFreq = 800;                 // SND_OcclusionInitFreq, clamped to 50..20000
+    f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor, clamped to 0.7..10
 };
 Config parseConfig(const std::string& text);
 
@@ -105,6 +108,9 @@ public:
     void setVolume(InstanceId id, Millibel volume);
     void setListener(const Listener& listener) { listener_ = listener; }
     const Listener& listener() const { return listener_; }
+    // SNF's 0x6DE130 callback, installed by the active sound world. A zero cutoff means that
+    // no field occlusion applies to the source. Only filter inserts with bit 31 ask for it.
+    void setOcclusionEvaluator(std::function<u32(core::Vec3)> callback) { occlusion_ = std::move(callback); }
 
     // Switch variables (0xC32510 -> 0x5CAD00). A value the variable doesn't list becomes its
     // first value; a global variable (the .sva flag) has one value whatever the owner. A switch
@@ -201,6 +207,7 @@ private:
     Streamer streamer_;
     bool background_;
     Listener listener_;
+    std::function<u32(core::Vec3)> occlusion_;
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
     u32 rng_ = 0x2545F491;
@@ -208,6 +215,11 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
+    struct ActiveAuxSend {
+        u32 priority = 0;
+        f32 gain = 0;
+    };
+    std::unordered_map<u32, ActiveAuxSend> busReverbSends_;  // slot 0, by group id
     std::unordered_map<u32, std::shared_ptr<const SoundSet>> sets_;
     std::unordered_map<u32, std::shared_ptr<const MultiPlayer>> multiPlayers_;
     std::unordered_map<u32, std::shared_ptr<const Bank>> banks_;
