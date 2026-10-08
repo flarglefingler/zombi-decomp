@@ -136,7 +136,7 @@ The actor's start and the take build the link types its paths may use ([zombies.
 | Screamer | 1 | | | | | 1 | | | | | 1 | | |
 | Stuck | 1 | | | | | | | | | | | | |
 
-The Safe House's `LD_Spawner_Scripted_SUPER_ZOMBIE` (`SafeHouse_Common`, sectors ignored, delay 0.6 s) is started by `LD_Seq_COmmon`'s "SUPER ZOMBIE" sequence once mission 18 is active or validated [V data; I: that 18 is M09]. In the subway's level states no special spawner applies at load, so [zombies.md](zombies.md)'s stage-1 cases have none. In the Palace (`M06_PalacetoPalaceSAS1`) three armored zombies, three spitters and the doctor (`Buckingham_CommonPalace`'s `SPW_Zombie_Doc`, super) spawn at load.
+The Safe House's `LD_Spawner_Scripted_SUPER_ZOMBIE` (`SafeHouse_Common`, sectors ignored, delay 0.6 s) is started by `LD_Seq_COmmon`'s "SUPER ZOMBIE" sequence once mission 18 is active or validated [V data]: mission 18 is "Collect 7 Letters" (the letters of Dee, the notebook's `m_letterDeeList`, started by the doctor at the end of M08, `SEQSAV_M99`, whose objective 2 also switches the Safe House to its `M09_` states; [flow/campaign.md](flow/campaign.md) 3). In the subway's level states no special spawner applies at load, so [zombies.md](zombies.md)'s stage-1 cases have none. In the Palace (`M06_PalacetoPalaceSAS1`) three armored zombies, three spitters and the doctor (`Buckingham_CommonPalace`'s `SPW_Zombie_Doc`, super) spawn at load.
 
 ## 3. Evolved
 

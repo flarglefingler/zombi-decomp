@@ -109,7 +109,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 2: make the game playable start to finish
 
-- [ ] **The game flow.** Research spec first (Owner: Claude, the spec), then packages:
+- [ ] **The game flow.** Research spec first (Owner: Claude, the spec): **done**, [gameplay/flow.md](gameplay/flow.md) (the campaign, the scripts and missions, streaming, saves, death and rebirth; 13 packages in [gameplay/flow/plan.md](gameplay/flow/plan.md), the first seven make M00–M03 playable). Then packages:
   - level scripts, missions and objectives (they also drive the Safe House's objective lights);
   - rooms streamed in behind doors (doors stage 5; `--all-slots` is only a viewing aid);
   - checkpoints and saves;
@@ -142,6 +142,7 @@ Things only the real game can settle, gathered from the specs:
 - [melee.md](gameplay/melee.md) §11, item 8: shoving a flat body, a sleeper's hit, how long finisher prompts last.
 - [gore.md](gameplay/gore.md) §14: how long the arm blood lasts, no death cry on a headshot (#79), the drool, no pools.
 - [motion.md](formats/motion.md) §12: ragdoll timing, the corpse push distance (12.11), the Palace scaffold sleeper (12.12), props.
+- [flow/plan.md](gameplay/flow/plan.md) §3: the end and the credits, when the game saves, the death screen, the survivors' order, the dead survivor's zombie, the save files, the Safe House's objective lights, the loading screens, Survival mode.
 - [firearms.md](gameplay/firearms.md): no sideways recoil, about 5° of kick, the RELOAD prompt at 3 rounds or fewer.
 - [fire.md](formats/fire.md) 7.5: the health bar at level start; the crosshair after an unarmed shove (#50).
 - [zombies.md](gameplay/zombies.md) 11.1: losing the player round a corner, smelling round one, the running noise, the crawl spaces, a lost leg, ladders; the looks: the families an area's kit lacks, the same zombies at every launch, the skin tones, the OmegaGuards' two heads.

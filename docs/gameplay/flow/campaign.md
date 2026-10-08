@@ -65,7 +65,7 @@ The events the rest of the game posts: **9** a level change (`0x101A0C00(state, 
 | 5 | Scavenge Bunker | `M05_…` (16) | 8 | 1 | 6 | `SEQ_M05` (`MBukPaBH_M05_BreachBunkerToLoot_LD`) |
 | 6 | Meet Doc | `M06_…` (26) | 8, 9 | 8 | – | `SEQ_Mission_06` (Palace), `SEQ_M06_Retour_Labo` (bunker); SCR `DialogDocM06` |
 | 8 | Find Book 2 | `M08_…` (43) | 5, 7, 8 | 6 | – | `MBrkLnRF_M08_RavensFlat_LD`'s and `MBrkLnSM_M08_RavensFlat_LD`'s sequencers, `SEQ_M08` (bunker); SCR lift (`SCR_Elevator_Rules`) |
-| 18 | Collect 7 Letters | `M09_…` (10: the Safe House) | 1, then everywhere | 10 | – | `LD_Mission_SEQ_M99_M09` (`MSafeHouseSu_M09_FindAmmo_LD`), `LD_Seq_COmmon` (Safe House), `SEQSAV_M99` (bunker); a side quest that runs alongside the rest |
+| 18 | Collect 7 Letters | `M09_…` (10: the Safe House) | 1, then everywhere | 10 | – | `LD_Mission_SEQ_M99_M09` (`MSafeHouseSu_M09_FindAmmo_LD`), `LD_Seq_COmmon` (Safe House), `SEQSAV_M99` (bunker); started 76 s after mission 8's last objective (`SEQSAV_M99`, the doctor in the bunker); the letters lie in every area, so it runs alongside the rest |
 | 9 | Raid Camp | `M09M10_…` (21) | 2 | 5 | 10 | `LD_SEQ_Mission_Manager` (`MBukPa_M09_M10_LD`), `LD_Mission_SEQ_M99_M09` |
 | 10 | Call for Evac | `M10_…` (10) | 10 | 12 | – | `SEQ_Mission` (`MThaTo_M10_CallForEvac_LD`); SCR `M10_Evac`, `M10_Dialog`, `M10_Labyrinth`, `M10_Traitor`, `M10_Persistance` |
 | 11 | Refuel Generator | `M11_…` (38) | 1, 5, 4 | 7 | – | `LD_MISSION_M11_OBJECTIF_SEQ_*` (Safe House), `SEQ_Mission11_13` (gas station), `MBrkLnSM_M11_BringFuel_LD`'s |

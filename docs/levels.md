@@ -56,7 +56,7 @@ The Topo groups are area views: they leave out the area's **Common world** (`Saf
 | Nursery | `M12_NurserytoNurserySAS1` | 240 |
 | Church | `M13_ChurchSewertoChurchSewerSAS1` | 103 |
 
-The Safe House's M01/M02 states (the first mission's) also load `MSafeHouseRo_M01a_ActivateLights_LD`. Its objective placeholders, `LD_Place_Holder_CCTV_Objective` (over the CCTV desk), `LD_Place_Holder_Upgrade_DRC_Objective` (over the Prepper Pad workbench) and `LD_Place_Holder_KeyCard_Objective`, each carry a green spot (0.21, 0.63, 0.16) and a red one (0.62, 0.11, 0.02), 3.1 m, straight down. By the engine's rules both are lit from load (the objects render from load; [formats/world.md](formats/world.md), Rendered from load). Nothing traced switches them: their gamecode class (`rabbids::InteractiveObjects`) doesn't switch render or lights in anything it calls, and no trigger or other file references them. Whether retail shows them during M01 isn't known; if it hides them, that's mission logic not traced yet [I]. Later states don't have them (M09's `LD_Place_Holder_CCTV_Objective` has no lights), so the desk is blue there: `M09_SafeHouseRoomSASS`.
+The Safe House's M01/M02 states (the first mission's) also load `MSafeHouseRo_M01a_ActivateLights_LD`. Its objective placeholders, `LD_Place_Holder_CCTV_Objective` (over the CCTV desk), `LD_Place_Holder_Upgrade_DRC_Objective` (over the Prepper Pad workbench) and `LD_Place_Holder_KeyCard_Objective`, each carry a green spot (0.21, 0.63, 0.16) and a red one (0.62, 0.11, 0.02), 3.1 m, straight down. By the engine's rules both are lit from load (the objects render from load; [formats/world.md](formats/world.md), Rendered from load). Nothing traced switches them: their gamecode class (`rabbids::InteractiveObjects`) doesn't switch render or lights in anything it calls, and no trigger or other file references them. Whether retail shows them during M01 isn't known; if it hides them, that's mission logic not traced yet [I]: no script trigger names them ([gameplay/flow/scripts.md](gameplay/flow/scripts.md) 5.3). Later states don't have them (M09's `LD_Place_Holder_CCTV_Objective` has no lights), so the desk is blue there: `M09_SafeHouseRoomSASS`.
 
 Only the Safe House's states have a `Player_Start_LD`; elsewhere the player spawns at the camera. Start without `--play`, fly to a spot and press Enter (or pass `--camera`). `zd_viewer --list-wogs <text>` lists the other states.
 
@@ -81,6 +81,8 @@ Every M01M02 Safe House state names the same 69 worlds over its slots and every 
 6. Slots 1–7 are also prefetched (files only) while the loader is idle.
 
 The engine doesn't stream yet. `zd_viewer --wog <state> --all-slots` loads every slot's worlds at once, to look at a whole area (a viewing aid, not the game's behaviour); or add the missing worlds' keys after `--wog`, e.g. `--wog M06_PalacetoPalaceSAS1 E3901C7B ADD18044 7DD05537 5800C4AE CE900B08`.
+
+**Which state the game loads** when is the game flow's: every loading object, airlock, bed and rebirth picks its state from a table by mission progression ([gameplay/flow/streaming.md](gameplay/flow/streaming.md); the missions and their states: [gameplay/flow/campaign.md](gameplay/flow/campaign.md) 3).
 
 ## The other groups
 
