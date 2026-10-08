@@ -87,7 +87,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **Verify the rest of sound.**
 
 ### Leftovers
-- [ ] **`wor::Objects::pass` should re-read each rank's list count live,** as the exe does (`0x601010`; duplicates join at once, `0x6108D0`). This removes the bullet's one-frame lag, but it shifts every spawn's timing, so do it alone, with a full re-baseline.
+- [x] **`wor::Objects::pass` should re-read each rank's list count live,** as the exe does (`0x601010`; duplicates join at once, `0x6108D0`). This removes the bullet's one-frame lag, but it shifts every spawn's timing, so do it alone, with a full re-baseline. **Done** with MOTION package 6 (its own commit and its own regression step: the spitter's slime ball needs it, its flight's start turning off the pair with the spitter's arm before the physics step).
 - [ ] **Rebuild `zombie_fight`:** the bat's view kick moved the random draws, and the third hit is now a critical. Add a tools-only switch that suppresses criticals.
 - [ ] **The blood mouth starts several times per zombie** in the first second (`pistol_critical`): pooled copies, or a lifecycle bug? Verify.
 - [ ] **A cheap-cadaver case:** more than 2 cadavers, three kills.
