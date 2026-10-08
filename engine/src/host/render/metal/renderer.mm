@@ -473,6 +473,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     auto gbufferDraws = [&](const std::vector<DrawItem>& items) {
         for (const DrawItem& d : items) {
             if (!visible(frustum, d)) continue;
+            [enc setRenderPipelineState:d.material->basicOpaque ? basicOpaquePass
+                                                              : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque)];
             [enc setStencilReferenceValue:d.stencil];
             drawItem(enc, d, stats, true);
         }

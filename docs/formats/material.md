@@ -39,6 +39,14 @@ Classes in use (count of `.mta` files by base layer):
 | BasicOpaque | 55 | `0x49B100` | `material/basicOpaque.fx` |
 | others (11 classes) | 76 | | |
 
+### Newly decoded cached classes
+
+`BasicOpaque` (55 base layers, shipped class version 20) loads at `0x49B100`. The version-16-and-later path calls the diffuse/detail reader `0x4EEC20`, three UV mappers and the other component readers `0x4EEB90`, `0x4EF3A0`, `0x4EE970`, `0x4EF2D0`, `0x4EF1C0` and `0x4EE880`. Its `+0x20C` flag controls `USE_COLOR2_MOD`; `+0x218` (`m_isLevelDesignMaterial`) controls `USE_XYZ_MAPPING` at `0x49AB40`. The common scene path is file 16, technique 0, `tech_CreateGBufMono`; its draw constants include `0x4EE3D0`'s light parameters (specular power, cube intensity divided by four, cube blur, specular intensity). `Material 349.mta` is the untextured Supermarket shop strip; `Ground_Default.mta` is the Palace and Front Underground ground with `USE_XYZ_MAPPING`, choosing object-space texture axes by the dominant normal (`GM_ps_Main`). Both now reach the G-buffer shader. See [shader-audit.md](shader-audit.md#initially-drawable-cached-material-ports-2026-10-08) for cache keys and checks.
+
+`VertexLitTransparency` (shipped class version 8) loads at `0x4F6E00`. Its diffuse colour stores four floats in B, G, R, A order followed by intensity; the previously omitted alpha made the parser stop four bytes before the next layer. The loader also reads self-illumination B, G, R at `+0x1E0..+0x1D8`; `0x4F6930` passes those into the lit vertex shader. `0x4F6930` picks file 35 technique 0 for the Nursery bus windows (`+0x190 = 0`) and technique 1, the no-lighting VS, for the active XMen trail layer (`+0x190 = 1`). Its two UV mappers and blend state are read through the tail. The trail's cached technique-1 VS lacks a UV-transform define, so its stored rotation modifier does not change the drawn strip.
+
+`SelfIllum` (shipped class version 3) loads at `0x4F5980`; draw setup `0x4F56B0` selects file 29 technique 0. The class has separate diffuse and mask textures and colours, an opacity-test flag at `+0x7C`, an alpha scale at `+0x58`, and a UV mapper. All nine shipped SelfIllum layers have blend state `0x1B`, no mask, no opacity test and no UV modifier. The guard-room `Cinescreen_RoomGuard.mta` uses `CCTV_Guard.tex`, an animated Bink input that the texture loader does not yet decode; the material layer and its later SplashRabbids layer now parse, but the screen lacks its video frames.
+
 **Material flags.** The u16 after the `.mta` version (`zd_MTA_Load` `0x54CAF0`): `0x80` double-sided (445 of 3,945 materials, e.g. bushes and fog planes; `0x4D38B0` → `0x5AE800`). A draw part is back-face culled (`0x5A8540`, in every pass, the transparent list included) when its `.vii` draw mask has `0x4` and its material isn't double-sided; a draw mask bit `0x8` flips the direction, and the view collection sets it once per mirrored axis of the `.vii` (instanceFlags bits 1, 2, 4; `0x47F5E0`: the instance's mask is `(vii | 0xFEB9BDCA) & view+0x270 | vii & 0xFEB9BDCA`, then `^ 8` per axis; no shipped `.vii` has `0x8` itself). The spot shadow maps' depth batch ignores the double-sided flag (lighting.md, Spot shadow maps).
 
 **Pass flags** (`+0x18`, the u32 after the float at `+0x4`): bit 2 adds the spot shadow-map pass (mask 2) to every layer (`0x499AA0`). 2,534 BasicRabbids materials have it; glass and a few others (200 BasicRabbids, 821 of 861 SplashRabbids) don't. D3D culls clockwise triangles; with Metal's default clockwise front face the engine culls "front" faces (checked on the taxi glass, `Gl_VhTaxiGlass`, whose far-side window must not show through the windscreen).
@@ -112,7 +120,7 @@ Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, co
 
 Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
 
-Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,795 of 3,945 (`zd_dump --check-materials`), with 999 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/engine/graphics/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,850 of 3,945 (`zd_dump --check-materials`), with 999 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/engine/graphics/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
 
 **Flags (`+0x58`).**
 
@@ -247,7 +255,7 @@ Blend states (`0x4EF9A0`): SrcAlpha/InvSrcAlpha, SrcAlpha/One (mode 5), Zero/Src
 | UV mapper (`+0xA8`), u32 mask (`+0x104`), u32 enable (`+0x10C`) | v > 1 | –, 0, 0 | the mask's UVs `mat_UV2`, sampler 1 `samp_Mask` |
 | u32 flags (`+0x124`), f32 columns (`+0x128`), f32 speed (`+0x12C`) | v > 2 | 0, 16, 1 | 1 `USE_ANIMATED_TEXTURE`, 2 (with 1) `USE_ANIMATED_BLEND` |
 
-Every shipped layer reads exactly to its end (33 of the 34 are reached; `Glass.mta`'s base layer is BasicOpaque, which the engine doesn't read). Parser: `readRefraction` in `engine/src/engine/graphics/k3d/material.cpp`.
+Every shipped layer reads exactly to its end (all 34 are reached; `Glass.mta`'s BasicOpaque base layer is now decoded). Parser: `readRefraction` in `engine/src/engine/graphics/k3d/material.cpp`.
 
 **Draw setup** (`0x4F48D0`):
 - Sampler 0: the distortion map when it's set and enabled, else the renderer's default texture `Internal/White` (`view+0x5C`, made by `0x4818C0`: 2×2, every byte `0xFF`); `+0x108` becomes "map set and enabled".

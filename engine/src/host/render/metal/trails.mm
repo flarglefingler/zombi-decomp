@@ -29,7 +29,11 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         d.zList = def.zList;
         d.center = center;
         d.diffuse = layer->slotKey(0) ? texture(layer->slotKey(0), *assets) : white;
-        k3d::uvMatrix(layer->vertexTransparency.uv[0], uvClock, d.uniforms.uv);
+        // 0x4F6930 picks tech_Transparency_NoLighting for the active layer (+0x190 = 1).
+        // The PC cache has only the plain VS for that technique (file 35, tech 1,
+        // key 01840000000000A3); its USE_UV_TRANSFORM bit is absent even though
+        // VFX_Light_Trail.mta stores a rotation modifier. Feed the unmodified UVs.
+        d.uniforms.uv[0] = d.uniforms.uv[5] = 1.0f;
         std::copy(layer->vertexTransparency.color, layer->vertexTransparency.color + 4, d.uniforms.color);
 
         const u8 rgb[3] = {u8(def.color), u8(def.color >> 8), u8(def.color >> 16)};

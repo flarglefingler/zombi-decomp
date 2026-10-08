@@ -169,13 +169,18 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             drawProjector(enc, *en.item, cam, stats);
             continue;
         }
-        if (en.item && !en.item->material->sfx) {  // BasicRabbids forward
+        if (en.item && !en.item->material->sfx) {  // BasicRabbids, VertexTransparency, SelfIllum
             [enc setDepthStencilState:depthDecal];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
             // (a run-time item's skinned layer through FW_vs_Main_Skinning, visual_items.mm)
             const u32 b = en.item->material->blendMode;
-            [enc setRenderPipelineState:en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b]];
+            const GpuMaterial& mat = *en.item->material;
+            [enc setRenderPipelineState:mat.selfIllum ? selfIllumPass
+                : mat.vertexTransparency ? (mat.vertexNoLighting ? vertexNoLightingPass : vertexTransparencyPass)
+                : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b])];
             DrawItem d = *en.item;
-            if (litForward(d))
+            if (mat.vertexTransparency && !mat.vertexNoLighting)
+                setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask), false);
+            else if (litForward(d))
                 setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask),
                                  d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
             for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(d.uniforms.forwardCounts[2 + k]) atIndex:8 + k];  // BOX_ENV0/1
