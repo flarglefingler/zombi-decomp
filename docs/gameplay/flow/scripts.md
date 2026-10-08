@@ -103,7 +103,7 @@ Every one runs its lists through the same `0x102FE8D0` [V for the sequencer, `Dy
 - **An objective** (`rabbids::s_objective`, `0x50` bytes): `m_enumID`, `m_name`, `m_nextObjectiveEnumID` (activated when this one is validated), `m_nextObjectiveActivation_Delay` (−1: the manager's), `m_type` (0 a plain objective, 1 an item to get, `m_itemType`: the survivor kit 520, the bat 6, the badges 523 / 524, the books 527 / 528, the keycard 525, the fuel 531, the medicine 505, the doctor's eye 535, the letters 608–614; 11 in the old lists), `m_genericObjectiveType`, `m_OasisRank_Text` / `_Voice` / `_VoiceRebirth` (the HUD line and the Prepper's voice line, another when reborn), `m_MiniMapObjective`, `m_MacroMapSector` (the map's sector: 0 the Safe House … 20), `m_ScoreReward` (10–500), `m_active`, `m_validated`.
 - **The generic objective** (`m_genericObjectives`, one): "Get Back Lost Mission Items" (type 1, item 516, generic type 1): the dead survivor's bag (death.md 4) [I: what activates it].
 
-The 22 missions are listed in [campaign.md](campaign.md) 3 (19 of them played). Objectives per mission: 8, 11, 2, 7, 1, 8, 3 (cut), 6, 5, 12, 7, 4, 3, 2, 8, 2, 2, 10, 1 for missions 1 to 19; 102 in all. The enums' ids are the save's (`rabbids_save::Mission` `missionId`, `Objective` `objectiveId`).
+The 22 missions are listed in [campaign.md](campaign.md) 3 (19 campaign missions, 18 of them played). Objectives per mission: 8, 11, 2, 7, 1, 8, 3 (cut), 6, 5, 12, 7, 4, 3, 2, 8, 2, 2, 10, 1 for missions 1 to 19; 102 in all. The enums' ids are the save's (`rabbids_save::Mission` `missionId`, `Objective` `objectiveId`).
 
 ### 5.2 Giving, tracking and completing
 
