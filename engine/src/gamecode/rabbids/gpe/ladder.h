@@ -4,6 +4,7 @@
 
 #include "abi/ai_model.h"
 #include "rabbids/gpe/interactive_callback.h"
+#include "rabbids/sound/sound_kit_player.h"
 
 // rabbids::Ladder (hash 0x56D75758, size 0x688, registration 0x101757B0, constructor 0x10174AB0,
 // vtable 0x10333940; base rabbids::AIBasic; GPE_Ladder_*.obj, 37 in the game): a ladder with two
@@ -22,8 +23,7 @@ public:
 
     // vt+0x10 (0x10175410): the frames, the callbacks' points, directions, heights and states
     void zd_Reset() override;
-    // vt+0x1C -> vt+0x48 (0x10174E60): the top callback's update, then the bottom's. (The type 3
-    // ladders' parts sliding down when unfolded, +0x680, aren't mirrored: docs/deviations.md T24.)
+    // vt+0x1C -> vt+0x48 (0x10174E60): callbacks, then type 3's two sliding parts.
     void zd_Update(f32 dt) override;
 
     InteractiveCallback& down() { return *down_; }  // +0x30: the bottom's
@@ -36,8 +36,7 @@ public:
     bool startOnRung() const { return false; }
 
 private:
-    // 0x101751A0, the top callback's activation (0x10175160): unfolded (a type 3's parts start
-    // moving, +0x680; its sound and save: not mirrored)
+    // 0x101751A0, the top callback's activation (0x10175160): unfold and sound.
     void unfold();
 
     std::unique_ptr<InteractiveCallback> down_, up_;
@@ -46,6 +45,8 @@ private:
     f32 barOffset_ = 0;           // +0x5B0 m_LadderBarOffset
     i32 barCount_ = 0;            // +0x5B4 m_LadderBarCount
     i32 type_ = -1;               // +0x5B8 m_LadderType
+    u32 partKeys_[2] = {};        // +0x510 m_LadderParts: the two sliding objects
+    zd_SoundKitPlayer sounds_;    // 0x10175410 initialises on the ladder's object
     core::Mat4 bottom_, top_;     // +0x5BC, +0x5FC: the bottom and top frames
     bool unfolding_ = false;      // +0x680
 };
