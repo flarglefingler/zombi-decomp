@@ -180,7 +180,7 @@ OBJ_CustomBitsSet(its object, 0x40000000)
 ```
 
 - `0x10086A80`: the puppet's generic map is the global map 1 (`0x10273CF0(1)`), made once as a copy of map 0 with the front heavy kick's reaction `0x80025` replaced by kit action 105 `HIT_KICK_FRONT_HEAVY_CRS` (`0x100D1650`).
-- `0x100869C0(on)` (also every frame from the puppet's update `0x10086160` with `P+0x270`): `P+0x270` = on; `slib::ai` vt+`0x88`(instance, `0x78`, on ? 1 : 0) on every instance of the sound helper `P+0x148` and the lists `P+0x1B4`, `P+0x18C`. So the sound instance parameter 10 is "wears its helmet" ([../player.md](../player.md) calls it unknown).
+- `0x100869C0(on)` (also every frame from the puppet's update `0x10086160` with `P+0x270`): `P+0x270` = on; `slib::ai` vt+`0x88`(instance, `0x78`, on ? 1 : 0) on every instance of the sound helper `P+0x148` and the lists `P+0x1B4`, `P+0x18C`. So the sound instance parameter 10 is "wears its helmet": the zombie voices' sets low-pass on it, from 12.25 kHz without to 1.5 kHz with ([../formats/sound.md](../formats/sound.md), User inserts), so a helmeted zombie's voice is muffled.
 - Custom bit `0x40000000` has one reader: the impact manager (`rabbids::SFXManager`, `0x1028E1F0`) does nothing for an object with it [V: every `OBJ_CustomBitsGet` / `Test` site]. So **a bullet on an armored zombie makes no material impact or sound**, only the zombie's own (4.4).
 
 ### 4.3 The body [V data]
@@ -618,7 +618,7 @@ Later, with their systems: burning (12: behaviours 10 and `0xB`, `CharacterVFX`'
 
 Things only the real game can settle:
 
-1. **Armored**: what the sound instance parameter 10 (the helmet) changes; whether a fast series of armoured hits can knock one down; what the two family-bodied armored zombies (church revisit) look like; whether the thrown helmet stays forever.
+1. **Armored**: ~~what the sound instance parameter 10 (the helmet) changes~~ (its voice muffled, 4.2); whether a fast series of armoured hits can knock one down; what the two family-bodied armored zombies (church revisit) look like; whether the thrown helmet stays forever.
 2. **Spitter**: whether the impact's splatter really stays for good (`m_CanBeDestroyed` 0); whether a shot can stop the slime ball in flight (`m_DeadIfShooting`); that standing in the puddle does nothing.
 3. **Explosive**: whether shooting an explosive zombie's corpse (killed by a headshot) still blows it up; whether its corpse hisses until it rots; which surfaces block the blast.
 4. **Screamer**: which get-up a woken sleeper plays; how the two electric effects look.

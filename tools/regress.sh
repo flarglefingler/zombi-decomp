@@ -235,6 +235,7 @@ TEXTS=(
   "zombie_types_palace|zd_player --wog M06_PalacetoPalaceSAS1 --start -300.54,51.6,6.0,90 --input 60~. --every 60 --zombies"
   "zombie_type_evolved|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -196,-104,-20.3,180 --input 300~. --every 30 --zapply LD_SPW_Beach_000 --zombie LD_SPW_Beach_000 --omniscient LD_SPW_Beach_000 --melee"
   "zombie_type_armored|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound"
+  "zombie_type_armored_voice|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound-filters"
   "zombie_type_armored_attack|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,77.0,6.0,270 --input 900~. --every 90 --zombie Feu_Armor --melee"
   "zombie_type_spitter|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.6,49.5,6.0,270 --input 900~. --every 60 --zombie Spitter( --omniscient Spitter( --melee --sound --gore"
   "zombie_type_explosive|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 150~. --every 30 --zapply LD_SPW_Beach_00 --zombie LD_SPW_Beach_00 --zpaf 0x100,40,1,0,0.5,1,1 --melee --sound --gore"
