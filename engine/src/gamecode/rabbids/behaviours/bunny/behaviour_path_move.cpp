@@ -80,6 +80,7 @@ void zd_BehaviourPathMove::exit(bool) {
         if (p) p->stopAction(action_);  // 0x1025BFC0
         action_ = -1;
     }
+    netAction_ = -1;  // 0x100A78A0 stops +0x2F4 only, not the copy at +0x2EC
     if (p && p->category(3)) p->categorySet(2);  // a climbing puppet back to 2 (vt+0x120)
 }
 
@@ -136,7 +137,8 @@ void zd_BehaviourPathMove::request() {
     if (same(start, request_.dest, 1e-07f)) state_ = 1;
     more_ = true;
     crossing_ = 0;
-    action_ = -1;  // (+0x2EC −1; the NET's list, +0x298 and +0x2A0 cleared, +0x2D0 = 1: no NET)
+    action_ = -1;
+    netAction_ = -1;  // +0x2EC; the NET's list, +0x298 and +0x2A0 cleared, +0x2D0 = 1: no NET
     linkStep_ = 0;
     linkType_ = -1;
     netNodes_.clear();
@@ -306,14 +308,14 @@ void zd_BehaviourPathMove::command() {
         }
         w_ = netCurrent_ ? netCurrent_->zd_PosGet() : cur_.pos;
         n_ = netNext_ ? netNext_->zd_PosGet() : next_.pos;
-        if (netCurrent_ && action_ >= 0) {
+        if (netCurrent_ && netAction_ >= 0) {
             // 0x100A8BA0: a NET action's MagicBox end offsets the target while its
             // entry/exit animation moves the actor. Steps 1/2 back away from the
             // link; the other steps back along the incoming waypoint segment.
             core::Vec3 final{};
             if (BaseEnemy_Puppet* p = puppet()) {
                 if (zd_MDF* kit = p->actions().kit())
-                    g_AIFunctionTable->ACT_MBFinalPosGet(kit, action_, 0, &final);
+                    g_AIFunctionTable->ACT_MBFinalPosGet(kit, netAction_, 0, &final);
             }
             if (linkStep_ == 1 || linkStep_ == 2) {
                 const core::Vec3 dir = linkDir();  // 0x100A75A0

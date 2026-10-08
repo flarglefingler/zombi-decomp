@@ -23,8 +23,8 @@
 // puppet's default category, 2 the turn, 3 a link's actions, 5 a door's bash), +0x2F4 the action
 // it plays. A link on the path (a point that starts one, its rabbids::Crossable_Gen by client id)
 // is claimed and crossed by its type's steps (the actor's vt+0xF8) or, a closed door, bashed.
-// [I] A link's NET (+0x2C0's nodes, +0x298 / +0x2A0, crossing state 4) isn't mirrored: the engine
-// loads no NET. docs/gameplay/zombies.md 6.2, 6.3.
+// A link's NET uses +0x2C0's nodes, +0x298 / +0x2A0 and crossing state 4 for the
+// shipped two-node ladders. docs/gameplay/zombies.md 6.2, 6.3; deviations T72.
 namespace rabbids {
 
 class Actor;
@@ -105,6 +105,7 @@ protected:
     Crossable_Gen* link_ = nullptr;  // +0x2AC
     Door* door_ = nullptr;           // +0x2B0: its object's door
     i32 crossing_ = 0;               // +0x2E8
+    i32 netAction_ = -1;              // +0x2EC: NET entry/exit action, distinct from +0x2F4
     i32 linkType_ = -1;              // +0x2F0
     i32 action_ = -1;                // +0x2F4
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)

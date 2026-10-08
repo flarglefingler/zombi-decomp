@@ -208,8 +208,8 @@ void zd_BehaviourPathMove::linkStart() {
 void zd_BehaviourPathMove::linkSkipOpen() {
     // 0x100A7E40, the new current point starting a link: one walked on (the default type, an open
     // door) is a plain point, and skipped too when the way in runs along it (the last point within
-    // 0.5 m of the line through the link); another is a link to cross when reached (+0x2BC). ([I]
-    // With a NET, its nodes between the two ends, 0x1014C3D0, and the link's type: no NET here)
+    // 0.5 m of the line through the link); another is a link to cross when reached (+0x2BC).
+    // A two-node NET contributes its route through 0x1014C3D0.
 #pragma clang fp contract(off)
     navigation::zd_LinkInfo info = freshInfo();
     if (!g_navigation_Interface || !g_navigation_Interface->zd_LinkInfoGet(cur_.linkClientId, &info)) return;
@@ -245,6 +245,8 @@ void zd_BehaviourPathMove::netAdvance() {
     // 0x100A7E40: the NET's node objects (+0x2C0) become +0x298/+0x2A0; the
     // first upward leg plays step 1, traversing a leg uses step 5/7 (no action),
     // and its upper end plays step 3. State 4 keeps the go-to active between nodes.
+    // T72: the phase counter covers the 39 two-node ladder NETs. The three
+    // multi-node NETs are left untraversed until their action timing is traced.
     if (netNodes_.size() < 2) return;
     BaseEnemy_Puppet* p = puppet();
     auto* bunny = dynamic_cast<BunnyActor*>(&actor());
@@ -252,18 +254,20 @@ void zd_BehaviourPathMove::netAdvance() {
         netCurrent_ = netNodes_[0];
         netNext_ = netNodes_[1];
         linkStep_ = netNext_->zd_PosGet().z > netCurrent_->zd_PosGet().z ? 1 : 2;
-        action_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+        netAction_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+        action_ = netAction_;  // 0x100A7E40 copies +0x2EC to the active +0x2F4
         if (p) {
             p->categorySet(3);
-            if (action_ >= 0) p->playAction(action_, false, false, 0);
+            if (netAction_ >= 0) p->playAction(netAction_, false, false, 0);
         }
-        actor().crossingSet(action_ >= 0, true);
+        actor().crossingSet(netAction_ >= 0, true);
         netPhase_ = 1;
         return;
     }
     if (netPhase_ == 1) {
-        if (p && action_ >= 0 && !p->actions().zd_NotPlaying(action_)) return;
-        if (p && action_ >= 0) p->stopAction(action_);
+        if (p && netAction_ >= 0 && !p->actions().zd_NotPlaying(netAction_)) return;
+        if (p && netAction_ >= 0) p->stopAction(netAction_);
+        netAction_ = -1;
         action_ = -1;
         netCurrent_ = netNodes_[1];
         netNext_ = nullptr;
@@ -275,8 +279,9 @@ void zd_BehaviourPathMove::netAdvance() {
     }
     if (netPhase_ == 2) {
         linkStep_ = netNodes_[1]->zd_PosGet().z > netNodes_[0]->zd_PosGet().z ? 3 : 4;
-        action_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
-        if (p && action_ >= 0) p->playAction(action_, false, false, 0);
+        netAction_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+        action_ = netAction_;
+        if (p && netAction_ >= 0) p->playAction(netAction_, false, false, 0);
         // 0x100A8BA0 still reads the current NET node while the exit action plays. Its
         // magic-box final position shifts the go-to point back from that node.
         netCurrent_ = netNodes_[1];
@@ -284,8 +289,9 @@ void zd_BehaviourPathMove::netAdvance() {
         netPhase_ = 3;
         return;
     }
-    if (p && action_ >= 0 && !p->actions().zd_NotPlaying(action_)) return;
-    if (p && action_ >= 0) p->stopAction(action_);
+    if (p && netAction_ >= 0 && !p->actions().zd_NotPlaying(netAction_)) return;
+    if (p && netAction_ >= 0) p->stopAction(netAction_);
+    netAction_ = -1;
     action_ = -1;
     linkStep_ = 0;
     linkType_ = -1;

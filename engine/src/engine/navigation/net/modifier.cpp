@@ -1,9 +1,6 @@
 #include "net/modifier.h"
 
 #include <algorithm>
-#include <cmath>
-#include <limits>
-#include <queue>
 
 #include "core/log.h"
 #include "res/resource.h"
@@ -51,45 +48,14 @@ zd_OBJ* Modifier::nodeObject(size_t rank) const {
 
 std::vector<i32> Modifier::shortestPath(size_t start, size_t end) const {
     if (start >= nodes_.size() || end >= nodes_.size()) return {};
-    // 0x7E5B90: expand directed node links by increasing path cost. The engine adds the
-    // Euclidean distance between the node objects (0x478EA0); its L1 destination term
-    // orders the queue but does not change the shortest route. The shipped ladder NETs
-    // have one directed 0 -> 1 link.
-    struct Visit { f32 cost; size_t rank; };
-    auto farther = [](const Visit& a, const Visit& b) { return a.cost > b.cost; };
-    std::priority_queue<Visit, std::vector<Visit>, decltype(farther)> queue(farther);
-    std::vector<f32> distance(nodes_.size(), std::numeric_limits<f32>::infinity());
-    std::vector<i32> previous(nodes_.size(), -1);
-    distance[start] = 0.0f;
-    previous[start] = i32(start);
-    queue.push({0.0f, start});
-    while (!queue.empty()) {
-        const Visit v = queue.top();
-        queue.pop();
-        if (v.cost != distance[v.rank]) continue;
-        if (v.rank == end) break;
-        zd_OBJ* a = nodeObject(v.rank);
-        if (!a) continue;
-        const core::Vec3 pa = a->zd_PosGet();
-        for (const Link& l : nodes_[v.rank].links) {
-            zd_OBJ* b = nodeObject(l.rank);
-            if (!b) continue;
-            const core::Vec3 pb = b->zd_PosGet();
-            const f32 dx = pb.x - pa.x, dy = pb.y - pa.y, dz = pb.z - pa.z;
-            const f32 cost = v.cost + std::sqrt(dx * dx + dy * dy + dz * dz);
-            if (cost < distance[l.rank]) {
-                distance[l.rank] = cost;
-                previous[l.rank] = i32(v.rank);
-                queue.push({cost, l.rank});
-            }
-        }
-    }
-    if (previous[end] < 0) return {};
-    std::vector<i32> path;
-    for (i32 at = i32(end); at != i32(start); at = previous[size_t(at)]) path.push_back(at);
-    path.push_back(i32(start));
-    std::reverse(path.begin(), path.end());
-    return path;
+    if (start == end) return {i32(start)};
+    // All 39 shipped ladder NETs have two nodes. Their route is unique when the
+    // directed link exists. The three larger NETs need 0x7E5B90's full A* before
+    // they can be used; do not substitute a different route chooser (T72).
+    if (nodes_.size() != 2 || !nodeObject(start) || !nodeObject(end)) return {};
+    for (const Link& link : nodes_[start].links)
+        if (link.rank == end) return {i32(start), i32(end)};
+    return {};
 }
 
 }  // namespace net
