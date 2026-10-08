@@ -13,6 +13,7 @@ struct Instance;
 }
 namespace motion {
 class Modifier;
+class PhysicsBody;
 class World;
 struct Shape;
 }
@@ -98,9 +99,12 @@ private:
     std::map<const motion::Modifier*, std::unique_ptr<Entity>> entities_;
     // The capsule sweep's hits (each shape's first contact), nearest first, at most maxHits
     void capsuleCast(const Cast& c);
-    // The ray's hits (the static MOTION meshes', the collision objects' standing in for the other
-    // bodies, the run-time bodies'), nearest first, at most maxHits
+    // The ray's hits: the library's ray against the world's bodies (mot/queries/world_query.h),
+    // nearest first, at most maxHits
     void rayCast(const Cast& c);
+    // A library hit on `body`'s shape entry `entry` (at `triangle`) into the engine's (0x7348A0):
+    // its body, surface, game material, object, body kind and part, shape
+    void libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 triangle);
     // Each capsule or sphere of the run-time objects' bone-linked MOTION bodies that answers the
     // cast's mask and whose object it doesn't ignore: its object, MOTION component index, body
     // index, shape index, the shape and its core segment in the world (q0 == q1 for a sphere)

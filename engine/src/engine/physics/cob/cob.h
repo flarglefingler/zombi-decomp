@@ -102,25 +102,19 @@ public:
     void query(core::Vec3 lo, core::Vec3 hi, std::vector<const Instance*>& out) const;
     size_t triangleCount() const;
 
-    // A ray hit: the point, the triangle's world normal, the fraction of the segment, the instance
-    // and its triangle (element, index in it).
+    // A sweep's hit: the point, the triangle's world normal, the fraction of the segment, the
+    // instance and its triangle (element, index in it).
     struct RayHit {
         core::Vec3 point, normal;
         f32 fraction = 1;
         const Instance* cob = nullptr;
         u32 element = 0, triangle = 0;
     };
-    // [I] A stand-in for the gamecode's ray against "Physics Main World" (physics::Interface
-    // vt+0x84, 0x7336A0; the cast hit keeps the point at +0x1C and the normal at +0x28): MOTION
-    // isn't implemented, and the level's MOTION bodies are built from the same .geo meshes as its
-    // COBs (DEC_TOPO_Subway_Stairs.mtn and .coi name the same mesh). For each of the COBs the DYN
-    // collides with, those of the objects in `ignored` (keys) left out, its nearest triangle whose
-    // front the segment origin → origin + delta crosses (of equal ones the last), into `hits` in the
-    // instances' order. deviations.md T8.
-    void rayCastEach(core::Vec3 origin, core::Vec3 delta, std::vector<RayHit>& hits,
-                     const std::vector<u32>* ignored = nullptr) const;
-    // [I] The same stand-in for a sphere sweep (physics::Interface vt+0x8C): the first contact of a
-    // sphere of `radius` moving from origin along delta with those COBs' triangles (Wml's moving
+    // [I] A stand-in for the gamecode's sphere sweep against "Physics Main World" (physics::Interface
+    // vt+0x8C; docs/deviations.md T25 (3)): MOTION's library sweeps aren't implemented yet, and the
+    // level's MOTION bodies are built from the same .geo meshes as its COBs. For each of the COBs
+    // the DYN collides with, those of the objects in `ignored` (keys) left out, the first contact of
+    // a sphere of `radius` moving from origin along delta with their triangles (Wml's moving
     // sphere against a triangle, mth/wml.h; a sphere already touching one at the start hits at 0).
     // hit.fraction: the contact's fraction of delta.
     bool sphereCast(core::Vec3 origin, core::Vec3 delta, f32 radius, RayHit& hit,

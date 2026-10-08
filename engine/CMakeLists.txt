@@ -111,6 +111,7 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/world.cpp
   src/engine/physics/motion/mtn/modifier.cpp
   src/engine/physics/motion/geometry.cpp
+  src/engine/physics/motion/hit_surface.cpp
   src/engine/physics/motion/game_materials.cpp
   src/engine/physics/motion/mtn/motion_body.cpp
   src/engine/physics/motion/joint.cpp
@@ -189,6 +190,13 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/joints/joint_point_to_point.cpp
   src/engine/physics/mot/joints/joint_hinge.cpp
   src/engine/physics/mot/joints/joint_spherical.cpp
+  src/engine/physics/mot/queries/ray_near.cpp
+  src/engine/physics/mot/queries/ray_sphere.cpp
+  src/engine/physics/mot/queries/ray_box.cpp
+  src/engine/physics/mot/queries/ray_capsule.cpp
+  src/engine/physics/mot/queries/ray_hull.cpp
+  src/engine/physics/mot/queries/ray_mesh.cpp
+  src/engine/physics/mot/queries/world_query.cpp
   src/engine/base/crt/libm.cpp
   src/engine/base/crt/qsort.cpp
   src/engine/animation/skl/skeleton.cpp
@@ -364,6 +372,9 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
                             src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
                             src/engine/physics/mot/joints/joint_point_to_point.cpp src/engine/physics/mot/joints/joint_hinge.cpp src/engine/physics/mot/joints/joint_spherical.cpp
+                            src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
+                            src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
+                            src/engine/physics/mot/queries/world_query.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")

@@ -49,6 +49,10 @@ public:
 
     u32 step = 0;  // +4: the world's step counter at the last collide
 
+    // The proxies, in the order they joined: [I] what the queries' tree walks visit (vt+0x40
+    // 0x913A60, vt+0x44 0x9132D0) in place of the tree's order (mot/queries/world_query.h)
+    const std::vector<Body*>& proxies() const { return proxies_; }
+
     // 0x914970: whether a and b pair at this step (before their boxes)
     static bool test(const Body& a, const Body& b, u32 step);
     // 0x8E30C0: the pair's entry in its canonical order

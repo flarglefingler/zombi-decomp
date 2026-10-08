@@ -1,0 +1,52 @@
+#pragma once
+
+#include <vector>
+
+#include "core/types.h"
+#include "mot/math.h"
+
+// A query's record as the library's casts read it (0x80 bytes for a ray, 0x87CC00; 0x98 a sphere
+// sweep, 0x87CCA0; 0xA8 a capsule sweep, 0x87CB90; docs/formats/motion_library.md 9.1): its flags,
+// its filter, its capacity and its descriptor, which the per-body tests bring into each shape's
+// frame before the shape's cast reads it (0x8D41F0, 0x8D47F0). A shape's hit (0x24 bytes, the local
+// hits' 0x889640) is in the shape's frame; the world's insert (0x8E0A30) takes it into the world.
+namespace mot {
+
+struct Material;
+
+// The ray's descriptor (vtable 0xCB24C0, at the record's +0x58): +0x60 the unit direction, +0x6C
+// the length, +0x70 the origin
+struct RayDescriptor {
+    Vec3 dir;
+    f32 length = 0;
+    Vec3 origin;
+};
+
+struct QueryRecord {
+    // +0x10: the flags (the params' +0x08: 0 from the gamecode's queries, 0x80 from the sound
+    // propagation's ray, 0x5CF8B4). 0x2 the hits from inside and the exits, 0x4 every triangle of
+    // a mesh for the sweeps, 0x80 the triangles' back faces for the rays, 0x80000000 the groups'
+    // rules in place of the query flags; the casts here transcribe 0 and the rays' 0x80
+    u32 flags = 0;
+    u64 any = ~0ull;         // +0x18: a shape answers when its query flags share a bit with it
+    u64 all = 0;             // +0x20: ... and hold all of these
+    u32 materialAny = ~0u;   // +0x28: its material's queriesFlags likewise
+    u32 materialAll = 0;     // +0x2C
+    u32 maxHits = 0;         // +0x50 & 0x7FFFFFFF (0: an any-hit test)
+    RayDescriptor ray;       // +0x58
+};
+
+// A shape's hit (0x24 bytes): +0 the point, +0xC the normal, +0x18 the distance along the cast in
+// metres, +0x1C the material, +0x20 the sub-index (a mesh's triangle by its original index, a
+// hull's face, −1 for a primitive)
+struct ShapeHit {
+    Vec3 point;
+    Vec3 normal;
+    f32 distance = 0;
+    const Material* material = nullptr;
+    u32 subIndex = ~0u;
+};
+
+using ShapeHits = std::vector<ShapeHit>;
+
+}  // namespace mot

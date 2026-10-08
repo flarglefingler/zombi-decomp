@@ -92,6 +92,9 @@ public:
     std::shared_ptr<const MeshGeometry> meshGeometry(u32 geoKey) const;
     // Its .gml's materials (the header's key, +0x44; motion/game_materials.h), null without one
     std::shared_ptr<const GameMaterials> gameMaterials() const;
+    // Its .mat's materials' sound ids by slot (+0x48, the .mta's +0x20; motion/hit_surface.h), null
+    // without a .mat
+    std::shared_ptr<const std::vector<u32>> surfaceSounds() const;
 
 private:
     void createPhysics();  // 0x750C90 with the lists frozen

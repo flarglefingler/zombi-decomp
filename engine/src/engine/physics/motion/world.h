@@ -1,6 +1,5 @@
 #pragma once
 
-#include <functional>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -14,9 +13,9 @@ namespace k3d {
 struct SceneMotionObject;
 }
 
-// [I] A stand-in for the static bodies of "Physics Main World" as a ray sees them: the physics
-// library and MOTION's simulation aren't reimplemented (docs/formats/motion.md, docs/deviations.md
-// T8 and T16). The mesh shapes (type 3) of the level's MOTION components, in their objects'
+// [I] A stand-in for the static mesh bodies of "Physics Main World", which the capsule sweep's
+// stand-in reads its collision objects' contacts' surfaces from (docs/deviations.md T16, T37 (1);
+// the rays are the library's since MOTION package 7). The mesh shapes (type 3) of the level's MOTION components, in their objects'
 // transforms, with the surface a hit reads (0x7347D0 -> 0x645540): the MOTION component's .mat
 // (+0x48), the material of the hit triangle's .geo element (the element's u16 at +4, the triangle
 // found by 0x6456A0 / 0x6457C0), its .mta's sound id (+0x20, MAT_SoundTypeIdGet); and its game
@@ -41,26 +40,8 @@ public:
     // (motion/collision_group.h) share a bit with `mask`. [I] The stand-in's (docs/deviations.md
     // T16).
     bool rayCast(core::Vec3 origin, core::Vec3 delta, u64 mask, Hit& hit) const;
-    // Every triangle the segment crosses from its front, one hit each (the library's ray against a
-    // mesh, 0x8881A0: one hit per crossed triangle, docs/formats/motion_library.md 9.3), among the
-    // mesh shapes whose query flags share a bit with `mask` and whose object `use` accepts, in no
-    // order. [I] The stand-in's (docs/deviations.md T16)
-    void rayCastEach(core::Vec3 origin, core::Vec3 delta, u64 mask, const std::function<bool(u32)>& use,
-                     std::vector<Hit>& hits) const;
     size_t shapeCount() const { return shapes_.size(); }
-    // The query flags of the object's mesh shapes here, or'ed (whether it has any)
-    bool objectQueryFlags(u32 objectKey, u64& flags) const {
-        auto it = objects_.find(objectKey);
-        if (it == objects_.end() || !it->second.meshes) return false;
-        flags = it->second.flags;
-        return true;
-    }
-    // Whether every shape of the object's MOTION components is a mesh the stand-in holds, so that
-    // what a ray meets of the object is here; and its world transform (as the scene placed it)
-    bool objectWhole(u32 objectKey) const {
-        auto it = objects_.find(objectKey);
-        return it != objects_.end() && it->second.meshes && it->second.whole;
-    }
+    // An object's world transform (as the scene placed it)
     const core::Mat4* objectTransform(u32 objectKey) const {
         auto it = objects_.find(objectKey);
         return it != objects_.end() ? &it->second.transform : nullptr;
@@ -86,9 +67,6 @@ private:
         std::shared_ptr<const std::vector<u32>> sounds;  // the .mat's materials' sound ids, by slot (0 empty)
     };
     struct Object {
-        u64 flags = 0;        // its mesh shapes' query flags, or'ed
-        bool meshes = false;  // it has mesh shapes here
-        bool whole = true;    // every shape of its MOTION components is one of them
         core::Mat4 transform;
     };
     std::vector<MeshShape> shapes_;
