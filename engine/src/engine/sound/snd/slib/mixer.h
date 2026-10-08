@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/types.h"
+#include "snd/slib/reverb.h"
 
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
 // 2.7 engine with a 48 kHz mastering voice). Voices are PCM sources, resampled to the output
@@ -47,6 +48,10 @@ public:
     // Playback rate as a factor of the source's (SLib's per-voice frequency, 0x5D5390:
     // round(sampleRate * clamp(pitch, 0.001, 20)) Hz). Takes effect at the next render block.
     void setPitch(VoiceId id, f32 pitch);
+    // XAudio2-style per-source low/high-pass cutoffs. 20 kHz low and 0 Hz high bypass.
+    void setFilter(VoiceId id, f32 lowHz, f32 highHz, f32 oneOverQ);
+    void setReverbSend(VoiceId id, f32 gain);
+    void setReverb(const ReverbSettings& settings);
     // Stops with a short ramp to silence (no click).
     void stop(VoiceId id);
     // False once the voice has played out, was stopped, or never existed.
@@ -67,6 +72,8 @@ private:
     mutable std::mutex mutex_;
     std::vector<std::unique_ptr<Voice>> voices_;
     std::vector<std::unique_ptr<Kernel>> kernels_;
+    Reverb reverb_;
+    std::vector<f32> reverbSends_;
     VoiceId nextId_ = 1;
 };
 

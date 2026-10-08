@@ -79,13 +79,20 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
         case 24:  // filter (0x5FC690): low / high pass with occlusion
             if (version == 0 || version >= 6) throw core::LoadError(core::format("filter insert version %u", version));
             if (version < 4) {
-                skipU32(1);
+                in.lowFrequencyCut = r.readU32();
+                if (in.lowFrequencyCut == 0) in.lowFrequencyCut = 20000;
             } else {
-                skipU32(4);  // 0x5FE8D0: u32 version 0, 3 x u32
+                const u32 filterVersion = r.readU32();  // 0x5FE8D0
+                if (filterVersion != 0) throw core::LoadError(core::format("filter parameters version %u", filterVersion));
+                for (u32& frequency : in.filterFrequencies) frequency = r.readU32();
+                in.lowFrequencyCut = in.filterFrequencies[1];
             }
             in.curveKey = key();
-            if (version > 1) skipU32(2);  // mu_InsertFlag, m_occlusionFrequency
-            if (version > 4) skipU32(1);
+            if (version > 1) {
+                in.insertFlag = r.readU32();
+                in.occlusionFrequency = r.readU32();
+            }
+            if (version > 4) in.highCurveKey = key();
             break;
         case 25:
             skipU32(1);
@@ -207,12 +214,16 @@ SoundSet parseSet(const res::Resource& resource) {
             }
             case 19: r.skip(4); break;  // u_Tag
             case 20: {  // aux send (reverb / echo): slot, version, flags, level, curve
-                r.skip(4);
+                const u32 slot = r.readU32();
                 const u32 version = r.readU32();
-                r.skip(8);
+                u32 flags = r.readU32();
+                if (version == 0) flags = u32(flags & 2 ? 1 : 0) | u32(flags & 0x20 ? 2 : 0);
+                const Millibel level = Millibel(r.readU32());
                 if (version < 2) r.skip(4);
-                r.skip(4);
+                const size_t curveAt = r.pos();
+                const u32 curve = resource.keyAt(curveAt, r.readU32());
                 if (version < 2) r.skip(4);
+                if (slot < s.auxSends.size()) s.auxSends[slot] = {true, flags & ~4u, level, curve};
                 break;
             }
             case 21: r.skip(4); break;  // u_TagSlotAndVersion

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "res/resource.h"
@@ -56,6 +57,10 @@ struct Insert {
     f32 rate = 0;           // +0x14: y per second while moving to `goal` (state 2, 0x5CBED0)
     f32 goal = 0;           // +0x18: the value that movement stops at
     u32 insertFlag = 0;     // +0x08 mu_InsertFlag: per-channel mask (low 9 bits)
+    u32 lowFrequencyCut = 20000;  // type 24, +0x10; 0 in older data becomes 20000
+    std::array<u32, 3> filterFrequencies{};  // type 24 v4+: 0x5FE8D0's 3 words
+    u32 highCurveKey = 0;         // type 24 v5+, +0x20
+    u32 occlusionFrequency = 50;  // type 24, +0x18: floor for the SNF cutoff
     f32 smooth = 1;         // +0x1C mf_SmoothFactor: s += (x - s) * smooth, per update
 
     static constexpr u16 kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24;
@@ -75,6 +80,12 @@ struct Insert {
 };
 
 struct SoundSet {
+    struct AuxSend {
+        bool present = false;
+        u32 flags = 0;
+        Millibel level = kSilence;
+        u32 curveKey = 0;
+    };
     u32 version = 0;
     u32 overrideMask = 0;    // +0x144: bit n set when tag n was read
     u32 parentKey = 0;       // tag 5
@@ -101,6 +112,7 @@ struct SoundSet {
     std::vector<u32> files;           // by slot: the referenced key (0x5E9560), usually a .son
     std::vector<u32> fileTypes;       // SLib type of each file reference
     std::vector<Insert> inserts;
+    std::array<AuxSend, 4> auxSends;  // tag 20, slots 0..3 (0x5F6EA0)
 
     bool has(u32 tag) const { return (overrideMask >> tag) & 1; }
     const Insert* insert(u16 type) const;

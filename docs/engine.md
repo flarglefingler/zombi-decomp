@@ -10,7 +10,9 @@ ninja -C engine/build
 engine/build/zd_viewer --map "/SafeHouse_Room/MAP_Topo/"
 ```
 
-Run it from the repo root: by default it reads the game from `references/app_339230/depot_339231/Data` and the world list from `references/ZOMBI-Manager-main/Wor Descriptors.txt` (override with `--data` / `--worlog`). Worlds can also be given as keys: `zd_viewer ADD0ED19`.
+Run it from the repo root: by default it reads the game from `references/app_339230/depot_339231/Data` and the world list from `references/ZOMBI-Manager-main/Wor Descriptors.txt`. When `--data` selects another Data tree, `--map` finds the descriptors beside that tree; `--worlog` overrides the derived path. This lets a worktree use `--data` pointed at the main checkout. Worlds can also be given as keys: `zd_viewer ADD0ED19`.
+
+In a worktree, `tools/regress.sh` finds the ignored reference Data directory in the checkout that owns the shared Git directory when it is absent locally. `ZD_DATA` still selects a specific Data tree.
 
 **SDL3.** The live window, its input, the frame loop and the pads are SDL3's (`src/host/platform/sdl/`), at a pinned release, 3.4.16: the first configure of a build directory downloads its source tarball (checked against its SHA-256, `src/host/platform/sdl3.cmake`) and the build compiles it statically into zd_viewer, so nothing needs installing (the first build takes a minute longer). Without a network, `-DFETCHCONTENT_SOURCE_DIR_SDL3=<folder>` points the configure at an unpacked copy of the same release. Only SDL's video (Cocoa, Metal) and its joystick and gamepad parts are built; the sound stays on CoreAudio (`platform/macos/audio.cpp`). The offscreen paths (`--screenshot`, `--path`, `--replay`, `tools/regress.sh`) never start SDL or open a window.
 
