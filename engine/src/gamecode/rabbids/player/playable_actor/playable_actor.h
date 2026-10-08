@@ -340,6 +340,9 @@ public:
     CrouchArea* crouchArea() const { return crouchArea_; }      // +0xC90
     CrouchArea* crouchAreaIn() const { return crouchAreaIn_; }  // +0xC98: the area whose volume the player is in
     const InteractiveTemplate* currentTemplate() const { return currentTemplate_; }  // +0xE40 as it is
+    // Tools: +0xE40's template still exists (the original keeps the pointer after a pickup's
+    // template is gone, and reads it only behind its interaction's handle)
+    bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
     // +0xC70: the landing's reactions (shake, sound, the puppet's landing IK); the vault and the
     // ladder turn them off, the next landing turns them back on
@@ -576,6 +579,7 @@ private:
     ControlInput input_;                    // this frame's (the controller's reads)
     // The interactions
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
+    std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
     zd_BehaviourHandle interaction_;       // +0xE44: its behaviour
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98

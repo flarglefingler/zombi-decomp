@@ -108,8 +108,8 @@ public:
         }
         const PlayableActor& actor = *m->actor();
         // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
-        // only while the manager still has it)
-        if (const InteractiveTemplate* t = actor.currentTemplate(); t && (!iom || iom->registered(t)))
+        // only while it's alive)
+        if (const InteractiveTemplate* t = actor.currentTemplate(); t && actor.zd_CurrentTemplateAlive())
             s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
