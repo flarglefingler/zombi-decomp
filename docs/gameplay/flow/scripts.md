@@ -1,0 +1,180 @@
+# The game flow: level scripts, missions and objectives
+
+Part 2 of [../flow.md](../flow.md) (conventions there). What runs the level scripts, how missions and objectives are given, tracked and completed, and how much of it there is.
+
+## 1. Three kinds of script
+
+1. **Sequencers** (`rabbids::Sequencer_LD`, 797 objects, the level designers' scripts): lists of "when these tests pass, after these delays, run these execs", 2). They're gamecode objects with an AI modifier like a door, placed in the levels' `_LD` worlds and switched on and off like any object.
+2. **Trigger lists on other objects** (3): the same tests and execs, owned by a door (what its locks run), a cinematic event (what it tests to start and runs when it stops), an interactive object, a streaming object, a spawner…
+3. **The engine's SCR scripts** (6): LyN's own scripting, compiled rules run by the exe's interpreter, in 17 worlds only.
+
+The tests and execs of 1 and 2 are **`ai::Trigger`s**: calls, by name hash, to the **script methods** the gamecode's classes register. There is no other script language in the gamecode: the DLL is the scripts' native half ("AInative"), the data only names its methods and their parameters.
+
+## 2. `ai::Trigger` and the script methods [V]
+
+**The trigger** (`ai::Trigger`, hash `0x334E832A`, 0x80 bytes; registration `0x102FEB90`; its fields): `m_operationId` (`+0x08`, the method's name hash: `0x72C7C6D4` is `Exec_ActivateMissionObjective`), `m_obj` (`+0x0C`, the object whose instance runs it; `Triggers.obj` `60006592` in `_kit_fixe` for the static `sharedLib::` classes, `Mng_DRC`, `DRC_AppInventory`, a door, a spawner…), `m_classId` (`+0x10`, the class hash: `sharedLib::TriggerExec` `0x719E1ED3`, `sharedLib::TriggerTest` `0x71DDC7CA`, `rabbids::Door`…), `m_paramId` (`+0x14`, the parameter struct's class hash) and `m_fileBuffer` (`+0x18`, the parameters: one reflection node tree, the format of [../../formats/reflection.md](../../formats/reflection.md) without its `KUHC` header; object keys inside it resolve through the owning file's reference table at their offset, as any key does) [V data, the 7,324 triggers decode]. A class hook (`+0x38` of the class, `0x102FEE20` → `0x102FE760`) binds a loaded trigger: the object's AI instance (`+0x2C`, through `ai::EngineInterface` vt+`0x2C`) and the method (`+0x28`, the instance's class info vt+`0x20(classId)`, then `ClassRegistratorInterface` vt+`0x48` [I: the lookup by operation hash]). Many instance files carry an unregistered hash `7C81BA8B` (a bool, false in every trigger seen) in the trigger: no reader, dead data.
+
+**Running one** (`0x102FE8D0`): no method bound → −2; the parameters prepared (`+0x60` vt+`0x24` / vt+`0x30`); if they are and the object is bound, `method->vt+0xC(instance + 0x1C, params)` and its result; else −1. A test is true when the result isn't 0 (2.2). The parameters reach the method as a view (`0x102FE670`: the buffer, 0x80, the class `0x334E832A`); each method reads its own struct from it (`param[2]` `0xA423B612` = already a struct, else decoded, e.g. `0x1001AD80`).
+
+**The methods** are registered per class with `ClassRegistratorInterface` vt+`0x28(classHash, &{name, hash(name), 0, function})` right after the class (e.g. `sharedLib::TriggerExec`'s, `0x10027890`: `Exec_ReInitObject` `0x1001BA90`, `Exec_DestroyObject` `0x1001B520`, `Exec_MdfActive` `0x1001B910`…). Scanning the DLL for the pattern finds **388 methods in 106 classes**; `sharedLib::TriggerExec` 76 and `sharedLib::TriggerTest` 69 (`0x10036F60`) are the generic ones, the rest belong to their classes (`rabbids::Door` 16, `AI_Spawner_Template` 15, `AI_Horde` 8, `APPMacroMap` 7…). A method is `function(instance, params)`; the generic ones mostly forward to a body (`Exec_ActivateMissionObjective` `0x1001B1F0` → `0x1001E570`). The DLL's strings name 271 `Exec_` / `Test_` methods.
+
+**What the data uses: 150 methods**, 6,302 calls (1,022 more triggers are empty: operation 0, no method, so never true and never run), by owning class:
+
+| Class | Methods used | Calls | The most used |
+|---|---|---|---|
+| `sharedLib::TriggerExec` | 34 | 2,376 | `Exec_GaoControlFlagSet` 1,300 (apply / render an object: how scripts switch spawners, cinematics, lights, objectives on and off), `Exec_MdfActive` 291 (a modifier on or off, by type and rank), `Exec_OBJ_MultipleCustomBitsSet` 120, `Exec_ValidateMissionObjective` 108, `Exec_ValidateMissionInSilence` 84, `Exec_Teleport` 79, `Exec_StartFade` 63, `Exec_ActivateMissionObjective` 53, `Exec_MiniMap_Objective_Set_Floor_ID` 52, `…ObjectiveInSilence` 35, `Exec_Teleporter` 34, `Exec_PlaySnd` 31, `Exec_ShortcutLoadingLocking` 18, `Exec_ForceItemHasBeenSeen` 18, `Exec_InventoryRemoveItem` 11, and 19 more |
+| `sharedLib::TriggerTest` | 43 | 2,108 | `Test_PivotInBV` 935 (an actor in a zone), `Test_AlwaysTrue` 292, `Test_IsDialogFinished` 155, `Test_MissionObjectiveIsActive` 150, `…IsValidated` 124, `Test_OBJ_CustomBits` 79, `Test_ObjectIsScannerAnalyzed` 71, `Test_MissionIsActive` 46, `Test_MultiGAOApply` 35, `Test_IsNearEnough` 26, `Test_MultiGAORender` 24, `Test_Timer` 18, `Test_MissionIsValidated` 17, and 30 more |
+| `rabbids::AI_Spawner_Template` | 11 | 486 | `Exec_ChangeZombiPerception` 212, `Test_SpawnerTemplateStatusGet` 154, `Exec_RemoveSpawnedZombie` 57, `Exec_WakeUpSleeper` 22, `Test_ZombieHasTarget` 19, `Test_ZombieHealthRatio` 7, `Test_ZombieScanState` 4, `Exec_PlayAnimation` 4, `Test_JammerDeathIsFinsihed` 3, `Exec_Screamer_ForceScream` 3, `Test_JammerHasBeenScanned` 1 |
+| `rabbids::Door` | 14 | 412 | `Test_DoorIsOpening` 62, `Test_DoorIsOpened` 57, `Test_DoorIsUnlocked` 53, `Exec_CloseDoor` 52, `Exec_UnlockAll` 51, `Test_DoorIsLocked` 43, `Exec_OpenDoor` 27, `Test_DoorIsClosed` 22, `Exec_RealLock` 20, `Exec_Lock` 11, `Test_PlayerTryToOpen` 7, `Test_DoorUnlockFailed` 5, `Test_DoorIsClosing`, `Exec_Break` |
+| `rabbids::Dialog` / `DialogManager` | 2 | 312 | `Exec_Dialog_Play` 267, `Exec_PlayDialog` 45 |
+| `rabbids::AppInventory` | 4 | 121 | `Test_IsItemInInventory` 109, `Test_HasWeaponInHand` 10, `Test_HasObjectInHolsters`, `Exec_InventorySetNaked` |
+| `rabbids::Sequencer_LD` | 2 | 86 | `Test_SubSeqOver` 82, `Test_SeqOver` 4 |
+| `rabbids::APPMacroMap` | 7 | 77 | the map's current place 32, new-area notices 23, links 11, sewers 7, objective 2, a manhole test, a shelter |
+| `rabbids::AI_Mover` | 2 | 58 | `Exec_Move` 55, `Test_IsOver` 3 |
+| `rabbids::EnemyManager` | 4 | 49 | `EnemiesZombiSeePlayer` 34, `EnemiesZombiLastOneIsDead` 11, `EnemiesZombiGrabPlayer` 3, `Exec_RemoveAllPlayerZombies` 1 |
+| `rabbids::TutorialManager` | 1 | 49 | `Exec_DisplayTutorial` |
+| `rabbids::AI_Horde` | 4 | 30 | `Test_WaveThreshold` 19, `Test_HordeAllIsDead` 5, `Exec_OnOffWave` 3, `Exec_KillWave` 3 |
+| `rabbids::WeatherManager` | 4 | 29 | `Test_IsRaining` 12, `Exec_LightWeather` 8, `Exec_HeavyWeather` 5, `Exec_StopWeather` 4 |
+| 15 more classes | 20 | 117 | `TrigExec_ObjectDestroy` 26 (`GPE_Destructible_Gen`), `Exec_DisplayInteractMessageWithDRC` 11 and `Exec_DisplayDRCTutorial` 6 (`DRCManager`), `Exec_CCTV_Apply` 12, `Exec_AddNewNotebookPage` 11, `Exec_RessourcesManager_Reroll` 9, `Test_IsOn` 7 (`InteractiveObjects`), `Exec_NavLinkEnable` 4 / `Exec_ChangeLinkType` 3 (`Crossable_Gen`), `Exec_NoDialogByMission` 5 / `Exec_AddItem` 2, `Test_IsLoaded` 3 / `Test_IsLoading` 1 (`DynLoading`), `Test_IsC4Explosed` 4, `Test_HasUsedSonarSinceLessThanOneSecond` 2, `Test_PaffableOnPaf`, `Exec_ComputeStartStop` (`SND_DistancePlayer`), `Exec_CCTV_UnlockDeeLetters` |
+
+The flow's own methods (`sharedLib::`): `Exec_ActivateMissionObjective` `0x1001B1F0`, `Exec_ValidateMissionObjective` `0x1001BF40`, `Exec_ValidateMissionInSilence` `0x1001BF10`, `Exec_ValidateMissionObjectiveInSilence` `0x1001BF70`, `Exec_ResetMission` `0x1001BB20`, `Test_MissionIsActive` `0x1002E5B0`, `Test_MissionIsValidated` `0x1002E5E0`, `Test_MissionObjectiveIsActive` `0x1002E610`, `…IsValidated` `0x1002E640`, `Exec_GameOver` `0x1001B730`, `Exec_SaveAndGoToMainMenu` `0x1001BBB0`, `Exec_LaunchCredits` `0x1001B8E0`, `Exec_DisplayRebirthMessage` `0x1001B5E0`, `Exec_IntroducePlayerCharacterName` `0x1001B820`, `Exec_ReloadWorldBeforeDying` `0x1001BAC0`, `Test_CanReloadWorldBeforeDying` `0x1002E010`, `Exec_SetSpecificRebirthRule` `0x1001BC40`, `Exec_CancelSpecificRebirthRule` `0x1001B4C0`, `Exec_StartRebirthLoading` `0x1001BD90`, `Exec_ShortcutLoadingLocking` `0x1001BCA0`, `Exec_AddSurvivorScorePoints` `0x1001B460`, `Test_PlayerRebirth` `0x1002E9A0`, `Test_PlayerResumeSavedGame` `0x1002E9D0`, `Test_GameflowOutro` `0x1002E340`, `Test_IsSurvivorMode` `0x1002E550`; `Sequencer_LD`'s `Test_SeqOver` `0x10248540`, `Exec_SeqStart` `0x10248510`, `Test_SubSeqOver` `0x10248570`; `DynLoading`'s `Test_IsLoaded` `0x101B0FC0`, `Exec_Load` `0x101B0F90`; `SynchroLoading`'s `Exec_Load` `0x101B4500`; `EnemyManager`'s `Exec_RemoveAllPlayerZombies` `0x102908A0`.
+
+## 3. `rabbids::Sequencer_LD` [V]
+
+**The class** (hash `0x805CBE1E`, 0x80 bytes; registration `0x10249500`, constructor `0x10248740`, vtable `0x103448B0`: reset vt+`0x10` `0x10248F80`, update vt+`0x48` `0x102488C0`). Fields: `m_Sequences` (`+0x30`: data `+0x34`, count `+0x38`), `m_AllSequencesComplete` `+0x40`, `m_Reinit` `+0x41`, `m_DeactivateObjectWhenComplete` `+0x42`, `m_Save` `+0x43`, `m_SkipActivate` `+0x44`, `m_SkipDeactivate` `+0x54`, `m_SkipTriggers` `+0x64`; run time `+0x74` a cursor, `+0x78` "save on change" (`m_Save` or any sequence's `m_Save`, not with `m_Reinit`).
+
+**A sequence** (`rabbids::Sequencer_LD::Sequence`, `0x5EAD0C14`, 0x88 bytes, `0x10249170`): `m_Name` (a wide string, the designer's note), `m_FinishedSequences` (`+0x04`, indices of this sequencer's sequences that must be complete first), `m_ActivationDelay` `+0x14` with `_RandomMin` / `_RandomMax` `+0x18` / `+0x1C` and the current delay `+0x20`, `m_ActivationTriggers_StillTrue` `+0x24`, `m_ActivationTriggers` `+0x28`, `m_LogicalConnector` `+0x38`, `m_ExecutionDelay` `+0x3C` and its current `+0x40`, `m_ExecutionTriggers` `+0x44`, `m_SequenceComplete` `+0x54`, `m_ConditionsValidated` `+0x55`, `m_Save` `+0x56`, `m_Skip` `+0x58` (`rabbids::Bypass_LD`: `m_ToActivate`, `m_ToDeactivate` objects and `m_ExecTriggers`).
+
+**The update** (`0x102488C0`, every frame while the sequencer's AI modifier applies):
+
+```
+if every sequence is complete:
+    m_Reinit ? 0x10248BA0(no random, re-apply)          // every sequence reset, the object or modifier applied again, saved
+             : 0x10248A70(1)                             // m_AllSequencesComplete; saved if +0x78 and m_Save; then switched off:
+                                                         // the AI modifier (MDF_ControlApplySet) or, with m_DeactivateObjectWhenComplete,
+                                                         // the object (OBJ_ControlApplySet)
+    return
+for each sequence not complete:
+    if one of m_FinishedSequences (a valid index) isn't complete: skip it
+    if current activation delay > 0: delay -= dt
+    else if not m_ConditionsValidated: m_ConditionsValidated = activation test (0x10248A00)
+    else if current execution delay > 0: delay -= dt
+    else if not m_ActivationTriggers_StillTrue or the activation test passes again:
+        execute (0x10248B10): every execution trigger run in order, the sequence complete,
+        and if +0x78 and its m_Save, the sequencer's state saved (0x101C0190)
+```
+
+**The activation test** (`0x10248A00`): counts the activation triggers that have a bound method and return non-zero. `m_LogicalConnector` 0 (AND): true when that count equals the list's length, so an AND list with an empty or unbound trigger never passes [V]; 1 (OR): true when the count isn't 0; any other value: false. An empty AND list passes at once. A test runs once per frame while it's evaluated, then the sequence latches `m_ConditionsValidated` and waits out its execution delay without testing again unless `StillTrue` (so a zone entered and left during the delay still fires).
+
+**The reset** (`0x10248F80`, the AI instance's vt+`0x10`): every sequence's delays back to their data values, its flags cleared; the activation delay becomes `|MTH_FloatRand(min, max) + delay|` (min and max swapped when reversed); then all re-armed (`0x10248BA0(1, 0)`). Data quirk: some sequences' random bounds hold the integer 2 in a float (`2.8e-45` s, e.g. `Trigger_ScreamerWhatever`'s dialogue steps) [V data], which adds nothing.
+
+**Its methods**: `Test_SubSeqOver` {`m_Sequence`, `m_ReverseTest`} (a sequence of a named sequencer complete, or not), `Test_SeqOver` (all of it), `Exec_SeqStart`. **Its save** (`0x101C0190` → the current map's record list `0x18`, keyed by the object, `0x101B7600` → `0x10248D30`): `complete` = `m_AllSequencesComplete`; else `details`, one byte per sequence, bit 0 set for a complete sequence with `m_Save` (saves.md 3). The restore at load isn't traced [I: in its reset or init, from the same record].
+
+**`m_Skip` / `m_SkipTriggers`** (the bypass: objects to apply and un-apply and execs) aren't read by the update [I: a cinematic skip or the restore's way to replay a done sequence's effects; not traced].
+
+Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
+
+## 4. The other trigger owners [V data]
+
+| Class | Objects with triggers | Triggers | Lists |
+|---|---|---|---|
+| `rabbids::Door` | 203 | 736 | the locks' `trig_exec_lock` / `_unlock` and the door's own ([../../gpe/doors.md](../../gpe/doors.md), [../../gpe/commodes.md](../../gpe/commodes.md)) |
+| `rabbids::ActivatorEvent` (cinematic events, `CineEVT_*`) | 200 | 260 | `m_Start_TriggerTest` (its start), `m_Start_TriggerExec`, `m_Stop_TriggerExec` (run when it ends: the credits, the main menu, the next sequence), with `m_Start_Fade` / `m_Stop_Fade` |
+| `rabbids::MusicPlayer` | 153 | 260 | its start and stop tests |
+| `rabbids::GPE_Destructible_Gen` | 28 | 168 | on destruction |
+| `rabbids::InteractiveObjects` | 38 | 121 | its panels' (`m_Oneshot_Panel`, `m_Timer_Panel`, `m_On_Panel`, `m_Off_Panel`: `m_TriggersNeeded`, `m_Triggers`) |
+| `rabbids::DynLoading` | 92 | 92 | `m_TriggerTest` (streaming.md 3) |
+| `rabbids::AI_Spawner_Template` | 68 | 76 | its own triggers |
+| `rabbids::AI_Horde` | 25 | 64 | its waves' |
+| `rabbids::Sondra` | 2 | 59 | M10's ally |
+| `rabbids::SynchroLoading` | 21 | 21 | `m_TriggerTest` (streaming.md 4) |
+| `rabbids::PickableObject` | 13 | 14 | on pick-up |
+| `AI_Paffable`, `RadarJammer`, `InteractiveBed`, `BunnyActor`, `GFX_LightAnim`, `Ladder`, `Section_LD` | 19 | 25 | |
+
+Every one runs its lists through the same `0x102FE8D0` [V for the sequencer, `DynLoading`, `SynchroLoading` and the death's list; I for the rest]; the owner decides when.
+
+## 5. Missions and objectives [V]
+
+### 5.1 The data
+
+`rabbids::MissionManager` (hash `0x2E5D4D94`, 0x130 bytes; registration `0x102E9D50`, constructor `0x102E5970` setting `DAT_1039602C`, vtable `0x1034F4C0`: init vt+`0x14` `0x102E8A60`, update vt+`0x1C` `0x102E8B50`), one object, `Mng_Mission.obj` in `_kit_interne`. Fields: `m_missions` (`+0x34`: data `+0x38`, count `+0x3C`), `m_ReminderDialogs` `+0x44` (`rabbids::ReminderDialogByMission`, 18 dialogues), `m_genericObjectives` `+0x54`, `m_displayTree` `+0x64`, the HUD's durations `+0x68`…`+0x7C` (mission activation 2 s, validation 3 s, deactivation 0.5 s; objective activation 7 s, validation 2 s, deactivation 0.5 s), `m_nextObjectiveActivationDelay` `+0x80`; run time `+0x90`/`+0x94` the activations to display, `+0xA0`/`+0xA4` the validations, `+0xAC` which shows, `+0xB4` the player, `+0xBC`/`+0xC0` the active missions.
+
+- **A mission** (`rabbids::s_mission`, `0x3C` bytes in memory): `m_enumID` (its number), `m_name`, `m_nextMissionEnumID` / `m_nextMissionObjectiveEnumID` (what its completion activates), `m_OasisRank_Name` / `_Description` (its text lines), `m_HasGenericObjective_GetBackLostMissionItems`, `m_objectives` (`+0x2C`/`+0x30`), `m_active`, `m_validated`.
+- **An objective** (`rabbids::s_objective`, `0x50` bytes): `m_enumID`, `m_name`, `m_nextObjectiveEnumID` (activated when this one is validated), `m_nextObjectiveActivation_Delay` (−1: the manager's), `m_type` (0 a plain objective, 1 an item to get, `m_itemType`: the survivor kit 520, the bat 6, the badges 523 / 524, the books 527 / 528, the keycard 525, the fuel 531, the medicine 505, the doctor's eye 535, the letters 608–614; 11 in the old lists), `m_genericObjectiveType`, `m_OasisRank_Text` / `_Voice` / `_VoiceRebirth` (the HUD line and the Prepper's voice line, another when reborn), `m_MiniMapObjective`, `m_MacroMapSector` (the map's sector: 0 the Safe House … 20), `m_ScoreReward` (10–500), `m_active`, `m_validated`.
+- **The generic objective** (`m_genericObjectives`, one): "Get Back Lost Mission Items" (type 1, item 516, generic type 1): the dead survivor's bag (death.md 4) [I: what activates it].
+
+The 22 missions are listed in [campaign.md](campaign.md) 3 (19 of them played). Objectives per mission: 8, 11, 2, 7, 1, 8, 3 (cut), 6, 5, 12, 7, 4, 3, 2, 8, 2, 2, 10, 1 for missions 1 to 19; 102 in all. The enums' ids are the save's (`rabbids_save::Mission` `missionId`, `Objective` `objectiveId`).
+
+### 5.2 Giving, tracking and completing
+
+- **Activate** (`Exec_ActivateMissionObjective` {`m_mission`, `m_objective`} → `0x1001E570`): the mission and objective found (`0x102E6BB0`); `0x102E7070`: the mission activated if it wasn't (`0x102E5FC0`: `m_active`, a display entry queued `0x102E9A40` with the activation duration, the objective activated `0x102E60A0`, the AI director told `0x102E2950(5, mission)`), the mission added to the active list (`0x102E6190`).
+- **Validate** (`Exec_ValidateMissionObjective` → `0x10023F50` → `0x102E71B0`, needs the player `MM+0xB4`): the objective's `m_validated` and display flag set (`+0x38` = `0x101`), and if it's the mission's last (its id equals the objective count), the mission's completion `0x102E7C00` (the progression mask of the difficulty in `rabbids_save::Global` — chicken / normal / survival —, the UbiServices progress, the completion percentage); every player gets the objective's `m_ScoreReward` ("Objective reward"). A validated objective can't be validated again.
+- **In silence** (`Exec_ValidateMissionInSilence` `0x10023EE0` → `0x102E8650` for a whole mission, `…ObjectiveInSilence` `0x10023FF0` → `0x102E8740`): the same without the HUD or voice. Later missions use it to mark earlier ones done when the player starts there (the "mission manager" sequencers, campaign.md 3).
+- **Reset** (`Exec_ResetMission` → `0x102E7560`).
+- **The update** (`0x102E8B50`): nothing while the game flow is paused or not in play (`GF+0x84` bits 6, 5, 4/3); for each active mission (`0x102E80D0`): every validated objective whose display is over activates its `m_nextObjectiveEnumID` after its delay (`0x102E60A0`); a mission whose objectives are all done leaves the active list and **activates its `m_nextMissionEnumID` / objective** (`0x102E7070`). Mission 18 has a special case: when the inventory counts 7 of item `0x218` (the letters) and objective 9 isn't active or done, it's activated. Then the HUD queue: the activation and validation banners (`0x102E7E50`, one at a time, alternating between the two queues) with the objective's text and voice (`m_OasisRank_*`; `_VoiceRebirth` instead when reborn [I]), once the flow's flag bit 0 has been set for a second.
+- **Tests** read `m_active` / `m_validated` (`Test_MissionIsActive`, `…IsValidated`, `Test_MissionObjectiveIsActive`, `…IsValidated`).
+- **Saving** (`0x102E7850` into `SM+0xD60`, the profile's `missionProgression`: per mission {`missionId`, `active`, `validated`, `objectives` [{`objectiveId`, `active`, `validated`}]}) and the restore at the init (`0x102E8A60` → `0x101BE270`).
+
+**The minimap's objective markers** are separate objects (`rabbids::MiniMap_Objective`, 126, the `LD_MissionObjective_NN` objects): the sequences apply, move (`Exec_Teleport`) and floor them (`Exec_MiniMap_Objective_Set_Floor_ID`) as objectives change.
+
+### 5.3 How they drive the world [V data]
+
+Through the sequencers' execs, never by the mission manager itself: doors (`Exec_UnlockAll` / `Exec_OpenDoor`, e.g. M01's card-lock door opens when the area is secured), spawners (`Exec_GaoControlFlagSet` on an `AI_Spawner_Template`: the subway's roamers when M01's objective activates, the M02 crawlers and the hanged man when the player enters the supermarket), the streaming objects (M02's `Exec_MdfActive` on `AI_DL_SafehouseRoomtoSafehouseSUB`, [../../levels.md](../../levels.md)), cinematics (`CineEVT_*`: M01's rebirth teleport and `CineEVT_RTC_Rebirth_FirstSurvival`), the Prepper's messages (`Exec_PlayDialog`, `Exec_Dialog_Play`, `Exec_DisplayInteractMessageWithDRC`, `Exec_DisplayTutorial`), the HUD and map (`APPMacroMap`, the minimap markers).
+
+**The Safe House's objective lights**: M01's sequences switch `LD_OMNI_PrepperPAD` off once the pad is taken and the card doors' red and green lights (`VFX_DoorCardGrid_LightRed/Green…`) with their locks. No trigger names the objective placeholders (`LD_Place_Holder_CCTV_Objective`, `…_Upgrade_DRC_Objective`, `…_KeyCard_Objective`, [../../levels.md](../../levels.md)); they're `rabbids::InteractiveObjects` whose one-shot panel applies a cinematic (the CCTV placeholder: `CineEVT_CCTVmonitor_M02_HackThe Box`, M02's briefing). What switches their green and red spots stays open (plan.md 3).
+
+### 5.4 What the zombie types wait on [V data]
+
+- **`Exec_Screamer_ForceScream`** (3): M02's `Trigger_ScreamerWhatever` (when the supermarket's exit teleport door opens: `Spawn_Mission2_SuperScream` applied, then forced to scream and given vision capacity 1), M11's `LD_ZDE_SpawnZombi($EFD)` (`Spawn_Mission11Screamer`, on its zone), M17's `SEQ_Screamer` (on `LD_ZDE_Screamer`: `Exec_ChangeZombiPerception` vision 0, no duration, then the scream).
+- **The stuck zombie** (`Spawn_Mission_02UnderRideau`): applied at load; M02's `LD_ZDE_CrawlerPerception` switches it off when the player goes through the supermarket's entrance teleport door (with the crawler and the hanged man on and objective 8 validated). Nothing opens a shutter over it.
+- **`Exec_ChangeZombiPerception`** (212) is the most used spawner exec: the blind and omniscient set-ups of [../zombies.md](../zombies.md) 5 come from it (known-bugs #43).
+
+## 6. The engine's SCR scripts [V data; the interpreter not traced]
+
+LyN's own scripting: a model (`.mdl`, `MDL_` v1, 23) lists its rule files and libraries; a rule file (`.eru`, `ERU_` v3, 36, about 105 KB) holds compiled rules (named entry points, bytecode, the objects and curves it references by key); libraries of shared procedures (`.efg`, `EFG_` v1, 15: `LD_Global_LIB`, `LD_Obj_LIB`, `LD_Trigger_LIB`, `LD_TriggerExec_LIB`, `LD_Text_LIB`, `LD_Zombi_LIB`, `LD_Door_LIB`, `LD_Sound_LIB`, `LD_Mission_LIB`…, 93 KB; `.efc` 6 and `.efl` 3 more, 40 KB, the Tower's helicopter and sniper scripts); an instance (`.ins`, tag `SCR` v1, 23) binds a model to a world with its variables' values (curves, objects), as a world modifier in the world's `.mdf`. The exe interprets them (the `SCR_eval_*` keywords: jumps, calls, fields, arithmetic; `0x45B830` runs it without the compiled `SCR2CPP` library); the rules call the library's 29 `LD_*` procedures (`LD_OBJ_Apply`, `LD_Test_ActorPivotInBV`, `LD_Zombi_StatusGet`, `LD_PlayDialog`, `LD_SOUND_Play`, `LD_Door_IsOpen`, `LD_Test_MissionObjectiveIsActive`…), which reach the engine through the AI function table's script wrappers ([../../recon.md](../../recon.md)) [I: the call path].
+
+| World (instance) | Rules | What they do |
+|---|---|---|
+| `MBukPaBF_Topo_GEN` (Buckingham front) | `SCR_thunder`, `SCR_thunder_script`, `SCR_MBukPaBF_Topo_GEN_Rules` | thunder and lightning, a container door |
+| `MBukPa_M04M05_LD` | `SCR_MBukF_M04_Rules` | M04: the armored zombie's intro, the door-break spawns, the backpack dialogue |
+| `MBukPaBH_M06_FirstSample_LD` | `DialogDocM06` | M06's doctor dialogues |
+| `BrickLane_CommonRavensFlat` | `SCR_Elevator_Rules` | **the Ravens Flat lift** (M08) |
+| `MThaTo_M10_CallForEvac_LD`, `Thames_Mission_Gen` | `M10_Evac`, `M10_Dialog`, `M10_Labyrinth`, `M10_Traitor`, `M10_Persistance`, `M10_BlackLight`, `M10_Sondra_Cover`, `SCR_Thames_Mission_Gen_Rules`, the helicopter and sniper scripts | **M10's evacuation defence** (spawn waves, Sondra, the failed-evacuation cinematic), its maze and dialogues |
+| `M12_LD` (Nursery) | `SCR_Mission01_B2`, `SCR_Checkpoint`, `SCR_Thunder_Scripted`, `SCR_Thunder_LIB`, `SCR_Bloom_Fog` | M12: the jammer, a checkpoint, thunder |
+| `MBukPaPa_M15_ChaseTheDoc_LD`, `MBukPaBH_M15_ChaseTheDoc_LD` | `Jammer Random`, `DialDocRecorder` | M15 |
+| `MThaTo_M17_RunToEvac_LD` | `SCR_M17_Dialog`, `SCR_M17_Evac_Final` | **M17's ending** (`CINE_EvacFinal`) |
+| `MBukPa_M09_M10_LD`, `MBukPaOut_B_Topo_LD`, `BrickLane_CommonSupermarket`, `MThaToBe_Revisit_DAYNIGHT_LD` | small rules, a door, the revisit's dialogue | |
+| 9 `…_Pause` instances | `*_Pause_Rules` (`LD_PauseWorldScript`) | pause their world's scripts with the game [I] |
+
+So the first missions (M00–M03) need no SCR; M04, M06, M08, M10, M12, M15 and M17 do. The format and the interpreter are a research package of their own (plan.md 2, package 12).
+
+## 7. Sizes per mission [V data]
+
+Sequencers, their sequences and triggers, all triggers (sequencers' and other owners'), and the distinct methods used, by the worlds that hold them (a world named after one mission counts for it; "Area" the areas' own `_LD` / Topo worlds, used by every mission there; "Common" the regions' Common worlds and the kits):
+
+| Worlds | Sequencers | Sequences | Their triggers | All triggers | Methods | SCR instances |
+|---|---|---|---|---|---|---|
+| M00 (Nightmare) | 18 | 53 | 164 | 170 | 25 | |
+| M01 | 18 | 146 | 624 | 657 | 51 | |
+| M02 | 40 | 59 | 202 | 239 | 40 | |
+| M03 | 6 | 66 | 294 | 302 | 36 | |
+| M04–M05 | 27 | 64 | 234 | 255 | 38 | 2 |
+| M05 | 2 | 5 | 19 | 23 | 12 | |
+| M06 | 29 | 59 | 175 | 199 | 37 | 2 |
+| M08 | 61 | 82 | 261 | 307 | 31 | (the lift, Common) |
+| M09 | 5 | 25 | 120 | 126 | 18 | |
+| M09–M10 | 7 | 36 | 113 | 135 | 23 | 1 |
+| M10 | 43 | 76 | 224 | 261 | 33 | 2 (+ Thames 2) |
+| M11 | 18 | 51 | 227 | 251 | 37 | |
+| M12 | 37 | 58 | 141 | 160 | 27 | 2 |
+| M13 | 34 | 43 | 174 | 197 | 25 | |
+| M14 | 34 | 83 | 240 | 258 | 19 | |
+| M15 | 32 | 86 | 325 | 351 | 47 | 3 |
+| M16 | 4 | 30 | 90 | 101 | 23 | |
+| M17 | 17 | 38 | 106 | 114 | 19 | 2 |
+| Revisit | 11 | 14 | 55 | 57 | 15 | 1 |
+| Area (Topo) | 213 | 305 | 886 | 1,201 | 77 | 3 |
+| Common, kits | 141 | 235 | 749 | 938 | 52 | 3 |
+| **Total** | **797** | **1,614** | **5,423** | **6,302** | **150** | **23** |
+
+The first playable path (every world any `M00_`, `M01M02_`, `M02_` or `M03M04_` state names in any slot: 126 worlds) holds 1,895 calls to **102 of the 150 methods**; `M03M04_` already covers the start of M04 in the Safe House.
