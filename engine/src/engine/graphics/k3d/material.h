@@ -148,6 +148,15 @@ struct MaterialLayer {
     // loop 0x5A6580 skips it). Scripts can switch layers on (MAT_ActivateMaterialMask).
     bool inactive = false;
 
+    // K3D_material_VertexLitTransparency (0x4F6E00), used by VFX_Trail.mat. The shipped
+    // bullet layer uses the diffuse map and the first UV mapper's animated rotation.
+    struct VertexTransparency {
+        UvMapper uv[2];
+        f32 color[4] = {1, 1, 1, 1};
+        u32 noLighting = 0;  // class +0x190
+        u32 blendState = 0;  // class +0x214, 0x1C on the bullet trail
+    } vertexTransparency;
+
     // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
     // enable flag; a slot is used when its key and flag are both non-zero.
     struct SlotParams {

@@ -99,6 +99,7 @@ RENDERS=(
   "pistol_kick||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;8~RMB"
   "pistol_reloading||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;70~R"
   "pistol_slide||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;1~RMB"
+  "pistol_trail||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB"
   "pistol_magazine||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;61~R"
   "rifle_bolt||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_LeeEnfield_Entity,5,10 --play-input 80~.;40~RMB;2~RMB+LMB;80~RMB"
   "hunter_shells||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_HunterShotGun_Entity,0,4 --play-input 10~.;2~F;68~.;150~R"

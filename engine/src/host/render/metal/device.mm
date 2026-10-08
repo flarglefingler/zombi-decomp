@@ -181,6 +181,9 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                kStencilFormat);
     for (u32 b = 1; b < 5; b++)
         forwardBasic[b] = makeSfxPipeline(fn("rabbids/basic", "FW_vs_Main"), fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, vd);
+    trailPass = makePipeline(fn("material/vertexTransparency", "vs_Transparency_NoLighting"),
+                             fn("material/vertexTransparency", "ps_Transparency_Vertex"),
+                             {kHdrFormat}, kDepthFormatMtl(), nil, true);
     skyPass = makePipeline(fn("material/skyMat", "vs_SkyMatMain"), fn("material/skyMat", "ps_SkyMatMain"), {kHdrFormat},
                            kDepthFormatMtl(), vd);
     lighting = makePipeline(quad, fn("lighting/deferredLight", "ps_Main_Lighting2D"), {kHdrFormat}, noDepth, nil);
