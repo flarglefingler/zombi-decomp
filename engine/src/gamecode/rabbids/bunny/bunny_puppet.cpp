@@ -213,15 +213,42 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
 }
 
 void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
-    // 0x10085A20 -> 0x100867A0: the look-at (0x100CF1F0, with TIME's dt), the head's and the
-    // spine's matrices cached (+0x96C, +0x9AC: the eye, the actor's vt+0x5C), then the effects'
-    // update (0x1026AC20). [I] Its anti-penetration (0x1008CD50, before the look-at), the hat's
-    // bone (+0xA68 / +0xA6C) and the water ray (0x102754D0) aren't mirrored.
+    // 0x10085A20 -> 0x100867A0: the look-at (0x100CF1F0, with TIME's dt), the hung zombie's rope
+    // (+0xA68 / +0xA6C), the head's and the spine's matrices cached (+0x96C, +0x9AC: the eye, the
+    // actor's vt+0x5C), then the effects' update (0x1026AC20). [I] Its anti-penetration
+    // (0x1008CD50, before the look-at) and the water ray (0x102754D0) aren't mirrored.
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
     p.lookAtUpdate(dt);
+    if (p.rope_ && p.ropeSkeleton_) p.ropeFollow();
     p.headMatricesCache();
     p.effects_.update(dt);
+}
+
+void BunnyPuppet::ropeSet(zd_OBJ* rope) {
+    // 0x1008D940
+    rope_ = rope;
+    ropeSkeleton_ = rope ? g_AIFunctionTable->OBJ_MDFGet(rope, 6, 0) : nullptr;
+}
+
+void BunnyPuppet::ropeFollow() {
+    // 0x100867A0: the neck's world translation (SKL_GlobalTranslationGet on the body's skeleton,
+    // +0x1FC); the rope's banking the way from the neck to the rope's origin (OBJ_BankingSet with
+    // its own sight, OBJ_SightGet); the rope's bone 0xB09596B9 at the neck (SKL_GlobalTranslationSet)
+    // and turned as the neck (SKL_GlobalRotationGet / Set)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    constexpr i64 kNeck = i64(i32(0x8023796Du)), kRopeEnd = i64(i32(0xB09596B9u));
+    core::Vec3 neck{};
+    ai.SKL_GlobalTranslationGet(skeleton(), kNeck, &neck);
+    const core::Vec3 r = rope_->zd_PosGet();  // vt+0x18
+    const core::Vec3 up{r.x - neck.x, r.y - neck.y, r.z - neck.z};
+    core::Vec3 sight{};
+    ai.OBJ_SightGet(rope_, &sight);
+    ai.OBJ_BankingSet(rope_, &up, &sight);
+    ai.SKL_GlobalTranslationSet(ropeSkeleton_, kRopeEnd, &neck);
+    core::Mat4 rot;
+    ai.SKL_GlobalRotationGet(skeleton(), kNeck, &rot);
+    ai.SKL_GlobalRotationSet(ropeSkeleton_, kRopeEnd, &rot);
 }
 
 void BunnyPuppet::categorySet(i32 c) {

@@ -731,6 +731,19 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
+    // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once the
+    // gamecode sets the skeleton's bones (the hung zombie's rope, 0x100867A0): it's drawn as an
+    // item with that pose in place of its scene draw (zd_DrawnAsItem: visualItems, placements)
+    for (obj::GameObject* o : level_) {
+        if (o->destroyed) continue;
+        bool posed = false;
+        for (const auto& m : o->modifiers())
+            if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = true;
+        if (!posed) continue;
+        for (const auto& m : o->modifiers())
+            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned())
+                v->zd_SkinPosedSet();
+    }
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {

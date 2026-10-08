@@ -170,6 +170,30 @@ void Modifier::globalRotationSet(u32 boneHash, const core::Mat4& m) {
     ownersValid_ = false;
 }
 
+void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
+    // 0x716C50
+    const int b = skeleton_.find(boneHash);
+    if (b < 0) return;
+    const core::Mat4 world = owner() ? owner()->matrix : core::Mat4::identity();
+    const i32 parent = skeleton_.parents()[size_t(b)];
+    core::Mat4 p = world;  // 0xB65140 of the object's transform block (+0x74)
+    if (parent >= 0) {
+        if (!ownersValid_) ownersUpdate();
+        p = mth::mul(owners_[size_t(parent)], world);  // 0x6379F0
+    }
+    // 0x4B0A90, then 0x48D030: the point through the inverse (row vectors)
+    const core::Mat4 inv = mth::invertAffine(p);
+    const f32* r = inv.m;
+    const core::Vec3 local{r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
+                           r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
+    // 0x71A890: the local's translation; the owners out of date
+    core::Mat4& l = locals_[size_t(b)];
+    l.m[12] = local.x;
+    l.m[13] = local.y;
+    l.m[14] = local.z;
+    ownersValid_ = false;
+}
+
 void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
     // 0x71A640
     const int b = skeleton_.find(boneHash);
