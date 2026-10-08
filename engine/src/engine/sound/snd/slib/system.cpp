@@ -65,6 +65,9 @@ Config parseConfig(const std::string& text) {
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
         else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
+        else if (key == "SND_OcclusionInitFreq") c.occlusionInitFreq = std::clamp<u32>(u32(v), 50, 20000);
+        else if (key == "SND_FilterResonanceFactor")
+            c.filterResonanceFactor = std::clamp(f32(v) * 0.01f, 0.7f, 10.0f);
     }
     return c;
 }
@@ -856,9 +859,22 @@ void System::applyGains(Instance& inst) {
     const core::Vec3 right = core::normalize(core::cross(listener_.forward, listener_.up));
     for (SetPlay& sp : inst.sets) {
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
+        const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
         i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb);
         if (sp.set) mb += busLevel(sp.set->group);
+        f32 wetSend = 0;
+        if (sp.set) {
+            if (sp.set->auxSends[0].present) wetSend += mbToLinear(sp.set->auxSends[0].level);
+            u32 group = sp.set->group;
+            for (int depth = 0; depth < 16; depth++) {
+                if (const auto it = busReverbSends_.find(group); it != busReverbSends_.end())
+                    wetSend += it->second.gain;
+                const SceneMix::Group* g = sceneMix_.find(group);
+                if (!g || g->output >= 0x80000000u || g->output == group) break;
+                group = g->output;
+            }
+        }
         f32 pan[2] = {1, 1};
         if (is3d) {
             mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
@@ -870,6 +886,31 @@ void System::applyGains(Instance& inst) {
             const f32 theta = (p + 1) * 0.25f * 3.14159265f;
             pan[0] = 1.41421356f * std::cos(theta);
             pan[1] = 1.41421356f * std::sin(theta);
+        }
+        u32 lowpass = 20000, highpass = 0;
+        if (filter) {
+            // 0x5F52A0: the nested filter's mode 0 uses the low cutoff, 1 the high
+            // cutoff, 2 both. Curves are evaluated at source-micro distance; with our
+            // single listener the executable's weighted mean over micros is that value.
+            const u32 mode = filter->version >= 4 ? filter->filterFrequencies[0] : 0;
+            auto cutoff = [&](u32 base, u32 curveKey) -> u32 {
+                if (!curveKey || !inst.params.positioned) return base;
+                const auto c = curve(curveKey);
+                if (!c) return base;
+                const f32 distance = std::max(0.01f, core::length(inst.params.position - listener_.position));
+                return u32(std::clamp(roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX))), 0, 20000));
+            };
+            if (mode == 0 || mode == 2)
+                lowpass = cutoff(filter->lowFrequencyCut, filter->curveKey);
+            if (mode == 1 || mode == 2)
+                highpass = cutoff(filter->filterFrequencies[2], filter->highCurveKey);
+        }
+        if (filter && (filter->insertFlag & 0x80000000u) && inst.params.positioned && occlusion_) {
+            if (const u32 fieldHz = occlusion_(inst.params.position)) {
+                // 0x5F52A0: the callback's value is clamped to the insert's floor and 20 kHz,
+                // then the lowest of it and the set's own low-frequency cut wins.
+                lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
+            }
         }
         for (Track& t : sp.tracks) {
             const Millibel total = clampMb(mb + t.fileVolume);
@@ -883,6 +924,8 @@ void System::applyGains(Instance& inst) {
             }
             mixer_.setGain(t.voice, l, r);
             mixer_.setPitch(t.voice, sp.pitch);
+            mixer_.setFilter(t.voice, f32(lowpass), f32(highpass), config_.filterResonanceFactor);
+            mixer_.setReverbSend(t.voice, g * wetSend);
         }
     }
 }
@@ -891,10 +934,75 @@ void System::update(f32 dt) {
     dt_ = dt;
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
+    busReverbSends_.clear();
     for (auto& ip : instances_) {
         if (ip->ended) continue;
-        for (Snapshot& s : ip->snapshots) updateSnapshot(*ip, s, dt);
+        for (Snapshot& s : ip->snapshots) {
+            updateSnapshot(*ip, s, dt);
+            if (!s.mix || s.state == 0 || s.weight <= 0) continue;
+            // 0x5DFB20 registers each group send with the snapshot's priority. [I] Equal
+            // priority room sends are summed with their fade weights during a doorway blend.
+            for (const SceneMix::Group& g : s.mix->groups) {
+                if (!g.defined || !g.auxSends[0].present) continue;
+                ActiveAuxSend& active = busReverbSends_[g.id];
+                if (s.mix->priority < active.priority) continue;
+                if (s.mix->priority > active.priority) active.gain = 0;
+                active.priority = s.mix->priority;
+                active.gain += s.weight * mbToLinear(g.auxSends[0].level);
+            }
+        }
     }
+    // 0x5DDF90 chooses a scene-mix aux preset by priority, blending two room presets of
+    // the same type as their sound-field snapshot weights crossfade. Slot 0 is reverb.
+    ReverbSettings room;
+    room.roomFilterHz = room.decaySec = room.density = room.roomSize = 0;
+    u32 priority = 0;
+    f32 totalWeight = 0;
+    f32 delayWeighted = 0;
+    for (const auto& ip : instances_) {
+        if (ip->ended) continue;
+        for (const Snapshot& s : ip->snapshots) {
+            if (!s.mix || !s.mix->reverb[0].defined || s.state == 0 || s.weight <= 0) continue;
+            const u32 p = s.mix->priority;
+            if (room.enabled && p < priority) continue;
+            if (!room.enabled || p > priority) {
+                room = {};
+                room.roomFilterHz = room.decaySec = room.density = room.roomSize = 0;
+                priority = p;
+                totalWeight = 0;
+                delayWeighted = 0;
+            }
+            const SceneMix::ReverbPreset& preset = s.mix->reverb[0];
+            const f32 w = s.weight;
+            room.enabled = true;
+            totalWeight += w;
+            room.wetGain += w * mbToLinear(preset.wetLevel());
+            room.reflectionsDelayMs += u32(w * preset.reflectionsDelay());
+            delayWeighted += w * f32(preset.words[2] & 0xff);
+            room.roomFilterHz += w * preset.roomFilterFreq();
+            room.roomMainDb += w * preset.roomFilterMain();
+            room.roomHFDb += w * preset.roomFilterHF();
+            room.reflectionsDb += w * preset.reflectionsGain();
+            room.reverbDb += w * preset.reverbGain();
+            room.decaySec += w * preset.decayTime();
+            room.density += w * preset.density();
+            room.roomSize += w * preset.roomSize();
+        }
+    }
+    if (room.enabled && totalWeight > 0) {
+        const f32 inv = 1.0f / totalWeight;
+        room.reflectionsDelayMs = u32(f32(room.reflectionsDelayMs) * inv);
+        room.reverbDelayMs = u8(std::clamp(roundAway(delayWeighted * inv), 0, 85));
+        room.roomFilterHz *= inv;
+        room.roomMainDb *= inv;
+        room.roomHFDb *= inv;
+        room.reflectionsDb *= inv;
+        room.reverbDb *= inv;
+        room.decaySec *= inv;
+        room.density *= inv;
+        room.roomSize *= inv;
+    }
+    mixer_.setReverb(room);
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;

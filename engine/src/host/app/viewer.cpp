@@ -498,7 +498,8 @@ int main(int argc, char** argv) {
     // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
     devconsole::DevConsole console(argc, argv);
     std::string dataDir = "references/app_339230/depot_339231/Data";
-    std::string worLog = "references/ZOMBI-Manager-main/Wor Descriptors.txt";
+    std::string worLog;
+    bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg;
     bool allSlots = false;
     bool listWogs = false;
@@ -537,7 +538,7 @@ int main(int argc, char** argv) {
             return argv[++i];
         };
         if (a == "--data") dataDir = value();
-        else if (a == "--worlog") worLog = value();
+        else if (a == "--worlog") { worLog = value(); worLogProvided = true; }
         else if (a == "--map") mapPart = value();
         else if (a == "--wog") wogArg = value();
         else if (a == "--all-slots") allSlots = true;  // the state's later slots too (docs/levels.md, Streaming)
@@ -612,6 +613,11 @@ int main(int argc, char** argv) {
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
+    // --map needs the descriptors beside the selected Data tree. Worktrees pass --data from the
+    // main checkout, where the old cwd-relative default is absent; --worlog still overrides it.
+    if (!worLogProvided)
+        worLog = (std::filesystem::path(dataDir).parent_path().parent_path().parent_path() /
+                  "ZOMBI-Manager-main" / "Wor Descriptors.txt").lexically_normal().string();
     if (!localSecondGiven && screenshot.empty()) localSecond = -1;  // in play: the clock's (0x103019D0)
     if (!mapPart.empty()) {
         auto found = worldsMatching(worLog, mapPart);
