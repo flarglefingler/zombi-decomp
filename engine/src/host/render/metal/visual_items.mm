@@ -16,6 +16,7 @@
 // What isn't the game's yet: docs/deviations.md T21.
 #include "render/metal/renderer_impl.h"
 
+#include <algorithm>
 #include <bit>
 
 namespace render {
@@ -176,7 +177,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         }
         for (size_t p = 0; p < gm->parts.size(); p++) {
             const k3d::MeshPart& part = gm->parts[p];
-            const u32 mtaKey = list && part.materialId < list->size() ? (*list)[part.materialId] : 0;
+            // 0x4EAAA0: the part's entry, past the list's end its last (the ghost's one-entry
+            // CINE material over the nurse's two-part bodies); 0xFFFF, the default material: [I] not drawn
+            const u32 mtaKey = list && !list->empty() && part.materialId != 0xFFFF
+                                   ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
+                                   : 0;
             if (list && !mtaKey) {  // an empty slot: not drawn
                 if (log) LOG_INFO("  part %zu: no material, not drawn", p);
                 continue;

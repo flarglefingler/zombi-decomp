@@ -24,7 +24,7 @@ Parser: `parseVisualInstance` in `engine/src/engine/graphics/k3d/visual/visual.c
 | 0x00 | 18-byte file header (`C0DEC0DE`, the same as a modifier's); its `mu32_Flags` bit 2 is "rendered at start" (below) |
 | 0x12 | u32 `fileDrawMask` |
 | 0x16 | u32 visual key (`.geo`/`.lod`) |
-| 0x1A | u32 material list key (`.mat`); 0 in the files looked at |
+| 0x1A | u32 material list key (`.mat`); 0 in most files: it replaces the mesh's list (the jammer's ghost's parts take `VFX_Nurse_Generic_Shaders_DistortWave_CINE.mat`, one entry over the nurse's two-part bodies). A part takes its list's entry by its material id, **clamped to the list's last** (`0x4EAAA0`; `0xFFFF` the default material, `0x478EE0`), so every part of those bodies draws with the one entry; the engine dropped the parts past the end until 2026-10-08 (the ghost's uniform: only its skin showed) |
 | 0x1E | u8 `u8_ZList`, u8 `mu8_LightMask` (`+0x90`), u8 `mu8_PostRenderMask`, u8 `lightmapGroup` (`+0x10D`) |
 | 0x22 | u32 `mu32_ColorObject`, 3 × f32 (`+0xA4`, `+0xA8`, `+0xAC`), u32 `viewportVisibilityFlags` (`+0x88`) |
 | 0x36 | u32 `u32_LightmapVersion` (+ f32 if non-zero), f32, u32 `mf32_LMMul`, u32 `mu32_SpecFlags` |

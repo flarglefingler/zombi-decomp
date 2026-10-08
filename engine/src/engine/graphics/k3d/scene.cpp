@@ -576,7 +576,11 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     const u32 key = vi->materialListKey ? vi->materialListKey : m.materialListKey;
                     auto list = key ? assets.materialList(key) : nullptr;
                     for (const MeshPart& part : m.render.parts) {
-                        u32 mta = (list && part.materialId < list->size()) ? (*list)[part.materialId] : 0;
+                        // 0x4EAAA0: past the list's end its last entry (0xFFFF, the default material:
+                        // [I] not drawn)
+                        u32 mta = (list && !list->empty() && part.materialId != 0xFFFF)
+                                      ? (*list)[std::min<size_t>(part.materialId, list->size() - 1)]
+                                      : 0;
                         mtas.push_back(mta);
                         none.push_back(list && !mta ? 1 : 0);
                     }
