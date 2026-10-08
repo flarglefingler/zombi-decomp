@@ -45,6 +45,8 @@ public:
     // vt+0x68 (0x79FFB0 -> 0x87B290): the entry's collision detection. [I] Switching it on also
     // makes the body ignore what it overlaps (0x726080), which isn't implemented
     void setDetects(bool on);
+    // vt+0x6C (0x736CD0 -> 0x87AFF0): the entry collides and detects (its bits 0x2 and 0x4)
+    bool detects() const;
     void setReports(bool on);          // vt+0x60 (0x7A01E0 -> 0x87B2C0)
     void setFlag10(bool on);           // vt+0x70 (0x7A0040 -> 0x87B330)
 

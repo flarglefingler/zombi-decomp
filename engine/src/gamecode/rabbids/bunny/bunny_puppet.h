@@ -69,6 +69,11 @@ public:
     // rumble (0x102BE6B0, [I] no pad), the head cut off (0x102663C0) and smashed (0x10267630); the
     // other ids nothing
     void effectSignal(i32 id) override;
+    // vt+0x58 (0x10086280, bunny_puppet_effects.cpp): list 4000's ids, the SFX manager's templates
+    // of that type (0x1028E7A0) spawned (0x102728D0, can be destroyed): 0x6A at the Head's matrix,
+    // linked to it; 0x6B on the chin (+0x6CC); 0x70 on the chin turned π about its Z (the
+    // spitter's mouth burst); 0x6C the jammer's ([I] not mirrored: the jammer's package)
+    void effectSpawnSignal(i32 id) override;
     // vt+0x54 (0x10086420): the Puppet's signals (0x10271420), then with a kit the pushed id
     // (+0xA64) −1, and with m_needToUsedPushedAnim (+0xA49) the id of the last signal of list 5005
     // live: the push reactions' windows (id 1 their first part, 0 the rest), by which the actor's

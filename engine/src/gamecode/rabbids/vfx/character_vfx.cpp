@@ -20,6 +20,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
     boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
     boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
+    spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
+    spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
     canDismember_ = v.boolField("m_bCanGetDismembered").value_or(true);
     for (size_t i = 0; i < v.arraySize("m_Hit_SFXTemplates"); i++)
@@ -126,6 +128,9 @@ void CharacterVFX::update(f32 dt) {
     mouthUpdate(dt);  // 0x10265540
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
+    // (+0x31C's channel 0x17, 0x1026AF90 the rain, 0x1026AAC0 the super zombie's, 0x1026A360 /
+    // 0x1026A790 the water curtains: [I] not mirrored, as the header says)
+    spitterArms();  // 0x1026A280
 }
 
 void CharacterVFX::shrink() {

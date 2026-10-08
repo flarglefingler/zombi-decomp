@@ -111,6 +111,7 @@ AIFunctionTable build() {
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
     t.OBJ_BankingSet = obj::OBJ_BankingSet;
+    t.OBJ_BVCenterGet = obj::OBJ_BVCenterGet;
     t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
     t.MDF_Geti = obj::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
@@ -202,6 +203,7 @@ AIFunctionTable build() {
     t.ZDE_LayerSet = zde::ZDE_LayerSet;
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
+    t.ZDE_SizeSet = zde::ZDE_SizeSet;
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = act::ACT_KitMerge;
     t.ACT_ActionDurationGet = act::ACT_ActionDurationGet;

@@ -57,7 +57,8 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     if (paf.type == 0x101) return;
     if (const HumanPuppetFPS* first = puppet_ ? puppet()->puppetOfType(0) : nullptr; first && first->zd_PafImmune()) return;
     if (!(0.0f < health_)) return;
-    // (0x10002 with +0xF74's list: [I] that list isn't mirrored, empty)
+    // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
+    if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
     if (!(paf.type & 0x200000)) {
         // No third-person puppet (vt+0x94(2)): 8, or 0x57 for 0x8020 / 0x1000 ([I] 0x57 isn't
         // mirrored: none made)
@@ -71,11 +72,14 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             startDirect(h, std::move(b));  // 0x10253F60
         }
         // (The hit indicator, 0x100DF6C0(pos, 2.0): the newest of 8 kept at +0xD58, which
-        // 0x100DF7B0 shows: [I] not mirrored.) Type 0x10001: 0x100E2DF0 (an object of +0xB44's at
-        // +0xF74, [I] not mirrored); otherwise the paf's +0x2C clear: the hit screen's time
-        // (+0xD74) up to m_HitScreen_Duration (2 s); set: the vomit screen's (+0xD78,
-        // m_VomitoScreen_Duration, and +0x32C: [I] not mirrored)
-        if (paf.type != 0x10001 && paf.f2C == 0 && hitScreenTimer_ < hitScreenDuration_) hitScreenTimer_ = hitScreenDuration_;
+        // 0x100DF7B0 shows: [I] not mirrored.) Type 0x10001: the spit's slime on the view
+        // (0x100E2DF0); otherwise the paf's +0x2C clear: the hit screen's time (+0xD74) up to
+        // m_HitScreen_Duration (2 s); set: the vomit screen's (+0xD78, m_VomitoScreen_Duration,
+        // and +0x32C: [I] not mirrored)
+        if (paf.type == 0x10001)
+            spitScreen();
+        else if (paf.f2C == 0 && hitScreenTimer_ < hitScreenDuration_)
+            hitScreenTimer_ = hitScreenDuration_;
     }
     // (the camera's shake by the direction, 0x100E31B0: 6 for 0x200000, 10 for 0x1000, 7 from a
     // sender of type 0xC, else by dot(dir, sight): 2 at most −0.7, 1 at least 0.7, else 3 / 4 by

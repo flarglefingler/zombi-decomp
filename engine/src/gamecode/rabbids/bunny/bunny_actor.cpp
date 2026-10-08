@@ -190,7 +190,8 @@ void BunnyActor::zd_Update1(f32 dt) {
         pushed_.clear();
     else
         pushNeighbours(pushedId);
-    // (the specials' timers: [I] not mirrored)
+    // The spitter's clock (+0xCDC), every zombie's; (the screamer's timers: [I] its package)
+    spitClock_ = spitClock_ + dt;
 }
 
 void BunnyActor::rageMissedGrab() {
@@ -204,6 +205,11 @@ void BunnyActor::deathStart() {
     // 0x10095D50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (InterestManager* im = InterestManager::instance()) im->removeFor(ai.OBJ_ObjRefGet(object));
+    // (the puppet's CharacterVFX: 0x10266250, the super zombie's 0x1026AA80: [I] not mirrored)
+    // The spitter's smoke let go (0x1026A250)
+    if (spitter_)
+        if (BaseEnemy_Puppet* p = body()) p->effects().spitterSmokeStop();
+    // (the screamer's 0x10269D90 / 0x10269D20, the player's zombie's 0x10098600: [I] their packages)
     ai.OBJ_ControlSet(object, 0, 0x40000);
     if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }

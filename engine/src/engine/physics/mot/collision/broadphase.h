@@ -40,9 +40,12 @@ public:
     // vt+0x50 (0x911FB0): a pair appended to this update's list, unsorted (the island manager's
     // re-validated pairs, so the next difference keeps them)
     void append(const PairEntry& e) { current_.push_back(e); }
-    // 0x911FF0 / 0x915450: a pair kept apart (the canonical entry's serials), and allowed again
+    // vt+0x10 / +0x14 (0x911FF0 / 0x915450): a pair kept apart (the canonical entry's serials), and
+    // allowed again
     void exclude(Body& a, Body& b);
     void include(Body& a, Body& b);
+    // vt+0x18 (0x914930): the pair is kept apart (its key in the set +0x6E0, 0x9131A0)
+    bool excluded(Body& a, Body& b) const;
 
     u32 step = 0;  // +4: the world's step counter at the last collide
 

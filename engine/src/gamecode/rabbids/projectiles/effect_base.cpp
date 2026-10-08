@@ -14,6 +14,7 @@ Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
     Tuning t(values, kClassName);
     sfxTemplate_ = t.key("m_EffectBase_SFX_Template");
     orientationFromProjectile_ = t.b("m_Effect_OrientationPositionFromProjectile");
+    effectTypeWithBase_ = t.i("m_EffectType_WithBase");
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_Effect"); i < n; i++) {
         Tuning s(values.element("m_ListStimulus_Effect", i), "rabbids::InterestPoint_Stimuli");
         Stimulus st;
@@ -72,6 +73,21 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
                      nullptr);
     record_ = record;  // 0x1003BDE0
     effectsMake();     // vt+0x54
+}
+
+void Effect_Base::effectsMake() {
+    // 0x1003BBE0. (Type 2: each of m_EffectsType's objects but the template copied at the effect's
+    // matrix: [I] not mirrored, the list isn't read)
+    if (effectTypeWithBase_ != 0) return;
+    zd_OBJ* tpl = sfxTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(sfxTemplate_) : nullptr;
+    if (!tpl) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    sfxCopy_ = ai.OBJ_Duplicate(tpl);  // its reference (+0x64, 0x1000B810)
+    core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
+    object->zd_MatrixGetM44(&m);            // vt+0x3C
+    sfxCopy_->zd_MatrixSetM44(&m);          // vt+0x40
+    ai.OBJ_ControlApplySet(sfxCopy_, 1);
+    ai.OBJ_ControlRenderSet(sfxCopy_, 1);
 }
 
 }  // namespace rabbids

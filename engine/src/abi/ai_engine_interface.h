@@ -51,6 +51,11 @@ public:
     // model (zd_ObjectGet). The original's references all name the world's objects; the model
     // stand-in above stays for the rest (docs/deviations.md T9, T22).
     virtual zd_OBJ* zd_LevelObjectGet(u32 key) = 0;
+    // The class an AI modifier's .ai names (null without one). A model object's AI modifier has no
+    // instance here (its copies get theirs), where the original's models have theirs: the gamecode
+    // reads a model's class off this to test it as the original tests the instance (a projectile's
+    // impact effect, 0x10044F30; docs/deviations.md T11)
+    virtual const char* zd_ModelClassNameGet(zd_MDF* aiModifier) = 0;
 
 protected:
     ~EngineInterface() = default;

@@ -124,6 +124,11 @@ void BroadPhase::exclude(Body& a, Body& b) {
     excluded_.insert(std::lower_bound(excluded_.begin(), excluded_.end(), key), key);
 }
 
+bool BroadPhase::excluded(Body& a, Body& b) const {
+    const PairEntry e = entry(a, b);
+    return std::binary_search(excluded_.begin(), excluded_.end(), std::make_pair(e.serialA, e.serialB));
+}
+
 void BroadPhase::include(Body& a, Body& b) {
     const PairEntry e = entry(a, b);
     auto it = std::lower_bound(excluded_.begin(), excluded_.end(), std::make_pair(e.serialA, e.serialB));

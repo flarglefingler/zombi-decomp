@@ -24,6 +24,7 @@ public:
     zd_MTH_tt_Curve* zd_CurveGet(u32 key) override;
     zd_OBJ* zd_ObjectGet(u32 key) override;
     zd_OBJ* zd_ObjectGetByName(const char* name) override;
+    const char* zd_ModelClassNameGet(zd_MDF* aiModifier) override;
     zd_OBJ* zd_LevelObjectGet(u32 key) override;
 
 private:

@@ -498,6 +498,16 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
+  src/gamecode/rabbids/bunny/bunny_controller_spit.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_spit.cpp
+  src/gamecode/rabbids/projectiles/projectile_throwing.cpp
+  src/gamecode/rabbids/projectiles/projectile_sent_from_hand.cpp
+  src/gamecode/rabbids/projectiles/effect_zone.cpp
+  src/gamecode/rabbids/projectiles/effect_explosion.cpp
+  src/gamecode/rabbids/vfx/character_vfx_specials.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_spit_screen.cpp
   src/gamecode/rabbids/bunny/compass_rose.cpp
   src/gamecode/rabbids/bunny/obstacle_avoidance.cpp
   src/gamecode/rabbids/puppet/soft_col.cpp

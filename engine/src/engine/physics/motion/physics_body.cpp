@@ -509,6 +509,19 @@ void PhysicsBody::makeOverlapReports() {
     overlapCounts_.clear();  // 0x6B00D0
 }
 
+bool PhysicsBody::collides() const {
+    // 0x7262A0
+    for (const auto& sh : shapes_)
+        if (sh->detects()) return true;
+    return false;
+}
+
+void PhysicsBody::zd_BoxGet(core::Vec3 minMax[2]) const {
+    // 0x725480 -> 0x8789A0: the proxy's box (+4)
+    minMax[0] = library_->proxy.aabb.min;
+    minMax[1] = library_->proxy.aabb.max;
+}
+
 void PhysicsBody::zd_CollisionSet(bool on) {
     // 0x728D40
     for (auto& s : shapes_) s->setDetects(on);

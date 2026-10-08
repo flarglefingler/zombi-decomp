@@ -76,9 +76,12 @@ public:
     // that don't run MOTION, whose stand-in entities can't take a ragdoll: the gamecode then takes
     // its paths without one, as a bare `RagdollMaxCount` option would give)
     u32 zd_RagdollMaxCountGet() const override;
-    // [I] The library's pair filter (0x8779F0, the disabled pairs, with the props: docs/formats/
-    // motion.md 11) isn't mirrored: nothing (docs/deviations.md, the special types' entry)
-    void zd_WorldCollisionsOff(zd_World*, zd_Entity*, zd_Entity*, bool) override {}
+    // vt+0x108 (0x643050): the ballistic solve
+    bool zd_BallisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity, core::Vec3* out) const override;
+    // The world's vt+0x2C, +0xC and +0x10: its gravity and the disabled pairs (motion::PhysicsWorld)
+    void zd_WorldGravityGet(zd_World* world, core::Vec3* out) override;
+    void zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) override;
+    void zd_WorldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* b, bool flag) override;
 
 private:
     struct Ray;

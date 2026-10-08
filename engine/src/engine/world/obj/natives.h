@@ -49,6 +49,9 @@ zd_OBJ* OBJ_Duplicate(zd_OBJ* model);                             // 0x6CE3F0
 // 0x633320(1, block, 1)), then the copy's initialisation (0x632560)
 zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
 // 1062 (0x6CD210): the axes from a banking and a sight (0xB63390), the position kept (0x62FA40)
+// 1055 (0x6CCB90 -> 0x631930): the centre of the object's bounding volume (its components'). [I]
+// The engine keeps a volume only for the level's objects (GameObject::volume): zero for another
+void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out);
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
 zd_OBJ* OBJ_OwnerGet(zd_OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10

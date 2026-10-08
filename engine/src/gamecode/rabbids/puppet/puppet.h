@@ -328,6 +328,8 @@ public:
     // vt+0x5C: list 5000's signal (the animation's effect ids; nothing for the Puppet, BunnyPuppet's
     // 0x100861D0)
     virtual void effectSignal(i32 id) { (void)id; }
+    // vt+0x58: a list-4000 signal's id (the zombie puppet's effects, 0x10086280); nothing here
+    virtual void effectSpawnSignal(i32 id) { (void)id; }
 
     // vt+0x80 (0x10275160, from the actor's AfterPhysics_CB, 0x1025B140): vt+0x54 (the animation's
     // signals: Puppet 0x10271420, puppet_signals.cpp), then 0x10275000 (the signal sounds that

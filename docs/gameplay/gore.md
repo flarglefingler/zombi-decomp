@@ -196,7 +196,7 @@ The headshot kill also silences the zombie: the puppet's `0x10274FB0(0)` clears 
 
 ### 4.3 Hats
 
-On the first `gore` headshot the puppet's `0x1008CA20` (once, `P+0xACA`) duplicates the outfit's hat (body part `0x40` of the `Shape_Manager`, `TBL_DuplicateShapeObj`) where it's worn, as a physics object (its `.mtn`'s dynamic body) pushed at the hit's point along the hit's direction raised by 1.5 up, × `m_HatEjection_ImpulsionFactor` (`P+0xA4C`, 20), its collisions with the zombie's own bodies switched off, and hides the worn one [V; mirrored: `bunny/bunny_puppet_helmet.cpp`, the details in [zombie_types.md](zombie_types.md) 4.4, where the armored zombie's helmet goes the same way with a sound]. The thrown hat stays in the level. Not yet: the disabled pair (deviations.md T65). Its contact sounds are its `.mtn`'s, MOTION's.
+On the first `gore` headshot the puppet's `0x1008CA20` (once, `P+0xACA`) duplicates the outfit's hat (body part `0x40` of the `Shape_Manager`, `TBL_DuplicateShapeObj`) where it's worn, as a physics object (its `.mtn`'s dynamic body) pushed at the hit's point along the hit's direction raised by 1.5 up, × `m_HatEjection_ImpulsionFactor` (`P+0xA4C`, 20), its collisions with the zombie's own bodies switched off, and hides the worn one [V; mirrored: `bunny/bunny_puppet_helmet.cpp`, the details in [zombie_types.md](zombie_types.md) 4.4, where the armored zombie's helmet goes the same way with a sound]. The thrown hat stays in the level. Its contact sounds are its `.mtn`'s, MOTION's.
 
 ### 4.4 The cut bones
 
@@ -429,7 +429,7 @@ To reproduce (known-bugs.md #52–#56, #79):
 | Gamecode | `CharacterVFX`'s holes (empty on PC), its decay (with the decay behaviour), the burning, electrified and special zombies' parts (~~the hat's throw~~: since zombie_types.md's package 2) |
 | Material animation | the other classes' parameters (deviations.md T44) |
 | Natives | `OBJ_MatrixSetM44` 1108, `OBJ_VecGlobalToLocalNoScale` / `LocalToGlobalNoScale` 2484 / 2483 (~~`TBL_DuplicateShapeObj`~~: 2724, since zombie_types.md's package 2) |
-| MOTION | the pendulums' and debris' bodies (the hats': thrown since zombie_types.md's package 2, without the disabled pair); switching off a cut part's ragdoll body |
+| MOTION | the pendulums' and debris' bodies (the hats': thrown since zombie_types.md's package 2); switching off a cut part's ragdoll body |
 
 The hits of round 3 called the gore through recording hooks on the enemy puppet (`zd_EffectHook`, zd_player `--melee`'s `effects` lines) and kept the cut and stuck bones' sets on `BaseEnemy_Puppet`; package 3 replaced the hooks with the calls and moved the sets into `CharacterVFX` (`CV+0x2CC`, `+0x2D4`). What's not mirrored stays recorded: the hole, a cut's ragdoll body (the hat's throw is made since zombie_types.md's package 2) (deviations.md T38, T47); package 4 replaced the player's splatter with its calls, package 6 the wound.
 

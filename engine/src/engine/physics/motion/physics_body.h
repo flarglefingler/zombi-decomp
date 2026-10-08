@@ -127,6 +127,8 @@ public:
     core::Vec3 shotImpulse(core::Vec3 j) const;
     // vt+0x134 (0x7263E0): a repulsive zone (flag 0x100)
     bool repulsiveZone() const { return flags & 0x100; }
+    // vt+0x98 (0x7262A0): one of its shapes detects collision (vt+0x14's vt+0x6C)
+    bool collides() const;
     // vt+0x84 (0x725C20 -> 0x8789F0): the body's origin
     core::Vec3 position() const;
     // vt+0x80 (0x729950 -> 0x878C90): the origin (the library's vt+0x4C, 0x8E6CD0: the rotation
@@ -231,6 +233,15 @@ public:
     f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
 
     // --- physics::zd_Body ---
+    void zd_BoxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
+    void zd_LinearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
+    void zd_LinearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
+    void zd_AngularVelocitySet(const core::Vec3* w, bool wake) override { setAngularVelocity(*w, wake); }  // vt+0x28
+    void zd_AngularVelocityGet(core::Vec3* out) const override { *out = angularVelocity(); }              // vt+0x2C
+    void zd_LinearDampingSet(f32 d) override { setLinearDamping(d); }    // vt+0x68
+    void zd_AngularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
+    u32 zd_ContactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
+    const physics::zd_Contact* zd_ContactGet(u32 i) const override { return i < reports_.size() ? &reports_[i] : nullptr; }  // vt+0xF8
     void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C

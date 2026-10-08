@@ -491,6 +491,15 @@ private:
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
     void headshotBloodUpdate();
+    // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
+    // zombie_types.md 5.3). 0x100E2DF0 (a paf 0x10001): with m_SpitterScreen loaded, the previous
+    // copy destroyed and a new one kept (+0xF74), in the viewports 0x200020 / 0x300070; 0x100E2EE0
+    // (vt+0x50's): the copy fathered to the camera's object 0.15 m along its sight, turned as it,
+    // and switched on
+    void spitScreen();
+    void spitScreenUpdate();
+    u32 spitterScreen_ = 0;                 // +0xB44 m_SpitterScreen (VFX_Zombies_Spitter_SpitOnCam.obj)
+    zd_OBJRef* spitScreenFx_ = nullptr;     // +0xF74
     u32 headshotBloodScreen_ = 0;           // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
     f32 headshotProjectionDistance_ = 0;    // +0xB68 m_Headshot_ProjectionDistance (2 m)
     std::vector<zd_OBJRef*> bloodOnCam_;    // +0xF68 (count +0xF6C): the copies' references

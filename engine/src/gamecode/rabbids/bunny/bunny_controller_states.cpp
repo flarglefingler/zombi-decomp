@@ -110,7 +110,7 @@ void zd_BunnyController::idleUpdate(f32 dt) {
         const core::Vec3 a = actor_.object->zd_PosGet(), p = t->object->zd_PosGet();
         const f32 x = p.x - a.x, y = p.y - a.y, z = p.z - a.z;
         const f32 x2 = x * x;
-        if (actor_.prepareGrabDistance() <= std::sqrt(y * y + x2 + z * z)) {
+        if (!actor_.spitter() && actor_.prepareGrabDistance() <= std::sqrt(y * y + x2 + z * z)) {  // (+0xCD8 first)
             reachable = false;
             if (navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr) {
                 navigation::zd_PathRequest req;  // 0x10093AF0
@@ -472,7 +472,8 @@ void zd_BunnyController::engageDecide() {
             // (the crouch area's and the ladder's geometry: [I] the player is in neither here;
             // the anxious voice 0x100B2DA0: docs/deviations.md T18 (2))
         }
-        // (the spitter: [I] not mirrored, none here)
+        // The spitter (0x100B38FC, bunny_controller_spit.cpp)
+        if (engageSpit(tgt, d, crawling, hitOk)) return;
         if (canGrab) {
             // (the crouch-area and ladder grabs, events 0x1E / 0x21 / 0x22 / 0x23: not in reach)
             if (actor_.prepareGrabDistance() <= d || !hitOk || facing <= 0.7f ||

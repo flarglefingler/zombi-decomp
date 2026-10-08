@@ -20,6 +20,17 @@ SFXManager::SFXManager(const reflx::View& values) {
     melee_ = tableRead(values.structField("m_MeleeSFX"));
     foot_ = tableRead(values.structField("m_FootSFX"));
     optimized_ = tableRead(values.structField("m_ImpactOptimized"));
+    for (size_t i = 0, n = values.arraySize("m_SFXTemplates"); i < n; i++) {
+        const Tuning e(values.element("m_SFXTemplates", i), "rabbids::SFXManager::SFXTemplate");
+        templates_.push_back({e.i("m_SFXType"), e.key("m_SFXObject")});
+    }
+}
+
+u32 SFXManager::templateGet(i32 type) const {
+    // 0x1028E7A0
+    for (const Template& t : templates_)
+        if (t.type == type) return t.object;
+    return 0;
 }
 
 SFXManager::~SFXManager() {

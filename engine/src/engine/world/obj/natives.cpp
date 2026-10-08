@@ -222,6 +222,14 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position) {
     return GameObject::from(model)->duplicate(&m);
 }
 
+void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out) {
+    if (!out) return;
+    *out = {};
+    if (!object) return;
+    const GameObject* o = GameObject::from(object);
+    if (o->volume) *out = o->volume->center;
+}
+
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {
     // 0x6CD210: 0xB63390(block, banking, sight), then 0x62FA40(block, 1, 1): the rotation set, the
     // position kept, a matrix change (0x62F3F0)

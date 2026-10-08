@@ -32,6 +32,9 @@ class Puppet;
 
 class Steering {
 public:
+    // +0x160 SightSpeedMaxCurve (the spitter's take clears it, 0x100994A0: its turn rate isn't
+    // slowed by its speed)
+    void sightSpeedCurveSet(zd_MTH_tt_Curve* curve) { sightSpeedCurve_ = curve; }
     // The puppet's movement states that change the maximum speed (FUN_102720B0 3, 4, 5).
     enum class Mode { Normal, WallClimbing, Crawling, Aiming };
 

@@ -48,6 +48,9 @@ public:
     void projectorRelease();
     // +0x65: retired by the SFX manager's cap (0x1028ECC0): its decay runs
     void retiredSet() { retired_ = true; }
+    // +0xD4: the projector's direction, which a zone effect sets on its persistent effects before
+    // their start (rabbids::Effect_Explosion, 0x1003F3A0)
+    void directionSet(core::Vec3 d) { direction_ = d; }
 
     State state() const { return state_; }
 

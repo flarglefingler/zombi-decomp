@@ -139,7 +139,9 @@ struct AIFunctionTable {
     void* zd_unused_824_1051[228];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
-    void* zd_unused_1054_1060[7];
+    void* zd_unused_1054_1054[1];
+    void (*OBJ_BVCenterGet)(zd_OBJ* object, core::Vec3* out);  // 1055, exe 0x6CCB90: the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')
+    void* zd_unused_1056_1060[5];
     void (*OBJ_BankingInitGet)(zd_OBJ* object, core::Vec3* out);  // 1061, exe 0x6CD120: the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)
     void (*OBJ_BankingSet)(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);  // 1062, exe 0x6CD210: the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept (0x62FA40)
     void* zd_unused_1063_1065[3];
@@ -228,7 +230,8 @@ struct AIFunctionTable {
     void (*ZDE_LocalPosGet)(zd_MDF* zde, core::Vec3* out);  // 1839, exe 0x80A300: the zone's centre, the object's space (0x75D090)
     void* zd_unused_1840_1841[2];
     f32 (*ZDE_SizeGet)(zd_MDF* zde);  // 1842, exe 0x80AEE0: a sphere's radius, a box's largest extent (0x75D390)
-    void* zd_unused_1843_1844[2];
+    void (*ZDE_SizeSet)(zd_MDF* zde, const core::Vec3* size);  // 1843, exe 0x80B030: the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt
+    void* zd_unused_1844_1844[1];
     void (*ZDE_LayerSet)(zd_MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
     void* zd_unused_1846_1885[40];
     i64 (*SKL_BoneExists)(zd_MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
@@ -407,6 +410,7 @@ static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(voi
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_BVCenterGet) == 1055 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingInitGet) == 1061 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingSet) == 1062 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ControlApplySet) == 1066 * sizeof(void*));
@@ -461,6 +465,7 @@ static_assert(offsetof(AIFunctionTable, ZDE_GetMin) == 1834 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_GlobalPosGet) == 1838 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_LocalPosGet) == 1839 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_SizeGet) == 1842 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_SizeSet) == 1843 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_LayerSet) == 1845 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_BoneExists) == 1886 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_LocalGet) == 1888 * sizeof(void*));

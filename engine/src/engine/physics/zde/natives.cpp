@@ -66,6 +66,10 @@ f32 ZDE_SizeGet(zd_MDF* zde) {
     return m ? m->zone().size() : 0.0f;
 }
 
+void ZDE_SizeSet(zd_MDF* zde, const core::Vec3* size) {
+    if (Modifier* m = zoneOf(zde); m && size) m->sizeSet(*size);
+}
+
 i64 ZDE_CustomBitsGet(zd_MDF* zde) {
     // (EAX only: the DLL's users read the low dword)
     const Modifier* m = zoneOf(zde);

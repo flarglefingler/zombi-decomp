@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "mot/body.h"
 #include "motion/mtn/effector.h"
 #include "motion/mtn/modifier.h"
 #include "motion/mtn/motion_body.h"
@@ -134,6 +135,39 @@ void PhysicsWorld::cancelEffectors(const Modifier& owner) {
     // 0x731560
     for (size_t i = effectors.size(); i-- > 0;)
         if (&effectors[i]->owner() == &owner) listRemove(effectors, effectors[i]);  // 0x7315F0
+}
+
+void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
+    // 0x7307A0
+    (void)flag;
+    auto ready = [](PhysicsBody& x) { return x.library().enabled() && x.collides() && x.entity().world(); };
+    if (!ready(a) || !ready(b)) return;
+    if (pairDisabled(a, b)) return;
+    if (mot::World* w = a.library().world()) w->broadPhase().exclude(a.library(), b.library());  // 0x8779F0
+}
+
+void PhysicsWorld::disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag) {
+    // 0x7308E0: b's bodies (vt+0x24, vt+0x28)
+    const u32 n = b.zd_BodyCountGet();
+    for (u32 i = 0; i < n; i++)
+        if (auto* bb = static_cast<PhysicsBody*>(b.zd_BodyGet(i))) disablePair(a, *bb, flag);
+}
+
+void PhysicsWorld::disablePairs(PhysicsEntity& a, PhysicsEntity& b, bool flag) {
+    // 0x730950: a's bodies, each against b's
+    const u32 na = a.zd_BodyCountGet();
+    const u32 nb = b.zd_BodyCountGet();
+    for (u32 j = 0; j < na; j++) {
+        auto* ab = static_cast<PhysicsBody*>(a.zd_BodyGet(j));
+        for (u32 i = 0; i < nb; i++)
+            if (auto* bb = static_cast<PhysicsBody*>(b.zd_BodyGet(i)); ab && bb) disablePair(*ab, *bb, flag);
+    }
+}
+
+bool PhysicsWorld::pairDisabled(PhysicsBody& a, PhysicsBody& b) const {
+    // 0x731240 -> 0x877AB0
+    mot::World* w = a.library().world();
+    return w && w->broadPhase().excluded(a.library(), b.library());
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {

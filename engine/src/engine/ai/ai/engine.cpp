@@ -1,6 +1,7 @@
 #include "ai/engine.h"
 
 #include "ai/function_table.h"
+#include "ai/modifier.h"
 #include "core/log.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
@@ -35,6 +36,11 @@ zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
 zd_OBJ* Engine::zd_ObjectGet(u32 key) { return key ? objects_.model(key) : nullptr; }
 
 zd_OBJ* Engine::zd_LevelObjectGet(u32 key) { return key ? objects_.levelObject(key) : nullptr; }
+
+const char* Engine::zd_ModelClassNameGet(zd_MDF* aiModifier) {
+    const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;
+    return m ? m->component().className.c_str() : nullptr;
+}
 
 zd_OBJ* Engine::zd_ObjectGetByName(const char* name) {
     const u32 key = objects_.library().keyByName(name);

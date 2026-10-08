@@ -1,5 +1,6 @@
 #pragma once
 
+#include "abi/physics.h"
 #include "core/math.h"
 #include "core/types.h"
 
@@ -17,7 +18,7 @@ namespace motion {
 
 class PhysicsBody;
 
-struct ContactReport {
+struct ContactReport final : public physics::zd_Contact {
     PhysicsBody* body = nullptr;   // +8 (its entity +4)
     PhysicsBody* other = nullptr;  // +0x3C (+0x38)
     u16 shape = 0, otherShape = 0;  // +0xC, +0x40: the shapes' indices
@@ -34,6 +35,12 @@ struct ContactReport {
     // the physics interface (world 0, the mask, one hit, context 0 run at once; docs/formats/
     // physics.md); 0 without a hit
     u32 surface(f32 length, u32 mask) const;
+    // vt+0x28 (0x7A0890): the other body's (+0x3C) entity's (vt+4) owner (vt+4, 0x72DE60: its MTN
+    // modifier), whose object the gamecode's reference (0x1000B810) resolves to. [I] The
+    // reference's step through the modifier (its vt+0x14) isn't followed: the modifier's object
+    // is what every reader takes it as (OBJ_MDFGet, OBJ_MdfByRankGet: the spitter's projectile,
+    // 0x10049E70)
+    zd_OBJ* zd_OtherObjectGet() const override;
 };
 
 }  // namespace motion

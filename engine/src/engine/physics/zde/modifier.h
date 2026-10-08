@@ -36,6 +36,19 @@ public:
     // ZDE_LayerSet (0x80A1C0): +0x30, then 0x75E5D0 (the body moved to the layer's collision group,
     // which the Zde world's pairs go by: zde/world.h)
     void layerSet(u8 layer) { zone_.layer = layer; }
+    // 0x75E150 (ZDE_SizeSet): by the shape (+0x32): a sphere's radius (+0x44's +0xC) = size.x; a
+    // box's (1..3) min (+0xC) and max (+0x18) = the centre −/+ size × 0.5; another nothing; then
+    // its body's shape rebuilt (0x75E6E0: here the shape is read at each query)
+    void sizeSet(core::Vec3 size) {
+#pragma clang fp contract(off)
+        if (zone_.shape == 0) {
+            zone_.radius = size.x;
+        } else if (zone_.shape <= 3) {
+            const core::Vec3 h{size.x * 0.5f, size.y * 0.5f, size.z * 0.5f};
+            zone_.min = {zone_.center.x - h.x, zone_.center.y - h.y, zone_.center.z - h.z};
+            zone_.max = {zone_.center.x + h.x, zone_.center.y + h.y, zone_.center.z + h.z};
+        }
+    }
     // 0x75E5D0: the body's collision group by the layer (+0x30): 1 → 8, 2 → 9, 3 → 10, 4 → 17, any
     // other → 8 (its shapes' group, and their rules from the groups' table, motion/collision_group.h)
     u32 collisionGroup() const {

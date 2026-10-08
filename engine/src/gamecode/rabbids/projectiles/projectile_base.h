@@ -19,6 +19,19 @@ namespace rabbids {
 class Entity;
 class Weapon_Entity;
 
+// The attack a launch by an actor carries (vt+0x7C's 0x48 bytes by value; 0x1004D4E0 makes the
+// spitter's: +0x1C and +0x34..+0x44 cleared, +0x20 DAT_10362500 = 0x3063305A). [I] Its +0x24..
+// +0x30, which 0x1004D4E0 leaves as the stack had them, are 0 here: the spit's paf doesn't read
+// them (docs/gameplay/zombie_types.md 5.3)
+struct zd_ProjectileAttack {
+    zd_MTH_tt_Curve* damageCurve = nullptr;  // +0x1C
+    u32 f20 = 0x3063305Au;                   // +0x20
+    f32 damageBonus = 0;                     // +0x24
+    f32 reduction = 0;                       // +0x2C
+    f32 impulse = 0;                         // +0x30
+    f32 damage = 0;                          // +0x40
+};
+
 class Projectile_Base : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::Projectile_Base";
@@ -38,6 +51,15 @@ public:
     // (WE+0x5BC), the impact effect (m_Effect_Obj, when it has none of its own), the start, the
     // record, the speed at life time 0
     void launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& record);
+    // vt+0x7C (0x10045570): launched by `actor` (null: weapon type −1, no puppet left out): weapon
+    // type 10, its puppet's object left out of the rays (+0x220); the attack's damage curve,
+    // +0x20, damage (+0x210, +0x218), reduction and impulse; the range (+0x148); the direction
+    // normalised (+0x114, +0x120); the impact effect `effect` unless it has one (+0x104); the
+    // start and the matrix (+0x12C, +0x150) from `matrix`; the velocity (+0x138); the speed at
+    // life time 0; then a ray of `range` along the direction from the start (world 0, one hit,
+    // its puppet left out) whose hit on an entity fills the paf record
+    virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
+                          zd_OBJ* effect, core::Vec3 velocity, Entity* actor);
     // 0x100447F0: the damage curve (+0x19C) at a distance (−1: the distance flown, √+0x144), 1
     // without one
     f32 damageFactor(f32 distance) const;
@@ -81,8 +103,18 @@ protected:
     // vt+0x70 (0x10044860): the life time (+0x110) + dt, the speed (+0x108) its curve's there; past
     // the curve's last x (+0x10C), event 7 queued; the visual follows the projectile
     virtual void flightUpdate(f32 dt);
-    // vt+0x64 (0x10044910). [I] Not mirrored: the projectiles mirrored override it
-    virtual void impactEnter() {}
+    // vt+0x64 (0x10044910): the impact effect (0x10044F30); the sound kit's list +0xDC stopped
+    // ([I] not kept: none plays); the visual (+0x68's copy) and the projectile destroyed
+    // (OBJ_DestroyRequest). The bullet overrides it (projectile_ray.h)
+    virtual void impactEnter();
+    // 0x10044F30: the impact effect (+0x104): an Effect_Explosion's (0x10043F50, class 0xAFDED677;
+    // not for weapon types 0x52 / 0x55 unless 0x10044CC0) copied at the projectile with its sight
+    // and banking, before the speed curve's end (+0x10C 0 or the life +0x110 under it), applied
+    // (its vt+0x58) with the offset from the record's position to the owner's (the direction
+    // without an owner), the record, m_AutoDeleteByEffect, the owner, the weapon type and this
+    // object, then started (vt+0x7C); another effect object copied at the projectile's matrix,
+    // applied and rendered
+    void impactEffectSpawn();
     static void zd_EventRecord(const zd_Event& e);
 
     // The reflected fields (0x10045C80)
@@ -112,7 +144,9 @@ protected:
     u32 projectileType_ = 0;                  // +0x194
     zd_MTH_tt_Curve* damageCurve_ = nullptr;  // +0x19C
     zd_WeaponPafRecord record_;               // +0x1A4
-    zd_OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet)
+    zd_OBJ* ignored_ = nullptr;               // the weapon's +0x4D0 (the holder's first-person puppet); +0x220
+    u32 attackF20_ = 0;                       // +0x1A0 (the attack's +0x20)
+    core::Vec3 velocity_;                     // +0x138: a launch by an actor's
     f32 damage_ = 0;                          // +0x210
     f32 reduction_ = 0;                       // +0x214
     f32 damage2_ = 0;                         // +0x218

@@ -114,6 +114,11 @@ private:
     void prepareGrabUpdate();   // 0x100B54F0
     void grabStart();           // 0x100B0510: the transition 0x13 -> 0x14's action
     void grabEnter();           // 0x14: 0x100B7C60
+    // 0x1D, the spitter's spit (bunny_controller_spit.cpp): 0x100B8A30, 0x100B5EE0 (no exit)
+    void spitEnter();
+    void spitUpdate();
+    // The engage state's spitter branch (0x100B38FC): true when it took the frame
+    bool engageSpit(Entity* target, f32 d, bool crawling, bool hitOk);
     void grabUpdate();          // 0x100B5380
     void grabExit();            // 0x100B68C0
     // 0x100B2300 / 0x100B2420: the grabber's / puncher's slot taken and the player holding this one

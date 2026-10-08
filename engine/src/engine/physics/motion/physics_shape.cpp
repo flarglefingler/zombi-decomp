@@ -94,6 +94,11 @@ void PhysicsShape::setDetects(bool on) {
     refresh(body_);
 }
 
+bool PhysicsShape::detects() const {
+    const u8 f = body_.library().entries()[entry_].flags;
+    return (f & mot::ShapeEntry::Collidable) && (f & mot::ShapeEntry::Detects);
+}
+
 void PhysicsShape::setReports(bool on) {
     // 0x7A01E0 -> 0x87B2C0: the entry's bit 0x8, then +0x6E bit 0 when no entry reports
     mot::ShapeEntry& e = entryOf(body_, entry_);

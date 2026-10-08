@@ -3,7 +3,11 @@
 #include "abi/physics.h"
 #include "mot/body.h"
 #include "mot/body_contacts.h"
+#include "motion/mtn/modifier.h"
 #include "motion/physics.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
+#include "obj/game_object.h"
 
 namespace motion {
 
@@ -46,6 +50,13 @@ u32 ContactReport::surface(f32 length, u32 mask) const {
     q->zd_QueryParamsRelease(params);
     q->zd_RayRelease(ray);
     return surface;
+}
+
+zd_OBJ* ContactReport::zd_OtherObjectGet() const {
+    // 0x7A0890: null without the other body (+0x3C)
+    if (!other) return nullptr;
+    const Modifier* m = other->entity().owner;
+    return m ? m->owner() : nullptr;
 }
 
 }  // namespace motion

@@ -112,12 +112,16 @@ void Puppet::signalsPlay() {
         ragdollCommand(id, ai.ACT_CurSignalLengthGet(kit, 3000, i));
         if (id == 0x3C || id == 0x33 || id == 0x35) categorySet(2);
     }
+    // List 4000: a signal beginning (flag 1) hands its id to vt+0x58 (the zombie's effects)
+    const i64 n4 = ai.ACT_CurNumSignalsGet(kit, 4000);
+    for (i64 i = 0; i < n4; i++)
+        if (u32(ai.ACT_CurSignalFlagsGet(kit, 4000, i)) & 1) effectSpawnSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 4000, i)));
     // List 5000: a signal beginning (flag 1) hands its id to vt+0x5C (the zombie's head blow)
     const i64 n5 = ai.ACT_CurNumSignalsGet(kit, 5000);
     for (i64 i = 0; i < n5; i++)
         if (u32(ai.ACT_CurSignalFlagsGet(kit, 5000, i)) & 1) effectSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 5000, i)));
     // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
-    // random stop timer, +0xF8), 4000 / 7000 (vt+0x58 / +0x60: the zombie's effects, 0x10086280); and
+    // random stop timer, +0xF8), 7000 (vt+0x60); and
     // 0x10071D10's lists (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) that set the actor's flags
     // (its 0xFA1, the camera's death flag, and 0x10074860's 6000 are the first-person puppet's)
 }

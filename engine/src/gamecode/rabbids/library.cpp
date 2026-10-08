@@ -40,6 +40,8 @@
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/projectiles/projectile_bullet.h"
 #include "rabbids/projectiles/effect_bullet_impact.h"
+#include "rabbids/projectiles/effect_explosion.h"
+#include "rabbids/projectiles/projectile_sent_from_hand.h"
 #include "rabbids/weapons/weapon_entity.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 #include "rabbids/weapons/weapon_puppet.h"
@@ -127,6 +129,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<Projectile_Bullet>();         // 0x1004C250
     registerClass<Effect_BulletImpact>();       // 0x1003CBA0
+    registerClass<Projectile_Throwing>();       // 0x1004B300
+    registerClass<Projectile_SentFromHand>();   // 0x1004AAC0
+    registerClass<Effect_Explosion>();          // 0x10042610 (and Effect_Zone, 0x1003DAF0, its base)
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670

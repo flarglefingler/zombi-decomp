@@ -110,6 +110,23 @@ public:
     // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
     bool explosive() const { return explosive_; }      // +0xD26
     bool spitter() const { return spitter_; }          // +0xCD8
+    // The spitter's (bunny_actor_spitter.cpp; docs/gameplay/zombie_types.md 5). 0x10098FF0: in
+    // spitting range at the distance `d`: the close-range latch (+0xCE4) set under
+    // m_Spitter_CloseRangeAttackRadius, cleared from m_Spitter_LongRangeSpitRadius on; true when
+    // clear, under m_Spitter_TooFarToSpitRadius and not crossing a link
+    bool spitRange(f32 d);
+    // 0x10098DB0: the clock (+0xCDC) past its time (+0xCE0), a target, not crossing, the puppet
+    // neither crawling, eating, lying nor on a ladder (categories 4, 7, 2, 3), the target's eye in
+    // front of the object's sight and a clear ray between the eyes (world 0, one hit, both
+    // puppets' objects left out)
+    bool canSpit(Entity* target);
+    // State 0x1D's enter (0x100B8A30): the clock back to 0 and its next time m_Spitter_
+    // TimeBetweenTwoSpits + a draw × the random one
+    void spitRearm();
+    f32 spitLongRange() const { return spitLongRange_; }      // +0x514 m_Spitter_LongRangeSpitRadius
+    f32 spitShootNorm() const { return spitShootNorm_; }      // +0x510 m_Spitter_ShootNorm
+    u32 spitProjectile() const { return spitProjectile_; }    // +0x524 m_Spitter_Projectile (its key)
+    f32 spitDamage() const { return spitDamage_; }            // +0x52C m_Spitter_DamageInYourFace
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
     bool screamer() const { return screamer_; }        // +0xCEC
@@ -373,6 +390,12 @@ private:
     f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
     f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
     f32 spitterSpitTime_[2] = {};    // +0x51C / +0x520 m_Spitter_TimeBetweenTwoSpits (Random…)
+    f32 spitTooFar_ = 0;             // +0x50C m_Spitter_TooFarToSpitRadius
+    f32 spitShootNorm_ = 0;          // +0x510 m_Spitter_ShootNorm
+    f32 spitLongRange_ = 0;          // +0x514 m_Spitter_LongRangeSpitRadius
+    f32 spitCloseRange_ = 0;         // +0x518 m_Spitter_CloseRangeAttackRadius
+    u32 spitProjectile_ = 0;         // +0x524 m_Spitter_Projectile
+    f32 spitDamage_ = 0;             // +0x52C m_Spitter_DamageInYourFace
     f32 screamerTimer_[2] = {};      // +0x560 / +0x564 m_Screamer_TimerToScream (RandMax)
     f32 spawnedFromScreamerVfx_ = 0; // +0x584 m_SpawnedFromScreamer_TimeWithVFX
     f32 screamerVfx_ = 0;            // +0x580 m_Screamer_TimeWithVFX

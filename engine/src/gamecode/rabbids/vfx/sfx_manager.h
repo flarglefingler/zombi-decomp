@@ -20,9 +20,9 @@ public:
 
     // 0x1028DC20, the fields of 0x1028F060: m_DecalImpact_DestroyAfterMaxDisplay (+0x30),
     // m_DecalImpact_MaximumDisplay (+0x34) and the tables (rabbids::SFXManager::WeaponSFX, 0x168
-    // bytes: m_SfxByMat, 44 template keys by game material, m_SfxDefault +0x160). [I] m_SFXTemplates
-    // (+0x8A8: the effects by type the gamecode asks for elsewhere, the bite's) isn't read: nothing
-    // here uses it.
+    // bytes: m_SfxByMat, 44 template keys by game material, m_SfxDefault +0x160), and m_SFXTemplates
+    // (+0x8A8, rabbids::SFXManager::SFXTemplate {m_SFXType, m_SFXObject}: the effects by type the
+    // zombie puppet's signals ask for, 0x10086280)
     explicit SFXManager(const reflx::View& values);
     ~SFXManager() override;
 
@@ -40,6 +40,11 @@ public:
     // the template itself moved there (vt+0x1C); else a copy made there (0x1028E430). Then the
     // impact's sound (the sound manager's 0x102A4F10).
     void impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, i32 material, i32 weaponType);
+
+    // 0x1028E7A0: the template of that type (the first record of m_SFXTemplates with it, +0x8AC /
+    // +0x8B0, 12 bytes each), 0 without one. [I] Its reference's load test is the key's resolution
+    // (Puppet::effectSpawn)
+    u32 templateGet(i32 type) const;
 
     // +0x30: an impact's decal (an effect with m_DestroyAfterLife 0) stays until the cap retires it
     // (rabbids::SFX_ParticuleAutoDestroy's decay)
@@ -79,6 +84,11 @@ private:
     WeaponSFX melee_;      // +0x470 m_MeleeSFX
     WeaponSFX foot_;       // +0x5D8 m_FootSFX
     WeaponSFX optimized_;  // +0x740 m_ImpactOptimized
+    struct Template {
+        i32 type = 0;   // m_SFXType
+        u32 object = 0; // m_SFXObject
+    };
+    std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<zd_OBJRef*> list_;   // +0x8BC
 };

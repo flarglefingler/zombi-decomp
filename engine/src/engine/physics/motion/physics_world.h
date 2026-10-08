@@ -64,6 +64,19 @@ public:
     // 0x731560: every pending effector of `owner` out of the list, last to first
     void cancelEffectors(const Modifier& owner);
 
+    // The disabled pairs. vt+0x14 (0x7307A0): the collisions between two bodies switched off: when
+    // both are enabled in the library (0x878B10), one of their shapes detects (vt+0x98) and their
+    // entities are inserted (+8's +0x14), and the pair isn't apart already (vt+0x1C), the
+    // library's broadphase keeps it apart (0x8779F0: `a`'s world's, its vt+0x10). [I] With
+    // `flag`, the pair's contacts dropped (0x7302B0, 0x730A00) aren't mirrored: no caller passes it
+    void disablePair(PhysicsBody& a, PhysicsBody& b, bool flag);
+    // vt+0x10 (0x7308E0): `a` and each body of `b`
+    void disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag);
+    // vt+0xC (0x730950): each body of `a` with each body of `b`
+    void disablePairs(PhysicsEntity& a, PhysicsEntity& b, bool flag);
+    // vt+0x1C (0x731240 -> 0x877AB0): the pair is apart (`a`'s world's broadphase, vt+0x18)
+    bool pairDisabled(PhysicsBody& a, PhysicsBody& b) const;
+
     template <class T>
     static bool listAdd(std::vector<T*>& list, T* p);     // 0x72C920 and the like
     template <class T>

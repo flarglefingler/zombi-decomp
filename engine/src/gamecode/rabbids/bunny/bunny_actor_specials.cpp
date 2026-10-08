@@ -35,6 +35,12 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     jammerFlick_[1] = t.f("m_JammerTimeBetween2FlickMaxRand");
     spitterSpitTime_[0] = t.f("m_Spitter_TimeBetweenTwoSpits");
     spitterSpitTime_[1] = t.f("m_Spitter_RandomTimeBetweenTwoSpits");
+    spitTooFar_ = t.f("m_Spitter_TooFarToSpitRadius");
+    spitShootNorm_ = t.f("m_Spitter_ShootNorm");
+    spitLongRange_ = t.f("m_Spitter_LongRangeSpitRadius");
+    spitCloseRange_ = t.f("m_Spitter_CloseRangeAttackRadius");
+    spitProjectile_ = t.key("m_Spitter_Projectile");
+    spitDamage_ = t.f("m_Spitter_DamageInYourFace");
     screamerTimer_[0] = t.f("m_Screamer_TimerToScream");
     screamerTimer_[1] = t.f("m_Screamer_TimerToScreamRandMax");
     screamerVfx_ = t.f("m_Screamer_TimeWithVFX");
@@ -124,10 +130,12 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     }
     spitter_ = t.spitter;  // +0xCD8
     if (spitter_) {
-        // The spitter: the stats, always facing its target (+0x224), walking, the spit's clock
-        // (+0xCDC 0) and its next time (+0xCE0, a draw of the table), +0xCE4 0; its dying zone
-        // (m_Spitter_DyingEffectZoneObj: none in the data), its body's category 0xC, P vt+0xD4
-        // +0x160 and CharacterVFX's 0x1026A210: [I] the spitter's package
+        // The spitter (0x10099A4F): the stats, always facing its target (+0x224), walking, the
+        // spit's clock (+0xCDC 0) and its next time (+0xCE0, a draw of the table), +0xCE4 0; its
+        // dying zone's copy (+0xCE8, OBJ_Duplicate of m_Spitter_DyingEffectZoneObj: [I] not
+        // mirrored, none in the data, nor its use, 0x10095E90 / 0x10098C60); its body's category
+        // 0xC, its steering's SightSpeedMaxCurve cleared (P vt+0xD4 +0x160) and CharacterVFX's
+        // smoke (0x1026A210)
         maxHealth_ = spitterStats_.health;
         punchDamage_ = spitterStats_.punch;
         headshotMultiplierSet(spitterStats_.headshot);
@@ -140,6 +148,8 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         if (BaseEnemy_Puppet* p = body()) {
             if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0xC);
             p->categorySet(0xC);
+            p->steeringMutable().sightSpeedCurveSet(nullptr);
+            p->effects().spitterSmokeStart();
         }
     }
     evolved_ = t.evolved;  // +0xD25

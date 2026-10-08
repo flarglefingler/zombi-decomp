@@ -11,6 +11,7 @@
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
+#include "motion/physics_world.h"
 #include "motion/world.h"
 #include "mth/matrix.h"
 #include "mth/trmatrix.h"
@@ -96,6 +97,11 @@ struct Queries::Hit final : zd_CastHit {
     u8 zd_BodyKindGet() const override { return kind; }
     u8 zd_ShapePartGet() const override { return part; }
     const void* zd_ShapeGet() const override { return reinterpret_cast<const void*>(shape); }
+    // [I] A level collision object's hit is a static body's; a run-time object's body (at its bone,
+    // T37) is taken as keyframed: the bone-linked bodies follow the animation
+    bool zd_BodyStaticGet() const override { return level; }
+    bool zd_BodyKeyframedGet() const override { return !level; }
+    bool level = false;
     u32 material = 0;
     u32 gameMaterial = 0;
     zd_OBJ* object = nullptr;
@@ -141,6 +147,18 @@ struct Queries::Body final : zd_Body {
     void zd_ImpulseApply(const core::Vec3*, bool, bool) override {}
     void zd_ImpulseApplyAt(const core::Vec3*, const core::Vec3*, bool, bool, bool) override {}
     void zd_MatrixSet(const core::Mat4*) override {}
+    void zd_BoxGet(core::Vec3 minMax[2]) const override {
+        zd_PositionGet(&minMax[0]);
+        minMax[1] = minMax[0];
+    }
+    void zd_LinearVelocitySet(const core::Vec3*, bool) override {}
+    void zd_LinearVelocityGet(core::Vec3* out) const override { *out = {}; }
+    void zd_AngularVelocitySet(const core::Vec3*, bool) override {}
+    void zd_AngularVelocityGet(core::Vec3* out) const override { *out = {}; }
+    void zd_LinearDampingSet(f32) override {}
+    void zd_AngularDampingSet(f32) override {}
+    u32 zd_ContactCountGet() const override { return 0; }
+    const zd_Contact* zd_ContactGet(u32) const override { return nullptr; }
     void zd_SleepingLinearVelocitySet(f32) override {}
     void zd_SleepingAngularVelocitySet(f32) override {}
     void zd_SleepingStillDurationSet(f32) override {}
@@ -232,6 +250,54 @@ Queries::Queries() = default;
 Queries::~Queries() = default;
 
 zd_World* Queries::zd_WorldGet(i32 index) { return index >= 0 && index < 2 ? &g_worlds[index] : nullptr; }
+
+bool Queries::zd_BallisticVelocityGet(f32 v, core::Vec3 from, core::Vec3 to, f32 g, core::Vec3* out) const {
+    // 0x643050, in its order
+#pragma clang fp contract(off)
+    const core::Vec3 d{to.x - from.x, to.y - from.y, to.z - from.z};
+    const f32 a = 0.25f * g * g;
+    const f32 b = -(to.z - from.z) * g - v * v;
+    const f32 c = d.x * d.x + d.y * d.y + d.z * d.z;  // 0x478EA0
+    const f32 disc = b * b - 4.0f * a * c;
+    if (!(0.0f < disc)) return false;
+    const f32 t1 = (-b - std::sqrt(disc)) / (2.0f * a);
+    const f32 t2 = (-b + std::sqrt(disc)) / (2.0f * a);
+    const f32 tt = 0.0f < t1 ? t1 : t2;  // the shorter flight first
+    if (!(0.0f < tt)) return false;
+    const f32 t = std::sqrt(tt);
+    *out = {(to.x - from.x) / (t * v) * v, (to.y - from.y) / (t * v) * v,
+            ((to.z - from.z) - 0.5f * g * t * t) / (t * v) * v};
+    return true;
+}
+
+void Queries::zd_WorldGravityGet(zd_World* world, core::Vec3* out) {
+    // The world's vt+0x2C (0x7312E0 -> 0x877B60): the library world's description's. [I] Without
+    // the manager (the tools that don't run MOTION), the engine's (0, 0, −20) (0x877B90)
+    motion::Physics* p = motion::Physics::instance();
+    if (p && world && u32(world->index) < p->worldCount()) {
+        *out = p->world(u32(world->index)).library().desc().gravity;
+        return;
+    }
+    *out = {0.0f, 0.0f, -20.0f};
+}
+
+void Queries::zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) {
+    // The world's vt+0xC (0x730950). [I] Nothing without the manager (no bodies to keep apart)
+    motion::Physics* p = motion::Physics::instance();
+    auto* ea = dynamic_cast<motion::PhysicsEntity*>(a);
+    auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+    if (!p || !world || u32(world->index) >= p->worldCount() || !ea || !eb) return;
+    p->world(u32(world->index)).disablePairs(*ea, *eb, flag);
+}
+
+void Queries::zd_WorldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* b, bool flag) {
+    // The world's vt+0x10 (0x7308E0). [I] Nothing without the manager
+    motion::Physics* p = motion::Physics::instance();
+    auto* ba = dynamic_cast<motion::PhysicsBody*>(a);
+    auto* eb = dynamic_cast<motion::PhysicsEntity*>(b);
+    if (!p || !world || u32(world->index) >= p->worldCount() || !ba || !eb) return;
+    p->world(u32(world->index)).disablePairs(*ba, *eb, flag);
+}
 
 zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i32 maxHits, zd_QueryParams* params) {
     auto* result = new Result;
@@ -342,6 +408,7 @@ void Queries::capsuleCast(const Cast& c) {
                 }
             if (!found) continue;
             Hit h;
+            h.level = true;
             h.position = best.onTarget;
             const core::Vec3 d = best.onCapsule - best.onTarget;
             h.normal = core::dot(d, d) > 0.0f ? core::normalize(d) : bestNormal;
@@ -487,6 +554,7 @@ void Queries::rayCast(const Cast& c) {
             h.normal = r.normal;
             h.distance = r.fraction * length;
             h.object = levelObjectOf(*r.cob);
+            h.level = true;
             motionSurface(h, c.origin + c.delta * from, c.delta * (1.0f - from), c.mask, nullptr);
             from = r.fraction;
             out.push_back(h);
@@ -534,6 +602,7 @@ void Queries::zd_QueriesRun(i32 context) {
         c.result->hit = true;
         if (c.maxHits < 1) continue;  // (room for no hit: whether it hit only)
         Hit h;
+        h.level = true;
         h.position = hit.point;
         h.normal = hit.normal;
         h.distance = hit.fraction * std::sqrt(core::dot(c.delta, c.delta));

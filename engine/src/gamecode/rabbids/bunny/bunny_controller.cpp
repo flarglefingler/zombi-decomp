@@ -51,7 +51,7 @@ void zd_BunnyController::init() {
     m.stateAdd(0xB, 0x11);
     m.stateAdd(0x13, 0x11, [this](f32) { prepareGrabEnter(); }, {}, [this](f32) { prepareGrabUpdate(); });
     m.stateAdd(0x14, 0x11, [this](f32) { grabEnter(); }, [this](f32) { grabExit(); }, [this](f32) { grabUpdate(); });
-    m.stateAdd(0x1D, 0x11, [this](f32) { unmirroredEnter(0x1D); });  // the spitter's spit (beh 0x55)
+    m.stateAdd(0x1D, 0x11, [this](f32) { spitEnter(); }, {}, [this](f32) { spitUpdate(); });  // the spit (beh 0x55)
     m.stateAdd(0x1A, 0x11, [this](f32) { preparePunchEnter(); }, {}, [this](f32) { preparePunchUpdate(); });
     m.stateAdd(0x1B, 0x11, [this](f32) { punchEnter(); }, [this](f32) { punchExit(); }, [this](f32) { punchUpdate(); });
     m.stateAdd(0x1F, 0x11);  // (unreachable: its event 0x24 is never dispatched)

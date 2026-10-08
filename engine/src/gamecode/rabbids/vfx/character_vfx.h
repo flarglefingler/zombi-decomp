@@ -20,6 +20,14 @@ class Puppet;
 
 class CharacterVFX {
 public:
+    // +0xF8 m_BloodMouth_BoneId (the zombie puppet's +0x6CC: the spit leaves the mouth there)
+    u32 mouthBone() const { return bloodMouthBone_; }
+    // The spitter's smoke (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 5.4).
+    // 0x1026A210 (the take): m_Spitter_SFXTemplate_Body on m_BoneId_Default once (+0x1FC, not
+    // destroyable, the bone's default frame), +0x1B4 on; 0x1026A250 (the death's start): the body's
+    // smoke let go (0x10272820), +0x1B4 off
+    void spitterSmokeStart();
+    void spitterSmokeStop();
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
     // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
     // which the init sets back to 0; docs/gameplay/zombie_types.md 12.4)
@@ -107,12 +115,21 @@ private:
     void puddle();
     // 0x10266F00: every cut bone's local rotation rows scaled by 0.01 (SKL_LocalGet / LocalSet)
     void shrink();
+    // 0x1026A280 (the update): for each forearm (LeftForeArm, RightForeArm), with +0x1B4 and the
+    // forearm not cut, m_Spitter_SFXTemplate_Arm on it once (+0x200, +0x204); otherwise its smoke
+    // let go
+    void spitterArms();
     // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
     // The reflected fields (0x1026BB30)
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
+    u32 spitterBody_ = 0;        // +0x50: m_Spitter_SFXTemplate_Body
+    u32 spitterArm_ = 0;         // +0x58: m_Spitter_SFXTemplate_Arm
+    bool spitter_ = false;       // +0x1B4
+    zd_OBJRef* spitterBodyFx_ = nullptr;     // +0x1FC
+    zd_OBJRef* spitterArmFx_[2] = {};        // +0x200, +0x204
     u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
     bool canGetHoles_ = false;   // +0x2C: m_bCanGetHoles
     bool canDismember_ = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)

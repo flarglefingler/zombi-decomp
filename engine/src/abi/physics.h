@@ -101,6 +101,10 @@ public:
     virtual u8 zd_BodyKindGet() const = 0;
     virtual u8 zd_ShapePartGet() const = 0;
     virtual const void* zd_ShapeGet() const = 0;
+    // The hit's body (+8, a body wrapper): static (its vt+0xC, 0x726450) and keyframed (vt+0x100,
+    // 0x7261E0) (a zone effect's ground snap and line of sight, 0x10040E50, 0x10041610)
+    virtual bool zd_BodyStaticGet() const = 0;
+    virtual bool zd_BodyKeyframedGet() const = 0;
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28
@@ -124,9 +128,35 @@ protected:
     ~zd_Result() = default;
 };
 
+// A body's contact with another body this frame (the engine's contact report, 0x7C bytes, vtable
+// 0xCA2274; docs/formats/motion.md 4.7).
+class zd_Contact {
+public:
+    // vt+0x28 (0x7A0890): the other body's object (its entity's owner, the MTN modifier's object;
+    // the spitter's projectile takes what it touched, 0x100498B0)
+    virtual zd_OBJ* zd_OtherObjectGet() const = 0;
+
+protected:
+    ~zd_Contact() = default;
+};
+
 // A MOTION body (a rigid body of a .mtn entity; the body wrapper, vtable 0xCA2038).
 class zd_Body {
 public:
+    // vt+0x1C (0x725480 -> 0x8789A0): the body's box (its proxy's: min, then max)
+    virtual void zd_BoxGet(core::Vec3 minMax[2]) const = 0;
+    // vt+0x20 / +0x28 (0x729610, 0x728F50): the linear and angular velocity, set unless the body
+    // sleeps and `wake` is clear, the body woken with `wake`; vt+0x24 (0x725A50): the linear one
+    virtual void zd_LinearVelocitySet(const core::Vec3* v, bool wake) = 0;
+    virtual void zd_LinearVelocityGet(core::Vec3* out) const = 0;
+    virtual void zd_AngularVelocitySet(const core::Vec3* w, bool wake) = 0;
+    virtual void zd_AngularVelocityGet(core::Vec3* out) const = 0;  // vt+0x2C (0x725540)
+    // vt+0x68 / +0x70 (0x729520, 0x728EC0): the damping as a .mtn gives it
+    virtual void zd_LinearDampingSet(f32 d) = 0;
+    virtual void zd_AngularDampingSet(f32 d) = 0;
+    // vt+0xF4 / +0xF8: this frame's contact reports (a body whose .mtn flag 0x80 asks for them)
+    virtual u32 zd_ContactCountGet() const = 0;
+    virtual const zd_Contact* zd_ContactGet(u32 i) const = 0;
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void zd_CollisionSet(bool on) = 0;
     // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
@@ -232,10 +262,20 @@ public:
     // `RagdollMaxCount:N`, a bare `RagdollMaxCount` 0), the enemy manager's ragdoll cap (+0x29C,
     // read at its reset 0x10292110)
     virtual u32 zd_RagdollMaxCountGet() const = 0;
+    // vt+0x108 (0x643050): the velocity of speed `speed` that carries a point from `from` to `to`
+    // under the vertical acceleration `gravity` (negative) on the shorter flight, false without one
+    // (the spitter's spit, 0x100AE1E0)
+    virtual bool zd_BallisticVelocityGet(f32 speed, core::Vec3 from, core::Vec3 to, f32 gravity,
+                                         core::Vec3* out) const = 0;
+    // The world's vt+0x2C (0x7312E0 -> 0x877B60): its gravity
+    virtual void zd_WorldGravityGet(zd_World* world, core::Vec3* out) = 0;
     // The world's vt+0xC (0x730950; the world from vt+0x1C): the collisions between every body of
-    // `a` and every body of `b` switched off (vt+0x14, 0x7307A0: the library's pair filter
-    // 0x8779F0), `flag` handed on (the armored zombie's thrown helmet and its body, 0x1008CA20)
+    // `a` and every body of `b` switched off (vt+0x14, 0x7307A0: the library's broadphase excludes
+    // the pair, 0x8779F0), `flag` handed on (the armored zombie's thrown helmet and its body,
+    // 0x1008CA20); vt+0x10 (0x7308E0): those of body `a` and every body of `b` (the spitter's
+    // projectile and its owner's ragdoll, 0x1004A1B0)
     virtual void zd_WorldCollisionsOff(zd_World* world, zd_Entity* a, zd_Entity* b, bool flag) = 0;
+    virtual void zd_WorldBodyCollisionsOff(zd_World* world, zd_Body* a, zd_Entity* b, bool flag) = 0;
 
 protected:
     ~Interface() = default;
