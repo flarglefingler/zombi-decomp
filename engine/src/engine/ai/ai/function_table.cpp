@@ -140,6 +140,7 @@ AIFunctionTable build() {
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
     t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
+    t.SKL_GlobalTranslationSet = skl::SKL_GlobalTranslationSet;
     t.SKL_GlobalRotationGet = skl::SKL_GlobalRotationGet;
     t.SKL_GlobalRotationSet = skl::SKL_GlobalRotationSet;
     t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;

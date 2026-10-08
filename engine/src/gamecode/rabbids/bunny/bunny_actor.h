@@ -444,6 +444,8 @@ private:
     bool sleeper_ = false;       // +0xE89
     bool deadStance_ = false;    // +0xE8A: a scripted phase's dead stance (0x100ADA60)
     physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
+    zd_OBJ* ropeObject_ = nullptr;       // +0xEF0: the rope's object (m_Constraint's)
+    zd_MDF* ropeSkeleton_ = nullptr;     // +0xEEC: its skeleton
     bool cc1_ = false;           // +0xCC1: a jammer's death finished (the death behaviour's)
     bool jammerSearched_ = false;     // +0xCC2: her corpse searched (the loot's begin check: [I] not mirrored)
     bool jammerDeathHandled_ = false; // +0xCC3: her death handled (the death behaviour's)

@@ -22,7 +22,10 @@ void SKL_GlobalGet(zd_MDF* m, i64 joint, core::Mat4* out) {
 }
 
 void SKL_OwnerSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
-    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneSet(u32(joint), *matrix);
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->boneSet(u32(joint), *matrix);
+        s->zd_PosedSet();
+    }
 }
 
 void SKL_GlobalRotationGet(zd_MDF* m, i64 joint, core::Mat4* out) {
@@ -32,7 +35,10 @@ void SKL_GlobalRotationGet(zd_MDF* m, i64 joint, core::Mat4* out) {
 
 void SKL_GlobalRotationSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
     // 0x715EA0 (skl::Modifier::globalRotationSet)
-    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->globalRotationSet(u32(joint), *matrix);
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->globalRotationSet(u32(joint), *matrix);
+        s->zd_PosedSet();
+    }
 }
 
 void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
@@ -48,6 +54,14 @@ void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
     *out = {g.at(0, 3), g.at(1, 3), g.at(2, 3)};
 }
 
+void SKL_GlobalTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
+    // 0x716C50 (skl::Modifier::globalTranslationSet)
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->globalTranslationSet(u32(joint), *t);
+        s->zd_PosedSet();
+    }
+}
+
 void SKL_OwnerTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
     // 0x71A450: the owner matrix's translation (0x637F50); an unknown bone gives a global vector
     // (DAT_00DB932C), [I] taken as zero
@@ -56,7 +70,10 @@ void SKL_OwnerTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
 }
 
 void SKL_OwnerTranslationSet(zd_MDF* m, i64 joint, const core::Vec3* t) {
-    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneTranslationSet(u32(joint), *t);
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->boneTranslationSet(u32(joint), *t);
+        s->zd_PosedSet();
+    }
 }
 
 void SKL_LocalGet(zd_MDF* m, i64 joint, core::Mat4* out) {
@@ -65,7 +82,10 @@ void SKL_LocalGet(zd_MDF* m, i64 joint, core::Mat4* out) {
 }
 
 void SKL_LocalSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
-    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->localSet(u32(joint), *matrix);
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->localSet(u32(joint), *matrix);
+        s->zd_PosedSet();
+    }
 }
 
 void SKL_GlobalHorizonGet(zd_MDF* m, i64 joint, core::Vec3* out) {

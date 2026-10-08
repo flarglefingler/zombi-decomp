@@ -130,6 +130,9 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;630~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
+  # the hanged man mid-sway with his rope on his neck (the rope's object and bottom bone follow the
+  # neck after the physics, 0x100867A0)
+  "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 60~.;1~.~0,-90;29~."
   # the supermarket basement's litter hanging by the generator room: the data's (known-bugs.md #104)
   "supermarket_basement_litter||--wog M02_SupermarketEXTtoSupermarketIN --play --play-start 173.6,169.6,-2.6,175 --play-input 30~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."

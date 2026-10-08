@@ -67,9 +67,10 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     bool decap = false;
     if (r.cut && r.dead && r.headshot) {
         decap = true;
-        // (With the head's object, +0xDD4: its MOTION off, the +0xE5C parts' generics 0x1000008 /
-        // 0x1000009, +0xEF0 hidden and released, the current generic stopped (0x1025BFE0), vt+0x1B0.
-        // [I] None of these objects exist for the campaign's zombies: nothing)
+        // (With a rope, m_Constraint's object +0xDD4: its MOTION off, the +0xE5C parts' generics
+        // 0x1000008 / 0x1000009, the rope's object +0xEF0 hidden and released, the body's rope
+        // cleared (0x1008D940(0)), the current generic stopped (0x1025BFE0), vt+0x1B0. [I] Not
+        // mirrored: the hung zombie's head shot off leaves its rope)
     }
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;

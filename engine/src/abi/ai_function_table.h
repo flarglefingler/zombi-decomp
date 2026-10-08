@@ -213,7 +213,8 @@ struct AIFunctionTable {
     void (*SKL_GlobalRotationSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1474, exe 0x715EA0: a bone's world rotation: its local's 3x3 becomes m against its parent's world matrix (the object's for a root) inverted, its translation kept; its children follow
     void* zd_unused_1475_1476[2];
     void (*SKL_GlobalTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
-    void* zd_unused_1478_1498[21];
+    void (*SKL_GlobalTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1478, exe 0x716C50: a bone's world translation: its local's translation becomes t through its parent's world matrix (the object's for a root) inverted, its rotation kept; its children follow
+    void* zd_unused_1479_1498[20];
     void (*SKL_OwnerTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
     void (*SKL_OwnerTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
     void* zd_unused_1501_1516[16];
@@ -467,6 +468,7 @@ static_assert(offsetof(AIFunctionTable, SCR_ObjRefResolve) == 1381 * sizeof(void
 static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationGet) == 1473 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationSet) == 1474 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationGet) == 1477 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationSet) == 1478 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));

@@ -63,6 +63,13 @@ public:
     // so its item isn't handed to the renderer; its render flag starts as its header's bit 2
     // (0x63EBC0), which the scene's draws follow (scene.cpp: not rendered at start, not drawn).
     void zd_SceneDrawnSet();
+    // [I] Back to a run-time item (its skeleton posed at run time: wor::Objects::renderUpdate);
+    // the scene's static draw of it is then hidden (zd_SceneLeft, wor::Objects::placements)
+    void zd_SceneDrawnClear() {
+        sceneDrawn_ = false;
+        sceneLeft_ = true;
+    }
+    bool zd_SceneLeft() const { return sceneLeft_; }
     bool zd_SceneDrawn() const { return sceneDrawn_; }
 
     const VisualInstance& visualInstance() const { return *vi_; }
@@ -126,6 +133,7 @@ private:
     u32 drawMask_ = 0;                 // vi +0x18
     bool registered_ = false;          // registered with the visibility manager
     bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)
+    bool sceneLeft_ = false;
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0
         std::vector<u8> map;           // +0x54: per skin bone, the skeleton bone's index - 1

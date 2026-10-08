@@ -393,8 +393,12 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
-                if (!v->rendered() || !(o->control & obj::GameObject::kControlRender)) p.hiddenVisuals.push_back(v->fileKey());
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get())) {
+                if (v->zd_SceneLeft())
+                    p.hiddenVisuals.push_back(v->fileKey());  // drawn as a run-time item instead (renderUpdate)
+                else if (!v->rendered() || !(o->control & obj::GameObject::kControlRender))
+                    p.hiddenVisuals.push_back(v->fileKey());
+            }
         out.push_back(std::move(p));
     }
     return out;
@@ -631,6 +635,23 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
+    // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once the
+    // gamecode sets the skeleton's bones (the hung zombie's rope, 0x100867A0): it leaves the scene's
+    // static draws (placements() hides that draw) and is drawn as a run-time item with the pose
+    for (obj::GameObject* o : level_) {
+        if (o->destroyed) continue;
+        bool posed = false;
+        for (const auto& m : o->modifiers())
+            if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = true;
+        if (!posed) continue;
+        for (const auto& m : o->modifiers())
+            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned()) {
+                // its visuals' run-time flag (0x800, 0x63DB30's), then the item's state (0x63F550)
+                v->zd_SceneDrawnClear();
+                o->flags |= obj::GameObject::kFlagVisuals;
+                v->stateChange(0xF);
+            }
+    }
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
