@@ -1,0 +1,629 @@
+# Zombie types
+
+Research for the special zombies: every type the data and the gamecode have, what makes each one different from the plain zombie of [zombies.md](zombies.md), what the player sees and hears, and the plan to build them. The plain zombie's brain, perception, navigation, body and hits are in [zombies.md](zombies.md), [melee.md](melee.md) and [gore.md](gore.md); this spec only covers what the types change. Sections:
+
+1. Summary
+2. Where the types come from: the tuning, the special bodies, the take, the spawners
+3. Evolved
+4. Armored (the riot police)
+5. Spitter
+6. Explosive
+7. Super zombie and the doctor
+8. Radar jammer (the nurse)
+9. Screamer
+10. Stuck zombie
+11. The rest: the tank, the dead bodies, the nurse bodies
+12. Burning and electrified zombies
+13. What every type shares
+14. Implementation plan
+15. Retail checks and open questions
+
+**Conventions** (as [zombies.md](zombies.md)): addresses `0x10xxxxxx` are in the gamecode (`Rabbids.win32.f.dll`), the others in `ZOMBI.exe`. [V] = read in code or data; [I] = inferred, with the reason. `A+0x…` a field of the zombie's actor (`rabbids::BunnyActor`), `P+0x…` of its puppet (`rabbids::BunnyPuppet`), `CV+0x…` of the puppet's `rabbids::CharacterVFX` (`P+0x5D4`), `C+0x…` of its controller, `PA+0x…` of the player. Values are the data's: `Zombie_Actor.reflx` (`8AD01D7B`) over `rabbids_BunnyActor.rflxi` (`46D0258E`), the spawners' `zombi_type` over `rabbids_AI_Spawner_Template.rflxi` (`46D02593`), the puppets' `Fixed_Part_Puppet_AI.reflx` (`38D0262C`). Counts are of `rabbids::AI_Spawner_Template` objects in the data (1,304); "campaign" leaves out the post-game `*Revisit*` worlds.
+
+## 1. Summary
+
+There's no class per type. Every zombie is a `rabbids::BunnyActor` with a `rabbids::BunnyPuppet`; a type is a set of flags in the spawner's tuning (`ZombiTunning`, [zombies.md](zombies.md) 3.1) that the actor takes when it's placed (`0x100994A0`, 2.3), sometimes with a special body from the characters manager (`m_SpecialsZombies`, 2.2). The flags switch on branches spread over the actor, the brain, the damage and `CharacterVFX`, plus a few behaviours of the zombies' table (the spit `0x55`, the teleport `0x50`, the scream `0x5A`) and the classes they use (`rabbids::Effect_Explosion`, the spitter's projectile).
+
+| Type | Flag (tuning, actor) | Body | Spawners (campaign, applied at load) | What it does [V] | Package |
+|---|---|---|---|---|---|
+| **Evolved** | `m_Evolved` +0x78, `A+0xD25` | its family's | 88 (86, 19); 49 in M10 | 700 health, headshot ×6, punch 30, **always runs**; bashes doors twice as fast; may plan through link types `0x10` / `0x20` | 1 |
+| **Armored** (riot police, "CRS") | `m_Armored` +0x70, `A+0x4F8` | 22 `Ch_Gen_Armo_Z_M_Reg_Third` | 89 (62, 20) | 700, headshot ×6, punch 20, always walks; every hit but the bare head ×0.1, sparks, no gore; the helmet flies off after 110 head damage; never grabs while helmeted; no fire damage | 2 |
+| **Spitter** | `m_Spitter` +0x60, `A+0xCD8` | 25 `NEMESIS` | 40 (27, 11) | 700, headshot ×4, punch 20; spits an acid projectile at range (section 5) | 3 |
+| **Explosive** | `m_Explosif` +0x64, `A+0xD26` | 23 `ChGen_Exp_Z_M_Reg` | 33 (25, 6) | 350, headshot ×3, punch 20, always walks, never grabs; hisses within 30 m; a body shot, any melee hit, fire or an explosion blows it up: 300 → 100 damage to zombies, 105 / 65 / 40 / 25 to the player within 5 m | 4 |
+| **Super zombie** | `m_SuperZombie` +0x7C, `A+0xD24` | its family's | 12 (9, 6) | 950, headshot ×3, **punch 70**, rushes (its own run), smoke on its body and forearms, red eyes | 5 |
+| **Doctor** | `m_bIsDoctor` +0xA0, `A+0xD2E` | family 30 (with super) | 2 (2, 1) | a super zombie whose eye the player extracts (the GamePad's mashing) | 5 |
+| **Radar jammer** (the nurses) | `m_RadarJammer_Enabled` +0x04, `A+0x478` | 4 `Nurse_Z_F` | 6 (3, 2) | 1,300 health, headshot ×2; teleports when hurt, flickers, jams the radar, kills with a punch (section 8) | 6 |
+| **Screamer** | `m_Screamer` +0x88, `A+0xCEC` | 33 `SCREAMER` | 3 (3, 1) | 700, headshot ×3, punch 20, walks; every 6.5–15 s screams: two zombies spawn at listed points, sleepers within 15 m wake, the player's view shakes | 7 |
+| **Stuck** | `m_StuckZombie` +0x80, `A+0xE78` | its family's | 1 (1, 0) | lies under a shutter or a counter and reaches out; never moves | 8 |
+| Tank | `m_Tank` +0x68, `A+0xE94` | | 0 | immune except a weak point the Prepper pad shows | not built |
+| Dead bodies | `m_ZombieType` 1 | 6, 7, 8, 32, (9) cadavers, `ROTTEN` | 4 | plain zombies lying dead in another body | 1 |
+
+Burning and electrocution aren't types: any zombie can be set on fire (a molotov, an explosion), and the electrified state is `CharacterVFX`'s (section 12).
+
+## 2. Where the types come from
+
+### 2.1 The tuning's fields [V `0x1023EBD0`]
+
+`rabbids::AI_Spawner_Template::ZombiTunning` (`0x10C` bytes, copied to `A+0xD30` by the take's `0x10094350`), the fields the types read (the rest: [zombies.md](zombies.md) 3.1):
+
+| Offset | Field | Default | Note |
+|---|---|---|---|
+| `+0x04` | `m_RadarJammer_Enabled` | 0 | an int |
+| `+0x08` / `+0x0C` | `m_JammerType` / `m_JamRadius` | 3 / 0 | `A+0x47C` / `A+0x480` for every zombie (the take) |
+| `+0x10` | `m_JammerTeleportPoints` | [] | objects |
+| `+0x20` | `m_Jammer_NeedBooh` | 0 | |
+| `+0x60` / `+0x64` / `+0x68` | `m_Spitter` / `m_Explosif` / `m_Tank` | 0 | ints |
+| `+0x6C` | `m_WeakPoint` | 0 | the tank's bone, 2–14 |
+| `+0x70` / `+0x74` | `m_Armored` / `m_Armored_WithHelmet` | 0 / **1** | |
+| `+0x78` / `+0x7C` | `m_Evolved` / `m_SuperZombie` | 0 | |
+| `+0x80` / `+0x84` | `m_StuckZombie` / `m_StuckZombie_Type` | 0 | type 1, 2 or 3 |
+| `+0x88` / `+0x8C` / `+0x9C` | `m_Screamer` / `m_ScreamerListToSpawn` / `m_Screamer_MaxNbZombie` | 0 / [] / 6 | spawner objects |
+| `+0xA0` | `m_bIsDoctor` | 0 | a byte |
+| `+0xC4` / `+0xE0` | `m_ZombieType` / `m_ZombieSpecialType` | 0 / 4 | 1: the body is `m_SpecialsZombies[m_ZombieSpecialType]` |
+| `+0xF8` | `m_VirucidePolicy` | 0 | 1 carries the virucide (the doctor's eye), 2 never |
+
+The flags are independent: 5 spawners combine evolved with armored, explosive or spitter (M10), 2 combine super and doctor, 1 evolved and super; the take's later blocks win (2.3).
+
+### 2.2 The special bodies (`0x102BCC80`) [V]
+
+A spawner with `m_ZombieType` 1 gets its body from the characters manager's `m_SpecialsZombies` (`+0x98`, `rabbids::CharacterInfos` {`m_Family`, `m_ZombiePuppet`}; `0x102BD340` takes the first entry of that family, its object when it's loaded) instead of a family's outfit ([zombies.md](zombies.md) 3.1, `0x102BCAB0`):
+
+```
+body = the entry's object vt+0x80(0)                      // a copy; none → no zombie
+0x102BD620(the zombie fixed part, body)                   // the fixed part's modifiers, as for a family's
+actor = OBJ_Duplicate(m_ZombiActor); its rabbids::Actor (0x10090330) linked to the body (0x1025C7C0)
+the body's Shape_Manager (0x100717C0): +0xB4 = 0x102BCEA0(special) (no outfit id, +0xB8);
+    0x1027B110(-1, -1, 0, 0, 0, 0), 0x10278FD0(0, body, 0, 1)   // the picks and set-up, as a family's
+with the AI manager: a BunnyPuppet (0x1002DCE0) without a sound kit of ID 0 (OBJ_MDFGetByID(body, 0x16, 0))
+    gets a voice: 0x102BD720(puppet, fixed part, male, armored = special == 22)
+a missing actor or Actor: the body (and the actor) destroyed, no zombie
+```
+
+So a special body with its own voice kit keeps it, and gets neither a basic voice nor the fixed part's kit 1 ([zombies.md](zombies.md) 2.3): the spitter's, the explosive's and the screamer's [V data, `zd_player --zombies`: their bodies have one sound kit]. The armored body has none and takes one of the three `m_ArmoredSoundBanks` at random (the generator).
+
+| `m_Family` | `m_ZombiePuppet` | Manager id (`0x102BCEA0`) | Spawners (`m_ZombieType` 1) |
+|---|---|---|---|
+| 4 | `Nurse_Z_F.obj` (the default `m_ZombieSpecialType`) | 6 | 9: the 6 jammers, the circus' dead girl, M15's light zombie, the Nursery's hanged |
+| 6 / 7 / 8 / 9 | `Cadaver_SGuard_Z_M_Reg_Third` / `Cadaver_Cop_Z_M_Fat_Third` / `Cadaver_Rotten_Z_M_Reg_Third` / `Cadaver_Casual_Z_M_Reg_Third` | 0 | 1 / 1 / 1 / 0, dead bodies |
+| 22 (`0x16`) | `Ch_Gen_Armo_Z_M_Reg_Third.obj` | `0x44` | 88 armored |
+| 23 (`0x17`) | `ChGen_Exp_Z_M_Reg.obj` | `0x46` | 33 explosive |
+| 25 (`0x19`) | `NEMESIS.obj` | `0x45` | 40 spitters |
+| 32 (`0x20`) | `ROTTEN.obj` | `0x37` | 1 dead body |
+| 33 (`0x21`) | `SCREAMER.obj` | `0x36` | 3 screamers |
+
+The manager's reflection also holds an unregistered hash with `ArmoredHatTemplate.obj` (no reader: dead data) [V `0x102BD9F0`'s 11 fields].
+
+### 2.3 The take (`0x100994A0`) [V]
+
+When the entity manager places the zombie ([zombies.md](zombies.md) 3.1, the ready callback), the actor takes the tuning in this order; a later block overwrites an earlier one's health (`A+0x2C0`), punch (`A+0xBC8`, `m_DamageFirstattack_Punch`), headshot multiplier (`A+0x1C0`, `m_Damage_HeadshotMultiplier`), speed category (`A+0x46C`) and rage (`A+0xE40`):
+
+1. the speed category, the sleeper distance, the roaming radius;
+2. the **tank**'s weak point (`A+0xE94`); the **armored** block (4);
+3. the perception, the omniscience, `m_IgnoreSecto`, `m_KeepCadaver`;
+4. for every zombie: `A+0x480` = `m_JamRadius`, `A+0x478` = `m_RadarJammer_Enabled`, `A+0x47C` = `m_JammerType`; then the **jammer** (8), **explosive** (6), **spitter** (5), **evolved** (3), **super** (`0x100993E0`, 7), **stuck** (`0x10099340`, 10), **screamer** (9) and **doctor** (7) blocks;
+5. the scripted phases, the hanged one's rope, `m_VirucidePolicy` (`A+0xEE4`; 1 sets `A+0xEB0`, 2 clears it), a screamer's spawn's aura (9), `m_Offset`, the link types (`0x100975C0`), the health (vt+`0xE0` = `0x10097500`(`A+0x2C0` × the difficulty's coefficient `0x100967E0`, 0, 1): `m_Health_EasyCoef` 0.5 in Easy, `m_Health_SurvivorCoef` 1.5 in Survivor, else 1).
+
+The jammer, spitter and screamer blocks each take draws of the gamecode's random table (3, 1 and 1), in that order.
+
+| Type | Health | Headshot × | Punch | Speed category, rage | Stance category (forced, `P+0xACC`) |
+|---|---|---|---|---|---|
+| plain | 350 | 3 | 20 | the spawner's | |
+| evolved | 700 | 6 | 30 | 3, 1 (runs) | |
+| armored | 700 | 6 | 20 | 1, 0 (walks) | 10 (walk style A) |
+| spitter | 700 | 4 | 20 | 1, 0 | `0xC` (style C) |
+| explosive | 350 | 3 | 20 | 1, 0 | `0x19` (style F) |
+| super | 950 | 3 | 70 | 3, 1 | |
+| jammer | 1,300 | 2 | (its own: 10) | 3, 1 | `0x1B` (Rage) |
+| screamer | 700 | 3 | 20 | 1, 0 | `0x1A` (style G) |
+| stuck | (350) | (3) | | 1, 0 | |
+
+Punches are × `m_DamageFirstAttack_Punch_EasyCoef` 0.625 / `_SurvivorCoef` 1.5 (`0x10096730`). The evolved and super blocks also set the health at once (the same value as the take's end).
+
+### 2.4 The link types (`0x100975C0`) [V]
+
+The actor's start and the take build the link types its paths may use ([zombies.md](zombies.md) 6.2): 1, 2, 4, 8, `0x40`, `0x80`, `0x200`, and `0x10` and `0x20` (ladders: the actions `0x1EA` `LADDER_ENTER_CLIMB_UP` and `0x1EB`) for an evolved or super zombie. The path follower's crossing (`0x100A7E40`) has no branch for `0x10` / `0x20` ([zombies.md](zombies.md) 6.2), so such a zombie may plan through a ladder link that nothing crosses [V; known-bugs.md].
+
+### 2.5 Where they are [V data]
+
+| Type | M02 | M04–05 | M06 | M08 | M09–10 | M11 | M12 | M13 | M14 | M15 | M17 | Common worlds | Revisit |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Evolved | | | 1 | 2 | 50 + 6 (Thames) | 3 | | 9 | | 15 | | | 2 |
+| Armored | | 5 | 6 | 8 | 3 | 4 | 6 | 1 | 17 | 8 | 4 | | 27 |
+| Spitter | | | 3 | 2 | 4 | 2 | 3 | 2 | 1 | 7 | 3 | | 13 |
+| Explosive | | | | | 11 | 2 | 1 | 2 | 3 | 4 | 2 | | 8 |
+| Super | | | | | 1 (Thames) | | | | | 4 | | 4 (Safe House, church, supermarket, front) | 3 |
+| Jammer | | | | | | | 1 | | | 2 | | | 3 |
+| Screamer | 1 | | | | | 1 | | | | | 1 | | |
+| Stuck | 1 | | | | | | | | | | | | |
+
+The Safe House's `LD_Spawner_Scripted_SUPER_ZOMBIE` (`SafeHouse_Common`, sectors ignored, delay 0.6 s) is started by `LD_Seq_COmmon`'s "SUPER ZOMBIE" sequence once mission 18 is active or validated [V data; I: that 18 is M09]. In the subway's level states no special spawner applies at load, so [zombies.md](zombies.md)'s stage-1 cases have none. In the Palace (`M06_PalacetoPalaceSAS1`) three armored zombies, three spitters and the doctor (`Buckingham_CommonPalace`'s `SPW_Zombie_Doc`, super) spawn at load.
+
+## 3. Evolved
+
+**The take** (`0x10099B89`..`0x10099C2E`) [V]: `A+0xD25` = `m_Evolved` ≠ 0; with it: health `m_Evolve_Health` (700), punch `m_Evolve_DamageFirstattack_Punch` (30), headshot `m_Evolve_HeadShot` (6), speed category 3, rage 1, the health set at once. No puppet or `CharacterVFX` call: **an evolved zombie looks like its family's zombie**. `0x100960D0` sets the same for the player's own zombie (the `PlayerZombieSpawner`, by its score) [V].
+
+**Every reader of `A+0xD25`** [V: a sweep of the DLL's instructions with that displacement]: the door bash's rate (`0x100967B0`, vt+`0xE4`: `m_Evolve_DoorBreakCoeff` 2 instead of 1, [zombies.md](zombies.md) 6.2), the link types (2.4) and the kill statistics (13). Nothing in the brain, the hits or the damage.
+
+**What the player sees**: a zombie of any family that runs at once (rage 1 puts a standing zombie in category `0x1B` with the Rage walk styles A/B/C: 3.17 / 2.93 / 2.92 m/s, [zombies.md](zombies.md) 4.5, 7.4), takes twice the health (eleven bat hits instead of six, unless a critical kills it: the evolved isn't "special", 13, so the firearms' and the bat's criticals still kill it), hits for 30 and breaks doors twice as fast.
+
+## 4. Armored (the riot police)
+
+"CRS" in the animation names (`HIT_*_CRS`): *Compagnies Républicaines de Sécurité*, French riot police. A riot-police zombie with a helmet and visor on special body 22.
+
+### 4.1 Fields and data [V]
+
+| Field | Offset | Value |
+|---|---|---|
+| `m_Armored_ArmorFactor` | `A+0x4E8` | **0.1** |
+| `m_Armored_CanGrab` | `A+0x4EC` (byte) | 0 |
+| `m_Armored_HeadShotDamageMaxBeforeRemoveHelmet` (`_Easy` `+0xBE8`, `_Survivor` `+0xC00`) | `A+0x4F0` | 110 (110, 110) |
+| `m_Armored_HeadShotDamage` (run time: the helmet's damage) | `A+0x4F4` | |
+| `m_Armored` (run time: 1 head, 2 spine, 4 forearms, 8 legs) | `A+0x4F8` | |
+| `m_Armored_Health` / `_HeadShot` / `_DamageFirstattack_Punch` | `A+0x4FC` / `+0x500` / `+0x504` | 700 / 6 / 20 |
+| `m_Armored_BurnDuration` | `A+0x508` | 0.5 |
+
+89 spawners: 87 armored on body 22 (one also evolved, so with the evolved's stats), 2 with `m_ZombieType` 0 (armour on a family's body: `LD_Spawner_Template_Armored($53D)_5`, the church revisit). 3 are without a helmet (`m_Armored_WithHelmet` 0: `Spawn_Mission08ZombiWander03`, `Spawn_Revisit_Backroad06_Armored`, `SPW_Couloir_Hall_Armored`).
+
+### 4.2 The take's armored block (`0x10099551`..`0x10099645`) [V]
+
+```
+A+0x4F8 = WithHelmet ? 1 : 0
+with the puppet:
+    its Shape_Manager (0x100717C0): 0x1027B7F0(0x40, WithHelmet)   // body part 0x40, the helmet, shown or not
+    P.0x100869C0(WithHelmet)      // P+0x270 and the sound instances' parameter 10 (id 0x78) = 1 / 0
+    P.0x10086A80()                // generic map 1
+    P+0xACC = 10; P vt+0x120(10)  // walk style A, forced
+A+0x4F8 |= 0xE                    // the spine, forearms and legs are always armoured
+health 700, punch 20, headshot ×6; speed category 1, rage 0 (it always walks)
+A+0x238 (m_BurnDuration) = m_Armored_BurnDuration (0.5); A+0x240 (m_BurnDamageAmount) = 0
+OBJ_CustomBitsSet(its object, 0x40000000)
+```
+
+- `0x10086A80`: the puppet's generic map is the global map 1 (`0x10273CF0(1)`), made once as a copy of map 0 with the front heavy kick's reaction `0x80025` replaced by kit action 105 `HIT_KICK_FRONT_HEAVY_CRS` (`0x100D1650`).
+- `0x100869C0(on)` (also every frame from the puppet's update `0x10086160` with `P+0x270`): `P+0x270` = on; `slib::ai` vt+`0x88`(instance, `0x78`, on ? 1 : 0) on every instance of the sound helper `P+0x148` and the lists `P+0x1B4`, `P+0x18C`. So the sound instance parameter 10 is "wears its helmet" ([../player.md](../player.md) calls it unknown).
+- Custom bit `0x40000000` has one reader: the impact manager (`rabbids::SFXManager`, `0x1028E1F0`) does nothing for an object with it [V: every `OBJ_CustomBitsGet` / `Test` site]. So **a bullet on an armored zombie makes no material impact or sound**, only the zombie's own (4.4).
+
+### 4.3 The body [V data]
+
+`Ch_Gen_Armo_Z_M_Reg_Third.obj`: table parts 0 `ChGen_Armo_Z_M_Reg_LoBody00`, 1 `_UpBody00`, 2 / 3 the eyes, **5 `ChGen_Armo_Z_M_Reg_Hat00.obj` (the helmet)**, 6 `ChGen_Nak_Z_M_Reg_Head00_skA` (the bare head); materials `ChGen_Armo_M_Body00_Misc_Drt2`, `ChGen_Armo_M_Hat00_Misc_Drt2`, the visor `ChGen_Armo_M_Hat00_Misc_Visiere($1A2)`; its `Shape_Manager`'s parts: body part `0x40` = table id 5 on the Head bone. The helmet's `ChGen_Armo_Z_M_Reg_Hat00.mtn`: one dynamic body of 6 kg (a sphere r 0.145 and a box), contact sounds `GPE_PHY_ArmoredHat_Impact_Rd` / `_Friction_LP`.
+
+The voices (`m_ArmoredSoundBanks`): `SND_Zombie_Armored_01/02/03` → `Zombie_Armored_01.snk` (`B0D0AEBB`), `_02` (`C2D03CDB`), `_03` (`B0D0AEBA`). Only these have items `0x19` `Zmb_Armo_Sfx_Hit_Body_SWITCH`, `0x1A` `Zmb_Armo_A{1,2,3}_Vox_Hit_Helmet_SWITCH` and `0x1B` `Zmb_Armo_Sfx_Hit_Helmet_Explo`; they lack the water emerge, piano, sleeper wake-up, ladder grab, eating and roam idle items of the basic banks (silent then [I]). Their switch 0 ("Impact Weapon Type": 0 bullet, 1 arrow, 2 bat, 3 pick, 4 kick) picks `Wea_Imp_{Bullet,Arrow,Bat}_Zmb_Armo_Body` / `_Helmet_Hit`.
+
+### 4.4 Hits [V]
+
+The paf receiver (`0x10097F20`) has nothing for armour: its special branches are the explosive's (6) and the tank's (11) ([firearms.md](firearms.md) 5.1 is corrected). The armour is the hit's enter (`0x10260650`, [melee.md](melee.md) 5.3, mirrored):
+
+```
+bone: forced Head (HR+0x8A) or the paf's records (0x102668E0: Spine, the legs, Head or the forearms;
+      never Neck nor Spine1); an explosion's own level and bone only when A+0x4F8 is 0
+if A+0x4F8 and HR+0x88 (the finishing blow's kill clears it):
+    bit 1 and Head or Neck:
+        if HR+0x8A or 0x10260200() (the maximum by difficulty) <= A+0x4F4:   // the damage BEFORE this hit
+            P.0x1008CA20(dir, pos, sound 1): the helmet comes off; A+0x4F8 &= ~1
+        A+0x4F4 += the hit's raw damage; armoured
+    bit 2 and Spine/Spine1, bit 4 a forearm, bit 8 a leg: armoured
+armoured (and not an explosion): damage × m_Armored_ArmorFactor (0.1), no headshot multiplier;
+    no cut, no decapitation, no gore, no blood on the player's view, no wall splash;
+    alive: level 1 and fall 2 → the *_CRS light reactions
+```
+
+So every hit that isn't on the bare head is armoured, the head included while the helmet is on. **The helmet comes off on the hit after its damage passed 110**: a Browning (77) knocks it off with the third head hit, which is still ×0.1; then headshots are ×6 (462) and two more kill. The bat does 6.5 a helmeted hit and knocks the helmet off with the third. `Exec_DoHeadShot` (`0x1023C3C0` → `0x1023CAE0`: 2000 damage on a forced head) knocks the helmet off but is armoured: 200, not lethal. Explosions do full damage but cut nothing.
+
+**The helmet's ejection** `0x1008CA20(dir, pos, sound)` (once a body: `P+0xACA`): the `Shape_Manager`'s part `0x40` when it's rendered (`0x1027AE30`, `0x1027AAC0`) is duplicated from the table (`TBL_DuplicateShapeObj`) at its bone, its MOTION body switched on and pushed at normalize(normalize(dir) + (0, 0, 1.5)) × `m_HatEjection_ImpulsionFactor` (20, `P+0xA4C`), the pair (the helmet, the zombie's ragdoll) given to the physics world's vt+`0xC` [I: a collision exclusion]; the worn helmet hidden (`0x1027B7F0(0x40, 0)`); with the sound flag, item `0x1B` and `P+0x270` = 0 (parameter 10 to 0). The thrown helmet stays in the level. A plain zombie's hat goes the same way on a cut headshot, without the sound.
+
+**The reaction** (vt+`0x140` `0x10096850`, mirrored): a melee hit on a standing armoured zombie that hasn't lost its helmet (`P+0xACA` 0) plays `0x80052` / `0x80053` (kit 110 `HIT_Melee_Front_Combo_01_CRS`); a kick `0x80025` (map 1: action 105); firearms the hit map's `*_CRS` lights (front kit 3, 7, 12, 17, 21, 24; back 51, 54, 58, 62, 65, 67); the sound item `0x19` (body) or `0x1A` (head) with the weapon's switch, in place of the death, push and hurt sounds.
+
+**The effects** (`CharacterVFX` `0x10267A00`, mirrored): every `m_Hit_SFXTemplates` entry's `SFXTemplate_Armored`, `VFX_Impact_ArmorZombies_HandGun` (sparks: `Default_SparksCentral` + `Default_SparksOut`), except the kick's; the wound projection still runs (known-bugs.md). The firearms' and the bat's criticals skip special zombies (13). A crossbow bolt doesn't stick in an armoured zombie unless the helmet is off and the bolt hits the head (`Projectile_Arrow` vt+`0x64` `0x1004BC40`): it breaks (its sound, `VFX_Explo_Arrow`, destroyed).
+
+**Fire** (the burn, 12): an armoured zombie skips the first 1-damage hit of a burn (`0x10095920`), and with `m_BurnDuration` 0.5 and `m_BurnDamageAmount` 0 it flames for half a second and takes nothing.
+
+### 4.5 The brain and the finishing blow [V]
+
+`forcePunch` (`0x100B2D30`): a grab needs `!(A+0x4F8 & 1) || m_Armored_CanGrab`, so **a helmeted armored zombie always punches** (20) and never grabs; once the helmet is off, the plain choice applies. The finishing blow's offer (`0x1009A930`) needs no helmet (`A+0x4F8` bit 0 clear).
+
+### 4.6 What the player sees and hears
+
+A riot-police zombie in helmet and visor walking with style A, never running, voiced by one of three armoured banks. Shots to the body or the helmet spark, make it flinch lightly (`*_CRS`) and do a tenth of their damage (a Browning: about 91 rounds to the body); no blood, no lost limbs. Hit in the head three times (110 damage), the helmet flies off with a crack and bounces away; then the bare head takes headshots ×6. It punches but never grabs while helmeted, can't be finished off while helmeted, and shrugs off fire; explosions hurt it in full.
+
+## 5. Spitter
+
+A zombie in its own body (special 25, `NEMESIS.obj`) that keeps its distance and spits a slime ball.
+
+### 5.1 Fields and the take [V]
+
+| Field | Offset | Value |
+|---|---|---|
+| `m_Spitter_TooFarToSpitRadius` | `A+0x50C` | 15 |
+| `m_Spitter_ShootNorm` (the launch speed) | `A+0x510` | 23 m/s |
+| `m_Spitter_LongRangeSpitRadius` | `A+0x514` | 9 |
+| `m_Spitter_CloseRangeAttackRadius` | `A+0x518` | 5 |
+| `m_Spitter_TimeBetweenTwoSpits` / `Random…` | `A+0x51C` / `+0x520` | 5 / 1 s |
+| `m_Spitter_Projectile` | `A+0x524` | `Projectile_Spitter.obj` (`44D05C78`) |
+| `m_Spitter_DamageInYourFace` | `A+0x52C` | 15 |
+| `m_Spitter_DyingEffectZoneObj` | `A+0x530` | none |
+| `m_Spitter_Health` / `_HeadShot` / `_DamageFirstattack_Punch` | `A+0x538..+0x540` | 700 / 4 / 20 |
+
+The take: `A+0xCD8` = `m_Spitter`; the stats; **`A+0x224` `m_IsAlwaysLookingAtTarget` = 1**; speed category 1, rage 0; the spit's clock `A+0xCDC` = 0, its next time `A+0xCE0` = `TimeBetweenTwoSpits` + a table draw × `Random…` (5–6 s), the close-range latch `A+0xCE4` = 0; a copy of the dying zone into `A+0xCE8` when there's one (none); the puppet forced to category `0xC` (walk style C), **the steering's `SightSpeedMaxCurve` (P vt+`0xD4` = `P+0x2B0`, `+0x160`) cleared**, so its turn rate isn't slowed by its speed; `CharacterVFX` `0x1026A210`. Every actor update (`0x10094AC0`) adds dt to `A+0xCDC`, for every zombie.
+
+### 5.2 The brain [V]
+
+In the engage state's update (`0x100B3160`, after the anxious voice; d the 3D distance to the target):
+
+```
+if the puppet isn't crawling (category 4) and A+0xCD8:
+    if spitRange(d) (0x10098FF0):
+        face and look at the target (the command's sight and look, submitted)
+        if the target is a living player and canSpit (0x10098DB0): dispatch 0x1F (→ state 0x1D); return
+        if m_Spitter_LongRangeSpitRadius (9) <= d: return                 // 9–15 m: the chase goes on
+        if a behaviour runs (0x1025DA10(0)): return
+        the brain's behaviour killed; behaviour 0 with the aggressive wait 0x2000003 (b1 set), sight and look
+            on the target, resumable into C+0x58; return                  // 5–9 m: it stands and stares
+(otherwise the plain punch and grab decision)
+
+spitRange(d) (0x10098FF0): the latch A+0xCE4 set below m_Spitter_CloseRangeAttackRadius (5), cleared at 9 and beyond;
+    true when the latch is clear, d < m_Spitter_TooFarToSpitRadius (15) and it isn't crossing a link (0x10255390(1))
+canSpit (0x10098DB0): A+0xCE0 <= A+0xCDC, a target, not crossing, the puppet not crawling, eating, lying or on a
+    ladder (categories 4, 7, 2, 3); the target's eye in front (dot with the object's sight > 0); a ray from its eye to
+    the target's eye (mask 0x52801, both puppets' objects ignored) clear
+```
+
+So from afar it walks in, stops at 9 m and stares, spits every 5–6 s from 5 to 15 m when it sees the player, and fights like a plain zombie once the player is within 5 m, until the player is 9 m away again. The idle state's "reachable" test (`0x100B43F0`) is true for a spitter without a path.
+
+**State `0x1D`** (enter `0x100B8A30`, update `0x100B5EE0`, no exit; root `5` → `0x1D` on `0x1F`): the enter takes the target (none when it's dead), makes behaviour `0x55` from the table with it (`0x100AE6F0`), starts it resumably into `C+0x58` and rearms the clock (`A+0xCDC` = 0, `A+0xCE0` = 5 + a draw × 1); the update goes back to the hub (`0x19`) when the behaviour ends and clears `A+0xE58`.
+
+**Behaviour `0x55`** (class `0x100ADF10`, `0x18` bytes, vtable `0x103263E4`; priority 4, channels 0, blocked `0xB7`): plays generic `0x200020` (kit 523 `STD_PREPARE_SPIT`, `ZMB_ATK_STD_Spitter_Menace_Warning`, 1.467 s, voice item 90), then `0x200021` (524 `STD_SPIT`, `…_Vomit`, 1.133 s, item 91; signal list 4000 id `0x70` at 0.033 s: the SFX manager's template 112 `VFX_Zombies_Spitter_Spit`, the mouth's burst, on `Chin_FACE` turned π about its Z), each as a play-generic behaviour (`0x3E`); facing and looking at the target every frame; ends with the second (fails when either fails or the target is gone). **The launch**, once, on the spit's signal list 1001 (0.1 s in):
+
+```
+template = A+0x524's object; m = the Chin_FACE bone's world matrix (P+0x6CC = CharacterVFX's m_BloodMouth_BoneId)
+p = OBJ_DuplicatePosSet(template, m.T), rendered and applied; its Projectile_Base (0x1003B4F0)
+g = −|world 0's gravity| (−20)
+v = physics::Interface vt+0x108(ShootNorm, own eye, the target's eye, g)     // exe 0x643050, the low arc
+    (no solution: normalize(target eye − own eye) × ShootNorm)
+the projectile's launch by an actor (vt+0x7C 0x10045570)(normalize(v), m, 1, an empty record, 0, v, the actor)
+```
+
+The solver (exe `0x643050`) [V]: Δ = to − from, a = g²/4, b = −g Δz − v², c = |Δ|²; with D = b² − 4ac > 0, T = the smaller positive root of (−b ± √D) / 2a, t = √T, the velocity (Δx / t, Δy / t, (Δz − g t² / 2) / t).
+
+### 5.3 The projectile [V]
+
+`Projectile_Spitter.obj` is a `rabbids::Projectile_SentFromHand` (`0x23E80214`, `0x348` bytes, vtable `0x1031EF88`; a `Projectile_Throwing` and so a `Projectile_Base`, [firearms.md](firearms.md) 4.3) with a MOTION body (group 18) and no visual of its own: its `m_IdleFx_Template` `VFX_Zombies_Spitter_Projectile.obj` (a slime mesh and particles) is copied and fathered to it at its init. Its `.skm` plays the loop `Zmb_Spt_Sfx_Proj_Flying_Lp` on activation. Values: `m_Effect` `Effect_Zone_Spitter.obj`, `m_CollReaction` 0, `m_DeadIfShooting` 1, damping 0.8 / 0.4.
+
+- **Launched by an actor** (`0x10045570`): weapon type 10, its owner's puppet ignored, the velocity v; the flight's enter (`0x1004A1B0`) gives body 0 that velocity, an angular velocity of 15 rad/s, and no collision with the owner's ragdoll; MOTION carries it (gravity −20).
+- **The flight** (`0x100498B0`): the first contact of body 0 (group 18 meets the player's capsule, zombie ragdolls, render meshes and props: [../formats/motion.md](../formats/motion.md) 4) ends it (`m_CollReaction` 0); a shot that hits it (`ProjectileIsPaffed_CB`, `m_DeadIfShooting`) ends it too. It has no lifetime.
+- **The impact** (`0x10049E70`): the zone `Effect_Zone_Spitter.obj` copied at its position and started (`0x10044F30`), the projectile destroyed; the slime copy dropped to the ground (a 3 m ray) and left to die out; and **when it touched a `rabbids::HumanPuppet`**, a paf to it: type `0x10001`, damage `m_Spitter_DamageInYourFace` (15), the projectile's sight, from the spitter.
+- **The zone** (`Effect_Explosion`, 6.3; type 2, `m_Explosion_FromSpitter`, 4 s): the splash `VFX_Zombies_Spitter_Projectile_Impact` (a projected splatter, `VFX_Blood_Splatter_01_DA` 1.2–1.5 m, snapped to the ground; `m_CanBeDestroyed` 0: nothing ever removes it), `Zmb_Spt_Sfx_Proj_Explo_Close` within 9 m of the player or `_Far`, and the loop `_Lp` for its 4 s. **Its damage curve is 0** (`crv_damagebydistance_zone_Spitter_PC`: y 0) and it has none for zombies: **the puddle hurts nobody** [V data].
+
+**The player** (`PlayableActor` vt+`0x160`, mirrored): type `0x10001` → its hit behaviour (15 damage), the hit indicator, a shake by direction, **no red hit screen**; instead `0x100E2DF0` copies `m_SpitterScreen` (`VFX_Zombies_Spitter_SpitOnCam.obj`, `PA+0xB44`) into `PA+0xF74`, held 0.15 m in front of the camera (`0x100E2EE0`, from the player's update) until its particles die.
+
+### 5.4 The body and the death [V]
+
+`NEMESIS.obj`: its own mesh (`ChSpe_Nemesis_Reg_FulBody00`) and voice (`NEMESIS.skm` → `Zmb_Spitter_Male_01.snk`, `SP1` sets), so no basic voice (2.2). `CharacterVFX`: `0x1026A210` spawns `m_Spitter_SFXTemplate_Body` (`VFX_Zombies_Spitter_SmokeBody`: white smoke and a heat distortion) on `m_BoneId_Default` (`Spine1`) into `CV+0x1FC` and sets `CV+0x1B4`; every update `0x1026A280` keeps `m_Spitter_SFXTemplate_Arm` (`VFX_Zombies_Spitter_SmokeArm`) on each forearm that isn't cut (`CV+0x200`, `+0x204`); the death's start (`0x10095D50`) calls `0x1026A250`: the body smoke let go, `CV+0x1B4` 0 (the arms follow). The dying zone (vt+`0x1AC` `0x10095E90` → `0x10098C60`, once the corpse lies at rest) is empty in the data.
+
+### 5.5 What the player sees and hears
+
+A distinct zombie with smoke rising from its chest and forearms walks in with style C and turns fast to keep facing the player. At 9 m it stops and stares. Every 5–6 s, from 5 to 15 m with a clear line, it winds up (1.5 s menace), vomits (a slime burst at its mouth) and a slime ball flies at 23 m/s on a low arc at the player's head: 15 damage, a slime splat over the view instead of the red flash, a camera shake. Where the ball lands: a splash, a splatter decal that stays, a sizzle for 4 s; no damage. Within 5 m it punches and grabs like a plain zombie. Killed, its smoke fades.
+
+## 6. Explosive
+
+A gas-masked zombie (special 23, `ChGen_Exp_Z_M_Reg.obj`: an "explosive" upper body, a masked head [I: from the names]) that blows up when shot anywhere but the head.
+
+### 6.1 Fields and the take [V]
+
+| Field | Offset | Value |
+|---|---|---|
+| `m_Explosif_EffectZoneObj` | `A+0x4CC` | `Effect_Zone_Explosion_Zombie.obj` (`44D05B45`) |
+| `m_Explosif_ExplodeOnMembersShoot` / `_ExplodeOnPush` / `_CanGrab` | `A+0x4D4` / `+0x4D5` / `+0x4D6` | **1** / 0 / 0 |
+| `m_Explosif_Health` / `_HeadShot` / `_DamageFirstattack_Punch` | `A+0x4D8..+0x4E0` | 350 / 3 / 20 |
+| `m_Explosif_DistanceToStopSound` | `A+0x4E4` | 30 |
+
+The take: `A+0xD26` = `m_Explosif`; the stats; `A+0xD27` (exploded) 0; speed category 1, rage 0 (it always walks); `A+0xD28` = a copy of the zone object (`OBJ_Duplicate`, once; the actor's start `0x1009B4D0` makes it too; the reset releases it without destroying it); the puppet forced to category `0x19` (walk style F). No `CharacterVFX` part. The body has its own voice (`Zmb_Explosive.snk`: mask breaths, its punch `ZMB_ATK_STD_Punch_Xplo`, the gas leak).
+
+`forcePunch` (`0x100B2D30`) needs `m_Explosif_CanGrab` for a grab: **it never grabs, it punches** (20). Nothing else in the brain reads `A+0xD26`; it doesn't explode on contact.
+
+### 6.2 What sets it off: the paf receiver (`0x10097F20`) [V]
+
+```
+bone = Spine, or (not a push 0x8000) the paf's records' main bone (0x102668E0)
+if A+0xD26:
+    ok = the bone isn't Head or Neck
+    if !ExplodeOnMembersShoot: ok &= not a forearm nor a leg
+    if !ExplodeOnPush: ok &= not a push (type 0x8000) and the weapon type isn't 9
+    melee = weapon type 6, 0x15 or 0x16 (the bat, the nailed bat, the shovel)
+    if (type & 0x1000) or (type & 0x200) or (type != 0x8020 and (melee or ok)):
+        an object the paf carries (+0x50) destroyed; Explode (0x10096150); paf.type = 0x80000
+(the tank's weak point; then the ActorDetector's 0x10258810: the dispatch and the attacker learnt)
+```
+
+So **every bullet, bolt or pellet that isn't on the head, every melee weapon's hit (the bat's, though its paf is marked head), any explosion (`0x1000`) and any fire (`0x200`)** set it off; a kick (`0x8020`), the boots' shove and the zombies' pushes don't. There's no health test. The paf turned into `0x80000` makes the dispatch (`0x10255510`) kill it: vt+`0x1A4` (`0x10095F80`: the player controller's notice, the kill statistic, the kill callbacks), the kill's credit to a playable sender (`0x102A80E0`, the weapon's experience), and **the entity manager's destroy list** (`0x102A7010`): the zombie vanishes, its health never set to 0, no death behaviour, no corpse. A headshot kills it the plain way (350 × 3) and leaves a body.
+
+**`Explode`** (`0x10096150`, once: not with `A+0xD27`, nor without the copy): the stuck projectiles' list of its `CharacterVFX` destroyed (`0x102697F0`); the zone copy moved to the actor's position; its `Effect_Explosion` started (vt+`0x58`: offset (0, 0, 1), an empty record, deleting itself, no owner, weapon type −1) and triggered (vt+`0x7C`); `A+0xD27` = 1.
+
+### 6.3 `rabbids::Effect_Explosion` [V]
+
+One class for every explosion: grenades, C4, claymores, gas tanks, the red barrel, molotovs, the car, the explosive zombie and the spitter's puddle (5.3). Classes: `rabbids::Effect_Base` (`0x63850135`, `0xE0`, registration `0x1003BED0`; mirrored in part: `rabbids/projectiles/effect_base`), `rabbids::Effect_Zone` (`0x63D28A22`, `0x130`, `0x1003DAF0`), **`rabbids::Effect_Explosion`** (`0xAFDED677`, `0x298`, registration `0x10042610`, constructor `0x1003E600`, vtable `0x1031E480`).
+
+`Effect_Zone_Explosion_Zombie.obj` (control `0x20C51`: not applied until it explodes): a `.zde` sphere of radius 5 (layer 2), its AI, and a sound kit `Zmb_Explosive_Projectile.snk` (items 3 `Zmb_Xpl_Explo_Close`, 4 `_Far`, 6 `PC_Sfx_Explo_Stun_Effect` with its mix snapshot). Its values (over `rabbids_Effect_Explosion.rflxi` `46D0260D`): `m_EffectBase_SFX_Template` `VFX_Zombies_Exploding_C4Blood.obj`; `m_ListStimulus_Effect` one {type 16, 3 s, 35 m, path 0, priority 1}; `m_Zone_DamageByDistance` `crv_damagebydistance_zone_zombi` (others: 300 up to 2 m, 100 at 5 m, 0 beyond), `m_Zone_DamageByDistancePC` `…_zombi_MC` (the player: 105 below 1.25 m, 65 below 2.5, 40 below 3.75, 25 to 5), `m_Zone_DamageByDistanceTurret`; `m_Explosion_FromExposiveZombie` 1; `m_Explosion_ZoneEffect_Type` 1 (instant); `m_ShakeCams` [{20 m, shake 10}]; `m_GenerateAoEPhysic` 1.
+
+- **The machine** (`0x1003D6F0`, the gamecode's state machine): 6 idle, 7 wait, 8 explode, 9 end; the update (vt+`0x4C` `0x1003EDC0`) ticks the type-2 timers and the machine. The reset (vt+`0x10` `0x100423A0`): the zone's radius = the larger curve's maximum x (5); the impulse radius 1.25 × it; a type-1 zone's `.zde` sized to it at once.
+- **Start** (Base vt+`0x58` `0x1003BA50`, mirrored as `Effect_Base::applyBase`): applied and rendered; its stimulus emitted at its position (hearing, 35 m, 3 s, priority 1: [zombies.md](zombies.md) 5.8); its on-start (`0x100413E0`): the water probe skipped for the explosive zombie; the SFX object copied at the zone and applied.
+- **Trigger** (vt+`0x7C` `0x100414A0`): `m_Explosion_WaitBeforeExplode` (0) → straight to state 8. (A wait would be cancelled by its enter for anything but a molotov: `0x1003FE70` multiplies it by a vector only the molotov's fall sets.)
+- **State 8, enter** (`0x1003F3A0`): the SFX turned to the zone's offset, dropped onto the floor below (a 5 m ray, `0x10040E50`: the blood decal lands on it); item 3 when the player is within 9 m (3D) else 4; within the zone's radius (3D) and surviving the damage it will take, item 6 on the player; the props' impulse (`0x100407A0`) only for the GPE's, the grenade's and weapon `0x12F`: **not for the zombie** (weapon −1).
+- **State 8, update** (`0x1003EE70`): type 1: one damage pass (`0x10041610`), then state 9. **The pass**: the body zones (class `0x13`, ID 13) overlapping the zone, at most 16, minus those already hit; each needs a clear line from the zone + 0.5 m up to its bounding volume's centre (a body whose game material has a penetration coefficient blocks); the damage by the **horizontal** distance on the player's curve or the others'; the paf `0x1002` (explosion), the zone's own axis as its direction, no impulse, no sender; then, the first time, a shake (10, `Hit_ExplosionHeavy`) for each player within the smallest `m_ShakeCams` radius (20 m).
+- **State 9** (`0x1003F220`): the zone object destroyed; the SFX object lives on by itself.
+
+`VFX_Zombies_Exploding_C4Blood.obj`: particles (dust, splashes, smoke, debris, drops, a glow; lingering ground fire), a `GFX_LightAnim` flash (`VFX_Explosion_Generic_Light`: omni (255, 173, 43), 10 m, × `c_flash_explosion.crv`: 2 from 0.16 s to 0.32 s, out at 0.5 s), and a 7 m `VFX_Blood_Splatter_01_DA` projected on the floor for 22 s, fading over 3 s.
+
+### 6.4 What the explosion's paf does [V]
+
+- **A zombie**: behaviour `0xF` (the hit's class, `0x10260470`): the direction made radial, weapon type `0x12F`, set on fire with `m_DamageExplosion_BurningProbability` (0.5), then the hit's enter: thrown (killed) when the damage passes a random `m_DamageExplosion_EjectionThreshold` (150..250), limbs cut = round(damage / a random 50..200) with `m_Exploded_SFXTemplate` ([gore.md](gore.md) 5.2), else a push. At 300 every zombie within 2 m is killed and loses limbs. **Another explosive zombie** explodes in turn (a chain).
+- **The player**: 105 / 65 / 40 / 25 by the 1.25 m rings: from full health (100) the nearest ring kills; the hit, its indicator, its screen and voice ([melee.md](melee.md) 7.2).
+
+### 6.5 The gas leak [V]
+
+The actor's vt+`0x50` (`0x10094640`): for an explosive with a puppet, `0x10097D50(on)` with on = not decaying (`A+0xE8B`), not exploded and the first player within `m_Explosif_DistanceToStopSound` (30 m, 3D): on plays item 105 (`0x69`) of its voice kit, `Zmb_Xpl_Sfx_GasLeak.smp` (the hiss, `Mus_LowRumble_CloseToExplo_Lp` and a mix snapshot), on the puppet's list `P+0xA98` unless it plays; off stops it. Nothing tests the health: a corpse hisses until it decays.
+
+### 6.6 What the player sees and hears
+
+A gas-masked zombie walking with style F, breathing through its mask; within 30 m a hiss and a low rumble. It punches, never grabs. Shot in the body or a limb, struck with a melee weapon, caught by fire or another explosion, it vanishes in a blood explosion at its feet: a flash, splashes, smoke, small flames, a 7 m splat on the floor, a close or far bang with a death scream; zombies within 35 m hear it. Within 5 m (horizontally, nothing in between) zombies are blown apart and the player loses up to 105; within 20 m the view shakes hard. A headshot drops it like a plain zombie, and its body keeps hissing.
+
+## 7. Super zombie and the doctor
+
+### 7.1 The super zombie [V]
+
+`0x100993E0(on)` (the take; and the player's own zombie by its score, `0x102373B0`): `A+0xD24` = on; with it: health `m_SuperZombie_Health` (950), punch `…_DamageFirstattack_Punch` (**70**: 43.75 in Easy, 105 in Survivor, where one punch kills a full player), headshot ×3, speed category 3, rage 1; the puppet's `0x10087170` and `CharacterVFX`'s `0x1026AA30`; the health set at once. A family's body (all 12 spawners are `m_ZombieType` 0).
+
+- **Its rush** (`0x10087170`): the puppet's generic map is the global map 3 (`0x10273CF0(3)`), made once from map 0 with, in categories `0x1B` (Rage) and `0x26` (RageA), the walk `0x20057`, the close range `0x2004F` and the roam `0x20058` replaced by 603 `SUPER_STD_RAGE` (`ZMB_MOV_STD_SuperZombie_Rush`) / 604 `…_CLOSE`, and in `0x27` (RageB) by 605 / 606 (`SuperZombieB`); category 40 (RageC) is cut out of Rage's random children (`P+0x138[40]` = {−1, 0, 0}). So at full rage it draws RageA or RageB and rushes, roaming included. No brain code reads `A+0xD24`.
+- **Its look** (`0x1026AA30`): the `Shape_Manager`'s material channel `0x3D` on for regions `0x30` (the eyes and the hair: [I] red eyes, `VFX_Super_Eyes_Shaders_RedEye`); `m_SuperZombie_SFXTemplate_Body` (`VFX_Zombies_Super_SmokeBody`) on `Spine1` (`CV+0x208`), `CV+0x1B5` set; every update `0x1026AAC0` keeps `m_SuperZombie_SFXTemplate_Arm` (`VFX_Zombies_Super_SmokeArm`) on each uncut forearm (`CV+0x20C`, `+0x210`). The death's start calls `0x1026AA80`: the channel off, the body smoke let go, `CV+0x1B5` 0.
+- It's "special" (13): no critical kills it.
+- The readers of `A+0xD24` [V: a sweep of the DLL]: the "special" test, the firearm critical, the death, the link types (2.4), the statistics.
+
+The Safe House's super zombie (`LD_Spawner_Scripted_SUPER_ZOMBIE`) appears when mission 18 is active (2.5); it carries a weapon upgrade (item 456, the silencer perk).
+
+### 7.2 The doctor [V]
+
+`A+0xD2E` = `m_bIsDoctor` (two spawners in M15, both super: `SPW_Zombie_Doc` and `SPW_Zombie_Doc_Cadavre`, family 30, `m_VirucidePolicy` 1, kept cadavers). The take turns its serum callback (`m_takeSerumCallback`, an `InteractiveCallback` at `A+0x8D0`) into the eye's extraction: its text `m_Text_ExtractDoctorEye` (`InteractiveText.obj` rank 57), `m_Button` 0, its animations `0x1000032` (vt+`0xFC`, vt+`0xF8`).
+
+- **The extraction**: offered on the dead doctor (`A+0x971`, the eye-point update `0x1009A930`: it carries the virucide, `A+0xEB0`, and is dead); its begin delegate (`0x10098B50`) always accepts a doctor (a plain zombie is refused while the auto-injector is full); the player's interaction type 7 starts behaviour `0x56` (`0x100F7460`), which opens the GamePad's mashing application (`rabbids::APPMashing` type 2, `0x102304C0`): each press adds 50/8 to a gauge falling 50/3 a second; at 50 the reward, **item 535** (the doctor's eye [I]), and the result's animation (`0x1000033` success, `0x1000034` fail: the first-person actions 294–296 `Interaction_EyeExtraction_*`).
+- **The rest**: no head cut on a doctor's headshot ([gore.md](gore.md) 3.1); no finishing blow (`0x1009A930`); its loot callback isn't switched.
+
+### 7.3 What the player sees
+
+A super zombie looks like a plain zombie with red eyes and smoke streaming from its body and forearms, and rushes with its own run; it takes 950 (no critical kills it) and kills with a couple of punches. The doctor is one of them: dead, the player kneels and pulls its eye out on the GamePad.
+
+## 8. Radar jammer (the nurse)
+
+The jammers are the six "Nurse" spawners (body 4, `Nurse_Z_F.obj`, its own voice `Zombie_Nurse_01.snk`): M12's `SPW_Zombie_Nurse` (the only one with `m_Jammer_NeedBooh`), M15's two in the Palace, three in the Tower's labyrinth (revisit). Each has `m_JamRadius` 30, `m_JammerType` 3 (the default) and 8 to 12 teleport points.
+
+### 8.1 Fields and the take [V]
+
+| Field | Offset | Value |
+|---|---|---|
+| `m_RadarJammer_Enabled` / `m_JammerType` / `m_RadarJammer_Radius` | `A+0x478` / `+0x47C` / `+0x480` | the tuning's (30 for the radius) |
+| `m_JammerDamageBeforeTeleport` | `A+0x484` | 350 |
+| `m_JammerTimeBeforeReappearing` (+ `MaxRand`) | `A+0x488` / `+0x48C` | 4 + 7 |
+| `m_JammerTimeBeforeReAttaquing` (+ `MaxRand`) | `A+0x490` / `+0x494` | 2 + 0.5 |
+| `m_JammerTeleportPointsRadiusMin` | `A+0x498` | 2 |
+| `m_JammerDamageFirstattack_Punch` | `A+0x49C` | 10 |
+| `m_JammerRadiusNotToFlick` | `A+0x4A0` | 2 |
+| `m_JammerTimeBetween2Flick` (+ `MaxRand`) | `A+0x4A4` / `+0x4A8` | 15 + 5 |
+| `m_JammerHealth` / `m_Jammer_HeadShot` | `A+0x4AC` / `+0x4B0` | 1,300 / 2 |
+| `m_JammerFlashLight_OffsetPos` / `_OffsetRotations` | `A+0x4B4` / `+0x4C0` | (0.1, −0.17, −0.1) / (0.2, 0, 0.2) |
+
+The take (2.3): health 1,300, headshot ×2, the combo thresholds ×3 (`A+0x1D4..+0x1DC`: heavy 360, medium 150), `A+0xCC4` = `m_Jammer_NeedBooh`; the puppet's `0x10086BF0` (below), `P+0x601` 0, no ragdoll (`P+0x44` 0), forced category `0x1B` (Rage); `CharacterVFX`'s `0x10268420(1)`; the teleport points (`A+0xCB0`); the damage counter `A+0xCBC` 0, `A+0xCC0..+0xCC3` 0, `A+0xD2D` 0; speed category 3, rage 1; three table draws: the flicker's random part (`A+0xCD0`, and its clock `A+0xCD4` = the same), the reappearance's (`A+0xCC8`), the re-attack's (`A+0xCCC`).
+
+**Her body**: `0x10086BF0` gives the puppet the global generic map 2, filled once from map 0 with her own actions: the lethal bite `0x20000C` → 585 `JAMMER_CRUNCH_FINISH`, the prepare punch → 600 `JAMMER_PREPARE_PUNCH` (0.8 s), the punch → 601 `JAMMER_ATTACK_PUNCH`, and in category `0x1B` the detections 593–597, the turns 588–592, the waits 598 / 599 and the moves 586 / 587 `JAMMER_STD_RAGE` (`ZMB_MOV_STD_Jammer_Rush`, 3.18 m/s). Map 0 already has her hit-teleport 602 (`0x8002F`), her deaths 583 `DEATH_JAMMER` (`0x10001E`, `ZMB_ACT_PRN_BoohDeath_Nurse`, 5.4 s) and 584 `DEATH_JAMMER_BOUH` (`0x10001F`, 2.8 s) and the `_Jammer` hit reactions. `CharacterVFX` `0x10268420(sound)`: the material channels `0x15` DistortWave (regions `0x7F`) and `0x16` EyesFX (`0x30`) on, `m_JammerMagnetic_SFXTemplate` (`VFX_Zombies_Nurse_MagneticParticles01`) copied and linked to `Hips`, and with the sound flag item `0x11D` (285 `Zmb_Nurse_Focus`) looping on `CV+0x224`; `0x10268530` undoes it.
+
+### 8.2 The teleport [V]
+
+- **The trigger**: the health setter (vt+`0xE0` `0x10097500`) adds a jammer's every non-lethal loss to `A+0xCBC`. The tick (`0x100B2E20`) writes `A+0xCA8` = state `0x1C` active, and in both its branches dispatches **`0x1D`** (root → `0x1C`) when `0x100B2540` (health > 0 and `A+0xCBC` ≥ 350) and `0x1C` isn't active. So she teleports after every 350 damage that doesn't kill (once, three or five times by the difficulty's health).
+- **State `0x1C`** (enter `0x100B7DD0`, update `0x100B5430`): the enter keeps her living target in `C+0x160`, gives the player's grabber and puncher slots back, forgets her target and her perception (`0x102589B0`), `C+0x15C` −1, `A+0xCBC` 0, and starts behaviour `0x50` with the target; the update, once it ended: the target and the perception forgotten again, the re-attack's clock `C+0x15C` = 0, back to the hub.
+- **Behaviour `0x50`** (vtable `0x103261EC`, `0x14` bytes; priority 5, channels 0, blocked 6): the enter plays the hit-teleport `0x8002F` (her puppet driving her, `A+0x1A4` 2). When it's done: her body hidden (the `Shape_Manager`'s parts `0x7F` off, her object unrendered), her magnetic effect off (`0x10268530(0)`), her soft collision and her MOTION bodies off, her cut stumps hidden (`0x10268370(1)`); a ghost: `CharacterVFX` `0x10268630(dir)` copies `m_JammerTeleport_PuppetTemplate` (`CINENurse_Z_F_Third.obj`, itself a `rabbids::RadarJammer` of 20 m) at her position facing the target, with `m_JammerTeleport_PuppetSFXTemplate` (`VFX_Zombies_Nurse_TeleportTrail`) and `m_JammerTeleport_SFXTemplate` (`VFX_Zombies_Nurse_Teleport`) linked to its `Hips`; her voice item `0x39` (`Zmb_Nrs_N1_Sfx_Teleport_Disappear`). Gone: every second, item `0x37` (`…_Vox_Teleport_PresenceOff`) from a random teleport point's object; after `m_JammerTimeBeforeReappearing` + `A+0xCC8` (4–11 s) she **reappears**: the ghost destroyed (`0x10268930`); a teleport point picked by the generator (`0x10046D90`) among those farther than 2 m from the player and off his view (`CAM_View3Dto2D` outside [0, 1]², or behind), or among all when none is left; placed there (`0x1025C8C0`) facing the player; her effect back (`0x10268420(0)`), item `0x38` (`…_Appear_Temp`), `m_JammerTeleport_SFXTemplate` spawned at her (`0x102685F0`). The exit (aborted or not) shows and enables her again and draws `A+0xCC8` and `A+0xCCC` anew (two table draws); an aborted teleport reappears where she vanished.
+- While it runs, the paf receiver skips the dispatch: **she takes no damage while teleporting**.
+- **The re-attack** (state `0x11`'s update `0x100B4590`): with `C+0x15C` ≥ 0, it counts; past `m_JammerTimeBeforeReAttaquing` + `A+0xCCC` + `m_JammerTimeBeforeReappearing` + `A+0xCC8`, with no target: if the old target lives, the detector's one-shot torch detection (`A+0x464`) and item `0x3A` (`…_Appear_Attack`); then the hub. So she loses the player when she reappears and comes back at him 6–13.5 s later unless she found him herself.
+
+### 8.3 The flicker, the torch and the jamming [V]
+
+The actor's vt+`0x50` (`0x10094640`), with the first player and its camera, d the 3D distance:
+
+```
+if not a jammer, or her death handled (A+0xCC3):        // EVERY other zombie
+    PA+0xEB8 = −1 (and PA+0xEBC = 0 when it was set)    // the torch's jammer curve cleared
+else:
+    d < 0x100982E0() (her radius, 30; 0 once dead): the DRC manager's 0x102AC2E0(her object, m_JammerType)
+    d <= m_JammerRadiusNotToFlick (2): PA.0x10096300()  // the curve cleared
+    elif no jammer curve runs (PA.0x10097A20):
+        A+0xCD4 += dt; past m_JammerTimeBetween2Flick + A+0xCD0: A+0xCD4 = 0, A+0xCD0 = a draw × 5,
+            PA.0x100962C0(the generator % 3)            // PA+0xEB8 = the curve, its time 0
+    else A+0xCD4 = 0
+```
+
+- **The torch** (mirrored: `playable_actor_flash_light.cpp`): with `PA+0xEB8` set, its intensity follows `m_flashLight_JammerCurve[i]` (`c_flashlight_Jammer_1/2/3`, 3–4 s, dips to 0), then stays **at 0 until the curve is cleared**. So beyond 2 m she makes the torch stutter and die 15 s after she appears and every 15–20 s after; it comes back within 2 m of her or when she dies. But every other zombie's update clears `PA+0xEB8` each frame, and the player reads it before the zombies run: the effect survives a frame only when the jammer is the last zombie updated (known-bugs.md) [V code; I: the effect in play].
+- **The jamming**: the `rabbids::DRCManager` (`Mng_DRC.obj`, AI manager `+0x5C`; registration `0x102AFF70`) keeps the nearest registrant's type and distance each frame; its update (`0x102AE7A0`) jams the GamePad's minimap (application 11, bit 1) and scanner (18, bit 2): the `dps_jam` overlay shown while one of them is open, the static loop item 35 (`HUD_DRC_MiniMap_Sonar_Static_02_Lp`, its parameter `0xB0` the distance) and item 36 at the end. Other registrants: the level's `rabbids::RadarJammer` objects (`0x1017D0F0`: within their radius, type 3; their distance takes the jammer's own height for the height difference, known-bugs.md) and the teleport's ghost.
+- `A+0xEE8` (positioned at the end of the actor's vt+`0x48`) isn't hers: a `VFX_Light_ThirdShadow` copy the reset only makes when it already exists, so never [V].
+
+### 8.4 Her hits, attacks and death [V]
+
+- **Hits**: she keeps a player sender as her attacker; the hit's enter turns her on the spot instead of the pending sight (`+0x90` = the signed angle to the hit's direction, halved for a light hit; the update turns her up to π rad/s); the fall is front + 2, level 1 (the `_Jammer` reactions, mirrored); no melee combo stance.
+- **Attacks** (mirrored): her punch is `m_JammerDamageFirstattack_Punch` (10); she always punches unless the punch would kill, then she grabs and kills (her crunch, the player's `0x20001B`, no struggle; the punch's own lethal re-test, known-bugs.md #60).
+- **Death** (behaviour 2, `0x10262980` / `0x10262D80`): her BoohDeath `0x10001E` (5.4 s, item 150); its list-4000 signal `0x6C` at 1.77 s (the puppet's vt+`0x58` `0x10086280`): `CharacterVFX` `0x102682B0(m_TimeJamDeathShader)` (`m_JammerExplodingDeath_SFXTemplate` `VFX_Zombies_Nurse_Exploding` at her hips, channel `0x17` Death for 1 s) and her effect and loop off, item 59 `…_Teleport_FinalDisappear`. When it ends: `A+0xCC3` (handled: the enemy manager counts her dead, `0x10098320`; the torch is freed) and, without NeedBooh, `A+0xCC1` (finished: the death clock, `m_DeathDuration` 0).
+- **NeedBooh** (M12's nurse): her corpse waits; when the player scans it with the GamePad's scanner (its `ScannerPickable+0xC1`) or tries to search it (the loot callback's begin check `0x10177B70` refuses and sets `A+0xCC2`), she plays the BOUH: `0x10001F` (2.8 s, item 1 `Zmb_Nrs_N1_Vox_Booh_Scream_Expire`), the player's camera (and the scanner's) following her animation's `CamProp1` bone, his torch placed on it with her `m_JammerFlashLight_Offset*` (`0x10263490`, `PA+0xECE`), his first-person puppet asked for action 353 (`Scanner_Scary`, which only the third-person kit has: nothing plays on PC [I]); then `A+0xCC1`.
+- **Scripts**: `Test_JammerDeathIsFinsihed` (`A+0xCC3`), `Test_JammerHasBeenScanned` (`A+0xCC1`): M12's checkpoints, dialogue and music.
+
+### 8.5 What the player sees and hears
+
+A nurse with a heat-haze over her body, glowing eyes, magnetic particles at her hips and a humming loop rushes at the player. Within 30 m the GamePad's minimap and scanner fill with static. Beyond 2 m of her the torch stutters and dies every 15–20 s (if no other zombie is around: 8.3). She shrugs off hits with a light flinch, pivoting; after 350 damage she vanishes with a ghostly trail, her whispers coming from around the room, and 4–11 s later she's back somewhere off-screen at least 2 m away, facing the player, and attacks again a few seconds later. She punches lightly but kills with a crunch when the player is weak. Dying, she bursts at the hips; in M12 her corpse screams at the player when scanned or searched.
+
+## 9. Screamer
+
+A unique full-body zombie (special 33, `SCREAMER.obj`, its own voice `Zmb_Screamer.snk`) with an electric crackle on its chest, whose cry brings more zombies.
+
+### 9.1 Fields and the take [V]
+
+| Field | Offset | Value |
+|---|---|---|
+| `m_Screamer_TimerToScream` / `…RandMax` | `A+0x560` / `+0x564` | 6.5 / 8.5 s |
+| `m_Screamer_NoScreamRadius` | `A+0x568` | 0.5 |
+| `m_Screamer_NbZombiToSpawn` (an int) | `A+0x56C` | 2 |
+| `m_Screamer_AwakeSleepersRadius` | `A+0x570` | 15 |
+| `m_Screamer_Health` / `_HeadShot` / `_DamageFirstattack_Punch` | `A+0x574..+0x57C` | 700 / 3 / 20 |
+| `m_Screamer_TimeWithVFX` / `m_SpawnedFromScreamer_TimeWithVFX` | `A+0x580` / `+0x584` | −1 / 10 |
+
+(`Zombie_Actor.reflx` also holds an unregistered hash `7C7914CE` = 6 where `NbZombiToSpawn` would be: ignored, so 2 [I].)
+
+The take: `A+0xCEC` = `m_Screamer`; the stats; speed category 1, rage 0; `A+0xCED` (forced) 0, the clock `A+0xCF0` 0, its threshold `A+0xCF4` = 6.5 + a draw × 8.5; the spawned list (`A+0xD08`) emptied, the spawner list (`A+0xCF8`) = `m_ScreamerListToSpawn`, the maximum `A+0xD20` = `m_Screamer_MaxNbZombie` (6); the puppet forced to category `0x1A` (walk style G: 1.59 m/s, 1.86 within 6 m; it never runs); its aura `0x10269D50` (`m_Screamer_SFXTemplate` `VFX_Zombies_Screamer_Wave01` on `Spine2`, `CV+0x1F8`) and the aura's time `A+0xD1C` = −1 (for good). A zombie a screamer's copy spawned (`A+0xD18`, from the spawner's `+0x16C`) gets the same aura for `m_SpawnedFromScreamer_TimeWithVFX` (10 s).
+
+The actor's update (`0x10094AC0`): a screamer counts `A+0xCF0` up and prunes its copies (a copy's spawner gone, or its zombie spawned and no longer alive: destroyed, erased); a screamer or a screamer's zombie counts `A+0xD1C` down while it's above −1 and at 0 lets its aura go (`0x10269D90`). The death's start lets both auras go.
+
+### 9.2 When it screams [V]
+
+The controller's tick (`0x100B2E20`), after the jammer's: a screamer with `0x100B29B0(d)`, state `0x1E` not active and a target (vt+`0x28(1, 1)`) dispatches `0x20` (root → `0x1E`, out of whatever state ran).
+
+```
+0x100B29B0(d): health > 0
+    and (A+0xCED or (A+0xCF0 >= A+0xCF4 and d > m_Screamer_NoScreamRadius))
+    and the puppet isn't crawling, eating, lying or on a ladder (categories 4, 7, 2, 3)
+    and its copies (A+0xD10) are fewer than the maximum (A+0xD20)
+    and it isn't crossing a link
+```
+
+**State `0x1E`** (enter `0x100B87C0`, exit `0x100B68F0`, update `0x100B5820`): the enter keeps a living target (else takes the best one) and starts behaviour `0x5A` with it resumably; the update returns to the hub when it ends; **every exit rearms the clock** (`A+0xCED` 0, `A+0xCF0` 0, `A+0xCF4` = 6.5 + a draw × 8.5).
+
+**Behaviour `0x5A`** (class `0x100ACF60`, vtable `0x10326360`; priority 5, channels 0, blocked 2): plays `0x20003A` (525 `STD_PREPARE_SCREAM`, `ZMB_ATK_STD_Screamer_Menace_Warning`, 1.467 s, voice item 55) with the scream's burst `0x10269CC0` (`m_Screamer_ScreamSFXTemplate` `VFX_Zombies_Screamer_Wave02` on `Spine2`, `CV+0x1F4`), then `0x20003B` (526 `STD_SCREAM`, `ZMB_ATK_STD_Screamer_Cry`, 1.133 s, item 56 `ZMB_SCREAMER_ATTACK`: three layers and the mix snapshot `Screamer_Attack.smx`, which ducks the ambience by about 11 dB, the music by 8 and the zombies by 3 for about 7 s); it faces its target throughout; **the scream** comes once, on the cry's signal list 1001 (0.567 s in) or at its end; aborted (a hit stops it), the burst is cut.
+
+### 9.3 The scream [V]
+
+```
+list = a copy of A+0xCF8; if any entry's object is gone: nothing at all
+n = m_Screamer_NbZombiToSpawn (2); when n < the list's size, the list sorted nearest the screamer first, else n = the size
+for the first n, while the copies (A+0xD10) are fewer than the maximum:
+    copy = OBJ_DuplicatePosSet(the listed spawner's object, its position); applied (vt+0x6C(1))
+    its AI_Spawner_Template's +0x16C = 1 ("spawned by a screamer"); kept in A+0xD08
+for each living Actor within m_Screamer_AwakeSleepersRadius (15) (the enemy manager's 0x10291D10):
+    sleeping (category 6) → 0x100963E0: with its scripted phases' state (0xA) active, dispatch 0x19 (it gets up)
+the first player: a paf of type 0x200000, no damage, from the screamer → the player's shake 6 (Hit_Screamer:
+    Cam_Screamer_Cry, 2.13 s), wherever the player is
+```
+
+The copies spawn their zombies by their own update (their delay, the level's one spawn a frame, their sectors); all the listed spawners are omniscient (`Omniscient` 1), so the new zombies come straight at the player. Nothing goes to the interest manager.
+
+`Exec_Screamer_ForceScream` (the spawner's script exec, `0x1023C450` → `0x1023CD30`): the zombie's attacker = the first player, `A+0xCED` = 1 (the clock and the radius skipped). The three missions force it from trigger volumes; M17's screamer starts blind and deaf until its script restores its senses.
+
+### 9.4 What the player sees and hears
+
+A full-body zombie with a constant electric crackle on its chest walks in with style G. Every 6.5–15 s while it has a target, it stops, faces the player and moans (a bigger electric burst), then cries: the ambience and music drop, the view shakes, sleeping zombies within 15 m get up, and up to two zombies appear at the nearest listed points with the same crackle for 10 s, already knowing where the player is; no more than six of them at a time. It punches and grabs like a plain zombie; a hit cuts the scream short.
+
+## 10. Stuck zombie
+
+`0x10099340(on, type)` (the take): `A+0xE78` = on, `A+0xE74` = type; with it: speed category 1, rage 0, no ragdoll (`P+0x44` 0), and the puppet's map for the type [V]. The same flag makes the fake player zombie (`0x10098870`, from the `PlayerZombieSpawner`: 100 health, type 1, `A+0xE79` set). So [zombies.md](zombies.md) 4.1's and [melee.md](melee.md) 6's "E78 kind" is the stuck zombie.
+
+| Generic | Types 1 (`0x10086AE0`, map 4) and 3 (`0x10087060`, map 5): under a counter | Type 2 (`0x10086F50`, map 6): under a shutter |
+|---|---|---|
+| 8 inactive | 608 `FirstFake_Stuck_Init` (`ZMB_ACT_PRN_Counter_Inactive`) | 615 `Stuck_Init` (`…Shutter_Inactive`) |
+| 9 wake | 607 `…_Booh` (type 1), 609 `…_InitUp` (type 3) | 616 `Stuck_InitUp` |
+| 10 wait | 610 `FirstFake_Stuck_WaitNormal` | 617 `Stuck_WaitNormal` |
+| 11 aggressive | 611 `…_WaitAggressive` | 618 |
+| `0x80030` / `0x80043` hits | 612 | 619 / 620 |
+| `0x100020` death | 613 | 621 `Death_Stuck` |
+
+**The brain** [V]: the tick (`0x100B2E20`), with `A+0xE78`: the detector runs (`A+0x3CC` 1) and, once (`C+0x159`), dispatch `0xA` (root → state 9); nothing else of the plain tick. **State 9** (enter `0x100B8D70`: stay where it is, behaviour 0 with generic 8, `C+0x168` 0; update `0x100B6080`):
+
+```
+d = the distance to its living target, −1 without one
+0: ready = A+0xE79 ? the player holds the bat (item 6) : a new stimulus (vt+0x24(0x3113))  → generic 9, step 1
+1: once it ended: the best target taken; generic 10, step 2
+2: 0 <= d < 6 → generic 11, step 3;  no target → generic 8, step 0
+3: d outside [0, 8] → generic 10, step 2
+```
+
+It never moves, punches or grabs. Its hits (`0x10096850`, mirrored): `0x100020` dead, `0x80043` above level 1, else `0x80030`; no push direction, the reaction played even dead (`0x10260650`). The finishing blow is offered on type 2 (the shutter) in category 0 (`0x1009A930`); types 1 and 3 can't be finished.
+
+The one spawner, `Spawn_Mission_02UnderRideau` (the supermarket, M02): type 2, families 5 and 2, sectors ignored, `Stance` 29 (a lying pose), which the stuck zombie never applies: its scripted phases' state (`0xA`) is never reached [I], so it stays in its walk style's category, where its map's generics are.
+
+**What the player sees**: a zombie lying under a half-open shutter, still until it notices the player, then reaching out and snarling when the player comes within 6 m; it dies where it lies.
+
+## 11. The rest
+
+### 11.1 The tank [V]
+
+No spawner has `m_Tank`. The take: `A+0xE94` = `m_WeakPoint` (2–9 an arm or a leg, 11–14 a hand or a foot), 1 → `MTH_IntRand(0, 10)`, which gives 0..9. The actor's update finds its `rabbids::ScannerPickable` (`A+0xE98`) and, once the Prepper pad has scanned it (`+0xC8` 4 or 5 [I: the scan's states]), draws a green "O" ×1.25 over the weak bone (`STR_Display_W`, no debug gate). The paf receiver: with a weak point, a scan and the paf's bone that bone, the damage is the zombie's whole health; otherwise 0 (a leg hit's records replaced by one default record). A drawn 1 matches no bone: that tank could never die (known-bugs.md). `m_weakPointBone` / `Side` / `StunTimer` belong to `rabbids::NemesisActor`, a class with only its defaults (a cut boss [I]).
+
+### 11.2 The dead bodies and the nurses [V]
+
+Bodies 6, 7, 8 and 32 (`Cadaver_*`, `ROTTEN`) serve four plain spawners lying dead (stances 18, 23, 32): a plain zombie's scripted phase in another body ([zombies.md](zombies.md) 4.4). Body 4 (`Nurse_Z_F`, the default `m_ZombieSpecialType`) is the jammers' (8) and three plain zombies': the circus's dead girl (M13, stance 19), the Nursery's hanged one, M15's light zombie (`SPW_ZombieLight($E6D)`, blind and deaf).
+
+## 12. Burning and electrified zombies
+
+Not types: states any zombie can be put in by a paf's bits, and `CharacterVFX`'s parts for them.
+
+### 12.1 Who sets a zombie on fire [V]
+
+The paf bit `0x200`: the actor dispatch (`0x10255510`) ends with vt+`0x118`(paf, 0) for it (a pure `0x200` paf applies no damage itself). The data's sources: the molotov's, the red barrels' and the gas tanks' explosions (`Effect_Zone_Explosion_Molotov` / `_RedBarrel` / `_TankGas`: their `m_EffectsType` OR `0x200` into the explosion's `0x1000`); **half of every other explosion hit** (behaviour `0xF`'s enter `0x10260470`: one draw of the generator below `m_DamageExplosion_BurningProbability`, 0.5 → vt+`0x118`(paf, 1)); and three scripts' `Exec_SendPaf` (M15's `SEQ_OnFire`, "spawn et enflamme un zombi", and `SEQ_Default($DA9)_1`; M04–05's `WP_SendFire_Helico`). An explosive zombie explodes instead (6.2).
+
+### 12.2 The burn [V]
+
+```
+vt+0x118 = 0x10095920(paf, quiet):
+    a burn already running (A+0x314): nothing
+    not quiet, not armoured (A+0x4F8 0), health > 1, not crossing, the action without custom flag 8, not
+        eating, lying or on a ladder, and behaviour 7 may start: a 0x101 paf of 1 damage (weapon type 1)
+        → hit reaction 7: the flinch
+    0x102543F0: behaviour 10 with a copy of the paf into A+0x314
+behaviour 10 (0x1025FC60, vtable 0x10346528; priority 5, channels 0: beside the brain)
+    enter 0x10260270: its clocks m_BurnDuration (A+0x238, 100), m_BurnDamageTimer (A+0x244, 1),
+        m_BurnDurationAfterDeath (A+0x23C, 5); CharacterVFX's burn start 0x10265A60
+    update 0x102619A0: the clocks fall (the after-death one only once dead); alive with the damage clock at 0:
+        a 0x200 paf of m_BurnDamageAmount (A+0x240, 50) from below, no weapon: health <= it → behaviour 0xB
+        (the burn death), else behaviour 8 (a hit without reaction), the clock rearmed; either clock out:
+        no revive (A+0x2C4 0), the burn stop 0x10265B20, done
+    exit: empty (an aborted burn leaves the flames on)
+behaviour 0xB (0x1025FB70, priority 5, channels 6): the kill applied, generic 0x10001B (151 DEATH_Burn_1,
+    ZMB_DTH_STD_Burn_Ft_var1) with the ragdoll's commands 0x32 / 0x33 when one may run; its exit: the burn stop
+```
+
+So a plain zombie burns to death in 7 s on Normal (4 in Easy, 11 in Survivor; a 700-health type 14 s, the super 19 s, the jammer 26 s); **an armored zombie** (`m_BurnDuration` 0.5, `m_BurnDamageAmount` 0, no flinch) flames for half a second and takes nothing. The burning idle and walks (467–470) are never played: their generics `0x20052` / `0x20053` have no user and the compass rose doesn't read its burn flag; a burning zombie walks, attacks and grabs as before. The burn's reaction sounds (items 24 / 44) are in no basic voice kit: silent.
+
+**`CharacterVFX`** (`0x10265A60`, once, not decaying): `CV+0x1B6` set; channels `0xB` and `0xD` off, `0xC` (Burning, `VFX_Zombies_Generic_Shaders_Fire`) on; `m_Burning_SFXTemplate` (`VFX_Zombies_Generic_Burning`: flames, smoke, sparks, a heat haze) on `Spine1` (`CV+0x214`), `m_Burning_LightTemplate` (none); item 100 `Zmb_Gen_Sfx_Burning_Lp` into `CV+0x238`. Every update (`0x10265C10`) keeps `m_BurningArm_SFXTemplate` on each uncut forearm. The stop (`0x10265B20`): the effects let go, the loop stopped, a 1.5 s fade of channel `0xC` into `0x10` (BlackBurnt) through parameter `0x10006` (`CV+0x34C`, `+0x356`), and the decay's ashes (`m_Burning_Decay_SFXTemplate` `VFX_Zombies_Generic_AshesXplod`) chosen. Nothing switches BlackBurnt off. The decay's start picks the normal desintegration first and the ashes only when the zombie still burns then, which the 5 s after death ending before the 6 s decay rarely allows [I].
+
+### 12.3 Electrified [V]
+
+The paf bit `0x400` → `0x102545A0`: behaviour `0xC` (priority 5, channels 2) holding the zap's damage each frame (`A+0x31C`): action 428 `Bunny_Electric` (`ZMB_Hit_Electrocut`, generic `0x80027`) and voice item 22, `CharacterVFX`'s `0x10267220` (`CV+0x1B7`; channel `0xD` on, which the zombies' material library lacks; `m_Electrocuted_SFXTemplate` `VFX_Zombies_Generic_Electrified` sparks on `Spine1`; the X-ray skeleton visual `m_VisualId_Skeleton`, −1 for zombies); a kill plays `0x100011` and item 42, and the body sparks until it decays into `VFX_Zombies_Generic_AshesFall`. **Nothing in the data sends `0x400`**: the Tesla classes (`Effect_Zone_Tesla`, `Weapon_Entity_Tesla`, `Weapon_Puppet_Tesla`, `Tesla_Ray`) have no instance, `Effect_ProjectileElectric` is unreferenced, no script sends it. `m_BoneId_TeslaPlug` (`0xA59D2FE5`) is a bone of none of the 54 skeletons and has no reader. **No zombie is ever electrocuted in the game.**
+
+### 12.4 The rain and the water curtains (corrections)
+
+`CharacterVFX`'s `0x1026AF90` isn't a special zombies' check ([gore.md](gore.md) 2.1's guess): it's the rain. The weather manager (`0x10292900`, `0x10292CE0`) calls `0x10269EA0(on, channel)`: `CV+0x351` set, the rain channel (1 light, 2 heavy) in `CV+0x338`, the splashes `m_ShoulderRain_SFXTemplate` on both shoulders and `m_HeadRain_SFXTemplate` on the head (`CV+0x278..+0x28C`); every (a draw + 1) × 0.4 s `0x1026AF90` projects the zombie on the navmesh (filter 5) and shows them and the channel only when a point lies within √0.05 m (in the open). `0x1026A360` / `0x1026A790` are the waterfalls' curtains (the actor's `+0x310`, from the weather manager's curtain zones). The `CV+0x31C` clock switches channel `0x17` (Death) off after the jammer's exploding death (8.4).
+
+## 13. What every type shares
+
+- **"Special"** (`0x10054120`) [V]: `A+0xD26` (explosive) or `+0x478` (jammer) or `+0x4F8` (any armour) or `+0xCD8` (spitter) or `+0xCEC` (screamer) or `+0xD24` (super); **not the evolved, the stuck zombie nor the doctor alone**. A special zombie takes no firearm head critical (`0x100576E0`, the inline test at `0x100581DB`), no bat critical (`0x10065AF0` → `0x10053AA0`), no virucide roll (`0x10097840`), and counts as a special kill for the score (`0x102A80E0`, kind 2).
+- **The paf receiver** (`0x10097F20`) has two special branches: the explosive's trigger (6.2) and the tank's weak point (11.1); a jammer's own (8). The repo's comment there called `+0xD26` the armour and `+0xE94` the jammer's: they're the explosive and the tank.
+- **The kill statistics** (`0x102E1280`, from `0x1025FDE0`, `0x10260470`, `0x100A3440`; telemetry only): not special → `0xB` (zombie); `A+0xE7A` (the player's zombie) → `0x20`; armour `0xF`; evolved `0xC`; spitter `0xD`; explosive `0xE`; jammer `0x10`; screamer `0x11`; else `0x12` ("sleeper"). So a plain evolved counts as a zombie, a super zombie as a sleeper (known-bugs.md).
+- **The take's draws** (2.3) and the special bodies' voice draw (the armored banks) move the gamecode's random sequences for every zombie made after them.
+
+## 14. Implementation plan
+
+One package per type, in the order they appear in the campaign (2.5), each committed and checked on its own: `zd_player` rows with the type spawned (the level's own spawner, started with `--zapply` and placed with `--zplace` when it waits for a script), its trait doing what the trace says, a render where it's visual; `tools/regress.sh --texts` (and `--renders` for a visual type) against the starting commit's baselines, every difference explained. New code goes in new files where the game has a class or a family (the behaviours, the projectile, the effects); `BunnyActor`'s parts in `bunny/bunny_actor_<type>.cpp`; the hooks in shared files (the take, the controller's tick and states, the behaviour table, the receiver) are a few marked lines.
+
+1. **The special bodies and the take** (all types' stats, evolved complete). `CharactersCyclingManager::specialMake` (`0x102BCC80`), the spawner's type 1; `ZombiTunning`'s type fields; the take's blocks in the DLL's order with their table draws (2.3: stats, speed category, rage, the forced stance category, the flags; the jammer's combo thresholds ×3 and no ragdoll; the spitter's look-at); the link types (`0x100975C0`). The evolved is then complete (3). Check: the Palace's armored, spitter and super zombies (`M06_PalacetoPalaceSAS1`) at 700 / 700 / 950 health and their categories; an evolved in M10 running; the subway's cases identical.
+2. **Armored** (4): the helmet (`m_Armored_WithHelmet`, the `Shape_Manager`'s part `0x40`), the puppet's map 1 (`0x10086A80`) and parameter 10 (`0x100869C0`), the custom bit, the burn's fields, the helmet's maximum by difficulty (`0x10260200`), `forcePunch`'s armour, explosive and Survivor terms, the helmet's ejection (`0x1008CA20`: `TBL_DuplicateShapeObj`, the MOTION throw, item `0x1B`), the voice's armoured items. Check: bat and pistol hits ×0.1 with sparks and `0x19` / `0x1A`; the helmet off on the third head hit with its sound and its thrown body; never a grab while helmeted; a render of the zombie and of the helmet on the floor.
+3. **Spitter** (5): the brain's spit branch (`0x10098FF0`, `0x10098DB0`), the reachable shortcut, state `0x1D`, behaviour `0x55`, the ballistic solve (`physics::Interface` vt+`0x108`, exe `0x643050`), `Projectile_SentFromHand` on its MOTION body, `rabbids::Effect_Zone` / `Effect_Explosion` (the type-2 zone: its sounds, its splash and decal, a pass that sends nothing), the player's spit screen (`0x100E2DF0`, `0x100E2EE0`), the zombie puppet's vt+`0x58` and the SFX manager's templates (the mouth's burst), `CharacterVFX`'s smoke (`0x1026A210`, `0x1026A250`, `0x1026A280`), the dying zone (inert). Check: spits every 5–6 s between 5 and 15 m, 15 damage on the player, the screen's copy; a render of the projectile and the splash.
+4. **Explosive** (6): the receiver's trigger, `Explode`, the `0x80000` dispatch (the kill's notice and credit, the entity manager's destroy list), `Effect_Explosion`'s type 1 and its damage pass (the line of sight, the 2D curves, the shake), `GFX_LightAnim`'s flash, behaviour `0xF` and the hit's explosion branch (the ejection, the limbs, [gore.md](gore.md) 5.2), the burn behaviour 10's start (12), the gas leak. Check: a body shot blows it up, the damage to the player by ring, a nearby zombie thrown and cut, a chain; a render of the explosion.
+5. **Super zombie and the doctor** (7): the rush map (`0x10087170`), the red eyes and the smoke (`0x1026AA30`, `0x1026AA80`, `0x1026AAC0`); the doctor's callback edits (the eye's extraction needs the GamePad's mashing and the inventory: a stand-in or later). Check: the Safe House's super zombie (`--zapply SUPER_ZOMBIE`) rushing, 950 health, 70 a punch.
+6. **Radar jammer** (8): the puppet's map 2 (`0x10086BF0`), her `CharacterVFX` parts (`0x10268420`, `0x10268530`, `0x10268370`, the ghost `0x10268630` / `0x10268930`, `0x102685F0`, the exploding death `0x102682B0` and the Death channel's clock, the puppet's list-4000 case `0x6C`), the health setter's counter (`0x10097500`), the tick's `0x1D` and state `0x1C`, behaviour `0x50` (the hide, the presence voice, the reappearance off-screen), the re-attack (`0x100B4590`), the receiver's skip, the hit's pivot (`+0x90`), the torch's flicker in vt+`0x50` (with every other zombie's clear), the enemy manager's `0x10098320`, the death's jammer phases and the script tests; the DRC manager's jamming and the BOUH's camera need the GamePad's applications (later). Check: the M15 nurses (`M15_PalacetoPalaceSAS1`) teleporting after 350 damage and reappearing off-screen; the torch's curve; a render of the ghost.
+7. **Screamer** (9): the fields, the clock, the aura (`0x10269D50`, `0x10269D90`, `0x10269CC0`, `0x10269D20`), `0x100B29B0` and the tick's `0x20`, state `0x1E`, behaviour `0x5A` with the scream (the copies with `OBJ_DuplicatePosSet`, the sleepers, the paf `0x200000` and the player's shake 6), `Exec_Screamer_ForceScream`. Check: the M17 screamer (`--zapply LD_SPW_Screamer`, made to see) screaming, two copies spawning; a render of its aura.
+8. **Stuck zombie** (10): the flag and type, the maps 4/5/6, the tick's branch and state 9, the finishing blow's type-2 rule. Check: the M02 shutter zombie waking and reaching out.
+
+Later, with their systems: burning (12: behaviours 10 and `0xB`, `CharacterVFX`'s flames and fade) with the molotov and the explosions' burn roll; electrocution (unreachable with the data); the doctor's extraction with the GamePad; the tank (no data); the player's zombie (`PlayerZombieSpawner`: evolved or super by its score, the fake stuck one).
+
+## 15. Retail checks and open questions
+
+Things only the real game can settle:
+
+1. **Armored**: what the sound instance parameter 10 (the helmet) changes; whether a fast series of armoured hits can knock one down; what the two family-bodied armored zombies (church revisit) look like; whether the thrown helmet stays forever.
+2. **Spitter**: whether the impact's splatter really stays for good (`m_CanBeDestroyed` 0); whether a shot can stop the slime ball in flight (`m_DeadIfShooting`); that standing in the puddle does nothing.
+3. **Explosive**: whether shooting an explosive zombie's corpse (killed by a headshot) still blows it up; whether its corpse hisses until it rots; which surfaces block the blast.
+4. **Screamer**: which get-up a woken sleeper plays; how the two electric effects look.
+5. **Stuck**: that the shutter zombie stays in its pose (its `Stance` 29 unused).
+6. **Evolved / super**: whether one ever paths through a ladder link and what it does there.
+7. The doctor's eye (item 535) and what M15 does with it.
+8. **Jammer**: whether her torch flicker shows with other zombies around (8.3: every other zombie clears it); what PC shows of the GamePad's jamming; where the camera ends after the BOUH; whether her teleport displaces a running hit reaction; the ghost's pose (it has no action kit).
+9. **Burning**: a molotov on a zombie: it keeps walking normally, dies after about 7 s (Normal) with one burning death, turns black over 1.5 s; a riot zombie flames for half a second unharmed; whether a corpse catches fire (and decays into ashes).

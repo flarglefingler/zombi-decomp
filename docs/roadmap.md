@@ -47,7 +47,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 ### AI and zombies
 - [ ] **Zombies lose the player as soon as they round a corner** ("dumb as a doorknob"). Verify sight, the 1 s memory, the last-known-position hand-off, smell and noise, the search, and interest points. Ask the user for retail impressions.
 - [ ] **The outfit and head picks** leave pieces missing or odd: trace `Shape_Manager` / the characters manager fully.
-- [ ] **Build the special zombie types** (Owner: Claude): spitter, exploder, riot police (armour), radar jammer, the others in the data.
+- [ ] **Build the special zombie types** (Owner: Claude): spitter, exploder, riot police (armour), radar jammer, the others in the data. Spec and plan: [gameplay/zombie_types.md](gameplay/zombie_types.md) (every type in the data and the DLL, eight packages by how often each appears in the campaign: evolved, armored, spitter, explosive, super and the doctor, the jammer, the screamer, the stuck zombie).
 - [ ] **Verify the rest of the brain:** attacks, traversal, the managers.
 
 ### Weapons
