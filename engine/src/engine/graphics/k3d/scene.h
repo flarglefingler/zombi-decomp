@@ -80,9 +80,9 @@ struct DrawInstance {
     u32 objectKey = 0;
     u32 viiKey = 0;        // visual instance
     u32 lightmapKey = 0;   // lightmap .tex from the world's .lml, 0 if none
-    bool hasSh = false;    // no lightmap and a dynamic object: lit by the probe cloud (USE_SH)
+    bool hasSh = false;    // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
     u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
-    f32 sh[16] = {};       // PS_SHData c0..c3, sampled at the bounds centre
+    f32 sh[16] = {};       // PS_SHData c0..c3; 0x5AE200 zeros the block before its first hit
     f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
     f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)
     u32 meshKey = 0;
@@ -139,12 +139,22 @@ struct LightItem {
 // every frame like the scene's instances (Renderer::setVisualItems). A skinned mesh a skeleton
 // bound (the first-person body's parts) draws with the skeleton's object's matrix and this frame's
 // palette instead (docs/formats/visual.md, Skinned meshes).
+// The run-time render instance's SH block is located by its +0x68 offset. 0x5AE200 zeros its
+// 16 coefficients and starts its cached tetrahedron at -1. 0x4D0570 overwrites the
+// coefficients and frame stamp only on a hit; 0x529FF0 leaves them after a miss.
+struct VisualShData {
+    f32 coefficients[16] = {};
+    u64 frameStamp = 0;
+    bool hasHit = false;
+};
+
 struct VisualItem {
     u32 objectKey = 0;           // its object's .obj (its model's, for a copy)
     u32 viiKey = 0;
     std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
     core::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
+    std::shared_ptr<VisualShData> shData;  // the render instance's persistent SH block
     u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
     SectorList sectors;          // its object's sectors
     // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
@@ -246,7 +256,7 @@ struct Scene {
     std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;
     std::vector<SceneRenderParams> renderParams;
-    std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
+    std::vector<SceneLight> probeClouds;              // active PointCloud items, in world order (0x4D0570)
     std::optional<wor::RenderSettings> settings;     // from the first world that has them
     // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
     // compete by priority (only those applied at start count without scripts).
@@ -289,5 +299,10 @@ struct Scene {
 };
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);
+
+// 0x4D0570: try each active point cloud whose oriented influence box contains p; the first
+// cloud with a containing tetrahedron supplies PS_SHData. A miss leaves out unchanged; the
+// caller decides its USE_SH flag independently.
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16]);
 
 }  // namespace k3d

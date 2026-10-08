@@ -122,6 +122,7 @@ private:
     u32 volumeBone_ = 0;               // the bone it was moved into (0: none)
     core::Mat4 matrix_;                // vi +0x20 (flag 2)
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
+    std::shared_ptr<VisualShData> shData_ = std::make_shared<VisualShData>();  // 0x5ADC90 -> 0x5AE200
     u32 drawMask_ = 0;                 // vi +0x18
     bool registered_ = false;          // registered with the visibility manager
     bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)

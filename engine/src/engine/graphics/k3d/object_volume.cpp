@@ -101,6 +101,10 @@ ObjectVolume lightVolume(const Light& l) {
             v.kind = ObjectVolume::Kind::Sphere;
             v.half = {l.farRadius, l.farRadius, l.farRadius};
             break;
+        case u8(LightType::PointCloud):  // 0x506800 case 12: the influence box (+0x60)
+            v.kind = ObjectVolume::Kind::Box;
+            v.half = l.boxHalfSize;
+            break;
         case 2:
         case u8(LightType::InfiniteEnv):
             v.kind = ObjectVolume::Kind::Infinite;

@@ -70,7 +70,7 @@ struct ProbeCloud {
     std::vector<u16> cellCounts;            // gridX * gridY, row-major in Y
     std::vector<u32> cellFirst;             // derived: start of each cell in cellTetras
 
-    // Barycentric-interpolated SH at a point; falls back to the nearest probe outside the mesh.
+    // 0x4CF790 / 0x4CF8D0: the first tetrahedron containing the point, or no SH.
     bool sample(core::Vec3 p, f32 out[16]) const;
 };
 
