@@ -46,13 +46,13 @@ The opening is playable after 1–8 (with 9 for a real start; until then `--wog`
 ## 4. Open questions
 
 1. The game flow's initial state at a retail boot (campaign.md 2; the direct start's `0x16` is traced).
-2. Each class's restore from its save record (only the door's write and the sequencer's write are traced), and where the bed's resume state is read for a continue.
+2. Each class's restore from its save record (the sequencer's is traced; the others' only by their records' fields), and where the bed's resume state is read for a continue.
 3. The menu's new game / continue / difficulty pages (`0x101A16C0`, `0x101A79A0`) and the Survival start; the test of `gameover`.
 4. The SCR formats and interpreter (package 12).
 5. `rabbids::ActivatorEvent` and the cinematics (package 10): Bink on PC, the RTC worlds.
 6. The objective placeholders' lights (scripts.md 5.3).
 7. The new survivor's name, age and job draw (death.md 6).
-8. `Sequencer_LD`'s `m_Skip` / `m_SkipTriggers` (scripts.md 3).
+8. The bypass replay's details (`0x10248610`, `0x1024E330`, `0x1014D960`; scripts.md 3).
 9. The save payload's exact stream (saves.md 4; retail check 7).
 10. `loading::Interface`'s modes 1 and 3 in detail, and the extra kits' list (`DAT_1038D7B4 +0x98`, streaming.md 4).
 11. The credits' countdown against `GF+0x94` (campaign.md 4; retail check 2).
