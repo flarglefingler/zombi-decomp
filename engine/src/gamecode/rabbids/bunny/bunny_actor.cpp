@@ -476,9 +476,11 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // The rope (m_Constraint, +0xDD4: the hung zombie's): every ragdoll body's sleep thresholds
     // lowered (angular 0.3, linear 0.3, still 0.4 s), the last rope's joint released (vt+0x70),
     // then a point-to-point joint (vt+0x5C) from the rope's MOTION body 0 at its origin to the
-    // ragdoll's head (body 6) at (m_ConstraintLength, 0, 0) in it (+0xEF4). (Its loot callback's
-    // generics 0x1000027 / 0x1000028, the rope's own object (+0xEF0) and skeleton, m_Offset: [I]
-    // not mirrored)
+    // ragdoll's head (body 6) at (m_ConstraintLength, 0, 0) in it (+0xEF4); the rope's object kept
+    // (+0xEF0, 0x1002F9A0) and handed to the body (0x1008D940), which keeps the rope on its neck
+    // after the physics (0x100867A0); the rope's skeleton (+0xEEC) with its top bone (0xF00211B5)
+    // at the rope's origin (SKL_GlobalTranslationSet). (The generics 0x1000027 / 0x1000028 on the
+    // puppet's +0x68 / +0x2D8 and m_Offset: [I] not mirrored)
     if (zd_OBJ* rope = t.constraint ? g_ai_EngineInterface->zd_LevelObjectGet(t.constraint) : nullptr) {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         if (zd_MDF* rm = ai.OBJ_MDFGet(rope, 0x44, 0); rm && puppet_) {
@@ -499,6 +501,13 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
                 rope_ = nullptr;
             }
             rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
+            ropeObject_ = rope;
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(body())) bp->ropeSet(rope);  // vt+0xA4
+            ropeSkeleton_ = ai.OBJ_MDFGet(rope, 6, 0);
+            if (ropeSkeleton_) {
+                const core::Vec3 at = rope->zd_PosGet();  // vt+0x18
+                ai.SKL_GlobalTranslationSet(ropeSkeleton_, i64(0xF00211B5u), &at);
+            }
         }
     }
     // (m_VirucidePolicy into +0xEE4, +0xEB0: [I] not mirrored.) A screamer's spawn (+0xD18) with a

@@ -120,6 +120,10 @@ public:
             soundListStop(gasLeak_);
     }
 
+    // 0x1008D940: the hung zombie's rope (its actor's m_Constraint object, +0xA68) and the rope's
+    // skeleton (OBJ_MDFGet(rope, 6, 0), +0xA6C); null for none
+    void ropeSet(zd_OBJ* rope);
+
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
     // 0x2000 (the object pass's end). [I] What it does (0x1007B520's like: the water ray) isn't
@@ -132,8 +136,9 @@ private:
     static void callbackAfterAnim(ai::Model* puppet);
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
-    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the head's matrices, the effects'
-    // update. [I] Its anti-penetration, hat bone and water ray aren't mirrored.
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the hung zombie's rope
+    // kept on its neck, the head's matrices, the effects' update. [I] Its anti-penetration and
+    // water ray aren't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
@@ -146,6 +151,12 @@ private:
     // (0x1026CD60) with the command test and the speed category
     void animationStep(f32 dt);
 
+    // 0x100867A0's rope block: the rope's object banked toward the neck (OBJ_BankingSet, its sight
+    // kept) and its bottom bone (0xB09596B9) put at the neck (Neck 0x8023796D) with its rotation
+    void ropeFollow();
+
+    zd_OBJ* rope_ = nullptr;          // +0xA68
+    zd_MDF* ropeSkeleton_ = nullptr;  // +0xA6C
     i32 forcedCategory_ = -1;  // +0xACC
     zd_SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
     bool hatEjected_ = false;  // +0xACA

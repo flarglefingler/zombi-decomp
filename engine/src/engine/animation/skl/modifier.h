@@ -44,6 +44,16 @@ public:
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
     void boneTranslationSet(u32 boneHash, core::Vec3 t);
+    // SKL_GlobalTranslationSet (0x716C50): the bone's local translation becomes the world point `t`
+    // through its parent's world matrix (0x6379F0; a root's, the object's world matrix, 0xB65140)
+    // inverted (0x4B0A90, 0x48D030), its rotation kept (0x71A890), and the owners out of date.
+    // Unknown bones are ignored.
+    void globalTranslationSet(u32 boneHash, core::Vec3 t);
+    // [I] Whether a native set a bone (SKL_OwnerSet, SKL_OwnerTranslationSet, SKL_GlobalRotationSet,
+    // SKL_GlobalTranslationSet, SKL_LocalSet): a level object's skinned visuals then draw with this
+    // skeleton's pose instead of the scene's static draw (wor::Objects::renderUpdate)
+    bool zd_Posed() const { return posed_; }
+    void zd_PosedSet() { posed_ = true; }
     // SKL_GlobalRotationGet (0x715C70): the bone's world matrix (0x6379F0: its owner matrix
     // through the object's world matrix, 0x4B0EE0) with its translation the global vector
     // DAT_00DB932C ([I] zero); for an unknown bone the object's matrix ([I] the copy of its
@@ -89,6 +99,7 @@ private:
     Skeleton skeleton_;
     std::vector<core::Mat4> locals_;  // +0x3C
     std::vector<core::Mat4> owners_;  // +0x4C
+    bool posed_ = false;
     bool ownersValid_ = false;        // +0x64
 };
 

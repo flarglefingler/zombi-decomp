@@ -67,7 +67,10 @@ public:
     // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:
     // a pickup's highlight) draws the instance's layers as the run-time items do, in place of its
     // scene draw (wor::Objects::visualItems, placements): the scene's static draws have no instance
-    bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty(); }
+    // or a skinned one whose object's skeleton the gamecode poses (zd_SkinPosedSet,
+    // wor::Objects::renderUpdate: the hung zombie's rope), drawn with that pose
+    bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty() || skinPosed_; }
+    void zd_SkinPosedSet() { skinPosed_ = true; }
     // Shown as an item: registered, or a level visual drawn as one (its object's changes aren't
     // flushed, so it never registers) while the scene's rule shows it (its render flag and its
     // object's control 0x20, as wor::Objects::placements)
@@ -134,6 +137,7 @@ private:
     u32 drawMask_ = 0;                 // vi +0x18
     bool registered_ = false;          // registered with the visibility manager
     bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)
+    bool skinPosed_ = false;           // a level visual drawn as an item with its skeleton's pose
     SectorList sectors_;               // the sectors it's registered in
     struct Binding {                   // vi +0xB0
         std::vector<u8> map;           // +0x54: per skin bone, the skeleton bone's index - 1
