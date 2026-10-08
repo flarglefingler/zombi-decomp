@@ -76,6 +76,13 @@ public:
     // .m_ModifiersByLevel[level]), null past the categories
     const zd_WeaponModifiers* weaponModifiers(u32 category, i32 level) const;
 
+    // --- The items' names (game_manager_items.cpp; docs/gameplay/inventory.md 8) ---
+    // 0x10289010: an item type's name, as the loot log shows it: the scanner application's (the DRC
+    // manager's 18, APPAim 0x101DACA0 with its matchups), but 0x1FB while the quest items'
+    // application holds it, the menus' text bank's file 1 entry 0x1A. [I] Empty without the scanner
+    // application (the DLL dereferences it)
+    static std::string itemName(i32 type);
+
 private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);

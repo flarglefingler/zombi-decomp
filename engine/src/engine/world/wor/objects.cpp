@@ -375,6 +375,13 @@ obj::GameObject* Objects::levelObject(u32 key) {
     return model(key);
 }
 
+obj::GameObject* Objects::kitObject(u32 key) const {
+    if (!key) return nullptr;
+    for (const auto& o : objects_)
+        if (o && o->key() == key && !o->duplicated && !o->destroyed) return o.get();
+    return nullptr;
+}
+
 std::vector<k3d::ObjectPlacement> Objects::placements() const {
     std::vector<k3d::ObjectPlacement> out;
     for (const obj::GameObject* o : level_) {
@@ -561,6 +568,9 @@ void Objects::flush() {
                 for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
         }
     }
+    // Out of the level's list too (a picked-up item is the first level object a run destroys)
+    level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
+                 level_.end());
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 

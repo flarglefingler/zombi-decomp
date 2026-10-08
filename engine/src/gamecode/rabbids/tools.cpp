@@ -14,6 +14,9 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/crouch_area.h"
@@ -98,10 +101,16 @@ public:
                 if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
             std::snprintf(s.prompt, sizeof(s.prompt), "%s", prompt.c_str());
         }
-        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects())
-            s.selectedObject = am->interactiveObjects()->selection(0).object;
+        const InteractiveObjectsManager* iom = nullptr;
+        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
+            iom = am->interactiveObjects();
+            s.selectedObject = iom->selection(0).object;
+        }
         const PlayableActor& actor = *m->actor();
-        if (const InteractiveTemplate* t = actor.currentTemplate()) s.interactionObject = t->object;
+        // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
+        // only while the manager still has it)
+        if (const InteractiveTemplate* t = actor.currentTemplate(); t && (!iom || iom->registered(t)))
+            s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
         s.health = actor.health();
@@ -322,6 +331,56 @@ public:
 
     void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
     void zd_CriticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
+
+    void zd_InventoryStateSet(const zd_InventoryStateInfo* state) override {
+        PlayerManager* m = PlayerManager::instance();
+        if (!m) return;
+        if (!state) {
+            m->zd_InventoryStateSet(nullptr);
+            return;
+        }
+        zd_InventoryLayout l;
+        l.nbSlot = state->nbSlot;
+        l.nbHolster = state->nbHolster;
+        l.hotkeys = state->hotkeys;
+        for (i32 i = 0; i < state->itemCount && i < 30; i++)
+            l.items.push_back({state->items[i].type, state->items[i].count, state->items[i].countMax});
+        l.currentItem = state->currentItem;
+        m->zd_InventoryStateSet(&l);
+    }
+    bool zd_InventoryItemGive(i32 type, i32 count) override {
+        // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
+        PlayerManager* m = PlayerManager::instance();
+        PlayableActor* a = m ? m->actor() : nullptr;
+        Inventory* inv = a ? a->inventory() : nullptr;
+        if (!inv || !inv->fits(type, count)) return false;  // 0x1024A290
+        inv->add(type, count, -1, true);                      // 0x1024A1C0
+        return true;
+    }
+    zd_InventoryInfo zd_InventoryGet() override {
+        zd_InventoryInfo out;
+        const PlayerManager* m = PlayerManager::instance();
+        const PlayableActor* a = m ? m->actor() : nullptr;
+        const Inventory* inv = a ? a->inventory() : nullptr;
+        const AppInventory* app = inv ? inv->application() : nullptr;
+        if (!app) return out;
+        out.present = true;
+        out.nbSlot = app->slotCount();
+        out.equipped = app->equipped();
+        out.currentType = app->currentType();
+        out.currentSlot = app->currentSlot();
+        out.emptySlots = app->emptySlots();
+        out.naked = app->naked();
+        const DRCManager* d = DRCManager::instance();
+        out.backpack = d && d->hasBackpack();
+        for (i32 i = 0; i < AppInventory::kSlots; i++) {
+            const AppInventory::Slot& sl = app->slot(i);
+            out.slots[i] = {sl.type, sl.count, sl.countMax};
+        }
+        out.itemCount = inv->itemCount() < 64 ? inv->itemCount() : 64;
+        for (i32 i = 0; i < out.itemCount; i++) out.items[i] = {inv->itemType(i), inv->itemObject(i)};
+        return out;
+    }
 
     void zd_GameStart() override {
         zd_GameFlow& flow = zd_GameFlow::instance();

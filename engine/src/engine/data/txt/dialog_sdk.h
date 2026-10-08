@@ -21,7 +21,8 @@ public:
 
 private:
     const TextFile* file(u32 key);
-    // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field
+    // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field,
+    // or its variant `sub` when it has that many (vt+0x2C; vt+0x30 passes −1, past any count)
     const TextFile::Entry* entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
     const std::string* line(u32 key);
 

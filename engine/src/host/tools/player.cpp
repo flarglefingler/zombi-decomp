@@ -2,7 +2,7 @@
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
-//           [--matanim target,channel,on,start]
+//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--give-item type,count[,frame]]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -74,7 +74,14 @@
 // type and damage every period seconds, from no sender: a test switch, not the game's. --give NAME
 // gives the player the weapon entity NAME (e.g. WPN_BaseballBat_Entity) at the spawn, selected and
 // taken out: a tools' stand-in for the pickup (docs/deviations.md 7); NAME,clip,reserve sets its
-// clip and a stand-in reserve of its ammunition (the inventory's; none by default).
+// clip and its ammunition's reserve in the inventory's slots after it (none by default).
+// --profile rebirth|new loads the save's player state into the inventory at the spawn, as the actor's
+// spawn applies the save manager's (docs/gameplay/inventory.md 3.3; a tools stand-in, docs/deviations.md
+// T71): the rebirth's m_RebirthState (the bat out, the Browning with 6), the new game's m_DefaultProfile.
+// --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
+// slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
+// count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
+// before that frame (0 by default) as a script's Exec_InventoryAddItem does (abi/tools.h).
 // --ray F,ox,oy,oz,dx,dy,dz[,mask,max] casts a probe ray through the engine's physics::Interface
 // after frame F (world 0, the player's first-person puppet ignored; the bullet's mask 0x50801 and
 // 3 hits by default) and prints its hits (distance, position, normal, object, body kind and part,
@@ -227,6 +234,13 @@ int main(int argc, char** argv) {
     bool rumble = false;
     i32 localSecond = 0;
     bool critRoll = false;  // --crit-roll
+    std::string profile;    // --profile
+    bool inventoryLog = false;  // --inventory
+    struct ItemGive {
+        i32 type = -1, count = 1;
+        u32 frame = 0;
+    };
+    std::vector<ItemGive> itemGives;  // --give-item
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -360,6 +374,14 @@ int main(int argc, char** argv) {
             localSecond = std::atoi(value().c_str());
         } else if (a == "--crit-roll") {
             critRoll = true;
+        } else if (a == "--profile") {
+            profile = value();
+        } else if (a == "--inventory") {
+            inventoryLog = true;
+        } else if (a == "--give-item") {
+            ItemGive g;
+            std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
+            itemGives.push_back(g);
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--hud") {
@@ -441,6 +463,11 @@ int main(int argc, char** argv) {
             std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(), v.c_str());
         });
     player.createPlayer();
+    // --profile: the save's state the spawn loads into the inventory
+    if (!profile.empty() && !player.inventoryProfile(lib, profile)) {
+        std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());
+        return 2;
+    }
     if (haveStart) {
         // The feet at the point, the sight (Y) at the yaw, Z up
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
@@ -468,6 +495,35 @@ int main(int argc, char** argv) {
         }
     }
 
+    // --inventory: a line whenever the inventory changes
+    std::string inventoryLast;
+    auto inventoryCheck = [&](u32 frame) {
+        if (!inventoryLog) return;
+        const zd_InventoryInfo inv = player.inventory();
+        std::string line;
+        char buf[96];
+        if (!inv.present) {
+            line = "none";
+        } else {
+            std::snprintf(buf, sizeof buf, "nb %d eq %d cur %d (%d) empty %d naked %d backpack %d |", inv.nbSlot, inv.equipped,
+                          inv.currentType, inv.currentSlot, inv.emptySlots, int(inv.naked), int(inv.backpack));
+            line = buf;
+            for (int i = 0; i < 30; i++) {
+                if (inv.slots[i].type == -1) continue;
+                std::snprintf(buf, sizeof buf, " %d:%d %d/%d", i, inv.slots[i].type, inv.slots[i].count, inv.slots[i].countMax);
+                line += buf;
+            }
+            line += " | items";
+            for (int i = 0; i < inv.itemCount; i++) {
+                std::snprintf(buf, sizeof buf, " %d%s", inv.items[i].type, inv.items[i].object ? "" : "(gone)");
+                line += buf;
+            }
+        }
+        if (line == inventoryLast) return;
+        inventoryLast = line;
+        std::printf("%6u %7.3f inventory %s\n", frame, frame * dt, line.c_str());
+    };
+    inventoryCheck(0);
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
     // the feet's horizontal move per second, along the camera's right (mvLat) and view (mvFwd)
@@ -1139,8 +1195,15 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f matanim %s channel 0x%X %s: %d levels\n", frame, frame * dt,
                                 ms.target == 0 ? "zombie" : ms.target == 1 ? "weapon" : "arms", ms.channel, ms.on ? "on" : "off", n);
                 }
+            // --give-item: the items given before their frame
+            for (const ItemGive& g : itemGives)
+                if (g.frame == frame) {
+                    const bool ok = player.inventoryItemGive(g.type, g.count);
+                    std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count, ok ? "" : " refused");
+                }
             player.frame(dt, step.input);
             frame++;
+            inventoryCheck(frame);
             // --omniscient: each matching spawner's zombie made omniscient once, when it lives
             if (!omniscientFilter.empty())
                 for (const zd_ZombieState& z : player.zombies()) {

@@ -67,9 +67,23 @@ GameCommands::GameCommands(Console& console, ViewerLink& link) : console_(consol
                const f32 yaw = a.size() > 3 ? f32(std::atof(a[3].c_str())) : 0, pitch = a.size() > 4 ? f32(std::atof(a[4].c_str())) : 0;
                place(p, a.size() > 3 ? &yaw : nullptr, a.size() > 4 ? &pitch : nullptr);
            }});
+    r.add({"give_item", "<item type> [count]",
+           "Gives the player an inventory item as a script's Exec_InventoryAddItem does (docs/gameplay/inventory.md 6): "
+           "the loot popup's line, the slots, a weapon taken out when nothing is equipped. Types: 1 the Browning, 6 the bat, "
+           "101 handgun rounds, 202 a first-aid kit (inventory.md 2.1); the count 1 when left out",
+           kDev, [this](const Args& a) {
+               if (a.empty()) {
+                   console_.print(Level::Warn, "give_item <item type> [count]");
+                   return;
+               }
+               if (!needPlayer("give_item")) return;
+               const int type = std::atoi(a[0].c_str()), count = a.size() > 1 ? std::atoi(a[1].c_str()) : 1;
+               if (link_.player->inventoryItemGive(type, count)) console_.printf(Level::Info, "give_item: %d x %d", type, count);
+               else console_.printf(Level::Warn, "give_item: %d x %d doesn't fit (or no inventory)", type, count);
+           }});
     r.add({"give", "<weapon entity>[,clip,reserve]",
            "Gives the player a weapon, as --play-give does (WPN_BaseballBat_Entity, WPN_HandGunBrowningMP_Entity,12,24): its "
-           "clip (full when left out) and a stand-in reserve of its ammunition (none)",
+           "clip (full when left out) and its ammunition's reserve in the inventory (none)",
            kDev,
            [this](const Args& a) {
                if (a.empty()) {

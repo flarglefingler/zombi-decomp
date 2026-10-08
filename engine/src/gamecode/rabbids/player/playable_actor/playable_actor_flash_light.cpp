@@ -62,6 +62,12 @@ void PlayableActor::flashLightSetBeam(bool high) {
         if (off[k]) g_AIFunctionTable->MDF_Setf(off[k], kMultiplier, 0, 0.0f);
 }
 
+void PlayableActor::flashLightLoad(bool on, f32 battery) {
+    // 0x101F9610's torch: SetOn (0x100E2470) without the drain, the battery (+0xEC0)
+    flashLightSetOn(on, false);
+    battery_ = battery;
+}
+
 void PlayableActor::flashLightSetOn(bool on, bool drain) {
     // 0x100E2470. Unless game flag bit 6 is set ((DAT_10379E8C +0x10CC)->+0x84; [I] no game flags
     // yet, read as 0), with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item

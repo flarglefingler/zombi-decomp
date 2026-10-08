@@ -299,6 +299,35 @@ struct zd_ZombieState {
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
 };
 
+// The save's inventory state (rabbids_save::InventoryLayout and PlayerInventoryState's currentItem),
+// which the tools hand the actor's spawn as the save manager's current player state would
+// (docs/gameplay/inventory.md 3, docs/deviations.md T71).
+struct zd_InventoryStateInfo {
+    i32 nbSlot = 0, nbHolster = 0;
+    u32 hotkeys = 0xFFFFFFFF;
+    i32 itemCount = 0;
+    struct Item {
+        i32 type = -1, count = 0, countMax = 0;
+    } items[30];
+    i32 currentItem = -1;
+};
+
+// The player's inventory as the tools show it (docs/gameplay/inventory.md 2): the application's
+// slots and state (rabbids::AppInventory), the Inventory's item instances.
+struct zd_InventoryInfo {
+    bool present = false;  // an Inventory with its application
+    i32 nbSlot = 0, equipped = -1, currentType = -1, currentSlot = -1, emptySlots = 0;
+    bool naked = false, backpack = false;
+    struct Slot {
+        i32 type = -1, count = 0, countMax = 0;
+    } slots[30];
+    i32 itemCount = 0;
+    struct Item {
+        i32 type = -1;
+        zd_OBJ* object = nullptr;  // the pickup's copy (null once gone)
+    } items[64];
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -388,6 +417,17 @@ public:
     // made; its distance and the special zombies' test unchanged), a test switch standing in for a
     // lucky roll (zd_player --crit-roll).
     virtual void zd_CriticalRollForce(bool on) = 0;
+    // The save manager's current player state's inventory part, which the actor's first spawn applies
+    // (0x100E2BD0 → 0x101BE380 → the load 0x101F9610); null: none (the inventory as its reset left it).
+    // Before the spawn. [I] The save manager isn't mirrored: the tools read the profile's state
+    // (docs/deviations.md T71)
+    virtual void zd_InventoryStateSet(const zd_InventoryStateInfo* state) = 0;
+    // An item given as a script's Exec_InventoryAddItem gives it (0x10020C60: the fit, 0x1024A290,
+    // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
+    // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's
+    // inventory or when it doesn't fit
+    virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
+    virtual zd_InventoryInfo zd_InventoryGet() = 0;
 
 protected:
     ~zd_RabbidsTools() = default;
