@@ -38,7 +38,7 @@ struct FrameUniforms {
     f32 exposure[4];
     f32 debug[4];
     f32 rimColor[4];
-    f32 lighting[4];        // x: world light factor, y: environment intensity
+    f32 lighting[4];        // x: world light factor, y: environment intensity, z: AO switch, w: AO contrast
     f32 post[4];            // x: saturation, y, z: f4_NoiseParams.xy, w: 1 = colour remap
     f32 noiseTransform[4];  // noise UV scale xy, offset zw
     f32 vignette[4];        // f4_VignettingParams (x unused: no blend), 0 strength = off
@@ -768,7 +768,7 @@ struct Renderer::Impl {
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
     id<MTLTexture> aoPosRT, aoRT, aoTempRT, aoResultRT;  // quarter-size work, full-size result; lazy
-    id<MTLRenderPipelineState> aoPositionPass, aoComputePass, aoBlurPass, aoEdgePass, aoResolvePass, aoApplyPass;
+    id<MTLRenderPipelineState> aoPositionPass, aoComputePass, aoComputeAddPass, aoBlurPass, aoEdgePass, aoResolvePass;
     // Volumetric shafts (lighting/lightShaft.metal): per spot with flags 0x240 and a shadow map
     struct ShaftJob {
         f32 world[16], lightProj[16], lightPos[4], distFade[4], color[4];  // lightPos.w: the shadow map's resolution
@@ -1043,8 +1043,8 @@ struct Renderer::Impl {
     std::vector<LodGroup> lodGroups;
 
     bool updateLods(core::Vec3 camera, f32 fovY);
-    void encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu,
-                                u32 w, u32 h, f32 contrast);
+    // The AO's compute passes (0x51A6B0) into aoResultRT, for ZD_AO_LYNGAME only (ZOMBI skips them)
+    void encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu, u32 w, u32 h);
 
     bool lodShown(const DrawItem& d) const { return d.lodGroup < 0 || lodGroups[d.lodGroup].current == d.lodLevel; }
     f32 viewFovY = 1.05f;  // the main camera's vertical field of view (camera +0x84), for the LOD measure

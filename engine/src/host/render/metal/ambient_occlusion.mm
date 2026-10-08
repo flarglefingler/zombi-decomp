@@ -1,4 +1,6 @@
-// The PC's settings-gated screen-space AO (0x4AEF60 -> 0x51A6B0, then 0x51A570).
+// The screen-space AO's compute passes (0x4AEF60 -> 0x51A6B0) into RenderTargetID_AOResult. ZOMBI
+// never runs them (the "Rabbids" project's gate, 0x4AF1E9; renderer.mm): the host draws them only
+// for ZD_AO_LYNGAME. The apply (0x51A570) is in the lighting pass (deferredLight.metal).
 #include "render/metal/renderer_impl.h"
 
 #include <array>
@@ -16,13 +18,12 @@ struct AoUniforms {
     f32 offsetFactor[4];
     f32 parameters[4];
     f32 blur[4];
-    f32 contrast[4];
-    f32 sampleOffset[32][4];
+    f32 sampleOffset[16][4];
 };
 
 // 0x51B320 starts with 5*N random points in [-1, 1]^2, repeatedly merges the closest pair,
 // centres the result, sorts by Y, and sorts each half by X. A fixed seed replaces its run-time
-// random table; the frame selects the 16-tap technique from the 32 generated offsets.
+// random table; the frame draws the 16-tap technique with each half of the 32 offsets.
 std::array<std::array<f32, 2>, 32> samplePattern() {
     std::vector<std::array<f32, 2>> points;
     points.reserve(160);
@@ -55,8 +56,8 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
     mean[0] /= 32.0f, mean[1] /= 32.0f;
     std::array<std::array<f32, 2>, 32> out{};
     for (int i = 0; i < 32; i++) out[i] = {points[i][0] - mean[0], points[i][1] - mean[1]};
-    // 0x51B320 calls qsort once on Y, then on X in each 16-point half. Only the first
-    // half is sampled by the technique chosen in 0x51A6B0.
+    // 0x51B320 calls qsort once on Y, then on X in each 16-point half. 0x51A6B0 draws the
+    // 16-tap technique once with each half.
     std::sort(out.begin(), out.end(), [](const auto& a, const auto& b) { return a[1] < b[1]; });
     std::sort(out.begin(), out.begin() + 16, [](const auto& a, const auto& b) { return a[0] < b[0]; });
     std::sort(out.begin() + 16, out.end(), [](const auto& a, const auto& b) { return a[0] < b[0]; });
@@ -65,16 +66,16 @@ std::array<std::array<f32, 2>, 32> samplePattern() {
 
 }  // namespace
 
-void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu,
-                                            u32 w, u32 h, f32 contrast) {
-    if (!aoPositionPass || !aoComputePass || !aoBlurPass || !aoApplyPass) return;
+void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camera& cam, const FrameUniforms& fu, u32 w,
+                                            u32 h) {
+    if (!aoPositionPass || !aoComputePass || !aoComputeAddPass || !aoBlurPass) return;
     // 0x51A6B0 rounds each quarter-size dimension up to a multiple of 16. The final
     // AOResult target has the full view dimensions.
     const u32 qw = std::max(16u, (u32(std::lround(f32(w) * 0.25f)) + 15u) & ~15u);
     const u32 qh = std::max(16u, (u32(std::lround(f32(h) * 0.25f)) + 15u) & ~15u);
     if (!aoPosRT || aoPosRT.width != qw || aoPosRT.height != qh ||
         !aoResultRT || aoResultRT.width != w || aoResultRT.height != h) {
-        // These targets are lazy because no shipped startup view enables AO.
+        // These targets are lazy: only the diagnostic computes the AO.
         aoPosRT = makeTarget(MTLPixelFormatRGBA16Float, qw, qh);
         aoRT = makeTarget(MTLPixelFormatR8Unorm, qw, qh);
         aoTempRT = makeTarget(MTLPixelFormatR8Unorm, qw, qh);
@@ -101,16 +102,16 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     ao.blur[1] = 10.0f;
     ao.blur[2] = 1.5f / f32(qw);
     ao.blur[3] = 1.5f / f32(qh);
-    ao.contrast[0] = contrast;
-    ao.contrast[1] = 1.0f - contrast;
     static const auto offsets = samplePattern();
-    for (int i = 0; i < 32; i++) ao.sampleOffset[i][0] = offsets[i][0], ao.sampleOffset[i][1] = offsets[i][1];
+    auto setOffsets = [&](int first) {  // c4..c19: the half the draw takes (memcpy from 0xD94E48 / 0xD94F48)
+        for (int i = 0; i < 16; i++) ao.sampleOffset[i][0] = offsets[first + i][0], ao.sampleOffset[i][1] = offsets[first + i][1];
+    };
 
     auto drawTo = [&](id<MTLTexture> target, id<MTLRenderPipelineState> pipeline, const char* label,
                       id<MTLTexture> input, id<MTLTexture> second, id<MTLTexture> third = nil) {
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
         pass.colorAttachments[0].texture = target;
-        pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        pass.colorAttachments[0].loadAction = pipeline == aoComputeAddPass ? MTLLoadActionLoad : MTLLoadActionDontCare;
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
         id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, label);
         [enc setRenderPipelineState:pipeline];
@@ -125,7 +126,10 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     };
 
     drawTo(aoPosRT, aoPositionPass, "AO: position", zReadRT, nil);
-    drawTo(aoRT, aoComputePass, "AO: 16 samples", aoPosRT, normalRT, zReadRT);
+    setOffsets(0);
+    drawTo(aoRT, aoComputePass, "AO: samples 0-15", aoPosRT, normalRT, zReadRT);
+    setOffsets(16);  // blend state 5: added to the first draw's
+    drawTo(aoRT, aoComputeAddPass, "AO: samples 16-31", aoPosRT, normalRT, zReadRT);
     drawTo(aoTempRT, aoBlurPass, "AO: depth blur 1", aoRT, aoPosRT);
     ao.blur[2] *= 2.0f;
     ao.blur[3] *= 2.0f;
@@ -151,18 +155,6 @@ void Renderer::Impl::encodeAmbientOcclusion(id<MTLCommandBuffer> cb, const Camer
     [edgeEnc setFragmentSamplerState:clampSampler atIndex:0];
     [edgeEnc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [edgeEnc endEncoding];
-
-    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = hdrRT;
-    pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
-    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-    id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "AO: multiply lit scene");
-    [enc setRenderPipelineState:aoApplyPass];
-    [enc setFragmentBytes:&ao length:sizeof(ao) atIndex:2];
-    [enc setFragmentTexture:aoResultRT atIndex:0];
-    [enc setFragmentSamplerState:clampSampler atIndex:0];
-    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-    [enc endEncoding];
 }
 
 }  // namespace render
