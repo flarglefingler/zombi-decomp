@@ -24,11 +24,15 @@ struct TextFile {
         u32 lineKey = 0;     // +0 mat_TextEntries[0].h_Key: the .oli
         u16 user0 = 0;       // +0x3C mu16_User0 (1: a message, shown without a button)
         u16 user1 = 0;       // +0x3E mu16_User1
+        // +0x1C (mu_VariantsCount +0x30): mat_VariantsItems' u_RefId, the ids of the entries its
+        // sub-entries are (0x6E2950 reads them as entries: [I] the ids' resolution isn't traced)
+        std::vector<u32> variants;
     };
     std::vector<Entry> entries;
     size_t trailingBytes = 0;  // after the last entry (0 in every shipped file)
 
     const Entry* byRank(u32 rank) const;
+    const Entry* byId(u32 id) const;
 };
 
 // 0x709F50: (version 7 and up) u32 itemCount, then each entry as 0x70A190 serialises it (version

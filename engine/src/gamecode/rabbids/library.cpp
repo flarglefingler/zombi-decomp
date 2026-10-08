@@ -26,6 +26,7 @@
 #include "rabbids/gpe/obstacle_low.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
@@ -148,5 +149,6 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AppInventory>();              // (0x101F2C60's class)
     registerClass<DRCManager>();                // 0x102AFF70
     registerClass<PickableObject>();            // 0x1016A100
+    registerClass<APPAim>();                    // 0x101DD630
     return 0;
 }

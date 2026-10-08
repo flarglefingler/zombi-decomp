@@ -101,10 +101,16 @@ public:
                 if (!hud->slot(i).empty()) prompt += (prompt.empty() ? "" : " / ") + hud->slot(i);
             std::snprintf(s.prompt, sizeof(s.prompt), "%s", prompt.c_str());
         }
-        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects())
-            s.selectedObject = am->interactiveObjects()->selection(0).object;
+        const InteractiveObjectsManager* iom = nullptr;
+        if (const AIManager* am = AIManager::instance(); am && am->interactiveObjects()) {
+            iom = am->interactiveObjects();
+            s.selectedObject = iom->selection(0).object;
+        }
         const PlayableActor& actor = *m->actor();
-        if (const InteractiveTemplate* t = actor.currentTemplate()) s.interactionObject = t->object;
+        // (+0xE40 stays after its interaction; a pickup's template goes with its object, so it's read
+        // only while the manager still has it)
+        if (const InteractiveTemplate* t = actor.currentTemplate(); t && (!iom || iom->registered(t)))
+            s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
         s.health = actor.health();

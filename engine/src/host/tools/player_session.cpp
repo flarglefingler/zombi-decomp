@@ -123,11 +123,14 @@ void PlayerSession::createPlayer() {
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
         if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
-        // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the one
-        // application the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
+        // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
+        // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
         // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
         if (!objects_.load(requireKey(library, "Mng_DRC.obj"))) LOG_WARN("player: no DRC manager");
         if (!objects_.load(requireKey(library, "DRC_AppInventory.obj"))) LOG_WARN("player: no inventory application");
+        // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
+        // lines (docs/gameplay/inventory.md 8)
+        if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)

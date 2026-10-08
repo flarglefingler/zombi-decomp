@@ -559,6 +559,9 @@ void Objects::flush() {
                 for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
         }
     }
+    // Out of the level's list too (a picked-up item is the first level object a run destroys)
+    level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
+                 level_.end());
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 

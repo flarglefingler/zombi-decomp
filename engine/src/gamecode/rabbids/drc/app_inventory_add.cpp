@@ -4,7 +4,9 @@
 #include "rabbids/drc/app_inventory.h"
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
+#include "rabbids/hud/hud.h"
 #include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -56,9 +58,11 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         place(6, 1, -1, true, false, identity);
         place(0x1F6, 1, 99, true, false, identity);
     }
-    // (0x218: +0x9FC = 1, the screen's.) The loot popup's line (the HUD's 0x1012D4C0 with the
-    // kind 2, or 4 for a quest item, the type and the count) unless a map piece: [I] docs/gameplay/
-    // inventory.md 8, package 3, not mirrored yet
+    // (0x218: +0x9FC = 1, the screen's.) The loot log's line (the game manager's HUD, +0x508:
+    // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
+    // clamped) unless a map piece (docs/gameplay/inventory.md 8)
+    if (!mapPiece && type != 0x218)
+        if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
     // (a map piece, not dressed: the quest items' application's map, 0x102AAF10 → 0x1021A0E0 /
     // 0x10219560, the sound 0x1C: [I] not mirrored, no quest items' application)
     i32 placed = 0;
