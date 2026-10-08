@@ -74,6 +74,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **The hammer**, after the inventory: ripping boards off doors, barricading doors with planks.
 
 ### Player
+- [ ] **Camera screen effects follow the view** (Owner: Codex): verify the blood-on-camera and spitter-acid object's placement, hierarchy and particle update against the DLL and exe; fix the floating effect and add moving-camera render checks.
 - [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection. (Owner: Codex) The timed and animation signal paths and the GMat ray are traced; the physics surfaces still use the MOTION stand-in (deviations T8/T16). The location and retail audio comparison in [player.md](player.md#phase-1-player-retail-checks) remain.
 - [ ] **Some vaults end with the player on top of the object,** where retail doesn't. (Owner: Codex) The Safe House sofa and counter follow the shipped root motion and collision; compare the exact objects in retail as [player.md](player.md#phase-1-player-retail-checks) specifies before changing a landing.
 - [ ] **Ladders:** (Owner: Codex)
