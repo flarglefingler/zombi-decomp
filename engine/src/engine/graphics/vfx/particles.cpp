@@ -6,6 +6,7 @@
 
 #include "core/log.h"
 #include "k3d/scene.h"
+#include "mth/matrix.h"
 
 namespace vfx {
 namespace {
@@ -20,6 +21,11 @@ core::Vec3 normalizeOrZero(core::Vec3 v) {
 }
 
 bool nonZero(core::Vec3 v) { return v.x != 0 || v.y != 0 || v.z != 0; }
+
+core::Vec3 transformVector(const core::Mat4& m, core::Vec3 v) {
+    const core::Vec3 o = m.transformPoint({});
+    return m.transformPoint(v) - o;
+}
 
 // Flags stored in float slots are tested as raw bits (test byte ptr [slot], 1): 1.0f reads as off,
 // the integer 1 (a denormal) as on.
@@ -74,7 +80,7 @@ u32 capacityOf(const EmitterDef& d, f32 rate) {
 // The simulation's steps (the generator's), on one emitter of a system.
 void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt);
 void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record = nullptr);
-bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt);
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const core::Mat4* movement);
 void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 normal, f32 dt);
 void send(ParticleSystem& sys, Emitter& e, int k, Particle& p, core::Vec3 normal, f32 dt);
 
@@ -129,6 +135,7 @@ ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKe
         em.element = el;
         em.objectPos = sys.position;
         em.matrix = transform * el.local;
+        em.steppedMatrix = em.matrix;
         for (int a = 0; a < 3; a++)
             em.axes[a] = normalizeOrZero({em.matrix.m[a * 4], em.matrix.m[a * 4 + 1], em.matrix.m[a * 4 + 2]});
         for (int c = 0; c < kEmitterCurveCount; c++)
@@ -262,6 +269,16 @@ namespace {
 // is spawned in the same step, to an earlier one in the next.
 void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     const EmitterDef& d = *e.def;
+    // 0x4E6FD0: a .pam with 0x40 and 0x1000 carries existing particles through the
+    // emitter's change of frame. Newly spawned particles are already at the new matrix.
+    // 0x4E6FD0 -> 0xB64930 compares the old and new emitter matrices at 1e-6.
+    bool moved = false;
+    for (int i = 0; i < 16; i++) moved |= std::fabs(e.matrix.m[i] - e.steppedMatrix.m[i]) > 1e-6f;
+    core::Mat4 delta;
+    const bool follow = moved && (d.parFlags & (ParFlags::kLocalSpace | ParFlags::kFollowTranslation)) ==
+                                     (ParFlags::kLocalSpace | ParFlags::kFollowTranslation);
+    if (follow) delta = mth::mul(mth::invertAffine(e.steppedMatrix), e.matrix);
+    e.steppedMatrix = e.matrix;
     // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
     // emits on its own; InTransfert 2 (all shipped receivers) spawns one particle per record, the
     // oldest first. Records sent to other emitters are dropped.
@@ -345,7 +362,7 @@ void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
         }
     }
     for (size_t i = 0; i < e.particles.size();) {
-        if (updateParticle(sys, e, e.particles[i], dt)) {
+        if (updateParticle(sys, e, e.particles[i], dt, follow ? &delta : nullptr)) {
             i++;
         } else {
             e.particles.erase(e.particles.begin() + ptrdiff_t(i));
@@ -574,6 +591,14 @@ void spawn(Emitter& e, u32 count, f32 dt, const TransferRecord* record) {
         }
         p.acc = p.acc * emitterCurve(kCurveAccelSpawn, 1);
         if (record && (d.parFlags & ParFlags::kParentAcceleration) && d.speedType != 0xE) p.acc = record->parent.acc;
+        // 0x4E12A0, element +0x524 & 0x200: the quad builder applies the live
+        // emitter matrix at draw time. Position, velocity and direction are stored local.
+        if (e.element.flags & ElementFlags::kEmitterSpace) {
+            const core::Mat4 inv = mth::invertAffine(e.matrix);
+            p.pos = inv.transformPoint(p.pos);
+            p.vel = transformVector(inv, p.vel);
+            p.dir = transformVector(inv, p.dir);
+        }
         e.particles.push_back(p);
     }
 }
@@ -622,7 +647,7 @@ void contact(ParticleSystem& sys, Emitter& e, Particle& p, int slot, core::Vec3 
 }
 
 // FUN_004E6FD0 for one particle; false when it dies (one phase: FUN_004E8060 kills it).
-bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
+bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const core::Mat4* movement) {
     const EmitterDef& d = *e.def;
     const PhaseDef& ph = d.phases[0];
     const bool transfers = (d.parFlags & ParFlags::kTransfer) != 0;
@@ -658,6 +683,12 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
     const f32 t = (ph.flags & 0x40) ? p.elapsed / ph.timeMax : p.elapsed * p.invLife;
     auto slot = [&](int s, f32 fallback) { return ph.curves[s].valid ? ph.curves[s].eval(t) : fallback; };
     const f32 scale = e.scale;  // the generator's +0x94: the .par's global size
+    // 0x4E6FD0 rotates +0x40 and +0x7C before the motion, only on a matrix change
+    // and only for particles which existed before this step.
+    if (movement && !p.fresh) {
+        p.vel = transformVector(*movement, p.vel);
+        p.acc = transformVector(*movement, p.acc);
+    }
     if (d.speedType == 0xE) {  // FUN_004E82A0
         p.vel = p.vel + p.acc * dt;
         if (e.curves[kCurveSpeedBoost]) {
@@ -681,6 +712,10 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt) {
     if (ph.curves[kPhaseOffsetX].valid) p.pos.x += ph.curves[kPhaseOffsetX].eval(t);
     if (ph.curves[kPhaseOffsetY].valid) p.pos.y += ph.curves[kPhaseOffsetY].eval(t);
     if (ph.curves[kPhaseOffsetZ].valid) p.pos.z += ph.curves[kPhaseOffsetZ].eval(t);
+    // 0x4E6FD0, +0x274 & 0x1040: after the motion and phase offsets, move the
+    // existing particle from the old emitter frame to the current one.
+    if (movement && !p.fresh) p.pos = movement->transformPoint(p.pos);
+    p.fresh = false;
     // FUN_004E7EB0: rotation
     if (p.angularSpeed != 0) {
         f32 w = p.angularSpeed;
@@ -831,7 +866,10 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
             for (const Particle& p : e.particles) order.push_back(&p);
             if (d.parFlags & ParFlags::kSort) {  // back to front
                 std::stable_sort(order.begin(), order.end(), [&](const Particle* a, const Particle* c) {
-                    return core::length(a->pos - camPos) > core::length(c->pos - camPos);
+                    const bool local = (e.element.flags & ElementFlags::kEmitterSpace) != 0;
+                    const core::Vec3 ap = local ? e.matrix.transformPoint(a->pos) : a->pos;
+                    const core::Vec3 cp = local ? e.matrix.transformPoint(c->pos) : c->pos;
+                    return core::length(ap - camPos) > core::length(cp - camPos);
                 });
             }
             const core::Vec3 X = e.axes[0], Y = e.axes[1], Z = e.axes[2];
@@ -894,7 +932,9 @@ void quadsBuild(const std::vector<const ParticleSystem*>& systems, core::Vec3 ca
                     }
                     right = right * sx;
                     up = up * sy;
-                    core::Vec3 pos = p.pos + core::Vec3{qp.offset[0], qp.offset[1], qp.offset[2]};
+                    const core::Vec3 worldPos = (e.element.flags & ElementFlags::kEmitterSpace)
+                                                    ? e.matrix.transformPoint(p.pos) : p.pos;
+                    core::Vec3 pos = worldPos + core::Vec3{qp.offset[0], qp.offset[1], qp.offset[2]};
                     if (std::fabs(angle) > 0.001f) {
                         const core::Vec3 axis = normalizeOrZero(n);
                         if (d.rotateOffset > 0.01f) pos = pos + normalizeOrZero(rotateAbout(up, axis, -angle)) * d.rotateOffset;

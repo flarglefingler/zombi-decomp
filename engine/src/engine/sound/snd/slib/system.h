@@ -14,6 +14,7 @@
 #include "snd/snk/kit.h"
 #include "snd/slib/category.h"
 #include "snd/slib/mixer.h"
+#include "snd/slib/pan.h"
 #include "snd/slib/set.h"
 #include "snd/slib/smp.h"
 #include "snd/slib/smx.h"
@@ -41,6 +42,7 @@ struct Config {
     u32 sceneMix = 0;                            // SND_SceneMix: _Smx_Config.smx
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
     u32 categories = 0;                          // SND_Category: Categories.sca
+    u32 microConfig = 0;                         // SND_MicroConfig: _Mic_Config.mic
     Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
     u32 maxStreams = 10;                         // SND_MaxStream[PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
@@ -213,6 +215,7 @@ private:
     Streamer streamer_;
     bool background_;
     Listener listener_;
+    PanThresholds panThresholds_;
     std::function<u32(core::Vec3)> occlusion_;
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
