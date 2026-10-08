@@ -179,7 +179,7 @@ i32 seqStart(ai::Model* instance, const reflx::zd_MethodParams*) {
 
 i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // 0x10248DB0 {m_Sequence, m_ReverseTest}: the sequence complete, !m_ReverseTest; else m_ReverseTest.
-    // An index of 0 or less never counts (`test edx, edx; jle`): known-bugs #104
+    // An index of 0 or less never counts (`test edx, edx; jle`): known-bugs #105
     auto* s = dynamic_cast<Sequencer_LD*>(instance);
     const reflx::View* v = methodParams(p);
     if (!s || !v) return 0;
