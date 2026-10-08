@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "rabbids/entity/entity.h"
+#include "rabbids/managers/enemy_manager.h"
 #include "rabbids/puppet/generic_action_map.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/weapons/weapon_entity.h"
@@ -241,6 +242,16 @@ void Puppet::playItem(i32 item, i32 kitRank) {
     if (recordedItem_ >= 0 && item == recordedItem_) recordedInstance_ = instance;
     sounds_.listParamSet(false, 0x78, soundParam10_ ? 1.0f : 0.0f);  // 0x10039E60(0x78, v, 0): the tracked list
     if (followMode_ != 0) sounds_.listOwnerSet(false, object, 1, 1, followMode_);  // 0x10039D40(0, ...)
+}
+
+void Puppet::stop() {
+    // 0x10274490
+    weaponSet(nullptr);  // vt+0x188(0)
+    if (ragdollSome_ && !ragdollIdle_)
+        if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(false);  // +0x298 − 1
+    ragdollSome_ = false;
+    ragdollIdle_ = true;
+    soundsAlwaysSet(false);
 }
 
 void Puppet::soundsAlwaysSet(bool on) {

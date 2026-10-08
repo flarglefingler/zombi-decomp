@@ -187,10 +187,13 @@ int main(int argc, char** argv) {
     };
     std::vector<ZPlace> zplaces;
     std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
-    // --zpaf type,damage,weaponType,part,start,period,count
-    u32 zpafType = 0;
-    f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
-    i32 zpafWeapon = -1, zpafPart = -1, zpafCount = 0;
+    // --zpaf type,damage,weaponType,part,start,period,count (any number)
+    struct ZPaf {
+        u32 type = 0;
+        f32 damage = 0, start = 0, period = 0;
+        i32 weapon = -1, part = -1, count = 0;
+    };
+    std::vector<ZPaf> zpafs;
     std::string give;
     // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
     // bullet's mask 0x50801 and 3 hits by default)
@@ -295,12 +298,14 @@ int main(int argc, char** argv) {
             }
             probes.push_back(pr);
         } else if (a == "--zpaf") {
-            if (std::sscanf(value().c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zpafType), &zpafDamage,
-                            &zpafWeapon, &zpafPart, &zpafStart, &zpafPeriod, &zpafCount) != 7 ||
-                zpafCount < 1) {
+            ZPaf z;
+            if (std::sscanf(value().c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&z.type), &z.damage,
+                            &z.weapon, &z.part, &z.start, &z.period, &z.count) != 7 ||
+                z.count < 1) {
                 std::fprintf(stderr, "--zpaf needs type,damage,weaponType,part,start,period,count (e.g. 0x100032,65,6,6,3,0.5,4)\n");
                 return 2;
             }
+            zpafs.push_back(z);
             melee = true;
         } else if (a == "--zplace") {
             const std::string v = value();
@@ -1089,12 +1094,13 @@ int main(int argc, char** argv) {
             hudFrame = frame + 1;
             if (pafEvery && frame > 0 && frame % pafEvery == 0) player.playerPaf(pafType, pafDamage);
             // --zpaf: `count` pafs to the nearest zombie, the first at `start` s, then every `period`
-            for (i32 k = 0; k < zpafCount; k++)
-                if (frame == u32(std::lround((zpafStart + f32(k) * zpafPeriod) / dt))) {
-                    const bool sent = player.zombiePaf(zpafType, zpafDamage, zpafWeapon, zpafPart);
-                    std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, zpafType,
-                                zpafDamage, zpafWeapon, zpafPart, sent ? "" : " (no zombie)");
-                }
+            for (const ZPaf& z : zpafs)
+                for (i32 k = 0; k < z.count; k++)
+                    if (frame == u32(std::lround((z.start + f32(k) * z.period) / dt))) {
+                        const bool sent = player.zombiePaf(z.type, z.damage, z.weapon, z.part);
+                        std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, z.type,
+                                    z.damage, z.weapon, z.part, sent ? "" : " (no zombie)");
+                    }
             // --zcmd: the commands, before the frame, to the filtered zombies' ragdoll (the puppet's
             // MTN of rank 1, its entity's vt+0x48: the engine's side, the gamecode's gate bypassed)
             for (const RagdollCommand& c : zcmds)

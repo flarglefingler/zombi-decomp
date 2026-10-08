@@ -93,6 +93,9 @@ public:
     // 0x8 asked to apply (the file's 0x4 at load; OBJ_ControlApplySet), 0x400 applies (what the
     // object pass and a table's apply test, 0x63D530)
     static constexpr u32 kControlApply = 0x8, kControlApplied = 0x400;
+    // 0x1000000: destroyed by OBJ_DestroyRequest (0x6CDCF0), whose deletion runs its modifiers'
+    // callbacks of 0xEFFFF too (0x6311A0)
+    static constexpr u32 kControlDestroyRequested = 0x1000000;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
     // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
     // lists or the sectors, and it renders, and shows its lights and visuals, only while its table's

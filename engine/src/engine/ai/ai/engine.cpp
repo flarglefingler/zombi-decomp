@@ -29,6 +29,11 @@ void Engine::zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, Modifi
     callbacks_.add(obj::Modifier::from(aiModifier), list, event, callback);
 }
 
+void Engine::zd_WorldCallbacksRemove(zd_MDF* aiModifier) {
+    // 0x6DB900 -> 0x6059A0 on the world
+    if (aiModifier) callbacks_.remove(obj::Modifier::from(aiModifier));
+}
+
 zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
     return reinterpret_cast<zd_MTH_tt_Curve*>(const_cast<k3d::Curve*>(curves_.get(key)));
 }

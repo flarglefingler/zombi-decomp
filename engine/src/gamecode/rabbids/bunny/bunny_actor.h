@@ -290,6 +290,12 @@ protected:
     // mirrored: the puppet's effects (0x10266250, 0x1026AA80, 0x1026A250, 0x10269D90 / 0x10269D20)
     // and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
+    // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
+    // lists (0x10292B70), then the puppet let go and destroyed (0x1025C270). [I] Not mirrored: its
+    // +0xEB8 record out of the player manager's list +0x1158 (0x101F12C0 -> 0x101F1150: the list
+    // isn't kept here), a player's zombie's HUD part (+0xE7A, 0x1012FBC0: none here), the +0xEE8
+    // object's destruction (never made here)
+    void teardown() override;
 
 private:
     // 0x10098940: the sleeper's perception switched on (detector type 0, m_sleeperDetectionDistance,

@@ -478,19 +478,34 @@ void Objects::flush() {
         if (c & 1) o->stateChange(c & 1);
         o->pendingChanges = 0;
     }
-    // The destroyed objects go (0x614290's queue). Their deletion (0x6311A0) first runs each of their
-    // modifiers' callbacks of 0xDFFFF (0x630940: an effect object's BeforeDestroy_CB), then
-    // (0x632690) a table's link to it is undone (its +0x58's table, 0x6A0C70, 0x6A09F0). [I] Its
-    // other work (0x6103D0, the callbacks of 0xEFFFF with control flag 0x1000000) isn't mirrored
-    for (const auto& o : objects_)
-        if (o->destroyed) {
+    // The destroyed objects go (0x632A60 queues them at the world's +0x418C, which 0x6014C0 deletes
+    // from). Their deletion (0x6311A0) first runs each of their modifiers' callbacks of 0xDFFFF
+    // (0x630940: an effect object's BeforeDestroy_CB) and, for one OBJ_DestroyRequest destroyed
+    // (control 0x1000000), of 0xEFFFF (an entity's BeforeDestroy_CB), then (0x632690) a table's link
+    // to it is undone (its +0x58's table, 0x6A0C70, 0x6A09F0). [I] Its other work (0x6103D0) isn't
+    // mirrored. Those callbacks can destroy more objects (an actor's teardown destroys its puppet):
+    // 0x6014C0 rereads the queue's count, so they go too; here a pass in the world's order repeats
+    // until none is left. The queue's order, its countdown (+0x90, a frame at least) and its 5 ms
+    // budget aren't mirrored (docs/deviations.md T27).
+    std::vector<const obj::GameObject*> deleted;
+    for (bool more = true; more;) {
+        more = false;
+        // (by index: a callback can bring objects in)
+        for (size_t i = 0; i < objects_.size(); ++i) {
+            obj::GameObject* o = objects_[i].get();
+            if (!o->destroyed || std::find(deleted.begin(), deleted.end(), o) != deleted.end()) continue;
+            deleted.push_back(o);
+            more = true;
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
+            if (o->control & obj::GameObject::kControlDestroyRequested)
+                for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
             if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
             // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
             // (0x6059A0)
             if (worldCallbacks_)
                 for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
         }
+    }
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 

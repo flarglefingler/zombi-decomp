@@ -123,6 +123,12 @@ void BunnyActor::zd_Reset() {
     healthSet(maxHealth() * coef, false, true);
 }
 
+void BunnyActor::teardown() {
+    // 0x10097E10
+    if (EnemyManager* m = EnemyManager::instance()) m->unregisterEnemy(object);  // the AI manager's +0x54
+    puppetRelease();  // 0x1025C270
+}
+
 void BunnyActor::zd_Init() {
     // 0x102562C0: the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the table DAT_10366930,
     // 0x1025DE10(0xBF)), +0x2B0..+0x2B8 = −1

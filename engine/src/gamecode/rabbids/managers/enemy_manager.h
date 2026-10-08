@@ -49,6 +49,11 @@ public:
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
     void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+    // 0x10292B70 (a zombie's teardown, 0x10097E10): the object's entries out of the alive list (its
+    // actor's type's count − 1 unless it's a player's zombie, BunnyActor +0xE7A), the dead and the
+    // cadavers. (The original matches each entry's handle's object; the object it's handed is still
+    // whole there.)
+    void unregisterEnemy(zd_OBJ* object);
 
     // 0x10291D10: the alive entries' AI instances that are rabbids::Actors (the class registrator's
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
