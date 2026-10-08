@@ -1,6 +1,6 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
+//           [--zombies] [--zombie NAME] [--looks] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
@@ -39,6 +39,9 @@
 // target, the point and its stimulus, the scripted phase, the path move, the detector, the rage,
 // the speed category). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines
 // of the spawners whose object's name contains NAME.
+// --looks (implies --zombies) adds a line when a spawner's zombie appears with the rest of its
+// body's look (the Shape_Manager's picks, docs/gameplay/zombies.md 7.7): its outfit's object, the
+// head's skin set and colour, the upper and lower bodies' materials and colours, the hat shown.
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
 // name contains NAME there before the first frame, so their zombies spawn there: a test switch
 // (docs/deviations.md 7).
@@ -163,6 +166,7 @@ int main(int argc, char** argv) {
     bool commodes = false;
     bool fields = false;
     bool zombies = false;
+    bool looks = false;  // --looks
     std::string zombieFilter;
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
@@ -245,6 +249,8 @@ int main(int argc, char** argv) {
             fields = withSound = true;
         } else if (a == "--zombies") {
             zombies = true;
+        } else if (a == "--looks") {
+            zombies = looks = true;
         } else if (a == "--zombie") {
             zombies = true;
             zombieFilter = value();
@@ -773,6 +779,12 @@ int main(int argc, char** argv) {
                         z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
                         z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
                         z.speedCategory, z.registered ? 1 : 0);
+            if (looks && z.status == 0 && z.puppet)
+                std::printf("%6u %7.3f spawner %s look %s family %d outfit %d shape %d variant %d head %d skin %d/%d up %d/%d "
+                            "low %d/%d accessory %d hat %d\n",
+                            f, f * dt, objName(z.spawner).c_str(), objName(z.puppet).c_str(), z.family, z.outfit, z.shape,
+                            z.variant, z.head, z.skinSet, z.skinColor, z.upBodyMat, z.upBodyColor, z.lowBodyMat,
+                            z.lowBodyColor, z.accessory, z.hat ? 1 : 0);
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
                 std::string mdf;

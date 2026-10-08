@@ -44,8 +44,9 @@ zd_OBJ* EnumObjectManager::objectById(i32 id) const {
 }
 
 zd_OBJ* EnumObjectManager::pick(i32* id) const {
-    // 0x102C78B0: the weights' sum, four running sums when there are more than three (combined as
-    // (2 + 0) + 3 + 1), then the rest in order
+    // 0x102C78B0: the weights' sum, four running sums when there are more than three (addps over
+    // four lanes, then movhlps / addps / shufps 0xF5 / addss: (2 + 0) + (3 + 1)), then the rest in
+    // order
     const size_t n = objects_.size();
     f32 sum = 0;
     size_t i = 0;
@@ -58,7 +59,7 @@ zd_OBJ* EnumObjectManager::pick(i32* id) const {
             s2 = s2 + objects_[i + 2].weight;
             s3 = s3 + objects_[i + 3].weight;
         }
-        sum = s2 + s0 + s3 + s1;
+        sum = (s2 + s0) + (s3 + s1);
     }
     for (; i < n; i++) sum = sum + objects_[i].weight;
     f32 r = g_zd_RandomTable.next() * sum;
