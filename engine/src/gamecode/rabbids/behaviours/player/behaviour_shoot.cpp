@@ -48,7 +48,7 @@ void zd_BehaviourShoot::enter(bool resumed) {
 
 i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
     // 0x1025E900 (the shot signal's wait, 0x1025BE60 on list 1011, only without +0x20; the
-    // continuous fire's path, [I] not mirrored: no continuous weapon here). A hand-to-hand weapon
+    // continuous fire's path below). A hand-to-hand weapon
     // (vt+0x120): done once the action has played (0x1025BE80); the fire-arms: done once not
     // shooting (vt+0x1F4) with the shot done (types 0x51.. their reload's path, [I] not mirrored)
     (void)dt;
@@ -59,7 +59,31 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
         if (w && w->handToHand()) {
             if (action_ == -1 || pa->puppet()->actions().zd_NotPlaying(action_)) r = kDone;
         } else if (w) {
-            if (!w->shotRunning() && shot_) r = kDone;
+            if (w->attack(0).shootIsContinue && !w->clipEmpty()) {
+                // 0x1025E900: a continuous attack waits for WE+0x610 (0x100574F0), which
+                // readyEnter sets after the previous shot. Each pass gets fresh hits and the
+                // first-person recoil gauge before sending another shot.
+                if (w->shotReadyForContinue()) {
+                    if (!continued_) {
+                        w->continuousSound(true);  // 0x100550F0(1)
+                        continued_ = true;
+                    }
+                    if (const HumanPuppetFPS* fp = pa->puppet() ? pa->puppet()->puppetOfType(1) : nullptr)
+                        w->automaticPrecisionSet(fp->recoilGaugeAtShot());
+                    zd_WeaponHits hits;
+                    w->pressHits(0, hits);
+                    pa->shoot(attack_, hits);  // vt+0x1D8 -> 0x100E6760 and 0x100508F0
+                    if (action_ != -1) {
+                        pa->puppet()->playAction(action_, true, b2_, 0);
+                        pa->puppet()->actions().speedSet(action_, 1.0f);
+                    }
+                }
+            } else if (w->attack(0).shootIsContinue) {
+                // 0x1025E900 -> 0x100542C0: the final round has been spent.
+                r = kDone;
+            } else if (!w->shotRunning() && shot_) {
+                r = kDone;
+            }
         }
     }
     if (abort && r == kRunning) r = kAborted;
@@ -72,7 +96,10 @@ i32 zd_BehaviourShoot::stop(i32 reason) {
     // game flags' bit 6 variant: [I] 0); aborted: the action stopped unless 0x21 runs, then 2
     PlayableActor* pa = actor_;
     if (pa)
-        if (Weapon_Entity* w = pa->weaponInHand()) w->shotEnd();
+        if (Weapon_Entity* w = pa->weaponInHand()) {
+            if (w->attack(0).shootIsContinue) w->continuousSound(false);  // 0x1025E690
+            w->shotEnd();
+        }
     if (reason == kAborted) {
         if (pa && !pa->isRunning(0x21)) {
             if (action_ != -1) pa->puppet()->stopAction(action_);  // 0x1025BFC0

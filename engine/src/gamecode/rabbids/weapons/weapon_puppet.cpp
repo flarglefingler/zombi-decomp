@@ -1,5 +1,7 @@
 #include "rabbids/weapons/weapon_puppet.h"
 
+#include <cmath>
+
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
 #include "rabbids/weapons/weapon_entity.h"
@@ -16,6 +18,9 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     Tuning t(values, kClassName);
     attachType_ = t.i("m_Weapon_AttachType");
     haveLastShootAnimation_ = t.b("m_HaveLastShootAnimation");
+    muzzleFlashTemplate_ = t.key("m_VFX_MuzzleFlash");
+    cartridgeVfxTemplate_ = t.key("m_Cartridge_VFX_Template");
+    cartridgeDelay_ = t.f("m_Cartridge_DelayBeforeEjecting");
     ejectRight_ = t.key("VFX_Ejection_Right_Shotgun");
     ejectLeft_ = t.key("VFX_Ejection_Left_Shotgun");
 }
@@ -44,6 +49,66 @@ void Weapon_Puppet::zd_Update(f32 dt) {
     // 0x10271390 (+0x2A8, the kit merge's request: never set on a weapon's puppet)
     groundTimerUpdate(dt);         // vt+0x160
     actions_.request(dt, object);  // vt+0x78 -> vt+0x134 (0x10273880)
+}
+
+void Weapon_Puppet::muzzleFlash(u32 muzzleBone, i32 weaponType) {
+    // 0x1005EFA0: a copy at the type table's second bone, facing along the puppet's gun.
+    if (!muzzleFlashTemplate_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(muzzleFlashTemplate_);
+    if (!tpl) return;
+    core::Vec3 pos = object->zd_PosGet();
+    if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(muzzleBone)), &pos);
+    const core::Vec3 sight = object->zd_SightGet();
+    if (weaponType == 0xE) {
+        pos.x += sight.x * 0.15f;
+        pos.y += sight.y * 0.15f;
+        pos.z += sight.z * 0.15f;
+    }
+    if (zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos)) {
+        const core::Vec3 banking = object->zd_BankingGet();
+        fx->zd_SightBankingSet(&sight, &banking);
+        // PAR_ResetOldMatrix (AI table 1207): a fresh PAR instance starts with this matrix.
+        ai.OBJ_ControlApplySet(fx, 1);
+        ai.OBJ_ControlRenderSet(fx, 1);
+        ai.OBJ_HieSetFather(fx, object);
+    }
+}
+
+void Weapon_Puppet::casingEject(u32 ejectBone, i32 weaponType) {
+    // 0x1005D7C0 / 0x1005D430: the effect is loose, at the table's first (...fxEject) bone.
+    if (!cartridgeVfxTemplate_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(cartridgeVfxTemplate_);
+    if (!tpl) return;
+    core::Vec3 pos = object->zd_PosGet();
+    if (skeleton_) ai.SKL_GlobalTranslationGet(skeleton_, i64(i32(ejectBone)), &pos);
+    zd_OBJ* fx = ai.OBJ_DuplicatePosSet(tpl, &pos);
+    if (!fx) return;
+    core::Vec3 sight = object->zd_SightGet();
+    const core::Vec3 banking = object->zd_BankingGet();
+    const f32 angle = weaponType == 0x10 ? -1.04719758f : weaponType == 2 ? -0.52359879f : 0.0f;
+    if (angle != 0.0f) {
+        const f32 c = std::cos(angle), s = std::sin(angle), d = core::dot(banking, sight);
+        const core::Vec3 cross = core::cross(banking, sight);
+        sight = {sight.x * c + cross.x * s + banking.x * d * (1.0f - c),
+                 sight.y * c + cross.y * s + banking.y * d * (1.0f - c),
+                 sight.z * c + cross.z * s + banking.z * d * (1.0f - c)};
+    }
+    fx->zd_SightBankingSet(&sight, &banking);
+    ai.OBJ_ControlRenderSet(fx, 1);
+    ai.OBJ_ControlApplySet(fx, 1);
+    ejectedCasing_ = ai.OBJ_ObjRefGet(fx);
+}
+
+void Weapon_Puppet::casingStop() {
+    // 0x1005D8F0: the next pass stops the loose effect's particle emitters.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* fx = ejectedCasing_ ? ai.SCR_ObjRefResolve(ejectedCasing_) : nullptr;
+    zd_MDF* par = fx ? ai.OBJ_MDFGet(fx, 10, 0) : nullptr;
+    if (!par) return;
+    const i64 n = ai.MDF_Geti(par, 0x32, 0);
+    for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
 }
 
 }  // namespace rabbids

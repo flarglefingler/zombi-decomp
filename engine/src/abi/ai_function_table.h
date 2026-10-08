@@ -95,7 +95,9 @@ struct AIFunctionTable {
     i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)
     void* zd_unused_590_590[1];
     void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
-    void* zd_unused_592_619[28];
+    void* zd_unused_592_611[20];
+    i64 (*LIG_TypeGet)(zd_MDF* light);  // 612: the light modifier's .lig type byte (+0xC0)
+    void* zd_unused_613_619[7];
     i64 (*MATANIM_CreateInstanceAnim)(zd_MDF* visual, i64 sub);  // 620, exe 0x7D5460: the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one (0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it
     f32 (*MATANIM_GetFloat)(i64 inst, i64 level, i64 param);  // 621, exe 0x7D5A60: a layer's float parameter (0x499C30: the class's vt+0x68; SplashRabbids 0x1C the clock, 0x1D the threshold, 0x1E the opacity), -1 without an instance
     i64 (*MATANIM_GetInt)(i64 inst, i64 level, i64 param);  // 622, exe 0x7D5BC0: a layer's integer parameter (0x499D00: 0x10000001 active, 0x10000002 the layer count, else the class's vt+0x78), -1 without an instance
@@ -391,6 +393,7 @@ static_assert(offsetof(AIFunctionTable, IO_MouseMove) == 591 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnim) == 620 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetFloat) == 621 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetInt) == 622 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, LIG_TypeGet) == 612 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_SetFloat) == 625 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_SetInt) == 628 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MAT_SubCountGet) == 649 * sizeof(void*));

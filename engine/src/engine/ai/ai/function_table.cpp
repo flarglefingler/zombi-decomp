@@ -5,6 +5,7 @@
 #include "dyn/natives.h"
 #include "io/input.h"
 #include "k3d/material_anim/material_anim_natives.h"
+#include "k3d/light_modifier.h"
 #include "k3d/visual/natives.h"
 #include "mth/float.h"
 #include "mth/float_curve.h"
@@ -91,6 +92,7 @@ AIFunctionTable build() {
     t.MDF_Getf = obj::MDF_Getf;
     t.MDF_OwnerGet = obj::MDF_OwnerGet;
     t.MDF_Setf = obj::MDF_Setf;
+    t.LIG_TypeGet = k3d::LIG_TypeGet;
     t.MDF_Seti = obj::MDF_Seti;
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;

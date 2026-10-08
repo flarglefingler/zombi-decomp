@@ -38,13 +38,13 @@ public:
     // MDF_Seti (0x7E9060): 1 the colour (not done), 2 enables (flag bit 0 |= value & 1), 3
     // disables (&= ~(value & 1)); a change of the enabled bit runs the object's 0x63DB30(1).
     void zd_Seti(u64 key, i64 value) override;
-    // MDF_Setf (0x7E8750): 1 the multiplier, queued to the render side (0x505220, field 0x8B),
-    // which has it before the frame draws; the other parameters aren't done.
+    // MDF_Setf (0x7E8750): 1 the multiplier; keys 100..0x1F6 type-gated parameters.
     void zd_Setf(u64 key, f32 value) override;
-    // MDF_Getf (0x7E7730): 1 the multiplier (+0xE0); the per-type parameters (100..0x1F6) aren't done.
+    // MDF_Getf (0x7E7730): 1 the multiplier (+0xE0), then the implemented per-type parameters.
     f32 zd_Getf(u64 key) const override;
 
-    const Light& light() const { return *file_; }
+    const Light& light() const { return *current_; }
+    LightType type() const { return current_->type; }
     f32 multiplier() const { return multiplier_; }
     u32 flags() const { return flags_; }
     bool registered() const { return registered_; }
@@ -53,6 +53,7 @@ public:
 
 private:
     std::shared_ptr<const Light> file_;  // the .lig's values
+    std::shared_ptr<Light> current_;     // the modifier's mutable light data (+0x30 in the exe)
     u32 flags_ = 0;                      // +0xD4 (the light's +0xA4)
     f32 multiplier_ = 0;                 // +0xE0 (the light's +0xB0)
     bool inactive_ = false;              // modifier flag 0x1000 (0x759340)
@@ -60,5 +61,8 @@ private:
     bool registered_ = false;            // registered with the visibility manager (the item's +0x78)
     SectorList sectors_;                 // the sectors it's registered in
 };
+
+// AI table 612 (the exe's LIG_TypeGet): valid only for a light modifier.
+i64 LIG_TypeGet(zd_MDF* light);
 
 }  // namespace k3d
