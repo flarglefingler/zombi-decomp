@@ -3,12 +3,14 @@
 #include "mot/collision/collide_box_box.h"
 #include "mot/collision/collide_box_capsule.h"
 #include "mot/collision/collide_box_hull.h"
+#include "mot/collision/collide_capsule_hull.h"
 #include "mot/collision/collide_hull_hull.h"
 #include "mot/collision/collide_mesh_box.h"
 #include "mot/collision/collide_mesh_capsule.h"
 #include "mot/collision/collide_mesh_hull.h"
 #include "mot/collision/collide_mesh_sphere.h"
 #include "mot/collision/collide_sphere_box.h"
+#include "mot/collision/collide_sphere_hull.h"
 #include "mot/shapes/shape.h"
 
 namespace mot {
@@ -42,6 +44,10 @@ Entry lookup(u32 a, u32 b) {
     if (a == capsule && b == mesh) return {collideMeshCapsule, true};  // vtable 0xCB32CC -> 0x9047E0
     if (a == box && b == capsule) return {collideBoxCapsule, false};   // vtable 0xCB318C -> 0x92CC50 -> 0x92A530
     if (a == capsule && b == box) return {collideBoxCapsule, true};    // vtable 0xCB32B8 -> 0x903B60
+    if (a == sphere && b == hull) return {collideSphereHull, false};   // vtable 0xCB3164 -> 0x926F30 -> 0x926BC0
+    if (a == hull && b == sphere) return {collideSphereHull, true};    // vtable 0xCB32F4 -> 0x904FB0
+    if (a == capsule && b == hull) return {collideCapsuleHull, false}; // vtable 0xCB31C8 -> 0x92F1A0 -> 0x92E840
+    if (a == hull && b == capsule) return {collideCapsuleHull, true};  // vtable 0xCB331C -> 0x903E80
     return {};
 }
 
