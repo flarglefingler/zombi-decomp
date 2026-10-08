@@ -66,6 +66,7 @@ public:
     void constraintRemoved(Constraint& c);
 
     BroadPhase& broadPhase() { return broadphase_; }
+    const BroadPhase& broadPhase() const { return broadphase_; }
     NarrowPhase& narrowPhase() { return narrowphase_; }
     IslandManager& islands() { return islands_; }
 

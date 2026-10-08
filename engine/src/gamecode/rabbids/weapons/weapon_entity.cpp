@@ -318,8 +318,10 @@ void Weapon_Entity::armingEnter() {
     // owner is a player with a pad slot (its +0x328's +0x1C ≠ −1: the player always has one, T24),
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
-    // (crosshairArmed). [I] The draw sound (vt+0x94 with 4: Wea_HandGun_Swap_In for the pistol) and
-    // the type 0x52's part aren't mirrored. Then the HUD's reload state (0x10053DB0) and, with an
+    // (crosshairArmed); before that the draw sound: vt+0x94 with item 4 (the weapon puppet's kit's
+    // swap in: Wea_HandGun_Swap_In_Gen, Wea_Mel_Bat_SwapIn) into a list of its own, at the owner's
+    // playable actor's object (vt+0x12C's +0x1C, none without an owner). [I] The type 0x52's part
+    // isn't mirrored. Then the HUD's reload state (0x10053DB0) and, with an
     // owner's game player, its actor's inventory's equipped slot (0x1024A7E0(m_WeaponType),
     // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
@@ -327,6 +329,10 @@ void Weapon_Entity::armingEnter() {
     continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
     continuousSoundStarted_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
+    {
+        zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
+        soundPlayAt(4, l, playable ? playable->object : nullptr, 0);
+    }
     if (playable && playable->manager())
         holderObjectKeep();
     else
@@ -657,6 +663,12 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
         return;
     }
     if (auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) continuousInstance_ = wp->playSoundDirect(item, list, 3, value, kitRank);
+}
+
+void Weapon_Entity::swapOutSound() {
+    // 0x100DD480: vt+0x98(5, a list of its own (0x1000EEA0), −1, −1, 0)
+    zd_SoundInstanceList l{{0}, 0};
+    soundPlay(5, l, 0);
 }
 
 void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank) {

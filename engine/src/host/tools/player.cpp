@@ -104,6 +104,9 @@
 // and every change of a run-time item's Projector layer's projections, as the frame's render update
 // left them ("gore projections OBJECT MTA layer L count C last S", then a line per slot with its
 // texture, bone rank and the projector's origin and direction in the world).
+// --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
+// --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
+// past 2 cm (tools/motion_listing.h).
 // --motion [NAME] prints on each row every MOTION body of the run-time objects (those whose object's
 // name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
 // group, its position, and for a bone-linked body the largest difference between its matrix and its
@@ -143,7 +146,6 @@
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
-#include "motion/world.h"
 #include "obj/game_object.h"
 #include "core/log.h"
 #include "k3d/scene.h"
@@ -190,6 +192,8 @@ int main(int argc, char** argv) {
     bool gore = false;
     bool motionRows = false, motionZombies = false;
     std::string motionFilter;
+    bool motionSupportRows = false;
+    std::string motionSupportFilter;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
@@ -340,6 +344,9 @@ int main(int argc, char** argv) {
             melee = true;
         } else if (a == "--gore") {
             gore = true;
+        } else if (a == "--motion-support") {
+            motionSupportRows = true;
+            if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
@@ -467,9 +474,6 @@ int main(int argc, char** argv) {
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
     player.loadNavigation(worlds);
-    // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
-    const motion::World motion = motion::buildWorld(lib, scene.motionObjects);
-    player.setMotion(&motion);
     player.setLevelMotion(lib, scene.motionObjects);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     std::unique_ptr<snd::System> sound;
@@ -1338,6 +1342,7 @@ int main(int argc, char** argv) {
                         if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
                 tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter, motionZombies ? &puppets : nullptr);
             }
+            if (motionSupportRows) tools::motionSupport(lib, player.objects(), frame, frame * dt, motionSupportFilter);
             if (zombies)
                 for (const zd_ZombieState& z : lastZombies)
                     if (z.status >= 0) zombieRow(frame, z);

@@ -163,9 +163,6 @@ public:
     const navigation::Implementation& navigation() const { return navigation_; }
     // MOTION's manager, its worlds and the run-time objects' entities in them (tools)
     const motion::Physics& motion() const { return motion_; }
-    // The level's static MOTION bodies, which the rays' hits read their surface from (the
-    // footsteps' Material; physics/queries.h), null for none.
-    void setMotion(const motion::World* world) { physics_.setMotion(world); }
     // [I] The level's MOTION components whose objects the engine's world doesn't run (the scene's,
     // docs/deviations.md T22, T51 (1)): those whose bodies are all static and whose object has no
     // gamecode instance become entities in world 0 now, so the bodies (a ragdoll's, a prop's) have

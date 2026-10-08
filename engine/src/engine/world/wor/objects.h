@@ -231,6 +231,7 @@ private:
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
+    std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     lyn::UserManager* users_ = nullptr;

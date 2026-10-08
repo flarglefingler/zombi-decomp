@@ -31,7 +31,8 @@ core::Vec3 centreOf(const mot::Aabb& b) {
 f32 norm3(core::Vec3 v) { return std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z); }
 
 // A world ray (world 0, the mask, "any hit": maxHits 0) through the physics interface; whether
-// it hit (result vt+0x10). [I] The stand-ins answer (docs/deviations.md T8, T16)
+// it hit (result vt+0x10): the library's ray on MOTION's bodies (formats/motion_library.md 9.2;
+// front faces only, so "there and back" can disagree on a mesh's one side)
 bool worldRayHits(physics::Interface& q, core::Vec3 origin, core::Vec3 delta, u32 mask) {
     physics::zd_Ray* ray = q.zd_RayNew();
     ray->zd_Set(&origin, &delta);

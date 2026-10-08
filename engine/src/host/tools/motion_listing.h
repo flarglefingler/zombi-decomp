@@ -44,4 +44,14 @@ void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMo
 void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
                 const std::vector<const obj::GameObject*>* only = nullptr);
 
+// zd_player --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
+// not keyframed, not a zone; `filter` as --motion's), one line each: its object, index, whether
+// it's asleep, its box's bottom and the gap under it to what the library's rays meet (five rays
+// down from just above its box's bottom: the centre and the corners drawn in by a tenth; the
+// smallest gap, the object it meets), "FLOAT" when the gap passes 2 cm: what a prop resting on
+// nothing shows; with nothing below, a ray from above its box's top at its centre: a surface met
+// inside the box gives the (negative) gap to it and "SUNK", a body sunk into what should hold it
+void motionSupport(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time,
+                   const std::string& filter);
+
 }  // namespace tools

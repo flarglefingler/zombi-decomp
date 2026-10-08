@@ -340,6 +340,9 @@ public:
     CrouchArea* crouchArea() const { return crouchArea_; }      // +0xC90
     CrouchArea* crouchAreaIn() const { return crouchAreaIn_; }  // +0xC98: the area whose volume the player is in
     const InteractiveTemplate* currentTemplate() const { return currentTemplate_; }  // +0xE40 as it is
+    // Tools: +0xE40's template still exists (the original keeps the pointer after a pickup's
+    // template is gone, and reads it only behind its interaction's handle)
+    bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
     // +0xC70: the landing's reactions (shake, sound, the puppet's landing IK); the vault and the
     // ladder turn them off, the next landing turns them back on
@@ -576,6 +579,7 @@ private:
     ControlInput input_;                    // this frame's (the controller's reads)
     // The interactions
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
+    std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
     zd_BehaviourHandle interaction_;       // +0xE44: its behaviour
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
@@ -592,7 +596,6 @@ private:
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)
     std::vector<f32> rotationModifiers_;  // the controller's +0x68: per-frame turn factors (the push's; the pad's look reads them)
     // The weapons
-    void weaponLowerSound();         // 0x100DD480
     void weaponAimUpdate(f32 dt);    // 0x100E6DF0
     void reloadRequestUpdate(f32 dt);  // 0x100E6DF0's reload part
     f32 delayAutoReload_ = 0.5f;     // +0x90C m_Delay_AutoReload

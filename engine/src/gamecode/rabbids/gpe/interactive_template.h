@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -23,6 +24,9 @@ public:
     // m_needToUseThirdPersonView, m_CanUseInteractiveTemp, m_CollisionExclusionObject; the camera
     // fields, which only a third-person interaction reads, aren't read).
     InteractiveTemplate(const reflx::View& values, const char* className);
+    // Tools: a token that expires with the template (a picked-up item's goes with its object), so
+    // a pointer kept to it can be told dead
+    std::weak_ptr<const char> zd_Life() const { return zd_life_; }
     // 0x10161220: out of the manager's lists
     ~InteractiveTemplate() override;
 
@@ -138,6 +142,7 @@ private:
     bool holdArmed_ = false;         // +0xB4
     f32 holdTime_ = 0;               // +0xB8
     bool forced_ = false;            // +0xBC
+    std::shared_ptr<const char> zd_life_ = std::make_shared<const char>(0);  // (tools, zd_Life)
 };
 
 }  // namespace rabbids

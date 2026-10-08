@@ -111,6 +111,10 @@ public:
     // primary attack's through 0x1005EDB0 (+0x65C) instead, but for weapon types 0xB, 0xC, 0x13,
     // 0x14 with at most one round (+0x65C −1, then the puppet's play at `at`)
     void soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank);
+    // 0x100DD480 (the switch's and the lowering's, 0x100E6890 / 0x100E5A40, on the weapon in use or
+    // in hand): its vt+0x98 with item 5, the weapon puppet's kit's swap out (Wea_HandGun_Swap_Out_Gen,
+    // Wea_Mel_Bat_SwapOut), into a list of its own
+    void swapOutSound();
     // vt+0x154 (0x10051190): a shot of an attack from `pos` along `dir` (+0x554, +0x560): the attack
     // (+0x570, +0x574, +0x4AC), the crosshair's (+0x5E8, m_Crosshair_Shoot's last x), event 10 at
     // once (9 -> 10 -> 0xB). [I] The aim matrix's copy (FUN_10044650 when +0x514 is the identity)
