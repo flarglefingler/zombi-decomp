@@ -58,8 +58,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **Verify the rest of the brain:** attacks, traversal, the managers.
 
 ### Weapons
-- [ ] **Automatic fire** (rifles, SMGs).
-- [ ] **Muzzle flash, shell ejection, bullet trails, impacts** (firearms.md package 7).
+- [ ] **Automatic fire** (Owner: Codex; rifles, SMGs).
+- [ ] **Muzzle flash, shell ejection, bullet trails, impacts** (Owner: Codex; firearms.md package 7).
 - [ ] **Inventory the original way** (firearms.md package 6):
   - **The backpack:** Tab, put the weapon away, the third-person kneel, the bag out, the inventory UI.
   - **The HUD:** the loot popup on the left when an item is picked up or given.
