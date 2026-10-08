@@ -1,6 +1,7 @@
 #include "mot/collision/collision_dispatcher.h"
 
 #include "mot/collision/collide_box_box.h"
+#include "mot/collision/collide_box_capsule.h"
 #include "mot/collision/collide_box_hull.h"
 #include "mot/collision/collide_hull_hull.h"
 #include "mot/collision/collide_mesh_box.h"
@@ -39,6 +40,8 @@ Entry lookup(u32 a, u32 b) {
     if (a == hull && b == mesh) return {collideMeshHull, true};        // vtable 0xCB3330 -> 0x904970
     if (a == mesh && b == capsule) return {collideMeshCapsule, false}; // 0x91F5C0
     if (a == capsule && b == mesh) return {collideMeshCapsule, true};  // vtable 0xCB32CC -> 0x9047E0
+    if (a == box && b == capsule) return {collideBoxCapsule, false};   // vtable 0xCB318C -> 0x92CC50 -> 0x92A530
+    if (a == capsule && b == box) return {collideBoxCapsule, true};    // vtable 0xCB32B8 -> 0x903B60
     return {};
 }
 

@@ -14,6 +14,31 @@ Vec3 apply3(const Frame& f, Vec3 p) { return f.apply(V4::from(p)).xyz(); }
 // A direction through a frame's rotation: (r0·v.x + r1·v.y) + r2·v.z per component (mulRows)
 Vec3 rotate3(const Frame& f, Vec3 v) { return mulRows(f.rotation(), V4::from(v)).xyz(); }
 
+}  // namespace
+
+u32 polytopeSidePlanes(ClipPlane* out, const Frame& fa, const Polytope& a, u32 ref) {
+    // 0x8934F0: each edge × the face's normal, normalised, into the world
+    const PolytopeFace& face = a.faces[ref];
+    const Vec3 m = face.normal;
+    u32 count = 0;
+    Vec3 prev = a.points[a.indices[face.first + face.count - 1]];
+    for (u32 k = 0; k < face.count; k++) {
+        const Vec3 cur = a.points[a.indices[face.first + k]];
+        const Vec3 e{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
+        Vec3 c{e.y * m.z - e.z * m.y, e.z * m.x - e.x * m.z, e.x * m.y - e.y * m.x};
+        const f32 kk = 1.0f / std::sqrt((c.y * c.y + c.x * c.x) + c.z * c.z);
+        c = {kk * c.x, kk * c.y, kk * c.z};
+        const Vec3 cw = rotate3(fa, c);
+        ClipPlane& pl = out[count++];
+        pl.n = cw;
+        pl.d = ((cw.y * fa.t.y + cw.x * fa.t.x) + cw.z * fa.t.z) + ((c.y * prev.y + c.x * prev.x) + c.z * prev.z);
+        prev = cur;
+    }
+    return count;
+}
+
+namespace {
+
 // 0x8BA5A0: B's face most opposed to the plane's normal (in B's frame; the first of equals)
 u32 incidentFace(const Frame& fb, const Polytope& b, Vec3 n) {
     const Vec3 l{(n.y * fb.r0.y + n.x * fb.r0.x) + n.z * fb.r0.z, (fb.r1.y * n.y + fb.r1.x * n.x) + fb.r1.z * n.z,
@@ -135,24 +160,9 @@ u32 faceContacts(Contact* out, u32 max, const Frame& fa, const Polytope& a, cons
             o.w = ((((k & 0x3F) | (((swapped ? 4u : 0u) + 2u) << 6)) << 12 | (inc & 0xFFF)) << 12) | (ref & 0xFFF);
         }
     }
-    // 0x8934F0: the side planes of A's face, each its edge × the face's normal, normalised
+    // 0x8934F0: the side planes of A's face
     ClipPlane planes[kClipMax];
-    u32 planeCount = 0;
-    {
-        Vec3 prev = a.points[a.indices[face.first + face.count - 1]];
-        for (u32 k = 0; k < face.count; k++) {
-            const Vec3 cur = a.points[a.indices[face.first + k]];
-            const Vec3 e{cur.x - prev.x, cur.y - prev.y, cur.z - prev.z};
-            Vec3 c{e.y * m.z - e.z * m.y, e.z * m.x - e.x * m.z, e.x * m.y - e.y * m.x};
-            const f32 kk = 1.0f / std::sqrt((c.y * c.y + c.x * c.x) + c.z * c.z);
-            c = {kk * c.x, kk * c.y, kk * c.z};
-            const Vec3 cw = rotate3(fa, c);
-            ClipPlane& pl = planes[planeCount++];
-            pl.n = cw;
-            pl.d = ((cw.y * fa.t.y + cw.x * fa.t.x) + cw.z * fa.t.z) + ((c.y * prev.y + c.x * prev.x) + c.z * prev.z);
-            prev = cur;
-        }
-    }
+    const u32 planeCount = polytopeSidePlanes(planes, fa, a, ref);
     n = clipPolygon(poly, n, planes, planeCount);
     // 0x90FC70 against the reference plane
     f32 sep[kClipMax];
