@@ -59,6 +59,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ### Weapons
 - [x] **Automatic fire** (Owner: Codex; rifles, SMGs; traced in firearms.md 8.6, all four shipped continuous templates checked headlessly).
+- [x] **No rumble and no dry click from the automatics** (Owner: Claude; the user's live play, 2026-10-08). Every fire mode verified against the DLL ([gameplay/firearms.md](gameplay/firearms.md) 8.6, The fire modes): the single and pump/bolt guns were faithful; the automatics now rumble on every shot (`0x100557AF`), click when empty (`0x10053020`'s continuous play, `0x1025E900`'s empty path), play their burst's tail (`0x1025E690`), and stop on the retail release (behaviour `0x21`, two rounds at least: `0x100F2806`..`0x100F2A63`, retiring T67 (1)); the rumble manager picks as `0x102BE600` does (known-bugs #96, #97). Checks: `auto_burst`, `auto_burst_empty`, `shotgun_empty`.
 - [x] **Muzzle flash, shell ejection, bullet trails, impacts** (Owner: Codex; firearms.md package 7). The bullet's TRG XMen modifier now builds its history strip and draws the active `VertexLitTransparency` layer; its midpoint stencil and fade rate remain [I] (deviations T67, renumber at merge).
 - [ ] **Inventory the original way** (firearms.md package 6):
   - **The backpack:** Tab, put the weapon away, the third-person kneel, the bag out, the inventory UI.

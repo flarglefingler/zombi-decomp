@@ -1,15 +1,15 @@
 // zd_PlayerController's weapon part (0x100F1A90, at the end of the explore state's update and in
 // the stopped state's enter): the swing or the shot (aim held and the attack pressed: behaviour
 // 0x3F for a hand-to-hand weapon, 0x20 for a fire-arm, whose hits are found here, at the press),
-// the push (the attack's push action without the aim: behaviour 0x2B) and the aim (behaviours 0x32
-// / 0x33), each press kept 0.3 s while it can't start. docs/gameplay/melee.md 3.1,
-// docs/gameplay/firearms.md 3.1.
+// the release of a continuous attack (behaviour 0x21), the push (the attack's push action without
+// the aim: behaviour 0x2B) and the aim (behaviours 0x32 / 0x33), each press kept 0.3 s while it
+// can't start. docs/gameplay/melee.md 3.1, docs/gameplay/firearms.md 3.1, 8.6.
 //
 // [I] Not mirrored: the Wii U pad's (DRC) parts (its aim application, actions 0x10A..0x10C), the
-// grabs' escape (behaviour 0x21), the reload's and the
-// shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250: page 0) and its
-// enabled masks (taken as enabled), the game flow's sequence check (0x10288D60), and the actions
-// after the aim's but the reload (the weapon switch, the scope). docs/deviations.md T37, T48.
+// reload's and the shotguns' paths, the game flags' bit 6 (RTS) parts, the input's page (+0x250:
+// page 0) and its enabled masks (taken as enabled), the game flow's sequence check (0x10288D60),
+// and the actions after the aim's but the reload (the weapon switch, the scope). docs/deviations.md
+// T37, T48.
 
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/behaviours/player/behaviour_aim.h"
@@ -92,15 +92,6 @@ void zd_PlayerController::weaponControl(f32 dt) {
     }
     if (!attacking) attackTime_ = -1.0f;
 
-    // [I] A continuous shot's 0x1025E900 update has no input read and otherwise keeps cycling
-    // until the clip is empty. End its resumable record when the fire or aim hold ends. The
-    // release's retail caller is still to be found; this is the controller boundary that owns
-    // the hold state in 0x100F1A90.
-    if (!attacking && w && w->attack(0).shootIsContinue && !swing_.null() && !swing_.ended()) {
-        if (const zd_BehaviourRecord* r = swing_.record(); r && r->behaviour && r->behaviour->id() == 0x20)
-            swing_.kill(true);
-    }
-
     // --- The swing or the shot ---
     // The last shot's handle (+0x88) forgotten once it ended (0x100A14D0); else the chain: the
     // behaviour it holds, 0x3F with a hand-to-hand weapon or 0x20 with a fire-arm, may be followed
@@ -118,10 +109,18 @@ void zd_PlayerController::weaponControl(f32 dt) {
         fire = false;
         if (h2h) {
             if (swing_.null() && a.canDo(0x3F, false)) fire = true;
-        } else {
-            if (swing_.null() && a.canDo(0x20, false)) fire = true;
-            // (else, with a weapon in use and 0x100F3890, the grabs' escape: behaviour 0x21 found
-            // and resumed: [I] not mirrored, docs/deviations.md T48)
+        } else if (swing_.null() && a.canDo(0x20, false)) {
+            fire = true;
+        } else if (w && w->attack(0).shootIsContinue) {
+            // (0x100F2496..0x100F2510) a continuous weapon in use (0x100F3890) whose release,
+            // behaviour 0x21, runs (0x1025D940, 0x100A3790 → 0x1025D6F0: its record's state 2): it's
+            // killed, not to be resumed (0x10097990(1) → 0x1025DC70), and the press shoots
+            if (zd_BehaviourRecord* r = a.behaviours().first(0x21); r && (r->flags & 7u) == zd_BehaviourRecord::kRunning) {
+                zd_BehaviourHandle h;  // (0x10093A10's copy)
+                h.assign(r);
+                h.kill(true);
+                fire = true;
+            }
         }
         // (The game flags' bit 6, RTS, with a one-by-one reload's wait: [I] the flags are 0)
         if (chain || fire) {
@@ -155,12 +154,14 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     b->init(0, hits, action, b2);                           // 0x1025EBF0
                     a.startResumable(swing_, std::move(b));                 // 0x10253DA0
                 } else {
-                    // (+0x1F4, the ammunition, 0x100533B0: read only for weapon types 0xB, 0xC,
-                    // 0x13, 0x14, not kept.) The re-fire armed with a round (0x10072470, 0x100542C0:
-                    // types 2, 0x11, 0x12, a shot whose chambering wasn't seen through): behaviour
+                    // +0x1F4: the weapon in use's ammunition (0x100533B0, 0x100F2757), which the
+                    // release below counts the burst's rounds from. The re-fire armed with a round
+                    // (0x10072470, 0x100542C0: types 2, 0x11, 0x12, a shot whose chambering wasn't
+                    // seen through): behaviour
                     // 0x5F started directly; else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
                     // +0x88. Then PA vt+0x12C -> 0x100E22D0: +0xBC0 / +0xBC2 cleared ([I] their
                     // reader, 0x100DD0E0's latch on signal list 6012, isn't mirrored)
+                    ammunitionAtShot_ = w->ammunition();
                     if (!(w->autoRefireReady() && !w->clipEmpty())) {
                         auto b = std::make_unique<zd_BehaviourShoot>();
                         b->init(0, hits, action, b2);            // 0x1025EBF0
@@ -177,6 +178,29 @@ void zd_PlayerController::weaponControl(f32 dt) {
             }
         }
         pushTime_ = kPushLockOut;  // +0x5C
+    }
+
+    // --- The release of a continuous attack (0x100F2806..0x100F2A63) ---
+    // With the shot's handle (+0x88) held and the attack action bound (page 0's action 6, enabled:
+    // [I] taken as bound; page 1's DRC 0x10B, the game flags' 0x200, the universe's 0x240: not PC's),
+    // the attack held again (its binding's vt+0x1C) and the puppet not in deep water (0x10273F60):
+    // nothing. Otherwise the weapon in hand's (vt+0x1D4) attack 0 continuous: an automatic in use
+    // (types 0x13, 0xC, 0x14, 0xB) with a clip that isn't endless (0x10053A70) waits until two
+    // rounds of the burst have gone (+0x1F4 − 0x100533B0 ≤ 1: a tap fires two); else behaviour 0x21
+    // started resumably (0x100D8570 → the table's 0x1000DAA0, 0x10253DA0) into a handle let go
+    // (0x10024360), which aborts the shot, and the loop stopped (0x100550F0(0))
+    if (!swing_.null()) {
+        const bool held = in->held(action::Fire);
+        Weapon_Entity* inHand = a.weaponInHand();
+        if (!(held && !(p && p->zd_InDeepWater())) && inHand && inHand->attack(0).shootIsContinue) {
+            const i32 type = w ? w->weaponType() : 0;
+            const bool automatic = type == 0x13 || type == 0xC || type == 0x14 || type == 0xB;
+            if (!(automatic && !w->clipEndless() && ammunitionAtShot_ - w->ammunition() <= 1)) {
+                zd_BehaviourHandle h;
+                a.startResumable(h, 0x21);
+                if (inHand->attack(0).shootIsContinue) inHand->continuousSound(false);
+            }
+        }
     }
 
     // --- The push's press (action 9 without the aim) ---

@@ -47,43 +47,45 @@ void zd_BehaviourShoot::enter(bool resumed) {
 }
 
 i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
-    // 0x1025E900 (the shot signal's wait, 0x1025BE60 on list 1011, only without +0x20; the
-    // continuous fire's path below). A hand-to-hand weapon
-    // (vt+0x120): done once the action has played (0x1025BE80); the fire-arms: done once not
-    // shooting (vt+0x1F4) with the shot done (types 0x51.. their reload's path, [I] not mirrored)
+    // 0x1025E900 (the shot signal's wait, 0x1025BE60 on list 1011, only without +0x20). Not
+    // continuous now (the actor's vt+0x1FC, 0x10255E20: the weapon in hand's attack 0 continuous
+    // and its clip not empty, 0x100542C0), so a continuous gun with an empty clip too (its dry
+    // click, or the burst's last round still in its shot): a hand-to-hand weapon (vt+0x120) done
+    // once the action has played (0x1025BE80); a fire-arm done once not shooting (vt+0x1F4) with the
+    // shot done (types 0x51.. their reload's path, [I] not mirrored). Continuous: below
     (void)dt;
     i32 r = kRunning;
     PlayableActor* pa = actor_;
     if (pa) {
         Weapon_Entity* w = pa->weaponInHand();
-        if (w && w->handToHand()) {
+        if (w && w->attack(0).shootIsContinue && !w->clipEmpty()) {
+            // 0x1025E900: a continuous attack waits for WE+0x610 (0x100574F0), which readyEnter
+            // sets after the previous shot. The first pass starts the loop (0x100550F0(1), +0x22);
+            // each pass gets the first-person recoil gauge at the last shot (+0x768 → WE+0x5E0),
+            // fresh hits (vt+0x144) and their paf records (0x100508F0), sends another shot (vt+0x1D8)
+            // and replays the action (0x1025BF60, 0x1025BF00 at speed 1). Then done once the clip is
+            // empty (0x100542C0: the shot's round is only taken at the weapon's update, so a pass
+            // after the last one ends it, through the path above)
+            if (w->shotReadyForContinue()) {
+                if (!continued_) {
+                    w->continuousSound(true);  // 0x100550F0(1)
+                    continued_ = true;
+                }
+                if (const HumanPuppetFPS* fp = pa->puppet() ? pa->puppet()->puppetOfType(1) : nullptr)
+                    w->automaticPrecisionSet(fp->recoilGaugeAtShot());
+                zd_WeaponHits hits;
+                w->pressHits(0, hits);
+                pa->shoot(attack_, hits);  // vt+0x1D8 -> 0x100E6760 and 0x100508F0
+                if (action_ != -1) {
+                    pa->puppet()->playAction(action_, true, b2_, 0);
+                    pa->puppet()->actions().speedSet(action_, 1.0f);
+                }
+            }
+            if (w->clipEmpty()) r = kDone;
+        } else if (w && w->handToHand()) {
             if (action_ == -1 || pa->puppet()->actions().zd_NotPlaying(action_)) r = kDone;
         } else if (w) {
-            if (w->attack(0).shootIsContinue && !w->clipEmpty()) {
-                // 0x1025E900: a continuous attack waits for WE+0x610 (0x100574F0), which
-                // readyEnter sets after the previous shot. Each pass gets fresh hits and the
-                // first-person recoil gauge before sending another shot.
-                if (w->shotReadyForContinue()) {
-                    if (!continued_) {
-                        w->continuousSound(true);  // 0x100550F0(1)
-                        continued_ = true;
-                    }
-                    if (const HumanPuppetFPS* fp = pa->puppet() ? pa->puppet()->puppetOfType(1) : nullptr)
-                        w->automaticPrecisionSet(fp->recoilGaugeAtShot());
-                    zd_WeaponHits hits;
-                    w->pressHits(0, hits);
-                    pa->shoot(attack_, hits);  // vt+0x1D8 -> 0x100E6760 and 0x100508F0
-                    if (action_ != -1) {
-                        pa->puppet()->playAction(action_, true, b2_, 0);
-                        pa->puppet()->actions().speedSet(action_, 1.0f);
-                    }
-                }
-            } else if (w->attack(0).shootIsContinue) {
-                // 0x1025E900 -> 0x100542C0: the final round has been spent.
-                r = kDone;
-            } else if (!w->shotRunning() && shot_) {
-                r = kDone;
-            }
+            if (!w->shotRunning() && shot_) r = kDone;
         }
     }
     if (abort && r == kRunning) r = kAborted;
@@ -91,13 +93,20 @@ i32 zd_BehaviourShoot::update(f32 dt, bool abort) {
 }
 
 i32 zd_BehaviourShoot::stop(i32 reason) {
-    // 0x1025E690: (a continuous attack's end, 0x100550F0; the shotguns' reload sound: [I] the
-    // fire-arms') the weapon in hand's shot ended (0x10256110 -> vt+0x158 = 0x10051430: event 9; the
-    // game flags' bit 6 variant: [I] 0); aborted: the action stopped unless 0x21 runs, then 2
+    // 0x1025E690: the weapon in hand's (vt+0x1D4) continuous attack 0 (vt+0x110(0)'s +0x18) stops
+    // its loop (0x100550F0(0)); weapon types 0x13, 0xC, 0x14, 0xB (the automatics) with fewer rounds
+    // than at the enter (+0x24; 0x100533B0's unlimited ammunition: [I] off) play the burst's tail,
+    // item 3 (vt+0x94 into +0x634 at the weapon's object, kit 0); the weapon's shot ended (0x10256110
+    // -> vt+0x158 = 0x10051430: event 9; the game flags' bit 6 variant: [I] 0); aborted: the action
+    // stopped (0x1025BFC0) unless 0x21 runs, then 2 (types 0x51, 0x52, 0x55, 0x12F's reload: [I] not
+    // mirrored)
     PlayableActor* pa = actor_;
     if (pa)
         if (Weapon_Entity* w = pa->weaponInHand()) {
-            if (w->attack(0).shootIsContinue) w->continuousSound(false);  // 0x1025E690
+            if (w->attack(0).shootIsContinue) w->continuousSound(false);  // 0x100550F0(0)
+            const i32 type = w->weaponType();
+            if (w->clip() < clip_ && (type == 0x13 || type == 0xC || type == 0x14 || type == 0xB))
+                w->soundPlayAt(3, w->tailSoundList(), w->object, 0);  // vt+0x94(3, +0x634, ...)
             w->shotEnd();
         }
     if (reason == kAborted) {

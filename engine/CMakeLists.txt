@@ -473,6 +473,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_shoot_release.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_melee_attack.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_push.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_refire.cpp
