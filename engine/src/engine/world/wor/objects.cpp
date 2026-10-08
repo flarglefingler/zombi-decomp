@@ -465,10 +465,25 @@ void Objects::worldFrameEnd() {
         unpauseDeferred_ = 0;
     }
     if (reinit_) {
-        // 0x601880(0): the pauses' flags cleared ([I] the objects keep theirs: 0x601CF0 isn't traced),
-        // the deferred ones dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
+        // 0x601880(0): the pauses' flags cleared, then the objects re-initialised (0x601CF0(0)), the
+        // deferred pauses dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
         reinit_ = false;
         flags_ &= ~0x3000u;
+        // 0x601CF0(0): 0x601B00 queues every object but a table's shape object (+0x18 & 0x200; and
+        // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init
+        // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
+        // pause flags (+0x18 & 0x300000, and 0xC000) cleared and set again from the world's (unless its
+        // +0x14 & 0x4000000, [I] never set here), none since they were just cleared. [I] Of the
+        // re-init, only the pause flags: the modifiers' vt+0x1C (the AI instances' values re-applied
+        // and their resets, vt+0x10), the matrix, the sectors and the change flags aren't mirrored;
+        // nor 0x601BC0's deletion of the copies OBJ_Duplicate made (+0x18 & 0x10000000) before it
+        // (docs/deviations.md T71)
+        for (const auto& o : objects_) {
+            if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
+            o->flags &= ~0x30C000u;
+            if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
+            if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
+        }
         pauseDeferred_ = unpauseDeferred_ = 0;
         for (const auto& m : worldModifiers_) m->zd_Reinit();
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();

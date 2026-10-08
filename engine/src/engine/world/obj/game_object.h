@@ -37,6 +37,7 @@ public:
     // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as zd_MatrixSetM44)
     void zd_PosSet(const core::Vec3* position) override;
     void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
+    void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation
     // rows (+0x40, +0x50, +0x60 of +0x74). [I] The engine's object keeps one matrix, scale
     // included: its axes stand for the rotation's rows (the same for an unscaled object).

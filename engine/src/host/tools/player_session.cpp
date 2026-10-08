@@ -139,6 +139,11 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
+        // The script methods' objects (docs/gameplay/flow/scripts.md 2, [I] by name): Triggers.obj (in
+        // _kit_fixe) and _kit_interne's Dominapse_TrigTest.obj and Dominapse_TrigExec.obj, whose AI
+        // instances (sharedLib::TriggerTest, sharedLib::TriggerExec) the level scripts' triggers name
+        for (const char* o : {"Triggers.obj", "Dominapse_TrigTest.obj", "Dominapse_TrigExec.obj"})
+            if (!objects_.load(requireKey(library, o))) LOG_WARN("player: no %s", o);
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)

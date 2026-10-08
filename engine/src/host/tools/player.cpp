@@ -230,6 +230,7 @@ int main(int argc, char** argv) {
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
     bool flowLog = false;  // --flow: the game flow's states and events
+    bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -251,6 +252,8 @@ int main(int argc, char** argv) {
             if (!bootState) bootState = key;
         } else if (a == "--flow") {
             flowLog = true;
+        } else if (a == "--seq") {
+            seqLog = true;
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -441,20 +444,30 @@ int main(int argc, char** argv) {
             elementLast[key] = v;
             std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(), v.c_str());
         });
-    // --flow: the game flow's states and events as they happen (the session's start's frames first,
-    // numbered before the script's 0)
-    auto printFlow = [&](i32 frame) {
-        if (!flowLog) return;
-        for (const zd_FlowEvent& e : player.flowEvents()) {
-            switch (e.kind) {
-                case zd_FlowEvent::kEnter: std::printf("%6d flow enter %#x (event %#x)\n", frame, e.a, e.b); break;
-                case zd_FlowEvent::kExit: std::printf("%6d flow exit %#x (event %#x)\n", frame, e.a, e.b); break;
-                case zd_FlowEvent::kEvent:
-                    std::printf("%6d flow event %#x %s\n", frame, e.a, e.b ? "dispatched" : "posted");
-                    break;
-                case zd_FlowEvent::kNote: std::printf("%6d flow %s\n", frame, e.text); break;
-                default: break;
+    // --flow: the game flow's states and events as they happen; --seq: the sequencers' sequences as they
+    // complete (each the sequencer's object and the sequence's index; -1: all of them, rearmed with m_Reinit)
+    auto flowText = [&](const zd_FlowEvent& e) -> std::string {
+        switch (e.kind) {
+            case zd_FlowEvent::kEnter: return flowLog ? core::format("flow enter %#x (event %#x)", e.a, e.b) : "";
+            case zd_FlowEvent::kExit: return flowLog ? core::format("flow exit %#x (event %#x)", e.a, e.b) : "";
+            case zd_FlowEvent::kEvent:
+                return flowLog ? core::format("flow event %#x %s", e.a, e.b ? "dispatched" : "posted") : "";
+            case zd_FlowEvent::kNote: return flowLog ? core::format("flow %s", e.text) : "";
+            case zd_FlowEvent::kSequence: {
+                if (!seqLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                if (e.a < 0) return core::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
+                return core::format("seq %s %d complete", name.c_str(), e.a);
             }
+            default: return "";
+        }
+    };
+    // (the play's frames numbered from 0)
+    auto printFlow = [&](i32 frame) {
+        if (!flowLog && !seqLog) return;
+        for (const zd_FlowEvent& e : player.flowEvents()) {
+            const std::string t = flowText(e);
+            if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
         }
     };
     // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
@@ -480,17 +493,10 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog) return;
+        if (!flowLog && !seqLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
-            std::string what;
-            switch (e.kind) {
-                case zd_FlowEvent::kEnter: what = core::format("enter %#x (event %#x)", e.a, e.b); break;
-                case zd_FlowEvent::kExit: what = core::format("exit %#x (event %#x)", e.a, e.b); break;
-                case zd_FlowEvent::kEvent: what = core::format("event %#x %s", e.a, e.b ? "dispatched" : "posted"); break;
-                case zd_FlowEvent::kNote: what = e.text; break;
-                default: continue;
-            }
-            std::printf("    B%u flow %s\n", frame, what.c_str());
+            const std::string t = flowText(e);
+            if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
         }
     };
     player.startSession(start ? &*start : nullptr);

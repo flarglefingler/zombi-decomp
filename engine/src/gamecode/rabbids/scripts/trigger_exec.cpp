@@ -1,0 +1,30 @@
+#include "rabbids/scripts/trigger_exec.h"
+
+#include "rabbids/scripts/methods.h"
+
+namespace sharedLib {
+
+TriggerExec::TriggerExec(const reflx::View&) {}
+
+namespace {
+// The methods' records (0x10027890: {name, hash, 0, the method}; each method forwards to its body,
+// Exec_GaoControlFlagSet 0x1001B760 -> 0x100201C0...), the mirrored ones in the registration's order.
+// [I] The others (Exec_ReInitObject 0x1001BA90, Exec_DestroyObject 0x1001B520, ... 76 in all) aren't
+// registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
+reflx::zd_Method g_methods[] = {
+    {"Exec_MdfActive", 0, 0, &exec::mdfActive},                                // 0x1001B910
+    {"Exec_MdfVisible", 0, 0, &exec::mdfVisible},                              // 0x1001B940
+    {"Exec_GaoControlFlagSet", 0, 0, &exec::gaoControlFlagSet},                // 0x1001B760
+    {"Exec_Teleporter", 0, 0, &exec::teleporter},                              // 0x1001BEE0
+    {"Exec_Teleport", 0, 0, &exec::teleport},                                  // 0x1001BE20
+    {"Exec_TeleportSight", 0, 0, &exec::teleportSight},                        // 0x1001BEB0
+    {"Exec_OBJ_MultipleCustomBitsSet", 0, 0, &exec::objMultipleCustomBitsSet}, // 0x1001BA30
+    {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
+    {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
+    {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
+};
+}  // namespace
+
+void TriggerExec::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+
+}  // namespace sharedLib

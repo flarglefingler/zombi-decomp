@@ -1,0 +1,27 @@
+#include "rabbids/scripts/trigger_test.h"
+
+#include "rabbids/scripts/methods.h"
+
+namespace sharedLib {
+
+TriggerTest::TriggerTest(const reflx::View&) {}
+
+namespace {
+// The methods' records (0x10036F60: {name, hash, 0, the method}; each forwards to its body,
+// Test_PivotInBV 0x1002E8E0 -> 0x10033600...), the mirrored ones in the registration's order. [I] The
+// others (69 in all) aren't registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
+reflx::zd_Method g_methods[] = {
+    {"Test_AlwaysTrue", 0, 0, &test::alwaysTrue},                        // 0x1002DF20
+    {"Test_AlwaysFalse", 0, 0, &test::alwaysFalse},                      // 0x10212D40
+    {"Test_MultiGAOApply", 0, 0, &test::multiGaoApply},                  // 0x1002E670
+    {"Test_MultiGAORender", 0, 0, &test::multiGaoRender},                // 0x1002E6A0
+    {"Test_PivotInBV", 0, 0, &test::pivotInBV},                          // 0x1002E8E0
+    {"Test_OBJ_CustomBits", 0, 0, &test::objCustomBits},                 // 0x1002E6D0
+    {"Test_OBJ_MultipleCustomBits", 0, 0, &test::objMultipleCustomBits}, // 0x1002E700
+    {"Test_Timer", 0, 0, &test::timer},                                  // 0x1002EB20
+};
+}  // namespace
+
+void TriggerTest::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+
+}  // namespace sharedLib

@@ -53,6 +53,9 @@ public:
     // Z the banking normalised, X = Y × Z normalised (Z.y + 1 first when that's zero), Z = X × Y),
     // set with 0x62FA40(1, 1); the position stays.
     virtual void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) = 0;
+    // vt+0x38 (0x710E80): the same keeping the banking (0xB63390: Z the banking and Y the sight
+    // normalised, X = Y × Z normalised (Y.x + 1 first when that's zero), Y = Z × X)
+    virtual void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) = 0;
     // vt+0x3C (0x710820) and vt+0x40 (0x710F00): the world matrix, as OBJ_MatrixGetM44 /
     // OBJ_MatrixSetM44 (1107 / 1108) read and write it. Columns: X right, Y the sight, Z up;
     // the translation is the position.

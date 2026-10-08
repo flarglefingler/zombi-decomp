@@ -115,6 +115,34 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
     zd_MatrixSetM44(&m);
 }
 
+void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) {
+    // 0x710E80: 0xB63390 builds the rotation keeping the banking (Z), 0x62FA40 sets it (the position kept)
+    auto normalize = [](core::Vec3 v) {  // 0x498B70
+        const f32 l = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+        return l > 0.0f ? v * (1.0f / l) : v;
+    };
+    auto cross = [](core::Vec3 a, core::Vec3 b) {  // 0x498B10
+        return core::Vec3{a.y * b.z - b.y * a.z, b.x * a.z - a.x * b.z, b.y * a.x - a.y * b.x};
+    };
+    core::Vec3 y = normalize(*sight);
+    const core::Vec3 z = normalize(*banking);
+    core::Vec3 x = cross(y, z);
+    if (std::fabs(x.x) <= 1e-7f && std::fabs(x.y) <= 1e-7f && std::fabs(x.z) <= 1e-7f) {  // 0x498CB0
+        y.x = y.x + 1.0f;
+        x = cross(y, z);
+    }
+    x = normalize(x);  // 0x498C00
+    y = cross(z, x);
+    core::Mat4 m = matrix;
+    const core::Vec3 axes[3] = {x, y, z};
+    for (int c = 0; c < 3; c++) {
+        m.at(0, c) = axes[c].x;
+        m.at(1, c) = axes[c].y;
+        m.at(2, c) = axes[c].z;
+    }
+    zd_MatrixSetM44(&m);
+}
+
 void GameObject::zd_ControlRenderSet(bool render) {
     // 0x710F60 -> 0x63E620: control bit 0x20 set or cleared, then 0x632D10
     control = render ? (control | kControlRender) : (control & ~kControlRender);

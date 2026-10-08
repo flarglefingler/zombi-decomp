@@ -1,0 +1,36 @@
+#pragma once
+
+#include "abi/ai_model.h"
+#include "abi/reflx.h"
+#include "reflx/reflection.h"
+
+// sharedLib::TriggerTest (hash 0x71DDC7CA; registration 0x10036F60, 69 methods): the generic script
+// tests, an AI model on the kit objects the triggers name (Triggers.obj, Dominapse_TrigTest) and on the
+// loading objects (a rabbids::DynLoading's own zone test), whose methods test the objects their
+// parameters name (docs/gameplay/flow/scripts.md 2). A test is true when its method's result isn't 0.
+// The families: rabbids/scripts/trigger_test_objects.cpp (always, timers, objects, zones) and
+// rabbids/scripts/trigger_test_missions.cpp (the missions').
+namespace sharedLib {
+
+class TriggerTest final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "sharedLib::TriggerTest";
+
+    explicit TriggerTest(const reflx::View& values);
+
+    // 0x10036F60: the class's methods registered (vt+0x28), those mirrored ([I] docs/deviations.md)
+    static void methodsRegister();
+};
+
+namespace test {
+i32 alwaysTrue(ai::Model*, const reflx::zd_MethodParams*);          // 0x101CB1F0
+i32 alwaysFalse(ai::Model*, const reflx::zd_MethodParams*);         // 0x1005D250
+i32 timer(ai::Model*, const reflx::zd_MethodParams*);               // 0x10034540
+i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams*);       // 0x10032030
+i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams*);  // 0x100320F0
+i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams*);       // 0x10031830
+i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams*);      // 0x10031C30
+i32 pivotInBV(ai::Model*, const reflx::zd_MethodParams*);           // 0x10033600
+}  // namespace test
+
+}  // namespace sharedLib

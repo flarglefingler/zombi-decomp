@@ -470,6 +470,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/key_by_mission.cpp
   src/gamecode/rabbids/flow/map_overwriter.cpp
   src/gamecode/rabbids/managers/level_manager.cpp
+  src/gamecode/rabbids/scripts/trigger.cpp
+  src/gamecode/rabbids/scripts/methods.cpp
+  src/gamecode/rabbids/scripts/trigger_exec.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
+  src/gamecode/rabbids/scripts/trigger_test.cpp
+  src/gamecode/rabbids/scripts/trigger_test_objects.cpp
+  src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/hud/fire_manager.cpp
   src/gamecode/rabbids/managers/shape_manager.cpp
   src/gamecode/rabbids/player/human_puppet_fps_lower_body.cpp
