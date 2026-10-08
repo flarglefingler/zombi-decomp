@@ -85,7 +85,12 @@ mistakes. They should be considered when someone says an image differs from the 
 
 The cache also contains variants for material families not yet handled by the renderer:
 `BasicOpaque` (14), `GPUSprite` (12), `PixelTransparency` (6), `SelfIllumOpaque` (6),
-`SimpleSprite` (4), `VertexTransparency` (15) and `G0/scry_Rendering` (4). The existing
+`SimpleSprite` (4) and `G0/scry_Rendering` (4). The `VertexTransparency` family (15
+cached variants) is now reached by the bullet's TRG XMen item and its shipped
+`VFX_Trail.mat`; the active `VertexLitTransparency` layer uses the PC source's
+`vs_Transparency_NoLighting` / `ps_Transparency_Vertex` path [I: the exact shader-key
+selection is not yet traced] and a rotating UV mapper.
+Other uses of that material family still need a reachability and shader-key check. The existing
 [engine gaps](../engine.md) call out the other material classes and the rain splashes. A cached
 variant alone does not establish which current level or object visibly needs it; these require
 material and scene reachability checks before a source-faithful port. Video, editor, debug and
