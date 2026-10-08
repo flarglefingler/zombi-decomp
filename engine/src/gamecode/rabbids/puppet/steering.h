@@ -21,9 +21,9 @@ struct SteeringTarget {
     core::Vec3 delta;          // +0x30: the actor's offset from where the puppet was, taken off pos
     f32 speed = 0;             // +0x3C: the speed to arrive at
     f32 cruiseSpeed = 0;       // +0x40: the speed on the way, further than the acceleration distance
-    f32 blend = 0;             // +0x44: the command's +0xC0 (the root motion's share of the steering's own)
+    f32 blend = 0;             // +0x44: the command's +0xC0 (the steering's share of the move against the root motion's)
     f32 f48 = 0;               // +0x48: the command's +0xC4
-    i32 i4C = -1;              // +0x4C: the actor's +0x14C
+    i32 i4C = -1;              // +0x4C: the actor's +0x14C, its command's look type (the look-at runs for 1 to 3)
     bool sightExact = false;   // +0x50: face the sight at once (the command's +0x80)
     bool f51 = false;          // +0x51
 };
@@ -35,8 +35,6 @@ public:
     // +0x160 SightSpeedMaxCurve (the spitter's take clears it, 0x100994A0: its turn rate isn't
     // slowed by its speed)
     void sightSpeedCurveSet(zd_MTH_tt_Curve* curve) { sightSpeedCurve_ = curve; }
-    // The puppet's movement states that change the maximum speed (FUN_102720B0 3, 4, 5).
-    enum class Mode { Normal, WallClimbing, Crawling, Aiming };
 
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
     void load(const reflx::View& steering);
@@ -137,7 +135,8 @@ public:
     // +0x204: the yaw rate the sight steering turned at (rad/s; the puppet's +0x268 copies it)
     f32 yawRate() const { return rates_[0]; }
 
-    // FUN_1027E370: the maximum speed of the current mode.
+    // FUN_1027E370: the maximum speed by the puppet's category (climbing 3, crawling 4, aiming 5),
+    // else RUN's or NORMAL's, times the block's variation coefficient and the scale.
     f32 maxSpeed() const;
 
     core::Vec3 velocity() const { return dir_ * speed_; }  // +0x1C8 · +0x1F8
@@ -168,8 +167,6 @@ public:
     bool running = false;   // +0x20E
     f32 accelScale = 1;     // +0x210: the move input slews it to 0.3 in the air (puppet vt+0xBC)
     f32 scale = 1;          // +0x214
-    Mode mode = Mode::Normal;
-    f32 aimingFactor = 1;   // the weapon's factor while aiming (+0xDE0 +0x2EC), no weapon yet
     bool snapToGround = false;  // +0x23C: the ground snap (0x10282250); the first-person puppet sets it
     // +0x23D: this frame, no ground snap, no gravity and no vertical speed kept (the vault's walk-in
     // to a 0x100001D obstacle); cleared after the apply (frameEnd)
@@ -223,7 +220,7 @@ private:
     f32 sightSpeedMaxGet(const SteeringTarget& target) const;
     // FUN_1027E010: the current mode's speed block (climbing, crawling, aiming by the puppet's
     // category, else run or normal by +0x20E)
-    SpeedBlock& block();
+    const SpeedBlock& block() const;
     // FUN_1027E070: the puppet object's sight, its z dropped (unless STEERING_ON_Z) and normalised
     // ((0, 1, 0) when too small); the raw sight while climbing
     core::Vec3 facing() const;

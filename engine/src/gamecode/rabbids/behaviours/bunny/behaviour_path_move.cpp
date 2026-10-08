@@ -454,8 +454,10 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
             recompute_ = 0.0f;
         }
     }
-    // Near a go-to's target or the next waypoint, when no other enemy is nearer to it: the root
-    // motion's share of the move (the submitted command's +0xC0) up to 1 (0.7 for a waypoint)
+    // Near a go-to's target or the next waypoint, when no other enemy is nearer to it: the
+    // steering's share of the move against the root motion's (the submitted command's +0xC0; the
+    // root motion 0x10280320 keeps it of the steering's speed, capped at the category's maximum)
+    // up to 1 (0.7 for a waypoint)
     if (command_.targetType == 1) {
         const f32 r = command_.radius();
         if (r < 1.0f && dist < 3.0f && em) {

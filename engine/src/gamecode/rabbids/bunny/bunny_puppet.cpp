@@ -4,6 +4,7 @@
 
 #include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/pad_rumble.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -39,9 +40,16 @@ BunnyPuppet::~BunnyPuppet() {
 }
 
 void BunnyPuppet::effectSignal(i32 id) {
-    // 0x100861D0: (the pad's rumble, 0x102BE6B0(1.0 for 0.3 s): [I] no pad) the head cut off
-    // (0x102663C0) and smashed (0x10267630)
+    // 0x100861D0: the pad's rumble (0x100861EF..0x1008624F: an inline descriptor, priority 2, mode 1,
+    // no curve, force 1.0 for 0.3 s, to 0x102BE6B0), then the head cut off (0x102663C0) and smashed
+    // (0x10267630)
     if (id != 1) return;
+    PadRumbleDescriptor smash;
+    smash.priority = 2;
+    smash.mode = 1;
+    smash.force = 1.0f;
+    smash.duration = 0.3f;  // 0x3E99999A
+    PadRumble::queue(smash);
     effects_.cut(0x07C159A2);  // Head
     effects_.headSmash();
 }
@@ -205,12 +213,13 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
 }
 
 void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
-    // 0x10085A20 -> 0x100867A0: the head's and the spine's matrices cached (+0x96C, +0x9AC: the
-    // eye, the actor's vt+0x5C), then the effects' update (0x1026AC20, with TIME's dt). [I] Its
-    // anti-penetration (0x1008CD50), look-at (0x100CF1F0), the hat's bone (+0xA68 / +0xA6C) and
-    // the water ray (0x102754D0) aren't mirrored.
+    // 0x10085A20 -> 0x100867A0: the look-at (0x100CF1F0, with TIME's dt), the head's and the
+    // spine's matrices cached (+0x96C, +0x9AC: the eye, the actor's vt+0x5C), then the effects'
+    // update (0x1026AC20). [I] Its anti-penetration (0x1008CD50, before the look-at), the hat's
+    // bone (+0xA68 / +0xA6C) and the water ray (0x102754D0) aren't mirrored.
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    p.lookAtUpdate(dt);
     p.headMatricesCache();
     p.effects_.update(dt);
 }

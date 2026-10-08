@@ -134,7 +134,9 @@ struct AIFunctionTable {
     f32 (*MTH_FloatRand)(f32 min, f32 max);  // 764, exe 0x650800: min + (max - min) × the engine's random table's next value (core::randomTable)
     void* zd_unused_765_788[24];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
-    void* zd_unused_790_822[33];
+    void* zd_unused_790_811[22];
+    void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
+    void* zd_unused_813_822[10];
     f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
     void* zd_unused_824_1051[228];
     i64 (*OBJ_ApplyRankGet)(zd_OBJ* object);  // 1052, exe 0x6CC910: mu8_ApplyPrio, the rank the object pass runs it at
@@ -195,7 +197,10 @@ struct AIFunctionTable {
     void (*SCR_AddFilter)(i64 filter, i64 a, i64 b, i64 c, i64 d);  // 1329, exe 0x667E20: a filter queued in the world's query context for the next zone or ray query (0x63C7C0)
     void* zd_unused_1330_1380[51];
     zd_OBJ* (*SCR_ObjRefResolve)(zd_OBJRef* ref);  // 1381, exe 0x66E120: the object a reference names (0x606D50), null once it's destroyed
-    void* zd_unused_1382_1476[95];
+    void* zd_unused_1382_1472[91];
+    void (*SKL_GlobalRotationGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1473, exe 0x715C70: a bone's world matrix (0x6379F0) without its translation; the object's world matrix for an unknown bone
+    void (*SKL_GlobalRotationSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1474, exe 0x715EA0: a bone's world rotation: its local's 3x3 becomes m against its parent's world matrix (the object's for a root) inverted, its translation kept; its children follow
+    void* zd_unused_1475_1476[2];
     void (*SKL_GlobalTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
     void* zd_unused_1478_1498[21];
     void (*SKL_OwnerTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
@@ -407,6 +412,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(v
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
@@ -445,6 +451,8 @@ static_assert(offsetof(AIFunctionTable, PAR_SubFX_Geti) == 1210 * sizeof(void*))
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Seti) == 1213 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_AddFilter) == 1329 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_ObjRefResolve) == 1381 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationGet) == 1473 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationSet) == 1474 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationGet) == 1477 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
