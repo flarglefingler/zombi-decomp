@@ -369,7 +369,18 @@ void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 fra
                 motion::PhysicsBody& w = m->entity()->body(i);
                 const mot::Body& b = w.library();
                 if (b.isStatic() || w.keyframed() || (b.proxy.flags & mot::Proxy::Phantom) || !w.enabled()) continue;
-                const mot::Aabb& box = b.proxy.aabb;
+                // The box of the shapes that collide (a prop's query-only mesh, group 13, isn't one
+                // and can reach past its hull); the proxy's when none does
+                mot::Aabb box = b.proxy.aabb;
+                bool any = false;
+                for (const mot::ShapeEntry& e : b.entries()) {
+                    if (!(e.flags & mot::ShapeEntry::Collidable)) continue;
+                    const mot::Aabb a = e.shape->aabb(e.transformIn(b.transform()));
+                    if (!any) box = a;
+                    box.min = {std::min(box.min.x, a.min.x), std::min(box.min.y, a.min.y), std::min(box.min.z, a.min.z)};
+                    box.max = {std::max(box.max.x, a.max.x), std::max(box.max.y, a.max.y), std::max(box.max.z, a.max.z)};
+                    any = true;
+                }
                 const f32 dx = (box.max.x - box.min.x) * 0.4f, dy = (box.max.y - box.min.y) * 0.4f;
                 const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f;
                 const f32 top = box.min.z + 0.05f;
