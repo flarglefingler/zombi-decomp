@@ -167,15 +167,47 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
     }
     LOG_INFO("sound: %zu emitters (%zu start on their own), %zu sound fields", emitters_.size(), autoEmitters(),
              fields_.size());
+    system_.setOcclusionEvaluator([this](core::Vec3 source) { return occlusionFrequency(source); });
 }
 
 SoundWorld::~SoundWorld() {
+    system_.setOcclusionEvaluator({});
     for (auto& e : emitters_) stopKit(*e);
     for (auto& f : fields_) {
         for (auto& layer : f->layers) {
             for (auto& slot : layer.slots) system_.stop(slot.instance);
         }
     }
+}
+
+// SNF callback 0x6DE130, invoked by a type-24 filter insert with bit 31 set at 0x5F52A0.
+// It probes down from the source to find its sound-field area, then compares it with the
+// listener's area. [I] In a bind, either side's frequency rises toward 20 kHz with its
+// share of the door progression; overlap priority remains untraced (deviations.md T66).
+// The executable uses field flags 4 for layer 0, otherwise 8 for 1.
+u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
+    const Field* chosen = nullptr;
+    int area = -1, layer = 0;
+    f32 highest = -1e30f;
+    for (const auto& fp : fields_) {
+        const Field& f = *fp;
+        if (!(f.field.flags & 12)) continue;
+        const int l = (f.field.flags & 4) ? 0 : 1;
+        const auto hit = f.mesh->below(f.toLocal.transformPoint(source), f.field.rayDepth);
+        if (!hit || hit->z < highest) continue;
+        chosen = &f;
+        highest = hit->z;
+        area = hit->area[l];
+        layer = l;
+    }
+    if (!chosen || area < 0) return 0;
+    const Field::LayerState& st = chosen->layers[layer];
+    const u32 closed = system_.config().occlusionInitFreq;
+    if (st.state == 1) return st.area == area ? 0 : closed;
+    if (st.state != 2 || st.bind < 0 || size_t(st.bind) >= chosen->sides[layer].size()) return 0;
+    const auto [side0, side1] = chosen->sides[layer][st.bind];
+    const f32 open = area == side0 ? 1.0f - st.weight : area == side1 ? st.weight : 0.0f;
+    return u32(roundAway(f32(closed) + std::clamp(open, 0.0f, 1.0f) * f32(20000 - closed)));
 }
 
 size_t SoundWorld::autoEmitters() const {
@@ -358,9 +390,9 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
     if (entry != 0) e.signals &= ~5u;
 }
 
-// Area lookup (0x6DF5F0) and the per-layer update (0x6DE8F0 / 0x6DBDC0) for the ambience
-// layer. Layer 1 (mix snapshots) is only tracked for the status line: scene mixes and
-// reverb aren't applied yet.
+// Area lookup (0x6DF5F0) and the per-layer update (0x6DE8F0 / 0x6DBDC0) for both the
+// ambience and room-mix layers. The executable starts the bank item for either layer through
+// the same 0x6DF3A0 path; the bank item in layer 1 is a scene-mix snapshot.
 void SoundWorld::updateField(Field& f) {
     const core::Vec3 p = f.toLocal.transformPoint(listener_.position);
     const auto hit = f.mesh->below(p, f.field.rayDepth);
@@ -430,7 +462,6 @@ void SoundWorld::updateField(Field& f) {
         }
         st.volume[0] = volume[0];
         st.volume[1] = volume[1];
-        if (l != 0) continue;  // mix snapshots: not played
         // Keep the instances of areas still wanted, stop the others, start the new ones.
         Field::Slot next[4];
         for (int i = 0; i < 2; i++) {
@@ -448,9 +479,9 @@ void SoundWorld::updateField(Field& f) {
         }
         for (int i = 0; i < 2; i++) {
             if (want[i] < 0) continue;
-            if (!next[i].instance && f.banks[0] && size_t(want[i]) < f.banks[0]->items.size()) {
+            if (!next[i].instance && (!sourceOnly_ || l == 1) && f.banks[l] && size_t(want[i]) < f.banks[l]->items.size()) {
                 // FUN_006DF3A0: the bank item, played in 2D.
-                const Bank::Item& item = f.banks[0]->items[want[i]];
+                const Bank::Item& item = f.banks[l]->items[want[i]];
                 PlayParams params;
                 params.volume = volume[i];
                 next[i].instance = system_.play(item.key, item.type, params);
@@ -469,7 +500,7 @@ void SoundWorld::update(f32 dt, const Listener& listener) {
     listener_ = listener;
     system_.setListener(listener);
     for (auto& f : fields_) updateField(*f);
-    for (auto& e : emitters_) updateEmitter(*e, dt);
+    if (!sourceOnly_) for (auto& e : emitters_) updateEmitter(*e, dt);
     system_.update(dt);
 }
 

@@ -1,12 +1,55 @@
 #include "snd/slib/smx.h"
 
 #include <cstring>
+#include <bit>
 
 #include "core/bytes.h"
 
 namespace snd {
 
 namespace {
+
+// Aux preset factory 0x5EBE20, type 1 loader 0x5F9490 and type 0 loader 0x5F8500.
+// Both use an inner u32-tag stream ending at -1. The shipped room presets use these versions.
+bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
+    while (r.remaining() >= 4) {
+        const u32 tag = r.readU32();
+        if (tag == 0xFFFFFFFF) return true;
+        const u32 version = r.readU32();
+        if (type == 1) {
+            switch (tag) {
+                case 0xEA52: break;  // 0x5F7790: version only in the shipped presets
+                case 0xEA54: r.skip(size_t(10 + (version != 0)) * 4); break;  // 0x5F8B30
+                case 0xEA55:  // 0x5F8C30, version 3 reads the native parameter block
+                    if (version != 3) return false;
+                    for (u32& word : reverb->words) word = r.readU32();
+                    reverb->defined = true;
+                    break;
+                case 0xEA56:  // 0x5F8930, version 2 discards 19 words
+                    if (version != 2) return false;
+                    r.skip(19 * 4);
+                    break;
+                case 0xEA57: break;  // 0x5F9490: the word after the tag is i_Vol
+                default: return false;
+            }
+        } else if (type == 0) {
+            switch (tag) {
+                case 0xEA52: break;
+                case 0xEA54: r.skip(size_t(4 + (version != 0)) * 4); break;  // 0x5F8370
+                case 0xEA55: break;  // the word after the tag is the level
+                case 0xEA56:  // 0x5F8260: version 0's fixed effect data
+                    if (version != 0) return false;
+                    r.skip(39 * 4);
+                    break;
+                case 0xEA57: r.skip(3 * 4); break;  // 0x5F8410
+                default: return false;
+            }
+        } else {
+            return false;
+        }
+    }
+    return false;
+}
 
 // Name slots are indexed by group id, not by definition index.
 void setName(SceneMix& mix, u32 id, std::string name) {
@@ -34,12 +77,17 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
 
 // An aux send (0x5F6EA0): u32 version, u32 flags, i32 level, [version < 2] u32, curve key,
 // [version < 2] u32.
-void skipAuxSend(res::Reader& r) {
+SceneMix::Group::AuxSend readAuxSend(res::Reader& r) {
+    SceneMix::Group::AuxSend send;
+    send.present = true;
     const u32 version = r.readU32();
-    r.skip(8);
+    send.flags = r.readU32();
+    if (version == 0) send.flags = u32(send.flags & 2 ? 1 : 0) | u32(send.flags & 0x20 ? 2 : 0);
+    send.level = Millibel(r.readU32());
     if (version < 2) r.skip(4);
-    r.skip(4);
+    send.curveKey = r.readU32();
     if (version < 2) r.skip(4);
+    return send;
 }
 
 // A group definition (0x5F7000). False when an insert's payload can't be sized.
@@ -80,10 +128,7 @@ bool readGroup(res::Reader& r, SceneMix::Group& g) {
         g.inserts.push_back(std::move(in));
     }
     for (int aux = 0; aux < 4; aux++) {
-        if (r.readU32() != 0) {
-            skipAuxSend(r);
-            g.auxSends++;
-        }
+        if (r.readU32() != 0) g.auxSends[aux] = readAuxSend(r);
     }
     if (version != 0) g.flags = r.readU32();
     return true;
@@ -111,6 +156,13 @@ SceneMix parseSceneMix(const res::Resource& resource) {
     while (walking && r.remaining() >= 4) {
         const u32 tag = r.readU32();
         switch (tag) {
+            case 3: {  // aux effect slot, type, then its class's inner tag stream
+                const u32 slot = r.readU32(), type = r.readU32();
+                SceneMix::ReverbPreset ignored;
+                if (!readAuxPreset(r, type, slot < mix.reverb.size() ? &mix.reverb[slot] : &ignored))
+                    walking = false;
+                break;
+            }
             case 0: {  // old group definition
                 SceneMix::Group& g = group(r.readU32());
                 g.defined = true;
@@ -120,11 +172,17 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 r.skip(4);  // mi_InsertCount (reset to 0)
                 break;
             }
-            case 1:  // an aux send of a group: u, v, then the send
-                r.skip(8);
-                if (mix.version < 0x1001) r.skip(8);
-                else skipAuxSend(r);
+            case 1: {  // an aux send of a group: group index, slot, then the send
+                const u32 index = r.readU32(), slot = r.readU32();
+                SceneMix::Group::AuxSend send;
+                if (mix.version < 0x1001) {
+                    send.present = true;
+                    send.flags = r.readU32();
+                    send.level = Millibel(r.readU32());
+                } else send = readAuxSend(r);
+                if (slot < 4) group(index).auxSends[slot] = send;
                 break;
+            }
             case 4:
                 mix.fadeInCurve = key();
                 if (mix.version > 0x1001) mix.inTime = r.readF32();
@@ -170,7 +228,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
             case 0xFFFFFFFF:
                 mix.complete = true;
                 return mix;
-            default:  // 3 (aux effect presets), 19: payloads sized by their class
+            default:  // 19 or unknown class-sized payloads
                 walking = false;
                 break;
         }
@@ -178,6 +236,15 @@ SceneMix parseSceneMix(const res::Resource& resource) {
     readNames(resource.data(), r.pos(), mix);
     return mix;
 }
+
+f32 SceneMix::ReverbPreset::roomFilterFreq() const { return std::bit_cast<f32>(words[5]); }
+f32 SceneMix::ReverbPreset::roomFilterMain() const { return std::bit_cast<f32>(words[6]); }
+f32 SceneMix::ReverbPreset::roomFilterHF() const { return std::bit_cast<f32>(words[7]); }
+f32 SceneMix::ReverbPreset::reflectionsGain() const { return std::bit_cast<f32>(words[8]); }
+f32 SceneMix::ReverbPreset::reverbGain() const { return std::bit_cast<f32>(words[9]); }
+f32 SceneMix::ReverbPreset::decayTime() const { return std::bit_cast<f32>(words[10]); }
+f32 SceneMix::ReverbPreset::density() const { return std::bit_cast<f32>(words[11]); }
+f32 SceneMix::ReverbPreset::roomSize() const { return std::bit_cast<f32>(words[12]); }
 
 const SceneMix::Group* SceneMix::find(u32 id) const {
     for (const Group& g : groups) {
