@@ -67,12 +67,12 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **The hammer**, after the inventory: ripping boards off doors, barricading doors with planks.
 
 ### Player
-- [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection.
-- [ ] **Some vaults end with the player on top of the object,** where retail doesn't.
-- [ ] **Ladders:**
-  - pulling one down from the top lacks its sound and model swap;
-  - the climb seems too fast;
-  - the weapon must be put away before getting on.
+- [ ] **Two sets of footsteps while aiming any weapon**, and odd footstep detection. (Owner: Codex) The timed and animation signal paths and the GMat ray are traced; the physics surfaces still use the MOTION stand-in (deviations T8/T16). The location and retail audio comparison in [player.md](player.md#phase-1-player-retail-checks) remain.
+- [ ] **Some vaults end with the player on top of the object,** where retail doesn't. (Owner: Codex) The Safe House sofa and counter follow the shipped root motion and collision; compare the exact objects in retail as [player.md](player.md#phase-1-player-retail-checks) specifies before changing a landing.
+- [ ] **Ladders:** (Owner: Codex)
+  - [x] pulling one down from the top: the two reflected parts now slide and the ladder sound plays (`0x10174E60`, `0x101751A0`);
+  - [ ] the climb seems too fast: timed retail comparison remains ([player.md](player.md#phase-1-player-retail-checks));
+  - [x] the weapon now finishes lowering before the enter action (`0x100FB490`, `0x100E6D30`).
 
 ### UI and sound
 - [ ] **Verify the HUD** against the original (health, battery, crosshairs, ammo, prompts).

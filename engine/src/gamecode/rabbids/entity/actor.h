@@ -265,6 +265,10 @@ protected:
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
     bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
+    // The burn's (behaviour 10, docs/gameplay/zombie_types.md 12.2; [I] the burn isn't mirrored yet):
+    // the armored zombie's take sets them
+    f32 burnDuration_ = 0;            // +0x238 m_BurnDuration
+    f32 burnDamageAmount_ = 0;        // +0x240 m_BurnDamageAmount
 
 private:
     // Callback_Paf (0x102529E0 -> 0x102542A0): +0x32D, the paf queued (vt+0x110); vt+0x1A0(0)

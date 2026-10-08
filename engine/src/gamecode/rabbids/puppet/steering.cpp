@@ -4,11 +4,14 @@
 
 #include "core/log.h"
 #include "rabbids/curves.h"
+#include "rabbids/entity/entity.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/random.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vector.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -115,7 +118,7 @@ void Steering::load(const reflx::View& s) {
     correctionSpeedMin_ = t.f("ERROR_CORRECTION_SPEED_MIN");
 }
 
-Steering::SpeedBlock& Steering::block() {
+const Steering::SpeedBlock& Steering::block() const {
     // FUN_1027E010
     if (puppet_ && puppet_->category(3)) return climbing_;
     if (puppet_ && puppet_->category(4)) return crawling_;
@@ -383,17 +386,30 @@ void Steering::initVariations() {
 }
 
 f32 Steering::maxSpeed() const {
-    // FUN_1027E370 (+0x240, a scripted override, is -1: unset). FUN_1027E010 picks the block
-    // whose variation coefficient applies.
-    const SpeedBlock* b = running ? &run_ : &normal_;
-    f32 m = b->max;
-    switch (mode) {
-        case Mode::WallClimbing: b = &climbing_; m = b->max; break;
-        case Mode::Crawling: b = &crawling_; m = b->max; break;
-        case Mode::Aiming: b = &aiming_; m = b->max * aimingFactor; break;
-        case Mode::Normal: break;
+    // FUN_1027E370 (+0x240, a scripted override, is -1: unset): the maximum by the puppet's
+    // category (0x102720B0 3, 4, 5 on +0x1B0) as FUN_1027E010 picks the block whose variation
+    // coefficient applies: climbing (+0x7C), crawling (+0xB4), aiming (+0xEC, times the playable
+    // actor's weapon in use's m_AimMoveCoef: +0xBC vt+0xAC -> vt+0x12C -> +0xDE0 -> +0x2EC), else
+    // RUN (+0x3C) when running (+0x20E; its curve +0x40 isn't implemented, see load()), else NORMAL
+    // (+0x4). Then times the coefficient and the scale (+0x214). (The DLL reads +0xDE0 without
+    // testing the playable actor, which only a player in category 5 has. Its last factor, the
+    // global options' bit 6 (DAT_10379E8C +0x10CC +0x84) with an actor of type 0x15, isn't
+    // mirrored: [I] not traced.)
+    const SpeedBlock& b = block();
+    f32 m;
+    if (puppet_ && puppet_->category(3)) {
+        m = climbing_.max;
+    } else if (puppet_ && puppet_->category(4)) {
+        m = crawling_.max;
+    } else if (puppet_ && puppet_->category(5)) {
+        m = aiming_.max;
+        Entity* actor = puppet_->entity() ? puppet_->entity()->zd_ActorGet() : nullptr;
+        if (Entity* playable = actor ? actor->zd_PlayableGet() : nullptr)
+            if (const Weapon_Entity* w = static_cast<PlayableActor*>(playable)->weaponInUse()) m = w->aimMoveCoef() * m;
+    } else {
+        m = running ? run_.max : normal_.max;
     }
-    return b->coeff * m * scale;
+    return b.coeff * m * scale;
 }
 
 void Steering::measure(f32 dt) {
@@ -572,7 +588,7 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
     core::Vec3 d = target.dir;
     // +0x14D: category 3 (wall climbing) keeps the sight's own height and rebuilds the body from
     // it; categories 4, 2 and 6 slerp the up toward the ground's (FUN_10272740): not the player's
-    bool rebuild = mode == Mode::WallClimbing;
+    bool rebuild = puppet_ && puppet_->category(3);  // FUN_102720B0(3) on +0x1B0
     if (!rebuild) {
         // FUN_103013A0: the sight's part along the body's up taken off; the body's sight when
         // nothing is left
@@ -720,7 +736,7 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // is live, +0x145: a zombie's fall landing; +0x1B4) turns gravity and the feet sphere off. [I]
     // The puppet's +0x282 is taken as 0 (its writer isn't traced).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const bool climbing = mode == Mode::WallClimbing;  // FUN_102720B0(3)
+    const bool climbing = puppet_ && puppet_->category(3);  // FUN_102720B0(3) on +0x1B0
     const bool special1 = climbing || (bits & 0x8000u) != 0 || noGravityFrame;
     const bool signal1008 = puppet_ && puppet_->signal1008();
     const bool special2 = (((bits & 0x800u) != 0 || climbing) && !signal1008) || noGravityHold_;

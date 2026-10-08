@@ -13,6 +13,7 @@ void OBJ_ControlRenderSet(zd_OBJ* object, i64 render);            // 0x6CD6A0 ->
 i64 OBJ_ApplyRankGet(zd_OBJ* object);                             // 0x6CC910
 void OBJ_ApplyRankSet(zd_OBJ* object, i64 rank);                  // 0x6CC9B0
 i64 OBJ_CustomBitsGet(zd_OBJ* object);                            // 0x6CDA30: +0x20
+void OBJ_CustomBitsSet(zd_OBJ* object, i64 set, i64 clear);       // 1074, 0x6CDBA0: +0x20 |= set, &= ~clear
 i64 OBJ_IsRender(zd_OBJ* object);                                 // 0x6CF070: control +0x14 & 0x40
 void OBJ_OldPosGet(zd_OBJ* object, core::Vec3* out);              // 0x6CFFB0: the old transform's position
 void MDF_ControlApplySet(zd_MDF* modifier, i64 apply);            // 0x752A30: apply flag 2

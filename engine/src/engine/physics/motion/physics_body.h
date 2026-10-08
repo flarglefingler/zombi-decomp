@@ -117,6 +117,10 @@ public:
     // Its fourth argument, the point's shot flag (0x724660: the point moved 60% of the way to the
     // centre of mass), is left out: the repulsive zones, its only caller here, pass 0
     void applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake);
+    // 0x724660(p, 0): the point moved 60% of the way to the world centre of mass (vt+0x5C
+    // 0x725FB0: the local one, vt+0x58, through the world matrix, vt+0x7C, 0x48D030):
+    // p × 0.39999998 + c × 0.6
+    core::Vec3 shotPoint(core::Vec3 p) const;
     // 0x7247C0: a shot's impulse: × m / √((1·1 − m)·0.4 + m) (vt+0x44's mass), × the shoot
     // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118; [I] no floating zones
     // yet: 1)
@@ -231,6 +235,10 @@ public:
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
     void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }  // vt+0x30
+    void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
+        applyImpulseAt(*j, pointShot ? shotPoint(*p) : *p, shot, wake);  // vt+0x34
+    }
+    void zd_MatrixSet(const core::Mat4* m) override { setMatrix(*m); }  // vt+0x78
     void zd_SleepingLinearVelocitySet(f32 v) override { setSleepingLinearVelocity(v); }    // vt+0xC0
     void zd_SleepingAngularVelocitySet(f32 v) override { setSleepingAngularVelocity(v); }  // vt+0xC8
     void zd_SleepingStillDurationSet(f32 t) override { setSleepingStillDuration(t); }     // vt+0xD0

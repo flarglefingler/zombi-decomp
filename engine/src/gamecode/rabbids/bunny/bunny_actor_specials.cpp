@@ -6,6 +6,9 @@
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/shape_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/tuning.h"
 
@@ -22,6 +25,8 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"), t.f("m_SuperZombie_DamageFirstattack_Punch")};
     screamerStats_ = {t.f("m_Screamer_Health"), t.f("m_Screamer_HeadShot"), t.f("m_Screamer_DamageFirstattack_Punch")};
     armoredBurnDuration_ = t.f("m_Armored_BurnDuration");
+    armoredCanGrab_ = t.b("m_Armored_CanGrab");    // +0x4EC
+    explosifCanGrab_ = t.b("m_Explosif_CanGrab");  // +0x4D6
     jammerReappear_[0] = t.f("m_JammerTimeBeforeReappearing");
     jammerReappear_[1] = t.f("m_JammerTimeBeforeReappearingMaxRand");
     jammerReattack_[0] = t.f("m_JammerTimeBeforeReAttaquing");
@@ -46,10 +51,16 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     // and legs (0xE); the stats; walking (speed category 1, no rage)
     armour_ = t.armoredWithHelmet ? 1u : 0u;
     if (BaseEnemy_Puppet* p = body()) {
-        // (The Shape_Manager's helmet, 0x100717C0 -> 0x1027B7F0(0x40, helmet), and the puppet's
-        // 0x100869C0(helmet), 0x10086A80: [I] the armored package's)
-        if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(10);  // +0xACC
-        p->categorySet(10);                                                          // vt+0x120
+        // The helmet (the Shape_Manager's body part 0x40, 0x100717C0 -> 0x1027B7F0) shown or
+        // hidden; its sound parameter (0x100869C0) and the armored map (0x10086A80); walk style A
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->zd_PartsShow(0x40, t.armoredWithHelmet);
+        auto* bp = dynamic_cast<BunnyPuppet*>(p);
+        if (bp) {
+            bp->helmetSet(t.armoredWithHelmet);
+            bp->armoredMapSet();
+            bp->forcedCategorySet(10);  // +0xACC
+        }
+        p->categorySet(10);  // vt+0x120
     }
     armour_ |= 0xE;
     maxHealth_ = armoredStats_.health;         // +0x2C0
@@ -57,8 +68,10 @@ void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
     headshotMultiplierSet(armoredStats_.headshot);  // +0x1C0
     speedCategory_ = 1;                        // +0x46C
     rage_ = 0.0f;                              // +0xE40
-    // (+0x238 = m_Armored_BurnDuration, +0x240 = 0, OBJ_CustomBitsSet(0x40000000): [I] the
-    // armored package's)
+    burnDuration_ = armoredBurnDuration_;      // +0x238 = m_Armored_BurnDuration
+    burnDamageAmount_ = 0.0f;                  // +0x240
+    // The custom bit the impact manager skips (rabbids::SFXManager 0x1028E1F0: no material impact)
+    g_AIFunctionTable->OBJ_CustomBitsSet(object, 0x40000000, 0);
 }
 
 void BunnyActor::specialsTake(const zd_ZombiTunning& t) {

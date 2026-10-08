@@ -32,9 +32,23 @@ public:
     bool speedCategorySet(i32 c);
     i32 speedCategory() const { return speedCategory_; }
 
-    // vt+0xFC (0x100CF040): the head's horizontal sight (SKL_GlobalSightGet of the Head bone, its z
-    // dropped below 0.8). [I] SKL_GlobalSightGet isn't implemented: the object's sight.
-    core::Vec3 look() override { return sight(); }
+    // vt+0xFC (0x100CF040): the head's horizontal sight: the Head bone's world sight
+    // (SKL_GlobalSightGet, kept at +0x960), its z dropped and normalised (√((x² + y²) + 0)) when
+    // |z| < 0.8 and a component is above 1e−4; else the object's sight (vt+0x2C). The detector's
+    // cone and the commands' default look (base_enemy_puppet_look_at.cpp)
+    core::Vec3 look() override;
+
+    // --- The look-at (docs/gameplay/zombies.md 7.6; base_enemy_puppet_look_at.cpp) ---
+    // 0x100CF1F0 (the after-physics callback's, before the head's cache): with m_bLookAt_Enabled,
+    // the head on (0x10266DA0: Head not in the effects' cut set) and the actor's look type 1 to 3
+    // (the target's +0x4C: a direction, a point or an entity), the weight (+0x950) slews toward 1
+    // at 2/s and the target's look (+0x8C) is kept (+0x954); else toward 0. While it isn't 0 (and
+    // the head is on), the head and neck turn toward the look (0x100CF7C0 with Head, Neck and
+    // Spine2, the weight) and each eye toward the head's position (vt+0xF0, the last frame's
+    // cache) plus the look (0x100CF3A0: LeftEye_FACE, RightEye_FACE under Head, the weight × 0.9,
+    // a cone of π/4 × 1.1111112 about the head's sight).
+    void lookAtUpdate(f32 dt);
+    f32 lookAtWeight() const { return lookAtWeight_; }
 
     // vt+0xD8 (0x100D0360): placed by a target block: the Puppet's (0x10275080), then the
     // steering's reset to it (0x10282410: its speeds and directions, the DYN pushed)
@@ -110,11 +124,44 @@ protected:
     // The after-physics' caches (0x100867A0): the global matrices of the head bone (+0x5FC: the
     // effects' m_BoneId_Head) and of the spine (0x530EC1CB), the object's without a head bone
     void headMatricesCache();
+    // 0x100CF7C0: the head and the neck turned toward `look` (a world direction), by `w`. The
+    // neck's (Ln) and head's (Lh) locals and `parent`'s owner matrix (Op, Spine2) give the neck's
+    // and head's in the object's space (N = Ln·Op, H = Lh·N; 0x10012790), and the animation's own
+    // angles of their locals' sights (0x102FF0C0: A = pitchH + pitchN, B = −yawH − yawN). The
+    // frame F is the identity at the head (a slerp toward CamBox's owner matrix, +0x9EC, while the
+    // body's custom flags have 0x10, its share +0xA2C slewing to 1 at 2/s, and back to 0 after
+    // once +0xA30 is set; 0x102FEFB0). The look in the object's axes (OBJ_VecGlobalToLocal) then
+    // F's (0x100247F0) (F's sight for a null look) gives a yaw and a pitch (0x102FF0C0's, the pitch
+    // negated past |yaw| > π/2), times w, the yaw kept to ±1.5 and the pitch to ±1.3, slewed at 8/s
+    // (+0xA34, +0xA38); the yaw × m_LookAt_HorizontalAngleFactor(A) when it has A's sign, the pitch ×
+    // m_LookAt_VerticalAngleFactor(B) when it has B's. Then N and H each turn by 0.4 of them: about
+    // the object's Z by −0.4 yaw (0x102FF2B0, their translations kept) and about their own Z by
+    // 0.4 pitch (the head after the neck, so it turns 0.8 of the yaw); the locals Ln = N·Op⁻¹ and
+    // Lh = H·N⁻¹ (0x1005F560) are set back (SKL_LocalSet).
+    void lookAtHeadNeck(u32 head, u32 neck, u32 parent, core::Vec3 look, f32 w);
+    // 0x100CF3A0: an eye turned toward `point`: the unit direction from the eye (the world's; none
+    // within 1e−7) kept within `cone` of the head's world sight (with `headAxis`, else a zero
+    // axis; 0x10300CD0), the eye's backward axis (−its sight) blended toward it by the look-at's
+    // weight (MTH_VecBlendRotate), and the eye's world rotation (SKL_GlobalRotationGet) turned
+    // about that blend × the backward axis by `w` × the angle from the backward axis to the
+    // clamped direction (0x10300540, MTH_M44FromRotation; nothing when the cross is within 1e−4)
+    // then set back (SKL_GlobalRotationSet)
+    void lookAtEye(u32 eye, u32 head, core::Vec3 point, f32 w, f32 cone, bool headAxis);
     core::Vec3 pendingSight_;   // +0xD4
     f32 pendingTurn_ = 0;       // +0xE0
     core::Mat4 headMatrix_;     // +0x96C
     core::Mat4 spineMatrix_;    // +0x9AC
     u32 headBone_ = 0;          // +0x5FC (m_CharacterVFX's m_BoneId_Head, +0x5D4 + 0x28)
+    bool lookAtEnabled_ = false;                    // +0x930 m_bLookAt_Enabled
+    zd_MTH_tt_Curve* lookAtVertical_ = nullptr;     // +0x934 m_LookAt_VerticalAngleFactor
+    zd_MTH_tt_Curve* lookAtHorizontal_ = nullptr;   // +0x93C m_LookAt_HorizontalAngleFactor
+    f32 lookAtWeight_ = 0;                          // +0x950
+    core::Vec3 lookAtDir_;                          // +0x954: the target's look while it's on
+    core::Vec3 headSight_{0, 1, 0};                 // +0x960: look()'s
+    core::Mat4 camBox_;                             // +0x9EC: CamBox's owner matrix
+    f32 camBoxBlend_ = 1;                           // +0xA2C (the init's 1)
+    bool camBoxOn_ = false;                         // +0xA30
+    f32 lookAtYaw_ = 0, lookAtPitch_ = 0;           // +0xA34, +0xA38
     i32 speedCategory_ = 0;     // +0x944
     bool closeRange_ = false;   // +0x948
     bool sightSteering_ = true; // +0x271 (1 from the constructor's 0x100 at +0x270)

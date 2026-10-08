@@ -83,7 +83,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             // The helmet: it comes off (0x1008CA20) once its damage (+0x4F4) passes the maximum
             // (0x10260200), or a forced head; its damage counts on
             if (headForced_ || zombie->helmetMax() <= zombie->helmetDamage()) {
-                if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject();
+                if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, true);  // (HR+0x28, +0x3C, 1)
                 zombie->armourClear(1);
             }
             zombie->helmetDamageAdd(paf_.damage);
@@ -139,7 +139,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
             u32 part = bone_;  // local_c
             if (head_) {
                 if (!deadNow) part = kHeadDeform1;
-                if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject();  // 0x1008CA20(dir, pos, 0)
+                if (auto* bp = dynamic_cast<BunnyPuppet*>(enemy)) bp->hatEject(paf_.dir, paf_.pos, false);  // 0x1008CA20(dir, pos, 0)
             }
             if (!zombie->d2e() || !head_) {
                 cut = (explosion && explosionLevel != 0) || !enemy->effects().boneCut(part);

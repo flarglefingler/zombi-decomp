@@ -22,6 +22,11 @@ public:
 
     // 0x100D1490: nothing was added yet.
     bool empty() const { return entries_.empty(); }
+    // 0x100D1200: this map emptied and made a copy of `other` (the armored and the special
+    // zombies' maps start as map 0)
+    void copyFrom(const GenericActionMap& other) {
+        if (this != &other) entries_ = other.entries_;
+    }
     // 0x100D13F0: `action` added to the entry (generic, category) (made with `reuse` when new), if
     // not there yet; then, with a kit, the actions after it whose item 0 has custom bit 0x80 (its
     // variations, 0x100D12F0).
