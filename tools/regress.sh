@@ -88,6 +88,8 @@ RENDERS=(
   "menu_arms_no_cloud||--wog 09_Test_Menu_CINE --play --play-start 0,0,0,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "menu_arms_no_cloud_mask|ZD_DEBUG_VIEW=11|--wog 09_Test_Menu_CINE --play --play-start 0,0,0,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "ravens_flat_disco_room||--wog M08_RavensFlatSASStoRavensFlat --fov 48.82 --camera 109.0,47.8,16.7,326.5,1.5 --time 0.39"
+  "material_bus_windows||--wog MBrkLnNur_TopoNIGHT --camera -142.1,314.5,2,90,0"
+  "material_selfillum_screen||--wog M05_BunkerHUBtoBunkerRQ --camera -3.2,-20,2.2,90,0"
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-start -307.6,46.0,6.0,270 --play-input 40~."
   "palace_armored_helmet||--wog M06_PalacetoPalaceSAS1 --play --play-start -307.85,78.5,6.0,270 --play-input 216~. --play-zpaf 0x100032,65,6,6,1.5,1.0,3"

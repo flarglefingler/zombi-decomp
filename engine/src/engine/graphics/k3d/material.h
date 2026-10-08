@@ -148,14 +148,31 @@ struct MaterialLayer {
     // loop 0x5A6580 skips it). Scripts can switch layers on (MAT_ActivateMaterialMask).
     bool inactive = false;
 
-    // K3D_material_VertexLitTransparency (0x4F6E00), used by VFX_Trail.mat. The shipped
-    // bullet layer uses the diffuse map and the first UV mapper's animated rotation.
+    // K3D_material_VertexLitTransparency (0x4F6E00), used by the Nursery bus and
+    // VFX_Trail.mat. The cached no-lighting trail variant ignores its stored UV rotation.
     struct VertexTransparency {
         UvMapper uv[2];
         f32 color[4] = {1, 1, 1, 1};
-        u32 noLighting = 0;  // class +0x190
+        f32 selfIllum[3] = {0, 0, 0};  // +0x1D8..+0x1E0, VS_Element.f4_SelfIllum.xyz (0x4F6930)
+        u32 noLighting = 0;  // class +0x190: selects no-lighting technique when set (0x4F6930)
         u32 blendState = 0;  // class +0x214, 0x1C on the bullet trail
     } vertexTransparency;
+
+    struct BasicOpaque {
+        UvMapper uv[3];
+        f32 color[4] = {1, 1, 1, 1};
+        f32 lightParams[4] = {12, 0, 1, 0};  // 0x4EE3D0: power, cube intensity / 4, cube blur, spec intensity
+        u32 color2Mod = 0;  // +0x20C, USE_COLOR2_MOD in 0x49AB40
+        u32 xyzMapping = 0;  // +0x218, m_isLevelDesignMaterial / USE_XYZ_MAPPING in 0x49AB40
+    } basicOpaque;
+
+    struct SelfIllum {
+        UvMapper uv;
+        f32 diffuseColor[4] = {1, 1, 1, 1};
+        f32 maskColor[4] = {1, 1, 1, 1};
+        f32 intensity = 1, maskIntensity = 1, colorMultiplier = 1, opacityThreshold = 0.5f;
+        u32 blendState = 0x1B, field5C = 0, opacityMask = 0;  // +0x54/+0x5C/+0x7C
+    } selfIllum;
 
     // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
     // enable flag; a slot is used when its key and flag are both non-zero.

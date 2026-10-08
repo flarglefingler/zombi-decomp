@@ -44,6 +44,20 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             std::copy(m.diffuseMultiplier, m.diffuseMultiplier + 4, u.diffuseMultiplier);
             std::copy(m.rimParams, m.rimParams + 4, u.rimParams);
             std::copy(m.features, m.features + 4, u.features);
+            if (m.selfIllum) {
+                u.params[1] = m.selfIllumThreshold;
+                u.features[2] = m.selfIllumMask;
+                u.features[3] = m.selfIllumOpacityMask;
+                std::copy(m.selfIllumMaskColor, m.selfIllumMaskColor + 4, u.decalDiffuse);
+            }
+            if (m.vertexTransparency)
+                std::copy(m.vertexSelfIllum, m.vertexSelfIllum + 3, u.decalDiffuse);
+            if (m.basicOpaque) {
+                k3d::uvMatrix(m.basicUv, globalTime, &u.materialUv[0][0]);
+                if (m.basicUv.planarWorld()) k3d::planarWorldGizmo(u.model, &u.materialUv[0][0]);
+                u.features[0] = m.basicUv.planarProjected() ? 1 : 0;
+                u.features[1] = m.basicXyzMapping ? 1 : 0;
+            }
             // deviations.md #2: the PC G-buffer ignores normal maps; its forward pass doesn't
             if (!options.normalMaps && m.alpha != k3d::AlphaMode::Blend) u.features[3] = 0;
             u.forward[0] = m.forwardFlags;
@@ -64,7 +78,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             }
             [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
             [enc setFragmentTexture:d.material->diffuse atIndex:0];
-            [enc setFragmentTexture:d.lightmap atIndex:1];
+            [enc setFragmentTexture:m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap atIndex:1];
             [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
             [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];
             [enc setFragmentTexture:d.material->normalMap ? d.material->normalMap : white atIndex:4];

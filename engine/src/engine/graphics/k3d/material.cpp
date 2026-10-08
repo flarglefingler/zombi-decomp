@@ -1,6 +1,7 @@
 #include "k3d/material.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 
 namespace k3d {
@@ -379,25 +380,88 @@ bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
     l.slotParams.assign(3, MaterialLayer::SlotParams{});
     l.textureSlots[0] = r.readU32();  // +0x1AC
     l.slotParams[0].enabled = r.readU32();  // +0x1B0
-    // The three following values are B, G, R (+0x1C0, +0x1BC, +0x1B8);
-    // +0x1B4 is a constructor default of 1. +0x1C4 is their intensity.
-    const f32 b = r.readF32(), g = r.readF32(), red = r.readF32(), intensity = r.readF32();
+    // 0x4F6E00 reads B, G, R, A (+0x1C0..+0x1B4), then intensity (+0x1C4).
+    // The omitted alpha was the parser's four-byte stop before the next layer.
+    const f32 b = r.readF32(), g = r.readF32(), red = r.readF32(), a = r.readF32(), intensity = r.readF32();
     l.vertexTransparency.color[0] = red * intensity;
     l.vertexTransparency.color[1] = g * intensity;
     l.vertexTransparency.color[2] = b * intensity;
-    l.vertexTransparency.color[3] = 1;
+    l.vertexTransparency.color[3] = a * intensity;
     l.textureSlots[1] = r.readU32();
     l.slotParams[1].enabled = r.readU32();
     l.textureSlots[2] = r.readU32();
     l.slotParams[2].enabled = r.readU32();
-    r.skip(64);  // +0x1E4..+0x208, including the unused detail and light parameters
+    r.readF32();  // +0x1E4, unused alpha
+    l.vertexTransparency.selfIllum[2] = r.readF32();  // +0x1E0 blue
+    l.vertexTransparency.selfIllum[1] = r.readF32();  // +0x1DC green
+    l.vertexTransparency.selfIllum[0] = r.readF32();  // +0x1D8 red
+    r.skip(48);  // +0x19C..+0x210, optional detail and light parameters
     if (!readUvMapper(r, l.vertexTransparency.uv[0]) || !readUvMapper(r, l.vertexTransparency.uv[1])) return false;
-    l.vertexTransparency.noLighting = r.readU32();  // +0x190
+    l.vertexTransparency.noLighting = r.readU32();  // +0x190; 0x4F6930 selects the no-lighting technique when set
     r.skip(16);  // +0x194, +0x20C, +0x210, +0x218
     l.vertexTransparency.blendState = r.readU32();  // +0x214
     r.skip(4);  // +0x198 (version 8)
     l.alpha = AlphaMode::Blend;
     return true;
+}
+
+// K3D_material_BasicOpaque::Load 0x49B100, shipped version 20. The version >= 16
+// branch delegates to seven component readers (0x4EEC20, 0x4EEB90, 0x4EF3A0,
+// 0x4EE970, 0x4EF2D0, 0x4EF1C0, 0x4EE880); each read is kept in its serialized
+// order so the next layer starts at its actual header.
+bool readBasicOpaque(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    if (l.classVersion != 20) return false;
+    auto& p = l.basicOpaque;
+    u32 diffuse[22];
+    for (u32& v : diffuse) v = r.readU32();  // 0x4EEC20, diffuse and detail
+    l.textureSlots.push_back(diffuse[1]);
+    l.slotParams.push_back({});
+    l.slotParams[0].enabled = diffuse[2];
+    auto asFloat = [](u32 bits) { return std::bit_cast<f32>(bits); };
+    p.color[0] = asFloat(diffuse[7]) * asFloat(diffuse[8]);
+    p.color[1] = asFloat(diffuse[6]) * asFloat(diffuse[8]);
+    p.color[2] = asFloat(diffuse[5]) * asFloat(diffuse[8]);
+    p.color[3] = asFloat(diffuse[4]) * asFloat(diffuse[8]);
+    if (!readUvMapper(r, p.uv[0])) return false;
+    r.skip(2 * 4);                       // 0x4EEB90
+    if (!readUvMapper(r, p.uv[1])) return false;
+    r.skip(8 * 4);                       // 0x4EF3A0, shipped subversion 2
+    r.skip(7 * 4);                       // 0x4EE970
+    r.skip(2 * 4);                       // 0x4EF2D0
+    if (!readUvMapper(r, p.uv[2])) return false;
+    r.readU32();                         // 0x4EF1C0 version
+    for (f32& x : p.lightParams) x = r.readF32();
+    r.skip(3 * 4);                       // 0x4EE880
+    p.color2Mod = r.readU32();           // +0x20C, 0x49AB40: USE_COLOR2_MOD
+    r.skip(4 * 4);                       // +0x210, +0x21C, +0x220, +0x214
+    p.xyzMapping = r.readU32();          // +0x218, m_isLevelDesignMaterial: USE_XYZ_MAPPING in 0x49AB40
+    return true;
+}
+
+// K3D_material_SelfIllum::Load 0x4F5980, shipped version 3. The 0x4F5570
+// constructor supplies defaults; the second layer of Cinescreen_RoomGuard follows
+// immediately after this UV mapper.
+bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    if (l.classVersion != 3) return false;
+    auto& p = l.selfIllum;
+    p.intensity = r.readF32();            // +0x58
+    p.blendState = r.readU32();           // +0x54 (0 -> 0x1B, 1 -> 0x1D, etc.)
+    p.field5C = r.readU32();              // +0x5C, gates the opacity test at 0x4F5843
+    l.textureSlots.push_back(r.readU32());  // +0x60
+    l.slotParams.push_back({});
+    l.slotParams[0].enabled = r.readU32();  // +0x64
+    for (int i = 3; i >= 0; --i) p.diffuseColor[i] = r.readF32();  // +0x74..+0x68
+    for (int i = 3; i >= 0; --i) p.maskColor[i] = r.readF32();     // +0x98..+0x8C
+    p.maskIntensity = r.readF32();        // +0x9C
+    p.colorMultiplier = r.readF32();      // +0xA0
+    p.opacityMask = r.readU32();          // +0x7C; 0x4F5841 gates b_UseOpacityMask
+    p.opacityThreshold = r.readF32();    // +0x80
+    l.textureSlots.push_back(r.readU32());  // +0x84
+    l.slotParams.push_back({});
+    l.slotParams[1].enabled = r.readU32();  // +0x88
+    return readUvMapper(r, p.uv);          // +0xA4
 }
 
 }  // namespace
@@ -574,6 +638,10 @@ Material parseMaterial(const res::Resource& resource) {
             complete = decoded = readProjector(r, l);
         } else if (l.className == "VertexLitTransparency") {
             complete = decoded = readVertexTransparency(r, l);
+        } else if (l.className == "BasicOpaque") {
+            complete = decoded = readBasicOpaque(r, l);
+        } else if (l.className == "SelfIllum") {
+            complete = decoded = readSelfIllum(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
