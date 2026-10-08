@@ -1,11 +1,13 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "abi/ai_engine_interface.h"
 #include "abi/handles.h"
 #include "core/math.h"
+#include "k3d/object_volume.h"
 
 namespace skl {
 class Modifier;
@@ -86,6 +88,11 @@ public:
     // register their items here (k3d/light_modifier.h, k3d/visual/visual_modifier.h), the skeleton hands
     // its object's matrix on to the skinned visuals (skl/modifier.h).
     virtual void stateChange(u32 flags) {}
+    // vt+0x4C: the component's bounding volume in its object's space, from which the object's
+    // own (+0x64) is built (0x63DB30 with flag 4, GameObject::stateChange). The base class has
+    // none (0x567E10); the visual's (0x7DDE10: the instance's +0x60), the light's (0x7671E0: its
+    // +0x90, the light's volume) and the table's (0x69EAA0: its +0x68) override it.
+    virtual std::optional<k3d::ObjectVolume> zd_Volume() const { return std::nullopt; }
 
     // vt+0x44 (0x63DA50 calls it on each modifier of an object): a skeleton binds the object's
     // skinned visuals to its bones (0x638050: its bone count, matrix buffer, inverse bind poses

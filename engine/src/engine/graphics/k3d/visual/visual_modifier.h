@@ -41,6 +41,9 @@ public:
     // the modifier is active ((+0xC & 0x1008) == 8: 0x7DDEE0 sets 0x1000 when the instance has no
     // visual or no bounding volume), or taken out.
     void stateChange(u32 flags) override;
+    // vt+0x4C (0x7DDE10): the instance's volume (+0x60), as its last flag 4 left it; none without
+    // a visual or a stored volume (0x7DDEE0's flag 0x1000)
+    std::optional<ObjectVolume> zd_Volume() const override;
     // vt+0x44 (0x7DDE40): with a skin of version 9 or more (flag 0x10000000 clear), the instance's
     // binding (0x4D3200, once: a second skeleton doesn't replace it): the skeleton's bone count, the
     // map of the skin's bones to its bones (0x52C8A0), the matrix +0x00 identity (0x4791A0), the

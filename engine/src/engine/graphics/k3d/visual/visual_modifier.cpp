@@ -110,6 +110,23 @@ void VisualModifier::stateChange(u32 changes) {
     }
 }
 
+std::optional<ObjectVolume> VisualModifier::zd_Volume() const {
+    // 0x7DDE10: vi +0x60
+    if (!vi_->visualKey) return std::nullopt;
+    ObjectVolume v;
+    if (volume_.sphere) {
+        if (!(volume_.radius > 0.0f)) return std::nullopt;
+        v.kind = ObjectVolume::Kind::Sphere;
+        v.half = {volume_.radius, volume_.radius, volume_.radius};
+    } else {
+        if (!(volume_.half.x > 0.0f || volume_.half.y > 0.0f || volume_.half.z > 0.0f)) return std::nullopt;
+        v.kind = ObjectVolume::Kind::Box;
+        v.half = volume_.half;
+    }
+    v.center = volume_.center;
+    return v;
+}
+
 void VisualModifier::boneVolume() {
     // 0x63EDD0
     const obj::GameObject* o = owner();

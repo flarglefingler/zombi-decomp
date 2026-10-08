@@ -40,6 +40,13 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
     return m;
 }
 
+std::optional<ObjectVolume> LightModifier::zd_Volume() const {
+    // 0x7671E0: +0x90 (the light's +0x60, made by 0x506800 as the scene's lights' are)
+    const ObjectVolume v = lightVolume(*file_);
+    if (v.kind == ObjectVolume::Kind::None) return std::nullopt;
+    return v;
+}
+
 void LightModifier::stateChange(u32 changes) {
     // 0x759340
     if (changes & 1) {

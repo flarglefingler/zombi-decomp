@@ -827,6 +827,7 @@ struct Renderer::Impl {
     // the main view draws each and why not, and whether each redrawn spot shadow map keeps it,
     // every frame
     bool logItem(u32 objectKey) const;
+    void logItemDraw(const DrawItem& d, const char* pass, const Frustum& frustum) const;
     std::string sectorStatus, loggedSectors;
 
     bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
@@ -869,7 +870,7 @@ struct Renderer::Impl {
                                             std::initializer_list<MTLPixelFormat> colors, MTLPixelFormat depth,
                                             MTLVertexDescriptor* vd, bool blend = false,
                                             MTLPixelFormat stencil = MTLPixelFormatInvalid);
-    id<MTLRenderPipelineState> makeDecalPipeline(MTLVertexDescriptor* vd, u32 blendMode, u32 targets);
+    id<MTLRenderPipelineState> makeDecalPipeline(id<MTLFunction> vs, MTLVertexDescriptor* vd, u32 blendMode, u32 targets);
     id<MTLRenderPipelineState> makeSfxPipeline(id<MTLFunction> vs, id<MTLFunction> fs, MTLPixelFormat color,
                                                u32 blendMode, MTLVertexDescriptor* vd);
     Impl(id<MTLDevice> dev, const std::string& shaderDir);
@@ -923,13 +924,16 @@ struct Renderer::Impl {
     std::vector<k3d::VisualItem> visualItems;
     std::unordered_map<u32, GpuMesh> skinnedMeshes;  // by visual key: the skinned meshes' GPU data with blend
     std::vector<DrawItem> itemOpaque, itemMask, itemShadowSolid, itemShadowMasked;
-    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids layers and Projector layers
+    std::vector<DrawItem> itemBlend;      // their forward SplashRabbids, forward BasicRabbids and Projector layers
     std::vector<DrawItem> itemSfxOpaque;  // their SplashRabbids layers of blend mode 0 (tech_GBuffer)
+    std::vector<DrawItem> itemDecals;     // their CrackDirt layers (tech_CrackDirt_GM), after the scene's
     size_t sceneSectorLists = 1;   // sectorLists' size after setScene (the items' lists come after)
     bool itemDepthRange = false;   // a drawn item has a depth range this frame
     id<MTLRenderPipelineState> gbufferOpaqueSkinned, gbufferMaskSkinned, shadowSkinned, shadowMaskSkinned;
     id<MTLRenderPipelineState> sfxForwardSkinned[5];  // SfxMat's FW_vs_Main_Skinning, by blend mode
     id<MTLRenderPipelineState> sfxGBufferSkinned;     // FW_vs_Main_Skinning with GM_ps_Main
+    id<MTLRenderPipelineState> forwardBasicSkinned[5];       // basic.metal's FW_vs_Main_Skinning, by blend mode 1..4
+    id<MTLRenderPipelineState> decalPipelinesSkinned[3][8];  // GM_vs_Main_Skinning's, as decalPipelines
     id<MTLRenderPipelineState> projForward[5], projForwardSkinned[5];  // ProjectorMaterial's, by blend mode
     // A Projector layer's draw in the forward pass (projector_material.mm)
     void drawProjector(id<MTLRenderCommandEncoder> enc, const DrawItem& d, const Camera& cam, FrameStats& stats);
