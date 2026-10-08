@@ -20,6 +20,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
     boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
     boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
+    superBody_ = v.keyField("m_SuperZombie_SFXTemplate_Body").value_or(0);
+    superArm_ = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
     spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
     spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
@@ -108,8 +110,14 @@ void CharacterVFX::clear(bool start) {
     for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
     cutFx_.clear();
     // (0x10268930 the special zombies' objects: [I] none here.) Channel 0x3D off for regions 0x30
-    // (0x102742D0)
+    // (0x102742D0); the super zombie's and the spitter's body smoke let go, their flags off (+0x1B5,
+    // +0x1B4; their arms' smoke goes at the next update). (+0x1F8 and +0x1F4's effects: [I] the
+    // screamer's and the jammer's packages)
     puppet_->channelSet(0x3D, false, 0x30);
+    if (superBodyFx_) Puppet::effectDestroy(superBodyFx_);
+    super_ = false;
+    if (spitterBodyFx_) Puppet::effectDestroy(spitterBodyFx_);
+    spitter_ = false;
     // Every visual of the object hidden by its id (0x102753E0), and for each the channels 0xC, 0xD,
     // 0xB (the putrefaction), 2 and 1 (the rain) off for regions 0x7F; the wounds' 0xE and 0xF stay
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -133,8 +141,9 @@ void CharacterVFX::update(f32 dt) {
     mouthUpdate(dt);  // 0x10265540
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
-    // (+0x31C's channel 0x17, 0x1026AF90 the rain, 0x1026AAC0 the super zombie's, 0x1026A360 /
-    // 0x1026A790 the water curtains: [I] not mirrored, as the header says)
+    // (+0x31C's channel 0x17 and 0x1026AF90 the rain: [I] not mirrored, as the header says)
+    superArms();    // 0x1026AAC0
+    // (0x1026A360 / 0x1026A790 the water curtains: [I] not mirrored, as the header says)
     spitterArms();  // 0x1026A280
 }
 

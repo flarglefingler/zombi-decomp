@@ -502,6 +502,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_super.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp

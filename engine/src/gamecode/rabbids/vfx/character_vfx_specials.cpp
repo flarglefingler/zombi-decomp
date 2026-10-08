@@ -1,5 +1,5 @@
 // rabbids::CharacterVFX's parts for the special zombies (docs/gameplay/zombie_types.md): the
-// spitter's smoke.
+// spitter's smoke, the super zombie's look.
 
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/vfx/character_vfx.h"
@@ -26,6 +26,34 @@ void CharacterVFX::spitterArms() {
         zd_OBJRef*& fx = spitterArmFx_[i];
         if (spitter_ && !boneCut(kForearms[i])) {
             if (!fx && puppet_) fx = puppet_->effectSpawn(spitterArm_, kForearms[i], nullptr, false);
+        } else if (fx) {
+            Puppet::effectDestroy(fx);
+        }
+    }
+}
+
+void CharacterVFX::superLookStart() {
+    // 0x1026AA30
+    if (!puppet_) return;
+    puppet_->channelSet(0x3D, true, 0x30);  // 0x102742D0
+    if (!superBodyFx_) superBodyFx_ = puppet_->effectSpawn(superBody_, boneDefault_, nullptr, false);
+    super_ = true;
+}
+
+void CharacterVFX::superLookStop() {
+    // 0x1026AA80
+    if (puppet_) puppet_->channelSet(0x3D, false, 0x30);
+    if (superBodyFx_) Puppet::effectDestroy(superBodyFx_);  // 0x10272820
+    super_ = false;
+}
+
+void CharacterVFX::superArms() {
+    // 0x1026AAC0: LeftForeArm, RightForeArm (+0x2D0, the cut set)
+    constexpr u32 kForearms[2] = {0x89B93A80u, 0x7257A1AAu};
+    for (int i = 0; i < 2; i++) {
+        zd_OBJRef*& fx = superArmFx_[i];
+        if (super_ && !boneCut(kForearms[i])) {
+            if (!fx && puppet_) fx = puppet_->effectSpawn(superArm_, kForearms[i], nullptr, false);
         } else if (fx) {
             Puppet::effectDestroy(fx);
         }

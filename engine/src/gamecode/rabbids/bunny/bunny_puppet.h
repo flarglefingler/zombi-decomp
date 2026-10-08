@@ -96,6 +96,10 @@ public:
     // 0x10086A80: the armored zombie's generic map: the global map 1, made once from map 0 with
     // the kick's reaction 0x80025 its action 105 (HIT_KICK_FRONT_HEAVY_CRS)
     void armoredMapSet();
+    // 0x10087170 (bunny_puppet_super.cpp): the super zombie's generic map: the global map 3, made
+    // once from map 0 with its rush in Rage, RageA and RageB; RageC cut out of the category tree
+    // when the map is made (known-bugs.md #95)
+    void superMapSet();
     // 0x10097D50 (the explosive zombie's gas leak, zombie_types.md 6.5): on, item 105 (0x69) of
     // the kit of rank 0 played into +0xA98 (0x10274DE0: unless that list's item still plays); off,
     // that list stopped (0x10274FF0 -> 0x1003A440)

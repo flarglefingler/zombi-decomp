@@ -286,9 +286,10 @@ protected:
     void controllerForget() override;
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
-    // run-time control bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet). [I] Not
-    // mirrored: the puppet's effects (0x10266250, 0x1026AA80, 0x1026A250, 0x10269D90 / 0x10269D20)
-    // and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
+    // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
+    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet). [I] Not mirrored: the
+    // puppet's effects (0x10266250), the screamer's (0x10269D90 / 0x10269D20) and the hanged one's
+    // rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
     // lists (0x10292B70), then the puppet let go and destroyed (0x1025C270). [I] Not mirrored: its
