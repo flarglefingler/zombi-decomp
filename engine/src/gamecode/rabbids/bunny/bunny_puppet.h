@@ -104,8 +104,8 @@ private:
     static void callbackAfterAnim(ai::Model* puppet);
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
-    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the head's matrices, the effects'
-    // update. [I] Its anti-penetration, look-at and water ray aren't mirrored.
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the head's matrices, the effects'
+    // update. [I] Its anti-penetration, hat bone and water ray aren't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the

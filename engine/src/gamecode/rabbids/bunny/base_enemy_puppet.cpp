@@ -1,5 +1,6 @@
 #include "rabbids/bunny/base_enemy_puppet.h"
 
+#include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/vector.h"
 
@@ -17,6 +18,10 @@ BaseEnemy_Puppet::BaseEnemy_Puppet(const reflx::View& values) : effects_(values.
     softCol_.load(values.structField("m_SoftCol"));
     avoidance_.load(values.structField("m_ObstacleAvoidance"));
     headBone_ = effects_.headBone();
+    // The look-at's (0x100D07F0: +0x930, +0x934, +0x93C; the class defaults on, both curves)
+    lookAtEnabled_ = values.boolField("m_bLookAt_Enabled").value_or(false);
+    if (const u32 k = values.keyField("m_LookAt_VerticalAngleFactor").value_or(0)) lookAtVertical_ = curveGet(k);
+    if (const u32 k = values.keyField("m_LookAt_HorizontalAngleFactor").value_or(0)) lookAtHorizontal_ = curveGet(k);
     footstepEffectLoad(values.base("rabbids::Puppet"));
     ragdollFieldRead(values.base("rabbids::Puppet"));
 }
@@ -97,7 +102,16 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     sounds_.init(object);
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     // 0x100D0490's own part: the sounds follow Neck (+0x1CC), the look-at's state and caches reset
+    // (the weight and look 0, the head's sight (0, 1, 0), the head's, spine's and CamBox's matrices
+    // the identity, CamBox's share 1 and off, the slewed angles 0)
     followMode_ = kNeck;
+    lookAtWeight_ = 0.0f;
+    lookAtDir_ = {};
+    headSight_ = {0.0f, 1.0f, 0.0f};
+    headMatrix_ = spineMatrix_ = camBox_ = core::Mat4::identity();
+    camBoxBlend_ = 1.0f;
+    camBoxOn_ = false;
+    lookAtYaw_ = lookAtPitch_ = 0.0f;
     // The steering's init (0x102827D0): the puppet's DYN (+0x1BC) handed to the puppet's vt+0xB8
     // (0x1005EB50: nothing for the enemies), its gravity 0 and sphere 0 off; a rabbids::BunnyPuppet's
     // (+0x23E: the class test, hash 0xC69212B6) sphere 1 off too; the variations' ten draws

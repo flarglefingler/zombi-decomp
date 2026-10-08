@@ -97,6 +97,7 @@ AIFunctionTable build() {
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
     t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
     t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
+    t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
@@ -130,6 +131,8 @@ AIFunctionTable build() {
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
     t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
+    t.SKL_GlobalRotationGet = skl::SKL_GlobalRotationGet;
+    t.SKL_GlobalRotationSet = skl::SKL_GlobalRotationSet;
     t.SKL_OwnerTranslationGet = skl::SKL_OwnerTranslationGet;
     t.SKL_OwnerTranslationSet = skl::SKL_OwnerTranslationSet;
     t.SKL_LocalGet = skl::SKL_LocalGet;

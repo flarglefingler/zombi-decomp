@@ -124,7 +124,9 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 pair(*player, false, zombie, 0x200022, f, 5, false, nullptr);
                 phase_ = 2;
             }
-            // (0x100A3300: the pad's rumble, +0xAF0..+0xB08; no pad)
+            // The target's playable actor (vt+0x12C) queues m_Rumble_GrabEnter (0x100A23E5 ->
+            // 0x100A3300: +0xAF0..+0xB08 to 0x102BE6B0), after the phase
+            pa->rumbleGrabEnter();
             return 0;
         }
         case 2: {

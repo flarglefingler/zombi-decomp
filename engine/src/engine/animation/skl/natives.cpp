@@ -25,6 +25,16 @@ void SKL_OwnerSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
     if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->boneSet(u32(joint), *matrix);
 }
 
+void SKL_GlobalRotationGet(zd_MDF* m, i64 joint, core::Mat4* out) {
+    // 0x715C70 (skl::Modifier::globalRotation); nothing written without a skeleton
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) *out = s->globalRotation(u32(joint));
+}
+
+void SKL_GlobalRotationSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
+    // 0x715EA0 (skl::Modifier::globalRotationSet)
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) s->globalRotationSet(u32(joint), *matrix);
+}
+
 void SKL_GlobalTranslationGet(zd_MDF* m, i64 joint, core::Vec3* out) {
     // 0x716A30: a known bone's world matrix's translation (0x6379F0), else the owner object's
     // position (its transform's +0x80)

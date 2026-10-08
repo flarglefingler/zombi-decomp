@@ -496,6 +496,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
+  src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
@@ -541,7 +542,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/gpe/door_blocker.cpp src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
                             src/gamecode/rabbids/managers/enum_object_manager.cpp src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
                             src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp
-                            src/gamecode/rabbids/bunny/bunny_actor.cpp src/gamecode/rabbids/bunny/base_enemy_puppet.cpp src/gamecode/rabbids/bunny/bunny_puppet.cpp
+                            src/gamecode/rabbids/bunny/bunny_actor.cpp src/gamecode/rabbids/bunny/base_enemy_puppet.cpp src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp src/gamecode/rabbids/bunny/bunny_puppet.cpp
                             src/gamecode/rabbids/bunny/compass_rose.cpp src/gamecode/rabbids/bunny/obstacle_avoidance.cpp src/gamecode/rabbids/puppet/soft_col.cpp
                             src/gamecode/rabbids/managers/enemy_manager.cpp src/gamecode/rabbids/entity/actor.cpp src/gamecode/rabbids/entity/actor_detector.cpp
                             src/gamecode/rabbids/bunny/bunny_controller.cpp src/gamecode/rabbids/bunny/bunny_controller_states.cpp

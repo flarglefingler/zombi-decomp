@@ -44,6 +44,16 @@ public:
     // parent's owner space (0x4B0A90, 0x48D030; a root's is `t`), its rotation kept (0x71A890), and
     // the owners are out of date. Unknown bones are ignored.
     void boneTranslationSet(u32 boneHash, core::Vec3 t);
+    // SKL_GlobalRotationGet (0x715C70): the bone's world matrix (0x6379F0: its owner matrix
+    // through the object's world matrix, 0x4B0EE0) with its translation the global vector
+    // DAT_00DB932C ([I] zero); for an unknown bone the object's matrix ([I] the copy of its
+    // transform block's +0x40, 0x476350, taken as its world matrix), translation included.
+    core::Mat4 globalRotation(u32 boneHash);
+    // SKL_GlobalRotationSet (0x715EA0): the bone's local 3x3 becomes `m` against its parent's world
+    // matrix (0x6379F0; a root's, the object's world matrix, 0xB65140) inverted (0x4B0A90): the 3x3
+    // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
+    // date (+0x64 = 0; +0x65 = 1, [I] read by the job, not mirrored). Unknown bones are ignored.
+    void globalRotationSet(u32 boneHash, const core::Mat4& m);
     // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
     core::Mat4 local(u32 boneHash) const;

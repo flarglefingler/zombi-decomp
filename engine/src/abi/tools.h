@@ -266,6 +266,9 @@ struct zd_ZombieState {
     zd_OBJ* bestTarget = nullptr;
     f32 rage = 0;
     i32 puppetSpeedCategory = 0;  // the puppet's +0x944
+    // The look-at (docs/gameplay/zombies.md 7.6): its weight (+0x950) and the target's look type (+0xB4)
+    f32 lookAtWeight = 0;
+    i32 lookType = -1;
     f32 maxSpeed = 0;
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
     // damage after the headshot multiplier, the combo's grade, dead or knocked down, a headshot, its
