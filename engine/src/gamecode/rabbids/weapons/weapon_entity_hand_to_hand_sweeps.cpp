@@ -141,12 +141,22 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 if (!e || !hittableByMelee(*e)) {
                     if (destructible(o)) continue;  // (its paf: 100 of damage, [I] none here)
                     if (!wallAllowed_) continue;
-                    // The first wall a shot: its environment record (0x10050700); (the rigid body's
-                    // impulse, m_Effect_PafImpulse along (w.x, w.y, 0): [I] MOTION isn't simulated)
-                    (void)w;
+                    // The first wall a shot: its environment record (0x10050700), then its body's
+                    // impulse (0x100675AC): the hit's body (+8) when it isn't static (its vt+0xC),
+                    // m_Effect_PafImpulse (+0x6C4) along (w.x, w.y, 0) normalised, through its
+                    // centre as a shot's, waking it (vt+0x30(1, 1)); none for a w within 1e−7 of
+                    // zero (0x10012A20)
                     zd_WeaponHit hit;
                     hit.environment.push_back({u8(material), h->position, h->normal, 1});
                     hits.push_back(hit);
+                    physics::zd_Body* body = h->zd_BodyGet();
+                    if (body && !body->zd_StaticIs() &&
+                        !(std::fabs(w.x) <= 1e-07f && std::fabs(w.y) <= 1e-07f && std::fabs(w.z) <= 1e-07f)) {
+                        const f32 k = 1.0f / std::sqrt(w.y * w.y + w.x * w.x);
+                        const core::Vec3 j{(k * w.x) * effectPafImpulse_, (k * w.y) * effectPafImpulse_,
+                                           (k * 0.0f) * effectPafImpulse_};
+                        body->zd_ImpulseApply(&j, true, true);
+                    }
                     found = true;
                     wallAllowed_ = false;
                     continue;
@@ -251,11 +261,19 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
         Entity* e = zd_HitEntity(h->zd_ObjectGet());
         if (!e || !e->zd_HittableBy(9)) {
             if (!wallAllowed_) continue;
-            // The first wall: its environment record; (its body's impulse, m_Effect_PafImpulse along
-            // the pitched Y at the hit, vt+0x34: [I] MOTION isn't simulated)
+            // The first wall: its environment record (0x1005A450), then its body's impulse
+            // (0x100681D3): the hit's body (+8) when it isn't static (its vt+0xC), the sweep's
+            // direction (the pitched Y) × m_Effect_PafImpulse (+0x6C4) at the hit's point, as a
+            // shot's, waking it (vt+0x34(1, 1, 1))
             zd_WeaponHit hit;
             hit.environment.push_back({u8(material), h->position, h->normal, 1});
             hits.push_back(hit);
+            physics::zd_Body* body = h->zd_BodyGet();
+            if (body && !body->zd_StaticIs()) {
+                const core::Vec3 j{y2.x * effectPafImpulse_, y2.y * effectPafImpulse_, y2.z * effectPafImpulse_};
+                const core::Vec3 at = h->position;
+                body->zd_ImpulseApplyAt(&j, &at, true, true, true);
+            }
             found = true;
             wallAllowed_ = false;
             continue;

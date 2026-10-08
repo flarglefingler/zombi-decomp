@@ -126,6 +126,7 @@ struct Queries::Hit final : zd_CastHit {
     // The hit's body wrapper (+8): its vt+0xC (0x726450) and vt+0x100 (0x7261E0)
     bool zd_BodyStaticGet() const override { return body && body->isStatic(); }
     bool zd_BodyKeyframedGet() const override { return body && body->keyframed(); }
+    zd_Body* zd_BodyGet() const override { return body; }
     motion::PhysicsBody* body = nullptr;
     u32 material = 0;
     u32 gameMaterial = 0;

@@ -86,6 +86,8 @@ protected:
     ~zd_QueryParams() = default;
 };
 
+class zd_Body;
+
 // A cast hit (0x38 bytes in the original, filled by 0x7348A0: +4 the entity, +8 the body wrapper,
 // +0xC the shape wrapper, +0x10 the shape's index, +0x14 the triangle, +0x1C the position, +0x28
 // the normal, +0x34 the distance; docs/formats/motion_library.md 9.4).
@@ -114,6 +116,9 @@ public:
     // 0x7261E0) (a zone effect's ground snap and line of sight, 0x10040E50, 0x10041610)
     virtual bool zd_BodyStaticGet() const = 0;
     virtual bool zd_BodyKeyframedGet() const = 0;
+    // [I] The DLL reads the hit's +8 directly (the melee sweeps' impulses on a wall's body,
+    // 0x100675AC, 0x100681D3); this is that read: the body wrapper, null for none
+    virtual zd_Body* zd_BodyGet() const = 0;
 
     core::Vec3 position;  // +0x1C
     core::Vec3 normal;    // +0x28

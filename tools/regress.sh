@@ -321,6 +321,10 @@ TEXTS=(
   "prop_package_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
   "prop_cone_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
   "prop_drum_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
+  # the weapons' hits on the props (MOTION package 7: the queries on MOTION's bodies): a pistol shot
+  # pushes the package (0x1003C2E0), a bat swing knocks the office chair (0x100675AC)
+  "pistol_prop_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"
+  "bat_prop_knock|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 10 --melee --gore --motion PFB_GPE_PHY_OfficeChair.obj"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
