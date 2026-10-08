@@ -183,6 +183,11 @@ public:
     const std::vector<zd_WeaponPafRecord>& pafRecords() const { return pafRecords_; }
 
     // --- Values ---
+    // 0x10053510: an item or weapon type's ammunition item (the guns' rounds, the melee weapons and
+    // the throwables themselves; −1 none); 0x10053500: the weapon's (m_WeaponType's)
+    static i32 ammunitionOf(i32 type);
+    i32 ammunitionType() const { return ammunitionOf(weaponType_); }
+    i32 reserveCapacity() const { return reserveCapacity_; }  // +0x25C m_Projectile_ReserveCapacity
     i32 weaponType() const { return weaponType_; }       // +0x278 m_WeaponType (6 the bat, 9 the boots)
     u32 projectileType() const { return projectileType_; }  // +0x264 m_Projectile_Type (the paf type)
     bool computePafOnShoot() const { return computePafOnShoot_; }  // +0x280

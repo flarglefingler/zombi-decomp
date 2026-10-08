@@ -7,6 +7,7 @@
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "core/math.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/sound/sound_kit_player.h"
 #include "reflx/reflection.h"
@@ -97,6 +98,13 @@ public:
     // stops its DYN (no fall speed carried over).
     void teleport(const core::Mat4& to);
     bool spawned() const { return spawned_; }
+    // Tools only (docs/deviations.md T71): the save manager's current player state's inventory part,
+    // which the actor's spawn applies (0x100E2BD0 → 0x101BE380 → Inventory 0x1024A7A0); none: the
+    // inventory stays as its reset left it. [I] The save manager isn't mirrored (the game flow's)
+    void zd_InventoryStateSet(const zd_InventoryLayout* layout) {
+        hasInventoryState_ = layout != nullptr;
+        if (layout) inventoryState_ = *layout;
+    }
 
     // The controller's input this frame: the keyboard and m_PadMapping_Xbox360Pad bindings,
     // keys over the move stick, the right look stick, and the mouse with the options.
@@ -194,6 +202,8 @@ private:
     zd_Player player_;  // slot 0
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
+    bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
+    zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
 };
 

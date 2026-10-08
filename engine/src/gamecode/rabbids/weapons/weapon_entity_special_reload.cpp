@@ -5,6 +5,7 @@
 // the arms' list 1010, and the puppet's four shells are shown and hidden around them
 // (rabbids/weapons/weapon_puppet_cartridges.cpp). docs/gameplay/firearms.md 6.7.
 #include "rabbids/entity/entity.h"
+#include "rabbids/inventory/inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/sound/sound_kit_player.h"
@@ -38,14 +39,15 @@ void Weapon_Entity::specialReloadEnter() {
     // begin from the aim (not its expert 89: known-bugs.md #78); the puppet's action (+0x47C) 9
     // Begin, 14 at an expert level; the count (+0x4C4) the rounds missing, or 1 when it's the weapon
     // its owner's game player's actor uses and the inventory holds one shell (0x1024A300(0x66),
-    // ammunition 0x66 the shotguns'; [I] the tools' stand-in reserve, docs/deviations.md T48 (6));
+    // ammunition 0x66 the shotguns');
     // with both missing the shells made where they aren't (0x1005D9A0, 0x1005DA00(2)) and set for
     // both barrels (0x1005DA00(1)), with one for one (0x1005DA00(0))
     if (owner_ && owner_->puppet() && owner_->puppet()->actions().action() == kArmsBeginFromAim) reloadFromAim_ = true;
     puppetAction_ = reloadExpert() ? kBeginExpert : kBegin;
     reloadCount_ = clipCapacity_ - clip_;
     const auto* pa = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
-    if (pa && pa->player() && pa->weaponInUse() == this && reserve() == 1) reloadCount_ = 1;
+    if (pa && pa->player() && pa->weaponInUse() == this && pa->inventory() && pa->inventory()->ammunitionCount(0x66) == 1)
+        reloadCount_ = 1;
     Weapon_Puppet* p = cartridgePuppet();
     if (!p) return;
     if (reloadCount_ == clipCapacity_) {

@@ -222,15 +222,4 @@ void PlayableActor::reloadRequestUpdate(f32 dt) {
     reloadRequestTimer_ = 0.0f;
 }
 
-i32 PlayableActor::zd_Reserve(i32 weaponType) const {
-    auto it = zd_reserve_.find(weaponType);
-    return it == zd_reserve_.end() ? 0 : it->second;
-}
-
-void PlayableActor::zd_ReserveTake(i32 weaponType, i32 n) {
-    // (0x1024A630's part, the rounds leaving the inventory: the stand-in's count)
-    auto it = zd_reserve_.find(weaponType);
-    if (it != zd_reserve_.end()) it->second = it->second - n < 0 ? 0 : it->second - n;
-}
-
 }  // namespace rabbids

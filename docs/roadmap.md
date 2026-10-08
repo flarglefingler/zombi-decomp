@@ -71,6 +71,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
   - **The HUD:** the loot popup on the left when an item is picked up or given.
   - **The rest:** weapon switching and ammo pickups; the spare rounds come from the backpack (it replaces `PlayableActor::zd_Reserve`).
   - **Until missions exist:** a temporary console `give_item`.
+  - Status: the plan is [gameplay/inventory.md](gameplay/inventory.md) 11 (four packages). Package 1 done (the inventory, its application's slots and counts, the save's rebirth and new-game states through `--profile`, the selection with the clip from the slot, the shot's and the reload's counts replacing `zd_Reserve`, `give_item`); next the wheel, the pickups with the loot popup, the backpack.
 - [ ] **The hammer**, after the inventory: ripping boards off doors, barricading doors with planks.
 
 ### Player

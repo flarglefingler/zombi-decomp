@@ -5,7 +5,7 @@
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon[,clip,reserve]] [--play-paf type,damage,period]
+//              [--play-give weapon[,clip,reserve]] [--play-profile rebirth|new] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
@@ -263,9 +263,17 @@ struct Play {
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
+    std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
 };
 
-// --play-give: the weapon given (tools' stand-in for the pickup)
+// --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
+// --profile; a tools stand-in for the save manager's, docs/deviations.md T71)
+void loadProfile(tools::PlayerSession& player, const big::Library& library, const std::string& name) {
+    if (name.empty()) return;
+    if (!player.inventoryProfile(library, name)) LOG_ERROR("--play-profile: %s isn't rebirth or new", name.c_str());
+}
+
+// --play-give: the weapon given through the inventory (a tools' stand-in, docs/deviations.md 7)
 void giveWeapon(tools::PlayerSession& player, const big::Library& library, const std::string& spec) {
     if (spec.empty()) return;
     if (!player.weaponGive(library, spec)) LOG_ERROR("--play-give: %s isn't a weapon entity", spec.c_str());
@@ -419,6 +427,7 @@ private:
         // the free camera is (to get past closed doors until they open; Esc then Enter without
         // moving puts it back where it was)
         if (!play_.player->spawned()) {
+            loadProfile(*play_.player, *play_.library, play_.profile);
             spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_, play_.haveStart ? &play_.start : nullptr);
             giveWeapon(*play_.player, *play_.library, play_.give);
         } else
@@ -515,6 +524,7 @@ int main(int argc, char** argv) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
+    std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
@@ -560,6 +570,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
@@ -740,6 +751,7 @@ int main(int argc, char** argv) {
     playState.library = &library;
     playState.worlds = worlds;
     playState.give = playGive;
+    playState.profile = playProfile;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;
         if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
@@ -823,6 +835,7 @@ int main(int argc, char** argv) {
             tools::PlayerSession& player = *playState.player;
             // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
             player.fireUseEngineClock(true);
+            loadProfile(player, library, playState.profile);
             spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
             giveWeapon(player, library, playState.give);
             console.runStartup();  // devconsole: autoexec.cfg's and the +commands, after the spawn

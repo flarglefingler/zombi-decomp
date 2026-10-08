@@ -26,6 +26,10 @@
 #include "rabbids/gpe/obstacle_low.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/gpe/pickable_object.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -140,5 +144,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
+    registerClass<Inventory>();                 // 0x1024A8A0
+    registerClass<AppInventory>();              // (0x101F2C60's class)
+    registerClass<DRCManager>();                // 0x102AFF70
+    registerClass<PickableObject>();            // 0x1016A100
     return 0;
 }

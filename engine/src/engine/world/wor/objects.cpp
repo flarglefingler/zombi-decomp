@@ -366,6 +366,13 @@ obj::GameObject* Objects::levelObject(u32 key) {
     return model(key);
 }
 
+obj::GameObject* Objects::kitObject(u32 key) const {
+    if (!key) return nullptr;
+    for (const auto& o : objects_)
+        if (o && o->key() == key && !o->duplicated && !o->destroyed) return o.get();
+    return nullptr;
+}
+
 std::vector<k3d::ObjectPlacement> Objects::placements() const {
     std::vector<k3d::ObjectPlacement> out;
     for (const obj::GameObject* o : level_) {

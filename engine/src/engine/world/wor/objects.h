@@ -102,6 +102,10 @@ public:
     // reference names the world's object; here the world takes a level object in when the gamecode
     // names it (a lock's commode, which its door moves; docs/deviations.md T22).
     obj::GameObject* levelObject(u32 key);
+    // An object the tools took into the world by its key (load: the kit's managers and the
+    // GamePad's applications), not a copy and not destroyed; null without one (ai::EngineInterface's
+    // zd_KitObjectGet, docs/deviations.md T71)
+    obj::GameObject* kitObject(u32 key) const;
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
     // matrix, sectors and the visuals that don't render, as the last flush left them.
     std::vector<k3d::ObjectPlacement> placements() const;

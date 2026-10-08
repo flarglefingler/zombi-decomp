@@ -580,6 +580,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
+  src/gamecode/rabbids/inventory/inventory.cpp
+  src/gamecode/rabbids/drc/app_inventory.cpp
+  src/gamecode/rabbids/drc/app_inventory_add.cpp
+  src/gamecode/rabbids/drc/app_inventory_load.cpp
+  src/gamecode/rabbids/managers/drc_manager.cpp
+  src/gamecode/rabbids/gpe/pickable_object.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)
@@ -626,7 +635,8 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.
 add_library(zd_play STATIC src/host/tools/player_session.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp)
-target_link_libraries(zd_play PUBLIC zd_engine)
+target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
+target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)
 
 # Command-line tools for checking the engine against the Python tools.

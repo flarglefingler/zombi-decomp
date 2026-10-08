@@ -8,6 +8,7 @@
 #include "abi/physics.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/curves.h"
+#include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/class_registration.h"
@@ -317,9 +318,10 @@ void Weapon_Entity::armingEnter() {
     // owner is a player with a pad slot (its +0x328's +0x1C ≠ −1: the player always has one, T24),
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
-    // (crosshairArmed). [I] The draw sound (vt+0x94 with 4: Wea_HandGun_Swap_In for the pistol), the
-    // inventory's equipped slot (0x1024A7E0) and the type 0x52's part aren't mirrored. Then the
-    // HUD's reload state (0x10053DB0). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
+    // (crosshairArmed). [I] The draw sound (vt+0x94 with 4: Wea_HandGun_Swap_In for the pistol) and
+    // the type 0x52's part aren't mirrored. Then the HUD's reload state (0x10053DB0) and, with an
+    // owner's game player, its actor's inventory's equipped slot (0x1024A7E0(m_WeaponType),
+    // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
     autoRefireArmed_ = false;
     continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
@@ -331,6 +333,8 @@ void Weapon_Entity::armingEnter() {
         holderObject_ = nullptr;
     crosshairArmed();
     hudStateUpdate();  // 0x10053DB0
+    if (playable && playable->player())
+        if (Inventory* inv = playable->inventory()) inv->equip(weaponType_);  // 0x1024A7E0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
     if (weaponType_ == 0xF)
         if (Weapon_Puppet* p = cartridgePuppet()) {
@@ -569,10 +573,16 @@ void Weapon_Entity::shootingExit() {
 }
 
 void Weapon_Entity::shotCounted() {
-    // 0x10058F90: +0x58C; a clip that isn't endless loses one (+0x4B4; the inventory slot's count,
-    // 0x1024A2E0: [I] the inventory isn't mirrored); the HUD's reload state (0x10053DB0)
+    // 0x10058F90: +0x58C; a clip that isn't endless loses one (+0x4B4) and, when it's its owner's
+    // game player's actor's weapon in use, the inventory's equipped slot too (0x1024A2E0,
+    // docs/gameplay/inventory.md 5); the HUD's reload state (0x10053DB0)
     successfulShots_++;
-    if (clipCapacity_ != -1) clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
+    if (clipCapacity_ != -1) {
+        clip_ = clip_ - 1 < 0 ? -1 : clip_ - 1;
+        if (PlayableActor* pa = owner_ ? dynamic_cast<PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
+            pa && pa->player() && pa->weaponInUse() == this)
+            if (Inventory* inv = pa->inventory()) inv->shotTaken();
+    }
     hudStateUpdate();
 }
 

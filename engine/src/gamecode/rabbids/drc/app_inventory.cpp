@@ -1,0 +1,299 @@
+// rabbids::AppInventory: the reset, and what the inventory reads and counts of the slots
+// (docs/gameplay/inventory.md 2.2, 4, 5). The game flags' bit 6 (the versus modes) is taken as 0,
+// the campaign's, everywhere (docs/deviations.md T18).
+#include "rabbids/drc/app_inventory.h"
+
+#include <algorithm>
+
+#include "rabbids/managers/drc_manager.h"
+
+namespace rabbids {
+
+namespace {
+bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
+// 0x100E0630's range: 0..0x55, 0x12E, 0x12F; the searches' own tests use 0..0x56
+bool weaponSlot(i32 t) { return (-1 < t && t < 0x57) || t == 0x12E || t == 0x12F; }
+}  // namespace
+
+AppInventory::AppInventory(const reflx::View& values) {
+    // The registration's backpack sizes (m_NbSlotLittleBackpack +0xE0 14, Medium +0xE4 16, Big +0xE8
+    // 20: 0x101F9E80 reads them). (m_NbSlot and m_NbHolster are reflected too, 0 in the data, and the
+    // reset overwrites them; m_OasisItemInfos and the touch fields are the screen's)
+    nbSlotBackpack_[0] = values.i32Field("m_NbSlotLittleBackpack").value_or(0);
+    nbSlotBackpack_[1] = values.i32Field("m_NbSlotMediumBackpack").value_or(0);
+    nbSlotBackpack_[2] = values.i32Field("m_NbSlotBigBackpack").value_or(0);
+}
+
+void AppInventory::zd_Init() {
+    // 0x101FF8C0 (the screen's fields aside): +0x90C 0, +0x8EC −1, nbSlot 30, nbHolster 0, the 30
+    // slots and 32 holsters emptied, the hotkeys −1, +0x8F0 / +0x8F4 −1, +0x8F8 1, +0x138 −1, not
+    // naked
+    inventory_ = nullptr;
+    equipped_ = -1;
+    nbSlot_ = kSlots;
+    nbHolster_ = 0;
+    for (Slot& s : slots_) s = Slot{};
+    for (Slot& s : holsters_) s = Slot{};
+    stack_ = -1;  // (+0x8E8: the constructor's 0x101F2C60, param_1[0x23A])
+    currentType_ = -1;
+    currentSlot_ = -1;
+    forward_ = true;
+    naked_ = false;
+    emptySlots_ = -1;  // (+0x138)
+    for (i32 i = 0; i < 4; i++) {
+        hotkeys_[i] = hotkeyTypes_[i] = -1;
+        hotkeyCounts_[i] = 0;
+    }
+}
+
+bool AppInventory::backpack() {
+    // 0x102AC010: the game flags' bit 6 ([I] 0), or the DRC manager's +0x6D9
+    const DRCManager* d = DRCManager::instance();
+    return d && d->hasBackpack();
+}
+
+i32 AppInventory::ammunition(i32 type) const {
+    // 0x101F6CD0
+    if (u32(type - 0x65) >= 10) return -1;
+    i32 n = 0;
+    if (!naked_ && backpack()) {
+        for (i32 i = 0; i < nbSlot_; i++)
+            if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
+        for (i32 i = 0; i < nbHolster_; i++)
+            if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+        return n;
+    }
+    if (nbHolster_ < 1) {
+        for (i32 i = 0; i < 12; i++)
+            if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
+        return n;
+    }
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+    return n;
+}
+
+i32 AppInventory::ammunitionTotal(i32 type) const {
+    // 0x101F68B0
+    if (u32(type - 100) >= 0xC) return 0;
+    i32 n = 0;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+    return n;
+}
+
+i32 AppInventory::countOf(i32 type) const {
+    // 0x101F6E30: the map pieces (0x260..0x266) and the quest items (0x101F8530) are the quest items'
+    // application's (0x1021A260, 0x10210B30): [I] not mirrored, 0
+    if (u32(type - 0x260) < 7) return 0;
+    switch (type) {
+        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
+        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
+        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
+        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
+        case 0x217: case 0x218: return 0;
+        default: break;
+    }
+    if (type == -1) return 0;
+    i32 n = 0;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+    return n;
+}
+
+i32 AppInventory::currentCount() {
+    // 0x101F7030
+    if (currentSlot_ != -1 && slots_[size_t(currentSlot_)].type == currentType_) return slots_[size_t(currentSlot_)].count;
+    if (currentType_ != -1) {
+        const i32 s = findSlot(currentType_, forward_);
+        if (s != -1) {
+            currentSlot_ = s;
+            return slots_[size_t(s)].count;
+        }
+    }
+    return -1;
+}
+
+void AppInventory::currentSet(i32 type, bool forward) {
+    // 0x101FA470
+    currentType_ = type;
+    currentSlot_ = -1;
+    forward_ = forward;
+}
+
+void AppInventory::equip(i32 type) {
+    // 0x101FA450
+    if (currentType_ == type) equipped_ = currentSlot_;
+}
+
+bool AppInventory::shotTaken() {
+    // 0x1024A2E0's application part
+    if (equipped_ == -1) return false;
+    Slot& s = slots_[size_t(equipped_)];
+    if (s.count == 0) return false;
+    s.count--;
+    const i32 t = s.type;
+    if ((0x4F < t && t < 0x56) || t == 0x12E || t == 0x12F) hotkeyClear(equipped_);  // 0x101F9470
+    return true;
+}
+
+void AppInventory::hotkeyClear(i32 slot) {
+    // 0x101F9470
+    for (i32 i = 0; i < 4; i++) {
+        if (hotkeys_[i] != slot) continue;
+        hotkeys_[i] = -1;
+        hotkeyTypes_[i] = -1;
+        hotkeyCounts_[i] = 0;
+        return;
+    }
+}
+
+void AppInventory::firstStack(i32 type) {
+    // 0x101F6710: the first matching entry (its count under 9999, true for the first) into +0x8E8;
+    // with a backpack and not naked over the slots in use then the holsters (an index past the slots
+    // a holster's, + 30 − nbSlot), else over the first 12 slots (or the holsters, + 30)
+    if (stack_ != -1) return;
+    if (!naked_ && backpack()) {
+        for (i32 i = 0; i < nbSlot_ + nbHolster_ && stack_ == -1; i++)
+            if (entry(i).type == type && entry(i).count < 9999) stack_ = i < nbSlot_ ? i : kSlots - nbSlot_ + i;
+        return;
+    }
+    if (nbHolster_ < 1) {
+        for (i32 i = 0; i < 12 && stack_ == -1; i++)
+            if (slots_[size_t(i)].type == type && slots_[size_t(i)].count < 9999) stack_ = i;
+        return;
+    }
+    for (i32 i = 0; i < nbHolster_ && stack_ == -1; i++)
+        if (holsters_[size_t(i)].type == type && holsters_[size_t(i)].count < 9999) stack_ = i + kSlots;
+}
+
+void AppInventory::transfer(i32 ammo, i32 n) {
+    // 0x101F9240. [I] A holster's stack (an index of 30 or more) would be read past the slots, as the
+    // DLL indexes the slots' array with it: none, nbHolster is 0 (inventory.md 2.2)
+    while (0 < n) {
+        if (-1 < stack_ && slots_[size_t(stack_)].type != ammo) stack_ = -1;
+        firstStack(ammo);  // 0x101F6710
+        const i32 s = stack_;
+        if (s < 0 || s >= kSlots || slots_[size_t(s)].type != ammo) return;
+        const i32 c = slots_[size_t(s)].count;
+        if (n < c) {
+            slots_[size_t(s)].count -= n;
+            slots_[size_t(equipped_)].count += n;
+            return;
+        }
+        n -= c;
+        slots_[size_t(equipped_)].count += c;
+        slots_[size_t(s)] = Slot{};
+        stack_ = -1;
+    }
+}
+
+std::vector<i32> AppInventory::skipped() const {
+    // 0x101F69E0: over nbSlot + nbHolster entries of the slots' array, each throwable stack's slot
+    // after the first of its type (0x12F, 0x51, 0x52, 0x55)
+    std::vector<i32> out;
+    bool seen12F = false, seen51 = false, seen52 = false, seen55 = false;
+    for (i32 i = 0; i < nbSlot_ + nbHolster_; i++) {
+        bool* seen = nullptr;
+        switch (slots_[size_t(i)].type) {
+            case 0x12F: seen = &seen12F; break;
+            case 0x51: seen = &seen51; break;
+            case 0x52: seen = &seen52; break;
+            case 0x55: seen = &seen55; break;
+            default: break;
+        }
+        if (!seen) continue;
+        if (*seen)
+            out.push_back(i);
+        else
+            *seen = true;
+    }
+    return out;
+}
+
+i32 AppInventory::findSlot(i32 type, bool forward) const {
+    // 0x101F6B20
+    const std::vector<i32> skip = skipped();
+    auto skippedSlot = [&](i32 s) { return std::find(skip.begin(), skip.end(), s) != skip.end(); };
+    if (equipped_ == -1) {
+        for (i32 i = 0; i < nbHolster_; i++)
+            if (holsters_[size_t(i)].type == type) return i + kSlots;
+        for (i32 i = 0; i < nbSlot_; i++)
+            if (slots_[size_t(i)].type == type) return i;
+        return -1;
+    }
+    const i32 n = nbHolster_ + nbSlot_;
+    if (!forward) {
+        // From the equipped slot backward, one turn (a negative index wraps to n + it)
+        for (i32 i = equipped_ - 1; equipped_ - n < i; i--) {
+            const i32 s = i < 0 ? n + i : i;
+            if (skippedSlot(s)) continue;
+            if (slots_[size_t(s)].type == type) return s;
+        }
+        return -1;
+    }
+    for (i32 i = equipped_ + 1; i < equipped_ + n; i++) {
+        const i32 s = i % n;
+        if (skippedSlot(s)) continue;
+        if (slots_[size_t(s)].type == type) return s;
+    }
+    return -1;
+}
+
+i32 AppInventory::nextMelee() const {
+    // 0x101F70A0
+    const i32 n = nbHolster_ + nbSlot_;
+    if (equipped_ == -1) {
+        for (i32 i = 0; i < n; i++)
+            if (melee(slots_[size_t(i)].type)) return slots_[size_t(i)].type;
+        return -1;
+    }
+    const std::vector<i32> skip = skipped();
+    for (i32 i = equipped_ + 1; i < equipped_ + n; i++) {
+        const i32 s = i % n;
+        if (std::find(skip.begin(), skip.end(), s) != skip.end()) continue;
+        if (melee(slots_[size_t(s)].type)) return slots_[size_t(s)].type;
+    }
+    return -1;
+}
+
+i32 AppInventory::previousGun() const {
+    // 0x101F74B0
+    const i32 n = nbHolster_ + nbSlot_;
+    auto gun = [](i32 t) { return !melee(t) && weaponSlot(t); };
+    if (equipped_ == -1) {
+        for (i32 i = 0; i < n; i++)
+            if (gun(slots_[size_t(i)].type)) return slots_[size_t(i)].type;
+        return -1;
+    }
+    const std::vector<i32> skip = skipped();
+    for (i32 i = equipped_ - 1; equipped_ - n < i; i--) {
+        const i32 s = i < 0 ? n + i : i;
+        if (std::find(skip.begin(), skip.end(), s) != skip.end()) continue;
+        if (gun(slots_[size_t(s)].type)) return slots_[size_t(s)].type;
+    }
+    return -1;
+}
+
+i32 AppInventory::firstWeaponSlot() const {
+    // 0x101F6910: the holsters' first weapon (+ 30), else the slots' (0..0x55, 0x12E, 0x12F)
+    auto weapon = [](i32 t) { return (-1 < t && t < 0x56) || t == 0x12E || t == 0x12F; };
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (weapon(holsters_[size_t(i)].type)) return i + kSlots;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (weapon(slots_[size_t(i)].type)) return i;
+    return -1;
+}
+
+void AppInventory::emptyCount() {
+    // 0x101F91E0: the empty slots in use (+0x138)
+    emptySlots_ = 0;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == -1) emptySlots_++;
+}
+
+}  // namespace rabbids

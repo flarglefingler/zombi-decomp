@@ -85,6 +85,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     zoomOut_ = curveGet(t.key("m_ViewTweaks_RunningEndZoomCurve"));
     // The weapons' and the push's (docs/gameplay/melee.md 2.3, 3)
     frontKickTemplate_ = t.key("m_Weapon_FrontKick_Template");             // +0x91C
+    inventoryTemplate_ = t.key("m_BackPack_Inventory_Template");           // +0x914
     pushInvincibility_ = t.f("m_TimePushBack_Invicibility");               // +0x948
     meleeInvincibility_ = t.f("m_TimeMeleeAttack_Invicibility");           // +0x94C
     delayAutoReload_ = t.f("m_Delay_AutoReload");                          // +0x90C

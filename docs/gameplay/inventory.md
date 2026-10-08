@@ -1,0 +1,316 @@
+# The inventory
+
+Research for the player's inventory the original way: what it holds and where, how a level's start fills it (the new game, the rebirth), how a weapon is picked out of it and cycled with the wheel, how a shot and a reload count against it, how an item gets into it (the pickups, the scripts, the loot), the loot popup on the HUD's left, and the backpack the player opens with Tab (the weapon put away, the third-person kneel with the bag, the screen). The weapons themselves are [firearms.md](firearms.md) and [melee.md](melee.md); the save system and the game flow (missions, death and rebirth) are the game-flow spec's, and this one only says what the inventory reads and keeps of them. Sections:
+
+1. Summary
+2. The classes and their data
+3. A level's start: the save's state loaded
+4. The selection, the take-out and the wheel
+5. What a shot and a reload count
+6. Adding an item
+7. The pickups
+8. The loot popup
+9. The backpack (Tab)
+10. What the save keeps
+11. Implementation plan
+12. Retail checks and open questions
+
+**Conventions** (as [firearms.md](firearms.md)): `0x10…` the DLL, others the exe; [V] read in code or data, [I] inferred. `PA+0x…` the player's actor (`rabbids::PlayableActor`), `Inv+0x…` its `rabbids::Inventory`, `App+0x…` the `rabbids::AppInventory` (the GamePad's inventory application, which holds the counts), `DRC+0x…` the `rabbids::DRCManager` (`Mng_DRC.obj`, the AI manager's `+0x5C`), `WE+0x…` a weapon (`rabbids::Weapon_Entity`), `PO+0x…` a `rabbids::PickableObject`. "The game flags" are the universe's `+0x10CC` flow's `+0x84`; its bit 6 is the versus and asymmetric modes', clear in the campaign, and every branch below is the campaign's.
+
+## 1. Summary
+
+- **Two objects hold the inventory.** `rabbids::Inventory` (`PlayerInventory.obj`'s copy, `PA+0xDB0`) knows the item types' pickups (112 {type, pickup prefab}) and keeps one live copy of a pickup per type it has held (its item instance: for a weapon, the weapon entity the player holds). **Every count lives in the GamePad's inventory application**, `rabbids::AppInventory` (`DRC_AppInventory.obj`, the DRC manager's application 12, `Inv+0x580`): 30 slots of {type, count, countMax} at `App+0x144`, the slots in use `App+0xD8` (30 by default, the save's `nb_slot`), the equipped slot `App+0x8EC` and the current type `App+0x8F0`. A weapon's slot counts the rounds in its clip (2).
+- **A level's start loads the save's state** (the actor's init `0x100E2BD0` → `0x101BE380` → `0x101F9610`): the slots from the layout's items, the torch's battery from its item's count, then the current item taken out through behaviour `0x25`. A reborn survivor (`m_RebirthState`) gets {503 torch 1, **6 the bat**, **1 the Browning with 6**}, so the bat comes out and the pistol waits in its slot with 6 rounds (3).
+- **The selection** (`0x100E6BE0`) takes the item's instance, makes its type current and **sets the clip from the slot's count**; the wheel (actions 23 and 30) runs behaviour `0x25`: down the previous gun, up the next melee weapon, from the equipped slot round the slots (4).
+- **A shot takes one from the equipped slot** (`0x1024A2E0`), **the reserve is the slots' ammunition** (`0x1024A590` → `0x101F6CD0`, the first 12 slots without a backpack) and **the reload moves rounds from the ammunition stacks into the weapon's slot** (`0x1024A630` → `0x101F9240`): `PlayableActor::zd_Reserve` goes (5).
+- **An item comes in** through `Inventory::Add` (`0x1024A110` / `0x1024A1C0` → `0x101F31E0`): a pickup, a script's `Exec_InventoryAddItem`, the loot. It fills the slots (`0x101F77A0`), makes the item's instance, **adds a line to the loot popup** (`0x1012D4C0`: `AddLogLootEvent`) and **takes a weapon out when nothing is equipped** (behaviour `0x25`) (6, 8).
+- **A pickup** is a `rabbids::PickableObject` with an embedded `rabbids::InteractiveCallback` (`PO+0x1A8`, the prompt): its use (`0x101698D0`) asks the inventory whether it fits (else "INVENTORY IS FULL" on the loot popup), adds it, and destroys the pickup. The Safe House's handgun ammunition gives 15 a box (`PFB_Pick_Ammo_Handgun`, 20 a stack) (7).
+- **The backpack** needs the backpack quest item (types 532–534, `DRC+0x6D9`): Tab (action 25) asks the DRC manager to open the inventory application (`0x102AE1D0` → `DRC+0x62B`); the player's behaviour `0x43` puts the weapon away, switches the camera to the third person, plays the third-person puppet's `BackPack_Search_Start` / `BackPack_Search` / `BackPack_Search_End` (330–332, the kneel) with `GPE_BackPack.obj` in its hand, and the inventory application drives `HUD_COMMANDER.feu` on FIRe's player 2 (the GamePad's screen) (9).
+
+## 2. The classes and their data
+
+### 2.1 `rabbids::Inventory` [V]
+
+Hash `0xC8BAFFAE`, size `0x590`, registration `0x1024A8A0`, constructor `0x10249D80` (an `ai::Model`, not an Entity), vtable `0x10344B78`. The player's is `PlayerInventory.obj`'s AI (`PlayerInventory.reflx` `6D0025CE`), copied by the actor's init (`0x100E2BD0`: `m_BackPack_Inventory_Template` `PA+0x914`, duplicated when the actor is, `PA+0xDAC`, its instance `0x100D8D80` → `PA+0xDB0`).
+
+| Field | Offset | What |
+|---|---|---|
+| `m_InventoryItemsTemplate` | `+0x30` | 112 × {`m_ItemType` +0, `m_ItemTemplate` +4: the pickup prefab}; `PlayerInventory.reflx` lists 67 (below), the rest type −1 |
+| `m_InventoryItems` | `+0x570` (data `+0x574`, count `+0x578`, capacity `+0x57C`) | the item instances: {`m_ItemType` +0, `m_Item` +4: a reference to a live copy of the type's pickup prefab}; empty in the data |
+| | `+0x580` | the inventory application (`0x1024A5F0`: the DRC manager's application 12, `0x102AAB80(0xC)`) |
+| | `+0x584` | the GamePad's reload pick (firearms.md 6.2) |
+| | `+0x58C` | the game player (`0x1024A5F0`; the add's `0x10199D90` and the save's `0x101BB530` need it) |
+
+The templates (`m_ItemType` → pickup prefab, the first entry of a type wins in every lookup): 1 Handgun (`PFB_Pick_Weapon_Handgun`), 2 Shotgun, 3 Sniper, 4 Crossbow, 6 `PFB_Pick_Weapon_BaseballBat_0` (the cricket bat), 11 UMP45, 12 MP5, 13 Desert Eagle, 14 P226, 15 the double-barrelled shotgun, 16 Benelli M4, 17 Lee-Enfield, 18 Remington 770, 19 AK47, 20 SA80A2, 21 nailed bat, 22 shovel, 81 grenade, 82 molotov, 85 flare, 101 handgun ammunition (`PFB_Pick_Ammo_Handgun`), 102 shotgun, 103 sniper, 104 crossbow, 106 SMG, 107 assault rifle, 108 magnum, 109 carbine, 110 turret, 202 first-aid kit, 203 and 304 the small medikit, 204–208 food, 209 / 210 the power ups, 211–213 raven and rat food, 303 mine trap, 451–456 the weapon perks, **502 / 503 the torch (the flare's pickup)**, 504 lock pick kit, 505 the medicament, 507 auto-injector, 511 hammer, 516 lost mission items, 519 wood plank, 520 / 521 the Prepper pad (`GPE_DRC`), 522 USB key; types 7, 8, 83, 105, 302 have no prefab [V `inventory` dump of `6D0025CE`].
+
+The instance of a type (`0x10249EC0(type, flag)`): already in the list, its index; else the first free entry (type −1) or a new one: the type's prefab (`0x1024A530`) duplicated (`OBJ_Duplicate`) and referenced. A pickup's **item instance** (`PO+0x4A8`, `0x10169600`) is made on demand from its `m_TemplateItem_Reference` (`OBJ_Duplicate`); for a weapon it's the `Weapon_Entity` the player holds (`0x100D9140` finds it on the object), its init filling the clip (firearms.md 2.2). The selection, the reserve and the counts reach the weapon through that chain [V `0x100E6BE0`, `0x10249EC0`, `0x10169600`].
+
+### 2.2 `rabbids::AppInventory` [V]
+
+Size `0xA10`, a `rabbids::DRCApplication` (constructor `0x101F2C60` over `0x101CE120`, vtables `0x1033C6A8` / `0x1033C754`), `DRC_AppInventory.obj` (`33004F28`, `DRC_AppInventory.reflx` `33004F2B`), the DRC manager's application type 12 (group 1). Its reset (vt+`0x14`, `0x101FF8C0`) empties everything:
+
+| Field | Offset | Reset | What |
+|---|---|---|---|
+| slots | `+0x144`, 30 × `0x1C` | type −1, count 0, countMax 0 | {type +0, count +4, countMax +8, …+0x18 the slot's screen element}; a weapon's count is its clip's rounds, its countMax the clip's capacity |
+| holsters | `*(+0x48C)`, `0x1C` each | (`+0x48C` → `+0x48C`'s own entries, 32 cleared at `+0x490`) | the versus mode's list; `m_NbHolster` |
+| `m_NbSlot` | `+0xD8` | **30** | the slots in use: the save's `nb_slot` (`0x101F9610`), the backpack's size (`0x101F9E80`: `m_NbSlotLittleBackpack` 14, `_Medium` 16, `_Big` 20 for types 532 / 533 / 534) |
+| `m_NbHolster` | `+0xDC` | **0** | nothing else writes it [V: no other store]: the holster paths are dead in the campaign |
+| | `+0x138` | | empty slots (`0x101F91E0`, counted after every change) |
+| hotkeys | `+0x894..+0x8A0`, `+0x8A4..`, `+0x8B4..` | −1, −1, 0 | the four quick slots (the save's `hotkeyAssignments`, 5 bits each; keys 1–4, the d-pad) |
+| | `+0x8E8` | | the ammunition stack the transfer takes from (`0x101F6710`) |
+| **equipped** | `+0x8EC` | −1 | the slot of the weapon in hand (`0x101FA450`, at the arming) |
+| **current** | `+0x8F0`, `+0x8F4`, `+0x8F8` | −1, −1, 1 | the type picked, its slot (found on demand, `0x101F7030` → `0x101F6B20`), the search's direction |
+| | `+0x90C` | 0 | the player's `Inventory` (`0x101F7F80`, `0x101F9610`) |
+| | `+0x9C4` | 0 | [I] the screen open (`0x102AAC10`, `0x102ABDD0`) |
+| **naked** | `+0x9DC` | 0 | `Exec_InventorySetNaked`; cleared with the bat and the torch given when a backpack item is added (`0x101F31E0`) |
+
+`DRC+0x6D9` is **"has a backpack"** (`0x102AE950`): set when the quest items application (`DRC+0x284`, type 20) holds a backpack (532, 533 or 534 in its `+0xDC` list, `0x10210BE0`); `0x102AC010` is true with it (or in the versus modes). Without it the inventory works on its first 12 slots and Tab does nothing (9).
+
+**Item types** [V `0x10053670`, `0x10053510`, `0x100E0630`, `0x101F8530`]: 0–`0x55` and `0x12E` / `0x12F` weapons (`0x100E0630`), of which 6, `0x15`, `0x16` the melee ones and `0x51`, `0x52`, `0x55`, `0x12E`, `0x12F` throwables counted per stack; 101–110 ammunition (weapon type → its ammunition, `0x10053670`: 1 and 14 → 101, 2 / 15 / 16 → 102, 3 / `0x54` → 103, 4 → 104, 10 → 110, 11 / 12 → 106, 13 → 108, 17 / 18 → 109, 19 / 20 → 107); 451–456 the perks; 502 / 503 the torch off / on, its count the battery; the quest items (`0x101F8530`: 451–456 aside, `0x1C3`–`0x1C8`, `0x1F8`–`0x218` but a few) go to the quest items application instead of a slot.
+
+### 2.3 The DRC manager [V]
+
+`rabbids::DRCManager` (hash `0x0931241A`, size `0x6E8`, registration `0x102AFF70`; `Mng_DRC.obj` `2CD000C0` in `_kit_interne`, the AI manager's `+0x5C`). `m_AvailableApplications` (`+0x40`: data `+0x44`, count `+0x48`, 0x10 each {`m_Object` +0, `m_Type` +8, `m_Group` +0xC}) lists 24: the inventory (12, group 1), the scanner (`APPAim`, 18), the quest items (20), the minimap (11), the macro map (24), the notebook (25), the workbench (26), … The application of a type: `0x102AAB80(type)` (the AI of the listed object), cached at `DRC+0x54 + type × 0x1C` (`0x102AABF0`). `m_useDRC` and `m_fullDRC` are 0 in the PC data. Its update and the application switching are the backpack's (9).
+
+## 3. A level's start: the save's state loaded
+
+### 3.1 Where [V]
+
+The actor's init (`0x100E2BD0`), which the player's spawn runs:
+
+```
+Inv = the inventory template's copy (2.1); Inv 0x1024A5F0(player): Inv+0x58C = player, Inv+0x580 = the DRC manager's application 12
+SetupPuppets when there's no puppet (0x100E47B0); the front kick (PA+0xE10/+0xE14/+0xE18)
+0x101BE380: the save manager applies the current player state: the health, the kills, the play time, the character's look…,
+    and when the actor has an Inventory, Inv 0x1024A7A0 → App 0x101F9610(the state's inventoryLayout +0xB90, its
+    inventoryState.currentItem +0xBAC)   (the versus modes: +0x750 / +0x76C)
+the Entity's placement (0x1025C850)
+when the inventory has a Browning (0x1024A360(1)): behaviour 0x26 for it (0x100D85B0, 0x10105F60(1, 0)), whose enter makes 1
+    the current type (0x1024A800(1, 1)) and, the pistol being the weapon in hand's slot, its HUD state (0x10051050)
+```
+
+### 3.2 The load (`0x101F9610`) [V]
+
+```
+App+0x98 / +0xA0 / +0x90C: the game player, its pad, the Inventory (when not set)
+layout without items: 0x101F7BF0 (the Inventory's instances' counts back into slots: none at a level's start)
+else: nbSlot (+0xD8) = min(nb_slot, 30); the hotkeys from hotkeyAssignments (4 × 5 bits, 31 = −1)
+      for slot i < the items' count: type, count; then
+        the torch (502 / 503): countMax 99, count = min(count, 99); the actor's torch SetOn(type == 503) (0x100E2470), its
+            battery (PA+0xEC0) = count, the GamePad's battery item (0x100E2650)
+        an item without a prefab: count = min(count, countMax)
+        a weapon: countMax = its instance's clip capacity (WE+0x4B0); count = it when negative or above
+        anything else: countMax = the pickup's m_Pickable_CapacityMax when ammunition (101–110), or when not in 1..itself;
+            count = countMax when negative or above
+        the type's instance (Inv 0x10249EC0(type, 0))
+current = currentItem when it's a weapon slot, else the first weapon slot (0x101F6910)
+current < 30: behaviour 0x25 (mode 2, its type) started, unless the puppet's flag list 0x177C is live
+otherwise: the first weapon slot's behaviour 0x25, the same way
+the empty slots counted (0x101F91E0)
+```
+
+So the load is silent (no loot popup), and the weapon comes out through the same behaviour as the wheel's.
+
+### 3.3 The states [V data: `rabbids_Universe.reflx` `2DD0068A`, `m_SaveManager[0]`]
+
+- **The rebirth** (`m_RebirthState`, `0x101A03E0` → `0x101BB790`: the profile's state = it; firearms.md 2.3): `nb_slot` 10, `nb_holster` 6 (never read, 2.2), hotkeys all 31, items **[503 count 1 max 1, 6 count 1 max 1, 1 count 6 max −1]**, `currentItem` −1, health 100, `newCharacter` 1. The load: the torch on with **a battery of 1**, the bat in slot 1, the Browning in slot 2 with 6 of 13; −1 → the first weapon slot, slot 1: **the bat comes out**. Then behaviour `0x26` makes the pistol the current type. [I] Whether the rebirth's flow resets the battery afterwards (as M01's `Exec_ResetPlayerHealthAndFlashLight` does for the new game) is the game flow's: a retail check.
+- **The new game** (`m_DefaultProfile`): {10 slots, 6 holsters, [503 count 0]}, `currentItem` 0: no weapon, the torch on at 0, which M01's script refills (firearms.md 2.3).
+- **No state** (what our tools start with unless asked, deviations.md T71): the reset's 30 empty slots, nothing equipped.
+
+## 4. The selection, the take-out and the wheel
+
+### 4.1 The selection (`0x100E6BE0(type, dir)`) [V]
+
+```
+i = Inv 0x1024A360(type): the type's instance index (−1 none)
+w = its pickup's (SCR_ObjRefResolve, 0x100D9000) item instance (0x10169600)'s Weapon_Entity (0x100D9140); t = type, or −1 without
+Inv 0x1024A800(t, dir) → App 0x101FA470: current type +0x8F0 = t, its slot +0x8F4 = −1, +0x8F8 = dir
+with w: unless the unlimited ammunition (off in retail) or an endless clip, WE+0x4B4 (the clip) = Inv 0x1024A570 → App
+    0x101F7030: the current type's slot's count (+0x8F4 when it still holds the type, else 0x101F6B20(type, dir): from the
+    equipped slot +0x8EC in the direction, skipping the duplicate throwable stacks 0x101F69E0; −1 not found)
+    types 1..0x16: PA+0xDD0 = i, PA+0xDCC = w, the weapon's perks from the save (0x1019A240 → 0x10054460, 6 of them)
+PA+0xDDC = i, PA+0xDD8 = w (the weapon selected, vt+0x1D4's second choice); the switch (0x100E6890, firearms.md 2.4)
+```
+
+The arming (the weapon's state 7, `0x10052CC0` …) makes the current slot the equipped one: `Inv 0x1024A7E0` → `App 0x101FA450(type)`: `+0x8EC` = `+0x8F4` when `+0x8F0` is the type [I: the arming's call site isn't traced; firearms.md 2.3 places it there].
+
+### 4.2 Behaviour `0x25` (vtable `0x1031A938`, `0x14` bytes: `+8` aim afterwards, `+0xC` mode, `+0x10` type; priority 4, channels `0x11`, blocks `0x10`) [V]
+
+```
+make (0x100D8920; 0x1000E120): mode 0, type −1
+enter 0x100F83A0: PA+0xDF8 = the weapon in use's WE+0x278; a type: the selection (0x100E6BE0(type, 1)); else mode 0:
+    0x100E6B20 (the next melee weapon), mode 1: 0x100E6B80 (the previous gun); +8 = 0
+update 0x10104290: done once the switch is over (0x100E6AC0: neither 49 nor 54 playing, 30 neither pending nor playing);
+    with the aim wanted (0x100DC4B0) while 30 plays: +8 = 1, done; else running (aborted on abort)
+stop 0x100F8F40: 1 with +8: the aim (0x32) started; 3 → 2
+0x100E6B20 / 0x100E6B80: PA+0xDDC −1: the first weapon's index (0x1024A320), nothing without; then Inv 0x1024A3E0 /
+    0x1024A4C0 → App 0x101F70A0 / 0x101F74B0: the type, then its instance's index; the selection with dir 1 / 0
+App 0x101F70A0, the next melee weapon: nothing equipped: the first slot of 6, 0x15 or 0x16 among nbSlot + nbHolster; else from
+    the equipped slot forward, wrapping, the first such slot (not the equipped one), the duplicate throwable stacks skipped
+App 0x101F74B0, the previous gun: nothing equipped: the first non-melee weapon slot (0..0x56, 0x12E, 0x12F); else from the
+    equipped slot backward, wrapping, the same
+```
+
+The wheel's input is firearms.md 2.4's (actions 23 and 30, their 0.3 s timers `PA+0xB88` / `PA+0xB90`, `CanDo(0x25)`): **wheel up (23): the next melee weapon; wheel down (30): the previous gun.** With the bat and the pistol: down the pistol, up the bat; with only the bat, up finds nothing (the equipped slot is skipped) and nothing happens.
+
+### 4.3 Behaviour `0x26` (vtable `0x1031A8D0`) [V]
+
+`0x100D85B0` makes it (`+8` 1, `+0xC` / `+0x10` −1); `0x10105F60(type, flag)` sets `+0xC` = type, `+0x10` = flag, `+8` = flag. Enter (`0x100F69E0`): for each of `+0xC`, `+0x10` that isn't −1, the type made current (`0x1024A800(type, 1)`) and, with its instance's weapon, `0x100E5740(type, 0, +8)`: the weapon in hand's slot's type being it, the weapon's HUD state (`0x10051050`); a gun (types 1–3, 10–20, `0x54`) stays; with `+8` the effects kit's sound `0x14`. Update `0x100FA8B0`: done once the switch is over. At a level's start (`0x100E2DB2`: pushed (1, 0), 2 for the Browning in the versus modes) it makes the Browning the current type, then type 0, since its second entry is the flag's 0 rather than −1: **the current type ends at 0 with no slot** (`0x1024A800(0, 1)`), which the next selection replaces [V `0x10105F60`, `0x100F69E0`].
+
+## 5. What a shot and a reload count
+
+- **The shot** (`WE 0x10058F90`, firearms.md 6.1): the clip − 1, and when it's its owner's weapon in use, `Inv 0x1024A2E0`: the equipped slot's count − 1 (when not 0); a throwable's stack emptied loses its hotkey (`0x101F9470`) [V].
+- **The reserve** (`WE 0x100533F0` → `Inv 0x1024A590(WE+0x278)` → `App 0x101F6CD0(0x10053670(type))`): for ammunition types (101–110), with a backpack (`0x102AC010`) and not naked the sum of the counts of that type over the slots in use and the holsters; otherwise over **the first 12 slots** and the holsters; −1 for other types [V].
+- **The transfer** (`WE 0x100560E0` → `Inv 0x1024A630(n)` → `App 0x101F9240(ammo type, n)`): the equipped slot's type's ammunition (`0x10053510`; nothing for a type without, e.g. none equipped), n rounds moved stack by stack from the ammunition (the first stack of the type in slot order, `0x101F6710`: among the slots in use and holsters with a backpack and dressed, the first 12 without; its search keeps the smallest count but stops at the first match) into the equipped slot's count; a stack emptied is cleared (type −1); then an emptied type's instance forgotten (`0x1024A6C0`) [V].
+
+So a slot always follows its weapon's clip: the pistol holstered keeps its rounds in its slot, and the selection gives them back.
+
+## 6. Adding an item
+
+### 6.1 The entries [V]
+
+- `Inv 0x1024A110(type, matrix, count, countMax, flag)` (the actor's pickup `0x100DC1D0`) and `0x1024A1C0(type, count, countMax, flag)` (the scripts, `Exec_InventoryAddItem` `0x10020C60`): countMax −1 or a weapon/ammunition type: the template's pickup's (a weapon's instance's clip capacity; else `m_Pickable_CapacityMax`); then `App 0x101F31E0(type, matrix, min(count, countMax), countMax)` and the type's instance (`0x10249EC0(type, flag)`).
+- `Exec_InventoryAddItem` {`m_PlayerId`, `m_ItemType`, `m_Count`}: with the player's actor's Inventory, `0x1024A290(type, count)` (the fit, `App 0x101F8620`) then `0x1024A1C0(type, count, −1, 1)`.
+
+### 6.2 The application's add (`0x101F31E0`) [V]
+
+```
+type −1 or 0x259: nothing
+count > countMax: types 0x200: kept; above 0x56 or a throwable: count = countMax (a weapon keeps its rounds)
+0x20B: the DRC manager's +0x6D4 = 5
+naked, a quest item and a backpack (532–534): naked off, the bat (6, 1) and the torch (502, 99) added (0x101F76A0), 0x1019CB80
+0x218: +0x9FC = 1
+campaign: unless a map piece (0x218, 601..614): the loot popup's line (HUD 0x1012D4C0(text, 2, or 4 for a quest item, type, count))
+not a quest item: App 0x101F77A0(type, count, countMax, 0, 1, matrix) — the slots (6.3), the rest dropped at the matrix;
+    something added: the GamePad's notice (0x101CF150(1));
+    a weapon (0x100E0630) with nothing equipped (+0x8EC −1) and the puppet's flag 0x177C not live: behaviour 0x25 (mode 2, type)
+a quest item, not naked: the quest items application's add (0x10210870; a backpack: 0x10211BA0 sets nbSlot, 0x10211450),
+    the GamePad's notice, an achievement for some, the screen's refresh
+a backpack (not naked): 0x102DCA50(0), DRC 0x102AE950 (has a backpack)
+the empty slots counted (0x101F91E0); ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
+```
+
+### 6.3 The slots (`0x101F77A0(type, count, countMax, holsterFirst, flag, matrix)`) [V]
+
+```
+count < 0: 1; the torch: countMax 99, holster first; campaign ammunition (100..110): countMax = the pickup's m_Pickable_CapacityMax
+holster first unless a backpack and not naked (0x102AC010): always without a backpack
+holster first:   (1) the holsters' stacks of the type with room (0x101F4210: none, nbHolster 0)
+                 (2) a new "holster" (0x101F6030): with no holsters, the first free slot among the first 12; a weapon with 0
+                     rounds takes one too
+                 (3) not naked: the slots' stacks of the type with room (0x101F42B0, among nbSlot), then (4) a new slot
+                     among nbSlot (0x101F6140) — a weapon even with 0 rounds
+backpack first: (1) the holsters' stacks; naked: (2) a new holster; else (3) the slots' stacks, (4) a new slot, then a new holster
+the rest (count not placed): the item's instance made (0x10249EC0) when anything was placed or the count wasn't; left over:
+    the matrix turned 30° about Z and the actor's vt+0x12C → 0x100DEC20(type, left, countMax, matrix): dropped at the feet
+returns what was placed
+```
+
+So **without a backpack, a pickup takes a free slot among the first 12 before it tops up a stack**: 5 rounds of handgun ammunition with a stack of 9 in slot 2 and slot 3 free make a new stack of 5 in slot 3 [V: the order of `0x101F6030` and `0x101F42B0`]. The fit (`0x101F8620`) for ammunition: a free slot or a stack with room among the slots in use and holsters (not naked) or the first 12 (naked); otherwise a free slot; none: the GamePad's message `0x1A` and false.
+
+## 7. The pickups
+
+### 7.1 `rabbids::PickableObject` [V]
+
+Hash `0xFBF0AB1A`, size `0x648`, registration `0x1016A100`, constructor `0x10168E60` (a `rabbids::Entity`, `0x1025AEA0`), vtable `0x103329A8`.
+
+| Field | Offset | What |
+|---|---|---|
+| `m_PickUpCallback` | `+0x1A8` | a `rabbids::InteractiveCallback` (its prompt, its use) |
+| `m_TextFull` | `+0x418` | the full message |
+| `m_Save` | `+0x42C` | remembered by the save once picked (`0x101BE310` at the init: already picked → destroyed at the start) |
+| `m_MustBeScannedToBePickable` | `+0x42D` | |
+| `m_Pickable_InventoryType` | `+0x430` | the item type |
+| `m_Pickable_CapacityCount` / `_CapacityMax` | `+0x434` / `+0x438` | how many it gives, a stack's size |
+| `m_Pickable_FireFrameItem`, `m_Pickable_Text`, `m_Pickable_HealRatio` / `_HealProba` | `+0x43C`, `+0x440`, `+0x444` / `+0x448` | |
+| `m_TemplateItem_Reference` | `+0x450` | the item's template (a weapon entity), its instance `+0x4A8` (`0x10169600`) |
+| `m_Pickable_Offset`, `m_PickedUpExecTriggers` | `+0x458`, `+0x498` | |
+
+Values: `Pick_Ammo_Handgun.reflx` (`5AD03F81`): type 101, count **15**, max 20, `m_Save` 1; the Safe House's handgun ammunition (`SafeHouse_Common`) gives **5** a box (firearms.md 2.3) [V data, the level's instances to be listed in the package]. `Pick_Weapon_BaseballBat_1.reflx` (`88D003C4`): type 6, the entity `WPN_BaseballBat_Entity`.
+
+**The level's pickups queue their spawns** [V `0x10169EA0`, `0x1025CAA0`, `0x102A71F0`]. A pickup is an Entity, and its init starts with the Entity's (`0x1025CAA0`), which takes an applied object out of the world and asks the entity manager for its spawn (`0x102A70E0`, [zombies.md](zombies.md) 3.2), in the level's init order with the doors'. The manager spends 5 a frame (2 a make, 1 a callback), so the spawners' zombies, which ask after the level's init, come later the more pickups the level has: the Safe House subway's 22 pickups put the first zombie (the hanging man, `zombie_spawn`) at frame 27 rather than 16, and every random draw after shifts with it (the zombies' looks). Since package 1 the class is registered (the inventory's item instances are its copies), so the engine's queue does the same.
+
+### 7.2 Its life [V]
+
+```
+init (vt+0x14, 0x10169EA0): the Entity's (its spawn queued, 7.1); the callback's object and init (0x1015E270, vt+0x10); its delegates: +0x330 the test
+    (0x101697F0), +0x340 the use (0x102F643D → vt+0xEC); the bat: the visual variant of the player's (0x102DC9D0(1), one
+    visual component shown); m_Save: picked already → +0x641
+start (vt+0x18, 0x10169E70): picked already: destroyed (vt+0xE8); else the callback's display (0x10169C50)
+update (vt+0x48, 0x10169490): the Entity's; not picked: the callback's update (vt+0x48)
+the use (vt+0xEC, 0x101698D0): the player's actor; map items (0x1C3..0x1C8): an objective's notice; the fit (PA 0x100DCF60 →
+    Inv 0x1024A290(type, count)): the pickup (PA 0x100DC1D0 → Inv 0x1024A110(type, its matrix, count, max, 1)), then
+    destroyed (vt+0xE8: the game manager's 0x102893A0, the callback hidden, OBJ_DestroyRequest), m_Save remembered
+    (0x101BFCA0), the picked triggers run, the objectives' 0x102C4D80; true
+    it doesn't fit: the loot popup's line "INVENTORY IS FULL" (text bank rank 8, entry 0x1AC), the callback's
+    display off; false
+```
+
+## 8. The loot popup [V]
+
+The HUD's loot log (`hud+0xA0` its lines {element, row, id, ratio, kind} of 0x14, count `+0xA4`; `+0xBC` the next id; `+0xC4` the timer; `+0xCC` shown; `+0xCE`; `+0xD0` the alpha), on FIRe's player 4 (HUD.feu's `MessageLoot`: `logLootAdder`, `logLootRemover`, `displaylogLoot`):
+
+```
+0x1012D4C0(text, kind, type, count)   (nothing with the flow's +0xF4)
+    kind 8: level up; kind 10: replaces the line of kind 10 (RemoveLogLootEvent)
+    a type: text = its name (0x10289010: the scanner application's m_scannedItems {m_InventoryItemType, m_oasisRank}, the
+        text bank's entry; "UNKNOWN SCANNED ITEM !!!" without)
+    not shown yet: DisplayLogLootEvent("1")
+    every line one row down (row + 1, ratio 0)
+    AddLogLootEvent("logLootLine_<id>", "<kind>", text, "<count>", "<level up>") and its element (0x101252B0, shown);
+    the line {element, row 0, id, 0, kind} appended; the timer 0, +0xCE 1, the container's alpha 1
+the HUD's update (0x10130020), while the timer ≥ 0: each line with row < 4: ratio + 0.1 (at most 1), the element's y
+    (row + ratio) × 50 and its frame round((row + ratio) × 0.25 × 45); at y 34 the first time, DisplayLogLootEvent("2");
+    row 4: RemoveLogLootEvent, the line dropped; the timer + dt; from 8 s, the container's alpha − 0.02 a frame and at 0
+    the log emptied (0x1012E070: DisplayLogLootEvent("0"), every line removed)
+```
+
+[I] The element's `+4` call (vt+4 with 0 and y) is taken as its y; to check against the element class (`hud_element.h`).
+
+## 9. The backpack (Tab)
+
+Traced so far; the package's own trace completes it.
+
+- **Tab** is action 25 (`Inventory`, mask `0x2000000`, condition `+0x90`). The DRC manager's input (`0x102AE1D0`, with a backpack, `DRC+0x6D9`): action 5 held first; then action 25 just pressed and released → `DRC+0x62B` = 1 (open the inventory) [V].
+- **The DRC manager's update** (`0x102AEA00`) turns `+0x62B` into the current application (`+0x658` = `+0x650`) and its screen state; `0x102ABDD0` (the inventory shown) is what the player's behaviour waits on [V, partial].
+- **The player's behaviour `0x43`** (vtable `0x1031A55C`; enter `0x100F6CC0`, update `0x100FADD0`, exit `0x100F8E00`; table: priority 4, channels `0x31`, blocks `0x32`) [V]:
+
+```
+enter: the weapon lowered (0x100E5A40(1)); +0xC, +0x10 = none
+update: no DRC manager: failed
+  0: once lowered (0x100E6D30): the camera's third person (0x10193610 with 0x100F5290's parameters: the actor's object), its
+     limits (−1, 1, −1, 1) at +0x154; 330 BackPack_Search_Start; 1
+     the inventory no longer shown (0x102ABDD0): 4
+  1: the third-person puppet's (vt+0x94(2)) bag: the puppet's backpack object (vt+0x1B8: m_BackpackTemplate's copy,
+     GPE_BackPack.obj) shown and linked to bone 0x9BD6CFAB, the Shape_Manager's region 8 off; the screen closed: 332 from
+     where 330 is, 3; 330 done: 331 BackPack_Search (loops), 2
+  2: the screen closed: 332 BackPack_Search_End, the camera's +0x1ED 0, 3
+  3: 332 past 0.7: the camera back to the first person (0x101935F0(0)), the bag hidden and unlinked, region 8 on; 4
+  4: done once the camera's blend is over (+0x38 == 0)
+exit: the bag hidden and unlinked; aborted: the DRC manager's close (0x102ACC00); the weapon raised (0x100E5870(1)); the
+    camera's first person; not aborted: the puppet looks along its object's sight
+```
+
+- **The kneel is the third-person puppet's.** The first-person kit's 330–332 are `FPS_ACT_W00_WaitInteraction`; `HumanThirdActionKit.ack` (`A8D0007D`) has `MC1_ACT_W00_Bag_Bg` / `_Cy` / `_End`. The survivor's first-person puppet has no slave (`m_SlavePuppetTemplate` 0) but a `m_BackpackTemplate` (`GPE_BackPack.obj`); the third-person puppet is made by SetupPuppets (`0x100E47B0`) when the views manager's cameras (`0x102DF700`) ask for the third person (a view whose camera mode isn't the first person's): the characters manager's third-person survivor (`0x102DB3C0` → `0x102BC930(…, 2)`) [V, the switch's details for the package].
+- **The screen on PC** is `HUD_COMMANDER.feu` (`5AD02BAB`) on FIRe's player 2: its classes `hud.commander.Loot`, `hud.shared.AllItems` (`AddBagItemEvent`, `RemoveBagItemEvent`), the quick slots (`setQuickSlotEvent`, `displayQuickslotsEvent`), `displayItemInfoEvent`, `setSlotPositionEvent`; the application's elements (`0x101F7F80`: the 30 slots' `bag_<n>` elements with `bagContent_`, `bagCount_`, `bagMax_`, `bagSelection_` and `AddBagItemEvent`, 32 `Loot<n>`, `dps_dragNdrop`, `dps_background_inventory`, `dps_trash`, `dps_inventory_empty_slots_number`, `dps_inventory_lootable_obj_txt`, `dps_lootable_backpack_title`, `dps_inv_loot_type`, `dps_inventory_backpack_type`, `dps_scrollbar`, `dps_loot_bottom_tab`, `dps_loot_top_tab`) and the DRC manager's (`dps_application_backpack`, `dps_application_backpack_all_items`, …). Player 2's screen is 2 (the `.fir`'s; `0x1012CF70` sets it only with a GamePad); how the PC exe shows screen 2 on the TV (the views' `RenderTargetID_DRCBuffer`, `0x4772B0`) is the package's trace [I].
+
+## 10. What the save keeps
+
+What the inventory reads and writes of the player's state (`rabbids_save::PlayerState`): `inventoryLayout` (`rabbids_save::InventoryLayout`: `nb_slot`, `nb_holster`, `hotkeyAssignments`, `items` [{`type`, `count`, `countMax`}]) and `inventoryState.currentItem`; the quest items' `backPackItem` (`rabbids_save::QuestItemsState`); a picked pickup with `m_Save` (`0x101BFCA0`, read back at its init `0x101BE310`). The writing side (the save at a checkpoint) and the profiles' design are the game-flow spec's [I: the save's writer of the layout isn't traced here].
+
+## 11. Implementation plan
+
+Packages in order, each with its check, merged after `tools/regress.sh` (gamecode: `--texts`; the HUD and the backpack's screen: `--renders` too).
+
+1. **The inventory and the loadout** (gamecode: `rabbids/inventory/`: `Inventory`, `AppInventory`'s slots without its screen, the DRC manager's application list; the actor's init; the selection `0x100E6BE0`; behaviours `0x25` (mode 2) and `0x26`; the shot's, the reserve's and the transfer's counts, retiring `PlayableActor::zd_Reserve`; the tools' save state (`--profile rebirth|new`, read from `rabbids_Universe.reflx`, deviations.md T71); `--give` over the inventory (its weapon and its ammunition loaded as a save state would be); the console's `give_item` through a tools hook (`zd_InventoryItemGive`, `Exec_InventoryAddItem`'s body), a hook the console's later `god` and `notarget` follow). Check: `inventory_rebirth` (a rebirth start in the Safe House: the bat out, the pistol's slot 6 of 13, the torch at 1); the existing `--give` cases' clips and reserves unchanged. **Done** (2026-10-08; `rabbids/inventory/inventory.cpp`, `rabbids/drc/app_inventory*.cpp`, `rabbids/managers/drc_manager.cpp`, `rabbids/gpe/pickable_object.cpp` (its values and its item instance), `behaviour_weapon_switch.cpp` (mode 2), `behaviour_weapon_current.cpp`, `playable_actor_inventory.cpp`; deviations.md T71). `inventory_rebirth` (the Safe House room, `--profile rebirth`): at the spawn 10 slots in use, {503 1/99, 6 −1/−1, 1 6/13}, 7 empty; on frame 1 behaviour `0x25` (mode 2) takes the bat out (equipped slot 1, current type 6) and the torch is on at a battery of 1 (of 99, so it's spent within 7 s); on frame 53 behaviour `0x26` makes 1 current, then 0 (4.3). `inventory_give`: 15 handgun rounds into slot 0 (15/20); the Browning with 8 into slot 1, taken out at once since nothing was equipped (clip 8, reserve 15); 9 more rounds into a new slot 2 rather than onto slot 0's stack (holster first without a backpack, 6.3; reserve 24); the bat into slot 3 (1/−1). Every `--give` case (the reloads' clips and reserves included) is line for line what `PlayableActor::zd_Reserve` gave. The level's pickups now run as gamecode entities and queue their spawns (7.1), which moves what the entity manager spawns after them.
+2. **The wheel** (behaviour `0x25` modes 0 and 1, `0x101F70A0`, `0x101F74B0`, `0x101F69E0`): `inventory_wheel` (rebirth; wheel down: the pistol, 1.083 s take-out, 6 rounds, `setAmmoEvent` "6 / 13"; two shots; wheel up: the bat; wheel down: the pistol again with 4).
+3. **The pickups and the loot popup** (`PickableObject`, its callback's prompt and use, the fit, the add's loot line and the HUD's loot log): `inventory_pickups` (the Safe House's four handgun ammunition boxes, + 5 each, with `--hud`: `AddLogLootEvent` per box, the rows, the fade at 8 s); render `inventory_loot_popup`.
+4. **The backpack** (Tab, the DRC manager's switch for the inventory, behaviour `0x43`, the third-person puppet and its kneel, the bag, the camera; `HUD_COMMANDER`'s inventory on PC): `inventory_backpack` (Tab with a backpack: 0x43's states, 330 → 331, the camera's third person; Tab again: 332, back); render `inventory_backpack_open`.
+
+## 12. Retail checks and open questions
+
+- **A reborn survivor**: the bat out, the pistol in the backpack with 6 rounds, no spare; the torch's battery at the start (the state says 1).
+- **The wheel**: down takes the pistol out, up the bat; up does nothing with only the bat; the pistol keeps the rounds it had when put away.
+- **Without a backpack**: Tab does nothing; a handgun ammunition box goes into a new slot rather than topping up a stack while one of the first 12 slots is free.
+- **The loot popup**: a line per pickup on the left, the older lines moving down, gone after about 8 s.
+- **The backpack on PC**: where the screen shows (the whole TV, a part of it), and the kneel in the third person.
