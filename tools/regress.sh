@@ -52,6 +52,7 @@ RENDERS=(
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
   "gs_park||--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_park_ao|ZD_FORCE_AO=0.55|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
+  "gs_park_ao_lyngame|ZD_FORCE_AO=0.55 ZD_AO_LYNGAME=1|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_shadows||--wog MBrkLnGS_TopoNIGHT --camera -138.9,128.5,11.1,200,-18"
   "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-input 10~.~-31,0;20~.;30~F;5~."
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"

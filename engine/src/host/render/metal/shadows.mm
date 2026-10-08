@@ -113,12 +113,14 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
 // The casters are collected like a view's items, with the shadow camera as the view (0x4B3A90 ->
 // 0x4B4150 -> 0x47DDD0, the visibility flags pushed to 0x11, sectors on): through portals and
 // visible lists within the map's frustum, a caster only when one of its sectors is reached with
-// its sphere inside that volume (0x47D820). 0x47D990 takes the current view's derived position
-// (DAT_00D93CB0 + 0x150) as the traversal start. The shadow pass installs the light camera's
-// matrices (0x4B3A90), then 0x47DDD0 calls 0x47C7B0 -> 0x47C890 to refresh that position before
-// 0x47D990. Thus the start follows the light, not the player's camera. [I] We use the light eye
-// itself rather than 0x47C890's frustum-derived point. The game redraws every map every
-// frame; the engine redraws a map when the set of casters it keeps changes.
+// its sphere inside that volume (0x47D820). The traversal starts at the light: 0x47D990 (flag 2
+// clear) takes DAT_00D93CB0 + 0x150, the translation of the device's inverse view (+0x120,
+// written by 0x482F90 with the view at +0xE0; DAT_00D93CB0 and DAT_00D93CA0 are the same object,
+// 0x477BA0). 0x4B3A90 pushes the face's view (0x47B900) and applies it (0x47B460), and 0x47DDD0
+// applies it again before 0x47D990; the face's view inverts the light's rows and position
+// (0x49D6C0: 0x506E10, 0x478360), so the start is the light's position. With the light in no
+// sector, 0x47E0A0 hands every sector the map's frustum. The game redraws every map every frame;
+// the engine redraws a map when the set of casters it keeps changes.
 void Renderer::Impl::updateShadowCasters() {
     const bool sectors = sectorSystem && debug.sectors && !sectorSystem->empty();
     for (ShadowJob& s : shadowJobs) {

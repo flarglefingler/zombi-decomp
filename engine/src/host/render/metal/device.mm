@@ -194,20 +194,18 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     aoResolvePass = makePipeline(quad, fn("lighting/ambientOcclusion", "zd_ps_Main_AmbientResolve"),
                                  {MTLPixelFormatR8Unorm}, noDepth, nil);
     {
-        // tech_AmbientApply: result = lit scene * grayscale AO factor (0x51A570).
+        // The second 16-tap draw (0x51A6B0, offsets 16..31) adds to the first: blend state 5
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
         pd.vertexFunction = quad;
-        pd.fragmentFunction = fn("lighting/ambientOcclusion", "ps_Main_AmbientApply");
+        pd.fragmentFunction = fn("lighting/ambientOcclusion", "ps_Main_AmbientOcclusion16");
         auto* c = pd.colorAttachments[0];
-        c.pixelFormat = kHdrFormat;
+        c.pixelFormat = MTLPixelFormatR8Unorm;
         c.blendingEnabled = YES;
-        c.sourceRGBBlendFactor = MTLBlendFactorZero;
-        c.destinationRGBBlendFactor = MTLBlendFactorSourceColor;
-        c.sourceAlphaBlendFactor = MTLBlendFactorZero;
-        c.destinationAlphaBlendFactor = MTLBlendFactorSourceAlpha;
+        c.sourceRGBBlendFactor = c.destinationRGBBlendFactor = MTLBlendFactorOne;
+        c.sourceAlphaBlendFactor = c.destinationAlphaBlendFactor = MTLBlendFactorOne;
         NSError* error = nil;
-        aoApplyPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
-        if (!aoApplyPass) LOG_ERROR("ambient AO apply pipeline: %s", error.localizedDescription.UTF8String);
+        aoComputeAddPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!aoComputeAddPass) LOG_ERROR("ambient AO pipeline: %s", error.localizedDescription.UTF8String);
     }
     envPackPass = makePipeline(quad, fn("zd/lighting/environmentLight", "fs_env_pack"), {MTLPixelFormatRGB10A2Unorm}, noDepth,
                                nil);
