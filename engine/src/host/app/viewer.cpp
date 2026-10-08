@@ -32,7 +32,8 @@
 // tools/player_session.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
 // Shift to run, F the torch: on at the press, a hold switches the beam, a tap while on turns it
 // off) and mouse look; Esc leaves it. --local-second N: the local time's second the gamecode
-// reads (the zombies' looks; 0 by default, -1 the clock's: tools/player_session.h).
+// reads (the zombies' looks; the clock's in play, as the game's, 0 offscreen, -1 the clock's:
+// tools/player_session.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -520,7 +521,11 @@ int main(int argc, char** argv) {
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
-    i32 localSecond = 0;    // --local-second N (zd_player's)
+    // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
+    // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
+    // render is reproducible
+    i32 localSecond = 0;
+    bool localSecondGiven = false;
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -566,7 +571,10 @@ int main(int argc, char** argv) {
                 return 2;
             }
         }
-        else if (a == "--local-second") localSecond = std::atoi(value().c_str());
+        else if (a == "--local-second") {
+            localSecond = std::atoi(value().c_str());
+            localSecondGiven = true;
+        }
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
             return 2;
@@ -604,6 +612,7 @@ int main(int argc, char** argv) {
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
+    if (!localSecondGiven && screenshot.empty()) localSecond = -1;  // in play: the clock's (0x103019D0)
     if (!mapPart.empty()) {
         auto found = worldsMatching(worLog, mapPart);
         LOG_INFO("--map \"%s\": %zu worlds", mapPart.c_str(), found.size());

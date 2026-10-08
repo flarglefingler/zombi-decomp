@@ -55,6 +55,7 @@ void CharactersCyclingManager::zd_Reset() {
     heads_ = accessories_ = nullptr;  // +0xD8 .. +0xEC (and +0xF0)
     mta_ = nullptr;
     skinSets_ = nullptr;
+    textileSets_ = nullptr;           // +0xE8
     outfits_.clear();                 // (0x1012C2C0 on the two maps)
     lists_.clear();
     maleVoice_ = femaleVoice_ = 0;    // +0xF8, +0xFC

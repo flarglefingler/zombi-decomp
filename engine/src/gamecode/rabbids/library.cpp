@@ -17,6 +17,7 @@
 #include "rabbids/managers/enum_mta_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
+#include "rabbids/managers/enum_textile_set_manager.h"
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/gpe/scanner_pickable.h"
@@ -116,6 +117,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnumListEnumManager>();       // 0x102C6AA0
     registerClass<EnumMtaManager>();            // (0x102C71B0)
     registerClass<EnumSkinSetManager>();        // (0x102C80E0)
+    registerClass<EnumTextileSetManager>();     // 0x102C85D0
     registerClass<EntityManager>();             // 0x102A7C00
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<InterestManager>();           // 0x10296F70
