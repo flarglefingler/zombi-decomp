@@ -311,6 +311,17 @@ void PhysicsBody::applyImpulse(core::Vec3 j, bool shot, bool wake) {
     }
 }
 
+core::Vec3 PhysicsBody::shotPoint(core::Vec3 p) const {
+    // 0x724660 with 0: vt+0x5C (0x725FB0: vt+0x58 through vt+0x7C, 0x48D030)
+#pragma clang fp contract(off)
+    const core::Vec3 l = localCenterOfMass();
+    const core::Mat4 m = matrix();
+    const core::Vec3 c{m.m[4] * l.y + l.x * m.m[0] + m.m[8] * l.z + m.m[12],
+                       m.m[1] * l.x + m.m[5] * l.y + m.m[9] * l.z + m.m[13],
+                       m.m[2] * l.x + m.m[6] * l.y + m.m[10] * l.z + m.m[14]};
+    return {p.x * 0.39999998f + c.x * 0.6f, p.y * 0.39999998f + c.y * 0.6f, p.z * 0.39999998f + c.z * 0.6f};
+}
+
 void PhysicsBody::applyImpulseAt(core::Vec3 j, core::Vec3 p, bool shot, bool wake) {
     // 0x724A30
     if (isStatic()) return;  // vt+0xC

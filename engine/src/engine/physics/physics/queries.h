@@ -76,6 +76,9 @@ public:
     // that don't run MOTION, whose stand-in entities can't take a ragdoll: the gamecode then takes
     // its paths without one, as a bare `RagdollMaxCount` option would give)
     u32 zd_RagdollMaxCountGet() const override;
+    // [I] The library's pair filter (0x8779F0, the disabled pairs, with the props: docs/formats/
+    // motion.md 11) isn't mirrored: nothing (docs/deviations.md, the special types' entry)
+    void zd_WorldCollisionsOff(zd_World*, zd_Entity*, zd_Entity*, bool) override {}
 
 private:
     struct Ray;

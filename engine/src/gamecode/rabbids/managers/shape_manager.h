@@ -81,6 +81,13 @@ public:
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
     void zd_PartsShow(u32 bodyParts, bool show);
+    // 0x1027AAC0: the channel (+0xC) and id (+8) of the first of m_Objects of that body part and the
+    // puppet's kind (0x1027A9A0), −1 and −1 without one
+    void partSlot(i32 bodyPart, i32* channel, i32* id) const;
+    // 0x1027AB00: a channel's bone (Hips, Head, Spine1, Spine, the eyes, Spine2), 0 for another
+    static u32 channelBoneGet(i32 channel);
+    // 0x1027AE30: the object of body part `bodyPart` on the puppet's table (partObject, below)
+    zd_OBJ* partObjectGet(i32 bodyPart) const { return partObject(bodyPart); }
     // 0x1027A8C0(object, table): the region of one of the table's shape objects, the body part of the
     // first of m_Objects (whatever its puppet kind) that the table links to that object
     // (TBL_ObjGetById with its channel's bone, 0x1027AB00, and its id); 0 for none. The channel map

@@ -77,6 +77,7 @@ RENDERS=(
   "ravens_flat_disco_room||--wog M08_RavensFlatSASStoRavensFlat --fov 48.82 --camera 109.0,47.8,16.7,326.5,1.5 --time 0.39"
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-start -307.6,46.0,6.0,270 --play-input 40~."
+  "palace_armored_helmet||--wog M06_PalacetoPalaceSAS1 --play --play-start -307.85,78.5,6.0,270 --play-input 216~. --play-zpaf 0x100032,65,6,6,1.5,1.0,3"
   "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
@@ -205,9 +206,12 @@ TEXTS=(
   "zombie_sleeper_shove|zd_player --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x8000,0,9,0,1.0,1,1 --input 200~. --every 10 --zombie GSalle --melee --anim"
   "zombie_sleeper_bat|zd_player --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x100032,65,6,6,1.0,1,1 --input 300~. --every 10 --zombie GSalle --melee --anim"
   "zombie_sleeper_bat_getup|zd_player --wog M06_PalacetoPalaceSAS1 --give WPN_BaseballBat_Entity --start -302.45,3.5,0.1,90 --input 20~.;20~W;40~RMB;2~RMB+LMB;98~RMB;120~. --every 10 --zombie GSalle --melee --anim"
-  # the special zombie types (docs/gameplay/zombie_types.md 14): the Palace's special bodies and their take; an evolved zombie
+  # the special zombie types (docs/gameplay/zombie_types.md 14): the Palace's special bodies and their take; an evolved zombie;
+  # an armored zombie's helmet hit off by the bat, and its attacks (punches, no grab)
   "zombie_types_palace|zd_player --wog M06_PalacetoPalaceSAS1 --start -300.54,51.6,6.0,90 --input 60~. --every 60 --zombies"
   "zombie_type_evolved|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -196,-104,-20.3,180 --input 300~. --every 30 --zapply LD_SPW_Beach_000 --zombie LD_SPW_Beach_000 --omniscient LD_SPW_Beach_000 --melee"
+  "zombie_type_armored|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound"
+  "zombie_type_armored_attack|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,77.0,6.0,270 --input 900~. --every 90 --zombie Feu_Armor --melee"
   "pistol_shot|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 4 --melee --sound"
   "pistol_shot_hud|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 1000 --hud"
   "pistol_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;30~RMB --every 6 --melee --sound"

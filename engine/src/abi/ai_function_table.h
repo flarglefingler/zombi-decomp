@@ -150,7 +150,9 @@ struct AIFunctionTable {
     void (*OBJ_ControlSet)(zd_OBJ* object, i64 set, i64 clear);  // 1070, exe 0x6CD790: the run-time control flags |= set, &= ~clear, then the applied and rendered bits (0x632BA0, 0x632D10)
     void* zd_unused_1071_1071[1];
     i64 (*OBJ_CustomBitsGet)(zd_OBJ* object);  // 1072, exe 0x6CDA30: the object's custom bits (+0x20, from mu32_CustomBitsInit)
-    void* zd_unused_1073_1079[7];
+    void* zd_unused_1073_1073[1];
+    void (*OBJ_CustomBitsSet)(zd_OBJ* object, i64 set, i64 clear);  // 1074, exe 0x6CDBA0: the object's custom bits (+0x20) |= set, then &= ~clear
+    void* zd_unused_1075_1079[5];
     zd_OBJ* (*OBJ_Duplicate)(zd_OBJ* model);  // 1080, exe 0x6CE3F0: a new object in the world, copied from a model object with its modifiers
     void* zd_unused_1081_1087[7];
     zd_OBJ* (*OBJ_HieGetFather)(zd_OBJ* object);  // 1088, exe 0x6CE960: the object's father in its hierarchy (+0xC's +8), null for none
@@ -319,7 +321,9 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
     void* zd_unused_2719_2719[1];
     i64 (*MATANIM_CustomBitsGetInst)(zd_MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
-    void* zd_unused_2721_2726[6];
+    void* zd_unused_2721_2723[3];
+    zd_OBJ* (*TBL_DuplicateShapeObj)(zd_MDF* table, i64 channel, i64 id, core::Mat4* bind);  // 2724, exe 0x739D00: a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one
+    void* zd_unused_2725_2726[2];
 };
 
 // The table has a slot for every index of AIFunctionsMapping.txt.
@@ -410,6 +414,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_ControlOldPosSet) == 1068 * sizeof(v
 static_assert(offsetof(AIFunctionTable, OBJ_ControlRenderSet) == 1069 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ControlSet) == 1070 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_CustomBitsGet) == 1072 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_CustomBitsSet) == 1074 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_Duplicate) == 1080 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_HieGetFather) == 1088 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_HieResetFather) == 1090 * sizeof(void*));
@@ -512,5 +517,6 @@ static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(vo
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, TBL_DuplicateShapeObj) == 2724 * sizeof(void*));
 
 }  // namespace ai

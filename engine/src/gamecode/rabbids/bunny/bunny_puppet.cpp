@@ -15,9 +15,9 @@ constexpr i64 kPushed = 5005;  // 0x138D
 
 BunnyPuppet::BunnyPuppet(const reflx::View& values)
     : BaseEnemy_Puppet(values.base("rabbids::BaseEnemy_Puppet")) {
-    // 0x10085A50 (its fields m_Type, bZombie, m_HatEjection_ImpulsionFactor and the Wii U scales
-    // aren't read yet)
+    // 0x10085A50 (its fields m_Type, bZombie and the Wii U scales aren't read yet)
     kind_ = 0;
+    hatEjectionFactor_ = values.f32Field("m_HatEjection_ImpulsionFactor").value_or(0.0f);  // +0xA4C
     shouldCrawlFactor_ = values.f32Field("m_ShouldCrawl_Factor").value_or(0.0f);
     needToUsePushedAnim_ = values.boolField("m_needToUsedPushedAnim").value_or(false);  // +0xA49
 }
@@ -106,9 +106,10 @@ bool BunnyPuppet::atRest() const {
 }
 
 void BunnyPuppet::zd_Update(f32 dt) {
-    // vt+0x48 (0x10086160): the delegate (0x10272E20), then 0x100869C0(+0x270) (the sound
-    // parameter 10's switch: [I] not mirrored)
+    // vt+0x48 (0x10086160): the delegate (0x10272E20), then 0x100869C0(+0x270) (the helmet's
+    // sound parameter 10)
     delegateRun();
+    helmetSet(soundParam10_);
     // vt+0x4C (0x10086180): the ground timer (vt+0x160), the movement step (vt+0x6C), the animation
     // step (vt+0x78)
     groundTimerUpdate(dt);

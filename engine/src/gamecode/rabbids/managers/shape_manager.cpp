@@ -275,6 +275,20 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
     setUp_ = true;
 }
 
+void Shape_Manager::partSlot(i32 bodyPart, i32* channel, i32* id) const {
+    // 0x1027AAC0 (0x1027A9A0: the first entry of that body part and the puppet's kind)
+    *channel = -1;
+    *id = -1;
+    for (const ObjectDefinition& o : objects_)
+        if (o.bodyPartType == bodyPart && o.puppet == puppetType_) {
+            *channel = o.channel;
+            *id = o.id;
+            return;
+        }
+}
+
+u32 Shape_Manager::channelBoneGet(i32 channel) { return channelBone(channel); }
+
 void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
     // 0x1027B7F0: only with a puppet; the first match only
     if (!puppet_) return;

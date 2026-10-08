@@ -328,10 +328,13 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
 }
 
 bool BunnyActor::forcePunch(bool lethal) const {
-    // 0x100B2D30. [I] No game flow: never Survivor; not explosive nor armored (the specials
-    // aren't mirrored, none in the subway)
+    // 0x100B2D30: a grab needs the first attack done (or Survivor without
+    // m_ForceFirstPunch_Survivor: [I] no game flow, never Survivor), a jammer's punch lethal, an
+    // explosive's m_Explosif_CanGrab and a helmeted armored zombie's m_Armored_CanGrab
+    // (docs/gameplay/zombie_types.md 4.5, 6.1)
     const bool survivorNoForce = false;
-    const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal);
+    const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal) &&
+                             (!explosive_ || explosifCanGrab_) && (!(armour_ & 1) || armoredCanGrab_);
     return !grabAllowed;
 }
 
