@@ -158,7 +158,10 @@ void Steering::update(f32 dt, core::Vec3 push, f32 avoid) {
     measure(dt);
     if (puppet_->hasCommand()) {
         wobble(avoid);
-        goTo(puppet_->targetMutable(), puppet_->position(), dt);  // (category 3 would take 0x10281FF0)
+        if (puppet_->category(3))
+            climbingGoTo(puppet_->targetMutable(), puppet_->position(), dt);
+        else
+            goTo(puppet_->targetMutable(), puppet_->position(), dt);
     } else {
         noCommand(dt);
     }
@@ -450,6 +453,23 @@ void Steering::measure(f32 dt) {
     }
     speed_ = len(v);
     if (0.0001f < speed_) dir_ = v * (1.0f / speed_);
+}
+
+void Steering::climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {
+    // 0x10281FF0: the displacement over one frame becomes the wanted 3D velocity, capped at
+    // 0x1027E370's current maximum. It has no acceleration, ground projection or braking branch.
+    if (dt <= 0.0f) return;
+    const f32 inv = 1.0f / dt;
+    core::Vec3 v{(target.pos.x - pos.x) * inv, (target.pos.y - pos.y) * inv, (target.pos.z - pos.z) * inv};
+    f32 s = len(v);
+    const f32 maximum = maxSpeed();
+    if (maximum < s) {
+        const f32 k = maximum / s;
+        v = v * k;
+        s = len(v);
+    }
+    speed_ = s;
+    if (0.0001f < s) dir_ = v * (1.0f / s);
 }
 
 void Steering::goTo(SteeringTarget& target, core::Vec3 pos, f32 dt) {

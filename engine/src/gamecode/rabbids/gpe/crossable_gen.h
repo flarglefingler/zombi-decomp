@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "abi/navigation.h"
@@ -61,6 +63,8 @@ public:
     u64 clientId() const { return clientId_; }
     // The descriptor's ends (+0x7C, +0xA4) as the last build placed them
     core::Vec3 end(int i) const { return desc_.extremities[i & 1].position; }
+    // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
+    std::vector<zd_OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
 
     // 0x1014C170: the link of a client id, from the registry (0x1014C1B0, DAT_10372704)
     static Crossable_Gen* byClientId(u64 id);
@@ -80,6 +84,7 @@ private:
     bool built_ = false;       // +0x4F
     u64 clientId_ = 0;         // +0x50
     zd_MDF* net_ = nullptr;    // +0x58: the object's NET (class 5)
+    std::vector<i32> netEndRanks_[2];  // +0xCC / +0xDC
     navigation::zd_LinkDescriptor desc_;  // +0x60
     core::Vec3 placedPosition_, placedSight_;  // +0xE8, +0xF4
     bool placed_ = false;      // +0x100

@@ -7,7 +7,7 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-profile rebirth|new] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
-//              [--play-zplace name,x,y,z,yawDeg] [--play-zapply NAME] [--play-omniscient NAME]
+//              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
 //             [--local-second N]
 //   (--play-camera: the end of the play rendered from that free camera instead of the player's,
@@ -252,7 +252,7 @@ struct Play {
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
-    std::vector<std::string> zplace, zapply;  // --play-zplace / --play-zapply, at the first spawn
+    std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
 };
 
 // --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
@@ -271,7 +271,7 @@ void giveWeapon(tools::PlayerSession& player, const big::Library& library, const
 // --play-zplace name,x,y,z,yawDeg: spawners moved before the first frame; then --play-zapply
 // NAME: spawners started as a script would, after the moves. Scripted and live play alike.
 void applySpawners(tools::PlayerSession& player, const big::Library& library, const std::vector<std::string>& zplace,
-                   const std::vector<std::string>& zapply) {
+                   const std::vector<std::string>& zevolved, const std::vector<std::string>& zapply) {
     for (const std::string& v : zplace) {
         const size_t comma = v.find(',');
         core::Vec3 at;
@@ -281,6 +281,8 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
             player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
             LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", v.c_str());
     }
+    for (const std::string& v : zevolved)
+        if (player.spawnerEvolved(library, v) == 0) LOG_ERROR("--play-zevolved %s: no such spawner", v.c_str());
     for (const std::string& v : zapply)
         if (player.spawnerApply(library, v) == 0) LOG_ERROR("--play-zapply %s: no such spawner", v.c_str());
 }
@@ -288,8 +290,8 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
 // The game session (tools/player_session.h: the game flow's direct start, until play): the player at
 // --play-start's place (the test switch) or the game's spawn; with neither a --play-start nor a
 // Player_Start_LD in the loaded worlds, at the camera (the test switch: a level without a start).
-// --play-profile (the save's player state the spawn loads), --play-zplace and --play-zapply before
-// its first frame, --play-give at play. False (logged) when it can't start.
+// --play-profile (the save's player state the spawn loads), --play-zplace, --play-zevolved and
+// --play-zapply before its first frame, --play-give at play. False (logged) when it can't start.
 bool startSession(Play& play, const render::Camera& camera) {
     tools::PlayerSession& player = *play.player;
     std::optional<core::Mat4> start;
@@ -302,7 +304,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     try {
         player.startSession(start ? &*start : nullptr);
         loadProfile(player, *play.library, play.profile);
-        applySpawners(player, *play.library, play.zplace, play.zapply);
+        applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
         player.runToPlay(1.0f / 60.0f);
     } catch (const std::exception& e) {
         LOG_ERROR("play: %s", e.what());
@@ -555,6 +557,7 @@ int main(int argc, char** argv) {
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
+    std::vector<std::string> playZevolved;  // --play-zevolved (zd_player's --zevolved)
     std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
@@ -601,6 +604,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
         else if (a == "--play-zplace") playZplace.push_back(value());
+        else if (a == "--play-zevolved") playZevolved.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
@@ -783,6 +787,7 @@ int main(int argc, char** argv) {
     playState.give = playGive;
     playState.profile = playProfile;
     playState.zplace = playZplace;
+    playState.zevolved = playZevolved;
     playState.zapply = playZapply;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;

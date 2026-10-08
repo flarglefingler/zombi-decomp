@@ -88,6 +88,8 @@ add_library(zd_engine STATIC
   src/engine/physics/dyn/dyn.cpp
   src/engine/physics/dyn/modifier.cpp
   src/engine/physics/dyn/natives.cpp
+  src/engine/navigation/net/modifier.cpp
+  src/engine/navigation/net/natives.cpp
   src/engine/physics/physics/queries.cpp
   src/engine/physics/physics/capsule_cast.cpp
   src/engine/navigation/pilot/nav_mesh.cpp

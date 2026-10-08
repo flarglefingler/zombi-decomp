@@ -200,6 +200,7 @@ int main(int argc, char** argv) {
     };
     std::vector<ZPlace> zplaces;
     std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
+    std::vector<std::string> zevolved;  // --zevolved NAME: make a matching spawner's next zombie evolved
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
     struct ZPaf {
         u32 type = 0;
@@ -392,6 +393,9 @@ int main(int argc, char** argv) {
         } else if (a == "--zapply") {
             zapplies.push_back(value());
             zombies = true;
+        } else if (a == "--zevolved") {
+            zevolved.push_back(value());
+            zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
             MatAnimSwitch ms;
@@ -581,7 +585,10 @@ int main(int argc, char** argv) {
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
                     zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
-    // --zapply: the spawners started as a script would, before the session's first frame (a test switch)
+    // --zevolved: the spawners' next zombie evolved, and --zapply: the spawners started as a script would,
+    // before the session's first frame (test switches)
+    for (const std::string& name : zevolved)
+        std::printf("zevolved %s: %d spawner(s)\n", name.c_str(), player.spawnerEvolved(lib, name));
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 

@@ -52,6 +52,8 @@ public:
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
     const zd_ZombiTunning& tuning() const { return tuning_; }
+    // Tool only: make this placed spawner's next zombie evolved before its ready callback.
+    void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
     // Tools only (zd_player --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();

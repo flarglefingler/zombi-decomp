@@ -425,6 +425,15 @@ bool PlayerSession::customBitsSet(const big::Library& library, const std::string
     return true;
 }
 
+int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {
+    int changed = 0;
+    for (const zd_ZombieState& z : zombies()) {
+        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos) continue;
+        if (tools_->zd_ZombieSpawnerEvolvedSet(z.spawner)) changed++;
+    }
+    return changed;
+}
+
 bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {
     const size_t comma = spec.find(',');
     const std::string name = spec.substr(0, comma);
