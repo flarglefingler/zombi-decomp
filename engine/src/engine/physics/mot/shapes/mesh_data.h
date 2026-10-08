@@ -22,6 +22,8 @@ public:
     const std::vector<Vec3>& points() const { return points_; }
     // The kept triangles
     const std::vector<std::array<u16, 3>>& triangles() const { return triangles_; }
+    // The kept triangles' point indices as the one array they are (+0x24): entry i
+    u16 index(u32 i) const { return triangles_[i / 3][i % 3]; }
     // A kept triangle's index among the .geo's triangles
     u32 originalIndex(u32 triangle) const { return original_.empty() ? triangle : original_[triangle]; }
     // A kept triangle's coplanar patch (2 and up)
