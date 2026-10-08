@@ -97,6 +97,7 @@ public:
     // FUN_10280FE0: accelerate toward the target (the object at `pos`); with m_bSteering_UseBezier
     // along a cubic curve, the target's sight set to its tangent.
     void goTo(SteeringTarget& target, core::Vec3 pos, f32 dt);
+    void climbingGoTo(SteeringTarget& target, core::Vec3 pos, f32 dt);  // 0x10281FF0
     // FUN_102808F0: no command, the speed decays by DECEL·dt.
     void noCommand(f32 dt);
     // FUN_10280A50: the speed clamped to maxSpeed() (× m_StrafeSpeedCurve of the direction's dot with

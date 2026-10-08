@@ -370,6 +370,7 @@ public:
     // set on the living zombie of a spawner, as a script would set it (zd_player --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
+    virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's

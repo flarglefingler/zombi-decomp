@@ -139,6 +139,9 @@ void zd_BehaviourPathMove::request() {
     action_ = -1;  // (+0x2EC −1; the NET's list, +0x298 and +0x2A0 cleared, +0x2D0 = 1: no NET)
     linkStep_ = 0;
     linkType_ = -1;
+    netNodes_.clear();
+    netCurrent_ = netNext_ = nullptr;
+    netPhase_ = 0;
     advance();
     if (more_ && cur_.isLink != 1) {
         advance();
@@ -161,8 +164,13 @@ void zd_BehaviourPathMove::fetch() {
 }
 
 void zd_BehaviourPathMove::advance() {
-    // 0x100A7E40 (the NET's node object, +0x298, and crossing state 4: [I] no NET, never set)
+    // 0x100A7E40: a NET's node object at +0x298 takes priority over the next path point.
     atLink_ = false;  // +0x2BC
+    if (netPhase_ != 0) {
+        netAdvance();
+        command();
+        return;
+    }
     if (crossing_ == 0) {
         // At a point that starts a link: claimed, else failed; then crossed (behaviour_path_move_
         // links.cpp)
@@ -182,6 +190,7 @@ void zd_BehaviourPathMove::advance() {
             if (cur_.isLink == 1) linkSkipOpen();
         }
     }
+    if (!netNodes_.empty() && netPhase_ == 0 && cur_.isLink != 1) netAdvance();
     command();  // 0x100A8BA0
 }
 
@@ -279,7 +288,7 @@ void zd_BehaviourPathMove::command() {
         const core::Vec3 look = a.puppet() ? a.puppet()->look() : sight;
         work_.resolve(pos, sight, a.eye(), look, a.maxSpeed());
     }
-    if (!more_ && command_.targetType == 3) {
+    if (!more_ && netNodes_.empty() && command_.targetType == 3) {
         // No more points: straight at the entity, facing it with m_IsAlwaysLookingAtTarget
         w_ = command_.targetPosition();
         if (a.alwaysLookingAtTarget()) {
@@ -295,12 +304,37 @@ void zd_BehaviourPathMove::command() {
             if (!cur_.noActor) path_->zd_PointGet(cur_.index, &cur_);
             if (!next_.noActor) path_->zd_PointGet(next_.index, &next_);
         }
-        w_ = cur_.pos;   // (a link's object's position with one)
-        n_ = next_.pos;  // (+0x2A0's with one)
+        w_ = netCurrent_ ? netCurrent_->zd_PosGet() : cur_.pos;
+        n_ = netNext_ ? netNext_->zd_PosGet() : next_.pos;
+        if (netCurrent_ && action_ >= 0) {
+            // 0x100A8BA0: a NET action's MagicBox end offsets the target while its
+            // entry/exit animation moves the actor. Steps 1/2 back away from the
+            // link; the other steps back along the incoming waypoint segment.
+            core::Vec3 final{};
+            if (BaseEnemy_Puppet* p = puppet()) {
+                if (zd_MDF* kit = p->actions().kit())
+                    g_AIFunctionTable->ACT_MBFinalPosGet(kit, action_, 0, &final);
+            }
+            if (linkStep_ == 1 || linkStep_ == 2) {
+                const core::Vec3 dir = linkDir();  // 0x100A75A0
+                w_ = {w_.x - dir.x * final.y, w_.y - dir.y * final.y, w_.z - dir.z * final.y};
+            } else {
+                const core::Vec3 back{p0_.x - w_.x, p0_.y - w_.y, p0_.z - w_.z};
+                const f32 length = std::sqrt(back.x * back.x + back.y * back.y + back.z * back.z);
+                if (length > 0.0001f) {
+                    const core::Vec3 dir{back.x / length, back.y / length, back.z / length};
+                    const core::Vec3 fromNode{pos.x - w_.x, pos.y - w_.y, pos.z - w_.z};
+                    const f32 projected = std::fmax(0.0f, fromNode.x * dir.x + fromNode.y * dir.y + fromNode.z * dir.z);
+                    const f32 limit = linkType_ == 0x20 ? final.z : final.y;
+                    const f32 distance = std::fmin(std::fmin(limit, projected), length);  // 0x100A68A0
+                    w_ = {w_.x + dir.x * distance, w_.y + dir.y * distance, w_.z + dir.z * distance};
+                }
+            }
+        }
         // To the waypoint within 0.3 arriving at the cruise speed, the last within 0.01 stopping
         f32 radius = 0.01f, arrive = 0.0f;
-        if (more_ && cur_.isLink != 1) {
-            radius = 0.3f;
+        if (more_ && (cur_.isLink != 1 || crossing_ == 4)) {
+            radius = netCurrent_ ? 0.05f : 0.3f;
             zd_CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
             s.resolve(a.maxSpeed());             // 0x1025AA20
             arrive = s.value;
@@ -369,6 +403,10 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         // 0x102566B0: the object's sight and the puppet's)
         if (reached && atLink_) reached = a.facing(work_.sight.dir, 0.008726646f);
         if (reached) {
+            if (netPhase_ != 0) {
+                advance();
+                return;
+            }
             if (more_) {
                 advance();
                 return;
@@ -535,7 +573,7 @@ i32 zd_BehaviourPathMove::update(f32 dt, bool abort) {
         turnUpdate(dt);
         return state_;
     }
-    if (crossing_ != 0) return state_;  // (4, a NET's crossing: [I] no NET)
+    if (crossing_ != 0 && crossing_ != 4) return state_;
     if (ended && a.crossing(false)) a.crossingSet(false, false);
     follow(dt, playing, &blend);
     if (state_ != 0) return state_;

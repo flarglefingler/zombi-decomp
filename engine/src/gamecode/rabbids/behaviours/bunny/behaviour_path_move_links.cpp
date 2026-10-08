@@ -216,6 +216,9 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     u16 state = 0;
     if (info.type == 0x200) g_navigation_Interface->zd_LinkStateGet(cur_.linkClientId, &state);
     if (!walkable(info.type, state)) {
+        if (Crossable_Gen* crossing = Crossable_Gen::byClientId(cur_.linkClientId))
+            netNodes_ = crossing->nodePath(cur_.pos, next_.pos);  // 0x1014C3D0
+        if (!netNodes_.empty()) linkType_ = i32(info.type);
         atLink_ = true;
         return;
     }
@@ -236,6 +239,63 @@ void zd_BehaviourPathMove::linkSkipOpen() {
         cur_ = next_;
         fetch();
     }
+}
+
+void zd_BehaviourPathMove::netAdvance() {
+    // 0x100A7E40: the NET's node objects (+0x2C0) become +0x298/+0x2A0; the
+    // first upward leg plays step 1, traversing a leg uses step 5/7 (no action),
+    // and its upper end plays step 3. State 4 keeps the go-to active between nodes.
+    if (netNodes_.size() < 2) return;
+    BaseEnemy_Puppet* p = puppet();
+    auto* bunny = dynamic_cast<BunnyActor*>(&actor());
+    if (netPhase_ == 0) {
+        netCurrent_ = netNodes_[0];
+        netNext_ = netNodes_[1];
+        linkStep_ = netNext_->zd_PosGet().z > netCurrent_->zd_PosGet().z ? 1 : 2;
+        action_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+        if (p) {
+            p->categorySet(3);
+            if (action_ >= 0) p->playAction(action_, false, false, 0);
+        }
+        actor().crossingSet(action_ >= 0, true);
+        netPhase_ = 1;
+        return;
+    }
+    if (netPhase_ == 1) {
+        if (p && action_ >= 0 && !p->actions().zd_NotPlaying(action_)) return;
+        if (p && action_ >= 0) p->stopAction(action_);
+        action_ = -1;
+        netCurrent_ = netNodes_[1];
+        netNext_ = nullptr;
+        linkStep_ = 5;
+        crossing_ = 4;
+        netPhase_ = 2;
+        actor().crossingSet(true, true);
+        return;
+    }
+    if (netPhase_ == 2) {
+        linkStep_ = netNodes_[1]->zd_PosGet().z > netNodes_[0]->zd_PosGet().z ? 3 : 4;
+        action_ = bunny ? bunny->linkAction(linkType_, linkStep_) : -1;
+        if (p && action_ >= 0) p->playAction(action_, false, false, 0);
+        // 0x100A8BA0 still reads the current NET node while the exit action plays. Its
+        // magic-box final position shifts the go-to point back from that node.
+        netCurrent_ = netNodes_[1];
+        netNext_ = nullptr;
+        netPhase_ = 3;
+        return;
+    }
+    if (p && action_ >= 0 && !p->actions().zd_NotPlaying(action_)) return;
+    if (p && action_ >= 0) p->stopAction(action_);
+    action_ = -1;
+    linkStep_ = 0;
+    linkType_ = -1;
+    netNodes_.clear();
+    netPhase_ = 0;
+    crossing_ = 0;
+    actor().crossingSet(false, false);
+    if (p) p->categorySet(2);
+    release();
+    request();
 }
 
 }  // namespace rabbids

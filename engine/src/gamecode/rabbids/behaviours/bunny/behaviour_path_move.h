@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <vector>
 
 #include "abi/navigation.h"
 #include "rabbids/behaviours/behaviour.h"
@@ -74,6 +75,7 @@ protected:
     core::Vec3 linkDir() const;      // 0x100A75A0
     void linkStart();                // 0x100A7E40's start of a link at the current point
     void linkSkipOpen();             // 0x100A7E40's walk-on links
+    void netAdvance();               // 0x100A7E40's NET crossing state 4
 
     i32 id_;
     zd_EntityCommand command_;  // +8
@@ -106,6 +108,10 @@ protected:
     i32 linkType_ = -1;              // +0x2F0
     i32 action_ = -1;                // +0x2F4
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
+    std::vector<zd_OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
+    i32 netPhase_ = 0;               // 0 enter, 1 traverse, 2 exit, 3 done for a two-node ladder
+    zd_OBJ* netCurrent_ = nullptr;   // +0x298
+    zd_OBJ* netNext_ = nullptr;      // +0x2A0
 };
 
 }  // namespace rabbids
