@@ -35,6 +35,7 @@ struct ParticleVertex {
 
 struct Particle {
     core::Vec3 pos, vel, dir, acc;
+    bool fresh = true;         // first update: 0x4E6FD0 skips emitter movement for a new particle
     core::Vec3 radial;          // +0x70: speed type 0xE's direction from the emitter
     core::Vec3 velStart;        // +0x120: initial velocity (speed boost curve)
     f32 boostPrev = 0;          // +0x12C
@@ -69,6 +70,7 @@ struct Emitter {
     std::shared_ptr<const EmitterDef> def;
     ParticleElement element;
     core::Mat4 matrix;              // object x element: rows = axes (with scale), translation
+    core::Mat4 steppedMatrix;       // emitter matrix at the previous particle update
     core::Vec3 axes[3];             // unit axes (the rotation part, +0x40)
     std::shared_ptr<const k3d::Curve> curves[kEmitterCurveCount];
     std::shared_ptr<const k3d::Curve> positionCurve;
@@ -144,8 +146,8 @@ private:
 ParticleSystem systemMake(const ParticleSystemDef& def, u32 objectKey, u32 parKey, const core::Mat4& transform,
                           k3d::Assets& assets, EmitterDefs& defs, bool emittingOnly, u32 seedKey);
 // Its emitters at a new object matrix (object × element), as the PAR modifier hands its object's
-// matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990); the particles already out stay where
-// they are (the element flag 0x200, particles kept in emitter space, isn't modelled).
+// matrix to each sub-system (0x7E9C00 flag 2 -> 0x849990). The element's 0x200 flag stores
+// particles in emitter space; a .pam with 0x1040 moves its live particles at the next step.
 void systemPlace(ParticleSystem& sys, const core::Mat4& transform);
 // One step of every emitter in element order (the frame function 0x538480's work for each element:
 // the spawn driver 0x4DF4A0, then the update 0x4E6FD0); after the first, the .par's global size

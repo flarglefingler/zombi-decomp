@@ -295,6 +295,8 @@ The solver (exe `0x643050`) [V]: Δ = to − from, a = g²/4, b = −g Δz − v
 
 **The player** (`PlayableActor` vt+`0x160`, mirrored): type `0x10001` → its hit behaviour (15 damage), the hit indicator, a shake by direction, **no red hit screen**; instead `0x100E2DF0` copies `m_SpitterScreen` (`VFX_Zombies_Spitter_SpitOnCam.obj`, `PA+0xB44`) into `PA+0xF74`, held 0.15 m in front of the camera (`0x100E2EE0`, from the player's update) until its particles die.
 
+`Spit_OnCam.pam` has flags `0x1044`. The exe's `0x4E6FD0` carries its particles with the emitter's rotation and translation; render `spit_on_cam_move` checks the slime after a backward step ([vfx.md](../formats/vfx.md)).
+
 ### 5.4 The body and the death [V]
 
 `NEMESIS.obj`: its own mesh (`ChSpe_Nemesis_Reg_FulBody00`) and voice (`NEMESIS.skm` → `Zmb_Spitter_Male_01.snk`, `SP1` sets), so no basic voice (2.2). `CharacterVFX`: `0x1026A210` spawns `m_Spitter_SFXTemplate_Body` (`VFX_Zombies_Spitter_SmokeBody`: white smoke and a heat distortion) on `m_BoneId_Default` (`Spine1`) into `CV+0x1FC` and sets `CV+0x1B4`; every update `0x1026A280` keeps `m_Spitter_SFXTemplate_Arm` (`VFX_Zombies_Spitter_SmokeArm`) on each forearm that isn't cut (`CV+0x200`, `+0x204`); the death's start (`0x10095D50`) calls `0x1026A250`: the body smoke let go, `CV+0x1B4` 0 (the arms follow). The dying zone (vt+`0x1AC` `0x10095E90` → `0x10098C60`, once the corpse lies at rest) is empty in the data.

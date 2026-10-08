@@ -83,18 +83,36 @@ mistakes. They should be considered when someone says an image differs from the 
 
 ## Cached paths outside the current renderer
 
-The cache also contains variants for material families not yet handled by the renderer:
-`BasicOpaque` (14), `GPUSprite` (12), `PixelTransparency` (6), `SelfIllumOpaque` (6),
-`SimpleSprite` (4) and `G0/scry_Rendering` (4). The `VertexTransparency` family (15
-cached variants) is now reached by the bullet's TRG XMen item and its shipped
-`VFX_Trail.mat`; the active `VertexLitTransparency` layer uses the PC source's
-`vs_Transparency_NoLighting` / `ps_Transparency_Vertex` path [I: the exact shader-key
-selection is not yet traced] and a rotating UV mapper.
-Other uses of that material family still need a reachability and shader-key check. The existing
-[engine gaps](../engine.md) call out the other material classes and the rain splashes. A cached
-variant alone does not establish which current level or object visibly needs it; these require
-material and scene reachability checks before a source-faithful port. Video, editor, debug and
-system families in the cache similarly do not establish a gameplay pass.
+The cache also contains `BasicOpaque` (14 variants), `GPUSprite` (12),
+`PixelTransparency` (6), `SelfIllumOpaque` (6), `SimpleSprite` (4),
+`VertexTransparency` (15) and `G0/scry_Rendering` (4). The six material families were
+checked against the shipped Data on 2026-10-08. This is a **binding trace**, not a shader-key
+trace: the layer class and active flag come from each `.mta` (`0x54CAF0`, `0x4D3DE0`), its
+`.mat` slot and mesh part from `0x54B2B0` / `0x7DCEB0`, and the containing `.wor` from the
+`.wog` world list. We enumerated all 3,945 `.mta` files, the 444 distinct worlds reached by
+441 mission/world `.wog` files plus the kit worlds, every visible and hidden scene part with
+its LODs, and reverse references through `.mat`, `.geo`, `.vii`, `.ssg` and `.trg`. Every world
+loaded for this check; some individual objects still produced parser warnings. The table's
+“initially drawable” means only an active layer on a scene part not marked hidden at load; it
+does not prove the object passes every retail view, sector or script condition. A cached variant
+alone does not establish any of those conditions.
+
+| Cached family and shipped layer | Reachability from shipped data |
+|---|---|
+| `BasicOpaque` / `BasicOpaque` | **Initially drawable** in gameplay worlds. `Material 349.mta` (`0A202734`) is on `BLoH6shopB` in `MBrkLnSM_Topo_LA.wor` (`ADD0B21E`), loaded by `M02_SupermarketEXTtoSupermarketSAS1.wog` (`ADD19183`) and the M08/M11 Supermarket states. `Ground_Default.mta` (`08025E0B`) also binds to parts in the Palace (`MBukPaBFP_Topo_LA`) and Front Underground (`MBukPaBFU_Topo_LD`). The scan found 12 active, unhidden part/LOD bindings and 51 hidden bindings. |
+| `GPUSprite` / `GPUSprite` | **World component reached; weather activation remains conditional.** Four active `VFX_Rain_SplashSurface_*.mta` layers belong to `VFX_Rain_SplashSurface.mat` (`06D0FBDA`). Seven `.ssg` components reference that list: one in `BrkLnGS_Topo_A_VFX_DayRain.wor` (`58009110`, M11 Gas Station states) and six in `MBukPaOut_A_Topo_VFX.wor` (`690000F8`, Front Gates states). The weather script starts the splashes ([vfx.md](vfx.md)); they are not mesh parts and this scan did not establish when they draw. |
+| `PixelTransparency` / `PixelLitTransparency` | **No initially drawable scene part found.** The literal `PixelTransparency` class never appears in an `.mta`; the only two `PixelLitTransparency` class strings are later active layers of `Glass.mta` (`080281CA`) and `LD_Crystal.mta` (`52D084CB`). Their preceding `BasicOpaque` and `VertexLitTransparency` layers respectively stop the current parser, so the second layers were verified from raw layer bytes and flags, not decoded class payloads. No scanned world part selects either as an active, unhidden draw. `Glass.mta` appears on a hidden Thames LD part; the `.mat` lists also contain both as unused or potentially scripted slots. The exe's exact shader-key mapping for `PixelLitTransparency` is still open. |
+| `SelfIllumOpaque` / `SelfIllum` | **Initially drawable** `Cinescreen_RoomGuard.mta` (`87D125E7`) is on the flat screen in `Buckingham_BunkerHUB_RoomGuard_CINE.wor` (`87D11305`), included by `M05_BunkerHUBtoBunkerRQ.wog` and other bunker states. Fifteen more screen bindings in five CCTV worlds are hidden at load and need script reveal. The shipped class name is `SelfIllum`; the exact selection of cached `selfIllumOpaque.fx` variants needs its shader-key trace. |
+| `SimpleSprite` / `SimpleSprite` | **No initially drawable world mesh.** Seventeen `.mta` layers include `PS3_PAD_BUTTONS`, reticles and other HUD/font assets. Three bind to the hidden `_fonts.obj` in `_kit_fixe.wor` (`44D02A7A`); none binds to an unhidden mission-world part. The STR/HUD glyph path can still use `FONTS.mat` separately and is not settled by a world-mesh scan. |
+| `VertexTransparency` / `VertexLitTransparency` | **Initially drawable** `VhLoBigRedBusWindows.mta` (`43D00419`) on `VhLoBigRedBus` in `BrkLnNur_Topo_LA_03.wor` (`1E0081F5`), loaded by M12 Nursery states. The bullet's three shipped `.trg` files also reference `VFX_Trail.mat` (`08026FCF`) with its active `VFX_Light_Trail.mta` layer; the XMen trail renders through that class. Five broken-glass LD parts in Ravens Flat have the class but their layers start inactive; other world hits are hidden. The trail currently selects the PC source's no-lighting variant [I: shader-key branch still untraced, [deviations.md](../deviations.md) T67]. |
+
+Reverse references to the 21 `.mat` lists containing these layers yielded 599 `.geo`, 19
+`.vii`, seven `.ssg` and three `.trg` links. None names a character puppet or weapon mesh;
+the two “Zombi” matches are collision geometry. This excludes direct character mesh bindings
+to these particular lists, but does not exclude later material animation, scripted layer
+activation, UI text, or a shader key selected by a runtime component. The scan made no shader
+port or renderer change. The existing [engine gaps](../engine.md) describe the unported paths.
+Video, editor, debug and system cache families remain outside this reachability check.
 
 The original ambient-occlusion code is a sharper example of that distinction: its seven
 compiled techniques (file 9: 0, 3, 4, 5, 6, 7, 8) are exactly what `0x51A6B0` and `0x51A570`
