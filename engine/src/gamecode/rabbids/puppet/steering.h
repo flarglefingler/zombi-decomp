@@ -38,10 +38,13 @@ public:
     // Reads m_Steering (the instance over rabbids_HumanPuppetFPS.rflxi's defaults).
     void load(const reflx::View& steering);
     // 0x102827D0's links: the puppet (+0x1B0, whose object, categories, command test, custom flags
-    // and target the update reads; its +0xC0 the error correction writes) and its DYN (+0x1BC)
-    void bind(Puppet* puppet, zd_MDF* dyn) {
+    // and target the update reads; its +0xC0 the error correction writes) and its DYN (+0x1BC);
+    // `bunny`: the puppet is a rabbids::BunnyPuppet (+0x23E, the class test of hash 0xC69212B6),
+    // whose DYN's sphere 1 the push into the DYN switches too
+    void bind(Puppet* puppet, zd_MDF* dyn, bool bunny = false) {
         puppet_ = puppet;
         dyn_ = dyn;
+        bunny_ = bunny;
     }
 
     // --- The update (FUN_1027F580: the player's after-apply 0x10074AE0, a zombie body's movement
@@ -233,6 +236,7 @@ private:
 
     Puppet* puppet_ = nullptr;          // +0x1B0
     zd_MDF* dyn_ = nullptr;             // +0x1BC
+    bool bunny_ = false;                // +0x23E: the puppet is a rabbids::BunnyPuppet
     f32 disturbance_ = 0;               // +0x230
     core::Vec3 push_;                   // +0x1EC
     core::Vec3 correction_;             // +0x1E0: the error correction's velocity

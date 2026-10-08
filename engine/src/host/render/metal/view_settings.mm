@@ -199,12 +199,10 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
     };
     const f32 bs = std::clamp(b, 0.0f, 1.0f);
     switch (group) {
-    case Group::kAo: {  // settings +0xC8..+0xCC, view +0x2E68..+0x2E6C
-        out.ao = b >= 1.0f ? to.ao : (from.ao || to.ao);
-        out.aoContrast = lerp(from.ao ? from.aoContrast : 0.0f,
-                              to.ao ? to.aoContrast : 0.0f, bs);
+    case Group::kAo:  // 0x6A6940, case 8: +0xC8..+0xD0 copied from the target at once, no fade
+        out.ao = to.ao;
+        out.aoContrast = to.aoContrast;
         break;
-    }
     case Group::kColours:  // 0x6AA330
         for (int i = 0; i < 3; i++) {
             out.ambient[i] = lerp(from.ambient[i], to.ambient[i], b);
@@ -511,7 +509,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         s.effects |= 0x8;
         s.refractionFlags = u32(std::strtoul(f, nullptr, 0));
     }
-    if (const char* f = std::getenv("ZD_FORCE_AO")) {  // diagnostic override, outside shipped settings
+    if (const char* f = std::getenv("ZD_FORCE_AO")) {  // debug: the AO switch on, with this contrast
         s.ao = true;
         s.aoContrast = f32(std::atof(f));
     }

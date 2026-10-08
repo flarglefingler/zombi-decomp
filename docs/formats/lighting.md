@@ -129,7 +129,7 @@ A light's render mask (`mu32_EditableRenderMask`, `+0xC0`; the loader ORs `0x400
 ## Spot shadow maps
 
 Shadowed spots (flag `0x40`) get their map from a pool (`0x49CF40`, `0x4A0500`: 24 maps at level 0, 6 at level 1, 1 at level 2), set up by `0x49D6C0` and drawn by `0x4B4570` / `0x4B4720`:
-- **Casters** (`0x4B4720` → `0x5A5B80` → `0x5A6580`, pass mask 2, set by the pass's constructor `0x4CAB10`). The instances collected for the map are those whose `.vii` draw mask has `0x400000` (the collector `0x4A9850`), collected like a view's items with the shadow camera as the view (`0x4B3F30` → `0x4B3A90`, which sets the camera from `0x4B4290`, → `0x4B4150` → `0x47DDD0`): the visibility flags pushed to `0x11` (sectors on), the view's `+0x358` set to 100000 and the face's `+0x11C` stored at `visMgr+0x2D4` (neither use traced), so the sectors are traversed with the map's frustum ([world.md](world.md#sectors)) and a caster is kept only when one of its sectors is reached with its sphere inside that volume. The traversal starts from the shadow camera, not the player's position: `0x4B3A90` installs the shadow camera's matrices before `0x4B4150` calls `0x47DDD0`; there, `0x47C7B0` → `0x47C890` updates the current view's derived position at `DAT_00D93CB0 + 0x150`, and only then does `0x47D990` copy it to the visibility manager's `+0x234` for the starting-sector query and portal clipping (`0x50B800`, `0x50C0C0`). With no starting sector `0x47E0A0` visits every sector, while `0x47D820` still culls casters outside the shadow frustum. [I] The engine uses the light eye as that start (`Renderer::updateShadowCasters`), rather than reproducing `0x47C890`'s frustum-derived point exactly; both follow the light rather than the player. The engine traverses each map's sectors every frame and redraws a map when its kept casters change; the game redraws every map every frame. Each instance then draws only:
+- **Casters** (`0x4B4720` → `0x5A5B80` → `0x5A6580`, pass mask 2, set by the pass's constructor `0x4CAB10`). The instances collected for the map are those whose `.vii` draw mask has `0x400000` (the collector `0x4A9850`), collected like a view's items with the shadow camera as the view (`0x4B3F30` → `0x4B3A90`, which sets the camera from `0x4B4290`, → `0x4B4150` → `0x47DDD0`): the visibility flags pushed to `0x11` (sectors on), the view's `+0x358` set to 100000 and the face's `+0x11C` stored at `visMgr+0x2D4` (neither use traced), so the sectors are traversed with the map's frustum ([world.md](world.md#sectors)) and a caster is kept only when one of its sectors is reached with its sphere inside that volume. The traversal starts at the light, not at the player's camera. `0x47D990`, for a view whose flags lack 2 (`0x47C630` makes them `(flags & 0) | 0x11`), copies `DAT_00D93CB0 + 0x150` into the visibility manager's `+0x234`, which the starting sectors' query and the portals' clipping (`0x50B800`, `0x50C0C0`) read. `DAT_00D93CB0` is the device object itself (`0x477BA0` stores the same pointer in it and in `DAT_00D93CA0`), and `+0x150` is the translation of its `+0x120`, the rigid inverse (`0x478360`) of the view at `+0xE0` that `0x482F90` writes. `0x4B3A90` pushes the shadow face's view (`0x4B4290`: the face's `+0x00`, `0x47B900`) and applies it (`0x47B460` → `0x482F90`), and `0x47DDD0` applies it again (`0x47B460` with `DAT_00D93CB0`) before `0x47C7B0` builds the frustum from `+0xE0` and `+0x220` (`0x47C890`, which writes only the visibility manager's frustum) and before `0x47D990`. The face's view is the inverse of the light's rows X, Z, Y and its position (`0x49D6C0`: `0x506E10`, then `0x478360`), so the start is the light's position, which the engine uses (`Renderer::updateShadowCasters`). (From 2026-09-30 to 2026-10-07 the engine started at the player's camera, reading `DAT_00D93CB0` as a camera the shadow pass doesn't touch; that was wrong, and it dropped the crypt's slab and Ravens Flat's wall from their lights' maps.) With no starting sector `0x47E0A0` gives every registered sector the view's frustum (the sectors' `vt+0x40`, `0x4A1FC0` → `0x47C540`, records the pair without following portals), and `0x47D820` still culls the casters outside it. The engine traverses each map's sectors every frame and redraws a map when its kept casters change; the game redraws every map every frame. Each instance then draws only:
   - its mesh's **depth batch**, when the `.geo` has one (formats/visual.md) and the instance's `+0x58 & 8` is set (`0x5AE200` sets it; `0x5297C0` replaces it with `0x4D2010`, which compares the pass masks of a `.vii`'s own material list with the mesh's). The batch is the mesh's first N groups, drawn as one range without any material: no alpha test, and culled by the draw mask alone, the double-sided flag being forced off (`0x5A8540(mask, 0, parity)`);
   - then each remaining part through each of its layers' techniques whose pass mask has 2 and whose `+0xF & 1` (enabled; off for inactive layers, `0x4D3DE0`) is set. These are culled by the usual rule (`0x5A8540` with the part's double-sided flag; a technique's `+0xF & 4` flips the parity) and use the layer's own alpha test.
 
@@ -147,7 +147,7 @@ Shadowed spots (flag `0x40`) get their map from a pool (`0x49CF40`, `0x4A0500`: 
 - **Distance blur** (`SHADOW_USE_DIST_ATTENUATION`, flag `0x10`): the tap grid widens with the lookup's w, `J += J × w × f4_LightPos.w` (the spot shadow blur `+0x9C`), and the fade becomes `+0x98 × distAtt^+0xA0`.
 - **Projected texture** (`USE_SHADOW_MASK`, flag `0x400` with a first texture `+0xD4`; `0x4B5060` binds it to stage 9 with sampler state 1, bilinear clamp): the averaged shadow is multiplied by `mask.r × 2` read at the lookup's own UV, before the lerp by the fade (PC cache blob 126650: `avg × 0.5 × mask × 4`, neutral grey 0.5). Flag `0x400` without a texture changes nothing. It's part of the shadow term, so only a shadowed spot projects a texture, and the forward lighting (`forwardLighting.fxh`, the forward lights of transparent draws) has no spot shadows and no mask. The Ravens Flat disco lights project `disco_D.tex` (squares), the player's torch `FlashLight_DA.tex`.
 
-The engine does all of this (SplashRabbids casters: `rabbids/SfxMat.metal` `ZOnly_vs_Main`; skinned casters, the run-time objects' skinned visuals with `0x400000` such as the first-person lower body when it's shown and the zombies' outfits, heads and hair: `vs_Main_ShadowMapDB_Skinning` and `_Mask_Skinning`, `USE_GEOM1`, with this frame's palettes, kept by their instance's volume, [visual.md](visual.md#skinned-meshes)) except the pools, the camera-dependent bias term (it only wins beyond ~200 m), the per-draw factor (1), SplashRabbids' skinned variant, `USE_ATLAS` (no shipped mask has a scale) and BasicRabbids' UV transform in the mask (the engine's BasicRabbids draws have no UV modifiers anywhere). It takes the instance bit 8 as always set, and draws the batch from the ordinary index buffer (the original binds the mesh's second one, `elem+0x34`), as each of its groups' ranges, which together are the batch's. (Until 2026-10-01 a run-time visual cast only its batch's first group: every group of a zombie's lower and upper body is in its mesh's batch (the subway Trader's lower body: skirt, shirt, skin; upper body: jacket, skin), so the legs and arms, the skin groups, were missing from every map: holes in a shadow that otherwise followed the pose; `ZD_SHADOW_DUMP` shows them.) Each map is drawn into its resolution's corner of a 1024² slice and the lookups clamp to that corner. Maps are redrawn when a light changes level or turns, when a caster's LOD level changes, and every frame when the scene has SplashRabbids casters (their clocks run) or a run-time object's visual casts, as the original always does. Each redraw collects its casters through the sectors from the light (`Renderer::renderShadowMaps`; the camera only moves when the light turns, which redraws the map); the items' culling threshold (`+0x11C`) and the per-face frustum list (`+0x60`, `visMgr+0x230`, which overrides the frustum when set) aren't traced, so the map's own frustum is used. In the views checked (gas station, crypt, Ravens Flat disco room, Nursery) the frames come out the same as without it. Up to 8 projected textures a frame (`kMaxSpotMasks`). `ZD_SHADOW_DUMP=prefix[:text]` (with `--screenshot`) writes each spot shadow map the last frame had, of the lights whose object's name contains the text, as a grey image (`<prefix><light>_<slot>.png`: the depths stretched over the map's range, white where nothing was drawn).
+The engine does all of this (SplashRabbids casters: `rabbids/SfxMat.metal` `ZOnly_vs_Main`; skinned casters, the run-time objects' skinned visuals with `0x400000` such as the first-person lower body when it's shown and the zombies' outfits, heads and hair: `vs_Main_ShadowMapDB_Skinning` and `_Mask_Skinning`, `USE_GEOM1`, with this frame's palettes, kept by their instance's volume, [visual.md](visual.md#skinned-meshes)) except the pools, the camera-dependent bias term (it only wins beyond ~200 m), the per-draw factor (1), SplashRabbids' skinned variant, `USE_ATLAS` (no shipped mask has a scale) and BasicRabbids' UV transform in the mask (the engine's BasicRabbids draws have no UV modifiers anywhere). It takes the instance bit 8 as always set, and draws the batch from the ordinary index buffer (the original binds the mesh's second one, `elem+0x34`), as each of its groups' ranges, which together are the batch's. (Until 2026-10-01 a run-time visual cast only its batch's first group: every group of a zombie's lower and upper body is in its mesh's batch (the subway Trader's lower body: skirt, shirt, skin; upper body: jacket, skin), so the legs and arms, the skin groups, were missing from every map: holes in a shadow that otherwise followed the pose; `ZD_SHADOW_DUMP` shows them.) Each map is drawn into its resolution's corner of a 1024² slice and the lookups clamp to that corner. Maps are redrawn when a light changes level or turns, when a caster's LOD level changes, and every frame when the scene has SplashRabbids casters (their clocks run) or a run-time object's visual casts, as the original always does. Every frame `Renderer::updateShadowCasters` collects each map's casters through the sectors from its light and redraws a map whose kept casters change; the items' culling threshold (`+0x11C`, `visMgr+0x2D4`) is set to 0 by the map's setup (`0x49D6C0`; no other writer traced), and the per-face frustum list (`+0x60`, `visMgr+0x230`, which overrides the frustum when set) isn't traced, so the map's own frustum is used. In the views checked (gas station, crypt, Ravens Flat disco room, Nursery) the frames come out the same as without it. Up to 8 projected textures a frame (`kMaxSpotMasks`). `ZD_SHADOW_DUMP=prefix[:text]` (with `--screenshot`) writes each spot shadow map the last frame had, of the lights whose object's name contains the text, as a grey image (`<prefix><light>_<slot>.png`: the depths stretched over the map's range, white where nothing was drawn).
 
 ## Volumetric shafts
 
@@ -317,32 +317,57 @@ draw's `DrawUniforms.params.x` is the corresponding flag ([shader audit](shader-
 ## Screen-space ambient occlusion
 
 This is separate from the per-material RGBAO texture. The render-settings sub-block
-`0x489B10` loads a switch at `+0xC8` and contrast at `+0xCC` (default 0 and 0.55). The view
-setter `0x480C60` copies them to `+0x2E68` and `+0x2E6C`. The exe's `0x4AEF60` calls the AO
-compute path `0x51A6B0` only when that switch is on, then calls `0x51A570` after the lights to
-multiply the scene. Group `0x8` decides which applied world modifier or volume supplies the
-switch. In shipped startup views it resolves off ([shader audit](shader-audit.md)).
+`0x489B10` loads a switch at `+0xC8` and contrast at `+0xCC` (defaults 0 and 0.55, `0x48A7A0`).
+The view setter `0x480C60` copies them to the renderer's `+0x2E68` and `+0x2E6C`
+(`0x486010`, `0x485FF0`). Group `0x8` decides which applied world modifier or volume supplies
+them; its blend (`0x6A6940`, case 8) copies the target's `+0xC8..+0xD0` at once, without a
+fade. In the shipped startup views the switch resolves off ([shader audit](shader-audit.md)).
 
-`lighting/ambientOcclusion.metal` follows the PC frame's `tech_ComputePosFromZ`,
-`tech_AmbientOcclusion16` (the selected 16 of the generated 32 offsets), two
-`tech_AmbientOcclBlur` draws, `tech_AmbientOcclEdge`, the full-resolution
-copy/stencil/edge-blur resolve and `tech_AmbientApply` (`0x51A6B0`, Ghidra). The position and
-AO work targets are quarter resolution rounded up to multiples of 16; AOResult is full view
-resolution. Metal folds the PC's copy, stencil mask and edge-only blur into one resolve shader.
-These targets are created only when enabled. The 16-tap pass takes its centre depth from the
-full-resolution G-buffer and its neighbours from the quarter-resolution position texture. It reconstructs view position from linear depth,
-samples neighbours with the source's view-distance falloff and near-distance clip, rejects blur
-neighbours separated by more than 0.1 m, then multiplies the lit scene by
-`(1 - occlusion)^2 * contrast + (1 - contrast)`. The exe builds the 32 offsets from a run-time
-random table (`0x51B320`); the Metal host uses the same five-candidates-per-offset,
-closest-pair merging and two-stage sorting scheme with a fixed seed so captured frames
-stay reproducible. Its exact sample offsets differ from an arbitrary PC run
-([deviations.md](../deviations.md) T62).
+**ZOMBI never computes the AO.** `0x4AEF60` calls the compute `0x51A6B0` only when the switch
+is on **and** the project isn't "Rabbids" (`0x4AF1E9`: `*DAT_00D935F8 != 1`). `DAT_00D935F8`
+lists the engine's two projects, "LyNGame" (0) and "Rabbids" (1) (`0x462700`, names
+`0x469AF0` / `0x469BA0`); the start-up selects "Rabbids" when the command line names none
+(`0x45B8EF`), and default.cfg's `ProjectID = RABBIDS` keeps it (`0x606760` resets to 0 only
+without the key). The apply `0x51A570` has no such gate: with the switch on it draws
+`tech_AmbientApply` (PC cache file 9, technique 8: `(1 − o)² × c1.x + c1.y`, c1 = (contrast,
+1 − contrast)) over `+0x2EBC`, the AOResult target only `0x51A6B0` creates. Unset, the texture
+bind (`0x4ACD10`) falls back to the device's `+0x5C`, `Internal/White` (`0x4818C0`, white from
+`0xC5A5B0`), so o = 1 and the light buffer is multiplied by 1 − contrast everywhere
+([known-bugs.md](../known-bugs.md) #80). The apply is drawn after the albedo × precomputed
+lighting (`0x51B760`) and the environment lights, and before the other lights (`0x4AF3F9`,
+ahead of the light loop at `0x4AF46F`), so only the baked and environment light darken.
 
-`ZD_FORCE_AO=0.55` is a diagnostic override for an AO-on capture; it does not change the
-shipped settings or defaults. `ZD_LOG_VIEW=1` reports the selected group priority and switch.
-The `gs_park` and `gs_park_ao` render regressions hold the same camera with the shipped switch
-off and the diagnostic override on.
+Eight `.rdp` have the switch on. Five claim group `0x8`, none applied at start:
+`MBrkLnCh_Topo_LA_0.rdp` (three, contrast 0.8), `BrkLnGS_Topo_A_LA.rdp` (0.55) and
+`zone_test($1E0).rdp` (0.55). A script that applies one would darken the baked and environment
+light to 20 % or 45 % (retail check below). The other three don't claim the group.
+
+The engine applies it in the lighting pass (`lighting/deferredLight.metal`, `ambientApply`):
+with the switch on (`FrameUniforms.lighting.z`, contrast in `.w`) the lights after the apply
+are summed apart and the rest is multiplied by the factor, from the white texture.
+
+The compute, which only the LyNGame project draws, is ported for diagnosis
+(`ZD_AO_LYNGAME=1`, with the switch on): `lighting/ambientOcclusion.metal` follows the PC
+frame's `tech_ComputePosFromZ`, `tech_AmbientOcclusion16` drawn twice into the same target (the
+offsets 0..15, then 16..31 added with blend state 5; each draw scales its sum by 1/16), two
+`tech_AmbientOcclBlur` draws (shifts 1.5 and 3 texels), `tech_AmbientOcclEdge`, the
+full-resolution copy/stencil/edge-blur resolve (`0x51A6B0`). The position and AO work targets
+are quarter resolution rounded up to multiples of 16; AOResult is full view resolution. Metal
+folds the PC's copy, stencil mask (`texkill(edge − 0.1)`) and edge-only blur into one resolve
+shader. The 16-tap pass takes its centre depth from the full-resolution G-buffer and its
+neighbours from the quarter-resolution position texture. It moves the point 0.0125 × z along
+the normal and takes the moved point's depth for the offsets' scale and the clip
+`saturate(2 − 0.07 z)` (the cache's `c0`), weights neighbours by the source's view-distance
+falloff, and the blurs reject neighbours more than 0.1 m apart. The exe builds the 32 offsets
+from a run-time random table (`0x51B320`); the Metal host uses the same
+five-candidates-per-offset, closest-pair merging and two-stage sorting scheme with a fixed seed
+so captured frames stay reproducible. Its exact sample offsets differ from an arbitrary PC run
+([deviations.md](../deviations.md) T62). Environment captures take the white texture.
+
+`ZD_FORCE_AO=0.55` turns the switch on with that contrast (debug); `ZD_LOG_VIEW=1` reports the
+selected group priority and switch. The `gs_park`, `gs_park_ao` and `gs_park_ao_lyngame` render
+regressions hold the same camera with the switch off, forced on (ZOMBI's uniform darkening) and
+forced on with the LyNGame compute.
 
 ## Gamma
 
@@ -400,6 +425,7 @@ p.xyz = p.xyz * scale + VS_CompressedPosParam.xyz;
 ## Open
 
 - Retail check for the crypt: in the original game, compare `LGT_natural_beam` below the grate while the Front Gates world is loaded (`M04M05_FrontSwamptoFrontGates`) and after a loading-zone switch to a swamp state that omits it (`M04M05_FrontSwamptoFrontSwampSAS2`). The data and shadow shader predict a dim beam in the first state and narrow visible rays in the second; the viewer can render both states, but can't yet perform the streaming switch in play.
+- Retail check for the AO switch: if a mission script applies `BrkLnGS_Topo_A_LA` (the gas station) or one of the three `MBrkLnCh_Topo_LA_0` blocks, the code predicts that the baked lighting and the environment lights darken uniformly (to 45 % and 20 %), with no contact shadows in corners, while the torch and other dynamic lights keep their strength. Note where and when it happens, if ever, and whether corners darken more than open walls (that would mean a computed AO the trace says ZOMBI never draws).
 - Where `f_ManualExposure`, `f_whitePoint`, the bloom and bright-pass constants come from: the HDR block's scalars aren't mapped to shader constants yet. The engine uses the shader-file constants `MIDDLE_GRAY` 0.72 and `LUM_WHITE` 1.5.
 - ~~Where the albedo × precomputed-lighting product happens~~: `0x51B760`, during the deferred lighting (`0x4AEF60`). It draws `core/utils.fx` `tech_MulConst` (texture × `ps_MulConstColor`) with the albedo buffer (`samp_Albedo`) and (2, 2, 2, 1), blend state `0x19` (Zero / SrcColor, RGB only), onto the precomputed-lighting buffer, which is the scene buffer the lights then add to. So the scene = precomp × albedo, the ×2 undoing `BIAS_ALBEDO`. Lightmap values stay under about 0.25 (`PS_LMScale` tops out near 0.26), consistent with packed RGB10A2 units.
 - ~~The shadow distance fade (`+0x98`)~~: computed per frame from the camera (Spot shadow maps).

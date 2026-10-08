@@ -72,6 +72,11 @@ public:
     // follow it; its visuals stay the scene's draws, which follow it through placements(). Returns
     // how many were loaded.
     size_t loadLevel(const std::vector<k3d::SceneAiObject>& objects);
+    // The level's objects with a zone and no gamecode instance (k3d::Scene::zoneObjects), taken in
+    // as loadLevel takes its objects: their zones in the Zde world, where the gamecode's zone
+    // queries meet them (the zombies' crawl zones: BunnyPuppet's 0x1008DA80). [I] The game's world
+    // runs every object of its worlds (docs/deviations.md T22). Returns how many were taken in.
+    size_t loadLevelZones(const std::vector<k3d::SceneAiObject>& objects);
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
         placed_ = placed;

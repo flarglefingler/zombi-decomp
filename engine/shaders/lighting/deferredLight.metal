@@ -62,6 +62,15 @@ static float3 envLight(constant GpuLight& light, float envIntensity, float3 worl
     return result * kMaxRgb10a2Range;
 }
 
+// ambientOcclusion.fx ps_Main_AmbientApply (tech_AmbientApply, 0x51A570; PC cache file 9,
+// technique 8): the light buffer is multiplied by (1 - o)^2 x contrast + (1 - contrast). The
+// game draws it after the albedo x precomputed lighting and the environment lights and before
+// the other lights (0x4AEF60: 0x4AF3F9, ahead of the light loop at 0x4AF46F).
+static float ambientApply(float occlusion, float contrast) {
+    const float clear = 1.0 - occlusion;
+    return clear * clear * contrast + (1.0 - contrast);
+}
+
 // Every light in one pass: ps_Main_OmniLighting2D and ps_Main_SpotLighting2D (tech_OmniLighting2D,
 // tech_SpotLighting2D) with the spots' shadows (include/Shadows.h), and the environment lights'
 // ps_Main_BoxEnv, ps_Main_SphericEnv and ps_Main_InfiniEnv (envLight), over tech_MulConst's
@@ -76,6 +85,7 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                                    depth2d<float> depthTex [[texture(3)]],
                                    depth2d_array<float> shadowMaps [[texture(4)]],
                                    texture2d<float> lightParamsTex [[texture(5)]],
+                                   texture2d<float> occlusionTex [[texture(6)]],  // RenderTargetID_AOResult
                                    array<texturecube<float>, kMaxEnvMaps> envMaps [[texture(8)]],
                                    array<texture2d<float>, kMaxSpotMasks> spotMasks [[texture(18)]],
                                    sampler linearSampler [[sampler(0)]],
@@ -125,6 +135,9 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
         float t = float(n);
         return float4(saturate((t - 8.0) / 8.0), saturate(t / 8.0) * (1.0 - saturate((t - 16.0) / 16.0)), 0.0, 1.0);
     }
+    // The AO switch (view +0x2E68, frame.lighting.z): the lights after the apply are summed apart
+    const bool ambientOcclusion = frame.lighting.z > 0.0;
+    float3 afterAmbient = 0.0;
     for (uint w = 0; w < words; w++) {
         for (uint bits = tileMask[w]; bits != 0;) {
             const uint i = w * 32 + ctz(bits);
@@ -164,8 +177,15 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                 float spec = pow(saturate(dot(l, reflected)), max(specPower, 1e-3));
                 contribution += spec * lightColor * specIntensity;
             }
-            color += light.misc.w ? -contribution : contribution;
+            if (ambientOcclusion) {
+                afterAmbient += light.misc.w ? -contribution : contribution;
+            } else {
+                color += light.misc.w ? -contribution : contribution;
+            }
         }
+    }
+    if (ambientOcclusion) {
+        color = color * ambientApply(occlusionTex.sample(clampSampler, in.uv).r, frame.lighting.w) + afterAmbient;
     }
     return float4(max(color, 0.0), 1.0);
 }

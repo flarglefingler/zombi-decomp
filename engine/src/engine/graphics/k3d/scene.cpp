@@ -402,7 +402,10 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
             const ObjectVolume volume = objectVolume(assets, o);
-            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back({objectKey, world, volume});
+            if (o.component(obj::kComponentAi))
+                scene.aiObjects.push_back({objectKey, world, volume});
+            else if (o.component(obj::kComponentZone))
+                scene.zoneObjects.push_back({objectKey, world, volume});
             scene.placedObjects.push_back({objectKey, world, volume});
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its

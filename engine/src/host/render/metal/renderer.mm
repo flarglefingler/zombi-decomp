@@ -332,6 +332,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::copy(vs.rimColor, vs.rimColor + 3, fu.rimColor);
     fu.lighting[0] = vs.lightFactor;
     fu.lighting[1] = vs.envIntensity;
+    // The AO (group 0x8, view +0x2E68 / +0x2E6C, 0x480C60): applied in the lighting pass
+    fu.lighting[2] = vs.ao ? 1.0f : 0.0f;
+    fu.lighting[3] = vs.aoContrast;
     fu.post[0] = vs.saturation;
     fu.post[1] = vs.noise * 0.25f;
     fu.post[2] = vs.noise * -0.125f;
@@ -580,6 +583,16 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // The texture projectors, after the CrackDirt decals (texture_projection.mm)
     encodeTextureProjection(cb, fu, vp, stats);
 
+    // The AO's compute (0x4AEF60 -> 0x51A6B0) runs only when the switch is on and the project
+    // isn't "Rabbids" (0x4AF1E9: *DAT_00D935F8 != 1). ZOMBI is Rabbids (0x45B8EF; default.cfg's
+    // ProjectID = RABBIDS keeps it, 0x606760), so it never computes; the apply (0x51A570) still
+    // runs with the switch on and samples the AOResult it never made: the device's fallback
+    // texture, Internal/White (0x4ACD10 -> device +0x5C, 0x4818C0). ZD_AO_LYNGAME=1 computes it
+    // as the engine's "LyNGame" project would (diagnostic).
+    static const bool lynGameProject = std::getenv("ZD_AO_LYNGAME") != nullptr;
+    const bool aoComputed = vs.ao && lynGameProject && !capture;
+    if (aoComputed) encodeAmbientOcclusion(cb, cam, fu, w, h);
+
     // Lighting
     cullLights(cb, frameLightList, cam, proj, w, h);
     MTLRenderPassDescriptor* lpass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -597,6 +610,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentTexture:zReadRT atIndex:3];  // GBufferZRead
     [enc setFragmentTexture:shadowMaps atIndex:4];
     [enc setFragmentTexture:lightParamsRT atIndex:5];
+    [enc setFragmentTexture:aoComputed ? aoResultRT : white atIndex:6];
     for (u32 i = 0; i < kMaxEnvMaps; i++) {
         [enc setFragmentTexture:!capture && i < frameEnvMaps.size() ? frameEnvMaps[i] : blackCube atIndex:8 + i];
     }
@@ -608,10 +622,6 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentSamplerState:shadowSampler atIndex:1];
     [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [enc endEncoding];
-
-    // AO is its own render-settings group (0x8). In the shipped startup views it resolves
-    // off; an applied/scripted block or ZD_FORCE_AO may enable the PC's dormant path.
-    if (vs.ao) encodeAmbientOcclusion(cb, cam, fu, w, h, vs.aoContrast);
 
     // Volumetric shafts (0x4AEF60 -> 0x4C8510, blur 0x4C80D0): into the quarter-size shaft
     // target, composited after the transparent draws

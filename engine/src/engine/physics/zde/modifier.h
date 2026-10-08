@@ -33,9 +33,19 @@ public:
     u32 customBits() const { return customBits_; }  // +0x38
     // ZDE_CustomBitsSet (0x809440): +0x38 |= set, then &= ~clear
     void customBitsSet(u32 set, u32 clear) { customBits_ = (customBits_ | set) & ~clear; }
-    // ZDE_LayerSet (0x80A1C0): +0x30, then 0x75E5D0 (the body moved to the layer in its world).
-    // [I] The Zde world's stand-in pairs every layer (zde/world.h): the layer is only kept.
+    // ZDE_LayerSet (0x80A1C0): +0x30, then 0x75E5D0 (the body moved to the layer's collision group,
+    // which the Zde world's pairs go by: zde/world.h)
     void layerSet(u8 layer) { zone_.layer = layer; }
+    // 0x75E5D0: the body's collision group by the layer (+0x30): 1 → 8, 2 → 9, 3 → 10, 4 → 17, any
+    // other → 8 (its shapes' group, and their rules from the groups' table, motion/collision_group.h)
+    u32 collisionGroup() const {
+        switch (zone_.layer) {
+            case 2: return 9;
+            case 3: return 10;
+            case 4: return 17;
+            default: return 8;
+        }
+    }
     // ZDE_GlobalPosGet (0x809F00 -> 0x75CFA0): the shape's centre in the world
     core::Vec3 globalPos() const;
     // 0x75CA50: the object's apply switched on or off

@@ -380,6 +380,13 @@ f32 BunnyActor::maxSpeed() const {
     return p ? p->maxSpeed() : 0.0f;
 }
 
+u32 BunnyActor::pathLinkTypes() const {
+    // 0x10097450
+    const u32 types = Actor::pathLinkTypes();  // 0x10255110
+    if (const BaseEnemy_Puppet* p = body(); p && p->effects().legCut()) return 9;
+    return types;
+}
+
 bool BunnyActor::blocked(bool walls, bool actors, bool strict) const {
     // vt+0x17C (0x100974B0 -> the puppet's 0x100CF140)
     const BaseEnemy_Puppet* p = body();

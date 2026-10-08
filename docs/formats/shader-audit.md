@@ -28,7 +28,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | G-buffer, skinned and alpha-tested meshes | `basic.fx` tech_GBuffer (39 VS, 172 PS), `SfxMat.fx` tech_GBuffer (16 VS, 24 PS) | `basic.metal`, `SfxMat.metal`, `gbuffer.mm`; present. The Basic dynamic flag correction is below. |
 | G-buffer decals and projectors | `crackDirt.fx` (40), `textureProjection.fx` (4), `0x4BD490` | `crackDirt.metal`, `textureProjection.metal`; present with the original RGB-only target blends. |
 | Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.metal`, `precompLighting.h`, `environmentLight.metal`; present. A single tiled draw combines the original per-light quads. |
-| Ambient occlusion | `ambientOcclusion.fx` (14), `0x4AEF60` → `0x51A6B0` and `0x51A570` | `ambientOcclusion.metal` and `ambient_occlusion.mm`; 16-tap quarter-size AO with full-size edge resolve, settings-gated and inactive in shipped startup views. |
+| Ambient occlusion | `ambientOcclusion.fx` (14), `0x4AEF60` → `0x51A6B0` and `0x51A570` | The compute (`ambientOcclusion.metal`, `ambient_occlusion.mm`) is never drawn by ZOMBI: `0x4AF1E9` skips it for the "Rabbids" project. The apply runs whenever the settings' switch is on (`deferredLight.metal`, `ambientApply`), over a white fallback; the switch is off in shipped startup views. See below. |
 | Volumetric shafts | `lightShaft.fx` (12), `0x4C8510`, `0x4C80D0` | `lightShaft.metal`; present, with the spot's shadow map shaping its volume. |
 | Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.metal`, `smog.metal`, `smog.h`; present for opaque and forward draws. |
 | Sky and transparent materials | `skyMat.fx` (6), `basic.fx` tech_Forward, `SfxMat.fx` tech_Forward | `skyMat.metal`, `basic.metal`, `SfxMat.metal` and `forward.mm`; present for their handled material classes. Sky alpha correction below. |
@@ -52,13 +52,27 @@ flare visibility/dirt and debug overlays around the original equations.
    `EXCLUDE_LIGHTMAPPED_OBJECTS`, whose Metal equivalent tests this alpha in
    `deferredLight.metal`. It now uses `DrawUniforms.params.x`, the flag the draw setup sets when
    it selects and supplies SH. This restores the original distinction between static geometry
-   without a lightmap and a dynamic SH-lit object.
+   without a lightmap and a dynamic SH-lit object. The compiled variants agree: the flag sits in
+   the albedo target's alpha (`oC2.w` = shadow × 2/255 + dynamic/255): the 53 `USE_SH` variants
+   write `shadow × 2/255 + 1/255`, the other 119 `shadow × 2/255` (60 of them the constant
+   254/255, a shadow of 1), lightmapped or not.
 2. **SkyMat layer-zero alpha.** `skyMat.fx` `ps_SkyMatMain` returns the sampled layer-zero alpha
    when `USE_LAYER0` is compiled, even if higher layers change its RGB; the PC cache includes a
    layer-zero pixel variant (file 31, technique 0, key `0x81F`, mask `0x4000000004`, whose bit 2
    is `USE_LAYER0`). Metal always returned 1. It now carries that alpha through. The current
    final scene path reads sky RGB, so this is a correctness fix with no expected visible change
    in the standard images.
+
+3. **Ambient occlusion (review, 2026-10-07).** The first port drew the compute whenever the
+   settings' switch was on and multiplied the whole lit scene after every light. The trace shows
+   ZOMBI never draws the compute (the project gate above), and the apply multiplies only the
+   baked and environment light, before the other lights; it now does both like that, with the
+   white fallback. The ported compute (`ZD_AO_LYNGAME`) also drew the 16-tap technique once;
+   `0x51A6B0` draws it twice, with each half of the 32 offsets, the second added (blend state 5).
+   It now does, takes the normal-offset point's depth for the scale and the clip (the cache's
+   `rcp r2.z`, `mad_sat r0.w, r2.z, -c0.y, c0.z`) and keeps the copy only where the edge is
+   below 0.1 (`texkill`). Group `0x8`'s blend copies the target (`0x6A6940`, case 8) instead of
+   fading. None of this changes a default render.
 
 The default Metal output still has three **documented intentional departures from PC retail**:
 the restored vignette, opaque normal maps and stronger lens dirt (entries 1–3 in
@@ -77,15 +91,19 @@ variant alone does not establish which current level or object visibly needs it;
 material and scene reachability checks before a source-faithful port. Video, editor, debug and
 system families in the cache similarly do not establish a gameplay pass.
 
-The original ambient-occlusion code is a useful example of that distinction. Eight `.rdp` have
-`+0xC8` enabled. Five of them claim the AO group `0x8`, but each of those five starts unapplied
-(MDF flags bit 0). The other three do not claim group `0x8`; an applied block with the group can
-therefore override their enabled value. In the gas-station startup view,
-`BrkLnGS_Topo_A_LGT_Day.rdp` wins group `0x8` at priority 216 with AO off. The translated AO
-pass is therefore idle there. A script that applies one of the dormant AO blocks **and lets it
-win group `0x8`** would turn the pass on once script-driven modifier activation is implemented.
-`ZD_FORCE_AO=0.55` can exercise it now; [lighting.md](lighting.md) records the source equations,
-settings fields and sample-pattern limit.
+The original ambient-occlusion code is a sharper example of that distinction: its seven
+compiled techniques (file 9: 0, 3, 4, 5, 6, 7, 8) are exactly what `0x51A6B0` and `0x51A570`
+draw, yet ZOMBI never draws the compute. `0x4AEF60` calls `0x51A6B0` only when the project isn't
+"Rabbids" (`0x4AF1E9`), and the PC runs as "Rabbids" (`0x45B8EF`; default.cfg's
+`ProjectID = RABBIDS`). The apply `0x51A570` has no such gate: with the settings' switch on it
+multiplies the baked and environment light by `1 − contrast` from the device's white fallback
+texture ([known-bugs.md](../known-bugs.md) #80). Eight `.rdp` have `+0xC8` enabled. Five of them
+claim the AO group `0x8`, but each of those five starts unapplied (MDF flags bit 0 clear). The
+other three do not claim group `0x8`; an applied block with the group can therefore override
+their enabled value. In the gas-station startup view, `BrkLnGS_Topo_A_LGT_Day.rdp` wins group
+`0x8` at priority 216 with AO off. `ZD_FORCE_AO=0.55` forces the switch (ZOMBI's darkening), and
+`ZD_AO_LYNGAME=1` adds the compute as the LyNGame project would draw it; [lighting.md](lighting.md)
+records the trace, the source equations, settings fields and sample-pattern limit.
 
 ## Verification
 
@@ -98,3 +116,15 @@ its capture is pixel-identical before and after the AO pass. `ZD_FORCE_AO=0.55` 
 The shader corrections changed only a handful of pixels in the standard views, so the
 comparison rules out a broad visual regression; source and cache analysis above establishes the
 corrected conditions. No live Windows retail capture was available for image-level parity testing.
+
+Review (2026-10-07), against baselines from `42937ca` (before the shadow, shader and AO commits),
+62 renders and 123 headless checks: every headless check is identical. The images that differ are
+the three volumetric views (`swamp_crypt_shaft`, `swamp_crypt_gate_loaded`,
+`ravens_flat_outer_wall`) and seventeen Safe House subway, weapon and Ravens Flat views
+(`pistol_*`, `rifle_bolt`, `subway_*`, `zombie_*`, `bat_blood_on_cam`, `ravens_flat_disco_room`;
+up to about 2,300 pixels; five more change under the 300-pixel threshold), all from the light-start caster traversal: with `ZD_NO_SECTORS=1`
+the before and after images of `pistol_aimed` and `ravens_flat_disco_room` are pixel-identical,
+and `ZD_LOG_SECTORS=1` shows each spot's map now starting in its own sector. The dynamic-bit and
+sky-alpha corrections change no standard image. `gs_park_ao` and `gs_park_ao_lyngame` differ by
+design (the forced switch). The review's own AO changes leave the 60 standard renders bit-identical to `eafe1da`'s;
+only the two forced-AO views change.

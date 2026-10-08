@@ -23,6 +23,7 @@ constexpr u32 kComponentParticles = 10;  // reference role: .par particle system
 constexpr u32 kComponentRenderParams = 40;  // reference role: .rdp render-parameter volume
 constexpr u32 kComponentLensFlare = 83;     // reference role: .lns lens flare
 constexpr u32 kComponentAi = 69;            // reference role: .ai gamecode instance (the object is script-driven)
+constexpr u32 kComponentZone = 19;          // reference role: .zde zone (zde/zone.h)
 
 // The engine's 0x90-byte transform block (zd_Transform_Serialize, 0x51A400).
 struct Transform {

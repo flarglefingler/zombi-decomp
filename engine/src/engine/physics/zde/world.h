@@ -9,7 +9,9 @@
 // zones whose body is in it, and the overlap pairs its sweep-and-prune keeps between their bodies
 // (the reference's pairs at +0x6C, count +0x70, that 0x7752E0 walks). [I] The physics library isn't
 // implemented: the world is the list of the zone modifiers in the engine's world, a body is in it
-// while its zone is active (0x75E3B0's rule), and two bodies are paired while their world boxes
+// while its zone is active (0x75E3B0's rule), and two bodies are paired while their collision
+// groups pass the pair filter (the layer's group, 0x75E5D0, and the groups' rules: a zone pairs
+// only with zones of its own layer, 1 to 3, and a layer-4 zone with none) and their world boxes
 // overlap (the sweep-and-prune's boxes, [I] the bodies' bounding boxes, inclusive), in the zones'
 // order. The COBs' and DYNs' references, which share the sweep-and-prune in the exe, aren't in it.
 namespace zde {

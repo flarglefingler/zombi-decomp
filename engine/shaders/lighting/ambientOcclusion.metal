@@ -1,5 +1,8 @@
-// lighting/ambientOcclusion.fx: the dormant PC screen-space AO path. The world settings'
-// group 0x8 switch decides whether the host draws these passes; there is no always-on AO.
+// lighting/ambientOcclusion.fx: the screen-space AO's compute passes (0x51A6B0). ZOMBI never
+// draws them: 0x4AEF60 skips 0x51A6B0 for the "Rabbids" project (0x4AF1E9), which the PC runs
+// as (0x45B8EF, default.cfg's ProjectID). The host draws them only for ZD_AO_LYNGAME, as the
+// engine's other project would. The apply (tech_AmbientApply) is lighting/deferredLight.metal's
+// ambientApply, which ZOMBI does run when the settings' switch is on.
 #include "include/ReadGBuffer.h"
 
 struct AoUniforms {
@@ -8,8 +11,7 @@ struct AoUniforms {
     float4 offsetFactor;  // ps_AOParam.f4_OffsetFactor
     float4 parameters;    // ps_AOParam.f4_Param
     float4 blur;          // ps_BlurParam.f4_Threshold, pixel shift in zw
-    float4 contrast;      // ps_CopyParam.f4_Constrast
-    float4 sampleOffset[32];
+    float4 sampleOffset[16];  // ps_AOParam c4..c19: this draw's half of the 32 offsets
 };
 
 // ps_Main_ComputePosFromZ (tech_ComputePosFromZ). The original reconstructs positive-z view
@@ -23,9 +25,10 @@ fragment float4 ps_Main_ComputePosFromZ(QuadOut in [[stage_in]],
     return float4(ndc * ao.projection.xy * z, z, z);
 }
 
-// ps_AmbientOcclSample and ps_Main_AmbientOcclusion16. 0x51A6B0 chooses the 16-tap
-// technique, which still scales by 2/32, rather than the compiled 32-tap variant.
-// The PC shader's jitter branch is commented out; each sample uses the same pattern.
+// ps_AmbientOcclSample and ps_Main_AmbientOcclusion16 (PC cache file 9, technique 3). 0x51A6B0
+// draws this 16-tap technique twice into the same target: with the offsets 0..15, then, blend
+// state 5 (one / one), with 16..31; each draw scales its sum by 1/16. The PC shader's jitter
+// branch is commented out; each sample uses the same pattern.
 fragment float ps_Main_AmbientOcclusion16(QuadOut in [[stage_in]],
                                        constant FrameUniforms& frame [[buffer(1)]],
                                        constant AoUniforms& ao [[buffer(2)]],
@@ -36,16 +39,18 @@ fragment float ps_Main_AmbientOcclusion16(QuadOut in [[stage_in]],
     // The PC's centre Z comes from GBufferNormalAndZRead at full resolution; the AOPos
     // texture supplies only the neighbouring positions. Metal's corrected depth is its Z.
     const float z = viewDepth(frame, depth, in.uv);
-    if (z >= 2.0 / 0.07) return 0.0;  // f_ZClip is zero beyond this distance.
     const float3 worldNormal = normal.sample(samp, in.uv).xyz;
     if (dot(worldNormal, worldNormal) < 1e-6) return 0.0;
     const float3 n = float3(dot(ao.viewRows[0].xyz, worldNormal),
                             dot(ao.viewRows[1].xyz, worldNormal),
                             dot(ao.viewRows[2].xyz, worldNormal));
     const float2 ndc = in.uv * float2(2.0, -2.0) + float2(-1.0, 1.0);
-    const float3 viewPos = float3(ndc * ao.projection.xy * z, z) + n * (0.05 * z * 0.25);
-    const float zClip = saturate(2.0 - z * 0.07);
-    float2 scale = min(ao.offsetFactor.xy / z, float2(0.75));
+    // The cache's c0 = (0.0125, 0.07, 2, 0.75): the point moves 0.0125 z along the normal, and
+    // the offsets' scale and f_ZClip take that moved point's depth
+    const float3 viewPos = float3(ndc * ao.projection.xy * z, z) + n * (0.0125 * z);
+    const float zClip = saturate(2.0 - viewPos.z * 0.07);
+    if (zClip <= 0.0) return 0.0;
+    float2 scale = min(ao.offsetFactor.xy / viewPos.z, float2(0.75));
     const float2 centerCoord = in.uv - 0.5;
     scale *= 1.0 - abs(centerCoord);
     const float2 coord = in.uv - scale * centerCoord;  // f4_BorderAdjust.xy = (1, 1)
@@ -58,7 +63,7 @@ fragment float ps_Main_AmbientOcclusion16(QuadOut in [[stage_in]],
         const float distance = saturate(dist2 * ao.parameters.z + ao.parameters.w);
         occlusion += distance * angle;
     }
-    return occlusion * (2.0 / 32.0) * zClip;
+    return occlusion * 0.0625 * zClip;
 }
 
 // ps_Main_AmbientOcclBlur (tech_AmbientOcclBlur). Depth discontinuities have weight zero
@@ -110,17 +115,7 @@ fragment float zd_ps_Main_AmbientResolve(QuadOut in [[stage_in]],
                                      texture2d<float> position [[texture(1)]],
                                      texture2d<float> edge [[texture(2)]],
                                      sampler samp [[sampler(0)]]) {
-    if (edge.sample(samp, in.uv).r <= 0.1) return occlusion.sample(samp, in.uv).r;
+    // tech_AmbientOcclStencil kills the pixel when edge - 0.1 < 0 (texkill): those keep the copy
+    if (edge.sample(samp, in.uv).r < 0.1) return occlusion.sample(samp, in.uv).r;
     return aoBlurAt(in.uv, ao.blur.zw, ao, occlusion, position, samp);
-}
-
-// ps_Main_AmbientApply (tech_AmbientApply). The pipeline multiplies the lit scene by this
-// grayscale output, exactly where the original calls 0x51A570 after deferred lights.
-fragment float4 ps_Main_AmbientApply(QuadOut in [[stage_in]],
-                                     constant AoUniforms& ao [[buffer(2)]],
-                                     texture2d<float> occlusion [[texture(0)]],
-                                     sampler samp [[sampler(0)]]) {
-    float clear = 1.0 - occlusion.sample(samp, in.uv).r;
-    float factor = clear * clear * ao.contrast.x + ao.contrast.y;
-    return float4(factor);
 }

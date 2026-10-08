@@ -101,7 +101,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     // The steering's init (0x102827D0): the puppet's DYN (+0x1BC) handed to the puppet's vt+0xB8
     // (0x1005EB50: nothing for the enemies), its gravity 0 and sphere 0 off; a rabbids::BunnyPuppet's
     // (+0x23E: the class test, hash 0xC69212B6) sphere 1 off too; the variations' ten draws
-    steering_.bind(this, dyn_);
+    steering_.bind(this, dyn_, bunny);
     steering_.initVariations();
     if (dyn_) {
         const core::Vec3 zero{};

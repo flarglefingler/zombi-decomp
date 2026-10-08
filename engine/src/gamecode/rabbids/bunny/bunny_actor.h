@@ -240,6 +240,9 @@ public:
     void corpseSet(bool cheap) override;
     f32 maxSpeed() const override;       // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
     bool blocked(bool walls, bool actors, bool strict) const override;  // vt+0x17C (0x100974B0)
+    // vt+0xF0 (0x10097450): the link types its paths may use (the Actor's, 0x10255110), only the
+    // default and drop links (9) once its puppet has lost a leg (0x10266E60)
+    u32 pathLinkTypes() const override;
 
     // State, for the tools
     bool registered() const { return registered_; }        // with the enemy manager
