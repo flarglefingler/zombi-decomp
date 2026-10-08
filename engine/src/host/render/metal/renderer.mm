@@ -218,6 +218,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     profiler = debug.profile ? profilerStore.get() : nullptr;
     if (profiler) profiler->beginFrame();
     FrameStats stats;
+    ++shFrameStamp;
     ensureTargets(w, h);
     collectLightItems();  // the run-time objects' lights, after the scene's
     const ViewSettings vs = settingsAt(cam.position);

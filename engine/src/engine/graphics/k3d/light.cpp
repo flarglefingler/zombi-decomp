@@ -249,7 +249,8 @@ Light parseLight(const res::Resource& resource) {
 bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
     // 0x4CF790 rejects an out-of-range 64 x 64 XY cell index. Within the cell it tries
     // the cached tetrahedron, then the cell's list in order; 0x4CF8D0 accepts only a tetrahedron
-    // containing the point. The caller has no persistent cache, so the list alone suffices.
+    // containing the point. The caller retains SH coefficients but not a tetrahedron index,
+    // so the cell's list alone suffices for sampling.
     if (probes.empty() || !gridX || !gridY || gridMax.x <= gridMin.x || gridMax.y <= gridMin.y) return false;
     const int cx = int((p.x - gridMin.x) / (gridMax.x - gridMin.x) * gridX);
     const int cy = int((p.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);

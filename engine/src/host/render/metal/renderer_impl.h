@@ -750,6 +750,7 @@ struct Renderer::Impl {
     std::vector<SettingsSource> sources;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
+    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp
     // ZD_PROFILE (debug.profile): made the first time it's on and kept, since the frames in flight
     // report to it; `profiler` is it while it's on, null otherwise
     std::unique_ptr<GpuProfiler> profilerStore;

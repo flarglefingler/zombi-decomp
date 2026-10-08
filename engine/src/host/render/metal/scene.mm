@@ -265,10 +265,12 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
             g.halfDiagonal = core::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
         }
     }
-    if (d.dynamicSh && !probeClouds.empty()) {
+    if (d.dynamicSh) {
+        // 0x529FF0 -> 0x4D04E0 leaves USE_SH set and preserves PS_SHData on a miss.
+        d.uniforms.params[0] = 1;
         if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
             const core::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            d.uniforms.params[0] = k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh) ? 1 : 0;
+            k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh);
         }
     }
 }

@@ -214,6 +214,7 @@ VisualItem VisualModifier::item() const {
     it.drawMask = drawMask_;
     it.transform = matrix_;
     it.dynamicState = dynamicState_;
+    it.shData = shData_;
     it.sectors = sectors_;
     it.volume = volume_;
     it.volumeBone = volumeBone_;

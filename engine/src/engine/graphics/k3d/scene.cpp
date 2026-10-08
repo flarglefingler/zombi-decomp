@@ -611,15 +611,16 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     // more; that byte is the object's mu8_DynamicState (obj+0x4D, copied by 0x63F550). Static
     // objects (state 0, 22,388 of the 26,431 objects with a visual; every water surface) without
     // a lightmap get the ambient term only.
-    if (!scene.probeClouds.empty()) {
-        for (auto* list : {&scene.instances, &scene.hiddenInstances})
-            for (DrawInstance& inst : *list) {
-                if (inst.lightmapKey || inst.dynamicState < 3) continue;
-                auto mesh = assets.mesh(inst.meshKey);
-                core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-                inst.hasSh = sampleProbeClouds(scene.probeClouds, c, inst.sh);
-            }
-    }
+    for (auto* list : {&scene.instances, &scene.hiddenInstances})
+        for (DrawInstance& inst : *list) {
+            if (inst.lightmapKey || inst.dynamicState < 3) continue;
+            // 0x529FF0 -> 0x4D04E0 adds USE_SH even on a miss. 0x5AE200 initially zeros
+            // PS_SHData, and 0x4D0570 leaves it unchanged if no cloud contains this position.
+            inst.hasSh = true;
+            auto mesh = assets.mesh(inst.meshKey);
+            core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+            sampleProbeClouds(scene.probeClouds, c, inst.sh);
+        }
 
     if (!positions.empty()) {
         auto median = [&](f32 core::Vec3::*axis) {
