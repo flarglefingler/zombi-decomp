@@ -25,8 +25,8 @@ class Door;
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
 constexpr u32 Run = 2, Scope = 5, Fire = 6, Aim = 7, Push = 9, InteractSecondary = 8, InteractPrimary = 10, Reload = 20,
-              Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29, Torch = 31,
-              UTurn = 32;
+              NextWeapon = 23, Scanner = 24, Inventory = 25, Forward = 26, Back = 27, Left = 28, Right = 29,
+              PreviousWeapon = 30, Torch = 31, UTurn = 32;
 constexpr u32 kCount = 64;  // gameplay actions are below this; 0x100+ are the menus'
 }  // namespace action
 

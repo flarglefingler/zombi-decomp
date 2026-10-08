@@ -15,8 +15,8 @@ namespace rabbids {
 namespace {
 
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);
-// negative entries are mouse button masks, 0 unused (slot 102, bound to Look, is the mouse's
-// movement). Code, not data: the bindings per slot are Mng_Player's.
+// negative entries are mouse button masks (slots 106 / 107, MWUp / MWDn, the wheel's 8 / 16), 0
+// unused (slot 102, bound to Look, is the mouse's movement). Code, not data: the bindings per slot are Mng_Player's.
 constexpr i32 kSlotKeys[128] = {
     27,  112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 38,  40,  37,  //
     39,  42,  145, 19,  64,  15,  61,  8,   45,  36,  34,  33,  46,  35,  9,   20,  //

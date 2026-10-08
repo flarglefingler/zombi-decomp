@@ -297,6 +297,16 @@ public:
     bool switchOver() const;
     // +0xDF8: the weapon type in use when behaviour 0x25 entered
     void lastWeaponTypeSet(i32 type) { lastWeaponType_ = type; }
+    // m_SpoolableActions (+0xB7C, 3 x rabbids::PlayableActor::SpoolableAction, registration
+    // 0x100EB130: delay +0, timer +4): a press kept for its delay while what it asks for can't
+    // start; [1] the wheel up's (action 23: +0xB84 / +0xB88), [2] the wheel down's (action 30:
+    // +0xB8C / +0xB90). The constructor clears the timers (0x100E7C70), the actor's update counts
+    // them down (0x100DB340), the controller arms and uses them (0x100F1A90)
+    struct SpoolableAction {
+        f32 delay = 0;
+        f32 timer = 0;
+    };
+    SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     void flashLightLoad(bool on, f32 battery);
@@ -601,6 +611,7 @@ private:
     Weapon_Entity* weaponPicked_ = nullptr;    // +0xDCC: the last weapon selected of types 1..0x16
     i32 weaponPickedIndex_ = -1;               // +0xDD0
     i32 lastWeaponType_ = -1;                  // +0xDF8
+    SpoolableAction spoolableActions_[3] = {};  // +0xB7C m_SpoolableActions
     // +0xDB8 (count +0xDBC) and +0xDC4: the respawn's weapon list (0x100E13A0 → 0x100E5E90, the
     // versus modes'), empty in the campaign
     std::vector<Weapon_Entity*> weaponList_;

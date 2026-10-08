@@ -100,6 +100,8 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
                     if (k == "lmb") step.input.mouseButtons |= 1;
                     else if (k == "rmb") step.input.mouseButtons |= 2;
                     else if (k == "mmb") step.input.mouseButtons |= 4;
+                    else if (k == "wheelup") step.input.wheel = 120;     // a notch up each frame
+                    else if (k == "wheeldown") step.input.wheel = -120;  // (DirectInput's lZ)
                     else if (const int vk = virtualKey(key)) step.input.vk[size_t(vk)] = true;
                     else throw core::LoadError(core::format("input script line %d: unknown key '%s'", lineNo, key.c_str()));
                 }

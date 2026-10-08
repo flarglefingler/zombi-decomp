@@ -302,6 +302,8 @@ TEXTS=(
   "pistol_reload_none|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;60~R;30~. --every 30 --melee"
   "inventory_rebirth|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~. --every 20 --melee --inventory --torch"
   "inventory_give|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15 --give-item 1,8,30 --give-item 101,9,90 --give-item 6,1,120 --input 180~. --every 30 --melee --inventory"
+  "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
+  "inventory_wheel_kept|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 40~.;1~WheelDown;80~. --every 10 --melee --inventory"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"

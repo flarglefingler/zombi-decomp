@@ -247,6 +247,8 @@ io::Input rawInput(const platform::Input& in) {
     io::Input r;
     for (size_t i = 0; i < r.vk.size(); i++) r.vk[i] = in.vk[i];
     r.mouseButtons = in.mouseButtons;
+    // The wheel as DirectInput's lZ, 120 a notch (up positive), which IO's masks 8 and 16 read
+    r.wheel = i32(std::lround(in.scroll * 120.0f));
     r.mouseX = in.rawMouseX;
     r.mouseY = in.rawMouseY;
     for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
