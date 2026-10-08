@@ -205,8 +205,9 @@ void BunnyActor::zd_Update1(f32 dt) {
         pushed_.clear();
     else
         pushNeighbours(pushedId);
-    // The spitter's clock (+0xCDC), every zombie's; (the screamer's timers: [I] its package)
+    // The spitter's clock (+0xCDC), every zombie's; the screamer's parts (bunny_actor_screamer.cpp)
     spitClock_ = spitClock_ + dt;
+    screamerUpdate(dt);
 }
 
 void BunnyActor::rageMissedGrab() {
@@ -227,7 +228,13 @@ void BunnyActor::deathStart() {
     // The spitter's smoke let go (0x1026A250)
     if (spitter_)
         if (BaseEnemy_Puppet* p = body()) p->effects().spitterSmokeStop();
-    // (the screamer's 0x10269D90 / 0x10269D20, the player's zombie's 0x10098600: [I] their packages)
+    // A screamer's or a screamer's spawn's aura and burst let go (0x10269D90, 0x10269D20)
+    if (screamer_ || screamerSpawned_)
+        if (BaseEnemy_Puppet* p = body()) {
+            p->effects().screamerAuraStop();
+            p->effects().screamBurstStop();
+        }
+    // (the player's zombie's 0x10098600: [I] its package)
     ai.OBJ_ControlSet(object, 0, 0x40000);
     if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }
@@ -494,8 +501,15 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
         }
     }
-    // (m_VirucidePolicy into +0xEE4, +0xEB0; a screamer's spawn's aura, +0xD18: [I] not mirrored;
-    // m_Offset into the puppet's +0x17C and +0x3EC: [I] not mirrored, 0 in every spawner)
+    // (m_VirucidePolicy into +0xEE4, +0xEB0: [I] not mirrored.) A screamer's spawn (+0xD18) with a
+    // body: the screamer's aura (CharacterVFX 0x10269D50) for m_SpawnedFromScreamer_TimeWithVFX
+    // (+0xD1C = +0x584). (m_Offset into the puppet's +0x17C and +0x3EC: [I] not mirrored, 0 in
+    // every spawner)
+    if (screamerSpawned_)
+        if (BaseEnemy_Puppet* p = body()) {
+            p->effects().screamerAuraStart();
+            screamerVfxIn_ = spawnedFromScreamerVfx_;
+        }
     // 0x100975C0: the link types, an evolved or super zombie's included
     linkTypesSet();
     // The health, as the reset's (0x10097500 with +0x2C0 × the coefficient)

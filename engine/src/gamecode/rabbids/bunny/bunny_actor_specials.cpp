@@ -52,6 +52,9 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     screamerTimer_[1] = t.f("m_Screamer_TimerToScreamRandMax");
     screamerVfx_ = t.f("m_Screamer_TimeWithVFX");
     spawnedFromScreamerVfx_ = t.f("m_SpawnedFromScreamer_TimeWithVFX");
+    noScreamRadius_ = t.f("m_Screamer_NoScreamRadius");
+    screamerSpawnCount_ = u32(t.i("m_Screamer_NbZombiToSpawn"));
+    screamerAwakeRadius_ = t.f("m_Screamer_AwakeSleepersRadius");
 }
 
 void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
@@ -195,9 +198,10 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     // (0x10099340, the stuck zombie +0xE78 / +0xE74: [I] its package)
     screamer_ = t.screamer;  // +0xCEC
     if (screamer_) {
-        // The screamer: the stats, walking, the scream's clock and its next time (a draw), the
-        // spawners it copies and its maximum; its body's category 0x1A, its aura (CharacterVFX
-        // 0x10269D50) and the aura's time (+0xD1C): [I] the screamer's package
+        // The screamer: the stats, walking, the scream's clock and its next time (a draw), her
+        // copies forgotten (+0xD0C), the spawners she copies (+0xCF8) and her maximum (+0xD20);
+        // her body's category 0x1A, her aura (CharacterVFX 0x10269D50) and its time
+        // m_Screamer_TimeWithVFX (+0xD1C, −1: for good)
         maxHealth_ = screamerStats_.health;
         punchDamage_ = screamerStats_.punch;
         headshotMultiplierSet(screamerStats_.headshot);
@@ -206,11 +210,14 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         screamForced_ = false;
         screamClock_ = 0.0f;
         screamIn_ = screamerTimer_[1] * g_zd_RandomTable.next() + screamerTimer_[0];
-        screamerMax_ = t.screamerMax;
+        screamerCopies_.clear();
         screamerList_ = t.screamerList;
+        screamerMax_ = t.screamerMax;
         if (BaseEnemy_Puppet* p = body()) {
             if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x1A);
             p->categorySet(0x1A);
+            p->effects().screamerAuraStart();
+            screamerVfxIn_ = screamerVfx_;
         }
     }
     // The doctor (+0xD2E); its eye's text (m_Text_ExtractDoctorEye into +0xA0C, +0x9A0 = 0) and

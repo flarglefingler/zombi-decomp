@@ -49,6 +49,12 @@ zd_OBJ* AI_Spawner_Template::zombieObject() const {
     return zombieRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) : nullptr;
 }
 
+BunnyActor* AI_Spawner_Template::liveZombie() const {
+    // 0x1023CEF0
+    if (status_ != 0) return nullptr;
+    return zombieObject() && zombie_ ? zombie_ : nullptr;
+}
+
 void AI_Spawner_Template::zd_Update(f32 dt) {
     // 0x1023DCB0 (its frame's parts, 0x10251910, are empty)
     const f32 t = timer_;

@@ -210,9 +210,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
                     if (physics::zd_Body* b = e->zd_BodyGet(part)) b->zd_PositionGet(&bp);
             const core::Vec3 offset{pos.x - bp.x, pos.y - bp.y, pos.z - bp.z};
             // A plain zombie (a rabbids::BunnyActor, class 0xDDE20F06, without its specials' fields
-            // +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24: [I] none are mirrored, T37 (16)) hit
-            // on part 6 (the head): the critical (0x10053AA0) into +0x1F0
-            if (dynamic_cast<const BunnyActor*>(entity) && part == 6) critical(pos, &criticalBonus_);
+            // +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24, tested inline at 0x100581F0) hit on
+            // part 6 (the head): the critical (0x10053AA0) into +0x1F0
+            if (const auto* z = dynamic_cast<const BunnyActor*>(entity); z && !z->special() && part == 6)
+                critical(pos, &criticalBonus_);
             // The entity's hit entry: the one listed, or a new one (0x1025C750)
             zd_WeaponHit* entry = nullptr;
             for (zd_WeaponHit& h : hits)

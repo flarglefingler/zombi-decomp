@@ -26,6 +26,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     ghostTpl_ = v.keyField("m_JammerTeleport_PuppetTemplate").value_or(0);
     ghostSfxTpl_ = v.keyField("m_JammerTeleport_PuppetSFXTemplate").value_or(0);
     teleportSfxTpl_ = v.keyField("m_JammerTeleport_SFXTemplate").value_or(0);
+    screamerTpl_ = v.keyField("m_Screamer_SFXTemplate").value_or(0);
+    screamTpl_ = v.keyField("m_Screamer_ScreamSFXTemplate").value_or(0);
     superBody_ = v.keyField("m_SuperZombie_SFXTemplate_Body").value_or(0);
     superArm_ = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
     spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
@@ -117,14 +119,15 @@ void CharacterVFX::clear(bool start) {
     cutFx_.clear();
     // The jammer's ghost ended (0x10268930). Channel 0x3D off for regions 0x30 (0x102742D0); the
     // super zombie's and the spitter's body smoke let go, their flags off (+0x1B5, +0x1B4; their
-    // arms' smoke goes at the next update). (+0x1F8 and +0x1F4's effects: [I] the screamer's
-    // package)
+    // arms' smoke goes at the next update), the screamer's aura (+0x1F8) and burst (+0x1F4)
     ghostDestroy();
     puppet_->channelSet(0x3D, false, 0x30);
     if (superBodyFx_) Puppet::effectDestroy(superBodyFx_);
     super_ = false;
     if (spitterBodyFx_) Puppet::effectDestroy(spitterBodyFx_);
     spitter_ = false;
+    if (screamerAuraFx_) Puppet::effectDestroy(screamerAuraFx_);
+    if (screamBurstFx_) Puppet::effectDestroy(screamBurstFx_);
     // Every visual of the object hidden by its id (0x102753E0), and for each the channels 0xC, 0xD,
     // 0xB (the putrefaction), 2 and 1 (the rain) off for regions 0x7F; the wounds' 0xE and 0xF stay
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

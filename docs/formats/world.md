@@ -89,7 +89,7 @@ Section 1, in order: `mu32_ControlFlags`, `mu32_CustomBitsInit`, `mu32_SpecialFl
 - **Hierarchy**: u32 `c`. If it's nonzero, `m_ref.m_key` (parent object key) and `mpt_Hierarchy->u32_Flags` follow.
 - `u32_Nb`: number of components. It always equals the number of references without flag `0x10000000`.
 
-Each resolved reference becomes a component. `role` is looked up in the engine's class registry (`FUN_00B7E870`, falling back to class `0x11`), and that class creates the component from the referenced key. Classes the engine reads: 3 visual (`.vii`), 4 prefab group (`.igr`), 9 light (`.lig`), 10 particle system (`.par`, [vfx.md](vfx.md)), 40 render parameters (`.rdp`), 83 lens flare (`.lns`); it also notes 69, a gamecode instance (`.ai`), which means scripts drive the object.
+Each resolved reference becomes a component. `role` is looked up in the engine's class registry (`FUN_00B7E870`, falling back to class `0x11`), and that class creates the component from the referenced key. Classes the engine reads: 3 visual (`.vii`), 4 prefab group (`.igr`), 9 light (`.lig`), 10 particle system (`.par`, [vfx.md](vfx.md)), 14 animation (`.ani`, [animation.md](animation.md) 3.8), 40 render parameters (`.rdp`), 83 lens flare (`.lns`); it also notes 69, a gamecode instance (`.ai`), which means scripts drive the object.
 
 Coordinates are Z-up.
 
