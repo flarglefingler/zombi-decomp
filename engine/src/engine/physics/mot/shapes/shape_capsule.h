@@ -12,6 +12,7 @@ public:
     Aabb aabb(const Transform& world) const override;  // 0x8EE4A0
     f32 volume() const override;                       // 0x879F20
     Matrix3 unitInertia() const override;              // 0x879A60
+    V4 support(V4 dir) const override;                 // 0x879D70
 
     f32 halfLength;  // +0x18
     f32 radius;      // +0x1C

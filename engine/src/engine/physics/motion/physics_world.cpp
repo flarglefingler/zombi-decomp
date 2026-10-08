@@ -171,9 +171,9 @@ bool PhysicsWorld::pairDisabled(PhysicsBody& a, PhysicsBody& b) const {
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {
-    // 0x730AE0, in this order. [I] The floating-zone exits (1, 0x79D6C0), the door and floating
-    // zones (7, 0x79ECB0; 8, 0x79D140) and the disabled pairs (12, 0x72A600) come with the props
-    // (docs/formats/motion.md 11, 6). 2: the overlap reports (0x799780)
+    // 0x730AE0, in this order. [I] The floating-zone exits (1, 0x79D6C0), the floating zones (8,
+    // 0x79D140) and the disabled pairs (12, 0x72A600) aren't run (docs/deviations.md T51 (8)).
+    // 2: the overlap reports (0x799780)
     size_t n = overlapReports.size();
     for (size_t i = 0; i < n && i < overlapReports.size(); i++) overlapReports[i]->makeOverlapReports();
     // 3: the contact reports (0x7995B0)
@@ -188,6 +188,9 @@ void PhysicsWorld::postFrame_(f32 dt) {
     // 6: the repulsive zones (0x79D7D0)
     n = repulsive.size();
     for (size_t i = 0; i < n && i < repulsive.size(); i++) repulsive[i]->updateRepulsiveZone();
+    // 7: the door zones (0x79ECB0)
+    n = door.size();
+    for (size_t i = 0; i < n && i < door.size(); i++) door[i]->updateDoorZone(dt);
     // 9: the write-back (+0x1C: each entity's MTN modifier, entity vt+4, 0x752260)
     n = postFrame.size();
     for (size_t i = 0; i < n && i < postFrame.size(); i++)

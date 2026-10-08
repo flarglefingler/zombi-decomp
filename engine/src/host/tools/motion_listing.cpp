@@ -1,6 +1,7 @@
 #include "tools/motion_listing.h"
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -13,7 +14,9 @@
 #include "k3d/scene.h"
 #include "mot/body.h"
 #include "mot/rigid_body.h"
+#include "mot/shapes/mesh_data.h"
 #include "mot/shapes/shape.h"
+#include "motion/geometry.h"
 #include "motion/mtn/file.h"
 #include "motion/mtn/modifier.h"
 #include "motion/mtn/motion_body.h"
@@ -198,7 +201,11 @@ int motionCheck(const big::Library& lib) {
                 if (f.trailingBytes) std::printf("%08X %s: %zu bytes left\n", e.key, e.name.c_str(), f.trailingBytes);
                 for (const motion::Body& b : f.bodies) {
                     counts[std::string("body ") + bodyType(b.type)]++;
-                    for (const motion::Shape& s : b.shapes) counts[std::string("shape ") + shapeType(s.type)]++;
+                    if (b.flags & 0x1000) counts["body flag 0x1000 (edge-edge axes)"]++;
+                    for (const motion::Shape& s : b.shapes) {
+                        counts[std::string("shape ") + shapeType(s.type)]++;
+                        if (b.type == 1) counts[std::string("shape ") + shapeType(s.type) + " on a dynamic body"]++;
+                    }
                 }
                 for (const motion::Constraint& c : f.constraints) counts[std::string("constraint ") + constraintType(c.type)]++;
                 counts["effectors"] += f.effectors.size();
@@ -212,6 +219,32 @@ int motionCheck(const big::Library& lib) {
     std::printf("%zu .mtn (%zu index entries): %zu read to their last byte, %zu failed\n", files, entries, exact, failed);
     for (const auto& [name, n] : counts) std::printf("  %-24s %zu\n", name.c_str(), n);
     return failed || exact != files ? 1 : 0;
+}
+
+void motionHulls(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".mtn") != 0) continue;
+            if (!seen.insert(e.key).second) continue;
+            try {
+                const motion::File f = motion::parseFile(res::Resource(archive->read(e)));
+                for (size_t bi = 0; bi < f.bodies.size(); bi++) {
+                    for (size_t si = 0; si < f.bodies[bi].shapes.size(); si++) {
+                        const motion::Shape& s = f.bodies[bi].shapes[si];
+                        if (s.type != motion::Shape::Hull) continue;
+                        const std::shared_ptr<const mot::MeshData> mesh = motion::loadMeshData(lib, s.geoKey);
+                        if (!mesh) continue;
+                        std::printf("hull %08X %zu %zu %zu", e.key, bi, si, mesh->points().size());
+                        for (const core::Vec3& p : mesh->points())
+                            std::printf(" %08X %08X %08X", std::bit_cast<u32>(p.x), std::bit_cast<u32>(p.y), std::bit_cast<u32>(p.z));
+                        std::printf("\n");
+                    }
+                }
+            } catch (const core::LoadError&) {
+            }
+        }
+    }
 }
 
 void motionListFile(const big::Library& lib, u32 key) {
@@ -292,6 +325,24 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                             i, b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
                             (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off", w.moveMode(),
                             w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13], bm.m[14], bone.c_str());
+                // Its contact reports: the other body's object, the shapes, the separation and normal
+                for (size_t k = 0; k < w.contactCount(); k++) {
+                    const motion::ContactReport& r = w.contact(k);
+                    const motion::Modifier* om = r.other ? r.other->entity().owner : nullptr;
+                    const obj::GameObject* oo = om ? om->owner() : nullptr;
+                    u32 otherType = 0, otherGroup = 0;
+                    if (r.other && r.otherShape < r.other->library().entries().size()) {
+                        const mot::ShapeEntry& e = r.other->library().entries()[r.otherShape];
+                        if (e.shape) otherType = e.shape->type();
+                        otherGroup = groupIndex(e.group);
+                    }
+                    const core::Mat4 om4 = r.other ? r.other->matrix() : core::Mat4{};
+                    std::printf("%6u %7.3f   contact %s shape %u/%u (type %X g%u%s, body at %.3f,%.3f,%.3f) sep %.5f n %.4f,%.4f,%.4f "
+                                "at %.5f,%.5f,%.5f\n",
+                                frame, time, oo ? lib.nameOf(oo->key()).c_str() : "-", r.shape, r.otherShape, otherType,
+                                otherGroup, r.other && r.other->library().isStatic() ? " static" : "", om4.m[12], om4.m[13],
+                                om4.m[14], r.separation, r.normal.x, r.normal.y, r.normal.z, r.point.x, r.point.y, r.point.z);
+                }
             }
         }
     }

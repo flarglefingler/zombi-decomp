@@ -143,6 +143,8 @@ protected:
 // A MOTION body (a rigid body of a .mtn entity; the body wrapper, vtable 0xCA2038).
 class zd_Body {
 public:
+    // vt+0xC (0x726450 -> 0x878B70): the library body isn't movable (a static body)
+    virtual bool zd_StaticIs() const = 0;
     // vt+0x1C (0x725480 -> 0x8789A0): the body's box (its proxy's: min, then max)
     virtual void zd_BoxGet(core::Vec3 minMax[2]) const = 0;
     // vt+0x20 / +0x28 (0x729610, 0x728F50): the linear and angular velocity, set unless the body

@@ -304,6 +304,17 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
+size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) {
+    size_t n = 0;
+    for (const k3d::SceneAiObject& so : objects) {
+        bool in = false;
+        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        if (in) continue;
+        if (takeIn(so)) n++;
+    }
+    return n;
+}
+
 obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
     std::unique_ptr<obj::GameObject> read;
     try {
@@ -409,29 +420,42 @@ void Objects::pass(f32 dt) {
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);
     }
-    std::vector<obj::GameObject*> order;
     // (a table's shape objects are applied by their table, tbl/modifier.h.) An object applies when
     // it's active (0x602FE0): applied (0x400) and not 0x20000000, and one of its sectors active,
     // or always with 0x40000 or without sectors. [I] Every sector is taken as active: the
     // player's raise of the sectors around it (ViD_SectoUpdateApply in 0x100DB340) isn't mirrored
     // (docs/deviations.md #5).
-    for (const auto& o : objects_)
-        if (!o->zd_appliedByOwner && !o->destroyed && (o->control & obj::GameObject::kControlApplied) &&
-            !(o->control & 0x20000000u))
-            order.push_back(o.get());
-    std::stable_sort(order.begin(), order.end(),
-                     [](const obj::GameObject* a, const obj::GameObject* b) { return a->applyRank < b->applyRank; });
-    for (obj::GameObject* o : order) {
-        // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
-        if (o->father) {
-            if (o->father->destroyed) {
-                o->father = nullptr;
-            } else {
-                const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
-                o->zd_MatrixSetM44(&m);
+    auto applies = [](const obj::GameObject& o) {
+        return !o.zd_appliedByOwner && !o.destroyed && (o.control & obj::GameObject::kControlApplied) &&
+               !(o.control & 0x20000000u);
+    };
+    // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
+    // list's count read live: an object made during the pass (OBJ_Duplicate: 0x633320 -> 0x610030
+    // -> 0x6108D0 appends it to its rank's list at once) is applied in this pass when its rank is
+    // the current one or a later one, after the object that made it (a thrown projectile, made at
+    // rank 30, starts at its rank 32 before the physics step), and in the next pass otherwise
+    std::vector<std::vector<obj::GameObject*>> lists(256);
+    size_t seen = objects_.size();
+    for (size_t i = 0; i < seen; i++)
+        if (applies(*objects_[i])) lists[objects_[i]->applyRank].push_back(objects_[i].get());
+    for (size_t rank = 0; rank < lists.size(); rank++) {
+        for (size_t k = 0; k < lists[rank].size(); k++) {
+            obj::GameObject* o = lists[rank][k];
+            // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
+            if (o->father) {
+                if (o->father->destroyed) {
+                    o->father = nullptr;
+                } else {
+                    const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
+                    o->zd_MatrixSetM44(&m);
+                }
+            }
+            o->apply(dt);
+            for (; seen < objects_.size(); seen++) {
+                obj::GameObject& made = *objects_[seen];
+                if (applies(made) && rank <= made.applyRank) lists[made.applyRank].push_back(&made);
             }
         }
-        o->apply(dt);
     }
     // (the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)
     if (users_) users_->objectPassEnd();  // 0x4632E0

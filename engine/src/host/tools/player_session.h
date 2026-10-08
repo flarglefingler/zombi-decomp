@@ -126,6 +126,7 @@ public:
                          const std::vector<k3d::SceneAiObject>* zones = nullptr) {
         levelObjects_ = objects;
         levelZones_ = zones;
+        levelPlaced_ = placed;
         objects_.setPlaced(placed);
     }
     // The level state's navigation: its worlds' .nav world modifiers, loaded in the worlds' order
@@ -139,9 +140,12 @@ public:
     // footsteps' Material; physics/queries.h), null for none.
     void setMotion(const motion::World* world) { physics_.setMotion(world); }
     // [I] The level's MOTION components whose objects the engine's world doesn't run (the scene's,
-    // docs/deviations.md T22, T51 (1)) as entities in world 0, so its bodies (a ragdoll's) have the
-    // level to land on: those whose bodies are all static and whose object has no gamecode
-    // instance (the run-time objects make their own); props and the like wait for their package
+    // docs/deviations.md T22, T51 (1)): those whose bodies are all static and whose object has no
+    // gamecode instance become entities in world 0 now, so the bodies (a ragdoll's, a prop's) have
+    // the level to land on (the run-time objects make their own); the others without a gamecode
+    // instance (the props, a body of theirs moving or keyframed) are kept for createPlayer, which
+    // takes their objects into the world after the zones (wor::Objects::loadLevelBodies), so their
+    // write-back moves them and the scene's draws follow
     void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects);
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
@@ -279,6 +283,8 @@ private:
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
+    const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
+    std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for createPlayer
     bool kitLoaded_ = false, created_ = false;
 };
 

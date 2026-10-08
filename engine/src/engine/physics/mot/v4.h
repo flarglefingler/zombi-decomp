@@ -107,6 +107,10 @@ struct Frame {
     V4 apply(V4 p) const { return ((r0 * p.xxxx() + t) + r1 * p.yyyy()) + r2 * p.zzzz(); }
 };
 
+// The frame with its rows' and translation's w lanes cleared (ANDPS 0xDB5B20), as the narrowphase
+// routines load the pair's frames
+inline Frame masked(const Frame& f) { return {f.r0.masked(), f.r1.masked(), f.r2.masked(), f.t.masked()}; }
+
 // 0x88C690 (and its inline copy in 0x88D0B0): `local` in the frame `parent`: the rotation
 // mulBA(parent, local), the translation ((P.r0·l.x + P.t) + P.r1·l.y) + P.r2·l.z
 inline Frame compose(const Frame& local, const Frame& parent) {

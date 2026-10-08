@@ -1,7 +1,16 @@
 #include "mot/collision/collision_dispatcher.h"
 
+#include "mot/collision/collide_box_box.h"
+#include "mot/collision/collide_box_capsule.h"
+#include "mot/collision/collide_box_hull.h"
+#include "mot/collision/collide_capsule_hull.h"
+#include "mot/collision/collide_hull_hull.h"
+#include "mot/collision/collide_mesh_box.h"
 #include "mot/collision/collide_mesh_capsule.h"
+#include "mot/collision/collide_mesh_hull.h"
 #include "mot/collision/collide_mesh_sphere.h"
+#include "mot/collision/collide_sphere_box.h"
+#include "mot/collision/collide_sphere_hull.h"
 #include "mot/shapes/shape.h"
 
 namespace mot {
@@ -17,11 +26,28 @@ struct Entry {
 
 // table[A.type & 0x7FFF][B.type & 0x7FFF]
 Entry lookup(u32 a, u32 b) {
-    constexpr u32 sphere = Shape::Sphere & 0x7FFF, capsule = Shape::Capsule & 0x7FFF, mesh = Shape::TriMesh;
+    constexpr u32 sphere = Shape::Sphere & 0x7FFF, box = Shape::Box & 0x7FFF, capsule = Shape::Capsule & 0x7FFF;
+    constexpr u32 hull = Shape::Convex & 0x7FFF, mesh = Shape::TriMesh;
     if (a == mesh && b == sphere) return {collideMeshSphere, false};   // 0x91B920
     if (a == sphere && b == mesh) return {collideMeshSphere, true};    // vtable 0xCB3240 -> 0x904B00
+    if (a == sphere && b == box) return {collideSphereBox, false};     // 0x926520 -> 0x9260B0
+    if (a == box && b == sphere) return {collideSphereBox, true};      // vtable 0xCB3268 -> 0x904C90
+    if (a == box && b == box) return {collideBoxBox, false};           // 0x92A030 -> 0x927D10
+    if (a == mesh && b == box) return {collideMeshBox, false};         // 0x91D4D0
+    if (a == box && b == mesh) return {collideMeshBox, true};          // vtable 0xCB327C -> 0x904650
+    if (a == box && b == hull) return {collideBoxHull, false};         // 0x92D0E0 -> 0x92CD00
+    if (a == hull && b == box) return {collideBoxHull, true};          // vtable 0xCB3308 -> 0x903CF0
+    if (a == hull && b == hull) return {collideHullHull, false};       // 0x92F340 -> 0x92F250
+    if (a == mesh && b == hull) return {collideMeshHull, false};       // 0x923B10
+    if (a == hull && b == mesh) return {collideMeshHull, true};        // vtable 0xCB3330 -> 0x904970
     if (a == mesh && b == capsule) return {collideMeshCapsule, false}; // 0x91F5C0
     if (a == capsule && b == mesh) return {collideMeshCapsule, true};  // vtable 0xCB32CC -> 0x9047E0
+    if (a == box && b == capsule) return {collideBoxCapsule, false};   // vtable 0xCB318C -> 0x92CC50 -> 0x92A530
+    if (a == capsule && b == box) return {collideBoxCapsule, true};    // vtable 0xCB32B8 -> 0x903B60
+    if (a == sphere && b == hull) return {collideSphereHull, false};   // vtable 0xCB3164 -> 0x926F30 -> 0x926BC0
+    if (a == hull && b == sphere) return {collideSphereHull, true};    // vtable 0xCB32F4 -> 0x904FB0
+    if (a == capsule && b == hull) return {collideCapsuleHull, false}; // vtable 0xCB31C8 -> 0x92F1A0 -> 0x92E840
+    if (a == hull && b == capsule) return {collideCapsuleHull, true};  // vtable 0xCB331C -> 0x903E80
     return {};
 }
 

@@ -102,7 +102,7 @@ int main(int argc, char** argv) {
     }
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
-    bool list = false, quiet = false, run = false, motionCheck = false, listMotionLevel = false, motionDrop = false,
+    bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
          motionChain = false, motionChainPowered = false;
     std::vector<std::string> motionFiles;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
@@ -122,6 +122,8 @@ int main(int argc, char** argv) {
             dumpName = value();
         } else if (a == "--motion-check") {
             motionCheck = true;
+        } else if (a == "--motion-hulls") {
+            motionHulls = true;
         } else if (a == "--motion") {
             motionFiles.push_back(value());
         } else if (a == "--motion-chain") {
@@ -156,6 +158,7 @@ int main(int argc, char** argv) {
 
     big::Library lib(dataDir);
     if (motionCheck) return tools::motionCheck(lib);
+    if (motionHulls) return tools::motionHulls(lib), 0;
     for (const std::string& name : motionFiles) {
         char* end = nullptr;
         u32 key = u32(std::strtoul(name.c_str(), &end, 16));

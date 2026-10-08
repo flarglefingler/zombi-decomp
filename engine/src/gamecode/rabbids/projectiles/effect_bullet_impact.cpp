@@ -123,9 +123,16 @@ void Effect_BulletImpact::target(core::Vec3 offset, f32 impulse) {
     u32 type = pafType_;                 // +0x68
     f32 damage = factor_ * damage_;      // +0x124 × +0x11C
     effectsApply(&type, &damage);        // 0x1003B9E0
-    // A body that isn't kinematic (its vt+0xC), not a zombie's: an impulse along the offset ×
-    // impulse at the point (its vt+0x34), +0xE4 the impulse. [I] MOTION isn't simulated: none
-    (void)body;
+    // A body that isn't static (its vt+0xC), unless the record's entity is a zombie (a
+    // rabbids::BunnyActor, class 0xDDE20F06): an impulse along the offset normalised, × the
+    // impulse, at the point (its vt+0x34, as a shot's, the point moved toward the centre of mass,
+    // waking it); +0xE4 the impulse
+    if (body && !body->zd_StaticIs() && !(record_.entity && dynamic_cast<const BunnyActor*>(record_.entity))) {
+        const f32 k = 1.0f / std::sqrt((offset.y * offset.y + offset.x * offset.x) + offset.z * offset.z);
+        const core::Vec3 j{(offset.x * k) * impulse, (offset.y * k) * impulse, (offset.z * k) * impulse};
+        shootImpulse_ = impulse;
+        body->zd_ImpulseApplyAt(&j, &pos, true, true, true);
+    }
     // The paf (0x10010780): the record's body part, the offset as its direction (not normalised),
     // the impulse, the owner, the point, the weapon type (+0x60), +0x74
     zd_PafSend(mdf, type, offset, damage, impulse, owner_, pos, weaponType_, pafFlag2C, 0, record_.part, nullptr);

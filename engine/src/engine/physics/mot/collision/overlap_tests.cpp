@@ -2,7 +2,9 @@
 
 #include <cmath>
 
+#include "mot/collision/mpr.h"
 #include "mot/shapes/shape.h"
+#include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
 #include "mot/shapes/shape_sphere.h"
 
@@ -97,6 +99,44 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
     return (py * py + px * px) + pz * pz <= r * r;
 }
 
+// 0x926450 (from 0x9265D0, the sphere–box pair's vt+4, the frames' w lanes masked): the sphere's
+// centre in the box's frame (each row's (r.y·d.y + r.x·d.x) + r.z·d.z), each component's distance
+// beyond the half extent (MAXPS with 0), its length squared (y² + x²) + z² against the radius squared
+bool sphereBox(const ShapeSphere& s, const Frame& fs, const ShapeBox& b, const Frame& fb) {
+    const Frame f = masked(fb);
+    const V4 local = rowDots(f.rotation(), masked(fs).t - f.t);
+    const V4 q = max4(abs4(local) - V4::from(b.halfExtents), V4{});
+    return dot3(q, q) <= s.radius * s.radius;
+}
+
+// 0x92A050 (the box pair's vt+4, the frames' w lanes masked): the separating axes of two boxes
+// (Gottschalk's fifteen) with 1e−5 added to the rotation's magnitudes (0xCB37B0, w 0): B in A's
+// frame, R = A's rows · B's (each (y + x) + z), t = (B.t − A.t) in A's frame (rowDots); A's three
+// axes, B's three, then A's axes × B's three at a time
+bool boxBox(const ShapeBox& ba, const Frame& fa0, const ShapeBox& bb, const Frame& fb0) {
+    const Frame a = masked(fa0), b = masked(fb0);
+    const V4 ha = V4::from(ba.halfExtents), hb = V4::from(bb.halfExtents);
+    auto row = [&](V4 ai) { return V4{dot3(b.r0, ai), dot3(b.r1, ai), dot3(b.r2, ai), 0}; };
+    const V4 r0 = row(a.r0), r1 = row(a.r1), r2 = row(a.r2);
+    const V4 t = rowDots(a.rotation(), b.t - a.t);
+    const V4 eps{1e-5f, 1e-5f, 1e-5f, 0};
+    const V4 q0 = abs4(r0) + eps, q1 = abs4(r1) + eps, q2 = abs4(r2) + eps;
+    auto within = [](V4 v, V4 r) {
+        const V4 m = abs4(v);
+        return m.x <= r.x && m.y <= r.y && m.z <= r.z && m.w <= r.w;
+    };
+    // A's axes
+    if (!within(t, rowDots({q0, q1, q2}, hb) + ha)) return false;
+    // B's axes
+    const V4 tb = t.zzzz() * r2 + (t.yyyy() * r1 + t.xxxx() * r0);
+    if (!within(tb, (ha.zzzz() * q2 + (ha.yyyy() * q1 + ha.xxxx() * q0)) + hb)) return false;
+    // A's axes × B's (|R|'s rows against B's half extents turned: 0x9122C0's sum for the last)
+    auto across = [&](V4 q) { return q.yzx() * hb.zxy() + q.zxy() * hb.yzx(); };
+    if (!within(t.zzzz() * r1 - t.yyyy() * r2, (ha.yyyy() * q2 + ha.zzzz() * q1) + across(q0))) return false;
+    if (!within(t.xxxx() * r2 - t.zzzz() * r0, (ha.xxxx() * q2 + ha.zzzz() * q0) + across(q1))) return false;
+    return within(t.yyyy() * r0 - t.xxxx() * r1, (ha.xxxx() * q1 + ha.yyyy() * q0) + across(q2));
+}
+
 }  // namespace
 
 bool overlapShapes(const CollisionPair& p) {
@@ -112,7 +152,21 @@ bool overlapShapes(const CollisionPair& p) {
     if (ta == 4 && tb == 4)
         return capsuleCapsule(static_cast<const ShapeCapsule&>(*p.shapeA), p.frameA,
                               static_cast<const ShapeCapsule&>(*p.shapeB), p.frameB);
-    return false;  // [I] not decoded (overlap_tests.h)
+    if (ta == 2 && tb == 3)  // 0x9265D0
+        return sphereBox(static_cast<const ShapeSphere&>(*p.shapeA), p.frameA, static_cast<const ShapeBox&>(*p.shapeB),
+                         p.frameB);
+    if (ta == 3 && tb == 2)  // 0x907AA0: the pair swapped into 0x9265D0
+        return sphereBox(static_cast<const ShapeSphere&>(*p.shapeB), p.frameB, static_cast<const ShapeBox&>(*p.shapeA),
+                         p.frameA);
+    if (ta == 3 && tb == 3)  // 0x92A050
+        return boxBox(static_cast<const ShapeBox&>(*p.shapeA), p.frameA, static_cast<const ShapeBox&>(*p.shapeB), p.frameB);
+    // MPR (0x91ACF0): the box–capsule pair and every pair with a hull, written for the lower type
+    // first; the other order swaps the pair into it (0x906B80 for capsule–box, the hull rows'
+    // likewise)
+    const bool hull = (ta == 5 || tb == 5) && ta >= 2 && ta <= 5 && tb >= 2 && tb <= 5;
+    if ((ta == 3 && tb == 4) || (hull && ta <= tb)) return mprOverlap(p);
+    if ((ta == 4 && tb == 3) || (hull && tb < ta)) return mprOverlap(p.swapped());
+    return false;  // [I] the meshes' and type 7's not decoded (overlap_tests.h)
 }
 
 }  // namespace mot

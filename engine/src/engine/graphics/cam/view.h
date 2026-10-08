@@ -29,7 +29,7 @@ void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
 // x and y from 0 to 1 across the viewport (the centre plus the projection's scale × x / depth,
 // over the size), behind 2^31 both; z the depth; a viewport without a camera gives zeros. [I] The
 // scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
-// over a 16:9 viewport (docs/deviations.md T68)
+// over a 16:9 viewport (docs/deviations.md T69)
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
 
 }  // namespace cam

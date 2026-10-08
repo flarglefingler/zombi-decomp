@@ -114,6 +114,8 @@ struct Queries::Hit final : zd_CastHit {
 // as the capsule sweep sees them: a bone-linked body at its bone, the others at the object; their
 // collision has nothing to switch.
 struct Queries::Body final : zd_Body {
+    // [I] Static when the .mtn body is (nothing simulated)
+    bool zd_StaticIs() const override { return modifier->file().bodies[index].type == motion::Body::Static; }
     void zd_CollisionSet(bool) override {}
     void zd_PositionGet(core::Vec3* out) const override {
         const obj::GameObject* o = modifier->owner();

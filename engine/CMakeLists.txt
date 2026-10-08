@@ -119,6 +119,7 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_entity.cpp
   src/engine/physics/motion/physics_body.cpp
   src/engine/physics/motion/zone_repulsive.cpp
+  src/engine/physics/motion/zone_door.cpp
   src/engine/physics/motion/physics_shape.cpp
   src/engine/physics/motion/mtn/effector.cpp
   src/engine/physics/motion/contact_report.cpp
@@ -132,6 +133,11 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/shapes/shape_box.cpp
   src/engine/physics/mot/shapes/shape_capsule.cpp
   src/engine/physics/mot/shapes/shape_convex.cpp
+  src/engine/physics/mot/shapes/convex/quickhull.cpp
+  src/engine/physics/mot/shapes/convex/convex_polytope.cpp
+  src/engine/physics/mot/shapes/convex/face_planes.cpp
+  src/engine/physics/mot/shapes/convex/mass_properties.cpp
+  src/engine/physics/mot/shapes/convex/support_map.cpp
   src/engine/physics/mot/shapes/shape_mesh.cpp
   src/engine/physics/mot/shapes/mesh_data.cpp
   src/engine/physics/mot/collision/closest_point_triangle.cpp
@@ -140,6 +146,26 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/collision/mesh_patch_filter.cpp
   src/engine/physics/mot/collision/collide_mesh_sphere.cpp
   src/engine/physics/mot/collision/collide_mesh_capsule.cpp
+  src/engine/physics/mot/collision/collide_mesh_box.cpp
+  src/engine/physics/mot/collision/mpr.cpp
+  src/engine/physics/mot/collision/polygon_clip.cpp
+  src/engine/physics/mot/collision/collide_box_box.cpp
+  src/engine/physics/mot/collision/collide_sphere_box.cpp
+  src/engine/physics/mot/collision/collide_triangle_hull.cpp
+  src/engine/physics/mot/collision/collide_mesh_hull.cpp
+  src/engine/physics/mot/collision/collide_box_hull.cpp
+  src/engine/physics/mot/collision/collide_hull_hull.cpp
+  src/engine/physics/mot/collision/box_polytope.cpp
+  src/engine/physics/mot/collision/polytope_sat.cpp
+  src/engine/physics/mot/collision/polytope_contacts.cpp
+  src/engine/physics/mot/collision/collide_triangle_box.cpp
+  src/engine/physics/mot/collision/gjk_simplex.cpp
+  src/engine/physics/mot/collision/gjk_box_segment.cpp
+  src/engine/physics/mot/collision/gjk_hull.cpp
+  src/engine/physics/mot/collision/collide_box_capsule.cpp
+  src/engine/physics/mot/collision/polytope_segment.cpp
+  src/engine/physics/mot/collision/collide_sphere_hull.cpp
+  src/engine/physics/mot/collision/collide_capsule_hull.cpp
   src/engine/physics/mot/collision/collision_dispatcher.cpp
   src/engine/physics/mot/rotation.cpp
   src/engine/physics/mot/collision/manifold.cpp
@@ -315,15 +341,20 @@ set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/a
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
-                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/physics_shape.cpp
+                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/physics_shape.cpp
                             src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
                             src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
-                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
+                            src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
+                            src/engine/physics/mot/shapes/shape_mesh.cpp src/engine/physics/mot/shapes/mesh_data.cpp src/engine/base/crt/libm.cpp
                             src/engine/physics/mot/collision/closest_point_triangle.cpp src/engine/physics/mot/collision/collide_triangle_sphere.cpp
                             src/engine/physics/mot/collision/collide_triangle_capsule.cpp src/engine/physics/mot/collision/mesh_patch_filter.cpp
                             src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
+                            src/engine/physics/mot/collision/polytope_sat.cpp src/engine/physics/mot/collision/polytope_contacts.cpp src/engine/physics/mot/collision/collide_triangle_box.cpp src/engine/physics/mot/collision/collide_mesh_box.cpp src/engine/physics/mot/collision/mpr.cpp src/engine/physics/mot/collision/polygon_clip.cpp src/engine/physics/mot/collision/collide_box_box.cpp src/engine/physics/mot/collision/collide_sphere_box.cpp src/engine/physics/mot/collision/collide_triangle_hull.cpp src/engine/physics/mot/collision/box_polytope.cpp src/engine/physics/mot/collision/collide_mesh_hull.cpp src/engine/physics/mot/collision/collide_box_hull.cpp src/engine/physics/mot/collision/collide_hull_hull.cpp
+                            src/engine/physics/mot/collision/gjk_box_segment.cpp src/engine/physics/mot/collision/collide_box_capsule.cpp
+                            src/engine/physics/mot/collision/gjk_simplex.cpp src/engine/physics/mot/collision/gjk_hull.cpp
+                            src/engine/physics/mot/collision/polytope_segment.cpp src/engine/physics/mot/collision/collide_sphere_hull.cpp src/engine/physics/mot/collision/collide_capsule_hull.cpp
                             src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
                             src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
                             src/engine/physics/mot/collision/narrowphase_overlaps.cpp src/engine/physics/mot/collision/overlap_record.cpp src/engine/physics/mot/collision/overlap_tests.cpp

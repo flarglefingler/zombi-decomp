@@ -223,6 +223,17 @@ public:
     // body that moves pushed by the zone's velocity, then a skeleton-following capsule (flag 0x4000)
     // refitted to its bones
     void updateRepulsiveZone();
+    // A door zone's strengths (+0xE4, +0xE8: the constructor's 1 and 3; 0x73E4E0 sets them from the
+    // .mtn's door zone)
+    struct Door {
+        f32 rotationStrength = 1.0f;     // +0xE4
+        f32 centrifugalStrength = 3.0f;  // +0xE8
+    };
+    Door door;
+    // 0x79ECB0 (post-frame, the world's list +0x8C; motion/zone_door.cpp): each overlapping body
+    // that moves, on the side the door turns toward, its velocity along the zone's Y set to the
+    // arc the turn sweeps at its distance this frame and along X to the centrifugal strength
+    void updateDoorZone(f32 dt);
 
     // +0x14: 1 enabled, 2 (set at the creation), 4 (vt+0xE4), 8 contact reports, 0x10 effector on
     // contact, 0x40 overlaps, 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone,
@@ -233,6 +244,7 @@ public:
     f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
 
     // --- physics::zd_Body ---
+    bool zd_StaticIs() const override { return isStatic(); }  // vt+0xC
     void zd_BoxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
     void zd_LinearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
     void zd_LinearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
