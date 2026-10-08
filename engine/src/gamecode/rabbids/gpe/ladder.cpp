@@ -1,7 +1,9 @@
 #include "rabbids/gpe/ladder.h"
 
+#include <algorithm>
 #include <cmath>
 
+#include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -16,6 +18,7 @@ Ladder::Ladder(const reflx::View& values) {
     barOffset_ = t.f("m_LadderBarOffset");
     barCount_ = t.i("m_LadderBarCount");
     type_ = t.i("m_LadderType");
+    for (size_t i = 0; i < 2; i++) partKeys_[i] = values.keyElement("m_LadderParts", i).value_or(0);
 }
 
 void Ladder::zd_Reset() {
@@ -66,20 +69,51 @@ void Ladder::zd_Reset() {
     down_->enable(bottomOn);
     down_->activationSet({});
     unfolding_ = false;
-    // (the sound helper on the object's kits, +0x63C, 0x10039B30: only the unfold plays)
+    sounds_.init(object);  // 0x10175410 -> 0x10039B30
 }
 
 void Ladder::zd_Update(f32 dt) {
-    // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10174E60)
+    // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10174E60).
     up_->update(dt);
     down_->update(dt);
+    if (!unfolding_) return;
+    i32 arrived = 0;
+    for (u32 key : partKeys_) {
+        zd_OBJ* part = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+        if (!part) continue;
+        const core::Vec3 from = part->zd_PosGet();
+        const core::Vec3 to = object->zd_PosGet();
+        const core::Vec3 delta{to.x - from.x, to.y - from.y, to.z - from.z};
+        // 0x10174E60: a part at or below the owner has arrived; otherwise move it toward
+        // the owner by at most 9 m/s. The arrival is counted on the following update.
+        if (delta.z >= 0.0f ||
+            (std::fabs(delta.x) <= 1e-7f && std::fabs(delta.y) <= 1e-7f && std::fabs(delta.z) <= 1e-7f)) {
+            arrived++;
+            continue;
+        }
+        const f32 distance = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        const f32 step = std::min(distance, dt * 9.0f);
+        if (distance > 0.0f) {
+            const f32 t = step / distance;
+            const core::Vec3 pos{from.x + delta.x * t, from.y + delta.y * t, from.z + delta.z * t};
+            part->zd_PosSet(&pos);
+        }
+    }
+    if (arrived == 2) {
+        down_->enable(true);
+        unfolding_ = false;
+        // m_TrigLadderUnfold is fired by 0x102FE8D0 here; triggers are not mirrored (T24).
+    }
 }
 
 void Ladder::unfold() {
-    // 0x101751A0: +0x680 (the parts' slide, the bottom enabled when both landed: not mirrored),
-    // unfolded at once (the top can be climbed down), the sound and the save not mirrored
+    // 0x101751A0: +0x680, the top's m_Reach_Position, item 0 of the ladder's sound
+    // kit at the second part, then the save (not mirrored: T24).
     unfolding_ = true;
     up_->reachPositionSet(true);
+    zd_SoundInstanceList list;
+    zd_OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[1]) : nullptr;
+    sounds_.play(list, 0, owner, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
 }
 
 }  // namespace rabbids
