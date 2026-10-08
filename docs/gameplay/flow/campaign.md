@@ -1,0 +1,93 @@
+# The game flow: the campaign's structure
+
+Part 1 of [../flow.md](../flow.md) (conventions there). The boot, the gamecode's game flow, a new game, the missions in order with the level states and maps they use, and the end.
+
+## 1. The boot [V `0x45B830`]
+
+The exe builds its own command line, `/linfsz Data /nocpp` (so the SCR scripts run interpreted, scripts.md 6), opens the BigFile, reads `default.cfg` (`E11B27E3`: `AI_UniverseData = 0x5ad000c9`, the universe's `.ai`; `SCR_GlobalLibrary = 0x60003b66`, `Global Library.grp`; `ProjectID = RABBIDS`), creates the renderer, loads the AI libraries (`rabbids_Library_start`, [../../recon.md](../../recon.md)) and processes the config, which makes the universe's AI model ("Universe script model is invalid." if not). It loads a level state only when one was given (`DAT_00D9D408`, "Loading wog/wol %#x...", `0x610FA0`); retail gives none, so **everything after the boot is the gamecode's**.
+
+The universe (`rabbids::Universe`, registration `0x1018F890`, 0x113C bytes; constructor `0x1018F370`, vtable `0x103351E8`) is the one AI model of the whole session. Its values (`rabbids_Universe.reflx`) are the save manager's default profiles (saves.md 2), the loading manager's rebirth states (death.md 3), `m_IntroCine` (`CineEVT_INTRO.obj` `9CD00C15`), `m_LoadingCine` (`CineEVT_BK_Loading.obj` `87D13618`), `m_MinimumSavingDisplayDuration` 1.5 s, the cheats (all off), and the debug mission list (`m_missionList`, 26 `{m_wogKey, m_wogName}`, and `m_missionListKey` = `Missions.txt` `0C000725`, the same 26 states as text: a developer's level select, not reached in retail [I: no caller traced]). Its init (vt+`0x14`, `0x1018F740`) starts the save manager (`0x101BCE60`) and the game flow (`0x101A0870`); its update (vt+`0x1C`, `0x1018F770`), every frame, runs the game flow (`0x101A0D00`), the loading manager (`0x101B24C0`) and the save manager (`0x101C0280`), in that order.
+
+## 2. The game flow (`GF`, `0x1019B040`) [V]
+
+A hierarchical state machine (the gamecode's, as the zombies' controllers: `0x10013D80` adds a state {id, parent, enter, exit, update}, `0x10013F00` a transition {state, target, event, guard}; `0x100144C0` posts an event, `0x100144F0` dispatches it at once, `0x10014800` updates). States and roles; a role in plain text is read from its handlers, "[I]" from its place in the machine only:
+
+| State | Parent | Enter / exit / update | Role |
+|---|---|---|---|
+| 4 | – | | the root |
+| 5 | 4 | `0x1019E540` / `0x1019E550` / – | outgame (the front end) |
+| 6 | 5 | – | the boot screens [I] |
+| 7 | 6 | – / – / `0x1019D290` | logos [I]; event 6 → 8 |
+| 8 | 6 | `0x1019D6B0` / – / `0x1019D6A0` | loads the outgame state (`LM` request of `_kit_outgame.wog` `44D02A7F`, the loading manager's `m_OutgameWog`, mode 1); event 7 → 9 |
+| 9 | 6 | `0x1019D2F0` / – / `0x1019D2B0` | waits for the platform's user (`bootEnvironment::Interface` vt+`0x38`) and the save manager (`0x101BD0E0` not busy), then event `0x19`: → `0xB` when a profile is already in (guard: the save manager's `0x101BD090`), else → `0xA` |
+| `0xA` | 6 | `0x1019F530` / `0x1019F610` / `0x1019F440` | the start screen (`displayStartScreenEvent`, the version line, "Save disabled…" when saving is off); event `0x19` → `0xB` |
+| `0xB` | 5 | `0x1019E270` / `0x1019E290` / `0x1019E0E0` | the main menu (`0x101A16C0`'s menu object at `GF+0xCC`, its pages `0x101A79A0`…): a choice sets `GF+0xDC` (0 new game, 1 continue, 2 a dead survivor's continue: `1 + 0x101BD1A0`), `GF+0xB0` (the state to load, the menu's `+0xA8`) and posts 9 |
+| `0xC` | 4 | `0x1019E490` / `0x1019E4A0` / – | a session's set-up [I] |
+| `0xD` | `0xC` | `0x1019E040` / `0x1019E0B0` / `0x1019DB90` | **loading**: the world paused (`WOR_PauseApply`), the state `GF+0xB0` preloaded then requested with the session's extra kits (the survivor's character and voice kits, streaming.md 4) once the loader is free; done when loaded and the save manager is idle; event `0xA` → `0x10` |
+| `0xE` | `0xD` | `0x1019D7B0` / `0x1019D7F0` / `0x1019D710` | loading **under a cinematic** (the entry action `0x1019D8D0`: `m_IntroCine` for a new game, else `m_LoadingCine`); "press to continue" when loaded; event `0x19` → `0xF` |
+| `0xF` | `0xD` | `0x1019DAE0` / `0x1019DB40` / `0x1019DA00` | the end of loading: "LOADING..." (debug text), then the save's restore (`0x101BE4F0`), event `0xA`, `WOR_Reinit` |
+| `0x10` | `0xC` | `0x1019E370` / `0x1019E470` / `0x1019E2A0` | set-up: the rebirth rule (`GF+0xE0`: 4 when `GF+0xDC` is 7, `0x44` in Survival mode), the players' controls, the HUD (`0x1012F690`, [../../formats/fire.md](../../formats/fire.md) 7.1); after 1 s event `0xB` → `0x13` |
+| `0x11` | `0xC` | `0x1019CF30` / – / `0x1019CEC0` | the direct start (a state given at boot): a new game's profile (`0x101BB750`), the loaded state as `GF+0xB0`, event 9 → `0xD` |
+| `0x12` | 4 | `0x1019D1A0` / `0x1019D1C0` / – | in session |
+| `0x13` | `0x12` | `0x1019D320` / – / `0x1019D310` | the start: each player placed at the level manager's player spawn (the state's `MapOverwriter_PlayerStart`, streaming.md 5), its name copied, a fade-in when continuing or reborn; event `0xC` → `0x14` |
+| `0x14` | `0x12` | `0x1019F280` / – / `0x1019EFF0` | **play** (`GF+0x84` bit 5 set; the HUD's update) |
+| `0x15` | `0x12` | `0x1019EF20` / `0x1019EF80` / `0x1019EEE0` | pause menu [I] |
+| `0x16` | `0x12` | `0x1019D010` / `0x1019D060` / `0x1019CFE0` | the backpack / GamePad pause [I] (its exit unpauses the world) |
+| `0x17` | `0x12` | `0x1019CFC0` / `0x1019CFD0` / `0x1019CFA0` | another in-game menu [I] |
+| `0x18` | `0x12` | – / – / `0x1019F890` | [I] |
+| `0x19` | `0x12` | `0x1019F6C0` / `0x1019F6F0` / `0x1019F680` | the online / system overlay [I] (`UbiServicesInterface`) |
+| `0x1A` | `0x12` | – / `0x1019E860` / – | the end of a life |
+| `0x1B` | `0x1A` | `0x1019EB40` / `0x1019EE40` / `0x1019E870` | **the death screen** (death.md 1) |
+| `0x1C` | `0x1A` | `0x1019E6B0` / `0x1019E7F0` / `0x1019E560` | **the credits** (`displayCreditsEvent`, 4) |
+| `0x1D` | `0x12` | `0x1019E500` / – / `0x1019E4B0` | multiplayer's end of round [I] |
+| `0x1E` | 4 | `0x1019F710` / `0x1019F7F0` / `0x1019D6A0` | back to the front end: the world paused, `_kit_outgame.wog` requested (mode 1, which unloads the session); event 7 → `0xB` |
+| `0x1F` | 4 | – | none: a step out of `0x11` so that it can be entered again [I] |
+
+Transitions (state, event → target, guard): (4, `0x16` → `0x11`), (4, `0x17` → `0x1F`), (7, 6 → 8), (8, 7 → 9), (9, `0x19` → `0xB` if `0x1019F660`, else → `0xA`), (`0xA`, `0x19` → `0xB`), (`0xB`, 9 → `0xE` if `0x1019D150`: single player, else → `0xD`), (`0xB`, `0x12` → `0x19`), (`0xC`, `0x18` → 8), (`0xD`, `0xA` → `0x10`), (`0xE`, `0x19` → `0xF`), (`0x10`, `0xB` → `0x13`), (`0x11`, 9 → `0xD`), (`0x12`, 9 → `0xE` if `0x1019D830`, else → `0xD`), (`0x12`, `0x18` → 8 if `0x1019F3C0`), (`0x12`, `0x1B` → `0x1C`), (`0x12`, `0x15` → `0x1B`), (`0x12`, `0x11` → `0x18`), (`0x13`, `0xC` → `0x14`), (`0x14`, `0xD` / `0xE` / `0xF` / `0x12` → `0x15` / `0x16` / `0x17` / `0x19`), (`0x15`, `0x13` → `0x14`), (`0x15`, `0xE` → `0x16`), (`0x15`, `0x12` → `0x19`), (`0x16`, `0x13` → `0x14`), (`0x17`, `0x10` → `0x14`), (`0x19`, `0x13` → `0x14`), (`0x19`, `0x1C` → `0xB`), (`0x19`, `0xD` → `0x15`), (`0x1A`, `0x1A` → `0x1D`), (`0x14` / `0x15` / `0x16` / `0x17` / `0x18` / `0x1A` / `0x1D`, `0x14` → `0x1E` if `0x1019F3C0`), (`0x1E`, 7 → `0xB`).
+
+The events the rest of the game posts: **9** a level change (`0x101A0C00(state, map, mode, post)`: `GF+0xDC` = mode, `GF+0xB0` = the state, `GF+0xA8` = the map; called by `SynchroLoading` `0x101B46E0` with mode 5, or 6 when its `m_NoEllipseCine` is set, `ShortcutLoading` `0x10217C30` with mode 3 and `Exec_ReloadWorldBeforeDying` `0x10021DE0` with mode 4; `0x101A0C70` for the rebirth, mode 2); **`0x15`** death (`Exec_GameOver` `0x1019F8B0` posts it; the player's death reaches state `0x1B` the same way); **`0x1B`** the credits (`Exec_LaunchCredits` `0x10020F00`, which also sets `GF+0x84` bit `0x8000`); **`0x14`** back to the front end (`0x101A0760`, after `Exec_SaveAndGoToMainMenu` `0x10022080` or a game over). **`0x16`, the direct start**, is posted by the reset of `_kit_interne`'s AI manager (`rabbids::AIManager` vt+`0x10`, `0x10285070` → the universe's `0x1018F7E0` → `0x1019CAC0`): when its world loads without the game flow having asked (`GF+0x84` bit 8, set by the loading states, clear), the loading manager takes the exe's current state (`0x101B1E50`, `loading::Interface` vt+`0x20`) and the flow posts `0x17` (out of `0x11` if it's active) then `0x16` (into `0x11`). So a state loaded at boot (or by a tool's `--wog`) starts a session by itself. The initial state of a retail boot isn't read [I: the root's first child, 5, so the logos 7].
+
+`GF` fields used here: `+0x14` a life has ended (set by the death's bookkeeping, `0x101A03E0`), `+0x84` flags (bit 3 the outro, bit 4, bit 5 in play, bit 6 multiplayer, bit 8 loading, bit `0x8000` the credits after the ending), `+0xA8` / `+0xAC` the current map (an enum ref of the map ids, streaming.md 5), `+0xB0` the state to load, `+0xB4` a `MapOverwriter`'s rebirth state, `+0xD8` a flag of the load, `+0xDC` the load's mode (0 a new game, 1 continue, 2 rebirth, 3 a shortcut, 4 a reload before dying, 5 an airlock, 6 an airlock without the "ellipse" cinematic, 7 the post-credits M17), `+0xE0` the rebirth rule (death.md 2), `+0xE8` / `+0xEC` the death's trigger list (`SpecificRebirthRule`'s `m_ExecutionTriggers`), `+0xCC` the menu.
+
+## 3. A new game and the missions in order
+
+**New game** [V `0x101A79A0`]: the main menu's popup confirms, the menu sets the state to load to `M00_Nightmare.wog` (`ADD199BF`, the menu's `0x101AFEE0(key, 0x68…)`), picks the save slot (`0x101BCAD0`) and posts 9; `0xB` → `0xE` loads it under `m_IntroCine` with `GF+0xDC` = 0. The profile is the universe's `m_DefaultProfile` (`0x101BB750`: no weapon, the torch; John Doe's zombie in the Safe House, [../firearms.md](../firearms.md) 2.3).
+
+**The missions** are the mission manager's (`Mng_Mission.obj` `m_missions`, 22 entries; scripts.md 5). The order is the scripts': each mission's sequencers activate and validate its objectives, and a validated mission whose `m_nextMissionEnumID` is set activates that one (scripts.md 5.2). The table is in play order; "states" are the level-state families (`.wog` name prefix, count) the mission's streaming and airlock entries pick (streaming.md 2), "maps" the map ids (1 Safe House, 2 Buckingham front, 3 Nursery, 4 Gas station, 5 Brick Lane market, 6 Church, 7 Ravens Flat, 8 Buckingham bunker, 9 Palace, 10 Tower; from the worlds' `MapOverwriter`s), objectives counted from the data [V data]:
+
+| # | Mission (`m_name`) | States | Maps | Objectives | Next | Driven by (main sequencers) |
+|---|---|---|---|---|---|---|
+| 19 | Intro | `M00_Nightmare` (1) | (its own) | 1 (reach the door) | – | `LD_SEQ_Mission_00` (`MNightmare_N01_EscapePursuers_LD`); its airlock (`GPE_DoorSAS_Loading`, `SynchroLoading` with an always-true test) loads `M01M02_SafeHouseRoomSASS` |
+| 1 | Get Prepared | `M01M02_…` (8) | 1 | 8 (the survivor kit, the generator, the brief, the previous tenant, the bat, the infected, the bug-out bag, back to the room) | 2 | `LD_MissionObj_SEQ_M01` (`MSafeHouseRo_M01a_ActivateLights_LD`), `SEQ_Walkthrough_Mission_01` |
+| 2 | HACK CCTV | `M02_…` (9), back to `M03M04_…` | 5, 1 | 11 | 3 | `LD_MissionObj_SEQ_M02` and `…_M02_LATER` (Safe House), 7 sequencers of `MBrkLnSM_M02_HackSMcams_LD` |
+| 3 | Defend Safehouse | `M03M04_…` (10) | 1 | 2 (the brief, the horde) | – | `LD_MISSION_OBJECTIF_SEQ_M03_ALTER` (`MSafeHouseRo_M03_ResistHorde_LD`), which also starts mission 4 |
+| 4 | Breach Bunker | `M04M05_…` (19) | 2, 8 | 7 | 5 | `SEQ_Ld_Scripte_Mission_Manager` (`MBukPa_M04M05_LD`); SCR `SCR_MBukF_M04_Rules` |
+| 5 | Scavenge Bunker | `M05_…` (16) | 8 | 1 | 6 | `SEQ_M05` (`MBukPaBH_M05_BreachBunkerToLoot_LD`) |
+| 6 | Meet Doc | `M06_…` (26) | 8, 9 | 8 | – | `SEQ_Mission_06` (Palace), `SEQ_M06_Retour_Labo` (bunker); SCR `DialogDocM06` |
+| 8 | Find Book 2 | `M08_…` (43) | 5, 7, 8 | 6 | – | `MBrkLnRF_M08_RavensFlat_LD`'s and `MBrkLnSM_M08_RavensFlat_LD`'s sequencers, `SEQ_M08` (bunker); SCR lift (`SCR_Elevator_Rules`) |
+| 18 | Collect 7 Letters | `M09_…` (10: the Safe House) | 1, then everywhere | 10 | – | `LD_Mission_SEQ_M99_M09` (`MSafeHouseSu_M09_FindAmmo_LD`), `LD_Seq_COmmon` (Safe House), `SEQSAV_M99` (bunker); started 76 s after mission 8's last objective (`SEQSAV_M99`, the doctor in the bunker); the letters lie in every area, so it runs alongside the rest |
+| 9 | Raid Camp | `M09M10_…` (21) | 2 | 5 | 10 | `LD_SEQ_Mission_Manager` (`MBukPa_M09_M10_LD`), `LD_Mission_SEQ_M99_M09` |
+| 10 | Call for Evac | `M10_…` (10) | 10 | 12 | – | `SEQ_Mission` (`MThaTo_M10_CallForEvac_LD`); SCR `M10_Evac`, `M10_Dialog`, `M10_Labyrinth`, `M10_Traitor`, `M10_Persistance` |
+| 11 | Refuel Generator | `M11_…` (38) | 1, 5, 4 | 7 | – | `LD_MISSION_M11_OBJECTIF_SEQ_*` (Safe House), `SEQ_Mission11_13` (gas station), `MBrkLnSM_M11_BringFuel_LD`'s |
+| 12 | Find Medecine | `M12_…` (7) | 3 | 4 | – | `SEQ_Mission_Nursery` (`M12_LD`); SCR `SCR_Mission01_B2`, `SCR_Checkpoint`, thunder |
+| 13 | Save the girl | `M13_…` (11) | 1, 6 | 3 | 14 | `LD_MISSION_OBJECTIF_SEQ` (`MSafeHouseSu_M13_SaveTheGirl_LD`) |
+| 14 | Survive arena | `M14_…` (10) | 6 | 2 | – | `SEQ_Mission_14`, `SEQ_Validate_M14_Obj01` (`MBrkLnCh_M14_SaveYourArse_LD`) |
+| 15 | Retrieve Panacea | `M15_…` (62) | 1, 2, 9, 8 | 8 | 16 | `LD_SEQ_Mission_Manager` (`MBukPa_M15_ChaseTheDoc_LD`), `SEQ_Mission_15` (Palace), `SEQSAV_M15` (bunker); SCR `Jammer Random`, `DialDocRecorder` |
+| 16 | Load out | `M16_…` (12) | 1 | 2 (collect the gear, escape) | 17 | `LD_MissionObj_SEQ` (`MSafeHouseSu_M16_EscapeHome_LD`), `SEQ_LD_Mission16_SAS1..3` |
+| 17 | Evacuate London | `M17_…` (10) | 10 | 2 (the tower, the helicopter) | – | `MThaTo_M17_RunToEvac_LD`'s (`SEQ_Dialog_Final`, `SEQ_Dialog_Death`); SCR `SCR_M17_Dialog`, `SCR_M17_Evac_Final` |
+
+Between missions the areas load their **`REVISIT_…` states** (169: `REVISIT_` 35, `REVISIT_DAY_` 58, `REVISIT_NIGHT_` 76): the same areas without a mission, the day versions up to mission 11's third objective and the night versions from there on (the entries' missions, streaming.md 2). 323 states are mission states (`M00` 1, `M01M02` 8, `M02` 9, `M03M04` 10, `M04M05` 19, `M05` 16, `M06` 26, `M08` 43, `M09` 10, `M09M10` 21, `M10` 10, `M11` 38, `M12` 7, `M13` 11, `M14` 10, `M15` 62, `M16` 12, `M17` 10).
+
+**Mission 7** ("Secure safehouse": rush home, close three shutters, kill everything) has no level state and nothing activates it: four "mission manager" sequencers (M04–M05, M09–M10, M15, the gas station's revisit debug one) validate it in silence along with 19, 3 and 4 [V data]. A cut mission; the `M07` name prefix doesn't exist. **Missions 20–22** ("Explore Buckingham", "Find medicine for Vikram", "Escape the Palace": demo builds' missions, objective texts 3–11 and 420–423) have no script reference [V data]. The mission manager's three other lists (`13C091F8`: "FPP", "Nintendo 2 : Nursery", "E3 2012") are earlier builds' missions, unread [I: no reader traced].
+
+## 4. The end [V data, code]
+
+- **M16** (Load out): leaving the Safe House by one of the subway's airlock exits with objective 1 done validates objective 2 and applies `CineEVT_BK_PrepperEnd` (`SEQ_LD_Mission16_SAS1..3`, `MSafeHouseSu_TopoSAS1..3_LD`). That `rabbids::ActivatorEvent` (in `CineBK_PrepperEnd.wor`, nested in every Safe House state through `SafeHouse_Common.wog`) plays the Prepper's ending and, when it stops, runs `Exec_LaunchCredits`: `GF+0x84` |= `0x8000`, event `0x1B` → state `0x1C`, **the credits**.
+- **The credits** (`0x1019E6B0`): `displayCreditsEvent` to FIRe's players 7 and 8, the world paused. Their update (`0x1019E560`) ends on a confirm, or by itself once the movie has sent its `CreditsFinished` fscommand and a countdown has run out (500 minus `GF+0x94`, which is the flow's clock since the session began, not since the credits: so at once [I: whether anything resets `GF+0x94`]); then, with `0x8000`: the save's snapshot (`0x101C0020`), `GF+0xDC` = 7, and **`M17_TowerSAS1.wog`** (`ADD19E04`, map 10) loaded through event 9. Without it (credits from elsewhere) back to the front end (`0x101A0760`).
+- **M17** (Evacuate London) is played with `GF+0xE0` = 4 (set-up `0x1019E370`: `GF+0xDC` 7), whose bit 0 is clear: **no rebirth**, a death there is the end (death.md 2). `SEQ_Dialog_Death` plays the end video `CineEVT_BK_FinalEVAC_EndVideo` when the player's health reaches 0 (a dialogue line by whether the inventory holds item 522); at the helicopter `SEQ_Dialog_Final` plays `CineEVT_Outro_EvacFinal` ("Success End" with item 522, "Fail End" without). Both cinematics' stop runs **`Exec_SaveAndGoToMainMenu`** (`0x10022080`: the snapshot, the profile marked over `0x101BFB60(0)`, a save request `0x101BE7D0`, then `0x101A0760`: event `0x14` → state `0x1E` → the main menu). Item 522 is the panacea [I: its name; M15 "Retrieve Panacea"].
+
+So a campaign ends at the main menu after M17 with the profile marked `gameover`; the main menu then offers no continue [I: the menu's test of `gameover` isn't traced]. Retail check: plan.md 3, item 1.
+
+## 5. What a session loads besides the level states
+
+Every state nests its region's Common group, which pulls `MAP_kit.wog` and about 30 `_kit_*` template worlds ([../../formats/world.md](../../formats/world.md), World groups); `_kit_interne` holds the managers (`Mng_Mission`, `Mng_Entity`, `Mng_Enemy`, `PlayerZombieSpawner`…) and `Dominapse_TrigTest` / `Dominapse_TrigExec`, `_kit_fixe` the player manager and `Triggers.obj` (`60006592`): the objects the `sharedLib::TriggerTest` / `TriggerExec` triggers name (`Triggers` in 3,144 of the sequencers' triggers, the `Dominapse_` ones in 338). The loading state adds the survivor's kits (streaming.md 4). `_kit_outgame.wog` (`44D02A7F`: 6 worlds in slot 0, 23 prefetched) is the front end's; going back to it drops the session's worlds.

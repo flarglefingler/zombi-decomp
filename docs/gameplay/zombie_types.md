@@ -136,7 +136,7 @@ The actor's start and the take build the link types its paths may use ([zombies.
 | Screamer | 1 | | | | | 1 | | | | | 1 | | |
 | Stuck | 1 | | | | | | | | | | | | |
 
-The Safe House's `LD_Spawner_Scripted_SUPER_ZOMBIE` (`SafeHouse_Common`, sectors ignored, delay 0.6 s) is started by `LD_Seq_COmmon`'s "SUPER ZOMBIE" sequence once mission 18 is active or validated [V data; I: that 18 is M09]. In the subway's level states no special spawner applies at load, so [zombies.md](zombies.md)'s stage-1 cases have none. In the Palace (`M06_PalacetoPalaceSAS1`) three armored zombies, three spitters and the doctor (`Buckingham_CommonPalace`'s `SPW_Zombie_Doc`, super) spawn at load.
+The Safe House's `LD_Spawner_Scripted_SUPER_ZOMBIE` (`SafeHouse_Common`, sectors ignored, delay 0.6 s) is started by `LD_Seq_COmmon`'s "SUPER ZOMBIE" sequence once mission 18 is active or validated [V data]: mission 18 is "Collect 7 Letters" (the letters of Dee, the notebook's `m_letterDeeList`, started by the doctor at the end of M08, `SEQSAV_M99`, whose objective 2 also switches the Safe House to its `M09_` states; [flow/campaign.md](flow/campaign.md) 3). In the subway's level states no special spawner applies at load, so [zombies.md](zombies.md)'s stage-1 cases have none. In the Palace (`M06_PalacetoPalaceSAS1`) three armored zombies, three spitters and the doctor (`Buckingham_CommonPalace`'s `SPW_Zombie_Doc`, super) spawn at load.
 
 ## 3. Evolved
 
@@ -294,6 +294,8 @@ The solver (exe `0x643050`) [V]: Δ = to − from, a = g²/4, b = −g Δz − v
 - **The zone** (`Effect_Explosion`, 6.3; type 2, `m_Explosion_FromSpitter`, 4 s): the splash `VFX_Zombies_Spitter_Projectile_Impact` (a projected splatter, `VFX_Blood_Splatter_01_DA` 1.2–1.5 m, snapped to the ground; `m_CanBeDestroyed` 0: nothing ever removes it), `Zmb_Spt_Sfx_Proj_Explo_Close` within 9 m of the player or `_Far`, and the loop `_Lp` for its 4 s. **Its damage curve is 0** (`crv_damagebydistance_zone_Spitter_PC`: y 0) and it has none for zombies: **the puddle hurts nobody** [V data].
 
 **The player** (`PlayableActor` vt+`0x160`, mirrored): type `0x10001` → its hit behaviour (15 damage), the hit indicator, a shake by direction, **no red hit screen**; instead `0x100E2DF0` copies `m_SpitterScreen` (`VFX_Zombies_Spitter_SpitOnCam.obj`, `PA+0xB44`) into `PA+0xF74`, held 0.15 m in front of the camera (`0x100E2EE0`, from the player's update) until its particles die.
+
+`Spit_OnCam.pam` has flags `0x1044`. The exe's `0x4E6FD0` carries its particles with the emitter's rotation and translation; render `spit_on_cam_move` checks the slime after a backward step ([vfx.md](../formats/vfx.md)).
 
 ### 5.4 The body and the death [V]
 
