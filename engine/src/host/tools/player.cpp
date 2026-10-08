@@ -350,7 +350,7 @@ int main(int argc, char** argv) {
     cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
-    player.setLevelObjects(&scene.aiObjects, &scene.placedObjects);
+    player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
     player.loadNavigation(worlds);
     // The level's static MOTION bodies, whose surfaces the ground rays' hits read (footsteps)
     const motion::World motion = motion::buildWorld(lib, scene.motionObjects);

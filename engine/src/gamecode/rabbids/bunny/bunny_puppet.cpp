@@ -150,14 +150,14 @@ void BunnyPuppet::movementStep(f32 dt) {
     // The ragdoll's state (0x10275F30) and the repulsive zones' switch (0x10276F90), alive or not
     ragdollStateUpdate();
     repulsiveZonesUpdate();
-    // The crawl-ahead test while the actor is alive: no leg missing (0x10266E60 on the effects'
-    // dismemberment map: [I] none, the effects aren't mirrored), and no zone of ID 14 (filter
-    // 0x10001: zones) overlapping the soft collision's zone contains the position m_ShouldCrawl_Factor
-    // ahead
+    // The crawl-ahead test while the actor is alive: no leg missing (0x10266E60 on the effects' cut
+    // set), and no zone of ID 14 (filter 0x10001: zones) overlapping the soft collision's zone (the
+    // crawl zones under shutters and in vents, layer 3 as the soft collision's) contains the position
+    // m_ShouldCrawl_Factor ahead (the object's position itself with a leg missing)
     standRoom_ = crawlZone_ = false;
     const auto* actor = dynamic_cast<const Actor*>(actor_);
     if (actor && 0.0f < actor->health()) {
-        standRoom_ = true;
+        standRoom_ = !effects_.legCut();
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
         core::Vec3 p = object->zd_PosGet();
         if (standRoom_) {

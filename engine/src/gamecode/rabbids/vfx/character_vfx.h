@@ -74,6 +74,10 @@ public:
     bool quiet() const { return !decaying_; }
     // 0x10266D00: a bone in the cut set (+0x2CC)
     bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
+    // 0x10266E60: a leg cut off (LeftLeg 0x060DF401 or RightLeg 0x863D09FC in the cut set): the
+    // zombie crawls (its default category 4, BunnyPuppet's crawl-ahead test 0x1008DA80) and takes
+    // only the default and drop links (BunnyActor vt+0xF0, 0x10097450)
+    bool legCut() const { return boneCut(0x060DF401u) || boneCut(0x863D09FCu); }
     // 0x10266D50: a bone holding a projectile (+0x2D4)
     bool boneStuck(u32 bone) const { return stuck_.count(bone) != 0; }
     // 0x102668B0: the bone noted as holding a projectile. [I] The projectile's link (0x10269250, a

@@ -240,7 +240,7 @@ So the forearm and the shin are lost, and the stump (`…ShotBones` and `…Shot
 
 ### 5.3 A zombie without a shin [V]
 
-`0x10266E60` (a shin cut) changes the movement step's soft collision (`0x1008DA80`, `P+0x2B2`), the navlink types the zombie's paths may use (BunnyActor vt+`0xF0` `0x10097450`: 9), the link-crossing actions (`0x10097020`) and the scripted phases' moves (`0x100ADA60`). The leg fall and the crawl themselves are the hit reactions' (melee.md 5.3).
+`0x10266E60` (a shin cut) changes the movement step's soft collision (`0x1008DA80`, `P+0x2B2`), the navlink types the zombie's paths may use (BunnyActor vt+`0xF0` `0x10097450`: 9), the link-crossing actions (`0x10097020`) and the scripted phases' moves (`0x100ADA60`). The leg fall and the crawl themselves are the hit reactions' (melee.md 5.3). All four read the effects' cut set since 2026-10-07: the zombie gets up as a crawler and crawls for good ([zombies.md](zombies.md) 6.6, regression case `zombie_crawl_shin`).
 
 ## 6. Blood on walls and floors: projected textures
 

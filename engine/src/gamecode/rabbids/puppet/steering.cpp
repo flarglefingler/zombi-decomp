@@ -780,7 +780,12 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     ai.DYN_GravitySet(dyn, &gravity);
     // ZDM 0 (the feet) is off in the second special state
     ai.DYN_ZDMFlagsSet(dyn, 0, special2 ? 2 : 0, special2 ? 0 : 2);
-    // (+0x23E, ZDM 1 off in categories 7 and 4, is only a rabbids::BunnyPuppet's: 0x102827D0)
+    // A rabbids::BunnyPuppet's (+0x23E) ZDM 1 (the head, walls only) too, and in its categories 7
+    // (crouched) and 4 (crawling: under a crawl zone's ceiling, or a leg lost) (0x102720B0)
+    if (bunny_) {
+        const bool off = special2 || (puppet_ && (puppet_->category(7) || puppet_->category(4)));
+        ai.DYN_ZDMFlagsSet(dyn, 1, off ? 2 : 0, off ? 0 : 2);
+    }
 }
 
 void Steering::reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits) {

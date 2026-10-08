@@ -116,9 +116,13 @@ public:
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
     // placed (k3d::Scene::placedObjects), which the world takes in when the gamecode names one
-    // (wor::Objects::levelObject: a door lock's commode).
-    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr) {
+    // (wor::Objects::levelObject: a door lock's commode). `zones`: the level's objects with a zone
+    // and no gamecode instance (k3d::Scene::zoneObjects), which createPlayer takes in after them
+    // (wor::Objects::loadLevelZones: the zombies' crawl zones).
+    void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr,
+                         const std::vector<k3d::SceneAiObject>* zones = nullptr) {
         levelObjects_ = objects;
+        levelZones_ = zones;
         objects_.setPlaced(placed);
     }
     // The level state's navigation: its worlds' .nav world modifiers, loaded in the worlds' order
@@ -265,6 +269,7 @@ private:
     // loads the whole kit worlds; docs/deviations.md T10); how many.
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
+    const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
     bool kitLoaded_ = false, created_ = false;
 };
 

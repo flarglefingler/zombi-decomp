@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "motion/collision_group.h"
 #include "obj/game_object.h"
 #include "wor/query_filters.h"
 #include "zde/modifier.h"
@@ -32,9 +33,17 @@ void World::pairs(const Modifier& zone, F f) {
     core::Vec3 lo, hi;
     zone.zone().worldBox(zone.owner()->matrix, lo, hi);
     const wor::QueryFilters& filters = wor::queryFilters();
+    const u32 g = zone.collisionGroup();
+    const u64 rules = motion::groupRules(g);
     for (Modifier* other : zones()) {
-        // The pairs: the other active bodies whose boxes overlap this one's
+        // The pairs: the other active bodies whose boxes overlap this one's, and whose collision
+        // groups pass the broadphase's filter (the library's 0x914970 with 0x88B750: each zone is
+        // its own library entity, so the groups' rules alone: (A.rules & B.group) | (B.rules &
+        // A.group); the zones' groups 8, 9, 10 pair only with their own, 17 with nothing,
+        // docs/formats/motion.md 3, motion_library.md 8.2)
         if (other == &zone || !other->active() || !other->owner()) continue;
+        const u32 og = other->collisionGroup();
+        if (!((rules & (u64(1) << og)) | (motion::groupRules(og) & (u64(1) << g)))) continue;
         core::Vec3 olo, ohi;
         other->zone().worldBox(other->owner()->matrix, olo, ohi);
         if (olo.x > hi.x || lo.x > ohi.x || olo.y > hi.y || lo.y > ohi.y || olo.z > hi.z || lo.z > ohi.z) continue;

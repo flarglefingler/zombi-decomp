@@ -2,6 +2,7 @@
 // steps, a step's early end and the door bash's rate. The path follower plays them
 // (rabbids/behaviours/bunny/behaviour_path_move.h). docs/gameplay/zombies.md 6.2.
 #include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/random.h"
 
@@ -55,10 +56,11 @@ i32 BunnyActor::linkAction(i32 type, i32 sub) {
                 if (sub == 0) return 0x275;
                 if (sub == 1) return 0x272;
                 if (sub == 2) {
-                    // (the puppet's leg missing, 0x10266E60, picks 0x273: [I] dismemberment isn't
-                    // mirrored, so never)
+                    // The landing: 0x273 (Spawn_Pipe_Roof_end_PRONE) with a leg missing (vt+0xA4,
+                    // 0x10266E60), else 0x274
+                    const bool leg = body() && body()->effects().legCut();
                     linkVariant_ = 0;
-                    return 0x274;
+                    return 0x274 - (leg ? 1 : 0);
                 }
                 return -1;
             }

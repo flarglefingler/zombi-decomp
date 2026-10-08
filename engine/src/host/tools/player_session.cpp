@@ -144,6 +144,12 @@ void PlayerSession::createPlayer() {
             const size_t n = objects_.loadLevel(*levelObjects_);
             LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", n, levelObjects_->size());
         }
+        // The level's zones without a gamecode instance (the zombies' crawl zones, ID 14)
+        if (levelZones_) {
+            const size_t n = objects_.loadLevelZones(*levelZones_);
+            LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in", n,
+                     levelZones_->size());
+        }
         kitLoaded_ = true;
     }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
@@ -203,6 +209,8 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
     std::set<u32> run;
     if (levelObjects_)
         for (const k3d::SceneAiObject& o : *levelObjects_) run.insert(o.objectKey);
+    if (levelZones_)
+        for (const k3d::SceneAiObject& o : *levelZones_) run.insert(o.objectKey);
     for (const k3d::SceneMotionObject& o : objects) {
         if (run.count(o.objectKey)) continue;
         try {

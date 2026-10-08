@@ -738,7 +738,7 @@ int main(int argc, char** argv) {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
-        playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects);
+        playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
         playState.player->loadNavigation(worlds);
         playState.player->setMotion(&motion);
         playState.player->setLevelMotion(library, scene.motionObjects);

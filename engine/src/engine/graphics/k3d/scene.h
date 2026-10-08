@@ -255,6 +255,10 @@ struct Scene {
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
     std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
     std::vector<SceneAiObject> aiObjects;                // every object with an AI component, in object order
+    // Every object with a zone (a ZDE component) and no AI component, in object order: the zones
+    // the gamecode's zone queries meet (the zombies' crawl zones, ID 14), which the engine's world
+    // takes in with the level's objects (wor::Objects::loadLevelZones; [I] docs/deviations.md T22)
+    std::vector<SceneAiObject> zoneObjects;
     // Every object the worlds placed, rendered or not, in object order: the level objects the
     // gamecode names by reference (a door lock's commode), which the engine's world takes in when
     // they're named (wor::Objects::levelObject; [I] docs/deviations.md T22)
