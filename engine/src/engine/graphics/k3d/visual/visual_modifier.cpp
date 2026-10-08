@@ -174,6 +174,12 @@ void VisualModifier::boneVolume() {
     volumeBone_ = bone;
 }
 
+bool VisualModifier::zd_ItemShown() const {
+    if (!sceneDrawn_) return registered_;
+    const obj::GameObject* o = owner();
+    return zd_DrawnAsItem() && rendered() && o && (o->control & obj::GameObject::kControlRender);
+}
+
 void VisualModifier::zd_SceneDrawnSet() {
     sceneDrawn_ = true;
     renderedSet((vi_->modifierFlags & 4) != 0);  // 0x63EBC0: the header's bit 2 (scene.cpp's rule)

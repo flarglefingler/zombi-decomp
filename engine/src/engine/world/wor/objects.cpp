@@ -51,6 +51,7 @@ Objects::~Objects() = default;
 void Objects::clear() {
     changed_.clear();
     level_.clear();
+    gone_.clear();
     objects_.clear();
     worldModifiers_.clear();
     models_.clear();
@@ -393,14 +394,13 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get())) {
-                if (v->zd_SceneLeft())
-                    p.hiddenVisuals.push_back(v->fileKey());  // drawn as a run-time item instead (renderUpdate)
-                else if (!v->rendered() || !(o->control & obj::GameObject::kControlRender))
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
+                if (!v->rendered() || !(o->control & obj::GameObject::kControlRender) || v->zd_DrawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
-            }
         out.push_back(std::move(p));
     }
+    // The level objects destroyed (a picked-up item): their scene draws hidden for good
+    for (const k3d::ObjectPlacement& g : gone_) out.push_back(g);
     return out;
 }
 
@@ -572,7 +572,19 @@ void Objects::flush() {
                 for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
         }
     }
-    // Out of the level's list too (a picked-up item is the first level object a run destroys)
+    // Out of the level's list too (a picked-up item is the first level object a run destroys), its
+    // scene draws hidden from then on (the world drops the object and its visuals with it)
+    for (const obj::GameObject* o : level_) {
+        if (!o->destroyed) continue;
+        k3d::ObjectPlacement g;
+        g.objectKey = o->key();
+        g.transform = o->matrix;
+        g.sectors = o->sectors;
+        for (const auto& m : o->modifiers())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
+                g.hiddenVisuals.push_back(v->fileKey());
+        gone_.push_back(std::move(g));
+    }
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
                  level_.end());
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
@@ -607,8 +619,21 @@ std::vector<k3d::VisualItem> Objects::visualItems() const {
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->registered() && !v->zd_SceneDrawn())
-                items.push_back(v->item());
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_ItemShown()) {
+                if (!v->zd_SceneDrawn()) {
+                    items.push_back(v->item());
+                } else {
+                    // [I] A level object's visual drawn as an item (its material animation): its
+                    // object's flags, matrix and dynamic state aren't kept (a level object's are the
+                    // scene's: its changes aren't flushed), so the scene's rule for its draw
+                    // (placements) and its object's matrix, sectors and dynamic state stand in
+                    k3d::VisualItem it = v->item();
+                    it.transform = o->matrix;
+                    it.sectors = o->sectors;
+                    it.dynamicState = o->dynamicState >= 1 && o->dynamicState <= 4 ? o->dynamicState : 0;
+                    items.push_back(std::move(it));
+                }
+            }
     }
     return items;
 }
@@ -636,8 +661,8 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
     // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once the
-    // gamecode sets the skeleton's bones (the hung zombie's rope, 0x100867A0): it leaves the scene's
-    // static draws (placements() hides that draw) and is drawn as a run-time item with the pose
+    // gamecode sets the skeleton's bones (the hung zombie's rope, 0x100867A0): it's drawn as an
+    // item with that pose in place of its scene draw (zd_DrawnAsItem: visualItems, placements)
     for (obj::GameObject* o : level_) {
         if (o->destroyed) continue;
         bool posed = false;
@@ -645,12 +670,8 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
             if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = true;
         if (!posed) continue;
         for (const auto& m : o->modifiers())
-            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned()) {
-                // its visuals' run-time flag (0x800, 0x63DB30's), then the item's state (0x63F550)
-                v->zd_SceneDrawnClear();
-                o->flags |= obj::GameObject::kFlagVisuals;
-                v->stateChange(0xF);
-            }
+            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned())
+                v->zd_SkinPosedSet();
     }
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
