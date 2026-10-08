@@ -9,10 +9,27 @@ from PIL import Image
 
 def main():
     base, new, limit = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), int(sys.argv[3])
+    # The cases that ran (regress.sh writes them): only those are compared, and a missing output
+    # of one of them is a failure; without the list, every baseline with an output is compared
+    ran = None
+    if len(sys.argv) > 4 and pathlib.Path(sys.argv[4]).exists():
+        ran = {s for s in pathlib.Path(sys.argv[4]).read_text().split() if s}
     failed = 0
+
+    def wanted(b):
+        nonlocal failed
+        if ran is not None and b.stem not in ran:
+            return False
+        if not (new / b.name).exists():
+            if ran is not None:
+                print(f"FAIL  {b.stem}: no output (the case didn't finish: see out/regress/new/{b.stem}.log)")
+                failed += 1
+            return False
+        return True
+
     for b in sorted(base.glob("*.png")):
         n = new / b.name
-        if not n.exists():
+        if not wanted(b):
             continue
         a = np.asarray(Image.open(b).convert("RGB")).astype(int)
         c = np.asarray(Image.open(n).convert("RGB")).astype(int)
@@ -27,7 +44,7 @@ def main():
         print(f"{'ok  ' if ok else 'DIFF'}  {b.stem}: {count} pixels differ by more than 2 (max {peak})")
     for b in sorted(base.glob("*.txt")):
         n = new / b.name
-        if not n.exists():
+        if not wanted(b):
             continue
         # (the data's names are Latin-1 here and there: a Palace shelf is "Etag\xe8res")
         x, y = b.read_text(errors="replace").splitlines(), n.read_text(errors="replace").splitlines()
@@ -40,7 +57,7 @@ def main():
             print("      " + line)
     # Cases run now without a stored baseline (a new case before its first --update)
     known = {b.name for b in base.glob("*.png")} | {b.name for b in base.glob("*.txt")}
-    unbased = sorted(n.stem for n in list(new.glob("*.png")) + list(new.glob("*.txt")) if n.name not in known)
+    unbased = sorted(n.stem for n in list(new.glob("*.png")) + list(new.glob("*.txt")) if n.name not in known and (ran is None or n.stem in ran))
     for name in unbased:
         print(f"NEW   {name}: no baseline (tools/regress.sh --update --only {name})")
         failed += 1

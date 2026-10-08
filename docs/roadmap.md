@@ -9,7 +9,14 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - **Trace, cite, mark.** Cite the address at the code that mirrors it. Anything inferred is `[I]` and gets a Temporary entry in [deviations.md](deviations.md). Original bugs are reproduced and listed in [known-bugs.md](known-bugs.md).
 - **Numbering.** Deviation (`T…`) and known-bug (`#…`) numbers collide between parallel branches. Take the next free number after main's highest *at merge time*, and fix every reference.
 - **Branches.** Work on your own branch or worktree, merge `main` into it often, and keep edits to files another agent owns small. Claim a task below (put your name in its Owner field and commit that) before starting, so two agents don't take the same one.
-- **Check before merging.** `tools/regress.sh` (62 renders, 123 headless checks, about 15 minutes) must pass, with every difference explained. Store baselines from main's build before your change, then compare. New behaviour gets new cases.
+- **Check before merging, sized to the change.** `tools/regress.sh` compares against baselines stored from main's build before your change; every difference must be explained, and new behaviour gets new cases. The full suite (57 renders, 123 headless checks) is slow, so run what the change can affect:
+  - docs only: nothing;
+  - tools, the console, the host layer without rendering: build, plus `--only <name>` for the cases that use it;
+  - gameplay and game code (zombies, weapons, the player): `--texts`, the headless checks;
+  - renderer, shaders, anything visual: `--renders`, plus `--texts` if gameplay is touched too;
+  - engine-wide changes (the object pass, the physics core, animation, the archive reader, anything both sides use): the full suite.
+
+  `-j N` runs N cases at a time (default 4). Only the cases that ran are compared, and a case that didn't finish is a failure.
 - **Don't rebuild `engine/build` while a viewer runs from it** (`pgrep -f engine/build/zd_viewer`). The user often has one open. Build into another directory (`engine/build-check`) and run `ZD_BIN=engine/build-check tools/regress.sh`.
 - **References are read-only.** Game files stay in `references/` (git-ignored). The Wii U shader sources (`references/ZombiU/content/assets/shaders`, `.fx` / `.fxh`) and the Just Dance 4 ELF are for names, structure and maths, never copied. The PC shader cache (`Cache/fxlist_PC.fxl`) is the authority for PC shader maths.
 - **Layout.** New files go into the matching class or family folder ([engine.md](engine.md), Layout). The game code reaches the engine only through the AI function table and `abi/`.
@@ -18,14 +25,14 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 0: first thing
 
-- [ ] **Preserve the blood puddle** (Owner: Claude). Mirror `0x10265610` in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/`):
+- [x] **Preserve the blood puddle** (Owner: Claude). `0x10265610` is mirrored in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/character_vfx_hits.cpp`, `CharacterVFX::puddle`), called from the update (`0x1026AC20`) after the mouth's timer, as the original does:
   - the trigger `+0x1C0`;
   - the effect `+0x26C`;
   - the template `+0xE8` (`m_BloodPuddle_SFXTemplate`, `VFX_Zombies_Generic_BloodDeadZombi`).
 
-  Gates: trigger set, no puddle yet, not decaying, enabled, and the puppet at rest (vt+0xB4). It casts a ray 0.5 m down from `m_BoneId_Default`, ignoring the zombie. At the first hit it builds a frame from the hit normal and the puppet object's sight `[I]`, lifts z by 0.01, and calls `effectSpawn(template, 0, m, false)`. The reset destroys it.
+  Gates: trigger set, no puddle yet, not decaying, enabled, and the puppet at rest (vt+0xB4). It casts a ray 0.5 m down from `m_BoneId_Default`, ignoring the zombie. At the first hit it builds a frame from the hit normal and the puppet object's sight (its vt+0x2C, exe `0x710970`: traced, no `[I]`), lifts z by 0.01, and calls `effectSpawn(template, 0, m, false)`. The clear destroys it and clears the trigger (`0x10269A70`); the decay's start does too, which isn't mirrored yet.
 
-  **Never arm the trigger:** the original never sets `+0x1C0` (known-bugs #52). This is preserved, unreachable code, and later a candidate switch for the enhanced profile.
+  **The trigger is never armed:** the original never sets `+0x1C0` (known-bugs #52), so this is preserved, unreachable code, and every regression case is identical. Later it's a candidate switch for the enhanced profile ([gameplay/gore.md](gameplay/gore.md) 11, 13).
 
 ## Phase 1: verify and finish what exists
 
@@ -78,10 +85,11 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1b, in parallel: SDL3 (host only)
 
-- [ ] **Move `host/platform`** (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view.
-- [ ] **Gamepads** through SDL's gamepad API, fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own.
-- [ ] **Proper text input** for the developer console (dead keys, input methods).
-- [ ] **Get right:** mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical.
+- [x] **Move `host/platform`** (Owner: Claude) (window, input, frame loop) to SDL3, pulled in through CMake at a pinned version. Keep Metal through SDL's Metal view. Done: SDL 3.4.16 fetched and built statically (`host/platform/sdl3.cmake`), the window's CAMetalLayer from SDL's Metal view set up as MTKView's was, the frames paced by the display, Esc as before; the Cocoa app code is gone ([engine.md](engine.md), Build and run).
+- [x] **Gamepads, the host's part** (Owner: Claude): SDL's gamepad API read every frame into XInput's own state (the four user indices, `platform::XInputPad`), what the exe's pad starts from; the exe's and the DLL's reading of a pad traced ([player.md](player.md), The pad).
+- [ ] **The pad in the game** (engine and gamecode, not host-only): fed into the game's own Xbox 360 pad mapping (`m_PadMapping_Xbox360Pad`), not a mapping of our own. The engine's `io::Interface` (`abi/`) over the pad state as the exe's Gear pad and LyN's pad layer make it (the buttons, the per-axis dead zones, the threshold of 30, the sticks' length, the triggers as stick 2), then the DLL's bindings per group (`0x10005210` and the binding kinds' vtables), the key tests' pad half, the move stick, the look's pad part (`0x100EFA70`) and the platform's glyph set (`0x101990B0`); the rumble. Check with a pad: move, look, sprint, crouch areas, interact, shove, aim and fire.
+- [x] **Proper text input** (Owner: Claude) for the developer console (dead keys, input methods): SDL's text input while its window is open, a composition shown at the caret ([devconsole.md](devconsole.md), The window).
+- [x] **Get right** (Owner: Claude): mouse capture, mapping keys to the game's Windows virtual keys, Retina scaling. The offscreen regression path must stay unchanged and identical: it never starts SDL; `tools/regress.sh` passes, the full suite against 9eabdb6's build, every text and 59 of 60 renders identical (`ravens_flat_disco_room` varies run to run with the build before SDL too).
 
 ## Phase 2: make the game playable start to finish
 

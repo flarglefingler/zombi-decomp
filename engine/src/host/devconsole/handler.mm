@@ -1,6 +1,5 @@
 #include "devconsole/handler.h"
 
-#import <AppKit/AppKit.h>
 #import <Metal/Metal.h>
 
 #include "render/renderer.h"
@@ -10,8 +9,8 @@ namespace devconsole {
 Handler::Handler(Console& console, ViewerLink& link, View& view, Overlay& overlay, RenderCommands& render, GameCommands& game,
                  platform::AppHandler& viewer)
     : console_(console), link_(link), view_(view), overlay_(overlay), render_(render), game_(game), viewer_(viewer) {
-    // quit closes the window the way its close button does (the app ends with its last window)
-    console_.onQuit = [] { [NSApp terminate:nil]; };
+    // quit closes the window the way its close button does
+    console_.onQuit = [] { platform::quit(); };
 }
 
 Handler::~Handler() {

@@ -1,5 +1,5 @@
-// rabbids::CharacterVFX's hit effects: the blood of a hit (0x10267A00) and the splash behind it
-// (0x102657C0). docs/gameplay/gore.md 3.2, 3.4.
+// rabbids::CharacterVFX's blood: a hit's (0x10267A00), the splash behind it (0x102657C0) and the
+// pool under the body (0x10265610, never armed). docs/gameplay/gore.md 3.2, 3.4, 11, 13.
 
 #include <bit>
 
@@ -149,6 +149,44 @@ void CharacterVFX::splash(core::Vec3 pos, core::Vec3 dir, bool tilted) {
         splashFx_.push_back(puppet_->effectSpawn(bloodSplash_, 0, &m, true));  // +0x2B0
     }
     // (0x1003C1F0: the query's objects released)
+    if (r) phys.zd_ResultRelease(r);
+    phys.zd_QueryParamsRelease(params);
+    phys.zd_RayRelease(ray);
+}
+
+void CharacterVFX::puddle() {
+    // 0x10265610. Unreachable as in the original: the trigger (+0x1C0) is never armed
+    // (known-bugs.md #52)
+#pragma clang fp contract(off)
+    if (!puddleArmed_ || puddleFx_ || decaying_ || !enabled_) return;
+    // vt+0xB4 (the 0 pushed with it is read by neither 0x1005E9D0 nor BunnyPuppet's 0x1008D780)
+    if (!puppet_->atRest()) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    physics::Interface& phys = *g_physics_Interface;
+    // 0x1003C1C0: the query's params (vt+0xF4) and ray (vt+0xBC)
+    physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
+    physics::zd_Ray* ray = phys.zd_RayNew();
+    core::Vec3 pos{0, 0, 0};  // DAT_1039A3B0, then m_BoneId_Default's on the skeleton (+0x1A8)
+    ai.SKL_GlobalTranslationGet(skeleton_, i64(u64(boneDefault_)), &pos);
+    const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+    const core::Vec3 delta{up.x * -0.5f, up.y * -0.5f, up.z * -0.5f};
+    ray->zd_Set(&pos, &delta);
+    params->zd_IgnoreObject(puppet_->object);  // +0x1A4's object
+    // 0x1003CAA0(1, 0): both committed, one hit in world 0, the queries run
+    ray->zd_Commit();
+    params->zd_Commit();
+    physics::zd_Result* r = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), ray, 1, params);
+    phys.zd_QueriesRun(0);
+    if (r && r->zd_CountGet() != 0) {
+        const physics::zd_CastHit* h = r->zd_HitGet(0);  // 0x1003CB20(0)
+        core::Vec3 rows[3];
+        // 0x102FF9F0: Z the hit's normal (+0x28), Y the puppet's object's sight (its vt+0x2C,
+        // 0x710970)
+        frameZY(h->normal, puppet_->object->zd_SightGet(), rows);
+        const core::Mat4 m = placed(rows, {h->position.x, h->position.y, h->position.z + 0.01f});
+        puddleFx_ = puppet_->effectSpawn(bloodPuddle_, 0, &m, false);  // 0x102728D0(+0xE8, 0, m, 0)
+    }
+    // 0x1003C1F0: the query's objects released
     if (r) phys.zd_ResultRelease(r);
     phys.zd_QueryParamsRelease(params);
     phys.zd_RayRelease(ray);

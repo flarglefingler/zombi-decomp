@@ -24,6 +24,11 @@ public:
     // A key press: the toggle key opens or closes it; while it's open it takes every key. True
     // when it took the key.
     bool keyPress(const platform::KeyPress& key);
+    // Typed text (the platform's text input: a key's character, a dead key's or an input method's),
+    // into the input line while it's open. True when it took it.
+    bool textInput(const char* utf8);
+    // What an input method is composing, shown at the caret, underlined, until it's typed
+    void setComposition(const char* utf8) { composition_ = utf8; }
     // Every frame: the slide, the caret's blink, the wheel scrolling the scrollback while open
     void update(f32 dt, f32 wheel);
     // The panel into the batch (`scale`: pixels per point); where its bottom is, in pixels
@@ -51,6 +56,7 @@ private:
     f32 height_ = 0.4f;  // con_height: the panel's share of the frame's height
     f32 font_ = 13;      // con_font: points
     std::string corner_;
+    std::string composition_;  // the input method's text being composed
 };
 
 }  // namespace devconsole
