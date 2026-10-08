@@ -15,9 +15,10 @@
 // speed category's draw, the sleeper switch, the rage; the Entity's update and the detector;
 // vt+0x4C: the controller's tick and the behaviours; vt+0x50: the command's resolution), the
 // scripted phases, what its brain reads of it (rabbids/bunny/bunny_controller.h), its hits and the
-// finishing blow's callback (docs/gameplay/melee.md 5.3, 6). Its specials (the jammer, the screamer,
-// the spitter, the explosive, the armored), its loot and serum callbacks, the auto-injector and the
-// sniff pose aren't mirrored (docs/deviations.md T32, T38). docs/gameplay/zombies.md 2, 4.
+// finishing blow's callback (docs/gameplay/melee.md 5.3, 6), the special types' tuning (bunny_actor_
+// specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65). Its loot and serum
+// callbacks, the auto-injector and the sniff pose aren't mirrored (docs/deviations.md T32, T38).
+// docs/gameplay/zombies.md 2, 4.
 namespace physics {
 class zd_Joint;
 }
@@ -78,7 +79,7 @@ public:
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
-    // special zombies' immunities (+0xD26, +0xE94: none here), then the ActorDetector's
+    // explosive's trigger (+0xD26) and the tank's weak point (+0xE94) ([I] not yet), then the ActorDetector's
     // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
     // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const zd_Paf& paf) override;
@@ -92,8 +93,8 @@ public:
     i32 meleeComboCategory() const;
     // 0x10098340: a headshot's rage, 1 / m_RageSettings[the speed category − 1].m_HeadshotsToEnrage
     void rageHeadshot();
-    // The armour (none in the campaign's zombies): m_Armored (+0x4F8: 1 head, 2 spine, 4 forearms,
-    // 8 legs; the reset clears it and the helmet's damage, the tuning's armoured zombie sets it),
+    // The armour (the armored zombies', docs/gameplay/zombie_types.md 4): m_Armored (+0x4F8: 1
+    // head, 2 spine, 4 forearms, 8 legs; the reset clears it and the helmet's damage, the take sets it),
     // m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
     // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0; [I] Normal)
     u32 armoured() const { return armour_; }
@@ -102,10 +103,16 @@ public:
     f32 helmetDamage() const { return helmetDamage_; }
     void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
     f32 helmetMax() const { return helmetMax_; }
-    // +0xE78 (the "E78" kind: [I] the player's zombie, not mirrored: false) and +0xD2E ([I] its
-    // writer isn't traced: false)
+    // +0xE78, the stuck zombie (0x10099340; docs/gameplay/zombie_types.md: [I] not mirrored yet,
+    // false) and +0xD2E, the doctor (the tuning's m_bIsDoctor)
     bool e78() const { return false; }
-    bool d2e() const { return false; }
+    bool d2e() const { return doctor_; }
+    // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
+    bool explosive() const { return explosive_; }      // +0xD26
+    bool spitter() const { return spitter_; }          // +0xCD8
+    bool evolved() const { return evolved_; }          // +0xD25
+    bool superZombie() const { return superZombie_; }  // +0xD24
+    bool screamer() const { return screamer_; }        // +0xCEC
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }
     // vt+0x144 (0x100967A0): 0x100011
@@ -267,6 +274,14 @@ private:
     void sleeperSet(bool on);
     // 0x10098430: the rage by the speed category, and the run's start at full rage
     void rageUpdate(f32 dt);
+    // The special types (bunny_actor_specials.cpp): their reflected fields (the constructor's
+    // part), the take's armored block (0x100994A0, before the perception), its blocks of the
+    // jammer, the explosive, the spitter, the evolved, the super zombie, the screamer and the
+    // doctor (after m_KeepCadaver), and the path's link types (0x100975C0)
+    void specialsRead(const reflx::View& values);
+    void armouredTake(const zd_ZombiTunning& t);
+    void specialsTake(const zd_ZombiTunning& t);
+    void linkTypesSet();
     // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
@@ -340,6 +355,51 @@ private:
     bool registered_ = false;
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4
     zd_ZombiTunning tuning_;     // +0xD30: the spawner's, copied (0x10094350)
+    // The special types' values (0x1009BF30): health, headshot multiplier, punch
+    struct zd_SpecialStats {
+        f32 health = 0, headshot = 0, punch = 0;
+    };
+    zd_SpecialStats jammerStats_;    // +0x4AC m_JammerHealth, +0x4B0 m_Jammer_HeadShot (the punch: +0x49C)
+    zd_SpecialStats explosifStats_;  // +0x4D8, +0x4DC, +0x4E0 m_Explosif_*
+    zd_SpecialStats armoredStats_;   // +0x4FC, +0x500, +0x504 m_Armored_*
+    zd_SpecialStats spitterStats_;   // +0x538, +0x53C, +0x540 m_Spitter_*
+    zd_SpecialStats evolveStats_;    // +0x544, +0x548, +0x54C m_Evolve_*
+    zd_SpecialStats superStats_;     // +0x554, +0x558, +0x55C m_SuperZombie_*
+    zd_SpecialStats screamerStats_;  // +0x574, +0x578, +0x57C m_Screamer_*
+    f32 armoredBurnDuration_ = 0;    // +0x508 m_Armored_BurnDuration
+    f32 jammerReappear_[2] = {};     // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
+    f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
+    f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)
+    f32 spitterSpitTime_[2] = {};    // +0x51C / +0x520 m_Spitter_TimeBetweenTwoSpits (Random…)
+    f32 screamerTimer_[2] = {};      // +0x560 / +0x564 m_Screamer_TimerToScream (RandMax)
+    f32 spawnedFromScreamerVfx_ = 0; // +0x584 m_SpawnedFromScreamer_TimeWithVFX
+    f32 screamerVfx_ = 0;            // +0x580 m_Screamer_TimeWithVFX
+    // Their state (the take's)
+    i32 jammerType_ = 0;             // +0x47C m_JammerType (the tuning's)
+    f32 jammerRadius_ = 0;           // +0x480 m_RadarJammer_Radius (the tuning's m_JamRadius)
+    bool jammerNeedBooh_ = false;    // +0xCC4
+    f32 jammerReappearIn_ = 0;       // +0xCC8: m_JammerTimeBeforeReappearingMaxRand × a draw
+    f32 jammerReattackIn_ = 0;       // +0xCCC: m_JammerTimeBeforeReAttaquingMaxRand × a draw
+    f32 jammerFlickIn_ = 0;          // +0xCD0: m_JammerTimeBetween2FlickMaxRand × the draw
+    f32 jammerFlickClock_ = 0;       // +0xCD4: the same at the take
+    std::vector<u32> jammerPoints_;  // +0xCB0: the teleport points (the tuning's)
+    bool explosive_ = false;         // +0xD26
+    bool exploded_ = false;          // +0xD27
+    bool spitter_ = false;           // +0xCD8
+    f32 spitClock_ = 0;              // +0xCDC: counted by vt+0x48 (every zombie)
+    f32 spitIn_ = 0;                 // +0xCE0: m_Spitter_TimeBetweenTwoSpits + a draw × Random…
+    bool spitE4_ = false;            // +0xCE4
+    bool evolved_ = false;           // +0xD25
+    bool superZombie_ = false;       // +0xD24
+    bool screamer_ = false;          // +0xCEC
+    bool screamForced_ = false;      // +0xCED
+    f32 screamClock_ = 0;            // +0xCF0
+    f32 screamIn_ = 0;               // +0xCF4: m_Screamer_TimerToScream + a draw × RandMax
+    std::vector<u32> screamerList_;  // +0xCF8: the spawners it copies (the tuning's)
+    u32 screamerMax_ = 0;            // +0xD20
+    f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
+    bool doctor_ = false;            // +0xD2E
+    i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
     f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife
     u32 armour_ = 0;             // +0x4F8 m_Armored

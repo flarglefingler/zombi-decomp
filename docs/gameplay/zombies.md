@@ -200,7 +200,7 @@ All in the kit world `_kit_interne` (`F6000A09`); the world's AI modifier `rabbi
 
 ### 3.3 Where the zombies are [V data]
 
-1,304 spawners in 55 worlds, all with `m_ZombiActor` = `Zombie_Actor.obj`. **296 apply at load** (control flags with `0x4`), 1,008 wait for a script; 149 ignore sectors. 177 are special types (88 armored, 40 spitters, 33 explosive, 9 nurses, 3 screamers). `m_SpeedCategory` 1 ×780, 0 ×400, 3 ×77, 2 ×47; `Omniscient` 0 ×968, 1 ×222, 2 ×114; outfit random ×1,254. Stances (their names [I], from the spawners' names): 0 standing and roaming ×878; 2, 18–23, 29–32, 42 dead bodies; 4 crawlers ×54; 6, 8, 9, 14–17 sleepers; 7 crouching (eating) ×38; 11 the office zombie; 27 scripted ×12.
+1,304 spawners in 55 worlds, all with `m_ZombiActor` = `Zombie_Actor.obj`. **296 apply at load** (control flags with `0x4`), 1,008 wait for a script; 149 ignore sectors. 177 have a special body (88 armored, 40 spitters, 33 explosive, 9 nurses, 3 screamers, 4 dead bodies); the types are [zombie_types.md](zombie_types.md). `m_SpeedCategory` 1 ×780, 0 ×400, 3 ×77, 2 ×47; `Omniscient` 0 ×968, 1 ×222, 2 ×114; outfit random ×1,254. Stances (their names [I], from the spawners' names): 0 standing and roaming ×878; 2, 18–23, 29–32, 42 dead bodies; 4 crawlers ×54; 6, 8, 9, 14–17 sleepers; 7 crouching (eating) ×38; 11 the office zombie; 27 scripted ×12.
 
 | Area | Spawners | Applied at load | Roaming | Sleepers | Special |
 |---|---|---|---|---|---|
@@ -233,7 +233,7 @@ Its fields: `C+4` the actor, `C+8` the machine, `C+0x4C` home, **`C+0x58` the cu
 ```
 if no puppet or A+0x2C8: return
 target = C.target(alive); dist = |target − actor| or FLT_MAX
-if !A+0xE78 (not the special "E78" kind):
+if !A+0xE78 (not a stuck zombie, zombie_types.md 10):
     A+0x3CC = active(0x11) || (C+0x148 == 0 && active(7))      // run the detector next frame
     if !active(0x11):
         if C+0x58 && !ended(C+0x58): skip
@@ -256,7 +256,7 @@ The player's hierarchical machine ([../player.md](../player.md), The actor's beh
 | `0x12` | 4 | `0x100B7D20` (kill the handle) | interrupted: the start, and after a behaviour was aborted (a hit reaction, death…) |
 | 7 | 4 | `0x100B8F00` / — / `0x100B6730` | **idle** |
 | 8 | 4 | `0x100B7BA0` (behaviour `0x59`) | frozen for the player's finishing blow |
-| 9 | 4 | `0x100B8D70` / `0x100B6A50` / `0x100B6080` | the special "E78" kind [I: the player zombie] |
+| 9 | 4 | `0x100B8D70` / `0x100B6A50` / `0x100B6080` | the stuck zombie (`A+0xE78`, [zombie_types.md](zombie_types.md) 10) |
 | `0x11` | 4 | `0x100B6A60` / `0x100B6A60` / `0x100B4590` | **active** superstate |
 | `0x19` | `0x11` | — / — / `0x100B4880` | **decide** (the hub; `0x11`'s default child) |
 | 6 | `0x11` | `0x100B8990` (behaviour `0x11`) / `0x100B6960` / `0x100B5C00` | **go to a point** (roam, investigate) |
@@ -386,7 +386,7 @@ Exit: the zombie's paired action killed unless it ended; the prompt cleared; a b
 
 **Death** (the Entity, not the brain) [V]: the Entity update (`0x10253210`, while `+0x2F8`, which `BunnyActor`'s constructor `0x100933C0` sets) sees health 0 (vt+`0x114`, `0x1006D5A0`: the health or the head health at 0) and starts **behaviour 2** (die; class `0x1031A388`, factory `0x1000D9D0`) directly when it may (`0x1025DA60` forced), the time dead `+0x2F4` at 0; its enter (`0x10262980`) sets the health 0, calls the actor's vt+`0x1A8` (the zombie's `0x10095D50`: the stimuli meant for it dropped, `0x102959F0`; run-time control bit `0x40000` cleared on both objects) and switches the puppet's soft collision off (6.5), and it runs until aborted. The subway's dead bodies get there from their scripted phase (health 0 with a dead stance, 4.4 Specials): the death aborts the phase's behaviour, the brain goes to `0x12` and stays (`CanDo(0x17)` fails while the death holds channel 1), so the detector no longer runs; after `m_DeathDuration` (6 s) behaviour 3 (decay, `m_DecayDuration`) unless the cadaver is kept; the enemy manager moves dead zombies to its cadaver list (at most 8, 2 "non-cheap"). The death behaviours abort the brain's handle.
 
-**Specials** (noted only): wolf traps; the jammer, screamer, spitter, explosive, armored, evolved (door coefficient `m_Evolve_DoorBreakCoeff`) and super zombies; the scripted phases (`m_ScriptPhases`: move to `m_Move_DestObj` at `m_Move_Speed`, play a wait animation, loop by a trigger).
+**Specials**: wolf traps; the jammer, screamer, spitter, explosive, armored, evolved, super and stuck zombies and the doctor are [zombie_types.md](zombie_types.md); the scripted phases (`m_ScriptPhases`: move to `m_Move_DestObj` at `m_Move_Speed`, play a wait animation, loop by a trigger).
 
 ### 4.5 Speed category, rage and running [V]
 
