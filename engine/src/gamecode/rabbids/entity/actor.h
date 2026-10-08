@@ -242,6 +242,13 @@ protected:
     // the manager's channel mask (0x1025DE10)
     void behavioursInit(const zd_BehaviourTable& table, u32 mask);
 
+    // The special zombies' tuning (BunnyActor 0x100994A0, docs/gameplay/zombie_types.md): the
+    // headshot multiplier (+0x1C0) and the jammer's combo thresholds ×3 (+0x1D4..+0x1DC)
+    void headshotMultiplierSet(f32 m) { headshotMultiplier_ = m; }
+    void comboThresholdsScale(f32 k) {
+        for (f32& t : comboThreshold_) t = t * k;
+    }
+
     zd_BehaviourManager behaviours_;  // +0x320
     const zd_BehaviourTable* table_;  // +0x324
     zd_MTH_tt_Curve* pathFindRecomputeCoef_ = nullptr;  // +0x218

@@ -303,6 +303,19 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
     return moved;
 }
 
+int PlayerSession::spawnerApply(const big::Library& library, const std::string& name) {
+    int applied = 0;
+    for (const zd_ZombieState& z : zombies()) {
+        if (!z.spawner) continue;
+        obj::GameObject* o = obj::GameObject::from(z.spawner);
+        if (library.nameOf(o->key()).find(name) == std::string::npos) continue;
+        o->zd_ControlApplySet(true);
+        o->zd_ControlRenderSet(true);
+        applied++;
+    }
+    return applied;
+}
+
 bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {
     const size_t comma = spec.find(',');
     const std::string name = spec.substr(0, comma);

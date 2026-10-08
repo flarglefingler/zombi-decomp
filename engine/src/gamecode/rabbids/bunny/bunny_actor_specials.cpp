@@ -1,0 +1,191 @@
+// rabbids::BunnyActor's special types: what the spawner's tuning makes of a zombie (0x100994A0's
+// blocks: the armored, radar jammer, explosive, spitter, evolved, super and screamer zombies and
+// the doctor) and the link types its paths may take (0x100975C0). Each type's behaviours are in
+// their own files. docs/gameplay/zombie_types.md.
+
+#include "rabbids/bunny/base_enemy_puppet.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/random.h"
+#include "rabbids/tuning.h"
+
+namespace rabbids {
+
+void BunnyActor::specialsRead(const reflx::View& values) {
+    // The fields of the registration 0x1009BF30 the take reads
+    Tuning t(values, kClassName);
+    jammerStats_ = {t.f("m_JammerHealth"), t.f("m_Jammer_HeadShot"), t.f("m_JammerDamageFirstattack_Punch")};
+    explosifStats_ = {t.f("m_Explosif_Health"), t.f("m_Explosif_HeadShot"), t.f("m_Explosif_DamageFirstattack_Punch")};
+    armoredStats_ = {t.f("m_Armored_Health"), t.f("m_Armored_HeadShot"), t.f("m_Armored_DamageFirstattack_Punch")};
+    spitterStats_ = {t.f("m_Spitter_Health"), t.f("m_Spitter_HeadShot"), t.f("m_Spitter_DamageFirstattack_Punch")};
+    evolveStats_ = {t.f("m_Evolve_Health"), t.f("m_Evolve_HeadShot"), t.f("m_Evolve_DamageFirstattack_Punch")};
+    superStats_ = {t.f("m_SuperZombie_Health"), t.f("m_SuperZombie_HeadShot"), t.f("m_SuperZombie_DamageFirstattack_Punch")};
+    screamerStats_ = {t.f("m_Screamer_Health"), t.f("m_Screamer_HeadShot"), t.f("m_Screamer_DamageFirstattack_Punch")};
+    armoredBurnDuration_ = t.f("m_Armored_BurnDuration");
+    jammerReappear_[0] = t.f("m_JammerTimeBeforeReappearing");
+    jammerReappear_[1] = t.f("m_JammerTimeBeforeReappearingMaxRand");
+    jammerReattack_[0] = t.f("m_JammerTimeBeforeReAttaquing");
+    jammerReattack_[1] = t.f("m_JammerTimeBeforeReAttaquingMaxRand");
+    jammerFlick_[0] = t.f("m_JammerTimeBetween2Flick");
+    jammerFlick_[1] = t.f("m_JammerTimeBetween2FlickMaxRand");
+    spitterSpitTime_[0] = t.f("m_Spitter_TimeBetweenTwoSpits");
+    spitterSpitTime_[1] = t.f("m_Spitter_RandomTimeBetweenTwoSpits");
+    screamerTimer_[0] = t.f("m_Screamer_TimerToScream");
+    screamerTimer_[1] = t.f("m_Screamer_TimerToScreamRandMax");
+    screamerVfx_ = t.f("m_Screamer_TimeWithVFX");
+    spawnedFromScreamerVfx_ = t.f("m_SpawnedFromScreamer_TimeWithVFX");
+}
+
+void BunnyActor::armouredTake(const zd_ZombiTunning& t) {
+    // 0x100994A0's tank and armored blocks (0x10099504..0x10099645), before the perception's.
+    // The tank's weak point (+0xE94): m_WeakPoint for a tank, a random one (MTH_IntRand(0, 10): 0..9) for
+    // 1; no spawner has m_Tank, so it's 0 ([I] the draw isn't mirrored: unreachable)
+    weakPoint_ = t.tank ? t.weakPoint : 0;
+    if (!t.armored) return;
+    // m_Armored (+0x4F8): the helmet's bit (1) with m_Armored_WithHelmet, then the spine, forearms
+    // and legs (0xE); the stats; walking (speed category 1, no rage)
+    armour_ = t.armoredWithHelmet ? 1u : 0u;
+    if (BaseEnemy_Puppet* p = body()) {
+        // (The Shape_Manager's helmet, 0x100717C0 -> 0x1027B7F0(0x40, helmet), and the puppet's
+        // 0x100869C0(helmet), 0x10086A80: [I] the armored package's)
+        if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(10);  // +0xACC
+        p->categorySet(10);                                                          // vt+0x120
+    }
+    armour_ |= 0xE;
+    maxHealth_ = armoredStats_.health;         // +0x2C0
+    punchDamage_ = armoredStats_.punch;        // +0xBC8
+    headshotMultiplierSet(armoredStats_.headshot);  // +0x1C0
+    speedCategory_ = 1;                        // +0x46C
+    rage_ = 0.0f;                              // +0xE40
+    // (+0x238 = m_Armored_BurnDuration, +0x240 = 0, OBJ_CustomBitsSet(0x40000000): [I] the
+    // armored package's)
+}
+
+void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
+    // 0x100994A0, after m_KeepCadaver: the radar jammer's fields for every zombie (+0x480 the
+    // tuning's m_JamRadius, +0x478 its m_RadarJammer_Enabled, +0x47C its m_JammerType)
+    jammerRadius_ = t.jamRadius;
+    jammer_ = t.radarJammer;
+    jammerType_ = t.jammerType;
+    if (jammer_) {
+        // The radar jammer: the stats, its combo thresholds ×3 (+0x1D4..+0x1DC), +0xCC4 =
+        // m_Jammer_NeedBooh; its body unragdolled and running (+0x44 = 0, +0xACC = 0x1B; the
+        // puppet's 0x10086BF0, +0x601 and CharacterVFX's 0x10268420(1): [I] the jammer's package);
+        // the teleport points (+0xCB0); speed category 3, full rage; the flicker's and the
+        // reappearance's times, three draws of the table
+        maxHealth_ = jammerStats_.health;
+        headshotMultiplierSet(jammerStats_.headshot);
+        comboThresholdsScale(3.0f);
+        jammerNeedBooh_ = t.jammerNeedBooh;
+        if (BaseEnemy_Puppet* p = body()) {
+            p->ragdollAuthorizeSet(false);  // +0x44 m_bAuthorizeRagdoll
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x1B);
+            p->categorySet(0x1B);
+        }
+        jammerPoints_ = t.jammerTeleportPoints;
+        // (+0xCBC, +0xCC0 = 0, +0xD2D = 0)
+        lethalPunch_ = false;
+        speedCategory_ = 3;
+        rage_ = 1.0f;
+        const f32 r = g_zd_RandomTable.next();
+        jammerFlickIn_ = jammerFlick_[1] * r;      // +0xCD0
+        jammerFlickClock_ = jammerFlick_[1] * r;   // +0xCD4
+        jammerReappearIn_ = jammerReappear_[1] * g_zd_RandomTable.next();  // +0xCC8
+        jammerReattackIn_ = jammerReattack_[1] * g_zd_RandomTable.next();  // +0xCCC
+    }
+    explosive_ = t.explosif;  // +0xD26
+    if (explosive_) {
+        // The explosive: the stats, walking, not exploded (+0xD27); its zone object (a copy of
+        // m_Explosif_EffectZoneObj in +0xD28) and its body's category 0x19: [I] the explosive's
+        // package
+        maxHealth_ = explosifStats_.health;
+        punchDamage_ = explosifStats_.punch;
+        exploded_ = false;
+        speedCategory_ = 1;
+        rage_ = 0.0f;
+        headshotMultiplierSet(explosifStats_.headshot);
+        if (BaseEnemy_Puppet* p = body()) {
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x19);
+            p->categorySet(0x19);
+        }
+    }
+    spitter_ = t.spitter;  // +0xCD8
+    if (spitter_) {
+        // The spitter: the stats, always facing its target (+0x224), walking, the spit's clock
+        // (+0xCDC 0) and its next time (+0xCE0, a draw of the table), +0xCE4 0; its dying zone
+        // (m_Spitter_DyingEffectZoneObj: none in the data), its body's category 0xC, P vt+0xD4
+        // +0x160 and CharacterVFX's 0x1026A210: [I] the spitter's package
+        maxHealth_ = spitterStats_.health;
+        punchDamage_ = spitterStats_.punch;
+        headshotMultiplierSet(spitterStats_.headshot);
+        alwaysLookingAtTarget_ = true;
+        speedCategory_ = 1;
+        rage_ = 0.0f;
+        spitClock_ = 0.0f;
+        spitIn_ = spitterSpitTime_[1] * g_zd_RandomTable.next() + spitterSpitTime_[0];
+        spitE4_ = false;
+        if (BaseEnemy_Puppet* p = body()) {
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0xC);
+            p->categorySet(0xC);
+        }
+    }
+    evolved_ = t.evolved;  // +0xD25
+    if (evolved_) {
+        // The evolved zombie: the stats, running (speed category 3, full rage), and the health at
+        // once (vt+0xE0 with the difficulty's coefficient: [I] Normal, 1)
+        maxHealth_ = evolveStats_.health;
+        punchDamage_ = evolveStats_.punch;
+        speedCategory_ = 3;
+        rage_ = 1.0f;
+        headshotMultiplierSet(evolveStats_.headshot);
+        healthSet(1.0f * maxHealth_, false, true);
+    }
+    // 0x100993E0: the super zombie (+0xD24): the stats, running, the health at once (0x100967E0,
+    // [I] Normal); the puppet's 0x10087170 and CharacterVFX's 0x1026AA30: [I] its package
+    superZombie_ = t.superZombie;
+    if (superZombie_) {
+        maxHealth_ = superStats_.health;
+        punchDamage_ = superStats_.punch;
+        headshotMultiplierSet(superStats_.headshot);
+        speedCategory_ = 3;
+        rage_ = 1.0f;
+        healthSet(1.0f * maxHealth_, false, true);
+    }
+    // (0x10099340, the stuck zombie +0xE78 / +0xE74: [I] its package)
+    screamer_ = t.screamer;  // +0xCEC
+    if (screamer_) {
+        // The screamer: the stats, walking, the scream's clock and its next time (a draw), the
+        // spawners it copies and its maximum; its body's category 0x1A, its aura (CharacterVFX
+        // 0x10269D50) and the aura's time (+0xD1C): [I] the screamer's package
+        maxHealth_ = screamerStats_.health;
+        punchDamage_ = screamerStats_.punch;
+        headshotMultiplierSet(screamerStats_.headshot);
+        speedCategory_ = 1;
+        rage_ = 0.0f;
+        screamForced_ = false;
+        screamClock_ = 0.0f;
+        screamIn_ = screamerTimer_[1] * g_zd_RandomTable.next() + screamerTimer_[0];
+        screamerMax_ = t.screamerMax;
+        screamerList_ = t.screamerList;
+        if (BaseEnemy_Puppet* p = body()) {
+            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x1A);
+            p->categorySet(0x1A);
+        }
+    }
+    // The doctor (+0xD2E); its eye's text (m_Text_ExtractDoctorEye into +0xA0C) and the serum
+    // callback's generics (+0x8D0 vt+0xFC / 0xF8 with 0x1000032): [I] its package
+    doctor_ = t.doctor;
+}
+
+void BunnyActor::linkTypesSet() {
+    // 0x100975C0: the link types (+0x284: 1, 2, 4, 8, 0x40, 0x80, 0x200; 0x10 and 0x20 more for an
+    // evolved or super zombie) and the area masks (+0x294: 0xFF)
+    pathLinkTypes_ = {1, 2, 4, 8, 0x40, 0x80, 0x200};
+    pathAreaMasks_ = {0xFF};
+    if (evolved_ || superZombie_) {
+        pathLinkTypes_.push_back(0x10);
+        pathLinkTypes_.push_back(0x20);
+    }
+}
+
+}  // namespace rabbids

@@ -34,6 +34,8 @@ public:
         family_ = managerId;
         outfit_ = outfit;
     }
+    // A special zombie's (0x102BCC80): the family manager id (+0xB4) only
+    void familyManagerSet(i32 managerId) { family_ = managerId; }
     // [I] 0x1027B0D0's part (the actor's spawn data, which the save fills): the shape (m_ShapeIdx,
     // +0x58) the player's survivor wears (docs/deviations.md T19)
     void shapeIndexSet(i32 shape) { spawn_.shape = shape; }

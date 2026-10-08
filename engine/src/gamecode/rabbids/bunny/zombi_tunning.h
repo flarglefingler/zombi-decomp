@@ -13,6 +13,11 @@ namespace rabbids {
 
 struct zd_ZombiTunning {
     i32 speedCategory = 0;          // +0x00 m_SpeedCategory
+    bool radarJammer = false;       // +0x04 m_RadarJammer_Enabled (an int)
+    i32 jammerType = 3;             // +0x08 m_JammerType
+    f32 jamRadius = 0;              // +0x0C m_JamRadius
+    std::vector<u32> jammerTeleportPoints;  // +0x10 m_JammerTeleportPoints (objects' keys)
+    bool jammerNeedBooh = false;    // +0x20 m_Jammer_NeedBooh
     f32 sleeperWakeDistance = 0;    // +0x24 m_sleeper_distance_reveil
     f32 roamingRadius = 0;          // +0x28 m_RoamingRadius
     i32 stance = 0;                 // +0x2C Stance
@@ -28,14 +33,20 @@ struct zd_ZombiTunning {
     bool stimulusSmell = true;      // +0x5A m_Stimulus_Smell
     bool stimulusFlashLight = true; // +0x5B m_Stimulus_FlashLight
     bool stimulusLastKnown = true;  // +0x5C m_Stimulus_LastKnownPosition
+    // (the special types: docs/gameplay/zombie_types.md; the flags are ints, tested != 0)
     bool spitter = false;           // +0x60 m_Spitter
     bool explosif = false;          // +0x64 m_Explosif
     bool tank = false;              // +0x68 m_Tank
+    i32 weakPoint = 0;              // +0x6C m_WeakPoint
     bool armored = false;           // +0x70 m_Armored
+    bool armoredWithHelmet = true;  // +0x74 m_Armored_WithHelmet
     bool evolved = false;           // +0x78 m_Evolved
     bool superZombie = false;       // +0x7C m_SuperZombie
     bool stuckZombie = false;       // +0x80 m_StuckZombie
+    i32 stuckType = 0;              // +0x84 m_StuckZombie_Type
     bool screamer = false;          // +0x88 m_Screamer
+    std::vector<u32> screamerList;  // +0x8C m_ScreamerListToSpawn (spawner objects' keys)
+    u32 screamerMax = 6;            // +0x9C m_Screamer_MaxNbZombie
     bool doctor = false;            // +0xA0 m_bIsDoctor
     u32 constraint = 0;             // +0xA4 m_Constraint (an object's key)
     f32 constraintLength = 1;       // +0xAC m_ConstraintLength
@@ -53,6 +64,7 @@ struct zd_ZombiTunning {
         i32 quantity = 0;
     };
     std::vector<Item> items;        // +0xE8 m_Items (rabbids::...::ItemData: m_Type, m_Quantity)
+    i32 virucidePolicy = 0;         // +0xF8 m_VirucidePolicy
     bool removeFromMusicSystem = false;  // +0xFC
     core::Vec3 offset;              // +0x100 m_Offset
 

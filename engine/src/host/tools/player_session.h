@@ -174,6 +174,11 @@ public:
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
     // (docs/deviations.md 7); how many were moved.
     int spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg);
+    // zd_player --zapply, zd_viewer --play-zapply: the zombie spawners whose object's name contains
+    // `name` applied and rendered, as a script starts one (a sequencer's Exec_GaoControlFlagSet with
+    // mode 1, docs/gameplay/zombies.md 3.1), so a spawner that waits for its script spawns. A test
+    // switch (docs/deviations.md 7); how many were applied.
+    int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     // zd_player --give / zd_viewer --play-give NAME[,clip[,reserve]]: the weapon entity NAME given

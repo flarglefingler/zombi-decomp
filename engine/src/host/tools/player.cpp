@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
+//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -41,6 +41,10 @@
 // of the spawners whose object's name contains NAME.
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
 // name contains NAME there before the first frame, so their zombies spawn there: a test switch
+// (docs/deviations.md 7).
+// --zapply NAME (implies --zombies; any number) applies and renders the spawners whose object's name
+// contains NAME before the first frame (after --zplace), as a script starts a spawner that waits
+// for it (docs/gameplay/zombies.md 3.1), so it spawns once its delay is over: a test switch
 // (docs/deviations.md 7).
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
@@ -173,6 +177,7 @@ int main(int argc, char** argv) {
         f32 yaw = 0;
     };
     std::vector<ZPlace> zplaces;
+    std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
     // --zpaf type,damage,weaponType,part,start,period,count
     u32 zpafType = 0;
     f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
@@ -294,6 +299,9 @@ int main(int argc, char** argv) {
             }
             zp.name = v.substr(0, comma);
             zplaces.push_back(zp);
+            zombies = true;
+        } else if (a == "--zapply") {
+            zapplies.push_back(value());
             zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
@@ -834,6 +842,9 @@ int main(int argc, char** argv) {
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
                     zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
+    // --zapply: the spawners started as a script would, before the first frame (a test switch)
+    for (const std::string& name : zapplies)
+        std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
     print(frame);
     if (zombies) zombiesCheck(frame);
     // --paf: a paf to the player every period (the first a period in), before the frame
