@@ -83,13 +83,16 @@ void Modifier::stateChange(u32 flags) {
     obj::GameObject& o = *owner();
     const core::Mat4 world = o.matrix;  // 0xB652B0 of the object's transform block (+0x74)
     core::Vec3 position{world.m[12], world.m[13], world.m[14]};
-    // The Hips' world translation (0x635660, 0x6379F0: its owner matrix through the object's).
-    // [I] An object's +0x64 (its vt+0x10 gives the position instead) isn't traced; the puppet's is
-    // taken as null.
+    // The Hips' world translation (0x635660, 0x6379F0: its owner matrix through the object's);
+    // without a Hips, the object's volume's centre (+0x64's vt+0x10, 0x6383A3: through the
+    // matrix, as k3d::placeObject's) when it has one (obj::GameObject::volumeUpdate), else its
+    // position
     if (const int hips = skeleton_.find(kHips); hips >= 0) {
         if (!ownersValid_) ownersUpdate();
         const core::Mat4 bone = mth::mul(owners_[size_t(hips)], world);
         position = {bone.m[12], bone.m[13], bone.m[14]};
+    } else if (o.volume && o.volume->kind != k3d::ObjectVolume::Kind::None) {
+        position = k3d::volumeCenter(*o.volume, world);
     }
     for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
 }

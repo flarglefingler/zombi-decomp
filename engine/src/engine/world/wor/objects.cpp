@@ -491,14 +491,15 @@ void Objects::flush() {
 
 void Objects::place(obj::GameObject& o, bool changes) const {
     // 0x63E1E0: an object without a secto mask stays in sector 0 unless its exceptions add
-    // sectors; with one, the sectors its volume overlaps. [I] The volume from its modifiers (the
-    // object's +0x64, 0x63DB30 flag 4) isn't computed: its position is queried. A table's shape
-    // object (+0x18 & 0x200) isn't placed: it has its owner's sectors (tbl/modifier.h).
+    // sectors; with one, the sectors its volume (+0x64, obj::GameObject::volumeUpdate) overlaps, or
+    // without one its position's. A table's shape object (+0x18 & 0x200) isn't placed: it keeps
+    // the sectors its copy took from its owner (tbl/modifier.h).
     if (o.zd_ownerSectors) return;
     const k3d::SectorList before = o.sectors;
     const core::Vec3 pos{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
     if (o.volume && sectors_) {
-        // A level object: by its components' volume, as the scene placed it (k3d/object_volume.h)
+        // By its components' volume: a level object's as the scene placed it (k3d/object_volume.h),
+        // a run-time object's from its last flag 4 (obj::GameObject::volumeUpdate)
         o.sectors = k3d::placeObject(*sectors_, *o.volume, o.control, o.sectoMask, o.sectoExceptions, o.matrix).sectors;
     } else if (sectors_ && !sectors_->empty()) {
         o.sectors = sectors_->objectSectors(o.sectoMask, o.sectoExceptions, nullptr, false, pos);

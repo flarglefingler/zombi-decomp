@@ -4,11 +4,16 @@
 // skeleton bound it (docs/formats/visual.md, Skinned meshes), and with the depth range of draw mask
 // 0x100. The G-buffer pass draws them after the scene's opaque and alpha-tested draws, the spot
 // shadow maps after the scene's casters. A part whose .mat entry has a material animation instance
-// (k3d/material_anim/material_anim.h) draws the instance's active layers instead of its material's. Its SplashRabbids
-// layers draw as the scene's do (the draw loop is the same for every render instance, 0x5A6EA0): blend
-// mode 0 in the G-buffer after the scene's (tech_GBuffer), the others in the forward pass, skinned
-// through FW_vs_Main_Skinning; its Projector layers with projections in the forward pass too
-// (projector_material.mm). What isn't the game's yet: docs/deviations.md T21.
+// (k3d/material_anim/material_anim.h) draws the instance's active layers instead of its material's.
+// Every layer draws in the pass its class and settings pick, as the scene's do (the draw loop is the
+// same for every render instance, 0x5A6EA0): SplashRabbids of blend mode 0 in the G-buffer after the
+// scene's (tech_GBuffer); the other SplashRabbids and the forward BasicRabbids (a transparency, +0x58:
+// the zombies' eyes' wet layer, the explosive's and the nurses' hair, the armoured helmets' visors)
+// in the forward pass, sorted with the scene's; the CrackDirt decals (the hair bands and beards) in
+// the G-buffer after the scene's decals; each skinned when a skeleton bound it (FW_vs_Main_Skinning,
+// GM_vs_Main_Skinning: the PC cache has tech_Forward's and tech_CrackDirt_GM's USE_GEOM1 vertex
+// shaders); its Projector layers with projections in the forward pass too (projector_material.mm).
+// What isn't the game's yet: docs/deviations.md T21.
 #include "render/metal/renderer_impl.h"
 
 #include <bit>
@@ -50,6 +55,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     itemMask.clear();
     itemBlend.clear();
     itemSfxOpaque.clear();
+    itemDecals.clear();
     itemShadowSolid.clear();
     itemShadowMasked.clear();
     sectorLists.resize(sceneSectorLists);
@@ -231,37 +237,46 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                     }
                 }
                 const bool projector = mat->projector != nullptr;
-                const bool gbuffer = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog &&
-                                     mat->alpha != k3d::AlphaMode::Blend;
+                const bool basic = !projector && !mat->sfx && !mat->decal && !mat->sky && !mat->smog;
+                const bool gbuffer = basic && mat->alpha != k3d::AlphaMode::Blend;
+                // A forward BasicRabbids layer (a transparency, +0x58: tech_Forward): the transparency
+                // list's, as the scene's
+                const bool forwardBasic = basic && mat->alpha == k3d::AlphaMode::Blend;
                 // A SplashRabbids layer (an instance's with the instance's values): blend mode 0 in the
                 // G-buffer (tech_GBuffer), the others in the forward pass (encodeForward). [I] Not one
-                // that refracts (the copy pass isn't made for items)
+                // that refracts (the copy pass isn't made for items; no run-time object's material has one)
                 const bool sfxGBuffer = mat->sfx && mat->sfx->p.blendMode == 0;
-                const bool forward = !gbuffer && mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
+                const bool forward = mat->sfx && mat->sfx->p.blendMode != 0 && !mat->sfx->refraction;
+                // A CrackDirt layer: the G-buffer's decals (tech_CrackDirt_GM), after the scene's
+                const bool decal = mat->decal;
                 if (log)
                     LOG_INFO("  part %zu (%u indices%s) %s layer %d%s: %s; %s", p, part.indexCount,
                              part.depthBatch ? ", depth batch" : "", library->nameOf(dl.mtaKey).c_str(), layer,
                              dl.anim ? " (an instance's)" : "",
-                             forward      ? "forward, SplashRabbids"
-                             : projector  ? "forward, Projector"
-                             : sfxGBuffer ? "G-buffer, SplashRabbids"
-                             : !gbuffer   ? "not drawn (a forward BasicRabbids, refracting SplashRabbids, decal or sky layer, T21)"
+                             forward        ? "forward, SplashRabbids"
+                             : forwardBasic ? "forward, BasicRabbids"
+                             : projector    ? "forward, Projector"
+                             : sfxGBuffer   ? "G-buffer, SplashRabbids"
+                             : decal        ? "G-buffer, CrackDirt decal"
+                             : !gbuffer     ? "not drawn (a refracting SplashRabbids, smog or sky layer, T21)"
                              : mat->alpha == k3d::AlphaMode::Mask ? "G-buffer, alpha-tested"
                                                                   : "G-buffer, opaque",
                              shadowRoute);
                 if (gbuffer) {
                     (mat->alpha == k3d::AlphaMode::Mask ? itemMask : itemOpaque).push_back(item);
                     itemDepthRange |= maxZ < 1.0f;
-                } else if (forward || projector) {
+                } else if (forward || forwardBasic || projector) {
                     itemBlend.push_back(item);
                 } else if (sfxGBuffer) {
                     itemSfxOpaque.push_back(item);
+                } else if (decal) {
+                    itemDecals.push_back(item);
                 } else if (logged.emplace((u64(dl.mtaKey) << 8) | u64(layer), true).second) {
-                    // [I] A run-time item's forward BasicRabbids, refracting SplashRabbids, decal or
-                    // sky layer isn't drawn yet (none of the first-person body's materials has one)
+                    // [I] A run-time item's refracting SplashRabbids, smog or sky layer isn't drawn
+                    // (no run-time object's material has one)
                     LOG_WARN("renderer: %s, layer %d of %s: a run-time item's %s layer isn't drawn yet",
                              assets->library().nameOf(it.objectKey).c_str(), layer, assets->library().nameOf(dl.mtaKey).c_str(),
-                             mat->sfx ? "SplashRabbids" : mat->decal ? "decal" : mat->sky ? "sky" : mat->smog ? "smog" : "forward");
+                             mat->sfx ? "refracting SplashRabbids" : mat->sky ? "sky" : "smog");
                 }
             }
         }
@@ -271,6 +286,24 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 bool Renderer::Impl::logItem(u32 objectKey) const {
     // ZD_LOG_ITEMS: 1 every item, else those whose object's name contains the text
     return library && (debug.logItems == "1" || library->nameOf(objectKey).find(debug.logItems) != std::string::npos);
+}
+
+void Renderer::Impl::logItemDraw(const DrawItem& d, const char* pass, const Frustum& frustum) const {
+    // ZD_LOG_ITEMS: a run-time item's draw in the main view: drawn, or culled because none of its
+    // sectors is reached, or it's outside the volumes they're seen through, or outside the frustum
+    // (a SplashRabbids draw isn't frustum-culled, visible())
+    if (debug.logItems.empty() || !logItem(d.objectKey)) return;
+    const k3d::SectorList& sl = sectorLists[d.sectors];
+    std::string s;
+    for (u8 i = 0; i < sl.count; i++) s += core::format("%s%u", i ? "," : "", sl.sector[i]);
+    const bool reached = sectorView.sees(sl), accepted = sectorVisible(d);
+    const bool inFrustum = d.material->sfx || frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
+    LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",
+             library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
+             library ? library->nameOf(d.mtaKey).c_str() : "?", d.layer, pass,
+             !reached ? "culled: no sector reached" : !accepted ? "culled: outside the sectors' volumes"
+                                                    : !inFrustum ? "culled: outside the frustum" : "drawn",
+             s.c_str(), d.center.x, d.center.y, d.center.z, d.radius);
 }
 
 void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,

@@ -39,6 +39,10 @@ struct ObjectVolume {
 // the apex and the discs at far·cos(a) and far along the axis.
 WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle);
 
+// The volume's centre in the world (vt+0x10: a sphere's or box's centre moved by the matrix,
+// 0xB66800; a cone's apex plus half its length along the (scaled) Y axis, 0xB787B0).
+core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m);
+
 // The world box of an object's volume (sphere: centre moved, radius unscaled, 0xB668D0; box:
 // |M| x half-size, 0xB705D0, with its axes for the tree's plane tests).
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m);

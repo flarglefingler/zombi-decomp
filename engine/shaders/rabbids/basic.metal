@@ -76,7 +76,9 @@ vertex GBufferVertexOut GM_vs_Main(VertexIn in [[stage_in]],
 
 // GM_vs_Main with USE_GEOM1 (a skinned mesh, include/OpGeom.h): the position, normal and tangent
 // through the vertex's bones first (OpGeomPosNrmTgt), then as GM_vs_Main. A skinned draw's model
-// matrix is the skeleton's object's (k3d::VisualItem).
+// matrix is the skeleton's object's (k3d::VisualItem). A run-time object's skinned CrackDirt decal
+// (the zombies' hair bands and beards) draws through it too: the PC cache has tech_CrackDirt_GM's
+// vertex shaders with USE_GEOM1 (0x0124000000000012: USE_RLI1, USE_GEOM1, USE_COMPRESSED_POS).
 vertex GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
                                             constant FrameUniforms& frame [[buffer(1)]],
                                             constant DrawUniforms& draw [[buffer(2)]],
@@ -176,23 +178,23 @@ struct ForwardVertexOut {
     float2 envAtt;       // f4_ViewPosEnv0Att.w, f4_Env1Att.w (x MAX_RGB10A2_RANGE)
 };
 
-vertex ForwardVertexOut FW_vs_Main(VertexIn in [[stage_in]],
-                                   constant FrameUniforms& frame [[buffer(1)]],
-                                   constant DrawUniforms& draw [[buffer(2)]],
-                                   constant GpuLight* lights [[buffer(3)]]) {
+// FW_vs_Main's body, from the object-space position, normal and tangent (the vertex's own, or skinned)
+static inline ForwardVertexOut forwardVertex(float3 position, float3 normal, float4 tangent, float2 uv0, float2 uv1,
+                                             float4 color, constant FrameUniforms& frame, constant DrawUniforms& draw,
+                                             constant GpuLight* lights) {
     ForwardVertexOut out;
-    float4 world = draw.model * float4(in.position, 1.0);
-    out.position = draw.modelViewProj * float4(in.position, 1.0);
+    float4 world = draw.model * float4(position, 1.0);
+    out.position = draw.modelViewProj * float4(position, 1.0);
     out.worldPos = world.xyz;
-    out.uv0 = in.uv0;
-    out.uv1 = in.uv1;
-    out.color = in.color;
-    const float3 n = normalize((draw.model * float4(in.normal, 0.0)).xyz);
+    out.uv0 = uv0;
+    out.uv1 = uv1;
+    out.color = color;
+    const float3 n = normalize((draw.model * float4(normal, 0.0)).xyz);
     out.normal = n;
     // The forward binormal is cross(T, N), the G-buffer's cross(N, T) (known-bugs.md #13)
-    const float3 t = normalize((draw.model * float4(in.tangent.xyz, 0.0)).xyz);
+    const float3 t = normalize((draw.model * float4(tangent.xyz, 0.0)).xyz);
     out.tangent = t;
-    out.binormal = normalize(cross(t, n) * in.tangent.w);
+    out.binormal = normalize(cross(t, n) * tangent.w);
     out.vtxLighting = 0.0;
     out.lightDir = n * 0.0001;
     out.envAtt = 0.0;
@@ -206,6 +208,29 @@ vertex ForwardVertexOut FW_vs_Main(VertexIn in [[stage_in]],
         out.envAtt *= kMaxRgb10a2Range;
     }
     return out;
+}
+
+vertex ForwardVertexOut FW_vs_Main(VertexIn in [[stage_in]],
+                                   constant FrameUniforms& frame [[buffer(1)]],
+                                   constant DrawUniforms& draw [[buffer(2)]],
+                                   constant GpuLight* lights [[buffer(3)]]) {
+    return forwardVertex(in.position, in.normal, in.tangent, in.uv0, in.uv1, in.color, frame, draw, lights);
+}
+
+// FW_vs_Main with USE_GEOM1 (a run-time object's skinned mesh: the PC cache's tech_Forward vertex
+// shaders with it, e.g. 0x01240000000930AD, the zombies' eyes' and the visors' define sets): the
+// position, normal and tangent through the vertex's bones first (OpGeomPosNrmTgt), then as FW_vs_Main.
+vertex ForwardVertexOut FW_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
+                                            constant FrameUniforms& frame [[buffer(1)]],
+                                            constant DrawUniforms& draw [[buffer(2)]],
+                                            constant GpuLight* lights [[buffer(3)]],
+                                            constant float4* palette [[buffer(kSkinPaletteBuffer)]]) {
+    float4 skin[3];
+    skinningMat(palette, in.geom0, in.geom1, skin);
+    const float3 position = opGeomPos(in.position, skin);
+    const float3 normal = opGeomDirection(in.normal, skin);
+    const float4 tangent = float4(opGeomDirection(in.tangent.xyz, skin), in.tangent.w);
+    return forwardVertex(position, normal, tangent, in.uv0, in.uv1, in.color, frame, draw, lights);
 }
 
 fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],

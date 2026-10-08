@@ -60,6 +60,11 @@ WorldBox coneBox(core::Vec3 apex, core::Vec3 axis, f32 length, f32 angle) {
     return {(lo + hi) * 0.5f, (hi - lo) * 0.5f};
 }
 
+core::Vec3 volumeCenter(const ObjectVolume& v, const core::Mat4& m) {
+    if (v.kind == ObjectVolume::Kind::Cone) return core::Vec3{m.m[12], m.m[13], m.m[14]} + core::Vec3{m.m[4], m.m[5], m.m[6]} * (v.far * 0.5f);
+    return m.transformPoint(v.center);
+}
+
 WorldBox worldBox(const ObjectVolume& v, const core::Mat4& m) {
     if (v.kind == ObjectVolume::Kind::Cone) return coneBox({m.m[12], m.m[13], m.m[14]}, {m.m[4], m.m[5], m.m[6]}, v.far, v.angle);
     const core::Vec3 c = m.transformPoint(v.center);
@@ -140,10 +145,7 @@ SectorPlacement placeObject(const SectorSystem& sectors, const ObjectVolume& vol
     p.hasVolume = volume.kind != ObjectVolume::Kind::None && !p.infinite;
     p.box = p.hasVolume ? worldBox(volume, world) : WorldBox{};
     p.byCenter = p.hasVolume && (controlFlags & obj::kControlSectoByCenter);
-    if (p.byCenter) {
-        p.point = volume.kind == ObjectVolume::Kind::Cone ? position + core::Vec3{world.m[4], world.m[5], world.m[6]} * (volume.far * 0.5f)
-                                                          : world.transformPoint(volume.center);
-    }
+    if (p.byCenter) p.point = volumeCenter(volume, world);
     p.sectors = sectors.objectSectors(sectoMask, exceptions, p.hasVolume && !p.byCenter ? &p.box : nullptr, p.infinite, p.point,
                                       &p.outside);
     return p;

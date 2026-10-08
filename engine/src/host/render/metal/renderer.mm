@@ -488,22 +488,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
         for (int k = 0; k < 2; k++) {
             for (const DrawItem& d : *lists[k]) {
-                if (!capture && !debug.logItems.empty() && logItem(d.objectKey)) {
-                    // ZD_LOG_ITEMS: each run-time item's draw in the main view: drawn, or culled
-                    // because none of its sectors is reached, or it's outside the volumes they're
-                    // seen through, or outside the frustum
-                    const k3d::SectorList& sl = sectorLists[d.sectors];
-                    std::string s;
-                    for (u8 i = 0; i < sl.count; i++) s += core::format("%s%u", i ? "," : "", sl.sector[i]);
-                    const bool reached = sectorView.sees(sl), accepted = sectorVisible(d);
-                    const bool inFrustum = frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
-                    LOG_INFO("item %s part %td %s layer %d (%s): %s; sectors [%s], centre %.3f %.3f %.3f radius %.3f",
-                             library ? library->nameOf(d.objectKey).c_str() : "?", d.part - d.mesh->parts.data(),
-                             library ? library->nameOf(d.mtaKey).c_str() : "?", d.layer, k == 0 ? "opaque" : "alpha-tested",
-                             !reached ? "culled: no sector reached" : !accepted ? "culled: outside the sectors' volumes"
-                                                                    : !inFrustum ? "culled: outside the frustum" : "drawn",
-                             s.c_str(), d.center.x, d.center.y, d.center.z, d.radius);
-                }
+                if (!capture) logItemDraw(d, k == 0 ? "opaque" : "alpha-tested", frustum);
                 if (!visible(frustum, d)) continue;
                 [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
                                                    : (d.palette ? gbufferMaskSkinned : gbufferMask)];
@@ -536,6 +521,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setVertexBuffer:frameLights offset:0 atIndex:3];
         const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
         for (const DrawItem& d : itemSfxOpaque) {
+            if (!capture) logItemDraw(d, "G-buffer SplashRabbids", frustum);
             if (!visible(frustum, d)) continue;
             [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
             const SfxMaterial& m = *d.material->sfx;
@@ -576,6 +562,20 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         if (!visible(frustum, d)) continue;
         [enc setRenderPipelineState:decalPipelines[d.material->decalBlend][d.material->decalTargets]];
         drawItem(enc, d, stats, true);
+    }
+    // The run-time objects' CrackDirt layers (visual_items.mm: the zombies' hair bands and beards),
+    // skinned, culled by their instance's volume as the items' other draws. [I] After the scene's:
+    // the game's decal list takes the items in its collection's order (sector by sector), which
+    // isn't mirrored
+    {
+        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
+        for (const DrawItem& d : itemDecals) {
+            if (!capture) logItemDraw(d, "decal", frustum);
+            if (!visible(frustum, d)) continue;
+            const u32 b = d.material->decalBlend, t = d.material->decalTargets;
+            [enc setRenderPipelineState:d.palette ? decalPipelinesSkinned[b][t] : decalPipelines[b][t]];
+            drawVisualItem(enc, d, stats, true, gw, gh);
+        }
     }
     [enc endEncoding];
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
@@ -779,6 +779,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     }
 
     // Forward (the transparency list, 0x4809E0): alpha-blended BasicRabbids and SplashRabbids.
+    if (!capture)
+        for (const DrawItem& d : itemBlend)
+            logItemDraw(d, d.material->projector ? "forward Projector" : d.material->sfx ? "forward SplashRabbids" : "forward BasicRabbids",
+                        frustum);
     encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices, stats);
     if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
     return fu;

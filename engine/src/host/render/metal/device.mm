@@ -58,9 +58,11 @@ id<MTLRenderPipelineState> Renderer::Impl::makePipeline(id<MTLFunction> vs, id<M
 
 // CrackDirt blend states (0x4EF9A0): alpha blend, additive, or multiply; each target
 // written (RGB only) only when the decal has the matching texture.
-id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(MTLVertexDescriptor* vd, u32 blendMode, u32 targets) {
+// vs: rabbids/basic.metal's GM_vs_Main, or GM_vs_Main_Skinning for a run-time object's skinned decal
+id<MTLRenderPipelineState> Renderer::Impl::makeDecalPipeline(id<MTLFunction> vs, MTLVertexDescriptor* vd, u32 blendMode,
+                                                             u32 targets) {
     MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
-    pd.vertexFunction = fn("rabbids/basic", "GM_vs_Main");
+    pd.vertexFunction = vs;
     pd.fragmentFunction = fn("material/crackDirt", "ps_CrackDirt_GBufferMonoPass");
     pd.vertexDescriptor = vd;
     const MTLPixelFormat formats[4] = {kAlbedoFormat, kNormalFormat, kPrecompFormat, kLightParamsFormat};
@@ -345,6 +347,10 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
                                          fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, svd);
         id<MTLFunction> skinnedSfx = fn("rabbids/SfxMat", "FW_vs_Main_Skinning");
         for (u32 b = 0; b < 5; b++) sfxForwardSkinned[b] = makeSfxPipeline(skinnedSfx, sfxForwardPs, kHdrFormat, b, svd);
+        // A run-time object's skinned forward BasicRabbids layers (the zombies' eyes, hair and visors)
+        id<MTLFunction> skinnedFw = fn("rabbids/basic", "FW_vs_Main_Skinning");
+        for (u32 b = 1; b < 5; b++)
+            forwardBasicSkinned[b] = makeSfxPipeline(skinnedFw, fn("rabbids/basic", "FW_ps_Main"), kHdrFormat, b, svd);
         sfxGBufferSkinned = makePipeline(skinnedSfx, sfxGBufferPs, gbuf, kDepthFormatMtl(), svd, false, kStencilFormat);
         id<MTLFunction> projPs = fn("material/ProjectorMaterial", "FW_ps_Main");
         id<MTLFunction> projVs = fn("material/ProjectorMaterial", "FW_vs_Main");
@@ -384,8 +390,15 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         shaftComposite = makePipeline(quad, fn("core/utils", "ps_MulConst_Shaft"), {kHdrFormat}, kDepthFormatMtl(), nil);
         buildShaftMesh();
     }
-    for (u32 b = 0; b < 3; b++)
-        for (u32 t = 0; t < 8; t++) decalPipelines[b][t] = makeDecalPipeline(vd, b, t);
+    {
+        // The CrackDirt decals: the scene's, and a run-time object's skinned ones (visual_items.mm)
+        id<MTLFunction> gm = fn("rabbids/basic", "GM_vs_Main"), gmSkinned = fn("rabbids/basic", "GM_vs_Main_Skinning");
+        for (u32 b = 0; b < 3; b++)
+            for (u32 t = 0; t < 8; t++) {
+                decalPipelines[b][t] = makeDecalPipeline(gm, vd, b, t);
+                decalPipelinesSkinned[b][t] = makeDecalPipeline(gmSkinned, skinnedVertexDescriptor, b, t);
+            }
+    }
     setupTextureProjection();
 
     MTLDepthStencilDescriptor* dd = [MTLDepthStencilDescriptor new];

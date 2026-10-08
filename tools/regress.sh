@@ -119,6 +119,11 @@ RENDERS=(
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "bat_blood||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_BaseballBat_Entity --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
   "bat_arms_blood||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_BaseballBat_Entity --play-matanim arms,0xE,1,0.5 --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
+  "zombie_hair_explosive||--wog M15_PalacetoPalaceSAS1 --play --play-input 40~. --fov 50 --play-camera -297.8033,79.754,7.29,-121.416,0"
+  "zombie_hair_nurse||--wog M15_PalacetoPalaceSAS1 --play --play-input 40~. --fov 50 --play-camera -303.5233,108.069,11.03,-5.454,0"
+  "zombie_visor_armored||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 50 --play-camera -284.9152,25.522,7.45,82.609,0"
+  "zombie_hair_band||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -302.6343,28.8657,7.4,-135,0"
+  "zombie_floating_head||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -296.1289,35.3711,7.4,-135,0"
 )
 
 # name | tool and arguments (the data directory is added after the tool)
