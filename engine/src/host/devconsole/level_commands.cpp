@@ -22,7 +22,7 @@ namespace {
 // their values from world keys
 const std::set<std::string> kValueOptions = {
     "--data", "--worlog", "--map", "--wog", "--screenshot", "--camera", "--path", "--replay", "--fov", "--frames", "--time",
-    "--size", "--play-input", "--play-shots", "--play-start", "--play-give", "--play-omniscient", "--play-zpaf", "--play-zplace",
+    "--size", "--play-input", "--play-shots", "--play-start", "--play-give", "--play-omniscient", "--play-zpaf", "--play-zplace", "--play-zevolved", "--play-zapply",
     "--play-matanim", "--play-paf", "--local-second"};
 
 // The viewer's arguments without the options in `drop` (and their values); `dropWorlds`: without
@@ -103,7 +103,7 @@ void registerLevelCommands(Console& console, const ViewerLink& link) {
              }
              std::vector<std::string> args =
                  without(console.launch().viewerArgs,
-                         {"--map", "--wog", "--camera", "--play-start", "--play-zplace", "--path", "--replay", "--list-wogs"}, true);
+                         {"--map", "--wog", "--camera", "--play-start", "--play-zplace", "--play-zevolved", "--path", "--replay", "--list-wogs"}, true);
              args.push_back("--wog");
              args.push_back(found);
              restartWith(args);
