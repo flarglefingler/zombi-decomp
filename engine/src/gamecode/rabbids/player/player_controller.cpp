@@ -199,7 +199,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     core::Vec3 mv = in_->stick;
     if (std::fabs(mv.x) < 0.2f) mv.x = 0.0f;
     if (std::fabs(mv.y) < 0.2f) mv.y = 0.0f;
-    // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³): no pad, zero. The
+    // The look stick (+0x70; × its curve, 0x100E33B0; under 0.2: 0.2·(5·v)³). The
     // mouse (FUN_10196E70) accumulates an offset, ±1 at most, 1/6000 a count (0x1032AF54)
     core::Vec3 lk{in_->padLook.x, in_->padLook.y, 0.0f};
     for (f32* c : {&lk.x, &lk.y})

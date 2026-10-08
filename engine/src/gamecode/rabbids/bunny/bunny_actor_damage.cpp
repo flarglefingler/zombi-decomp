@@ -32,8 +32,9 @@ i32 weaponSwitch(i32 weaponType) {
 void BunnyActor::pafReceive(const zd_Paf& paf) {
     // 0x10097F20. A radar jammer (+0x478), or a zombie whose puppet (vt+0x94(0)) is on the ground
     // (category 6: a sleeper), keeps a player sender's (type 0x15) object reference as its
-    // attacker (+0x410, OBJ_ObjRefGet), the target 0x10258260 falls back on; the immunities of the
-    // specials' parts (+0xD26 armour, +0xE94 the jammer's bones) don't apply to this one. Then the
+    // attacker (+0x410, OBJ_ObjRefGet), the target 0x10258260 falls back on; the explosive's trigger
+    // (+0xD26) and the tank's weak point (+0xE94): [I] not mirrored yet (docs/gameplay/
+    // zombie_types.md 6.2, 11.1). Then the
     // ActorDetector's 0x10258810: the dispatch (0x10255510) and the detector's learning, not made
     // for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window (+0xA64 ≥ 0), nor
     // (a jammer's, [I] not mirrored) while its behaviour 0x50 runs (0x1025DA10)

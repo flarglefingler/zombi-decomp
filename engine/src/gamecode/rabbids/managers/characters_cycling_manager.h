@@ -76,6 +76,13 @@ public:
     // the Shape_Manager's family and outfit (+0xB4, +0xB8), the voice (0x102BD720); the body, null
     // when something is missing
     zd_OBJ* bodyMake(const std::vector<i32>& familySet, i32 outfit);
+    // 0x102BCC80: a special zombie (docs/gameplay/zombie_types.md 2): the body a copy of
+    // m_SpecialsZombies' puppet for `special` (0x102BD340), the zombie fixed part's modifiers put
+    // in (0x102BD620), a copy of the actor template linked to it (0x1025C7C0), the body's
+    // Shape_Manager's family manager (+0xB4 = 0x102BCEA0(special)), picks and set-up, and its voice
+    // (0x102BD720, male, the armored banks for 22) unless the body has its own voice kit (ID 0);
+    // the actor's object, null when something is missing (what was made is destroyed)
+    zd_OBJ* specialMake(zd_OBJ* actorTemplate, i32 special);
     // 0x102BCEA0: a family's outfit manager id (m_MngId)
     static i32 familyManagerId(i32 family);
 
@@ -93,6 +100,9 @@ private:
     std::vector<u32> soundBanks_;          // +0x30 m_SoundBanks
     std::vector<u32> femaleSoundBanks_;    // +0x40 m_FemaleSoundBanks
     std::vector<u32> armoredSoundBanks_;   // +0x50 m_ArmoredSoundBanks
+    // +0x98 m_SpecialsZombies (rabbids::CharacterInfos {m_Family, m_ZombiePuppet}), in file order
+    // (0x102BD340 takes the first of a family)
+    std::vector<std::pair<i32, u32>> specials_;
     ai::Model* soundBankObject_ = nullptr; // +0xF4
     std::map<i32, EnumObjectManager*> outfits_;    // +0xC8
     std::map<i32, EnumListEnumManager*> lists_;    // +0xD0

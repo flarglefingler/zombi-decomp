@@ -1,0 +1,41 @@
+#pragma once
+
+#include "core/math.h"
+
+// The pad half of the exe's io::Interface (vtable 0xD14768). The DLL obtains it from the
+// interface registry, as it does the other engine interfaces. The host supplies XInput state;
+// the engine applies Gear's button and axis rules before these LyN-facing methods read it.
+namespace io {
+
+struct XInputPad {
+    bool connected = false;
+    u32 packet = 0;
+    u16 buttons = 0;
+    u8 leftTrigger = 0, rightTrigger = 0;
+    i16 thumbLX = 0, thumbLY = 0, thumbRX = 0, thumbRY = 0;
+};
+
+class Interface {
+public:
+    // 0x10196F80 asks vt+0x20 for the Xbox pad's index (0xBA09D0: 0 if pad 0 exists, -1 if not).
+    virtual i32 zd_XboxPadIndex() const = 0;
+    // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.
+    virtual bool zd_PadExists(i32 pad) const = 0;
+    virtual void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const = 0;
+    // vt+0x64: 0xBB4AB0 -> 0xBB81F0, whether the pad has its player-slot registration.
+    virtual bool zd_PadInUse(i32 pad) const = 0;
+    // vt+0xA0 / +0xA4 / +0xA8: 0xBB4960 / 0xBB4820 / 0xBB48C0, LyN button masks.
+    virtual bool zd_PadHeld(i32 pad, u32 mask) const = 0;
+    virtual bool zd_PadJustPressed(i32 pad, u32 mask) const = 0;
+    virtual bool zd_PadJustReleased(i32 pad, u32 mask) const = 0;
+    // 0x10001A80 / 0x10001840 / 0x10001960 only test keys and pads when the game's display is
+    // the active window. The host supplies that state in place of GetActiveWindow.
+    virtual bool zd_WindowActive() const = 0;
+    // io::Interface vt+0xBC: pad, motor (0/1), force 0..1, duration in seconds.
+    virtual void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) = 0;
+
+protected:
+    ~Interface() = default;
+};
+
+}  // namespace io

@@ -51,6 +51,8 @@ public:
 
     // The actor it's the puppet of (+0xBC, Puppet::setActor 0x10274B00): the player's
     PlayableActor* actor() const;
+    // vt+0x5C (0x100747E0): list-5000 id 0 queues the actor's m_Rumble_Default.
+    void effectSignal(i32 id) override;
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags) override;

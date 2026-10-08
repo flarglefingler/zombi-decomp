@@ -21,12 +21,12 @@ class Puppet;
 class CharacterVFX {
 public:
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
-    // random table (+0x33C = (value + 1) × 0.4: the first period of the special zombies' check,
-    // 0x1026AF90, which the init sets back to 0)
+    // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
+    // which the init sets back to 0; docs/gameplay/zombie_types.md 12.4)
     explicit CharacterVFX(const reflx::View& values);
 
     // 0x1026B410 (from the BaseEnemy_Puppet's init 0x100D0490): the puppet (+0x358), its object
-    // (+0x1A4), skeleton (+0x1A8) and table (+0x1AC); the special zombies' timers and positions 0
+    // (+0x1A4), skeleton (+0x1A8) and table (+0x1AC); the rain's timer and position 0
     void init(Puppet* puppet);
     // The rabbids::BunnyPuppet's vt+0x1A8 (0x10086A60): m_VisualId_Normal (+0) = 100
     void visualNormalSet(i32 id) { visualNormal_ = id; }

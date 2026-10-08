@@ -198,7 +198,8 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
 
 void CAM_PlayableActorCamera::thirdPersonEnd() {
     // The target's puppet's actor's (vt+0xAC -> vt+0x12C) m_Rumble_Decorpo (+0xB28) to the pads'
-    // rumble (0x10194510: the AI manager's +0x90, 0x102BE6B0). [I] No pad rumble: not mirrored
+    // rumble (0x10194510: the AI manager's +0x90, 0x102BE6B0).
+    if (target_) target_->rumbleDecorpo();
 }
 
 void CAM_PlayableActorCamera::deadSet(bool dead) {

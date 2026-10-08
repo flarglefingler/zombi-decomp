@@ -1,7 +1,7 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
-//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
+//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
+//           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -42,6 +42,10 @@
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
 // name contains NAME there before the first frame, so their zombies spawn there: a test switch
 // (docs/deviations.md 7).
+// --zapply NAME (implies --zombies; any number) applies and renders the spawners whose object's name
+// contains NAME before the first frame (after --zplace), as a script starts a spawner that waits
+// for it (docs/gameplay/zombies.md 3.1), so it spawns once its delay is over: a test switch
+// (docs/deviations.md 7).
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
 // player through the navigation links and doors: a test switch (docs/deviations.md 7).
@@ -73,6 +77,7 @@
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
 // movie element's property the gamecode sets ("frame time hud player element.property = value",
 // "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
+// --rumble prints each motor pulse that would be sent to the XInput pad (16-bit force, milliseconds).
 // --gore (docs/gameplay/gore.md 13) prints the effects as the gamecode makes them: a line per effect
 // object spawned ("gore spawn fxN template by object bone pos X Y Z": its template, the object of
 // the puppet that spawned it, the bone it's linked to and its matrix), per state change of an
@@ -177,6 +182,7 @@ int main(int argc, char** argv) {
         f32 yaw = 0;
     };
     std::vector<ZPlace> zplaces;
+    std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
     // --zpaf type,damage,weaponType,part,start,period,count
     u32 zpafType = 0;
     f32 zpafDamage = 0, zpafStart = 0, zpafPeriod = 0;
@@ -205,6 +211,7 @@ int main(int argc, char** argv) {
         f32 value = 0;
     };
     std::vector<RagdollCommand> zcmds;
+    bool rumble = false;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -301,6 +308,9 @@ int main(int argc, char** argv) {
             zp.name = v.substr(0, comma);
             zplaces.push_back(zp);
             zombies = true;
+        } else if (a == "--zapply") {
+            zapplies.push_back(value());
+            zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
             MatAnimSwitch ms;
@@ -331,6 +341,8 @@ int main(int argc, char** argv) {
             interact = true;
         } else if (a == "--hud") {
             hud = true;
+        } else if (a == "--rumble") {
+            rumble = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--sound") {
@@ -379,6 +391,10 @@ int main(int argc, char** argv) {
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
     u32 hudFrame = 0;  // the frame being run (0: the start)
+    if (rumble)
+        player.setPadRumbleOutput([&](i32 pad, u16 low, u16 high, u32 ms) {
+            std::printf("%6u %7.3f rumble pad %d low %u high %u duration_ms %u\n", hudFrame, hudFrame * dt, pad, low, high, ms);
+        });
     if (hud)
         player.setFireEventLog([&](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
             std::string list;
@@ -858,6 +874,9 @@ int main(int argc, char** argv) {
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
                     zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
+    // --zapply: the spawners started as a script would, before the first frame (a test switch)
+    for (const std::string& name : zapplies)
+        std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
     print(frame);
     if (zombies) zombiesCheck(frame);
     // --paf: a paf to the player every period (the first a period in), before the frame

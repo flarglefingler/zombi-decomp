@@ -15,6 +15,13 @@ namespace rabbids {
 
 PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbids::Actor"), kClassName) {
     Tuning t(actor, kClassName);
+    rumbleClimbObstacle_ = PadRumbleDescriptor::read(actor, "m_Rumble_ClimbObstacle");
+    rumbleDecorpo_ = PadRumbleDescriptor::read(actor, "m_Rumble_Decorpo");
+    rumbleDefault_ = PadRumbleDescriptor::read(actor, "m_Rumble_Default");
+    rumbleStamina_ = PadRumbleDescriptor::read(actor, "m_Rumble_Stamina");
+    rumbleHit_ = PadRumbleDescriptor::read(actor, "m_Rumble_Hit");
+    rumbleGrabEnter_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabEnter");
+    rumbleGrabNearly_ = PadRumbleDescriptor::read(actor, "m_Rumble_GrabNearly");
     stimuliLoad(actor);
     attackedLoad(actor);
     // Controller type 1 (keyboard and mouse) reads tweak index 0 (docs/player.md, Keys to stick).
@@ -38,6 +45,21 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     tweak_.axeConvertionFromPadAngle = curveGet(m.key("AxeConvertionFromPadAngle"));
     tweak_.speedFactorInWater = curveGet(m.key("speedFactor_InWater"));
     if (tweak_.calibration) LOG_WARN("rabbids::PlayableActor: the move CalibrationCurve (FUN_100E3290) isn't implemented");
+
+    // 0x100EFA70: Xbox controller type 1 uses tweak index 0, with the IS_ fields when aiming.
+    const reflx::View rv = actor.element("m_RotationTweaks", 0);
+    if (!rv.valid()) LOG_ERROR("rabbids::PlayableActor: no m_RotationTweaks[0]");
+    Tuning rot(rv, "m_RotationTweaks[0]");
+    rotationTweak_.runningCoef = rot.f("rotationRunningCoef");
+    const char* prefix[2] = {"", "IS_"};
+    for (int profile = 0; profile < 2; profile++) {
+        auto field = [&](const char* name) { return std::string(prefix[profile]) + name; };
+        rotationTweak_.speedMax[profile] = curveGet(rot.key(field("rotationSpeedMaxFromToggle_Hor").c_str()));
+        rotationTweak_.padValueFromAngle[profile] = curveGet(rot.key(field("rotationPadValueFromAngle").c_str()));
+        rotationTweak_.speedFromAngle[profile] = curveGet(rot.key(field("rotationSpeedFromAngle").c_str()));
+        rotationTweak_.blendIncrease[profile] = rot.f(field("RotBlendIncrease").c_str());
+        rotationTweak_.blendDecrease[profile] = rot.f(field("RotBlendDecrease").c_str());
+    }
 
     // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
     damageable_ = true;
@@ -252,9 +274,12 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
             // (vt+0x12C first: 0x100DF6B0, which returns the actor and does nothing)
             delta = (staminaLow_ ? staminaRefillLow_[e] : staminaRefill_[e]) * dt;  // FUN_100E0CD0
         } else {
-            // (At stamina 0, once until the actor's reset 0x100E7C70 (+0xC51): 0x100E22F0, the pad's
-            // rumble m_Rumble_Stamina through the managers' +0x90 (0x102BE6B0). Not mirrored: no
-            // pad.)
+            // At stamina 0, once until reset (+0xC51): 0x100E22F0 queues m_Rumble_Stamina.
+            // The shipped PC descriptor is mode 0 with a null curve, so 0x102BE6B0 discards it.
+            if (stamina_ <= 0.0f && !staminaRumbleQueued_) {
+                PadRumble::queue(rumbleStamina_);
+                staminaRumbleQueued_ = true;
+            }
             refillDelay_ = refillDelay_ - dt;
         }
     }

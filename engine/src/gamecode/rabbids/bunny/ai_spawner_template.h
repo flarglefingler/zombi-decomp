@@ -37,7 +37,7 @@ public:
     void zd_Update(f32 dt) override;
 
     // 0x1023CF20: the zombie made (the characters manager's 0x102BCBE0 for a family's, 0x102BCC80
-    // for a special: [I] not mirrored), its items' policy, and its entity's ready callback
+    // for a special), its items' policy, and its entity's ready callback
     // (0x1023D390) asked of the entity manager; the zombie's object, null when none
     zd_OBJ* spawn();
 

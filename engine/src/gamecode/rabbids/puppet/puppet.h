@@ -279,6 +279,8 @@ public:
     // 0x10276530: a ragdoll may run: m_bAuthorizeRagdoll (+0x44), and one runs already (+0x280,
     // +0x284) or the enemy manager's awake ragdolls (+0x298) are under its cap (+0x29C)
     bool ragdollAllowed() const;
+    // +0x44 m_bAuthorizeRagdoll cleared by the jammer's and the stuck zombie's tuning (0x100994A0)
+    void ragdollAuthorizeSet(bool on) { authorizeRagdoll_ = on; }
     // 0x10275F30 (every movement step, the corpses' switch): with the object applied (OBJ_IsApply),
     // the ragdoll's (MOTION 1) bodies in mode 0 or 2 (vt+0x14C) counted: +0x280 some, +0x282 all;
     // +0x281 idle: each counted body asleep (vt+0xD8) or disabled (vt+0xE0); on its change the

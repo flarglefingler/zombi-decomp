@@ -12,6 +12,9 @@ void set(const Input& input) {
     g_input = input;
 }
 
+const Input& current() { return g_input; }
+const Input& previous() { return g_previous; }
+
 i64 IO_KeyboardKeyPressed(i64 virtualKey) { return g_input.vk[size_t(virtualKey) & 255] ? 1 : 0; }
 
 i64 IO_MouseButtonPressed(i64 buttonMask) { return (g_input.mouseButtons & u32(buttonMask)) != 0 ? 1 : 0; }

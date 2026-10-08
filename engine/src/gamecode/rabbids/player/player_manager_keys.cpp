@@ -83,6 +83,7 @@ void send(u32 player, const char* event, const std::string& a, const std::string
 }  // namespace
 
 void PlayerManager::zd_Reset() {
+    PadRumble::reset();
     // 0x102DDC30: [I] the players' slots, the lists and the rest of the reset aren't mirrored
     keyLayout_ = 0;  // 0x10001C90: [I] the US layout (Windows' GetKeyboardLayoutNameA isn't asked)
     if (!keyTableFilled_) {
@@ -144,12 +145,16 @@ i32 PlayerManager::padGroup(i32 type, i32 action) const {
 }
 
 void PlayerManager::initializeEventSend() {
-    // 0x101990B0. [I] There's no pad (io::Interface isn't mirrored: its vt+0x2C and +0x64 taken as
-    // false): the platform is the keyboard's, 0, and 0x10196F80's pad index for the device type
-    // isn't asked (the player's +0x2C stays 0)
-    const i32 platform = 0;
+    // 0x101990B0: vt+0x2C and +0x64 decide whether this player's pad is registered; its
+    // platform glyph set is the Xbox option's 0 + 1. 0x10196F80 asks vt+0x20 for type 1's pad.
+    i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
+    if (pad < 0) pad = 0;
+    const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) &&
+                                 g_io_Interface->zd_PadInUse(pad)
+                             ? 1
+                             : 0;
     if (zd_Player* p = slot(0)) {
-        p->pad = 0;
+        p->pad = pad;
         p->type = inputType_;  // (0x102DB210: the controller's player)
     }
     if (lastPlatform_ == platform && platformForced_ == 0) return;

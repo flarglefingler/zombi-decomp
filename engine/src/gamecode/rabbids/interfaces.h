@@ -2,6 +2,7 @@
 
 #include "abi/ai_engine_interface.h"
 #include "abi/ai_function_table.h"
+#include "abi/io.h"
 #include "abi/fire.h"
 #include "abi/lyn_user_manager.h"
 #include "abi/navigation.h"
@@ -20,6 +21,7 @@
 namespace rabbids {
 
 extern const ai::AIFunctionTable* g_AIFunctionTable;                         // 0x1035C308
+extern io::Interface* g_io_Interface;                                       // the pad tests' LyN IO interface
 extern ai::EngineInterface* g_ai_EngineInterface;                            // 0x1035C2E4
 extern physics::Interface* g_physics_Interface;                              // 0x1039A0B8
 extern reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface;  // 0x1035C2F8

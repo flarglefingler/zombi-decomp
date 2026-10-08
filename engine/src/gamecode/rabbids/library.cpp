@@ -47,6 +47,7 @@
 namespace rabbids {
 
 const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
+io::Interface* g_io_Interface = nullptr;
 ai::EngineInterface* g_ai_EngineInterface = nullptr;
 physics::Interface* g_physics_Interface = nullptr;
 reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
@@ -73,6 +74,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_reflx_ClassRegistratorInterface =
         static_cast<reflx::ClassRegistratorInterface*>(registry.zd_InterfaceGet("reflx::ClassRegistratorInterface"));
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
+    g_io_Interface = static_cast<io::Interface*>(registry.zd_InterfaceGet("io::Interface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
     g_LyNUserManagerInterface = static_cast<LyNUserManagerInterface*>(registry.zd_InterfaceGet("LyNUserManagerInterface"));
     g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));

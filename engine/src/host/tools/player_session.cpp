@@ -49,6 +49,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     physics_.setCollision(collision);
     physics_.setObjects(&objects_);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
+    registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
     registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
@@ -309,6 +310,19 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
         moved++;
     }
     return moved;
+}
+
+int PlayerSession::spawnerApply(const big::Library& library, const std::string& name) {
+    int applied = 0;
+    for (const zd_ZombieState& z : zombies()) {
+        if (!z.spawner) continue;
+        obj::GameObject* o = obj::GameObject::from(z.spawner);
+        if (library.nameOf(o->key()).find(name) == std::string::npos) continue;
+        o->zd_ControlApplySet(true);
+        o->zd_ControlRenderSet(true);
+        applied++;
+    }
+    return applied;
 }
 
 bool PlayerSession::weaponGive(const big::Library& library, const std::string& spec) {

@@ -79,7 +79,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     // arms' 75 (79; 88 / 92), +0x6B1 cleared; nothing more that frame. Otherwise, when the arms'
     // list 1010 asked (+0x4BB) and this barrel's round isn't in (+0x6B0): a round in (0x10056400,
     // which plays the weapon's sound item 2 and refreshes the HUD's state), (the pad's
-    // m_Rumble_Reload: [I] no pad,) +0x6B0 set, the sound item 2 again (vt+0x98 into a list of its
+    // m_Rumble_Reload) +0x6B0 set, the sound item 2 again (vt+0x98 into a list of its
     // own: the same sound twice, known-bugs.md #79) and the HUD's state again (0x10053DB0). Else,
     // the end played: event 9 queued (0x100144C0)
     const bool expert = reloadExpert();
@@ -121,6 +121,7 @@ void Weapon_Entity::specialReloadUpdate(f32 dt) {
     }
     if (reloadTransferNow_ && !reloadBarrelRoundIn_) {
         reloadRoundInsert();
+        PadRumble::queue(rumbleReload_);  // 0x10056570 -> 0x102BE6B0, once per shell
         reloadBarrelRoundIn_ = true;
         zd_SoundInstanceList l{{0}, 0};  // 0x1000D3F0(0, 0)
         soundPlay(2, l, 0);

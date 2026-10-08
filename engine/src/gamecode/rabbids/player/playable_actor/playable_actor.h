@@ -8,6 +8,7 @@
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
+#include "rabbids/player/pad_rumble.h"
 #include "rabbids/entity/actor.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/player_controller.h"
@@ -47,6 +48,17 @@ struct MoveTweakData {
     zd_MTH_tt_Curve* speedFactorInWater = nullptr;
 };
 
+// m_RotationTweaks[0], 0x4C0 in PlayableActor (0x100EFA70 and its 0x100F3xxx curve accessors).
+// Profile 0 is free look; 1 is the IS_ aiming fields of the same struct.
+struct RotationTweakData {
+    zd_MTH_tt_Curve* speedMax[2]{};
+    zd_MTH_tt_Curve* padValueFromAngle[2]{};
+    zd_MTH_tt_Curve* speedFromAngle[2]{};
+    f32 blendIncrease[2]{};
+    f32 blendDecrease[2]{};
+    f32 runningCoef = 1;
+};
+
 // What the controller reads each frame.
 struct ControlInput {
     core::Vec3 stick;           // the move stick; keys to stick (0x10004860): x right, y forward
@@ -54,7 +66,7 @@ struct ControlInput {
     bool uturn = false;         // U-turn (action 32) pressed
     core::Vec2 mouse;           // IO_MouseMove after the invert and mouseMul (FUN_10196E70)
     f32 padSensitivity = 1;     // (pad sensitivity - 50) · 0.012 + 1
-    core::Vec2 padLook;         // the right stick's yaw / pitch after its tweaks (no pad yet: 0)
+    core::Vec2 padLook;         // the right stick, after Gear's dead zone and unit-length clamp
 };
 
 class PlayableActor final : public Actor {
@@ -68,7 +80,7 @@ public:
 
     // vt+0x10 (0x100E7C70): [I] not mirrored (the Actor's and the Entity's resets it reaches
     // included: the actor keeps its file's ranks, 10, the value of its vt+0xC4, 0x1017B820)
-    void zd_Reset() override {}
+    void zd_Reset() override { staminaRumbleQueued_ = false; }
     // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the behaviour manager's mask (vt+0x104,
     // 0x100E00A0: 0xBF); the rest of the init isn't mirrored.
     void zd_Init() override;
@@ -314,8 +326,16 @@ public:
     i32 zd_Reserve(i32 weaponType) const;
     void zd_ReserveTake(i32 weaponType, i32 n);
     void zd_ReserveSet(i32 weaponType, i32 n) { zd_reserve_[weaponType] = n; }
-    // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle (no pad: nothing)
-    void rumbleClimbObstacle() {}
+    // 0x10105E50: the pad's rumble m_Rumble_ClimbObstacle.
+    void rumbleClimbObstacle() { PadRumble::queue(rumbleClimbObstacle_); }
+    // 0x10194510: the third-person camera transition's m_Rumble_Decorpo.
+    void rumbleDecorpo() { PadRumble::queue(rumbleDecorpo_); }
+    // 0x100E7890: the first-person puppet's effect signal 0 gets m_Rumble_Default.
+    void rumbleDefault() { PadRumble::queue(rumbleDefault_); }
+    // Entry points for the actor/zombie call sites owned by the concurrent AI work.
+    void rumbleHit() { PadRumble::queue(rumbleHit_); }  // 0x102558A0
+    void rumbleGrabEnter() { PadRumble::queue(rumbleGrabEnter_); }  // 0x100A3300
+    void rumbleGrabNearly() { PadRumble::queue(rumbleGrabNearly_); }  // 0x100AAC50
 
     // --- The ladders (docs/player.md, Vault and ladders; the follow mode is rabbids::Entity's) ---
     // +0xC8C: the ladder the player is on (0x100E0750 / 0x100E0760); vt+0x138 (0x100E0670): on one
@@ -462,6 +482,11 @@ private:
     void crosshairHide();           // 0x100DC1F0's: the HUD's current crosshair hidden
 
     MoveTweakData tweak_;
+    RotationTweakData rotationTweak_;
+    PadRumbleDescriptor rumbleClimbObstacle_, rumbleDecorpo_, rumbleDefault_, rumbleStamina_;
+    PadRumbleDescriptor rumbleHit_, rumbleGrabEnter_, rumbleGrabNearly_;
+    bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
+    core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off

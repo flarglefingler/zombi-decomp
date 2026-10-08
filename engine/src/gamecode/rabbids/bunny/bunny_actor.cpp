@@ -73,6 +73,7 @@ BunnyActor::BunnyActor(const reflx::View& values)
     helmetDamage_ = values.f32Field("m_Armored_HeadShotDamage").value_or(0.0f);
     helmetMax_ = values.f32Field("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet").value_or(0.0f);
     jammer_ = t.b("m_RadarJammer_Enabled");
+    specialsRead(values);  // the special types' fields (bunny_actor_specials.cpp)
     speedCategory_ = speedCategoryInit_;
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
     damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
@@ -157,10 +158,8 @@ void BunnyActor::zd_Start() {
     if (roamingRadius_ <= 1e-07f && !omniscientCalled_) capacitySet(capacity_ & ~0x1000u, true);
     // (+0xE46 = 0; the explosive's object, the MDF +0xE5C off, the friends' hook, the auto-injector
     // 0x10097840: [I] not mirrored)
-    // 0x100975C0: the link types its paths may take (+0x284: 1, 2, 4, 8, 0x40, 0x80, 0x200; 0x10,
-    // 0x20 more for an evolved or super zombie, none here) and the area masks (+0x294: 0xFF)
-    pathLinkTypes_ = {1, 2, 4, 8, 0x40, 0x80, 0x200};
-    pathAreaMasks_ = {0xFF};
+    // 0x100975C0: the link types its paths may take and the area masks (bunny_actor_specials.cpp)
+    linkTypesSet();
 }
 
 void BunnyActor::zd_Update1(f32 dt) {
@@ -401,8 +400,7 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     if (0.0f < t.sleeperWakeDistance)
         sleeperDistance_ = t.sleeperWakeDistance - sleeperImmediate_ < 0.0f ? sleeperImmediate_ : t.sleeperWakeDistance;
     roamingRadius_ = t.roamingRadius;  // +0xC10
-    // (tank, armored, jammer, explosive, spitter, evolved, super, stuck, screamer, doctor: [I] not
-    // mirrored, none in the subway)
+    armouredTake(t);  // the tank's and the armored zombie's blocks (bunny_actor_specials.cpp)
     savedCapacity_ = t.perceptionCapacity;    // +0x3D8
     capacitySet(t.perceptionCapacity, true);  // 0x10258BC0
     omniscientSet(t.omniscient, -1.0f);       // vt+0x150
@@ -411,6 +409,9 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
         if (puppet_) g_AIFunctionTable->OBJ_ControlSet(puppet_->object, 0x40000, 0);
     }
     keepCadaver_ = t.keepCadaver;  // +0x234
+    // The radar jammer, explosive, spitter, evolved, super, (stuck), screamer zombies' and the
+    // doctor's blocks (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md)
+    specialsTake(t);
     // The scripted phases (m_ScriptPhases, +0x5C4): with m_ScriptedPhase 0 and a stance, one phase
     // {Stance, [Animation], m_Ragdoll}; else the list's ([I] not mirrored: flag 0x40000000)
     phases_.clear();
@@ -451,6 +452,10 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             rope_ = phys.zd_PointToPointCreate("Hung zombie rope constraint", top, head, &onTop, &onHead);
         }
     }
+    // (m_VirucidePolicy into +0xEE4, +0xEB0; a screamer's spawn's aura, +0xD18: [I] not mirrored;
+    // m_Offset into the puppet's +0x17C and +0x3EC: [I] not mirrored, 0 in every spawner)
+    // 0x100975C0: the link types, an evolved or super zombie's included
+    linkTypesSet();
     // The health, as the reset's (0x10097500 with +0x2C0 × the coefficient)
     healthSet(maxHealth() * 1.0f, false, true);
 }

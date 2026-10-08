@@ -1,6 +1,5 @@
 #include "rabbids/bunny/ai_spawner_template.h"
 
-#include "core/log.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/managers/characters_cycling_manager.h"
@@ -80,9 +79,9 @@ zd_OBJ* AI_Spawner_Template::spawn() {
         // (0x1023CF60..0x1023CF7E: the shape -1, the variant -1, the head 0, so one is picked)
         actorObject = ccm->zombieMake(actorTemplate, tuning_.familySet, tuning_.outfit, -1, -1, 0);
     } else {
-        // 0x102BCC80 (a special: m_SpecialsZombies[m_ZombieSpecialType]): [I] not mirrored yet
-        LOG_WARN("rabbids::AI_Spawner_Template: special zombie %d not mirrored", tuning_.specialType);
-        return nullptr;
+        // 0x102BCC80: a special body, m_SpecialsZombies' for m_ZombieSpecialType
+        // (docs/gameplay/zombie_types.md 2)
+        actorObject = ccm->specialMake(actorTemplate, tuning_.specialType);
     }
     if (!actorObject) return nullptr;
     if (BunnyActor* bunny = instanceOf<BunnyActor>(actorObject)) {  // 0x10049490

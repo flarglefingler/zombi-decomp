@@ -14,7 +14,7 @@ constexpr u32 kHead = 0x07C159A2;
 
 CharacterVFX::CharacterVFX(const reflx::View& v) {
     // 0x10264C00: the fields' defaults (the ids −1, the bones 0, m_bCanGetDismembered 1, ...), then
-    // one value of the table: the special zombies' check's first period
+    // one value of the table: the rain's check's first period (0x1026AF90)
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
     // The registration's fields (0x1026BB30) over the defaults
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);

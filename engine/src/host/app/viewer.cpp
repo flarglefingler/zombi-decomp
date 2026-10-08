@@ -7,14 +7,16 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
-//              [--play-zplace name,x,y,z,yawDeg] [--play-omniscient NAME] [--play-matanim target,channel,on,start]]
+//              [--play-zplace name,x,y,z,yawDeg] [--play-zapply NAME] [--play-omniscient NAME]
+//              [--play-matanim target,channel,on,start]]
 //             [--local-second N]
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
 //   zd_player's --give; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
 //   zombie; --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
-//   spawns; --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
+//   spawns; --play-zapply (any number): zd_player's --zapply, a spawner started as a script would;
+//   --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
 //   player as a script's omniscience would; --play-matanim: zd_player's --matanim, a material
 //   animation channel switched on the nearest zombie or the weapon in use: test switches,
 //   docs/deviations.md 7)
@@ -244,6 +246,8 @@ io::Input rawInput(const platform::Input& in) {
     r.mouseButtons = in.mouseButtons;
     r.mouseX = in.rawMouseX;
     r.mouseY = in.rawMouseY;
+    for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
+    r.windowActive = in.windowActive;
     return r;
 }
 
@@ -400,6 +404,7 @@ private:
             LOG_ERROR("play: the gamecode library isn't loaded");
             return;
         }
+        play_.player->setPadRumbleOutput(platform::rumble);
         try {
             play_.player->createPlayer();
         } catch (const std::exception& e) {
@@ -508,6 +513,7 @@ int main(int argc, char** argv) {
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
+    std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
@@ -547,6 +553,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-zpaf") playZpaf = value();
         else if (a == "--play-zplace") playZplace.push_back(value());
+        else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
@@ -809,6 +816,9 @@ int main(int argc, char** argv) {
                     player.spawnerPlace(library, v.substr(0, comma), at, yaw) == 0)
                     LOG_ERROR("--play-zplace %s: no such spawner, or not name,x,y,z,yawDeg", v.c_str());
             }
+            // --play-zapply NAME: spawners started as a script would, after the moves
+            for (const std::string& v : playZapply)
+                if (player.spawnerApply(library, v) == 0) LOG_ERROR("--play-zapply %s: no such spawner", v.c_str());
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             // The input frame by frame

@@ -98,9 +98,8 @@ public:
     void teleport(const core::Mat4& to);
     bool spawned() const { return spawned_; }
 
-    // The controller's input this frame: the actions through the keyboard table
-    // (m_PadMapping_KeyboardMouse; IO_KeyboardKeyPressed / IO_MouseButtonPressed), keys to stick,
-    // the mouse (IO_MouseMove) with the options.
+    // The controller's input this frame: the keyboard and m_PadMapping_Xbox360Pad bindings,
+    // keys over the move stick, the right look stick, and the mouse with the options.
     ControlInput controlInput();
     // The actions' states from the last controlInput().
     bool held(u32 action) const { return action < action::kCount && held_[action]; }
@@ -163,6 +162,7 @@ public:
 
 private:
     void readActions();
+    void readPadActions(f32 dt);
 
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
     // The pads' tables: per button group, the actions it drives (m_PadMapping_Xbox360Pad +0x8B0,
@@ -178,6 +178,12 @@ private:
     i32 lastPlatform_ = -1;      // +0x2C5C
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
+    std::array<bool, 28> padGroupHeld_{};
+    f32 rightTriggerTime_ = 0;
+    bool rightTriggerWasHeld_ = false;
+    f32 dpadTapTime_[2]{};  // group 23 right / 24 left: time since the first tap
+    bool dpadTapWaiting_[2]{};
+    bool dpadDoubleActive_[2]{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)

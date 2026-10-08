@@ -54,6 +54,8 @@ public:
     Loop(SDL_Window* window, CAMetalLayer* layer, id<MTLCommandQueue> queue, platform::AppHandler& handler)
         : window_(window), layer_(layer), queue_(queue), handler_(handler) {}
 
+    void rumble(i32 pad, u16 low, u16 high, u32 durationMs) { pads_.rumble(pad, low, high, durationMs); }
+
     void run() {
         gRunning = true;
         while (gRunning) {
@@ -143,6 +145,7 @@ private:
             syncCapture();
             syncTextInput();
             pads_.read(input_.pads);
+            input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
             // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
             const Uint64 now = SDL_GetTicksNS();
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
@@ -200,6 +203,8 @@ private:
     Uint64 last_ = 0;
 };
 
+Loop* gLiveLoop = nullptr;
+
 }  // namespace
 
 namespace platform {
@@ -214,6 +219,10 @@ void quit() {
     SDL_Event e{};
     e.type = SDL_EVENT_QUIT;
     SDL_PushEvent(&e);
+}
+
+void rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
+    if (gLiveLoop) gLiveLoop->rumble(pad, low, high, durationMs);
 }
 
 int run(const char* title, u32 width, u32 height, void* device, AppHandler& handler) {
@@ -245,7 +254,9 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         CAMetalLayer* layer = setUpLayer(view, mtl);
         SDL_RaiseWindow(window);
         Loop loop(window, layer, [mtl newCommandQueue], handler);
+        gLiveLoop = &loop;
         loop.run();
+        gLiveLoop = nullptr;
     }  // (the gamepads closed before SDL goes)
     SDL_Metal_DestroyView(view);
     SDL_DestroyWindow(window);

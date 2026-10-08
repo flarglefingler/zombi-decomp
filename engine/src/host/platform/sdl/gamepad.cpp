@@ -112,4 +112,12 @@ void Gamepads::read(XInputPad (&pads)[4]) {
     }
 }
 
+void Gamepads::rumble(i32 pad, u16 low, u16 high, u32 durationMs) {
+    if (pad < 0 || pad >= 4 || !slots_[pad]) return;
+    // [I] SDL's timed motor pulse is the macOS equivalent of the PC's XInputSetState.
+    if (log_) LOG_INFO("pad %d: rumble low %u high %u duration %u ms", pad, low, high, durationMs);
+    if (!SDL_RumbleGamepad(slots_[pad], low, high, durationMs))
+        LOG_WARN("pad %d: rumble failed: %s", pad, SDL_GetError());
+}
+
 }  // namespace platform::sdl
