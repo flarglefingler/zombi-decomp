@@ -14,7 +14,9 @@
 // the high beam, the battery, the intensity factor, and the multipliers of the light items its
 // object has registered for the renderer, in component order; --sound plays the gamecode's sounds
 // in a sound system without a device (its audio pulled and dropped every frame, so the sounds play
-// out and end) and prints each one it starts ("frame sound set level");
+// out and end) and prints each one it starts ("frame sound set level"); --sound-filters (implies
+// --sound) adds, after the frame's sound update, the user inserts' low-pass of each sound started
+// that frame (a zombie's helmet, instance parameter 10, muffles its voice: docs/formats/sound.md);
 // --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
 // list (its item, whether it plays, its instance parameter 5), the Stamina and MC_State switches,
 // the wall bump's latch and the breath's voices (level and wave), and a line whenever the breath
@@ -161,6 +163,7 @@ int main(int argc, char** argv) {
     bool noCollision = false;
     bool torch = false;
     bool withSound = false;
+    bool soundFilters = false;  // --sound-filters
     bool breath = false;
     bool anim = false;
     bool interact = false;
@@ -358,6 +361,8 @@ int main(int argc, char** argv) {
             torch = true;
         } else if (a == "--sound") {
             withSound = true;
+        } else if (a == "--sound-filters") {
+            soundFilters = withSound = true;
         } else if (a == "--breath") {
             breath = withSound = true;
         } else if (a == "--start") {
@@ -1147,7 +1152,8 @@ int main(int argc, char** argv) {
                 // The sounds the gamecode started this frame (with the Material switch of their kit
                 // and the globals 10, the fall's height, and 11, the speed, as the frame left
                 // them), then the sound system's update with the listener at the eye
-                for (snd::System::InstanceId id : player.takeStartedSounds())
+                const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+                for (snd::System::InstanceId id : started)
                     std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
                                 sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
                                 sound->gameParam(11));
@@ -1163,6 +1169,13 @@ int main(int argc, char** argv) {
                 // voices, so the instances run their course and end as they would on a device
                 mixBuffer.resize(size_t(mixFrames) * 2);
                 sound->render(mixBuffer.data(), mixFrames);
+                if (soundFilters)
+                    for (snd::System::InstanceId id : started)
+                        for (const auto& v : sound->voices(id))
+                            if (!v.snapshot)
+                                std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n", frame,
+                                            frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
+                                            v.userLowCut, v.lowpass);
                 if (breath) {
                     // The breath list after the frame and the sound system's update: a line when its
                     // item or instance changes, or the instance ends (an ended one's set is the one

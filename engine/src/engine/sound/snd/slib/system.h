@@ -160,6 +160,8 @@ public:
         Millibel level = 0;   // the voice's total level last update (set, file, inserts, 3D, bus)
         Millibel userVolume = 0;  // of which the user inserts
         f32 pitch = 1;
+        u32 lowpass = 20000, highpass = 0;  // the cutoffs last applied (Hz)
+        u32 userLowCut = 20000;             // of which the user inserts' low-pass
         bool snapshot = false;
         f32 weight = 0;       // snapshot: its weight (1 while on)
     };
