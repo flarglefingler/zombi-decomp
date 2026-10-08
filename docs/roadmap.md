@@ -82,6 +82,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ### UI and sound
 - [ ] **Verify the HUD** against the original (health, battery, crosshairs, ammo, prompts).
+- [ ] **Sound pan matrix, T66 (3).** (Owner: Codex) Trace `0x5F2BB0`/`0x5F2EA0` and the shipped pan insert tables, replace the stereo equal-power stand-in with the original per-channel matrix, and check left/right/rear WAVs plus text regressions. Keep wall/door propagation separate.
 - [ ] **Sound: environmental processing,** (Owner: Codex) traced from the exe's XAudio2 / X3DAudio use and the data's parameters:
   - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
   - occlusion and obstruction (muffling behind surfaces);
