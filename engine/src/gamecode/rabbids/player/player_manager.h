@@ -86,6 +86,36 @@ public:
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();
 
+    // --- The players, as the game flow makes and places them (rabbids/flow/game_flow.h) ---
+    // 0x102DC5B0 (the direct start's enter): every active slot's player deleted and the counts
+    // (+0x10E4, +0x10E8) taken down, the slots inactive (+0x10C4), the requests (+0x10F4) dropped.
+    // [I] Slot 0's record is kept (its actor isn't made yet in a direct start)
+    void playersRemove();
+    // 0x102DC630 (0x1019CDE0): a local player of `type` on `pad` unless one has that pad: [I] slot 0
+    // made active at once (the original queues it, +0x10F0, for 0x102DA610), the count (+0x10E4) one more
+    void playerAdd(i32 type, i32 pad);
+    // 0x102DC390: no player waiting to be made (+0x110C) and one at least (+0x10E4)
+    bool playersReady() const { return active_ && count_ != 0; }
+    u32 playerCount() const { return count_; }  // +0x10E4
+    // 0x102D93A0 (the set-up's enter): an active slot's actor asked of the entity manager (0x102A70A0:
+    // a copy of the commander's model, +0x10C0, for a player of state 1, else of the playable model,
+    // +0x10BC, when m_ForceUseNetworkPlayer, +0x44), made by the callback 0x102DC1D0. [I] Made at once
+    // by createPlayer, which stands in for the request and its callback
+    void playerSpawn(u32 index);
+    // 0x102DC6D0 (the start's enter, 0x1019D320): an active slot's actor placed at the matrix (its
+    // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
+    void playerPlace(u32 index, const core::Mat4& m);
+    // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets
+    bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
+    void forceUseNetworkPlayerSet(bool on) { forceUseNetworkPlayer_ = on; }
+    // Tools only (abi/tools.h, zd_PlayerStartSet): player 0's place at the start, instead of the
+    // level manager's spawn; null the game's
+    void zd_StartOverrideSet(const core::Mat4* m) {
+        startOverride_ = m ? *m : core::Mat4::identity();
+        hasStartOverride_ = m != nullptr;
+    }
+    const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
+
     // The player's objects, the part of the spawn (0x102D93A0 -> 0x102DC1D0, 0x100E2BD0) that
     // makes them: the actor and the camera copied from their models (OBJ_Duplicate), the camera
     // following the actor, and the first-person puppet (0x102BC930) on the actor. False (logged)
@@ -192,6 +222,11 @@ private:
     HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
     zd_Player player_;  // slot 0
+    bool active_ = false;  // slot 0's +0x10C4
+    u32 count_ = 0;        // +0x10E4
+    bool forceUseNetworkPlayer_ = false;  // +0x44
+    core::Mat4 startOverride_ = core::Mat4::identity();
+    bool hasStartOverride_ = false;
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     std::vector<Door*> doors_;  // +0x1118

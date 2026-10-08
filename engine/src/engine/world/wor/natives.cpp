@@ -1,0 +1,54 @@
+#include "wor/natives.h"
+
+#include "wor/objects.h"
+
+namespace wor {
+
+namespace {
+Objects* g_world = nullptr;  // PTR_DAT_00D32724
+}
+
+void nativesSet(Objects* world) { g_world = world; }
+
+void WOR_PauseApply(i64 level, i64, i64 now, i64 flag) {
+    // 0x6B3060
+    if (!g_world) return;
+    g_world->unpauseDeferredSet(0);  // +0x760C
+    if (now == 0 && flag == 0) {
+        g_world->pauseDeferredSet(i32(level) + 1);  // +0x7608
+        return;
+    }
+    g_world->pauseDeferredSet(0);
+    g_world->pauseApply(i32(level));  // 0x601720
+}
+
+void WOR_UnPauseApply(i64 level, i64, i64 now, i64 flag) {
+    // 0x6B3970
+    if (!g_world) return;
+    g_world->pauseDeferredSet(0);  // +0x7608
+    if (now == 0 && flag == 0) {
+        g_world->unpauseDeferredSet(i32(level) + 1);  // +0x760C
+        return;
+    }
+    g_world->unpauseDeferredSet(0);
+    g_world->unpauseApply(i32(level));  // 0x6021F0
+}
+
+void WOR_Reinit() {
+    // 0x6B3650: +0x7600 = 1
+    if (g_world) g_world->reinitRequest();
+}
+
+zd_OBJ* OBJ_IsLoaded(i64 key) {
+    if (!g_world || !key) return nullptr;
+    obj::GameObject* o = g_world->levelObject(u32(key), false);
+    return o;  // (a GameObject is its zd_OBJ)
+}
+
+i64 WOR_PauseIsActive(i64 level, i64 second) {
+    // 0x6B3160: the world's flags +8 & 0x1000 for (0, 0), & 0x2000 for (1, 0), else false
+    if (!g_world || second != 0 || (level != 0 && level != 1)) return 0;
+    return g_world->paused(i32(level)) ? 1 : 0;
+}
+
+}  // namespace wor

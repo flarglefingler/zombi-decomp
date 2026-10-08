@@ -37,6 +37,29 @@ struct zd_Resource {
 // class's size, constructor and field table, and the engine builds and fills the instance.
 using zd_CreateFn = ai::Model* (*)(const zd_Resource* instance, const zd_Resource* defaults);
 
+// What a class's script method gets (0x102FE670's view of its ai::Trigger, docs/gameplay/flow/
+// scripts.md 2): the trigger's reflected struct (its +8), its size (0x80), its class (ai::Trigger,
+// 0x334E832A) and 1. A method reads its parameters' struct from it (or takes `data` as the struct
+// itself when `classHash` is the struct's own, 0xA423B612). [I] Here `data` is the gamecode's trigger
+// (rabbids/scripts/trigger.h).
+struct zd_MethodParams {
+    const void* data = nullptr;
+    u32 size = 0;
+    u32 classHash = 0;
+    bool flag = false;
+};
+// A script method: called on the instance (the object's AI instance whose class registered it) with
+// the parameters; a test is true when the result isn't 0
+using zd_MethodFn = i32 (*)(ai::Model* instance, const zd_MethodParams* params);
+// A method's record (the DLL's static {name, hash(name), 0, function}, 16 bytes), which the class
+// registrator keeps
+struct zd_Method {
+    const char* name = nullptr;
+    u32 hash = 0;
+    u32 unused = 0;
+    zd_MethodFn function = nullptr;
+};
+
 // reflx::ClassRegistratorInterface: the engine's class registry (the exe's
 // reflx::ClassRegistrator), which the DLL asks the registry for under that name (global
 // 0x1035C2F8) and registers each gamecode class with at start.
@@ -48,6 +71,14 @@ public:
     // [I] The original passes (library, hash, name, size, 0x1C, constructor, 0x10034EF0, the
     // field descriptors, 0x100EB3F0) for PlayableActor (0x100E88A0).
     virtual void zd_ClassRegister(u32 hash, const char* name, zd_CreateFn create) = 0;
+    // vt+0x28: one of the class's script methods (its record, which stays the DLL's: the registrator
+    // keeps the pointer), right after the class's registration (sharedLib::TriggerExec's 0x10027890)
+    virtual void zd_MethodRegister(u32 classHash, const zd_Method* method) = 0;
+    // vt+0x48 (ai::Trigger's binding 0x102FE760: the instance's class, vt+0x20, and m_operationId):
+    // the class's method of that name hash, null for none. [I] The engine's own lookup (0x6DADA0)
+    // walks the class's bases when the class has none; the bases aren't registered here, so only the
+    // class's own methods are found
+    virtual const zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) = 0;
 
 protected:
     ~ClassRegistratorInterface() = default;

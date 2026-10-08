@@ -38,6 +38,10 @@ public:
     // no object, is made this way: wor::Objects::loadWorldModifiers).
     void instantiate(const wor::Objects& world);
     void init() override;
+    // The world's reinit (obj/modifier.h): 0x7032B0, the instance's vt+0x10 and its vt+0x18 armed
+    // again; then [I] its vt+0x14
+    void zd_Reinit() override;
+    void zd_ReinitInit() override;
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.
     void apply(f32 dt) override;

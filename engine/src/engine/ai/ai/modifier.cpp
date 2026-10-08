@@ -52,6 +52,18 @@ void Modifier::init() {
     model_->zd_Init();
 }
 
+void Modifier::zd_Reinit() {
+    // 0x7032B0: the instance's values applied again (0x704790, 0x7043D0: [I] not mirrored, the
+    // gamecode reads its values once), its vt+0x10, the flag 0x10000000 set (vt+0x18 at the next apply)
+    if (!model_) return;
+    model_->zd_Reset();
+    started_ = false;
+}
+
+void Modifier::zd_ReinitInit() {
+    if (model_) model_->zd_Init();
+}
+
 void Modifier::apply(f32 dt) {
     // 0x702FA0: the instance's vt+0x18 once, while the modifier's flag 0x10000000 is set (the
     // modifier's vt+0x1C, 0x7032B0, sets it after the instance's vt+0x10), then its update with

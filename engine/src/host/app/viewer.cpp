@@ -203,27 +203,9 @@ render::Camera playerCamera(const tools::PlayerSession& player) {
 // (docs/formats/physics.md, Scheduling).
 f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.1666661f); }
 
-// Where the player spawns: Player_Start_LD among the loaded worlds (docs/player.md, Spawn), or
-// with its eye at the free camera when there's none.
-void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera, bool teleport);
-
-void spawnPlayer(tools::PlayerSession& player, const big::Library& library, const std::vector<u32>& worlds,
-                 const render::Camera& camera, const core::Mat4* given) {
-    if (given) {
-        player.spawn(*given);
-        return;
-    }
-    if (auto start = tools::PlayerSession::findStart(library, worlds, "Player_Start_LD")) {
-        player.spawn(*start);
-        return;
-    }
-    LOG_WARN("play: no Player_Start_LD in the loaded worlds; spawning at the camera");
-    placePlayerAtCamera(player, camera, false);
-}
-
-// The player with its eye where the free camera is, facing the camera's yaw. teleport: move a
-// player that's already in the world (and stop its fall) rather than spawn it.
-void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera, bool teleport) {
+// The camera's place as the player's feet (the camera's position and yaw; the eye height isn't
+// known before a player exists)
+core::Mat4 cameraStart(const render::Camera& camera) {
     core::Mat4 m = core::Mat4::identity();
     const f32 c = std::cos(camera.yaw), s = std::sin(camera.yaw);
     const core::Vec3 axes[3] = {{s, -c, 0}, {c, s, 0}, {0, 0, 1}};  // right, sight, up
@@ -235,12 +217,16 @@ void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& cam
     m.at(0, 3) = camera.position.x;
     m.at(1, 3) = camera.position.y;
     m.at(2, 3) = camera.position.z;
-    player.spawn(m);
+    return m;
+}
+
+// The player with its eye where the free camera is, facing the camera's yaw: a player that's already
+// in the world moved there (and its fall stopped)
+void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera) {
+    core::Mat4 m = cameraStart(camera);
+    player.teleport(m);
     m.at(2, 3) -= player.viewMatrix().at(2, 3) - camera.position.z;  // the eye where the camera was
-    if (teleport)
-        player.teleport(m);
-    else
-        player.spawn(m);
+    player.teleport(m);
 }
 
 io::Input rawInput(const platform::Input& in) {
@@ -287,6 +273,32 @@ void applySpawners(tools::PlayerSession& player, const big::Library& library, co
     }
     for (const std::string& v : zapply)
         if (player.spawnerApply(library, v) == 0) LOG_ERROR("--play-zapply %s: no such spawner", v.c_str());
+}
+
+// The game session (tools/player_session.h: the game flow's direct start, until play): the player at
+// --play-start's place (the test switch) or the game's spawn; with neither a --play-start nor a
+// Player_Start_LD in the loaded worlds, at the camera (the test switch: a level without a start).
+// --play-zplace and --play-zapply before its first frame, --play-give at play. False (logged) when
+// it can't start.
+bool startSession(Play& play, const render::Camera& camera) {
+    tools::PlayerSession& player = *play.player;
+    std::optional<core::Mat4> start;
+    if (play.haveStart) {
+        start = play.start;
+    } else if (!tools::PlayerSession::findStart(*play.library, play.worlds, "Player_Start_LD")) {
+        LOG_WARN("play: no Player_Start_LD in the loaded worlds; the player starts at the camera");
+        start = cameraStart(camera);
+    }
+    try {
+        player.startSession(start ? &*start : nullptr);
+        applySpawners(player, *play.library, play.zplace, play.zapply);
+        player.runToPlay(1.0f / 60.0f);
+    } catch (const std::exception& e) {
+        LOG_ERROR("play: %s", e.what());
+        return false;
+    }
+    giveWeapon(player, *play.library, play.give);
+    return true;
 }
 
 class Viewer : public platform::AppHandler {
@@ -427,21 +439,14 @@ private:
             return;
         }
         play_.player->setPadRumbleOutput(platform::rumble);
-        try {
-            play_.player->createPlayer();
-        } catch (const std::exception& e) {
-            LOG_ERROR("play: %s", e.what());
-            return;
+        // The first time: the session (the level's start, or the camera); after that, Enter drops the
+        // player where the free camera is (to get past closed doors until they open; Esc then Enter
+        // without moving puts it back where it was)
+        if (!play_.player->sessionStarted()) {
+            if (!startSession(play_, camera_)) return;
+        } else {
+            placePlayerAtCamera(*play_.player, camera_);
         }
-        // The first time: the level's start (or the camera); after that, Enter drops the player where
-        // the free camera is (to get past closed doors until they open; Esc then Enter without
-        // moving puts it back where it was)
-        if (!play_.player->spawned()) {
-            spawnPlayer(*play_.player, *play_.library, play_.worlds, camera_, play_.haveStart ? &play_.start : nullptr);
-            giveWeapon(*play_.player, *play_.library, play_.give);
-            applySpawners(*play_.player, *play_.library, play_.zplace, play_.zapply);
-        } else
-            placePlayerAtCamera(*play_.player, camera_, true);
         playing_ = true;
         firstPlayFrame_ = true;
         camera_ = playerCamera(*play_.player);
@@ -670,6 +675,8 @@ int main(int argc, char** argv) {
         }
         return 0;
     }
+    u32 bootState = 0;               // the level state the boot loaded (the loader's current state)
+    std::vector<u32> stateWorlds;    // its slot-0 worlds
     if (!wogArg.empty()) {
         // A level state (.wog world group), by key or name: the worlds the game loads for it.
         u32 key = 0;
@@ -684,6 +691,8 @@ int main(int argc, char** argv) {
         auto found = wor::worldsToLoad(library, key, allSlots);
         LOG_INFO("--wog %s: %zu worlds%s", library.nameOf(key).c_str(), found.size(), allSlots ? " (every slot)" : "");
         worlds.insert(worlds.end(), found.begin(), found.end());
+        bootState = key;
+        stateWorlds = wor::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
     }
     if (worlds.empty()) {
         LOG_ERROR("no worlds given (pass world keys, or --map <path part>)");
@@ -787,6 +796,8 @@ int main(int argc, char** argv) {
         playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
+        // The level state the boot loaded: --wog's, or [I] a world list's first world
+        playState.player->setLevelState(bootState ? bootState : worlds.front(), bootState ? stateWorlds : worlds);
         playState.player->loadNavigation(worlds);
         playState.player->setMotion(&motion);
         playState.player->setLevelMotion(library, scene.motionObjects);
@@ -835,7 +846,6 @@ int main(int argc, char** argv) {
             std::vector<tools::InputStep> steps;
             try {
                 if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
-                playState.player->createPlayer();
                 if (!playInput.empty()) steps = tools::loadInputScript(playInput);
             } catch (const std::exception& e) {
                 LOG_ERROR("play: %s", e.what());
@@ -844,10 +854,9 @@ int main(int argc, char** argv) {
             tools::PlayerSession& player = *playState.player;
             // getTimer from the engine's clock, so the HUD's tweens repeat (docs/deviations.md T33)
             player.fireUseEngineClock(true);
-            spawnPlayer(player, library, worlds, camera, playState.haveStart ? &playState.start : nullptr);
-            giveWeapon(player, library, playState.give);
+            // The session until play (--play-zplace / --play-zapply before its first frame, --play-give at play)
+            if (!startSession(playState, camera)) return 1;
             console.runStartup();  // devconsole: autoexec.cfg's and the +commands, after the spawn
-            applySpawners(player, library, playZplace, playZapply);
             const f32 dt = 1.0f / 60.0f;
             const bool log = std::getenv("ZD_PLAY_LOG") != nullptr;
             // The input frame by frame

@@ -7,6 +7,19 @@ void ClassRegistrator::zd_ClassRegister(u32 hash, const char* name, reflx::zd_Cr
     byName_[name] = create;
 }
 
+void ClassRegistrator::zd_MethodRegister(u32 classHash, const reflx::zd_Method* method) {
+    // vt+0x28: the record kept under the class (a second record of the same hash replaces the first)
+    if (method) methods_[classHash][method->hash] = method;
+}
+
+const reflx::zd_Method* ClassRegistrator::zd_MethodGet(u32 classHash, u32 methodHash) {
+    // vt+0x48
+    const auto c = methods_.find(classHash);
+    if (c == methods_.end()) return nullptr;
+    const auto m = c->second.find(methodHash);
+    return m == c->second.end() ? nullptr : m->second;
+}
+
 reflx::zd_CreateFn ClassRegistrator::find(std::string_view name) const {
     const auto it = byName_.find(std::string(name));
     return it == byName_.end() ? nullptr : it->second;

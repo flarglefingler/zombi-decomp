@@ -17,6 +17,7 @@
 #include "skl/modifier.h"
 #include "snd/natives.h"
 #include "time/time.h"
+#include "wor/natives.h"
 #include "wor/world.h"
 
 namespace tools {
@@ -59,6 +60,8 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
+    registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
+    wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
@@ -81,9 +84,17 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     tools_->zd_LocalSecondSet(0);
 }
 
-void PlayerSession::createPlayer() {
-    if (created_) return;
+void PlayerSession::startSession(const core::Mat4* start) {
+    if (kitLoaded_) return;
     const big::Library& library = objects_.library();
+    // The AI universe (the boot's config processing, 0x6005A0 -> 0x61E020, before the level state's
+    // load): made, initialised (its game flow's machine started), applied first in every object pass
+    if (!universe_) {
+        universe_ = std::make_unique<ai::Universe>(library, objects_);
+        objects_.setUniverse(&universe_->modifier());
+        universe_->init();
+    }
+    loading_.setBootState(state_);
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
     // asks for the puppet's fixed part; then the survivor's sound bank object (the kit world
     // _kit_PC_SoundBank_Male_01, [I] the first of m_CharacterMaleSoundBankWogs: the save picks the
@@ -92,8 +103,12 @@ void PlayerSession::createPlayer() {
     if (!kitLoaded_) {
         // The kit world _kit_interne's own AI modifier, rabbids::AIManager (the managers' block,
         // which runs the interactive objects' manager before the objects), [I] that world's
-        // modifiers alone (its objects: the managers below)
-        if (objects_.loadWorldModifiers(requireKey(library, "_kit_interne.wor")) == 0) LOG_WARN("player: no AI manager");
+        // modifiers alone (its objects: the managers below), then the level state's worlds' own
+        // (rabbids::MapOverwriter...), in the state's order; their instances made now, their init
+        // after the objects' (worldModifiersInit below)
+        if (objects_.loadWorldModifiers(requireKey(library, "_kit_interne.wor"), false) == 0)
+            LOG_WARN("player: no AI manager");
+        for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
         if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
@@ -121,6 +136,9 @@ void PlayerSession::createPlayer() {
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
         if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
+        // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
+        // MapOverwriters set and the game flow's start places the player at
+        if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)
@@ -161,9 +179,28 @@ void PlayerSession::createPlayer() {
         }
         kitLoaded_ = true;
     }
-    if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
-    // The game flow's start of play, its HUD part ([I] the flow stands in, docs/deviations.md T10)
-    tools_->zd_GameStart();
+    // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
+    tools_->zd_PlayerStartSet(start);
+}
+
+void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
+    if (created_ || !kitLoaded_) return;
+    const big::Library& library = objects_.library();
+    // The worlds' modifiers initialised: the AI manager's reset starts the game flow's session (the
+    // direct start, 0x1019CAC0), the MapOverwriters take the session's map
+    objects_.worldModifiersInit();
+    if (onFrame) onFrame(0);
+    // The session's frames until play (the loading, the set-up that makes the player, the start that
+    // places it, play), without input
+    const io::Input none;
+    for (startFrames_ = 0; startFrames_ < 600 && !(tools_->zd_FlowStateGet() == 0x14 && spawned());) {
+        frameRun(dt, none);
+        startFrames_++;
+        if (onFrame) onFrame(startFrames_);
+    }
+    if (!spawned())
+        throw core::LoadError(core::format("the game flow made no player (state %#x after %u frames)",
+                                           u32(tools_->zd_FlowStateGet()), startFrames_));
 
     // What the player is made of (the actor, the camera, the puppet's fixed part and DYN, the
     // survivor's skeleton)
@@ -181,9 +218,13 @@ void PlayerSession::createPlayer() {
 
 PlayerSession::~PlayerSession() {
     // The objects (and the gamecode's instances on them) go first: their destructors release what
-    // they hold of the interfaces declared after them (the paths, the rays)
+    // they hold of the interfaces declared after them (the paths, the rays); the universe's instance
+    // before the library that made it
     objects_.clear();
+    objects_.setUniverse(nullptr);
+    universe_.reset();
     snd::nativesSet(nullptr, nullptr);
+    wor::nativesSet(nullptr);
 }
 
 size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
@@ -228,7 +269,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
             for (const motion::Body& b : probe->file().bodies)
                 if (b.type != motion::Body::Static) allStatic = false;
             if (!allStatic) {
-                // A prop: its object taken in by createPlayer (as the scene placed it), once
+                // A prop: its object taken in by startSession (as the scene placed it), once
                 if (probe->file().bodies.empty()) continue;
                 bool kept = false;
                 for (const k3d::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
@@ -286,14 +327,17 @@ std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, 
 }
 
 void PlayerSession::frame(f32 dt, const io::Input& input) {
-    if (!spawned()) return;
+    if (!created_) return;
+    frameRun(dt, input);
+}
+
+void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);
-    // The game flow's in-game update (0x1019EFF0: the HUD's), [I] before the object pass (the
-    // universe's AI, which runs it, is applied with the worlds' AIs, 0x6A21D0)
-    tools_->zd_GameUpdate(dt);
-    // The object pass (0x601010): the actor (PC_Actor.obj's copy, rank 10), its puppet (the
+    // The object pass (0x601010): first the AI universe (its game flow, loading and save managers:
+    // 0x61DDA0, whatever the pause), the worlds' own modifiers (the AI manager), then, unless the
+    // world is paused (WOR_PauseApply), the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
     // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
     // torch, 0x4632E0); then the old transforms (0x610BE0); the world's callbacks of event 1
@@ -304,11 +348,11 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();
-    // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h), then the queries the
-    // gamecode queued in the asynchronous context 1 (iface vt+0xFC(1): the zombies' obstacle
-    // avoidance rays, read on the next frame, 0x1026FAE0). [I] What runs those in the exe (its
-    // worker, 0x87EA90) isn't traced
-    motion_.update(dt);
+    // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h) unless the world's pause
+    // stopped them (+0x20 / +0x21), then the queries the gamecode queued in the asynchronous
+    // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
+    // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced
+    if (!objects_.physicsPaused()) motion_.update(dt);
     physics_.zd_QueriesRun(1);
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
@@ -323,6 +367,10 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
     if (fire_) fire_->advance(dt);
+    // The world's frame's end (0x603290): the deferred pauses, the reinit (WOR_Reinit); [I] the
+    // loader's commit done
+    objects_.worldFrameEnd();
+    loading_.frameEnd();
 }
 
 int PlayerSession::spawnerPlace(const big::Library& library, const std::string& name, core::Vec3 pos, f32 yawDeg) {

@@ -1,5 +1,6 @@
 #include "rabbids/managers/ai_manager.h"
 
+#include "rabbids/flow/universe.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -23,6 +24,11 @@ AIManager::~AIManager() {
 }
 
 AIManager* AIManager::instance() { return g_aiManager; }
+
+void AIManager::zd_Reset() {
+    // 0x10285070: the universe's (DAT_10379E8C) 0x1018F7E0
+    if (Universe* u = Universe::instance()) u->managerReset();
+}
 
 void AIManager::zd_Update(f32 dt) {
     // 0x10284E80

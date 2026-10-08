@@ -70,6 +70,13 @@ public:
     // The object is complete (its creation, zd_OBJ::zd_Reinit): the AI modifier initialises its
     // instance, once.
     virtual void init() {}
+    // The world's reinit (WOR_Reinit, 0x601880), on a world's own modifiers: vt+0x1C (0x6A2870, an
+    // AI modifier's 0x7032B0: its instance's vt+0x10 and the first-apply call armed again), then,
+    // once every world's had that, vt+0xCC (0x6A3030, with the modifier's flag 0x40: [I] the
+    // instance's vt+0x14, as the universe's load calls vt+0x1C then vt+0xCC, 0x61E650). The others
+    // ignore them.
+    virtual void zd_Reinit() {}
+    virtual void zd_ReinitInit() {}
     // The world's old-transform pass after the frame (0x610BE0): the DYN takes its owner's
     // current transform as the old one it sweeps from next time.
     virtual void frameEnd() {}

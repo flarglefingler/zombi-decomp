@@ -4,6 +4,7 @@
 #include "abi/ai_function_table.h"
 #include "abi/io.h"
 #include "abi/fire.h"
+#include "abi/loading.h"
 #include "abi/lyn_user_manager.h"
 #include "abi/navigation.h"
 #include "abi/physics.h"
@@ -33,5 +34,6 @@ extern TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface;                        // 
 extern navigation::Interface* g_navigation_Interface;                        // 0x1039A0BC
 extern FIRe::FIRe_Interface* g_FIRe_FIRe_Interface;                          // 0x10397C80
 extern K3D_TextureProjectorManager* g_Interface;                             // 0x1039A0B4 ("Interface")
+extern loading::Interface* g_loading_Interface;                              // 0x1039A0E4
 
 }  // namespace rabbids

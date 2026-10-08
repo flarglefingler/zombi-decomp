@@ -18,7 +18,8 @@
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/door.h"
-#include "rabbids/game_flow.h"
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -41,12 +42,8 @@ namespace {
 
 class Tools final : public zd_RabbidsTools {
 public:
-    bool zd_PlayerCreate() override {
-        PlayerManager* m = PlayerManager::instance();
-        return m && m->createPlayer();
-    }
-    void zd_PlayerSpawn(const core::Mat4* start) override {
-        if (PlayerManager* m = PlayerManager::instance()) m->spawn(*start);
+    void zd_PlayerStartSet(const core::Mat4* start) override {
+        if (PlayerManager* m = PlayerManager::instance()) m->zd_StartOverrideSet(start);
     }
     void zd_PlayerTeleport(const core::Mat4* to) override {
         if (PlayerManager* m = PlayerManager::instance()) m->teleport(*to);
@@ -314,13 +311,18 @@ public:
     void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
     void zd_CriticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
 
-    void zd_GameStart() override {
-        zd_GameFlow& flow = zd_GameFlow::instance();
-        flow.firePlayersOff();
-        flow.setupEnter();
-        flow.inGameEnter();
+    i32 zd_FlowStateGet() override {
+        const zd_GameFlow* flow = zd_GameFlow::instance();
+        return flow ? flow->current() : -1;
     }
-    void zd_GameUpdate(f32 dt) override { zd_GameFlow::instance().inGameUpdate(dt); }
+    i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) override {
+        i32 n = 0;
+        for (const zd_FlowEvent& e : zd_FlowLogTake()) {
+            if (n >= max) break;
+            out[n++] = e;
+        }
+        return n;
+    }
 
     i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) override {
         i32 n = 0;

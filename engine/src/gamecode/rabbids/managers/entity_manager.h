@@ -49,6 +49,8 @@ public:
     // (0x102A71A0)
     void update(f32 dt);
 
+    // 0x102A6EB0's negation: requests are pending (the list's size, +0x38)
+    bool busy() const { return !requests_.empty(); }
     // +0x30: a spawner spawned this frame (rabbids::AI_Spawner_Template, 0x1023DCB0)
     bool locked() const { return lock_; }
     void lock() { lock_ = true; }

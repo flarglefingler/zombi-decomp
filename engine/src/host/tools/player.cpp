@@ -228,6 +228,8 @@ int main(int argc, char** argv) {
     bool critRoll = false;  // --crit-roll
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
+    u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
+    bool flowLog = false;  // --flow: the game flow's states and events
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -246,6 +248,9 @@ int main(int argc, char** argv) {
             }
             const auto w = wor::worldsToLoad(lib, key);
             worlds.insert(worlds.end(), w.begin(), w.end());
+            if (!bootState) bootState = key;
+        } else if (a == "--flow") {
+            flowLog = true;
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -436,9 +441,28 @@ int main(int argc, char** argv) {
             elementLast[key] = v;
             std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(), v.c_str());
         });
-    player.createPlayer();
+    // --flow: the game flow's states and events as they happen (the session's start's frames first,
+    // numbered before the script's 0)
+    auto printFlow = [&](i32 frame) {
+        if (!flowLog) return;
+        for (const zd_FlowEvent& e : player.flowEvents()) {
+            switch (e.kind) {
+                case zd_FlowEvent::kEnter: std::printf("%6d flow enter %#x (event %#x)\n", frame, e.a, e.b); break;
+                case zd_FlowEvent::kExit: std::printf("%6d flow exit %#x (event %#x)\n", frame, e.a, e.b); break;
+                case zd_FlowEvent::kEvent:
+                    std::printf("%6d flow event %#x %s\n", frame, e.a, e.b ? "dispatched" : "posted");
+                    break;
+                case zd_FlowEvent::kNote: std::printf("%6d flow %s\n", frame, e.text); break;
+                default: break;
+            }
+        }
+    };
+    // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
+    player.setLevelState(bootState ? bootState : (worlds.empty() ? 0 : worlds.front()), worlds);
+    std::optional<core::Mat4> start;
     if (haveStart) {
-        // The feet at the point, the sight (Y) at the yaw, Z up
+        // --start: the feet at the point, the sight (Y) at the yaw, Z up (the test switch: the game
+        // flow's start places the player there)
         const f32 c = std::cos(startYaw * 0.017453292f), sn = std::sin(startYaw * 0.017453292f);
         core::Mat4 m = core::Mat4::identity();
         const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
@@ -450,19 +474,33 @@ int main(int argc, char** argv) {
         m.at(0, 3) = startX;
         m.at(1, 3) = startY;
         m.at(2, 3) = startZ;
-        player.spawn(m);
-    } else {
-        const auto start = tools::PlayerSession::findStart(lib, worlds, "Player_Start_LD");
-        if (!start) LOG_WARN("no Player_Start_LD in the worlds: spawning at the origin");
-        player.spawn(start.value_or(core::Mat4::identity()));
+        start = m;
     }
-    // --give: a weapon given to the player at the spawn (a tools' stand-in for the pickup)
-    if (!give.empty()) {
-        if (!player.weaponGive(lib, give)) {
-            std::fprintf(stderr, "--give: %s isn't a weapon entity\n", give.c_str());
-            return 2;
+    // The session: the direct start, loading, the set-up, the start, until play (the player at the
+    // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
+    // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
+    auto printBoot = [&](u32 frame) {
+        if (!flowLog) return;
+        for (const zd_FlowEvent& e : player.flowEvents()) {
+            std::string what;
+            switch (e.kind) {
+                case zd_FlowEvent::kEnter: what = core::format("enter %#x (event %#x)", e.a, e.b); break;
+                case zd_FlowEvent::kExit: what = core::format("exit %#x (event %#x)", e.a, e.b); break;
+                case zd_FlowEvent::kEvent: what = core::format("event %#x %s", e.a, e.b ? "dispatched" : "posted"); break;
+                case zd_FlowEvent::kNote: what = e.text; break;
+                default: continue;
+            }
+            std::printf("    B%u flow %s\n", frame, what.c_str());
         }
-    }
+    };
+    player.startSession(start ? &*start : nullptr);
+    // --zplace: the spawners moved before the session's first frame (a test switch)
+    for (const ZPlace& zp : zplaces)
+        std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
+                    zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
+    // --zapply: the spawners started as a script would, before the session's first frame (a test switch)
+    for (const std::string& name : zapplies)
+        std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 
     const std::vector<tools::InputStep> steps = tools::loadInputScript(script);
     // speed: the DYN's speed after the frame. The mv columns are what the view saw this frame:
@@ -475,7 +513,7 @@ int main(int argc, char** argv) {
         const core::Mat4& m = player.puppetMatrix();
         return core::Vec3{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     };
-    core::Vec3 lastFeet = feetOf();
+    core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
     auto print = [&](u32 frame) {
         const zd_PlayerState p = player.state();
@@ -900,15 +938,6 @@ int main(int argc, char** argv) {
         }
     };
     u32 frame = 0;
-    // --zplace: the spawners moved before the first frame (a test switch)
-    for (const ZPlace& zp : zplaces)
-        std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
-                    zp.yaw, player.spawnerPlace(lib, zp.name, zp.pos, zp.yaw));
-    // --zapply: the spawners started as a script would, before the first frame (a test switch)
-    for (const std::string& name : zapplies)
-        std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
-    print(frame);
-    if (zombies) zombiesCheck(frame);
     // --paf: a paf to the player every period (the first a period in), before the frame
     const u32 pafEvery = pafPeriod > 0.0f ? std::max(1u, u32(std::lround(pafPeriod / dt))) : 0;
     // --melee: the pafs the gamecode sent this frame, one line each
@@ -1102,6 +1131,116 @@ int main(int argc, char** argv) {
                     }
                 }
     };
+    // After each frame: the logs of what it did, and (with `rows`, the script's frames) the rows due
+    auto afterFrame = [&](u32 frame, bool rows) {
+        if (rows) printFlow(i32(frame));
+        if (!omniscientFilter.empty())
+            for (const zd_ZombieState& z : player.zombies()) {
+                if (!z.actor || omniscientDone.count(z.spawner)) continue;
+                if (objName(z.spawner).find(omniscientFilter) == std::string::npos) continue;
+                if (player.zombieOmniscient(z.spawner)) {
+                    omniscientDone.insert(z.spawner);
+                    std::printf("%6u %7.3f zombie %s omniscient\n", frame, frame * dt, objName(z.spawner).c_str());
+                }
+            }
+        if (!matSwitches.empty() && frame > u32(std::lround(matSwitches[0].start / dt))) {
+            f32 v[3];
+            if (player.matAnimChannelGet(v))
+                std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
+        }
+        if (melee) pafsCheck(frame);
+        if (!probes.empty()) probesCheck(frame);
+        if (gore) {
+            goreCheck(frame);
+            projectionsCheck(frame);
+        }
+        if (sound) {
+            // The sounds the gamecode started this frame (with the Material switch of their kit
+            // and the globals 10, the fall's height, and 11, the speed, as the frame left
+            // them), then the sound system's update with the listener at the eye
+            const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+            for (snd::System::InstanceId id : started)
+                std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
+                            sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
+                            sound->gameParam(11));
+            const core::Mat4& cam = player.viewMatrix();
+            const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
+            if (soundWorld) {
+                soundWorld->update(dt, listener);  // (the fields and emitters, then the system)
+            } else {
+                sound->setListener(listener);
+                sound->update(dt);
+            }
+            // The frame's audio pulled from the mixer (discarded), which streams and plays the
+            // voices, so the instances run their course and end as they would on a device
+            mixBuffer.resize(size_t(mixFrames) * 2);
+            sound->render(mixBuffer.data(), mixFrames);
+            if (soundFilters)
+                for (snd::System::InstanceId id : started)
+                    for (const auto& v : sound->voices(id))
+                        if (!v.snapshot)
+                            std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n", frame,
+                                        frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
+                                        v.userLowCut, v.lowpass);
+            if (breath) {
+                // The breath list after the frame and the sound system's update: a line when its
+                // item or instance changes, or the instance ends (an ended one's set is the one
+                // seen while it played)
+                const zd_PlayerState p = player.state();
+                const auto id = snd::System::InstanceId(p.breathInstance);
+                const bool on = id && sound->playing(id);
+                if (id != snd::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
+                if (p.breathItem != breathItem || p.breathInstance != breathInstance || on != breathPlaying)
+                    std::printf("%6u %7.3f breath item %d playing %d p5 %.4f %s\n", frame, frame * dt, p.breathItem, on ? 1 : 0,
+                                sound->instanceParam(id, 5), breathSet.c_str());
+                breathItem = p.breathItem;
+                breathInstance = p.breathInstance;
+                breathPlaying = on;
+            }
+        }
+        if (interact) {
+            // A line whenever the prompt or the behaviours change
+            const zd_PlayerState p = player.state();
+            const std::string now = std::string(p.prompt) + "|" + p.behaviours;
+            if (now != lastInteract)
+                std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
+            lastInteract = now;
+        }
+        if (doors) doorsCheck(frame);
+        if (commodes) commodesCheck(frame);
+        if (soundWorld) fieldsCheck(frame);
+        if (zombies) zombiesCheck(frame);
+        if (rows && frame % u32(every) == 0) {
+            print(frame);
+            if (motionRows) {
+                std::vector<const obj::GameObject*> puppets;
+                if (motionZombies)
+                    for (const zd_ZombieState& z : lastZombies)
+                        if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
+                tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter, motionZombies ? &puppets : nullptr);
+            }
+            if (zombies)
+                for (const zd_ZombieState& z : lastZombies)
+                    if (z.status >= 0) zombieRow(frame, z);
+        }
+    };
+    // The session until play (tools/player_session.h): the logs of its frames at frame 0 (--flow's
+    // numbered from the boot, B1...), then the play from frame 0
+    player.runToPlay(dt, [&](u32 f) {
+        printBoot(f);
+        if (f > 0) afterFrame(0, false);
+    });
+    if (flowLog) std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
+    // --give: a weapon given to the player at the play's start (a tools' stand-in for the pickup)
+    if (!give.empty()) {
+        if (!player.weaponGive(lib, give)) {
+            std::fprintf(stderr, "--give: %s isn't a weapon entity\n", give.c_str());
+            return 2;
+        }
+    }
+    lastFeet = feetOf();
+    print(frame);
+    if (zombies) zombiesCheck(frame);
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
@@ -1135,96 +1274,7 @@ int main(int argc, char** argv) {
                 }
             player.frame(dt, step.input);
             frame++;
-            // --omniscient: each matching spawner's zombie made omniscient once, when it lives
-            if (!omniscientFilter.empty())
-                for (const zd_ZombieState& z : player.zombies()) {
-                    if (!z.actor || omniscientDone.count(z.spawner)) continue;
-                    if (objName(z.spawner).find(omniscientFilter) == std::string::npos) continue;
-                    if (player.zombieOmniscient(z.spawner)) {
-                        omniscientDone.insert(z.spawner);
-                        std::printf("%6u %7.3f zombie %s omniscient\n", frame, frame * dt, objName(z.spawner).c_str());
-                    }
-                }
-            if (!matSwitches.empty() && frame > u32(std::lround(matSwitches[0].start / dt))) {
-                f32 v[3];
-                if (player.matAnimChannelGet(v))
-                    std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
-            }
-            if (melee) pafsCheck(frame);
-            if (!probes.empty()) probesCheck(frame);
-            if (gore) {
-                goreCheck(frame);
-                projectionsCheck(frame);
-            }
-            if (sound) {
-                // The sounds the gamecode started this frame (with the Material switch of their kit
-                // and the globals 10, the fall's height, and 11, the speed, as the frame left
-                // them), then the sound system's update with the listener at the eye
-                const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
-                for (snd::System::InstanceId id : started)
-                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
-                                sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
-                                sound->gameParam(11));
-                const core::Mat4& cam = player.viewMatrix();
-                const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
-                if (soundWorld) {
-                    soundWorld->update(dt, listener);  // (the fields and emitters, then the system)
-                } else {
-                    sound->setListener(listener);
-                    sound->update(dt);
-                }
-                // The frame's audio pulled from the mixer (discarded), which streams and plays the
-                // voices, so the instances run their course and end as they would on a device
-                mixBuffer.resize(size_t(mixFrames) * 2);
-                sound->render(mixBuffer.data(), mixFrames);
-                if (soundFilters)
-                    for (snd::System::InstanceId id : started)
-                        for (const auto& v : sound->voices(id))
-                            if (!v.snapshot)
-                                std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n", frame,
-                                            frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
-                                            v.userLowCut, v.lowpass);
-                if (breath) {
-                    // The breath list after the frame and the sound system's update: a line when its
-                    // item or instance changes, or the instance ends (an ended one's set is the one
-                    // seen while it played)
-                    const zd_PlayerState p = player.state();
-                    const auto id = snd::System::InstanceId(p.breathInstance);
-                    const bool on = id && sound->playing(id);
-                    if (id != snd::System::InstanceId(breathInstance)) breathSet = on ? sound->describe(id) : "-";
-                    if (p.breathItem != breathItem || p.breathInstance != breathInstance || on != breathPlaying)
-                        std::printf("%6u %7.3f breath item %d playing %d p5 %.4f %s\n", frame, frame * dt, p.breathItem, on ? 1 : 0,
-                                    sound->instanceParam(id, 5), breathSet.c_str());
-                    breathItem = p.breathItem;
-                    breathInstance = p.breathInstance;
-                    breathPlaying = on;
-                }
-            }
-            if (interact) {
-                // A line whenever the prompt or the behaviours change
-                const zd_PlayerState p = player.state();
-                const std::string now = std::string(p.prompt) + "|" + p.behaviours;
-                if (now != lastInteract)
-                    std::printf("%6u %7.3f interact prompt \"%s\" beh [%s]\n", frame, frame * dt, p.prompt, p.behaviours);
-                lastInteract = now;
-            }
-            if (doors) doorsCheck(frame);
-            if (commodes) commodesCheck(frame);
-            if (soundWorld) fieldsCheck(frame);
-            if (zombies) zombiesCheck(frame);
-            if (frame % u32(every) == 0) {
-                print(frame);
-                if (motionRows) {
-                    std::vector<const obj::GameObject*> puppets;
-                    if (motionZombies)
-                        for (const zd_ZombieState& z : lastZombies)
-                            if (z.puppet && zombieShown(z)) puppets.push_back(obj::GameObject::from(z.puppet));
-                    tools::motionRows(lib, player.objects(), frame, frame * dt, motionFilter, motionZombies ? &puppets : nullptr);
-                }
-                if (zombies)
-                    for (const zd_ZombieState& z : lastZombies)
-                        if (z.status >= 0) zombieRow(frame, z);
-            }
+            afterFrame(frame, true);
         }
     }
     return 0;

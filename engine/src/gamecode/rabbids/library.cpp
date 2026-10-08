@@ -2,7 +2,10 @@
 // keeps (rabbids/interfaces.h).
 
 #include "abi/library.h"
+#include "rabbids/flow/map_overwriter.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/level_manager.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/bunny_actor.h"
@@ -63,6 +66,7 @@ TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 navigation::Interface* g_navigation_Interface = nullptr;
 FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
 K3D_TextureProjectorManager* g_Interface = nullptr;
+loading::Interface* g_loading_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -90,6 +94,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_FIRe_FIRe_Interface = static_cast<FIRe::FIRe_Interface*>(registry.zd_InterfaceGet("FIRe::FIRe_Interface"));
     // 0x1000C601: the texture projectors' manager (the exe's K3D_TextureProjectorManager)
     g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.zd_InterfaceGet("Interface"));
+    g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -140,5 +145,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
+    registerClass<Universe>();                  // 0x1018F890
+    registerClass<LevelManager>();              // 0x10286D50
+    registerClass<MapOverwriter>();             // 0x10244230
+    registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
     return 0;
 }

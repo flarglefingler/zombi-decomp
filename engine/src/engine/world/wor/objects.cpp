@@ -51,6 +51,7 @@ void Objects::clear() {
     changed_.clear();
     level_.clear();
     objects_.clear();
+    worldModifiersPending_.clear();
     worldModifiers_.clear();
     models_.clear();
 }
@@ -353,17 +354,20 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
     return o;
 }
 
-obj::GameObject* Objects::levelObject(u32 key) {
+obj::GameObject* Objects::levelObject(u32 key, bool model) {
     if (!key) return nullptr;
     for (obj::GameObject* o : level_)
         if (o->key() == key && !o->destroyed) return o;
+    // An object the world loaded from that file itself (a kit's: Triggers.obj, the managers), not a copy
+    for (const auto& o : objects_)
+        if (o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
     if (placed_) {
         if (placedIndex_.empty())
             for (size_t i = 0; i < placed_->size(); i++) placedIndex_.emplace((*placed_)[i].objectKey, i);
         if (auto it = placedIndex_.find(key); it != placedIndex_.end())
             if (obj::GameObject* o = takeIn((*placed_)[it->second])) return o;
     }
-    return model(key);
+    return model ? this->model(key) : nullptr;
 }
 
 std::vector<k3d::ObjectPlacement> Objects::placements() const {
@@ -389,7 +393,7 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     return objects_.back().get();
 }
 
-size_t Objects::loadWorldModifiers(u32 worldKey) {
+size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
     size_t n = 0;
     try {
         auto bytes = library_.read(worldKey);
@@ -411,7 +415,10 @@ size_t Objects::loadWorldModifiers(u32 worldKey) {
                 auto ai = ai::Modifier::load(library_, m.key, worldKey);
                 ai->setId(modifierId(library_, m.key));
                 ai->instantiate(*this);
-                ai->init();
+                if (init)
+                    ai->init();
+                else
+                    worldModifiersPending_.push_back(ai.get());
                 worldModifiers_.push_back(std::move(ai));
                 n++;
             }
@@ -422,9 +429,57 @@ size_t Objects::loadWorldModifiers(u32 worldKey) {
     return n;
 }
 
+void Objects::worldModifiersInit() {
+    const std::vector<obj::Modifier*> pending = std::move(worldModifiersPending_);
+    worldModifiersPending_.clear();
+    for (obj::Modifier* m : pending) m->init();
+}
+
+void Objects::pauseApply(i32 level) {
+    // 0x601720
+    const u32 bit = level == 0 ? 0x1000u : 0x2000u;
+    if (flags_ & bit) return;
+    flags_ |= bit;
+    for (const auto& o : objects_)
+        if (!(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
+    // (the sound system's pause, DAT_00D9CCAC vt+0x2C(level ? 2 : 0, 0, 0), [I] isn't mirrored; the
+    // physics' 0x647610(level ? 2 : 0) is physicsPaused())
+}
+
+void Objects::unpauseApply(i32 level) {
+    // 0x6021F0
+    const u32 bit = level == 0 ? 0x1000u : 0x2000u;
+    if (!(flags_ & bit)) return;
+    flags_ &= ~bit;
+    for (const auto& o : objects_) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
+}
+
+void Objects::worldFrameEnd() {
+    // 0x603290's end
+    if (pauseDeferred_) {
+        pauseApply(pauseDeferred_ - 1);
+        pauseDeferred_ = 0;
+    }
+    if (unpauseDeferred_) {
+        unpauseApply(unpauseDeferred_ - 1);
+        unpauseDeferred_ = 0;
+    }
+    if (reinit_) {
+        // 0x601880(0): the pauses' flags cleared ([I] the objects keep theirs: 0x601CF0 isn't traced),
+        // the deferred ones dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
+        reinit_ = false;
+        flags_ &= ~0x3000u;
+        pauseDeferred_ = unpauseDeferred_ = 0;
+        for (const auto& m : worldModifiers_) m->zd_Reinit();
+        for (const auto& m : worldModifiers_) m->zd_ReinitInit();
+    }
+}
+
 void Objects::pass(f32 dt) {
-    // 0x601010: first every world's own modifiers (0x6A21D0: each applied one's apply, then its
-    // after-apply callbacks), then the objects
+    // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
+    // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
+    // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
+    if (universe_) universe_->apply(dt);
     for (const auto& m : worldModifiers_) {
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);
@@ -435,8 +490,9 @@ void Objects::pass(f32 dt) {
     // player's raise of the sectors around it (ViD_SectoUpdateApply in 0x100DB340) isn't mirrored
     // (docs/deviations.md #5).
     auto applies = [](const obj::GameObject& o) {
-        return !o.zd_appliedByOwner && !o.destroyed && (o.control & obj::GameObject::kControlApplied) &&
-               !(o.control & 0x20000000u);
+        // (paused: +0x18 & 0x300000, 0x602FE0)
+        return !o.zd_appliedByOwner && !o.destroyed && !(o.flags & 0x300000u) &&
+               (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
     };
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
     // list's count read live: an object made during the pass (OBJ_Duplicate: 0x633320 -> 0x610030

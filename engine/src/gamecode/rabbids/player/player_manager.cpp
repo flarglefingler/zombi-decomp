@@ -68,7 +68,10 @@ zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart, zd_OBJ* soundBank) {
 }  // namespace
 
 PlayerManager::PlayerManager(const reflx::View& mng) {
+    // 0x102D75F0: DAT_103952F4
+    g_instance = this;
     Tuning m(mng, kClassName);
+    forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
     actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
@@ -102,7 +105,6 @@ PlayerManager::~PlayerManager() {
 }
 
 void PlayerManager::zd_Init() {
-    g_instance = this;
     // vt+0x14 (0x102DD2B0): of its work, the sound helper (+0x11A4) on m_LoadingSoundBank's object
     // (+0x1018, 0x10039B30), which the camera's death flag plays from (0x10191E10). [I] The rest
     // (the lists, the localisation and dialog banks, +0x1198 = 99) isn't mirrored
@@ -129,6 +131,40 @@ zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     }
     *distance = best ? std::sqrt(bestD2) : 3.402822e+38f;
     return best;
+}
+
+void PlayerManager::playersRemove() {
+    // 0x102DC5B0: slot 0 (the one single player has); its player (0x10199C60, deleted) [I] kept
+    if (active_ && count_ > 0) count_--;
+    active_ = false;
+}
+
+void PlayerManager::playerAdd(i32 type, i32 pad) {
+    // 0x102DC630: none with that pad already (a slot's +0x2C, the requests' first word), room left
+    // (+0x10F4 + +0x10E4 < +0x10B8), then the request (0x1026B9C0, 0x102DA610, 0x102D92C0(type, ...)).
+    // [I] Single player's one slot, made now
+    (void)type;
+    if (active_) return;
+    active_ = true;
+    count_++;
+    player_.pad = pad;
+}
+
+void PlayerManager::playerSpawn(u32 index) {
+    // 0x102D93A0: an active slot's player; 0x102DDBA0(&player) [I] not mirrored; state 1 (the
+    // commander's model, +0x10C0) or m_ForceUseNetworkPlayer (the playable model, +0x10BC): the entity
+    // manager's request of a copy, its callback 0x102DC1D0 making the player
+    if (index >= 4 || index != 0 || !active_) return;
+    // (the tools' start override makes the player in a state without a MapOverwriter too: a test
+    // switch, abi/tools.h)
+    if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
+}
+
+void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
+    // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
+    // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
+    if (index != 0 || !active_ || !actor_) return;
+    spawn(hasStartOverride_ ? startOverride_ : m);
 }
 
 bool PlayerManager::createPlayer() {

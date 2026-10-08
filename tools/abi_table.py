@@ -208,6 +208,12 @@ ENTRIES = [
     (1693, 'void', 'zd_MDF* visual, i64 set, i64 clear', "the visual instance's draw mask (vi +0x18) |= set, &= ~clear", None),
     (1758, 'zd_MAT*', 'zd_MDF* visual', "the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)",
      '0x007db960'),
+    (1815, 'void', 'i64 level, i64 unused, i64 now, i64 flag',
+     "the world's pause of level 0 or 1 (0x601720: its objects out of the pass, the physics stopped), at once when "
+     "now or flag, else at the end of the world's frame (+0x7608)", None),
+    (1822, 'void', '', "the world's reinit at the end of its frame (+0x7600; 0x601880: its own modifiers' vt+0x1C and "
+     "vt+0xCC)", None),
+    (1825, 'void', 'i64 level, i64 unused, i64 now, i64 flag', "the unpause, as WOR_PauseApply (0x6021F0, +0x760C)", None),
     (1829, 'i64', 'zd_MDF* zde', "the zone's custom bits (+0x38)", '0x007e1490'),
     (1830, 'void', 'zd_MDF* zde, i64 set, i64 clear', "the zone's custom bits |= set, then &= ~clear", None),
     (1833, 'void', 'zd_MDF* zde, core::Vec3* out', "the zone's box max, from its centre (0x75D150; a sphere's: its radius, 0, 0)",
@@ -285,6 +291,7 @@ ENTRIES = [
      "nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call "
      "(Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size "
      "and 0, 0xB0008, 0", None),
+    (2608, 'zd_OBJ*', 'i64 key', "the world's object of that key (DAT_00DB9258 vt+0x28), null when it has none", None),
     (2645, 'i64', 'zd_MDF* par', "every sub-system of the PAR modifier is dead (its generator's state 5)", None),
     (2692, 'i64', 'zd_MDF* table', "the table's shape count (0x6A0DF0)", None),
     (2693, 'i64', 'zd_MDF* table', "how many objects the table's shape links hold (0x6A0E10)", None),
@@ -315,6 +322,7 @@ ENTRIES = [
     (2724, 'zd_OBJ*', 'zd_MDF* table, i64 channel, i64 id, core::Mat4* bind',
      "a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of "
      "the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one", None),
+    (2725, 'i64', 'i64 level, i64 second', "the world's pause of level 0 (0, 0) or 1 (1, 0) is on (+8 & 0x1000 / 0x2000)", None),
 ]
 
 

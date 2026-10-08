@@ -19,6 +19,7 @@
 #include "tbl/natives.h"
 #include "vfx/natives.h"
 #include "time/time.h"
+#include "wor/natives.h"
 #include "zde/natives.h"
 
 namespace ai {
@@ -227,6 +228,11 @@ AIFunctionTable build() {
     t.ZDE_LocalPosGet = zde::ZDE_LocalPosGet;
     t.ZDE_GetMin = zde::ZDE_GetMin;
     t.ZDE_GetMax = zde::ZDE_GetMax;
+    t.WOR_PauseApply = wor::WOR_PauseApply;
+    t.WOR_UnPauseApply = wor::WOR_UnPauseApply;
+    t.WOR_Reinit = wor::WOR_Reinit;
+    t.WOR_PauseIsActive = wor::WOR_PauseIsActive;
+    t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
     return t;
 }
 

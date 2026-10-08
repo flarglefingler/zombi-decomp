@@ -95,23 +95,58 @@ public:
         placed_ = placed;
         placedIndex_.clear();
     }
-    // The level's object of that key as the world runs it: one already taken in, or the placed
+    // The level's object of that key as the world runs it: one already taken in (or loaded from that
+    // file by load(), not a copy: a kit's object), or the placed
     // object taken in now (as loadLevel takes its objects in: placed in the sectors as the scene
     // placed it, its COBs and visuals the scene's, which follow it); the model (model()) when the
     // level didn't place it. [I] The game's world runs every object of its worlds and an object
     // reference names the world's object; here the world takes a level object in when the gamecode
     // names it (a lock's commode, which its door moves; docs/deviations.md T22).
-    obj::GameObject* levelObject(u32 key);
+    obj::GameObject* levelObject(u32 key, bool model = true);
     // The level objects the world runs, for the renderer (Renderer::setObjectPlacements): each one's
     // matrix, sectors and the visuals that don't render, as the last flush left them.
     std::vector<k3d::ObjectPlacement> placements() const;
     // Takes an object into the world (obj::GameObject::duplicate).
     obj::GameObject* add(std::unique_ptr<obj::GameObject> o);
     // A world's own modifiers (its .mdf list), the AI ones applied at start (header flag 1): their
-    // instances made and initialised (the kit world _kit_interne's rabbids::AIManager, which runs the
-    // gamecode's managers). The object pass applies them before the objects (0x601010 -> 0x6A21D0).
-    // Returns how many it took.
-    size_t loadWorldModifiers(u32 worldKey);
+    // instances made (the kit world _kit_interne's rabbids::AIManager, which runs the gamecode's
+    // managers; the mission worlds' rabbids::MapOverwriter) and, with `init`, initialised. The object
+    // pass applies them before the objects (0x601010 -> 0x6A21D0). Returns how many it took.
+    size_t loadWorldModifiers(u32 worldKey, bool init = true);
+    // The world modifiers loaded without their init, initialised now in the order they came in.
+    // [I] The boot's load (0x610FA0) initialises the worlds' modifiers after the kits' and level's
+    // objects are made: the AI manager's reset starts the game flow's session, which reaches the kit's
+    // managers (docs/gameplay/flow/campaign.md 2)
+    void worldModifiersInit();
+
+    // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
+    // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
+    void setUniverse(obj::Modifier* universe) { universe_ = universe; }
+
+    // The pause (WOR_PauseApply / WOR_UnPauseApply, wor/natives.h) of level 0 or 1: the world's
+    // flags (PTR_DAT_00D32724 +8) 0x1000 / 0x2000, and each object of the world then pausable (not
+    // its run-time control 0x4000 / 0x8000) gets its run-time flag 0x100000 / 0x200000, which keeps
+    // it out of the object pass (0x602FE0); the physics' step stops (0x647610: +0x20 / +0x21,
+    // 0x647E00). 0x601720, 0x6021F0. [I] The sound system's pause (DAT_00D9CCAC vt+0x2C) isn't
+    // mirrored.
+    void pauseApply(i32 level);
+    void unpauseApply(i32 level);
+    // The pause and unpause left to the end of the world's frame (+0x7608 / +0x760C): the level + 1,
+    // 0 for none
+    void pauseDeferredSet(i32 levelPlus1) { pauseDeferred_ = levelPlus1; }
+    void unpauseDeferredSet(i32 levelPlus1) { unpauseDeferred_ = levelPlus1; }
+    // WOR_PauseIsActive (0x6B3160): the world's flag of that level
+    bool paused(i32 level) const { return (flags_ & (level == 0 ? 0x1000u : 0x2000u)) != 0; }
+    // The physics' step paused (its +0x20 or +0x21, which the pauses set with the world's flags)
+    bool physicsPaused() const { return (flags_ & 0x3000u) != 0; }
+    // WOR_Reinit (0x6B3650): the world's reinit asked for (+0x7600), done at the frame's end
+    void reinitRequest() { reinit_ = true; }
+    // The end of the world's frame (0x603290's last steps): the deferred pause (+0x7608) and unpause
+    // (+0x760C), then the reinit (0x601880(0)): the world's flags' pauses cleared (+8 & ~0x3000),
+    // then every world's own modifiers' vt+0x1C, then their vt+0xCC (0x6A2870, 0x6A3030). [I] The
+    // rest of 0x601880 (the objects' reinit, 0x6A2FC0 -> 0x6E9680; the engine's resets) isn't
+    // mirrored: the objects keep their load's init (docs/deviations.md)
+    void worldFrameEnd();
 
     // The object pass (0x601010): every object in the world by apply rank (in the order they
     // came in, within a rank), each applying its modifiers (obj::GameObject::apply); then the
@@ -199,6 +234,12 @@ private:
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
+    std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
+    obj::Modifier* universe_ = nullptr;
+    u32 flags_ = 0;              // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
+    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
+    i32 unpauseDeferred_ = 0;    // +0x760C
+    bool reinit_ = false;        // +0x7600
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<obj::ObjectRef>> refs_;

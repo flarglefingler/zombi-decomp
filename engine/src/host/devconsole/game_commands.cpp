@@ -139,7 +139,7 @@ GameCommands::GameCommands(Console& console, ViewerLink& link) : console_(consol
            }});
     r.add({"zombie_list", "[name]", "The zombie spawners (or those whose name contains the text) and their zombies", 0,
            [this](const Args& a) {
-               if (!link_.player || !link_.player->playerCreated() || !link_.library) {
+               if (!link_.player || !link_.player->sessionStarted() || !link_.library) {
                    console_.print(Level::Warn, "zombie_list: no play session yet (Enter plays)");
                    return;
                }
@@ -208,7 +208,7 @@ void GameCommands::beforeFrame(f32 dt, platform::Input& in) {
 
 void GameCommands::afterFrame() {
     tools::PlayerSession* p = link_.player;
-    if (omniscient_.empty() || !p || !p->playerCreated() || !link_.library) return;
+    if (omniscient_.empty() || !p || !p->sessionStarted() || !link_.library) return;
     for (const zd_ZombieState& z : p->zombies()) {
         if (!z.actor || omniscientDone_.count(z.spawner)) continue;
         const std::string name = link_.library->nameOf(obj::GameObject::from(z.spawner)->key());

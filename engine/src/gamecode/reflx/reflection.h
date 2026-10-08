@@ -89,6 +89,14 @@ public:
     std::optional<u32> keyElement(std::string_view name, size_t index) const;
     // One packed element of an array of vectors (12-byte elements).
     std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
+    // A node tree held in a byte array field (an ai::Trigger's m_fileBuffer: the same format without
+    // the KUHC header, docs/gameplay/flow/scripts.md 2): parsed from the bytes where they are in the
+    // file (the instance's, else the defaults'), so its keys resolve through that file's references
+    // at their offsets as any key does. An invalid view when the field is missing, empty or can't be
+    // parsed.
+    View buffer(std::string_view name) const;
+    // The byte size of a byte array field (0 without one)
+    size_t bufferSize(std::string_view name) const;
 
 private:
     struct Found {
@@ -96,10 +104,16 @@ private:
         const File* file = nullptr;
     };
     Found find(std::string_view name) const;
+    // A view made from this one's nodes, holding its buffer's tree too
+    View keep(View v) const {
+        v.owned_ = owned_;
+        return v;
+    }
 
     std::shared_ptr<const File> instance_, defaults_;
     const Node* instanceNode_ = nullptr;
     const Node* defaultsNode_ = nullptr;
+    std::shared_ptr<const Node> owned_;  // a buffer's parsed tree, which instanceNode_ points into
 };
 
 // An instance (.reflx) over its class's defaults (.rflxi; null when the class has none).

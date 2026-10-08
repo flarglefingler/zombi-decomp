@@ -17,6 +17,7 @@ class EntityManager;
 class GameManager;
 class InteractiveObjectsManager;
 class InterestManager;
+class LevelManager;
 class SFXManager;
 class SoundManager;
 
@@ -26,6 +27,9 @@ public:
 
     explicit AIManager(const reflx::View& values);
     ~AIManager() override;
+    // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
+    // loads without the flow asking: rabbids/flow/universe.h)
+    void zd_Reset() override;
 
     // DAT_1038D7B4 (the constructor's)
     static AIManager* instance();
@@ -49,6 +53,10 @@ public:
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
+
+    // +0x3C, set by the manager's attach (its vt+0x0C, 0x10286CA0); its update isn't mirrored
+    LevelManager* level() const { return level_; }
+    void levelSet(LevelManager* m) { level_ = m; }
 
     // +0x44, set by the manager's attach (its vt+0x0C, 0x10289E20)
     GameManager* game() const { return game_; }
@@ -74,6 +82,7 @@ private:
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     EntityManager* entities_ = nullptr;  // +0x58
+    LevelManager* level_ = nullptr;      // +0x3C
     GameManager* game_ = nullptr;        // +0x44
     EnemyManager* enemies_ = nullptr;    // +0x54
     InterestManager* interest_ = nullptr;  // +0x50

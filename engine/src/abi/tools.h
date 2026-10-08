@@ -3,9 +3,9 @@
 #include "abi/handles.h"
 #include "core/math.h"
 
-// Tools only, not the game's: what zd_player and zd_viewer need from the gamecode library to
-// stand in for the game flow (which isn't implemented) and to show the gamecode's state. The
-// original DLL has no such export (docs/deviations.md). The engine never uses it.
+// Tools only, not the game's: what zd_player and zd_viewer need from the gamecode library to show
+// the gamecode's state, and their test switches. The original DLL has no such export
+// (docs/deviations.md). The engine never uses it.
 
 // The player's gamecode state, for zd_player's table and the viewer's title.
 struct zd_PlayerState {
@@ -299,6 +299,25 @@ struct zd_ZombieState {
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
 };
 
+// The game flow's and the level scripts' events (docs/gameplay/flow/plan.md 2: zd_player --flow,
+// --seq, --missions), in the order the gamecode made them.
+struct zd_FlowEvent {
+    enum Kind : i32 {
+        kEnter = 0,     // the flow entered state a (on event b)
+        kExit = 1,      // the flow left state a (on event b)
+        kEvent = 2,     // the flow's event a, dispatched now (b 1) or posted (b 0)
+        kSequence = 3,  // object's rabbids::Sequencer_LD: sequence a complete (a -1: all of them, b 1 with m_Reinit)
+        kMission = 4,   // mission a, objective b (0: the mission itself): c 1 activated, 2 validated, 3 validated in
+                        // silence, 4 reset
+        kBanner = 5,    // the HUD's mission banner: mission a, objective b, c 0 activation, 1 validation; text its line
+        kNote = 6,      // something worth a line (text)
+    };
+    i32 kind = 0;
+    i32 a = 0, b = 0, c = 0;
+    zd_OBJ* object = nullptr;
+    char text[96] = {};
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -309,13 +328,20 @@ struct zd_PlayerObjects {
 
 class zd_RabbidsTools {
 public:
-    // The player's objects, made by the PlayerManager (the AI of Mng_Player.obj, which the
-    // engine must have loaded): the part of the game flow's spawn (state 0x10 -> 0x102D93A0)
-    // that creates them. False (logged) when the data is missing.
-    virtual bool zd_PlayerCreate() = 0;
-    // Spawns it with its feet at the matrix's position, facing its sight (Y); the view follows.
-    virtual void zd_PlayerSpawn(const core::Mat4* start) = 0;
-    // The viewer's teleport: as the spawn, and the DYN stopped (no fall speed carried over).
+    // A test switch (docs/deviations.md 7): the game flow's start (state 0x13, 0x1019D320) places
+    // player 0 with its feet at this matrix's position, facing its sight (Y), instead of at the level
+    // manager's player spawn (zd_player --start, zd_viewer --play-start), and the set-up makes the
+    // player even in a state whose worlds have no rabbids::MapOverwriter (which the game needs to
+    // make one); null: the game's. Set before the session's first frame.
+    virtual void zd_PlayerStartSet(const core::Mat4* start) = 0;
+    // The game flow's current (leaf) state (rabbids/flow/game_flow.h: 0x14 in play), -1 without the
+    // universe.
+    virtual i32 zd_FlowStateGet() = 0;
+    // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
+    // how many (the rest dropped).
+    virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
+    // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
+    // fall speed carried over).
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
@@ -357,12 +383,6 @@ public:
     virtual i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) = 0;
     // The bullets' launches and impacts since the last call, at most `max`; how many.
     virtual i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) = 0;
-    // The game flow's HUD part (rabbids/game_flow.h): at the play's start, after the player is
-    // made, FIRe's players off (0x1019F8E0), the set-up's HUD init (0x1019E370) and the in-game
-    // state's enter (0x1019F280: the HUD's players on, the HUD's start); every frame before the
-    // object pass, the in-game state's update (0x1019EFF0: the HUD's update)
-    virtual void zd_GameStart() = 0;
-    virtual void zd_GameUpdate(f32 dt) = 0;
     // The effects' events since the last call (rabbids/vfx/gore_log.h), at most `max` into `out`; how
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;

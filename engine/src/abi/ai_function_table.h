@@ -228,7 +228,13 @@ struct AIFunctionTable {
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
     void* zd_unused_1694_1757[64];
     zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
-    void* zd_unused_1759_1828[70];
+    void* zd_unused_1759_1814[56];
+    void (*WOR_PauseApply)(i64 level, i64 unused, i64 now, i64 flag);  // 1815, exe 0x6B3060: the world's pause of level 0 or 1 (0x601720: its objects out of the pass, the physics stopped), at once when now or flag, else at the end of the world's frame (+0x7608)
+    void* zd_unused_1816_1821[6];
+    void (*WOR_Reinit)();  // 1822, exe 0x6B3650: the world's reinit at the end of its frame (+0x7600; 0x601880: its own modifiers' vt+0x1C and vt+0xCC)
+    void* zd_unused_1823_1824[2];
+    void (*WOR_UnPauseApply)(i64 level, i64 unused, i64 now, i64 flag);  // 1825, exe 0x6B3970: the unpause, as WOR_PauseApply (0x6021F0, +0x760C)
+    void* zd_unused_1826_1828[3];
     i64 (*ZDE_CustomBitsGet)(zd_MDF* zde);  // 1829, exe 0x7E1490: the zone's custom bits (+0x38)
     void (*ZDE_CustomBitsSet)(zd_MDF* zde, i64 set, i64 clear);  // 1830, exe 0x809440: the zone's custom bits |= set, then &= ~clear
     void* zd_unused_1831_1832[2];
@@ -310,7 +316,9 @@ struct AIFunctionTable {
     i64 (*OBJ_MdfCountGetByType)(zd_OBJ* object, i64 type);  // 2478, exe 0x6CF9A0: how many modifiers of that type the object has (0x633F00)
     void* zd_unused_2479_2484[6];
     void (*MATANIM_AddHole)(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size, i64 a, i64 b, i32 c);  // 2485, exe 0x829D80: nothing: on PC the native is an empty function (0x829D80, shared with EVE_Skip); the DLL's one call (Shape_Manager 0x10274020, the holes' flush) pushes its +0x1C, a world direction and position, the hole's size and 0, 0xB0008, 0
-    void* zd_unused_2486_2644[159];
+    void* zd_unused_2486_2607[122];
+    zd_OBJ* (*OBJ_IsLoaded)(i64 key);  // 2608, exe 0x6CEFA0: the world's object of that key (DAT_00DB9258 vt+0x28), null when it has none
+    void* zd_unused_2609_2644[36];
     i64 (*PAR_AreAllSubFXDead)(zd_MDF* par);  // 2645, exe 0x7ED360: every sub-system of the PAR modifier is dead (its generator's state 5)
     void* zd_unused_2646_2691[46];
     i64 (*TBL_NumShapesGet)(zd_MDF* table);  // 2692, exe 0x73AA40: the table's shape count (0x6A0DF0)
@@ -335,7 +343,8 @@ struct AIFunctionTable {
     i64 (*MATANIM_CustomBitsGetInst)(zd_MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
     void* zd_unused_2721_2723[3];
     zd_OBJ* (*TBL_DuplicateShapeObj)(zd_MDF* table, i64 channel, i64 id, core::Mat4* bind);  // 2724, exe 0x739D00: a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one
-    void* zd_unused_2725_2726[2];
+    i64 (*WOR_PauseIsActive)(i64 level, i64 second);  // 2725, exe 0x6B3160: the world's pause of level 0 (0, 0) or 1 (1, 0) is on (+8 & 0x1000 / 0x2000)
+    void* zd_unused_2726_2726[1];
 };
 
 // The table has a slot for every index of AIFunctionsMapping.txt.
@@ -472,6 +481,9 @@ static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_PauseApply) == 1815 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_Reinit) == 1822 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_UnPauseApply) == 1825 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsGet) == 1829 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_CustomBitsSet) == 1830 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_GetMax) == 1833 * sizeof(void*));
@@ -521,6 +533,7 @@ static_assert(offsetof(AIFunctionTable, SKL_RankByChannelGet) == 2458 * sizeof(v
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfCountGetByType) == 2478 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_AddHole) == 2485 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_IsLoaded) == 2608 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_AreAllSubFXDead) == 2645 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_NumShapesGet) == 2692 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_NumShapeObjsGet) == 2693 * sizeof(void*));
@@ -537,5 +550,6 @@ static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_DuplicateShapeObj) == 2724 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_PauseIsActive) == 2725 * sizeof(void*));
 
 }  // namespace ai

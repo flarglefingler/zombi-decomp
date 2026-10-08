@@ -1,0 +1,60 @@
+#pragma once
+
+#include <memory>
+
+#include "abi/ai_model.h"
+#include "reflx/reflection.h"
+
+// rabbids::Universe (hash 0xCDD56B2C, 0x113C bytes; registration 0x1018F890, constructor 0x1018F370,
+// vtable 0x103351E8): the one AI model of the whole session, which the engine makes at the boot
+// from default.cfg's AI_UniverseData (rabbids_Universe.ai, the engine's ai/universe.h) and applies
+// first in every frame's object pass. It holds the game flow (+0x10CC), the loading manager (+0x58)
+// and the save manager (+0xA4). docs/gameplay/flow/campaign.md 1.
+namespace rabbids {
+
+class zd_GameFlow;
+class LoadingManager;
+class SaveManager;
+
+class Universe final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::Universe";
+
+    // 0x1018F370: the global DAT_10379E8C, the loading manager (0x101B1C70), the save manager
+    // (0x101B9030), the game flow (0x1019B040); its values (m_LoadingCine, m_IntroCine,
+    // m_MinimumSavingDisplayDuration, the loading manager's m_LoadingManager)
+    explicit Universe(const reflx::View& values);
+    ~Universe() override;
+
+    // DAT_10379E8C
+    static Universe* instance();
+
+    // vt+0x14 (0x1018F740): the save manager's init (0x101BCE60), the game flow's (0x101A0870), and
+    // the AI manager's +0x60 ([I] not loaded here: skipped)
+    void zd_Init() override;
+    // vt+0x1C (0x1018F770): the game flow (0x101A0D00), the loading manager (0x101B24C0) and the save
+    // manager (0x101C0280), in that order
+    void zd_Update(f32 dt) override;
+
+    // 0x1018F7E0, the AI manager's reset (rabbids::AIManager vt+0x10, 0x10285070): the game flow's
+    // direct start (0x1019CAC0), then +0x1090 (|x| at least 1e-7) to io::Interface vt+0x28 ([I] not
+    // mirrored: the interface has no such slot here)
+    void managerReset();
+
+    zd_GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
+    LoadingManager& loading() { return *loading_; }     // +0x58
+    SaveManager& saves() { return *saves_; }            // +0xA4
+
+    u32 loadingCine() const { return loadingCine_; }    // m_LoadingCine (CineEVT_BK_Loading.obj)
+    u32 introCine() const { return introCine_; }        // m_IntroCine (CineEVT_INTRO.obj)
+    f32 minimumSavingDisplayDuration() const { return minimumSavingDisplayDuration_; }  // +0x4C
+
+private:
+    std::unique_ptr<LoadingManager> loading_;
+    std::unique_ptr<SaveManager> saves_;
+    std::unique_ptr<zd_GameFlow> gameFlow_;
+    u32 loadingCine_ = 0, introCine_ = 0;
+    f32 minimumSavingDisplayDuration_ = 0;
+};
+
+}  // namespace rabbids

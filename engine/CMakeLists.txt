@@ -48,6 +48,7 @@ add_library(zd_engine STATIC
   src/engine/ai/ai/function_table.cpp
   src/engine/ai/ai/interface_registry.cpp
   src/engine/ai/ai/library.cpp
+  src/engine/ai/ai/universe.cpp
   src/engine/animation/anim/track_list.cpp
   src/engine/animation/edge/skeleton.cpp
   src/engine/animation/edge/animation.cpp
@@ -216,6 +217,8 @@ add_library(zd_engine STATIC
   src/engine/world/wor/sector.cpp
   src/engine/world/wor/group.cpp
   src/engine/world/wor/objects.cpp
+  src/engine/world/wor/loading.cpp
+  src/engine/world/wor/natives.cpp
   src/engine/world/wor/world_callbacks.cpp
   src/engine/world/wor/query_filters.cpp
   src/engine/graphics/k3d/texture.cpp
@@ -457,7 +460,16 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
-  src/gamecode/rabbids/game_flow.cpp
+  src/gamecode/rabbids/flow/universe.cpp
+  src/gamecode/rabbids/flow/game_flow.cpp
+  src/gamecode/rabbids/flow/game_flow_players.cpp
+  src/gamecode/rabbids/flow/game_flow_session.cpp
+  src/gamecode/rabbids/flow/flow_log.cpp
+  src/gamecode/rabbids/flow/loading_manager.cpp
+  src/gamecode/rabbids/flow/save_manager.cpp
+  src/gamecode/rabbids/flow/key_by_mission.cpp
+  src/gamecode/rabbids/flow/map_overwriter.cpp
+  src/gamecode/rabbids/managers/level_manager.cpp
   src/gamecode/rabbids/hud/fire_manager.cpp
   src/gamecode/rabbids/managers/shape_manager.cpp
   src/gamecode/rabbids/player/human_puppet_fps_lower_body.cpp

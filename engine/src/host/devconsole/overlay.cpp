@@ -98,7 +98,7 @@ std::vector<std::string> Overlay::lines() {
             }
         }
     }
-    if (player && player->playerCreated()) {
+    if (player && player->sessionStarted()) {
         if (zombiesAge_ >= 0.25f) {  // the list is long (every spawner): four times a second
             zombiesAge_ = 0;
             u32 alive = 0, dead = 0, awake = 0, cap = 0;

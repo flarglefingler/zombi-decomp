@@ -1,0 +1,269 @@
+// The game flow's states of a single-player session (docs/gameplay/flow/campaign.md 2): the direct
+// start (0x11), the loading (0xD, its end 0xF), the set-up (0x10), the start (0x13) and play (0x14),
+// under the session's set-up (0xC) and the session (0x12).
+
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/loading_manager.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/level_manager.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/random.h"
+
+namespace rabbids {
+
+namespace {
+LoadingManager* loadingManager() {
+    Universe* u = Universe::instance();
+    return u ? &u->loading() : nullptr;
+}
+SaveManager* saveManager() {
+    Universe* u = Universe::instance();
+    return u ? &u->saves() : nullptr;
+}
+}  // namespace
+
+void zd_GameFlow::sessionSetUpEnter() {
+    // 0x1019E490
+    flags_ |= kFlagSessionSetUp;
+    sessionReset();  // 0x1019CA30
+}
+
+void zd_GameFlow::sessionSetUpExit() {
+    // 0x1019E4A0
+    flags_ &= ~kFlagSessionSetUp;
+}
+
+void zd_GameFlow::sessionReset() {
+    // 0x1019CA30: +0xD4 = 0, the rebirth state (+0xBC, 0x1001D840; +0xB4) cleared, +0x14 = 0, the
+    // rule 0x6F, the death's triggers (+0xE8, 0x80 bytes each, their vt+0) destroyed ([I] none here)
+    priority_ = 0;
+    rebirthState_ = 0;
+    lifeEnded_ = false;
+    rule_ = 0x6F;
+}
+
+void zd_GameFlow::directStartEnter() {
+    // 0x1019CF30
+    firePlayersOff();  // 0x1019F8E0
+    // (the save manager's event 6, 0x101BCAC0: [I] its machine isn't made)
+    if (SaveManager* sm = saveManager(); sm && !sm->hasProfile()) sm->newGame(0);  // 0x101BCE10, 0x101BB750
+    // The main menu's reset (0x101AFF50(0) on +0xCC; [I] the menu isn't made) switches the players
+    // 0x240 on with the game manager and its HUD's gauges hidden (0x10288C10), else 0x180; then its
+    // close (0x101A6B30: its movies, [I] not mirrored)
+    const GameManager* gm = GameManager::instance();
+    firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);
+    if (PlayerManager* pm = PlayerManager::instance()) pm->playersRemove();  // 0x102DC5B0
+    playersMake();  // 0x1019CDE0
+}
+
+void zd_GameFlow::playersMake() {
+    // 0x1019CDE0: single player (+0x84 bit 6 clear): +0x84 & ~0x1000, the controller's pad
+    // (0x10196F80(1): io::Interface vt+0x20, the Xbox pad's index, -1 without a pad) and a player of
+    // type 0 on it (0x102DC630(0, pad, 1, 1)). (The multiplayer's two players and DAT_10395FE4's
+    // +0x8C / 0x102DF440: [I] not mirrored)
+    flags_ &= ~0x1000u;
+    const i32 pad = g_io_Interface ? g_io_Interface->zd_XboxPadIndex() : -1;
+    if (PlayerManager* pm = PlayerManager::instance()) pm->playerAdd(0, pad);
+}
+
+void zd_GameFlow::directStartUpdate() {
+    // 0x1019CEC0: the loaded state (loading::Interface vt+0x20(0)) to load, +0xD8/+0xD9 cleared and
+    // +0xDC (the mode) 0, the map (+0xA8) the null one, event 9 dispatched (-> 0xD) with +0xD8 put
+    // back after it; then 0x10298CC0 (the HUD's texts, slib::ai vt+0x68: [I] not mirrored)
+    const bool d8 = loadFlagD8_;
+    stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
+    loadFlagD8_ = loadFlagD9_ = false;
+    mode_ = 0;
+    mapId_ = 0;  // (0x102FE270 with the null EnumRef)
+    dispatch(9);
+    loadFlagD8_ = d8;
+}
+
+void zd_GameFlow::loadingEnter() {
+    // 0x1019E040: +0x84 | 0x100, +0xD9 = 0, the world paused now (WOR_PauseApply(0, 0, 1, 0)), (the
+    // async downloads' 0x102EDAB0 with the map, [I] not mirrored), +0 and +1 cleared, the state
+    // preloaded with mode 3 (0x101B23C0)
+    flags_ |= kFlagLoading;
+    loadFlagD9_ = false;
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    loadRequested_ = loaded_ = false;
+    if (LoadingManager* lm = loadingManager()) lm->preload(stateToLoad_, 3);
+}
+
+void zd_GameFlow::loadingExit() {
+    // 0x1019E0B0: the world unpaused (now when +0xD8), +0x84 & ~0x100
+    g_AIFunctionTable->WOR_UnPauseApply(0, 0, loadFlagD8_ ? 1 : 0, 0);
+    flags_ &= ~kFlagLoading;
+}
+
+void zd_GameFlow::loadingUpdate() {
+    // 0x1019DB90
+    LoadingManager* lm = loadingManager();
+    if (!lm) return;
+    const bool ready = lm->isPreloaded(stateToLoad_) || lm->isLoaded(stateToLoad_);
+    // (DAT_10396B34's +0x44, rabbids::AsyncDownloadManager's pending downloads: [I] that manager isn't
+    // loaded here, so none)
+    const bool downloadsIdle = true;
+    if (!loadRequested_) {
+        if (ready && downloadsIdle) {
+            // The session's kits: [I] their keys aren't computed here (the player character's kit of
+            // enum 0xC of 38D018F8 through the profile's DNA, 0x102DB6C0; the survivor's voice kit, the
+            // characters manager's 0x102BD260; the dead survivor's zombie's kit, 0x101BCD00; the
+            // zombie-friend manager's list): the tools load the kits' managers (docs/deviations.md T10).
+            // The voice's draw is mirrored: one step of the generator always, the profile's voice set
+            // to it % 3 when it has none (0x101BE880)
+            const u32 r = g_zd_Random.step();
+            if (SaveManager* sm = saveManager(); sm && sm->voice() == -1) sm->voiceSet(i32(r % 3));
+            lm->kitsSet({});                       // 0x101B24A0
+            lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
+            loadRequested_ = true;
+        } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) && !lm->isLoaded(stateToLoad_)) {
+            lm->preload(stateToLoad_, 3);  // 0x101B23C0
+        }
+        return;
+    }
+    if (!loaded_) {
+        const bool idle = ready && lm->idle();  // 0x101B1E30
+        const SaveManager* sm = saveManager();
+        if (idle && downloadsIdle && !(sm && sm->busy())) loaded_ = true;  // 0x101BD0E0
+    }
+}
+
+void zd_GameFlow::displayFlagsSet(bool loading) {
+    // The loading texts' flags as 0x1019DAE0 (loading true) and 0x1019DB40 (false) set them
+    if (loading) {
+        displayDirty_ = displayDirty_ || !(display18_ && !display20_ && !display19_);
+        display18_ = true;
+        display19_ = false;
+        display1B_ = display20_;
+        display20_ = false;
+    } else {
+        displayDirty_ = displayDirty_ || display18_ || display20_ || display19_;
+        display18_ = display19_ = false;
+        display1B_ = display20_;
+        display20_ = false;
+    }
+}
+
+void zd_GameFlow::loadingEndEnter() {
+    // 0x1019DAE0: the players 0x3C0 (the loading screens'), +8 = 0, +4 = TIME, the texts' flags
+    firePlayersSet(0x3C0);
+    loadingEndShown_ = false;
+    loadingEndTime_ = g_AIFunctionTable->TIME_Get();
+    displayFlagsSet(true);
+}
+
+void zd_GameFlow::loadingEndExit() {
+    // 0x1019DB40: the main menu's close (0x101A6B30, [I] not made), the texts' flags
+    displayFlagsSet(false);
+}
+
+void zd_GameFlow::loadingEndUpdate() {
+    // 0x1019DA00: 1.5 s after the enter the texts' flags once (+8); ("LOADING...", the debug text
+    // DAT_10397C88 vt+0x18: not mirrored); once loaded (+1): the save's restore (0x101BE4F0), event 0xA
+    // posted, WOR_Reinit
+    if (!loadingEndShown_ && g_AIFunctionTable->TIME_Elapsed(loadingEndTime_, 1.5f)) {
+        displayDirty_ = displayDirty_ || !(display18_ && display20_ && !display19_);
+        display18_ = true;
+        display19_ = false;
+        display1B_ = !display20_;
+        display20_ = true;
+        loadingEndShown_ = true;
+    }
+    if (loaded_) {
+        if (SaveManager* sm = saveManager()) sm->restore();
+        post(0xA);
+        g_AIFunctionTable->WOR_Reinit();
+    }
+}
+
+void zd_GameFlow::setUpEnter() {
+    // 0x1019E370: the rebirth rule: 4 for the post-credits M17 (mode 7), 0x44 in Survival
+    // (0x101BD280); the player manager's +0x10FC list emptied (0x10299270, [I] not mirrored); each
+    // active player's actor (0x102D93A0) and the HUD's +0xDD from the player's +0x25 ([I] not
+    // mirrored); the HUD's init (0x1012F690); the multiplayer's 0x101A4A00; the timer (+0x10) 0
+    if (mode_ == 7)
+        rule_ = 4;
+    else if (SaveManager* sm = saveManager(); sm && sm->survivorMode())
+        rule_ = 0x44;
+    if (PlayerManager* pm = PlayerManager::instance())
+        if (pm->playersReady()) pm->playerSpawn(0);
+    if (zd_Hud* hud = zd_GameHud()) hud->init();
+    setUpTime_ = 0;
+}
+
+void zd_GameFlow::setUpExit() {
+    // 0x1019E470: in multiplayer the main menu's close (0x101A6B30)
+}
+
+void zd_GameFlow::setUpUpdate(f32) {
+    // 0x1019E2A0: the timer with TIME's dt; event 0xB once the players are made (0x102DC390) and the
+    // entity manager has nothing to make (0x102A6EB0: its +0x38), or a second has passed. (The
+    // multiplayer's pad test: not mirrored)
+    setUpTime_ += g_AIFunctionTable->TIME_GetDT();
+    const PlayerManager* pm = PlayerManager::instance();
+    const EntityManager* em = EntityManager::instance();
+    if (!pm || !pm->playersReady()) return;
+    if (em && em->busy() && setUpTime_ <= 1.0f) return;
+    post(0xB);
+}
+
+void zd_GameFlow::inSessionEnter() {
+    // 0x1019D1A0: +0x84 & ~0x28 | 1, +0x14 = 0
+    flags_ = (flags_ & ~0x28u) | 1u;
+    lifeEnded_ = false;
+}
+
+void zd_GameFlow::inSessionExit() {
+    // 0x1019D1C0: +0x84 & ~0x29; (in multiplayer the second player's... ; the zombie-friend
+    // manager's 0x102CCE90, the DRC manager's application 0xB (0x101E8260), the player manager's
+    // 0x102DC140 and +0x111C: [I] not mirrored)
+    flags_ &= ~0x29u;
+}
+
+void zd_GameFlow::startEnter() {
+    // 0x1019D320: each active player placed at the level manager's player spawn (0x100DF660: +0x94,
+    // the commander's +0x9C for a player of state 1; its object's matrix, vt+0x3C, else the identity
+    // DAT_1035C090) offset along its X axis by the player's rank (0x102DC6D0); a player 0 of state 0
+    // takes the main menu's profile name (+0xCC +0xF4, [I] no menu); the AI manager's +0x60's +0x290
+    // = 1 ([I] not loaded). (The multiplayer's camera and behaviour: not mirrored.) With the SFX
+    // manager, in multiplayer or a load's mode other than 0, a fade in (0x1028E960({1, 0, 2.0, -1}),
+    // [I] the fade isn't mirrored)
+    PlayerManager* pm = PlayerManager::instance();
+    if (!pm || !pm->playersReady()) return;
+    const LevelManager* lm = LevelManager::instance();
+    zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
+    core::Mat4 m = core::Mat4::identity();
+    if (spawn) spawn->zd_MatrixGetM44(&m);
+    // (rank 0: no offset)
+    pm->playerPlace(0, m);
+}
+
+void zd_GameFlow::startUpdate() {
+    // 0x1019D310: event 0xC
+    post(0xC);
+}
+
+void zd_GameFlow::playEnter() {
+    // 0x1019F280: +0x84 | 0x20; from the start (event 0xC) with no game manager or its HUD's gauges
+    // shown (0x10288C10) the players 0x3F7; single player (the players' count < 2, bit 6 clear): the
+    // HUD's start (0x1012CF70)
+    flags_ |= kFlagInPlay;
+    const GameManager* gm = GameManager::instance();
+    if (machine_.event() == 0xC && (!gm || gm->zd_HudGaugesShown())) firePlayersSet(0x3F7);
+    if (zd_Hud* hud = zd_GameHud()) hud->start();
+}
+
+void zd_GameFlow::playUpdate(f32 dt) {
+    // 0x1019EFF0: with the game manager and its HUD, the HUD's update (0x10130020). [I] The rest
+    // isn't mirrored: the main menu's update (0x101B0190), the controller's device (0x10199460), the
+    // pause (0x10288D00, event 0xD: the pause menu)
+    if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
+}
+
+}  // namespace rabbids

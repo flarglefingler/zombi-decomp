@@ -145,7 +145,7 @@ View View::base(std::string_view className) const {
             if (c.isBaseClass() && c.hash == h) return static_cast<const Node*>(&c);
         return n;
     };
-    return View(instance_, direct(instanceNode_), defaults_, direct(defaultsNode_));
+    return keep(View(instance_, direct(instanceNode_), defaults_, direct(defaultsNode_)));
 }
 
 View View::structField(std::string_view name) const {
@@ -156,7 +156,7 @@ View View::structField(std::string_view name) const {
     const u32 h = hashName(name);
     const Node* i = instanceNode_ ? unwrap(findField(*instanceNode_, h)) : nullptr;
     const Node* d = defaultsNode_ ? unwrap(findField(*defaultsNode_, h)) : nullptr;
-    return View(instance_, i, defaults_, d);
+    return keep(View(instance_, i, defaults_, d));
 }
 
 size_t View::arraySize(std::string_view name) const {
@@ -171,7 +171,7 @@ View View::element(std::string_view name, size_t index) const {
     const Node* d = defaultsNode_ ? findField(*defaultsNode_, h) : nullptr;
     const Node* ie = i && index < i->children.size() ? &i->children[index] : nullptr;
     const Node* de = d && index < d->children.size() ? &d->children[index] : nullptr;
-    return View(instance_, ie, defaults_, de);
+    return keep(View(instance_, ie, defaults_, de));
 }
 
 std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
@@ -186,6 +186,36 @@ std::optional<core::Vec3> View::vec3Element(std::string_view name, size_t index)
     if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 12) return std::nullopt;
     const u8* p = &f.file->data()[f.node->elements[index]];
     return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
+}
+
+size_t View::bufferSize(std::string_view name) const {
+    const Found f = find(name);
+    if (!f.node || !f.node->isArray() || f.node->elementSize != 1) return 0;
+    return f.node->elements.size();
+}
+
+View View::buffer(std::string_view name) const {
+    const u32 h = hashName(name);
+    // The instance's field, else the defaults' (as find)
+    const Node* n = instanceNode_ ? findField(*instanceNode_, h) : nullptr;
+    std::shared_ptr<const File> file = instance_;
+    if (!n && defaultsNode_) {
+        n = findField(*defaultsNode_, h);
+        file = defaults_;
+    }
+    if (!n || !n->isArray() || n->elementSize != 1 || n->elements.empty() || !file) return View();
+    auto node = std::make_shared<Node>();
+    try {
+        const std::span<const u8> data(file->data());
+        const size_t end = parseNode(data, n->elements.front(), *node);
+        if (end > n->elements.front() + n->elements.size()) return View();
+    } catch (const core::LoadError& e) {
+        LOG_WARN("reflection: a buffer: %s", e.what());
+        return View();
+    }
+    View v(file, node.get(), nullptr, nullptr);
+    v.owned_ = std::move(node);
+    return v;
 }
 
 Reflected::Reflected(const zd_Resource& instance, const zd_Resource* defaults) {

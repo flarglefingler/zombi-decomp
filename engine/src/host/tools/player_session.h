@@ -10,6 +10,7 @@
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
 #include "ai/library.h"
+#include "ai/universe.h"
 #include "big/archive.h"
 #include "core/math.h"
 #include "fire/interface.h"
@@ -30,6 +31,7 @@
 #include "snd/snk/snk_interface.h"
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
+#include "wor/loading.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -40,13 +42,17 @@ namespace dyn {
 class Dyn;
 }
 
-// The player as zd_player and zd_viewer run it. Tools, not the game: the game flow isn't
-// implemented, so this stands in for its part. At start-up it sets up the engine's side (the
-// world's objects, the interfaces) and loads and starts the gamecode library (librabbids.dylib,
-// next to the executable). When asked, it loads the kit's managers (Mng_Player.obj and
-// MNG_CharactersCycling.obj, [I] by name, for the kit world _kit_fixe) and has the gamecode make
-// the player (abi/tools.h). It runs frames through the engine: TIME's dt, the IO input, the object
-// pass, the old-transform pass. The view is viewport 0's, as the gamecode's camera sets it.
+// The game session as zd_player and zd_viewer run it. At start-up it sets up the engine's side (the
+// world's objects, the interfaces, the loader) and loads and starts the gamecode library
+// (librabbids.dylib, next to the executable). The session's start makes the AI universe
+// (ai/universe.h), loads the kit's managers (Mng_Player.obj, MNG_CharactersCycling.obj... [I] by name,
+// for the kit worlds _kit_fixe and _kit_interne: docs/deviations.md T10), the level's objects and the
+// worlds' own modifiers, as the boot's load of a level state does; their init starts the game flow's
+// session (the direct start: docs/gameplay/flow/campaign.md 2), which then runs in the frames:
+// loading, the set-up that makes the player, the start that places it, play. The session's start
+// runs those frames without input until play. It runs frames through the engine: TIME's dt, the IO
+// input, the object pass (the universe first), the old-transform pass, the physics, the world's
+// frame end. The view is viewport 0's, as the gamecode's camera sets it.
 namespace tools {
 
 class PlayerSession {
@@ -56,28 +62,49 @@ public:
     PlayerSession(const big::Library& library, cob::World* collision);
     ~PlayerSession();
 
-    // The kit's managers and the player's objects, once (logs what the player is made of). Throws
-    // core::LoadError.
-    void createPlayer();
+    // The level state the boot loaded (the loader's current state: the --wog's key, or a world list's
+    // first world [I]) and its worlds, whose own modifiers the session's start loads (in this order)
+    void setLevelState(u32 state, const std::vector<u32>& worlds) {
+        state_ = state;
+        stateWorlds_ = worlds;
+    }
+    // The session's start, once, in two steps: the load (the universe, the kit's managers, the level's
+    // objects, the worlds' modifiers' instances; `start`: zd_PlayerStartSet's test switch,
+    // abi/tools.h, null the game's), then the run to play (the worlds' modifiers' init, then frames of
+    // `dt` without input until the game flow is in play, state 0x14, at most 600). The tools' test
+    // switches that act before the first frame (zd_player --zplace, --zapply) go between the two.
+    // The run logs what the player is made of. Throws core::LoadError (no universe, no player).
+    // `onFrame` (tools' logs): after the worlds' modifiers' init (0) and after each frame (1...)
+    void startSession(const core::Mat4* start = nullptr);
+    void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
+    // How many frames the start ran
+    u32 startFrames() const { return startFrames_; }
     void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) { pads_.zd_RumbleOutputSet(std::move(output)); }
     // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
-    // reproducible) or -1 for the clock's. Before createPlayer.
+    // reproducible) or -1 for the clock's. Before startSession.
     void setLocalSecond(i32 second) { tools_->zd_LocalSecondSet(second); }
-    bool playerCreated() const { return created_; }
+    bool sessionStarted() const { return created_; }
+    // The game flow's current state (-1 without the universe) and its events since the last call
+    // (abi/tools.h)
+    i32 flowState() const { return tools_->zd_FlowStateGet(); }
+    std::vector<zd_FlowEvent> flowEvents() const {
+        std::vector<zd_FlowEvent> out(8192);
+        out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
+        return out;
+    }
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
     static std::optional<core::Mat4> findStart(const big::Library& library, const std::vector<u32>& worldKeys,
                                                std::string_view name);
 
-    // The game flow's spawn (the player placed with its feet at the matrix, facing its sight),
-    // and the viewer's teleport (the same, with the DYN stopped).
-    void spawn(const core::Mat4& start) { tools_->zd_PlayerSpawn(&start); }
+    // The viewer's teleport (the player placed with its feet at the matrix, facing its sight, its DYN
+    // stopped).
     void teleport(const core::Mat4& to) { tools_->zd_PlayerTeleport(&to); }
     bool spawned() const { return tools_->zd_PlayerSpawned(); }
 
     // One frame with TIME's dt (the caller clamps it) and this frame's input; nothing before the
-    // spawn.
+    // session's start.
     void frame(f32 dt, const io::Input& input);
 
     // The view (viewport 0): the camera object's matrix (X right, Y the view, Z up; the eye) and
@@ -115,12 +142,12 @@ public:
     // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
-    // The level's objects with a gamecode instance (k3d::Scene::aiObjects): createPlayer loads those
+    // The level's objects with a gamecode instance (k3d::Scene::aiObjects): startSession loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
     // placed (k3d::Scene::placedObjects), which the world takes in when the gamecode names one
     // (wor::Objects::levelObject: a door lock's commode). `zones`: the level's objects with a zone
-    // and no gamecode instance (k3d::Scene::zoneObjects), which createPlayer takes in after them
+    // and no gamecode instance (k3d::Scene::zoneObjects), which startSession takes in after them
     // (wor::Objects::loadLevelZones: the zombies' crawl zones).
     void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr,
                          const std::vector<k3d::SceneAiObject>* zones = nullptr) {
@@ -143,7 +170,7 @@ public:
     // docs/deviations.md T22, T51 (1)): those whose bodies are all static and whose object has no
     // gamecode instance become entities in world 0 now, so the bodies (a ragdoll's, a prop's) have
     // the level to land on (the run-time objects make their own); the others without a gamecode
-    // instance (the props, a body of theirs moving or keyframed) are kept for createPlayer, which
+    // instance (the props, a body of theirs moving or keyframed) are kept for startSession, which
     // takes their objects into the world after the zones (wor::Objects::loadLevelBodies), so their
     // write-back moves them and the scene's draws follow
     void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects);
@@ -264,6 +291,11 @@ private:
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
     wor::Objects objects_;
+    wor::Loading loading_;  // loading::Interface
+    std::unique_ptr<ai::Universe> universe_;
+    u32 state_ = 0;
+    std::vector<u32> stateWorlds_;
+    u32 startFrames_ = 0;
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
@@ -279,13 +311,14 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    void frameRun(f32 dt, const io::Input& input);
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
     // loads the whole kit worlds; docs/deviations.md T10); how many.
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
-    std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for createPlayer
+    std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
 };
 
