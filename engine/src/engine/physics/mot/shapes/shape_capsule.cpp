@@ -39,4 +39,12 @@ Matrix3 ShapeCapsule::unitInertia() const {
     return {{{ixx, 0, 0}, {0, iyy, 0}, {0, 0, ixx}}};
 }
 
+V4 ShapeCapsule::support(V4 dir) const {
+    // 0x879D70: the direction scaled to the radius, (r / |d|) × d (no test for a zero direction),
+    // then the half length added along Y, its sign the direction's Y's (−h when d.y < 0)
+    const V4 n = dir * (V4::splat(radius) / sqrt4(dot4(dir, dir)));
+    const f32 h = dir.y < 0.0f ? -halfLength : halfLength;
+    return {n.x, h + n.y, n.z, n.w};
+}
+
 }  // namespace mot

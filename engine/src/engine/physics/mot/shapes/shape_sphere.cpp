@@ -18,4 +18,12 @@ Matrix3 ShapeSphere::unitInertia() const {
     return {{{i, 0, 0}, {0, i, 0}, {0, 0, i}}};
 }
 
+V4 ShapeSphere::support(V4 dir) const {
+    // 0x879E80: the direction scaled to the radius, (r / |d|) × d, when |d| > 0 (its lanes x, y,
+    // z); else (r, 0, 0)
+    const V4 len = sqrt4(dot4(dir, dir));
+    if (0.0f < len.x && 0.0f < len.y && 0.0f < len.z) return dir * (V4::splat(radius) / len);
+    return {radius, 0, 0, 0};
+}
+
 }  // namespace mot

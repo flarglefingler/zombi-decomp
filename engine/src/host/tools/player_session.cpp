@@ -153,6 +153,12 @@ void PlayerSession::createPlayer() {
             LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in", n,
                      levelZones_->size());
         }
+        // The level's props (setLevelMotion: MOTION bodies that move, no gamecode instance)
+        if (!levelBodies_.empty()) {
+            const size_t n = objects_.loadLevelBodies(levelBodies_);
+            LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in", n,
+                     levelBodies_.size());
+        }
         kitLoaded_ = true;
     }
     if (!tools_->zd_PlayerCreate()) throw core::LoadError("the player can't be made");
@@ -221,7 +227,22 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
             bool allStatic = !probe->file().bodies.empty();
             for (const motion::Body& b : probe->file().bodies)
                 if (b.type != motion::Body::Static) allStatic = false;
-            if (!allStatic) continue;
+            if (!allStatic) {
+                // A prop: its object taken in by createPlayer (as the scene placed it), once
+                if (probe->file().bodies.empty()) continue;
+                bool kept = false;
+                for (const k3d::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
+                if (kept) continue;
+                k3d::SceneAiObject b{o.objectKey, o.transform, {}};
+                if (levelPlaced_)
+                    for (const k3d::SceneAiObject& p : *levelPlaced_)
+                        if (p.objectKey == o.objectKey) {
+                            b = p;
+                            break;
+                        }
+                levelBodies_.push_back(b);
+                continue;
+            }
             levelMotion_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
         } catch (const core::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());

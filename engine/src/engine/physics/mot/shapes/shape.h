@@ -2,6 +2,7 @@
 
 #include "core/types.h"
 #include "mot/math.h"
+#include "mot/v4.h"
 
 // A library shape (docs/formats/motion_library.md 8.1). Every shape starts with a 0x18-byte header:
 // +0 the vtable, +4 −1, +8 the engine's shape wrapper, +0x10 its material, +0x14 a u16 type whose
@@ -32,6 +33,9 @@ public:
     virtual f32 volume() const { return 0.0f; }
     virtual Vec3 centerOfMass() const { return {}; }  // 0x8797A0 for the primitives: the origin
     virtual Matrix3 unitInertia() const { return {}; }
+    // vt+0x20: the shape's point farthest along `dir` (in the shape's frame), which MPR (0x91ACF0)
+    // and the GJK routines walk; [I] none for a mesh (the meshes' pairs have their own routines)
+    virtual V4 support(V4 dir) const { return {}; }
 
     const Material* material = nullptr;  // +0x10 (null: the default material, 0x8797C0)
 

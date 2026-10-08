@@ -295,6 +295,17 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
+size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) {
+    size_t n = 0;
+    for (const k3d::SceneAiObject& so : objects) {
+        bool in = false;
+        for (const obj::GameObject* l : level_) in = in || l->key() == so.objectKey;
+        if (in) continue;
+        if (takeIn(so)) n++;
+    }
+    return n;
+}
+
 obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
     std::unique_ptr<obj::GameObject> read;
     try {

@@ -25,4 +25,11 @@ Matrix3 ShapeBox::unitInertia() const {
     return {{{(z2 + y2) * c, 0, 0}, {0, (z2 + x2) * c, 0}, {0, 0, (y2 + x2) * c}}};
 }
 
+V4 ShapeBox::support(V4 dir) const {
+    // 0x879CA0: each half extent (w masked) negated where the direction's component is below 0
+    // (CMPLTPS, ANDPS / ANDNPS / ORPS)
+    const V4 h = V4::from(halfExtents);
+    return {dir.x < 0.0f ? -h.x : h.x, dir.y < 0.0f ? -h.y : h.y, dir.z < 0.0f ? -h.z : h.z, dir.w < 0.0f ? -h.w : h.w};
+}
+
 }  // namespace mot

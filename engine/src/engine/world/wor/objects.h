@@ -82,6 +82,13 @@ public:
     // queries meet them (the zombies' crawl zones: BunnyPuppet's 0x1008DA80). [I] The game's world
     // runs every object of its worlds (docs/deviations.md T22). Returns how many were taken in.
     size_t loadLevelZones(const std::vector<k3d::SceneAiObject>& objects);
+    // The level's objects whose MOTION component has a body that isn't static and that have no
+    // gamecode instance (the props: packages, cones, carts, drums; keyframed shelves), taken in as
+    // loadLevel takes its objects: their MOTION modifier makes its entity as it enters the world,
+    // its write-back moves the object and the scene's draws follow it (placements()). [I] The game's
+    // world runs every object of its worlds (docs/deviations.md T22, T51 (1)). Returns how many
+    // were taken in.
+    size_t loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects);
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
         placed_ = placed;
