@@ -1,8 +1,11 @@
 #include "mot/collision/collision_dispatcher.h"
 
 #include "mot/collision/collide_box_box.h"
+#include "mot/collision/collide_box_hull.h"
+#include "mot/collision/collide_hull_hull.h"
 #include "mot/collision/collide_mesh_box.h"
 #include "mot/collision/collide_mesh_capsule.h"
+#include "mot/collision/collide_mesh_hull.h"
 #include "mot/collision/collide_mesh_sphere.h"
 #include "mot/collision/collide_sphere_box.h"
 #include "mot/shapes/shape.h"
@@ -21,7 +24,7 @@ struct Entry {
 // table[A.type & 0x7FFF][B.type & 0x7FFF]
 Entry lookup(u32 a, u32 b) {
     constexpr u32 sphere = Shape::Sphere & 0x7FFF, box = Shape::Box & 0x7FFF, capsule = Shape::Capsule & 0x7FFF;
-    constexpr u32 mesh = Shape::TriMesh;
+    constexpr u32 hull = Shape::Convex & 0x7FFF, mesh = Shape::TriMesh;
     if (a == mesh && b == sphere) return {collideMeshSphere, false};   // 0x91B920
     if (a == sphere && b == mesh) return {collideMeshSphere, true};    // vtable 0xCB3240 -> 0x904B00
     if (a == sphere && b == box) return {collideSphereBox, false};     // 0x926520 -> 0x9260B0
@@ -29,6 +32,11 @@ Entry lookup(u32 a, u32 b) {
     if (a == box && b == box) return {collideBoxBox, false};           // 0x92A030 -> 0x927D10
     if (a == mesh && b == box) return {collideMeshBox, false};         // 0x91D4D0
     if (a == box && b == mesh) return {collideMeshBox, true};          // vtable 0xCB327C -> 0x904650
+    if (a == box && b == hull) return {collideBoxHull, false};         // 0x92D0E0 -> 0x92CD00
+    if (a == hull && b == box) return {collideBoxHull, true};          // vtable 0xCB3308 -> 0x903CF0
+    if (a == hull && b == hull) return {collideHullHull, false};       // 0x92F340 -> 0x92F250
+    if (a == mesh && b == hull) return {collideMeshHull, false};       // 0x923B10
+    if (a == hull && b == mesh) return {collideMeshHull, true};        // vtable 0xCB3330 -> 0x904970
     if (a == mesh && b == capsule) return {collideMeshCapsule, false}; // 0x91F5C0
     if (a == capsule && b == mesh) return {collideMeshCapsule, true};  // vtable 0xCB32CC -> 0x9047E0
     return {};

@@ -17,8 +17,6 @@ bool small(V4 v) {
     return std::fabs(v.x) <= kEpsilon && std::fabs(v.y) <= kEpsilon && std::fabs(v.z) <= kEpsilon && std::fabs(v.w) <= kEpsilon;
 }
 
-Frame masked(const Frame& f) { return {f.r0.masked(), f.r1.masked(), f.r2.masked(), f.t.masked()}; }
-
 }  // namespace
 
 bool mprOverlap(const CollisionPair& pair) {

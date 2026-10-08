@@ -1,0 +1,18 @@
+#include "mot/collision/collide_hull_hull.h"
+
+#include "mot/collision/polytope_contacts.h"
+#include "mot/collision/polytope_sat.h"
+#include "mot/shapes/shape_convex.h"
+
+namespace mot {
+
+u32 collideHullHull(const CollisionPair& pair, Contact* out, u32 max) {
+    // 0x92F250
+    const Polytope& a = static_cast<const ShapeConvex&>(*pair.shapeA).polytope();
+    const Polytope& b = static_cast<const ShapeConvex&>(*pair.shapeB).polytope();
+    const Frame fa = masked(pair.frameA), fb = masked(pair.frameB);
+    const SatResult axis = querySat(fa, a, fb, b, pair.edgeAxes);
+    return polytopeContacts(out, max, fa, a, fb, b, axis, pair.patchFilter);
+}
+
+}  // namespace mot

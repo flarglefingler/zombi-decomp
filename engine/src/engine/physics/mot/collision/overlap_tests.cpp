@@ -99,8 +99,6 @@ bool capsuleCapsule(const ShapeCapsule& ca, const Frame& fa, const ShapeCapsule&
     return (py * py + px * px) + pz * pz <= r * r;
 }
 
-Frame masked(const Frame& f) { return {f.r0.masked(), f.r1.masked(), f.r2.masked(), f.t.masked()}; }
-
 // 0x926450 (from 0x9265D0, the sphere–box pair's vt+4, the frames' w lanes masked): the sphere's
 // centre in the box's frame (each row's (r.y·d.y + r.x·d.x) + r.z·d.z), each component's distance
 // beyond the half extent (MAXPS with 0), its length squared (y² + x²) + z² against the radius squared
