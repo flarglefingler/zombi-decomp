@@ -447,7 +447,11 @@ public:
             if (const Entity* b = a->bestTarget(true, true)) s.bestTarget = b->object;
             s.rage = a->rage();
             s.maxSpeed = a->maxSpeed();
-            if (const BaseEnemy_Puppet* bp = a->body()) s.puppetSpeedCategory = bp->speedCategory();
+            if (const BaseEnemy_Puppet* bp = a->body()) {
+                s.puppetSpeedCategory = bp->speedCategory();
+                s.lookAtWeight = bp->lookAtWeight();
+                s.lookType = bp->target().i4C;
+            }
             s.hits = a->zd_lastHit().count;
             s.lastHitBone = a->zd_lastHit().bone;
             s.lastHitDamage = a->zd_lastHit().damage;

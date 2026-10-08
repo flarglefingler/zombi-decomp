@@ -13,6 +13,8 @@ void SKL_OwnerGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
 i64 SKL_BoneExists(zd_MDF* skeleton, i64 joint);  // 1886 (0x714A90): 0x635660 finds it
 void SKL_GlobalGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);
 void SKL_OwnerSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);
+void SKL_GlobalRotationGet(zd_MDF* skeleton, i64 joint, core::Mat4* out);         // 1473 (0x715C70)
+void SKL_GlobalRotationSet(zd_MDF* skeleton, i64 joint, const core::Mat4* m);     // 1474 (0x715EA0)
 void SKL_GlobalTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);      // 1477
 void SKL_OwnerTranslationGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);       // 1499
 void SKL_OwnerTranslationSet(zd_MDF* skeleton, i64 joint, const core::Vec3* t);   // 1500

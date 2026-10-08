@@ -45,6 +45,9 @@
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
 // player through the navigation links and doors: a test switch (docs/deviations.md 7).
+// --look (implies --zombies) adds a line per zombie row with its look-at (docs/gameplay/zombies.md
+// 7.6): the weight, the target's look type, the Head bone's sight in the body's space and its yaw
+// (degrees, left positive), and its brain target's bearing from the body's sight.
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // --melee (docs/gameplay/melee.md) adds a line per row with the player's health, its maximum, dead,
@@ -138,7 +141,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--hud] [--melee] "
+                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -158,6 +161,7 @@ int main(int argc, char** argv) {
     bool commodes = false;
     bool fields = false;
     bool zombies = false;
+    bool lookRows = false;
     std::string zombieFilter;
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
@@ -243,6 +247,8 @@ int main(int argc, char** argv) {
             zombieFilter = value();
         } else if (a == "--omniscient") {
             omniscientFilter = value();
+        } else if (a == "--look") {
+            zombies = lookRows = true;
         } else if (a == "--melee") {
             melee = true;
         } else if (a == "--gore") {
@@ -715,6 +721,24 @@ int main(int argc, char** argv) {
         // point, the scripted phase, the path move's outcome, crossing state and waypoint, the
         // detector (perceived type, player slot 0's flags and memory, ran, best target), the rage,
         // the puppet's speed category and maximum speed
+        if (lookRows && z.puppet) {
+            // The Head bone's sight in the body's space (its owner matrix's Y row) and the target's
+            // bearing from the body's sight, both about Z, left positive
+            core::Vec3 head{0, 1, 0};
+            if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
+                const core::Mat4 h = skl->bone(0x07C159A2);
+                head = {h.m[4], h.m[5], h.m[6]};
+            }
+            f32 bearing = 0;
+            if (z.target) {
+                const core::Vec3 t = obj::GameObject::from(z.target)->zd_PosGet();
+                const f32 dx = t.x - z.position.x, dy = t.y - z.position.y;
+                bearing = std::atan2(z.sight.x * dy - z.sight.y * dx, z.sight.x * dx + z.sight.y * dy) * 57.29578f;
+            }
+            std::printf("%6u %7.3f look %s w %.3f type %d head %.4f,%.4f,%.4f yaw %.1f tgt %.1f\n", f, f * dt,
+                        objName(z.spawner).c_str(), z.lookAtWeight, z.lookType, head.x, head.y, head.z,
+                        std::atan2(-head.x, head.y) * 57.29578f, bearing);
+        }
         if (z.brainState < 0) return;
         std::printf("%6u %7.3f brain %s st 0x%X beh 0x%X/%03X [%s] tgt %s pt %d %.3f,%.3f,%.3f stim 0x%X phase %u path %d/%d "
                     "wp %.3f,%.3f,%.3f det 0x%X slot 0x%X %.2f run %d best %s rage %.2f spdcat %d max %.3f\n",

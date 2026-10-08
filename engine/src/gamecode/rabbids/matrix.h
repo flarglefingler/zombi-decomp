@@ -340,4 +340,84 @@ inline bool near3(core::Vec3 a, core::Vec3 b, f32 eps) {
     return std::fabs(a.x - b.x) <= eps && std::fabs(a.y - b.y) <= eps && std::fabs(a.z - b.z) <= eps;
 }
 
+// 0x102FF0C0's angles of a direction `s` (the function takes a matrix's Y row, its sight; the
+// zombie's look-at, 0x100CF7C0, runs the same code inline on its look): straight up or down (|x|
+// and |y| below 1e−7) the pitch is −π/2 for z > 0, else π/2, and the yaw 0; else, n the
+// direction made horizontal ((x, y, 0) over √(y² + x²), zero for a zero length), the pitch is the
+// angle from s to n about X and the yaw from n to Y about Z (0x10300540)
+inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
+    if (std::fabs(s.x) < 1e-07f && std::fabs(s.y) < 1e-07f) {
+        *pitch = 0.0f < s.z ? -1.5707964f : 1.5707964f;
+        *yaw = 0.0f;
+        return;
+    }
+    const f32 l = std::sqrt(s.y * s.y + s.x * s.x);
+    core::Vec3 n{};
+    if (l != 0.0f) {
+        const f32 k = 1.0f / l;
+        n = {k * s.x, k * s.y, k * 0.0f};
+    }
+    *pitch = signedAngle(s, n, {1.0f, 0.0f, 0.0f});  // DAT_1035C0D0
+    *yaw = signedAngle(n, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f});  // DAT_1035C0DC, DAT_1035C0E8
+}
+
+// 0x102FF2B0: the rotation of the Euler angles e (an angle within 1e−7 of zero, or a NaN, taken
+// as cos 1 and sin 0; else cosf, sinf): X = (c2 c1, s2 c1, −s1), Y = ((s1 s0) c2 − s2 c0,
+// (s1 s0) s2 + c2 c0, c1 s0), Z = ((s1 c0) c2 + s2 s0, (s1 c0) s2 − c2 s0, c1 c0); no translation
+inline core::Mat4 eulerRotation(core::Vec3 e) {
+    f32 c0 = 1.0f, s0 = 0.0f, c1 = 1.0f, s1 = 0.0f, c2 = 1.0f, s2 = 0.0f;
+    if (std::fabs(e.x) > 1e-07f) c0 = std::cos(e.x), s0 = std::sin(e.x);
+    if (std::fabs(e.y) > 1e-07f) c1 = std::cos(e.y), s1 = std::sin(e.y);
+    if (std::fabs(e.z) > 1e-07f) c2 = std::cos(e.z), s2 = std::sin(e.z);
+    core::Mat4 r;
+    f32* o = r.m;
+    o[0] = c2 * c1;
+    o[1] = s2 * c1;
+    o[2] = -s1;
+    o[4] = (s1 * s0) * c2 - s2 * c0;
+    o[5] = (s1 * s0) * s2 + c2 * c0;
+    o[6] = c1 * s0;
+    o[8] = (s1 * c0) * c2 + s2 * s0;
+    o[9] = (s1 * c0) * s2 - c2 * s0;
+    o[10] = c1 * c0;
+    o[3] = o[7] = o[11] = o[12] = o[13] = o[14] = 0.0f;
+    o[15] = 1.0f;
+    return r;
+}
+
+// 0x100247F0: a vector in a frame's axes, through its rigid inverse (0x100246B0): (v·X, v·Y, v·Z)
+inline core::Vec3 vecInFrame(const core::Mat4& f, core::Vec3 v) {
+    const f32* m = f.m;
+    return {(v.y * m[1] + v.x * m[0]) + v.z * m[2], (v.x * m[4] + v.y * m[5]) + v.z * m[6],
+            (v.x * m[8] + v.y * m[9]) + v.z * m[10]};
+}
+
+// 0x10300CD0: v kept within `angle` of the axis. The axis is normalised in place (zero for a zero
+// length); inside the cone (cos(angle) < (v · axis) / |v|) the result is v, else the axis turned
+// toward v by `angle`, at v's length: (axis cos + n sin) |v|, n the unit (axis × v) × axis (zero
+// for a zero length). A zero v gives zero.
+inline core::Vec3 coneClamp(core::Vec3 v, core::Vec3& axis, f32 angle) {
+    const f32 la = std::sqrt((axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z);
+    if (la != 0.0f) {
+        const f32 k = 1.0f / la;
+        axis = {k * axis.x, k * axis.y, k * axis.z};
+    } else {
+        axis = {};
+    }
+    const core::Vec3 a = axis;
+    const f32 lv = std::sqrt((v.x * v.x + v.y * v.y) + v.z * v.z);
+    const f32 c = std::cos(angle);
+    if (((v.x * a.x + v.y * a.y) + v.z * a.z) / lv > c) return v;
+    const core::Vec3 c1{v.z * a.y - v.y * a.z, v.x * a.z - v.z * a.x, v.y * a.x - v.x * a.y};
+    const core::Vec3 c2{a.z * c1.y - a.y * c1.z, a.x * c1.z - a.z * c1.x, a.y * c1.x - a.x * c1.y};
+    const f32 l2 = std::sqrt((c2.y * c2.y + c2.x * c2.x) + c2.z * c2.z);
+    core::Vec3 n{};
+    if (l2 != 0.0f) {
+        const f32 k = 1.0f / l2;
+        n = {k * c2.x, k * c2.y, k * c2.z};
+    }
+    const f32 s = std::sin(angle);
+    return {(a.x * c + s * n.x) * lv, (a.y * c + s * n.y) * lv, (a.z * c + s * n.z) * lv};
+}
+
 }  // namespace rabbids
