@@ -34,6 +34,7 @@
 #include "rabbids/random.h"
 #include "rabbids/vfx/sfx_manager.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
+#include "rabbids/vfx/gfx_light_anim.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/slide_area.h"
 #include "rabbids/sound/sound_area_for_manager.h"
@@ -137,6 +138,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
+    registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
     return 0;
 }

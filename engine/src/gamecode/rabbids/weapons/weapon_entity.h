@@ -10,6 +10,7 @@
 #include "rabbids/weapons/weapon_handling_upgrade.h"
 #include "rabbids/weapons/weapon_hits.h"
 #include "rabbids/player/pad_rumble.h"
+#include "rabbids/sound/sound_kit_player.h"
 
 // rabbids::Weapon_Entity (hash 0x43C9E1AA, size 0x6C0, registration 0x1005AD70, constructor
 // 0x1004F100, vtable 0x1031F898; base rabbids::Entity): a weapon, an entity whose
@@ -134,6 +135,10 @@ public:
     bool ready() const { return machine_.active(9); }
     // vt+0x138 (0x10054330): state 10 active (a shot)
     bool shotRunning() const { return machine_.active(10); }
+    // 0x100574F0: +0x610 is set in readyEnter and cleared in shootingEnter.
+    bool shotReadyForContinue() const { return shotDone_; }
+    // 0x100550F0: the continuous gun's sound starts on its first shot and stops with behaviour 0x20.
+    void continuousSound(bool start);
     // 0x100542C0: the clip is empty (no single-player cheat: +0x4B4 is 0 and the capacity isn't −1)
     bool clipEmpty() const { return clip_ == 0 && clipCapacity_ != -1; }
     // 0x10057500: the weapon's matrix (+0x4D4): the weapon puppet's bone for its type (0x1005ED50)
@@ -405,6 +410,11 @@ protected:
     f32 chargingTime_ = 0;             // +0x614
     f32 shotTimer_ = 0;                // +0x6A4
     f32 cartridgeTimer_ = 0;           // +0x4BC
+    bool cartridgeEjected_ = false;    // +0x4C0
+    bool cartridgeStopped_ = false;
+    u32 ejectBoneHash_ = u32(-1);       // first word of the 0x1004D870 type table
+    zd_SoundInstanceList continuousSound_{};  // +0x65C: the looped gunshot instance
+    bool continuousSoundStarted_ = false;      // +0x630
     u32 boneHash_ = u32(-1);           // the weapon puppet's +0x360 entry: its type's bone (0x1004D870)
     // The fire-arms'
     f32 criticalBonus_ = 0;            // +0x1F0 (m_Attack_Primary's +0x40): the press's critical

@@ -19,7 +19,7 @@ void notImplemented(const char* call, u64 key) {
 }  // namespace
 
 LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Light> light)
-    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)) {
+    : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)), current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
 }
@@ -35,6 +35,7 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
     m->setId(id());
     m->flags_ = flags_;
     m->multiplier_ = multiplier_;
+    *m->current_ = *current_;
     m->inactive_ = inactive_;
     m->matrix_ = matrix_;
     return m;
@@ -42,7 +43,7 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
 
 std::optional<ObjectVolume> LightModifier::zd_Volume() const {
     // 0x7671E0: +0x90 (the light's +0x60, made by 0x506800 as the scene's lights' are)
-    const ObjectVolume v = lightVolume(*file_);
+    const ObjectVolume v = lightVolume(*current_);
     if (v.kind == ObjectVolume::Kind::None) return std::nullopt;
     return v;
 }
@@ -94,6 +95,42 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
     if (key == 0 || key >= 0x1F7) return;
     if (key == 1) {
         multiplier_ = value;  // 0x505220(&value, 0, 0x8B): the render side's +0xB0
+        current_->multiplier = value;
+        return;
+    }
+    // The exe's per-type switch checks the light type before changing the type data. The four
+    // radii are the values animated by GFX_LightAnim (0x1013CB50/0x1013C840).
+    const LightType type = current_->type;
+    if ((type == LightType::Omni && (key == 100 || key == 101)) ||
+        (type == LightType::Spot && (key == 102 || key == 103)) ||
+        (type == LightType::Direct && (key == 150 || key == 151))) {
+        if (key == 100 || key == 102 || key == 150) current_->nearRadius = value;
+        else current_->farRadius = value;
+        return;
+    }
+    if (type == LightType::Spot) {
+        if (key == 104) { current_->littleAlpha = value; return; }
+        if (key == 105) { current_->bigAlpha = value; return; }
+        if (key >= 106 && key <= 108) { current_->shaft[key - 106] = value; return; }
+    }
+    // [I] The key/type/offset pairs are verified at 0x7E7730 and 0x7E8750; the names of the
+    // type-struct fields are inferred from the .lig loader's order (deviations.md T67).
+    if (type == LightType::BoxDir && key >= 202 && key <= 204) {
+        (&current_->boxFar.x)[key - 202] = value;
+        return;
+    }
+    if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402)) {
+        current_->env.twist = value;
+        return;
+    }
+    if (type == LightType::SphericEnv && (key == 400 || key == 401)) {
+        (key == 400 ? current_->nearRadius : current_->farRadius) = value;
+        return;
+    }
+    if (type == LightType::Sun && key >= 500 && key <= 502) {
+        if (key == 500) current_->sunMaxShadowDist = value;
+        if (key == 501) current_->sunCascadeFactor = value;
+        if (key == 502) current_->sunThresholdFarCulling = value;
         return;
     }
     notImplemented("MDF_Setf", key);
@@ -102,6 +139,28 @@ void LightModifier::zd_Setf(u64 key, f32 value) {
 f32 LightModifier::zd_Getf(u64 key) const {
     // 0x7E7730: keys 1..0x1F6
     if (key == 1) return multiplier_;
+    const LightType type = current_->type;
+    if ((type == LightType::Omni && (key == 100 || key == 101)) ||
+        (type == LightType::Spot && (key == 102 || key == 103)) ||
+        (type == LightType::Direct && (key == 150 || key == 151)))
+        return (key == 100 || key == 102 || key == 150) ? current_->nearRadius : current_->farRadius;
+    if (type == LightType::Spot) {
+        if (key == 104) return current_->littleAlpha;
+        if (key == 105) return current_->bigAlpha;
+        if (key >= 106 && key <= 108) return current_->shaft[key - 106];
+    }
+    if (type == LightType::BoxDir && key >= 202 && key <= 204) return (&current_->boxFar.x)[key - 202];
+    if ((type == LightType::BoxEnv && key == 302) || (type == LightType::SphericEnv && key == 402))
+        return current_->env.twist;
+    if (type == LightType::SphericEnv) {
+        if (key == 400) return current_->nearRadius;
+        if (key == 401) return current_->farRadius;
+    }
+    if (type == LightType::Sun) {
+        if (key == 500) return current_->sunMaxShadowDist;
+        if (key == 501) return current_->sunCascadeFactor;
+        if (key == 502) return current_->sunThresholdFarCulling;
+    }
     if (key != 0 && key < 0x1F7) notImplemented("MDF_Getf", key);
     return 0.0f;
 }
@@ -110,7 +169,7 @@ LightItem LightModifier::item() const {
     LightItem it;
     it.placed.objectKey = objectKey();
     it.placed.ligKey = fileKey();
-    it.placed.light = file_;
+    it.placed.light = current_;
     it.placed.transform = matrix_;
     it.placed.position = {matrix_.m[12], matrix_.m[13], matrix_.m[14]};
     it.placed.direction = core::normalize({matrix_.m[4], matrix_.m[5], matrix_.m[6]});  // spots shine along Y
@@ -118,6 +177,13 @@ LightItem LightModifier::item() const {
     it.multiplier = multiplier_;
     it.flags = flags_;
     return it;
+}
+
+i64 LIG_TypeGet(zd_MDF* light) {
+    if (!light) return -1;
+    auto* modifier = reinterpret_cast<obj::Modifier*>(light);
+    if (modifier->type() != kComponentLight) return -1;
+    return i64(static_cast<LightModifier*>(modifier)->type());
 }
 
 }  // namespace k3d
