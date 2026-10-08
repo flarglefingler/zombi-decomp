@@ -7,6 +7,10 @@ namespace rabbids {
 void zd_BehaviourPlayerHit::enter(bool resumed) {
     // 0x100F7450: first person, no reaction animation
     animate_ = false;
+    hitEnter(resumed);
+}
+
+void zd_BehaviourPlayerHit::hitEnter(bool resumed) {
     // 0x100F7240
     const bool wasAlive = owner_->healthOf(false) != 0.0f;  // 0x10255200(0)
     zd_BehaviourHit::enter(resumed);                          // 0x10260620

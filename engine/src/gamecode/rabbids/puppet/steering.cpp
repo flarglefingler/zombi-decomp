@@ -386,8 +386,9 @@ void Steering::initVariations() {
 }
 
 f32 Steering::maxSpeed() const {
-    // FUN_1027E370 (+0x240, a scripted override, is -1: unset): the maximum by the puppet's
-    // category (0x102720B0 3, 4, 5 on +0x1B0) as FUN_1027E010 picks the block whose variation
+    // FUN_1027E370: +0x240 when set (0 or more: the player's explosion knock-back's 20 for its
+    // frame, rabbids/behaviours/player/behaviour_player_hit_explosion.h), else the maximum by the
+    // puppet's category (0x102720B0 3, 4, 5 on +0x1B0) as FUN_1027E010 picks the block whose variation
     // coefficient applies: climbing (+0x7C), crawling (+0xB4), aiming (+0xEC, times the playable
     // actor's weapon in use's m_AimMoveCoef: +0xBC vt+0xAC -> vt+0x12C -> +0xDE0 -> +0x2EC), else
     // RUN (+0x3C) when running (+0x20E; its curve +0x40 isn't implemented, see load()), else NORMAL
@@ -397,7 +398,9 @@ f32 Steering::maxSpeed() const {
     // mirrored: [I] not traced.)
     const SpeedBlock& b = block();
     f32 m;
-    if (puppet_ && puppet_->category(3)) {
+    if (0.0f <= maxOverride_) {
+        m = maxOverride_;
+    } else if (puppet_ && puppet_->category(3)) {
         m = climbing_.max;
     } else if (puppet_ && puppet_->category(4)) {
         m = crawling_.max;

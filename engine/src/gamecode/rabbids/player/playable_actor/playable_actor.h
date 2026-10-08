@@ -381,6 +381,11 @@ public:
     // weapon in hand's blood group 0xE (its weapon puppet's first visual)
     void headshotBlood();
     f32 headshotProjectionDistance() const { return headshotProjectionDistance_; }  // +0xB68
+    // An explosion's knock-back (behaviour 0x57) by m_Hit_MoveAnim (+0xB6C, Paf_MoveAnim.crv):
+    // 0x100DF5E0, its length (MTH_FloatCurveMaxXGet; 0 without one); 0x100DF610, its speed at the
+    // time left (MTH_FloatCurve; 0 without one)
+    f32 hitMoveTime() const;
+    f32 hitMoveSpeed(f32 t) const;
     // The blood's state, for the tools: on (+0xF88), the zero reads left (+0xF84), the channel (+0xF90)
     bool bloodOn() const { return bloodOn_; }
     i32 bloodCount() const { return bloodCount_; }
@@ -502,6 +507,7 @@ private:
     zd_OBJRef* spitScreenFx_ = nullptr;     // +0xF74
     u32 headshotBloodScreen_ = 0;           // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)
     f32 headshotProjectionDistance_ = 0;    // +0xB68 m_Headshot_ProjectionDistance (2 m)
+    zd_MTH_tt_Curve* hitMoveAnim_ = nullptr;  // +0xB6C m_Hit_MoveAnim
     std::vector<zd_OBJRef*> bloodOnCam_;    // +0xF68 (count +0xF6C): the copies' references
     i32 bloodCount_ = 0;                    // +0xF84
     bool bloodOn_ = false;                  // +0xF88

@@ -3,7 +3,7 @@
 // docs/gameplay/melee.md 7; docs/player.md, Heartbeat.
 
 #include "rabbids/behaviours/behaviour_death.h"
-#include "rabbids/behaviours/player/behaviour_player_hit.h"
+#include "rabbids/behaviours/player/behaviour_player_hit_explosion.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
@@ -52,6 +52,16 @@ void PlayableActor::fallDamage() {
                nullptr);
 }
 
+f32 PlayableActor::hitMoveTime() const {
+    // 0x100DF5E0
+    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurveMaxXGet(hitMoveAnim_) : 0.0f;
+}
+
+f32 PlayableActor::hitMoveSpeed(f32 t) const {
+    // 0x100DF610
+    return hitMoveAnim_ ? g_AIFunctionTable->MTH_FloatCurve(hitMoveAnim_, t) : 0.0f;
+}
+
 void PlayableActor::pafReceive(const zd_Paf& paf) {
     // 0x100E16D0
     if (paf.type == 0x101) return;
@@ -60,10 +70,13 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
     if (!(paf.type & 0x200000)) {
-        // No third-person puppet (vt+0x94(2)): 8, or 0x57 for 0x8020 / 0x1000 ([I] 0x57 isn't
-        // mirrored: none made)
+        // No third-person puppet (vt+0x94(2)): 8 (0x100D8740), or 0x57 for 0x8020 / 0x1000, an
+        // explosion's knock-back (0x100D86F0; the table's factory 0x1000DB40 makes the same class)
         std::unique_ptr<zd_BehaviourHit> b;
-        if (paf.type != 0x8020 && !(paf.type & 0x1000)) b = std::make_unique<zd_BehaviourPlayerHit>();  // 0x100D8740
+        if (paf.type != 0x8020 && !(paf.type & 0x1000))
+            b = std::make_unique<zd_BehaviourPlayerHit>();
+        else
+            b = std::make_unique<zd_BehaviourPlayerHitExplosion>();
         if (b) {
             // 0x100E26C0 -> 0x10262550 (damage, impulse, type, kill 0, animate 1, pos, dir, weapon type,
             // sender), then +0x78 = 0x100000

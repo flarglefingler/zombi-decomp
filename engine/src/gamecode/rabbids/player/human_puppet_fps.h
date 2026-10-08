@@ -154,6 +154,7 @@ public:
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
+    Steering& steeringMutable() { return steering_; }  // vt+0xD4
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }

@@ -97,6 +97,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The HUD's (playable_actor_hud.cpp)
     aimingCrosshairActivate_ = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
     hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
+    hitMoveAnim_ = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
     ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
     // The close headshot's blood (playable_actor_blood.cpp)

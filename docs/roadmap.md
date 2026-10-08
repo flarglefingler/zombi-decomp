@@ -59,7 +59,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ### Weapons
 - [ ] **Automatic fire** (rifles, SMGs).
-- [ ] **Muzzle flash, shell ejection, bullet trails, impacts** (firearms.md package 7).
+- [ ] **Muzzle flash, shell ejection, bullet trails, impacts** (firearms.md package 7). With it the flashes' light, `rabbids::GFX_LightAnim` (`0x1013D520`; init `0x1013CCE0`, update `0x1013BDA0`: a light object's copies driven along curves), which the muzzle flashes and every explosion's effect object share (the explosive zombie's orange flash, [gameplay/zombie_types.md](gameplay/zombie_types.md) 6.3); it needs the light modifier's per-type parameters (`MDF_Setf` 100..`0x1F6`, k3d/light_modifier.h).
 - [ ] **Inventory the original way** (firearms.md package 6):
   - **The backpack:** Tab, put the weapon away, the third-person kneel, the bag out, the inventory UI.
   - **The HUD:** the loot popup on the left when an item is picked up or given.

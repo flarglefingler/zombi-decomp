@@ -47,8 +47,8 @@ f32 curveWithin(zd_MTH_tt_Curve* c, f32 x) {
 
 Effect_Explosion::Effect_Explosion(const reflx::View& values)
     : Effect_Zone(values.base("rabbids::Effect_Zone"), kClassName) {
-    // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers. [I]
-    // m_ShakeCams isn't read: the player camera's shake it asks for isn't mirrored (pafPass)
+    // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers.
+    // (m_ShakeCams isn't read: the camera shake it asks for moves no view, pafPass)
     pafType_ = 0x1000;
     Tuning t(values, kClassName);
     vfxFalling_ = t.key("m_VFX_Falling");
@@ -493,8 +493,9 @@ void Effect_Explosion::pafPass() {
     }
     // (The first pass with m_ShakeCams: each valid player (0x102DB610) within the smallest of its
     // radii (3D) shakes with that entry's m_shake, PA 0x100E31B0(m_shake, 0x16, −2, 1): the
-    // explosive zombie's 10, Hit_ExplosionHeavy, within 20 m. [I] Not mirrored: the player camera's
-    // shakes aren't, so the list isn't read)
+    // explosive zombie's 10, Hit_ExplosionHeavy, within 20 m. Not mirrored: a shake plays on the
+    // camera object's own skeleton and moves no first-person view (docs/player.md, Camera, Shakes),
+    // so the list isn't read)
     shakePending_ = false;
 }
 

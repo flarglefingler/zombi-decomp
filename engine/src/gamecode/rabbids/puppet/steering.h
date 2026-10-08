@@ -118,8 +118,13 @@ public:
     // puppet's object (the ground snap's ray starts at its feet); `groundTimer`: the puppet's +0x234;
     // `bits`: the puppet's custom flags (vt+0x118).
     void applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
-    // FUN_10280C20, after the apply: the per-frame states cleared (+0x23D).
-    void frameEnd() { noGravityFrame = false; }
+    // FUN_10280C20, after the apply: the per-frame states cleared (+0x23D, +0x240).
+    void frameEnd() {
+        noGravityFrame = false;
+        maxOverride_ = -1.0f;
+    }
+    // +0x240: the maximum speed for this frame (cleared by frameEnd; −1 none, the constructor's)
+    void maxSpeedOverrideSet(f32 s) { maxOverride_ = s; }
     // FUN_10282410 (the puppet's placement, vt+0xD8): the speeds (+0x1F8, +0x1FC, +0x200) the
     // target's +0x3C, the directions (+0x1C8, +0x1D4) its sight, the correction (+0x1E0) zero,
     // then the DYN pushed (0x1027FB50) with +0x1B4 and +0x23D set for that push.
@@ -193,6 +198,7 @@ private:
     bool onZ_ = false;                      // STEERING_ON_Z (+0x14C)
     f32 speedZero_ = 0;                     // STEERING_SPEED_ZERO
     zd_MTH_tt_Curve* sightSpeedCurve_ = nullptr;  // SightSpeedMaxCurve (+0x160)
+    f32 maxOverride_ = -1.0f;               // +0x240 (0x1027DFF9, 0x10280C20: −1)
     f32 sightAccel_ = 0;                    // SIGHT_ACCEL_MAX (+0x168)
     f32 sightDecel_ = 0;                    // SIGHT_DECEL_MAX (+0x16C)
     f32 sightSpeedMax_ = 0;                 // SIGHT_SPEED_MAX (+0x170)
