@@ -4,6 +4,7 @@
 #include "rabbids/managers/enum_mta_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
+#include "rabbids/managers/enum_textile_set_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
 #include "rabbids/tuning.h"
@@ -113,6 +114,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
     if (n < 2) {
         if (n > 0) spawn_.shape = 0;
     } else {
+        // The weights' sum as 0x102C78B0's: four lanes, (2 + 0) + (3 + 1), then the rest in order
         f32 sum = 0;
         size_t i = 0;
         if (n > 3) {
@@ -124,7 +126,7 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
                 s2 = s2 + shapes_[i + 2].weight;
                 s3 = s3 + shapes_[i + 3].weight;
             }
-            sum = s2 + s0 + s3 + s1;
+            sum = (s2 + s0) + (s3 + s1);
         }
         for (; i < n; i++) sum = sum + shapes_[i].weight;
         f32 r = g_zd_RandomTable.next() * sum;
@@ -147,7 +149,16 @@ void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinC
     for (Variation& v : s.variants[size_t(variant)]) {
         if (v.key == kSkinSetEnum) {
             v.materialSet = ccm ? ccm->listPick(2, v.id) : 0;
-            // (0x102BD1F0's textile set and its colours, 0x102FE270: [I] not mirrored, no random)
+            // 0x102BD1F0: the material set's textile set (the characters manager's +0xE8, 0x102C84E0;
+            // the DLL has no null test, every level's kit has one), whose materials become the body's
+            // material picks (0x102FE270: the enum copied), the lower body's for body part 2, the
+            // upper's for 4. The setup's colour picks read them (0x10279D90)
+            const EnumTextileSetManager* sets = ccm ? ccm->textileSets() : nullptr;
+            if (const EnumTextileSetManager::TextileSet* set = sets ? sets->find(v.materialSet) : nullptr) {
+                const bool upper = has(v.bodyParts, 4), lower = has(v.bodyParts, 2);  // 0x1027A470
+                if (lower) spawn_.lowBodyMat = set->lowBody;                         // +0x84
+                if (upper) spawn_.upBodyMat = set->upBody;                           // +0x74
+            }
         } else if (v.key == kTextileEnum) {
             const bool upper = has(v.bodyParts, 4), lower = has(v.bodyParts, 2);
             v.color = ccm ? ccm->listPick(3, v.id) : 0;
@@ -205,8 +216,23 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
         if (spawn_.shape < n) ai.TBL_SetShape(table, spawn_.shape);
         // The rest only when m_ShapesTab has as many shapes as the table (+0x50 == n)
         if (spawn_.shape < n && i64(shapes_.size()) == n) {
-            // (the colours and materials: 0x10278F60 per variation, else 0x10279D90 / 0x102794E0;
-            // [I] not mirrored)
+            // The colours and materials: with no material or colour picked (+0x8C, +0x84, +0x7C,
+            // +0x74 all 0), each variation's (0x10278F60, no random); else the body's materials
+            // (0x10279D90(+0x74, +0x84)) and colours (0x102794E0(+0x7C, +0x8C), no random).
+            // 0x10279D90 picks, for the upper then the lower body, a material's colour when it has
+            // none yet: the material's colour list (0x102BCE70, m_DependancyId), one draw of the
+            // list's (0x102BD180(3, list)). [I] Their application (0x102BD130's material,
+            // MATANIM_CreateInstanceAnimSpec, 0x10279F80, 0x1027A270) isn't mirrored
+            if (spawn_.lowBodyColor != 0 || spawn_.lowBodyMat != 0 || spawn_.upBodyColor != 0 || spawn_.upBodyMat != 0) {
+                const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
+                auto materialColour = [&](i32 material, i32& colour) {
+                    if (material == 0) return;
+                    const i32 colours = mta ? mta->dependancy(material) : 0;  // 0x102BCE70
+                    if (colours != 0 && colour == 0) colour = ccm->listPick(3, colours);
+                };
+                materialColour(spawn_.upBodyMat, spawn_.upBodyColor);    // +0x74, +0x7C
+                materialColour(spawn_.lowBodyMat, spawn_.lowBodyColor);  // +0x84, +0x8C
+            }
             if (!head_) {
                 EnumObjectManager* heads = ccm ? ccm->heads() : nullptr;
                 const i32 headId = spawn_.head;

@@ -97,11 +97,10 @@ void Modifier::shapeSet(i32 shape) {
             // link made, so a skinned visual's volume goes into this bone's space, 0x63EDD0)
         }
     }
-    // (0x63DB30(0x104) on the owner: flag 4, its volume (0x69EF20 makes the table's +0x68 the box
-    // around its shape objects' volumes), and 0x100, with which 0x69EF20 hands 0x104 on to the
-    // shape objects with control bit 2 (their volumes in their bones' space, 0x63EDD0). [I] Not
-    // mirrored (deviations.md T34): the owner's volume isn't used (it's placed by its position),
-    // and the shape objects get flag 4 at the flush from their initialisation, with the same result.)
+    // 0x69EE43: 0x63DB30(0x104) on the owner: 0x100, with which this table's vt+0x40 hands 0x104 on
+    // to the shape objects with control bit 2 (their volumes in their bones' space, 0x63EDD0),
+    // then flag 4: the table's +0x68 around them (stateChange), and the owner's volume from it
+    o->stateChange(0x104);
 }
 
 obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
@@ -161,19 +160,42 @@ void Modifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::M
 }
 
 void Modifier::stateChange(u32 flags) {
-    // 0x69EF20, flag 0x100
-    if (!(flags & 0x100) || !owner()) return;
-    for (const Link& l : links_) {
-        if (l.type == 1) {
-            // [I] A rigid link's object follows its owner's sectors (linkCreate)
-            l.object->sectors = owner()->sectors;
-            l.object->stateChange(0x101);
-            continue;
+    // 0x69EF20, flag 0x100: only the shape links (+0x4C bit 0 clear); the objects TBL_LinkCreate
+    // linked are placed in the sectors by themselves (linkCreate)
+    if (!owner()) return;
+    // (A shape object keeps the sectors its copy took from the owner, 0x6A0760 -> 0x63D960: it
+    // isn't placed, 0x63E1E0 skipping +0x18 & 0x200, and nothing else writes an object's +0x3C /
+    // +0x4C but its construction, 0x630215, its initialisation, 0x6323DD, and that placement; so a
+    // character's outfit and eyes, set up before its first placement, stay in sector 0.)
+    if (flags & 0x100)
+        for (const Link& l : links_) {
+            if ((l.type & 1) || !(l.object->control & 2)) continue;
+            l.object->stateChange(flags);
         }
-        if ((l.type & 1) || !(l.object->control & 2)) continue;
-        l.object->sectors = owner()->sectors;
-        l.object->stateChange(flags);
+    if (!(flags & 4)) return;
+    // Flag 4: +0x68 around the shape objects' volumes in the owner's space
+    box_.reset();
+    const core::Mat4 inverse = mth::invertAffine(owner()->matrix);  // 0x4B0A90
+    core::Vec3 lo, hi;
+    bool any = false;
+    for (const Link& l : links_) {
+        if ((l.type & 1) || !l.object->volume) continue;
+        const core::Mat4 m = mth::mul(l.object->matrix, inverse);  // 0x4B0EE0
+        const k3d::WorldBox b = k3d::worldBox(*l.object->volume, m);  // the volume's vt+0x38
+        const core::Vec3 blo = b.center - b.half, bhi = b.center + b.half;
+        if (!any) {
+            lo = blo, hi = bhi, any = true;
+        } else {
+            lo = {std::min(lo.x, blo.x), std::min(lo.y, blo.y), std::min(lo.z, blo.z)};
+            hi = {std::max(hi.x, bhi.x), std::max(hi.y, bhi.y), std::max(hi.z, bhi.z)};
+        }
     }
+    if (!any) return;
+    k3d::ObjectVolume v;  // 0xB6ECF0
+    v.kind = k3d::ObjectVolume::Kind::Box;
+    v.center = (lo + hi) * 0.5f;
+    v.half = hi - v.center;
+    box_ = v;
 }
 
 u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
@@ -194,16 +216,13 @@ u32 Modifier::linkCreate(u32 channel, obj::GameObject& o) {
         // the flush (an OBJ_Duplicate copy's, obj::GameObject::kInitChanges)
         o.stateChange(4);
     }
-    o.zd_ownerSectors = true;
-    if (owner()) {
-        const k3d::SectorList before = o.sectors;
-        o.sectors = owner()->sectors;
-        // [I] A rigid link's object (a weapon's puppet on its holder's bone) shows where its owner
-        // is: its visuals registered again in the owner's sectors (0x101, as a placement's change),
-        // which the exe's placement of linked objects (not traced) would do
-        const bool same = before.count == o.sectors.count && std::equal(before.sector, before.sector + before.count, o.sectors.sector);
-        if (type == 1 && !same) o.stateChange(0x101);
-    }
+    // Its sectors stay its own: 0x6A0580 doesn't hand it its owner's (a shape's copy does, 0x6A0760
+    // -> 0x63D960) and doesn't make it a shape object (+0x18 & 0x200), so it's placed by itself
+    // like any object in the world (+0x18 & 0x400000, set when it entered it, 0x610030): at the
+    // flush after each move (0x610AE0 -> 0x63E1E0, which skips only the objects out of the world
+    // and the shape objects), by its own secto mask, where the table's vt+0x3C puts it at its bone
+    // every frame (0x6A11A0). The zombies' heads and accessories (secto mask 0xFF) follow their
+    // bones' sectors; a weapon's puppet (mask 0) stays in sector 0.
     const u32 serial = nextSerial_++;
     links_.push_back({serial, channel, ~0u, core::Mat4::identity(), &o, type});
     return serial;
@@ -213,7 +232,6 @@ void Modifier::linkDestroy(u32 serial) {
     // 0x6A09F0
     for (size_t i = 0; i < links_.size(); i++)
         if (links_[i].serial == serial) {
-            links_[i].object->zd_ownerSectors = false;
             links_[i].object->zd_tableLink.reset();  // +0x58 freed, +0x18 & ~0x100
             links_.erase(links_.begin() + i64(i));
             return;

@@ -8,8 +8,10 @@
 //              [--play-give weapon[,clip,reserve]] [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zapply NAME] [--play-omniscient NAME]
-//              [--play-matanim target,channel,on,start]]
+//              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
 //             [--local-second N]
+//   (--play-camera: the end of the play rendered from that free camera instead of the player's,
+//   with --fov's field of view when given: a close look at a zombie the play left somewhere)
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
 //   zd_player's --give; --play-paf: a paf to the player every period seconds, as
@@ -30,7 +32,8 @@
 // tools/player_session.h), spawned at Player_Start_LD, with the game's keys (W/A/S/D, hold Left
 // Shift to run, F the torch: on at the press, a hold switches the beam, a tap while on turns it
 // off) and mouse look; Esc leaves it. --local-second N: the local time's second the gamecode
-// reads (the zombies' looks; 0 by default, -1 the clock's: tools/player_session.h).
+// reads (the zombies' looks; the clock's in play, as the game's, 0 offscreen, -1 the clock's:
+// tools/player_session.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
 
@@ -511,13 +514,18 @@ int main(int argc, char** argv) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
+    std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
     std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
-    i32 localSecond = 0;    // --local-second N (zd_player's)
+    // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
+    // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
+    // render is reproducible
+    i32 localSecond = 0;
+    bool localSecondGiven = false;
 
     for (int i = 1; i < argc; i++) {
         std::string a = argv[i];
@@ -551,6 +559,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-omniscient") playOmniscient = value();
+        else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf = value();
         else if (a == "--play-zplace") playZplace.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
@@ -562,7 +571,10 @@ int main(int argc, char** argv) {
                 return 2;
             }
         }
-        else if (a == "--local-second") localSecond = std::atoi(value().c_str());
+        else if (a == "--local-second") {
+            localSecond = std::atoi(value().c_str());
+            localSecondGiven = true;
+        }
         else if (a.rfind("--", 0) == 0) {
             LOG_ERROR("unknown option %s", a.c_str());
             return 2;
@@ -600,6 +612,7 @@ int main(int argc, char** argv) {
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
+    if (!localSecondGiven && screenshot.empty()) localSecond = -1;  // in play: the clock's (0x103019D0)
     if (!mapPart.empty()) {
         auto found = worldsMatching(worLog, mapPart);
         LOG_INFO("--map \"%s\": %zu worlds", mapPart.c_str(), found.size());
@@ -923,9 +936,25 @@ int main(int argc, char** argv) {
             }
             while (played < inputs.size()) playFrame();
             camera = playerCamera(player);
+            if (!playCameraArg.empty()) {  // --play-camera: a free camera instead
+                f32 yawDeg = 0, pitchDeg = 0;
+                std::sscanf(playCameraArg.c_str(), "%f,%f,%f,%f,%f", &camera.position.x, &camera.position.y,
+                            &camera.position.z, &yawDeg, &pitchDeg);
+                camera.yaw = yawDeg * kDegToRad;
+                camera.pitch = pitchDeg * kDegToRad;
+                camera.look = camera.up = {};
+                if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
+            }
             showPlayer();
         }
         console.runStartup();  // devconsole: (once) autoexec.cfg's and the +commands, before the frames
+        // --replay and --path after --play: free cameras over the state the play left (the player's
+        // camera has an explicit look and up, which would override their yaw and pitch, and its own
+        // field of view, which --fov or the capture's replaces)
+        if (play && (!replay.empty() || !pathArg.empty())) {
+            camera.look = camera.up = {};
+            if (fovDeg > 0) camera.fovY = fovDeg * kDegToRad;
+        }
         if (!replay.empty()) {
             const std::string stem = screenshot.size() > 4 ? screenshot.substr(0, screenshot.size() - 4) : screenshot;
             std::vector<render::Camera> cams;

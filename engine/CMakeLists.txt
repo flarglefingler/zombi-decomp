@@ -481,6 +481,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
   src/gamecode/rabbids/managers/enum_mta_manager.cpp
   src/gamecode/rabbids/managers/enum_skin_set_manager.cpp
+  src/gamecode/rabbids/managers/enum_textile_set_manager.cpp
   src/gamecode/rabbids/gpe/door.cpp
   src/gamecode/rabbids/gpe/crossable_gen.cpp
   src/gamecode/rabbids/gpe/door_states.cpp

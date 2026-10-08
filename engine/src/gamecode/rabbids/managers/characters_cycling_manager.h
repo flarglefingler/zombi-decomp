@@ -20,6 +20,7 @@ class EnumObjectManager;
 class EnumListEnumManager;
 class EnumMtaManager;
 class EnumSkinSetManager;
+class EnumTextileSetManager;
 
 class CharactersCyclingManager final : public ai::Model {
 public:
@@ -52,11 +53,14 @@ public:
     void enumObjectManagerAdd(EnumObjectManager* m);
     // 0x102BC860: an EnumListEnumManager into +0xD0 by its m_MngType (the first of a type wins)
     void enumListAdd(EnumListEnumManager* m);
-    // 0x102C70D0 / 0x102C8040: the materials' (+0xE0) and skin sets' (+0xE4) managers
+    // 0x102C70D0 / 0x102C8040 / 0x102C8520: the materials' (+0xE0), skin sets' (+0xE4) and textile
+    // sets' (+0xE8) managers
     void mtaManagerSet(EnumMtaManager* m) { mta_ = m; }
     void skinSetManagerSet(EnumSkinSetManager* m) { skinSets_ = m; }
+    void textileSetManagerSet(EnumTextileSetManager* m) { textileSets_ = m; }
     EnumMtaManager* mtaManager() const { return mta_; }
     EnumSkinSetManager* skinSets() const { return skinSets_; }
+    EnumTextileSetManager* textileSets() const { return textileSets_; }  // 0x102BD1F0's +0xE8
     EnumObjectManager* heads() const { return heads_; }              // +0xD8
     EnumObjectManager* accessories() const { return accessories_; }  // +0xF0
     // 0x102BD180(type, list): the list manager of that type picks from `list` (0x102C6850); 0
@@ -110,6 +114,7 @@ private:
     EnumObjectManager* accessories_ = nullptr;     // +0xF0
     EnumMtaManager* mta_ = nullptr;                // +0xE0
     EnumSkinSetManager* skinSets_ = nullptr;       // +0xE4
+    EnumTextileSetManager* textileSets_ = nullptr; // +0xE8
     i32 maleVoice_ = 0, femaleVoice_ = 0;          // +0xF8, +0xFC
 };
 

@@ -135,7 +135,8 @@ void PlayerSession::createPlayer() {
         size_t managers = 0;
         for (const char* k : kits)
             managers += loadKitObjects(k, {"rabbids::EnumObjectManager", "rabbids::EnumListEnumManager",
-                                           "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager"});
+                                           "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager",
+                                           "rabbids::EnumTextileSetManager"});
         LOG_INFO("player: %zu of the zombies' kit managers", managers);
         // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
         // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).

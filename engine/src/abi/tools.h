@@ -238,6 +238,10 @@ struct zd_ZombieState {
     f32 speed = 0;            // +0x264
     i32 family = 0, outfit = 0, shape = -1, variant = -1, head = 0, accessory = 0;  // Shape_Manager
     zd_OBJ* headObject = nullptr;
+    // The rest of the Shape_Manager's picks (its m_SpawnData): the head's skin set and colour, the
+    // bodies' materials and colours, the hat shown
+    i32 skinSet = 0, skinColor = 0, upBodyMat = 0, upBodyColor = 0, lowBodyMat = 0, lowBodyColor = 0;
+    bool hat = false;
     // The brain (rabbids/bunny/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
     // the scripted phase

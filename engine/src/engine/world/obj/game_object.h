@@ -68,9 +68,10 @@ public:
     u8 renderRank = 0;  // mu8_ApplyAlwaysPrio (+0x25): OBJ_RenderRankSet's ([I] the renderer doesn't read it)
     // +0x18 & 0x10000000: a copy OBJ_Duplicate made (0x633320 with its flag 1), OBJ_IsDuplicated
     bool duplicated = false;
-    // The volume its modifiers give (+0x64, 0x63DB30 flag 4), which places it in the sectors: a
-    // level object's, from the scene (k3d/object_volume.h); none for the others, which are placed
-    // by their position [I]
+    // The volume its modifiers give (+0x64, 0x63DB30 flag 4: volumeUpdate), which places it in the
+    // sectors: a level object's, from the scene (k3d/object_volume.h); a run-time object's from its
+    // components' (vt+0x4C, obj::Modifier::zd_Volume) at each flag 4; none when they give none (or
+    // [I] when one's class isn't traced), and the object is placed by its position
     std::optional<k3d::ObjectVolume> volume;
     // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
     // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
@@ -119,7 +120,9 @@ public:
     // A table's shape object (tbl/modifier.h, 0x6A0760 sets +0x18 | 0x300): its table applies it
     // (0x69E710), not the object pass. [I] What 0x300 does in the exe isn't traced.
     bool zd_appliedByOwner = false;
-    // ... and isn't placed in the sectors (+0x18 & 0x200, 0x63E1E0): it has its owner's.
+    // ... and isn't placed in the sectors (+0x18 & 0x200, 0x63E1E0): it keeps those its copy took
+    // from its owner (0x63D960). (An object TBL_LinkCreate linked isn't one: it's placed by itself,
+    // tbl/modifier.h.)
     bool zd_ownerSectors = false;
     // Linked by a table (+0x18 & 0x100 and +0x58: a table's shape object, 0x6A0760, or an object
     // TBL_LinkCreate linked, 0x6A0580): +0x58 holds {the table's owner, the table's skeleton
@@ -144,6 +147,8 @@ public:
     // 0x63DB30: with change flag 1, its lights and visuals bits from the render state; then every
     // modifier gets the flags (vt+0x40).
     void stateChange(u32 changes);
+    // 0x63DB30's flag 4: `volume` from the components' (vt+0x4C)
+    void volumeUpdate();
     // 0x632D10: the rendered bit (control 0x40) from the asked one (0x20) and, for a table's shape
     // object (kFlagTableShape), up its owners while they're shape objects: each owner rendered
     // (0x40) and, when it's linked itself, its link's skeleton modifier rendered (+0x58[1]'s +0xC &

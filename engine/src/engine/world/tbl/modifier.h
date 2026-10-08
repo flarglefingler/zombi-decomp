@@ -47,11 +47,18 @@ public:
     // the skinned ones TBL_LinkCreate makes) (0x63DAC0).
     void zd_SkinPlace(const core::Mat4& world, core::Vec3 position, skl::Modifier& skeleton) override;
     // vt+0x40 (0x69EF20): with flag 0x100 (the owner placed in other sectors, 0x63E1E0's
-    // 0x63DB30(0x101)) the shape links' objects with control bit 2 get the flags (0x63DB30). [I]
-    // They're given their owner's sectors first: they aren't placed themselves (+0x18 & 0x200) and
-    // what keeps theirs up to date in the exe isn't traced. (Flag 4's box around the shape
-    // objects' volumes, +0x68, isn't computed: deviations.md T34.)
+    // 0x63DB30(0x101), or the end of a shape's set, 0x104) the shape links' objects (+0x4C bit 0
+    // clear) with control bit 2 get the flags (0x63DB30); the objects TBL_LinkCreate linked don't
+    // (they're placed by themselves, linkCreate). The shape objects keep the sectors their copy
+    // took from the owner (0x63D960): nothing places them again. Then with flag 4 the box +0x68
+    // (zd_Volume): in the owner's
+    // space, around the shape objects' volumes (+0x64), each one's box through its matrix taken
+    // into the owner's (its matrix times the owner's inverse, 0x4B0A90, 0x4B0EE0; the volume's
+    // vt+0x38), none without one (a new box, 0xB6ECF0).
     void stateChange(u32 flags) override;
+    // vt+0x4C (0x69EAA0): +0x68, which becomes the owner's volume (0x63DB30 flag 4), so it's
+    // placed by its outfit's box (0x63E1E0)
+    std::optional<k3d::ObjectVolume> zd_Volume() const override { return box_; }
     // vt+0xA0 (0x69E920, its object's render bit changed: 0x630B40): vt+0x40(1), then each shape
     // link's object's rendered bit recomputed (0x632D10), which follows this table's owner's
     void zd_RenderChanged(bool render) override;
@@ -75,7 +82,8 @@ public:
     // {the owner, the skeleton, this table}; a skinned link (3: the object has no skeleton,
     // 0x633A10(6, 0), and a visual, class 3, with a skin, 0x5255E0(2, 0)) binds it to the skeleton
     // (0x638050) and hands it 0x63DB30(4), else a rigid one (1); the link's serial (0x6A06F0).
-    // [I] Its sectors are its owner's, as a shape object's (it isn't placed itself).
+    // Its sectors stay its own: it isn't a shape object (no +0x18 & 0x200, no owner's sectors,
+    // 0x63D960), so the flush places it by itself after each move (0x63E1E0), at its bone.
     u32 linkCreate(u32 channel, obj::GameObject& o);
     // TBL_LinkDestroy (0x6A09F0): the link of that serial undone (+0x58 freed, +0x18 & ~0x100); the
     // object isn't destroyed
@@ -115,6 +123,7 @@ private:
     };
     std::vector<Link> links_;
     u32 nextSerial_ = 0;                        // +0x60
+    std::optional<k3d::ObjectVolume> box_;      // +0x68 (flag 4)
 };
 
 }  // namespace tbl

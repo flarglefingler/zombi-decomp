@@ -47,7 +47,10 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;
-    o->sectors = sectors;
+    // The initialisation (0x632250) starts it in sector 0 (+0x3C zeroed, +0x4C = 1: 0x6323DD,
+    // 0x632400) until the flush places it; a table's shape objects made before then (its outfit,
+    // tbl::Modifier::objectCopy) take that
+    o->sectors = k3d::SectorList{};
     o->control = control;
     // The copy's initialisation (0x632560 -> 0x632250) ends its control flags' set-up with
     // 0x632D10: its rendered bit (0x40) from its own render bit (0x20), whatever the model's said
@@ -175,7 +178,37 @@ void GameObject::stateChange(u32 changes) {
         flags = visuals ? (flags | kFlagVisuals) : (flags & ~kFlagVisuals);
     }
     for (const auto& m : modifiers_) m->stateChange(changes);
-    // (flag 4: the object's bounding volume from its modifiers', vt+0x4C; not needed yet)
+    if ((changes & 4) && !zd_level) volumeUpdate();
+}
+
+void GameObject::volumeUpdate() {
+    // 0x63DB30 with flag 4, after the modifiers' vt+0x40: +0x64 from each component's vt+0x4C in
+    // the list's order, the first as it is, an infinite one taking over a merged box, two or more
+    // others the box around their object-space boxes (vt+0x2C, 0xB6ECF0; k3d::ObjectVolume::add).
+    // The classes whose vt+0x4C is the base's (0x567E10: none) are the skeleton (vtable 0xC94330),
+    // the action kit (0xCA4758), the DYN (0xCA3BF0), the zone (0xCA49E0), the AI (0xC9ED68,
+    // 0xC91818, 0xC918F0), MOTION (0xCA3CD8) and the sound kit (0xCA4B50); the visual, the light and
+    // the table give theirs (zd_Volume). [I] With a component of another class (a particle system's
+    // +0xD0 isn't traced; the collision object's, the sound field's and the texts' classes aren't
+    // matched to their vtables), the object keeps no volume and is placed by its position, as
+    // before (deviations.md T34). A level object keeps the volume the scene placed it by.
+    k3d::ObjectVolume v;
+    for (const auto& m : modifiers_) {
+        switch (m->type()) {
+            case 3:  // visual (0x7DDE10)
+            case 7:  // table (0x69EAA0)
+            case 9:  // light (0x7671E0)
+                if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) v.add(*c);
+                break;
+            case 6: case 15: case 19: case 21: case 22: case 68: case 69:
+                break;  // none (0x567E10)
+            default:
+                volume.reset();
+                return;
+        }
+    }
+    if (v.kind == k3d::ObjectVolume::Kind::None) volume.reset();
+    else volume = v;
 }
 
 void GameObject::zd_ControlSet(u32 set, u32 clear) {

@@ -134,6 +134,17 @@ public:
     i32 headId() const { return spawn_.head; }        // +0x5C
     i32 variantIndex() const;                         // the shape's +0x14
     i32 accessoryId() const { return spawn_.accessory; }  // +0x94
+    // Tools only: the rest of m_SpawnData (+0x64, +0x6C, +0x74, +0x7C, +0x84, +0x8C, +0x98)
+    void zd_LookGet(i32* skinSet, i32* skinColor, i32* upBodyMat, i32* upBodyColor, i32* lowBodyMat, i32* lowBodyColor,
+                    bool* hat) const {
+        *skinSet = spawn_.skinSet;
+        *skinColor = spawn_.skinColor;
+        *upBodyMat = spawn_.upBodyMat;
+        *upBodyColor = spawn_.upBodyColor;
+        *lowBodyMat = spawn_.lowBodyMat;
+        *lowBodyColor = spawn_.lowBodyColor;
+        *hat = spawn_.hasHat;
+    }
     i32 family() const { return family_; }            // +0xB4
     i32 outfit() const { return outfit_; }            // +0xB8
     zd_OBJ* headObject() const;                       // +0xC0 resolved
