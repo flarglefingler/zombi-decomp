@@ -22,10 +22,13 @@ struct TrailDef {
     u32 mode = 3;
     f32 width = 0.08f;
     u32 color = 0xFFFFFFFF;
+    f32 fadeSeconds = 1;
     f32 uvScale = 1;
 };
 
 TrailDef parseTrail(const res::Resource& resource);
+
+struct TrailEdge { core::Vec3 first, second; };
 
 struct TrailItem;
 class TrailModifier final : public obj::Modifier {
@@ -37,21 +40,26 @@ public:
     void stateChange(u32 flags) override;
     void zd_RenderChanged(bool) override { stateChange(1); }
     void zd_RenderUpdate(f32 dt) override;
+    void setViewBackward(core::Vec3 axis) { viewBackward_ = axis; }
     bool registered() const { return registered_; }
     TrailItem item() const;
     const TrailDef& def() const { return *def_; }
-    // Ordered from oldest to newest. Repeated positions are retained: the XMen ring fills on
-    // creation (0x543F40), and the renderer suppresses its zero-area segments.
+    // Ordered from oldest to newest. Repeated positions and their degenerate quads are retained,
+    // as in the XMen ring and buffer builder (0x543F40 / 0x53B300).
     const std::vector<core::Vec3>& points() const { return points_; }
     const std::vector<f32>& alpha() const { return alpha_; }
+    // 0x53B300: four refined edge pairs per history entry, in oldest-to-newest order.
+    std::vector<TrailEdge> smoothedEdges() const;
     const SectorList& sectors() const { return sectors_; }
 
 private:
     std::shared_ptr<const TrailDef> def_;
     std::vector<core::Vec3> points_;
+    std::vector<TrailEdge> edges_;
     std::vector<f32> alpha_;
     SectorList sectors_;
     f32 clock_ = 0;
+    core::Vec3 viewBackward_{};
     bool registered_ = false;
 };
 

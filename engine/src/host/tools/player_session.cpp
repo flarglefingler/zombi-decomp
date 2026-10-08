@@ -294,7 +294,10 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt
-    objects_.renderUpdate(dt);
+    // 0x5431E0 takes the third column of the PC camera-world matrix. The game camera's
+    // +Y axis is its look direction, so that column is the backward axis in our view.
+    const core::Mat4& camera = cam::view(0)->matrix;
+    objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
     slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)

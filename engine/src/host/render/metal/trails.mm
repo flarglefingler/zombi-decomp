@@ -3,7 +3,7 @@
 
 namespace render {
 
-id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& cam, std::vector<TrailVertex>& vertices,
+id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
                                            std::vector<TrailDraw>& draws) {
     if (!assets || debug.noSfx || std::getenv("ZD_NO_TRAILS")) return nil;
     for (const k3d::TrailItem& item : runtimeTrails) {
@@ -22,6 +22,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& cam, std::vector<TrailVe
         for (const auto& l : material->layers)
             if (!l.inactive && l.isClass("VertexLitTransparency")) { layer = &l; break; }
         if (!layer) continue;
+        const std::vector<k3d::TrailEdge> edges = item.trail->smoothedEdges();
 
         TrailDraw d;
         d.first = u32(vertices.size());
@@ -32,37 +33,26 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& cam, std::vector<TrailVe
         std::copy(layer->vertexTransparency.color, layer->vertexTransparency.color + 4, d.uniforms.color);
 
         const u8 rgb[3] = {u8(def.color), u8(def.color >> 8), u8(def.color >> 16)};
-        const f32 half = def.width * 0.5f;
         f32 distance = 0;
-        auto lerp = [](core::Vec3 a, core::Vec3 b, f32 t) { return a * (1 - t) + b * t; };
         auto makeVertex = [&](core::Vec3 p, f32 u, f32 v, f32 life) {
             TrailVertex out{{p.x, p.y, p.z}, {u, v},
-                            {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f, 0.0f, 255.0f))}};
+                            {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
             vertices.push_back(out);
         };
-        for (size_t i = 1; i < points.size(); i++) {
-            const core::Vec3 a = points[i - 1], b = points[i];
-            const f32 segment = core::length(b - a);
-            if (segment < 0.00001f) continue;
-            // 0x543C50 subdivides each history interval into four smoothed pairs. The exact
-            // midpoint stencil is still [I]; linear subdivisions preserve the four-pair topology
-            // and the endpoints without inventing curvature on a bullet's straight flight.
+        for (size_t i = 0; i + 1 < points.size(); i++) {
+            const f32 segment = core::length(points[i + 1] - points[i]);
+            // 0x53B300 writes four pairs for each history sample. Its alpha is the sample's
+            // ring value across those four pairs; the UV follows the unsmoothed distance ring.
             for (int step = 0; step < 4; step++) {
-                const f32 t0 = f32(step) * 0.25f, t1 = f32(step + 1) * 0.25f;
-                const core::Vec3 p0 = lerp(a, b, t0), p1 = lerp(a, b, t1);
-                // 0x5431E0 crosses the PC view axis with travel. [I] Its sign relative to the
-                // host forward basis is chosen by the visible pistol_trail comparison: the other
-                // sign submits the same geometry but its textured strip disappears in this view.
-                core::Vec3 side = core::normalize(core::cross(b - a, cam.forward()));
-                if (core::length(side) < 0.00001f) side = cam.right();
-                const f32 u0 = (distance + segment * t0) * def.uvScale;
-                const f32 u1 = (distance + segment * t1) * def.uvScale;
-                const f32 a0 = std::lerp(alpha[i - 1], alpha[i], t0);
-                const f32 a1 = std::lerp(alpha[i - 1], alpha[i], t1);
-                const core::Vec3 p00 = p0 - side * half, p01 = p0 + side * half;
-                const core::Vec3 p10 = p1 - side * half, p11 = p1 + side * half;
-                makeVertex(p00, u0, 0, a0); makeVertex(p01, u0, 1, a0); makeVertex(p10, u1, 0, a1);
-                makeVertex(p10, u1, 0, a1); makeVertex(p01, u0, 1, a0); makeVertex(p11, u1, 1, a1);
+                const size_t j = i * 4 + size_t(step);
+                const f32 u0 = (distance + segment * (f32(step) * 0.25f)) * def.uvScale;
+                const f32 u1 = (distance + segment * (f32(step + 1) * 0.25f)) * def.uvScale;
+                const f32 a0 = alpha[j / 4], a1 = alpha[(j + 1) / 4];
+                const auto& e0 = edges[j];
+                const auto& e1 = edges[j + 1];
+                makeVertex(e0.first, u0, 0, a0); makeVertex(e0.second, u0, 1, a0);
+                makeVertex(e1.first, u1, 0, a1); makeVertex(e1.first, u1, 0, a1);
+                makeVertex(e0.second, u0, 1, a0); makeVertex(e1.second, u1, 1, a1);
             }
             distance += segment;
         }

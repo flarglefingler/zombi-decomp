@@ -573,11 +573,14 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
     return items;
 }
 
-void Objects::renderUpdate(f32 dt) {
+void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
-        for (const auto& m : o->modifiers()) m->zd_RenderUpdate(dt);
+        for (const auto& m : o->modifiers()) {
+            if (auto* trail = dynamic_cast<k3d::TrailModifier*>(m.get())) trail->setViewBackward(viewBackward);
+            m->zd_RenderUpdate(dt);
+        }
     }
 }
 
