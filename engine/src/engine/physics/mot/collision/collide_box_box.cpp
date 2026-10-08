@@ -7,8 +7,6 @@ namespace mot {
 
 namespace {
 
-Frame masked(const Frame& f) { return {f.r0.masked(), f.r1.masked(), f.r2.masked(), f.t.masked()}; }
-
 // 0x929B00's result: the reference face's outward normal and the separation along it, the face
 // (+0x10: 0 +x, 1 −x, 2 +y, 3 −y, 4 +z, 5 −z of the reference box) and the axis (+0x11: 0–2 A's,
 // 3–5 B's)

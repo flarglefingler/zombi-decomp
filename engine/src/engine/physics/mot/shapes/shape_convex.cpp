@@ -51,7 +51,7 @@ Aabb ShapeConvex::aabb(const Transform& w) const {
     return {p - e, p + e};
 }
 
-Vec3 ShapeConvex::support(Vec3 direction) const {
+Vec3 ShapeConvex::supportPoint(Vec3 direction) const {
     // 0x8F66B0
     return points[supportMap.support(points.data(), u32(points.size()), direction)];
 }

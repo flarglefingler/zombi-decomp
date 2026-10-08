@@ -9,8 +9,6 @@ namespace mot {
 
 namespace {
 
-Frame masked(const Frame& f) { return {f.r0.masked(), f.r1.masked(), f.r2.masked(), f.t.masked()}; }
-
 // 0x925F60: the box's point nearest c, (((T + c0·r0) + c1·r1) + c2·r2), each ci its axis's
 // projection of c − T ((y + x) + z) clamped by MINPS(·, h) then MAXPS(·, −h)
 V4 closestOnBox(const Frame& f, V4 h, V4 c) {
