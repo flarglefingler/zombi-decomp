@@ -245,6 +245,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/smp.cpp
   src/engine/sound/snd/slib/smx.cpp
   src/engine/sound/snd/slib/attenuation.cpp
+  src/engine/sound/snd/slib/category.cpp
   src/engine/sound/snd/slib/mixer.cpp
   src/engine/sound/snd/slib/reverb.cpp
   src/engine/sound/snd/slib/stream.cpp

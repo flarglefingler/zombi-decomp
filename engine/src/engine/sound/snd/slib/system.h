@@ -12,6 +12,7 @@
 #include "core/math.h"
 #include "k3d/curve.h"
 #include "snd/snk/kit.h"
+#include "snd/slib/category.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/set.h"
 #include "snd/slib/smp.h"
@@ -39,6 +40,7 @@ namespace snd {
 struct Config {
     u32 sceneMix = 0;                            // SND_SceneMix: _Smx_Config.smx
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
+    u32 categories = 0;                          // SND_Category: Categories.sca
     Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
     u32 maxStreams = 10;                         // SND_MaxStream[PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
@@ -189,6 +191,7 @@ private:
     void addSet(Instance& inst, u32 key, int depth);
     void addChild(Instance& inst, u32 key, u32 type, int depth);
     void startSet(SetPlay& sp);
+    bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     void advanceSequence(SetPlay& sp);
     Millibel fade(const Instance& inst, const SetPlay& sp) const;
@@ -203,6 +206,7 @@ private:
     const big::Library& lib_;
     Config config_;
     SceneMix sceneMix_;
+    std::vector<Category> categories_;
     SwitchVariables variables_;
     SoundHeaders headers_;
     Mixer mixer_;
@@ -212,6 +216,7 @@ private:
     std::function<u32(core::Vec3)> occlusion_;
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
+    u64 nextSetOrder_ = 1;
     u32 rng_ = 0x2545F491;
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     f32 gameParams_[32] = {};
@@ -222,6 +227,12 @@ private:
         f32 gain = 0;
     };
     std::unordered_map<u32, ActiveAuxSend> busReverbSends_;  // slot 0, by group id
+    struct ActiveBusLowpass {
+        u32 priority = 0;
+        u32 frequency = 20000;
+        f32 weight = 0;
+    };
+    std::unordered_map<u32, ActiveBusLowpass> busLowpasses_; // group insert type 1 (0x5F56BC)
     std::unordered_map<u32, std::shared_ptr<const SoundSet>> sets_;
     std::unordered_map<u32, std::shared_ptr<const MultiPlayer>> multiPlayers_;
     std::unordered_map<u32, std::shared_ptr<const Bank>> banks_;

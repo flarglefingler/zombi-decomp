@@ -86,7 +86,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
   - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
   - occlusion and obstruction (muffling behind surfaces);
   - distance filters and 3D panning.
-- [ ] **Verify the rest of sound.**
+- [ ] **Verify the rest of sound.** (Owner: Codex)
+  - Verified this pass: shipped distance/filter curves, bus routing and levels, kit random level and user pitch, the two field layers' area/bind behaviour, and the DLL's timed and signal footstep paths. Added `Categories.sca` voice limits and stealing (`0x5C9030`, `0x5CB200`, `0x5C90D0`) and the snapshot's group type-1 low-pass (`0x5DBF40`, `0x5DFB20`, `0x5F52A0`). [formats/sound.md](formats/sound.md) records the addresses and remaining checks.
+  - Open: the wall/door propagation cutoff (`0x5CE550`, `0x5CF860`, `0x5CF1F0`) and channel pan matrix (`0x5F2BB0`, `0x5F2EA0`) still need their complete interface and state trace before a faithful implementation. The equal-distance open/wall WAVs remain identical. Aimed footsteps still need the exact retail walk check; category limits now reject a same-frame duplicate in the regression.
+  - Regression against the pre-change `bc19c77` text baseline: 58 existing cases differ in sound and breath logs (refused capped voices, then different local sound random draws; `sound_filter_distance` also prints the new inspection fields). After stripping those audio lines, every existing case's game state is identical. Main's new screamer case has no starting baseline; the added `zombie_screamer_bus_filter` case passes repeatably and logs the 300 Hz zombie-bus cutoff.
 
 ### Leftovers
 - [x] **`wor::Objects::pass` should re-read each rank's list count live,** as the exe does (`0x601010`; duplicates join at once, `0x6108D0`). This removes the bullet's one-frame lag, but it shifts every spawn's timing, so do it alone, with a full re-baseline. **Done** with MOTION package 6 (its own commit and its own regression step: the spitter's slime ball needs it, its flight's start turning off the pair with the spitter's arm before the physics step).

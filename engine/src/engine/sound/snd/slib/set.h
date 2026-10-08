@@ -52,6 +52,12 @@ struct Insert {
     u32 curveKey = 0;       // fade in / out, user and filter curves
     f32 duration = 0;       // fade in (3) / out (4): seconds
     Volume3d volume3d;      // type 6
+    struct Pan {
+        std::array<std::array<f32, 8>, 2> positions{}; // +0x10 / +0x30
+        std::array<std::array<f32, 4>, 2> bounds{};    // +0x50..+0x6C
+        std::array<u32, 8> channelFlags{};             // +0x88
+        std::array<f32, 4> spread{};                   // +0x80/+0x84/+0x78/+0x7C
+    } pan;
     // User inserts (0x5E6310; the class's defaults are 0x5CB5B0's). flags: byte 0 the source,
     // byte 1 the target, byte 2 how the value is handled (see kUser*).
     f32 rate = 0;           // +0x14: y per second while moving to `goal` (state 2, 0x5CBED0)
