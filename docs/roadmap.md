@@ -89,6 +89,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 ### UI and sound
 - [ ] **Verify the HUD** against the original (health, battery, crosshairs, ammo, prompts).
 - [x] **Sound pan matrix, T66 (3).** (Owner: Codex) The single-micro stereo route now uses the shipped channel positions, flags, side and distance bounds, spread and MIC angular thresholds (`0x5F2980`, `0x5F2BB0`, `0x5F2EA0`, `0x5F3310`, `0x5D3D90`). Left/right/rear, blended stereo-channel and 2D spread WAV checks are in [formats/sound.md](formats/sound.md). Against the starting `f1643ef` text baseline, 166 cases were identical; the only difference was an added diagnostic blend-range print in `sound_filter_distance`, which was removed and that case then matched exactly. The wall/door path remains separate.
+- [ ] **Sound wall and door propagation, T66 (4).** (Owner: Codex) Trace `0x5CE550` / `0x5CF860` / `0x5CF1F0`, mirror its MOTION obstruction query, nav-path search and two-path cutoff, and feed the voice filter. Check equal-distance open/wall WAVs, the Safe House door open/closed WAVs, and `--texts`.
 - [ ] **Sound: environmental processing,** (Owner: Codex) traced from the exe's XAudio2 / X3DAudio use and the data's parameters:
   - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
   - occlusion and obstruction (muffling behind surfaces);
