@@ -135,7 +135,7 @@ Only after the milestone. Everything is behind options, and the faithful behavio
 - **Profiles:**
   - `pc`: the default, faithful;
   - `wiiu`: Wii U parity (sprint screen effects, damage camera shake, …), traced from dormant DRC code in the PC binaries or the user's Wii U dump in `references/ZombiU`;
-  - `enhanced`: opt-in per-bug fixes and quality of life (better lighting, fixed water, the blood puddle, …).
+  - `enhanced`: opt-in per-bug fixes and quality of life (better lighting, fixed water, the blood puddle, bolt-action and pump casings on every cycle (known-bugs #103), …).
 - **Settings:** trace how the main menu's Settings page is built and add our own settings (graphics options PC lacks, the profile, enhancements). Use the game's option list if it's data-driven; otherwise a runtime patch layer or a launcher. Never ship modified game files.
 - **The patch layer and mod support.**
 - **Achievements:** the Steam version's own, if the exe has them, which would make them faithful.
