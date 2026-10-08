@@ -86,7 +86,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
   - per-room reverb (functional, with the original's parameters; not an emulation of XAudio2's algorithm; log it as a deliberate deviation);
   - occlusion and obstruction (muffling behind surfaces);
   - distance filters and 3D panning.
-- [ ] **Verify the rest of sound.**
+- [ ] **Verify the rest of sound.** (Owner: Codex)
 
 ### Leftovers
 - [x] **`wor::Objects::pass` should re-read each rank's list count live,** as the exe does (`0x601010`; duplicates join at once, `0x6108D0`). This removes the bullet's one-frame lag, but it shifts every spawn's timing, so do it alone, with a full re-baseline. **Done** with MOTION package 6 (its own commit and its own regression step: the spitter's slime ball needs it, its flight's start turning off the pair with the spitter's arm before the physics step).
