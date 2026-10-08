@@ -43,6 +43,14 @@ public:
     // (0x102685F0); the exploding death (0x102682B0: the Death channel 0x17 for `time`,
     // m_JammerExplodingDeath_SFXTemplate at the Hips) and its clock in the update
     void jammerLookSet(bool on, bool sound);
+    // The screamer (character_vfx_screamer.cpp; docs/gameplay/zombie_types.md 9): her aura
+    // (0x10269D50: m_Screamer_SFXTemplate on Spine2 once, +0x1F8, not destroyable) and its end
+    // (0x10269D90); the scream's burst (0x10269CC0: m_Screamer_ScreamSFXTemplate on Spine2 unless
+    // one still lives, +0x1F4, destroyable) and its end (0x10269D20)
+    void screamerAuraStart();
+    void screamerAuraStop();
+    void screamBurstStart();
+    void screamBurstStop();
     void ghostMake(core::Vec3 dir);
     void ghostDestroy();
     void teleportFlash();
@@ -170,6 +178,10 @@ private:
     i64 magneticLink_ = -1;             // +0x328
     zd_OBJRef* ghostRef_ = nullptr;     // +0x32C
     zd_OBJRef* ghostSfxRef_ = nullptr;  // +0x330
+    u32 screamerTpl_ = 0;        // +0x60: m_Screamer_SFXTemplate
+    u32 screamTpl_ = 0;          // +0x68: m_Screamer_ScreamSFXTemplate
+    zd_OBJRef* screamBurstFx_ = nullptr;  // +0x1F4
+    zd_OBJRef* screamerAuraFx_ = nullptr; // +0x1F8
     u32 superBody_ = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
     u32 superArm_ = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
     bool super_ = false;         // +0x1B5

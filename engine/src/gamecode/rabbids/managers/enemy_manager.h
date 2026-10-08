@@ -19,6 +19,8 @@
 // 3.2, 5.9; docs/formats/motion.md 5.3, 5.4.
 namespace rabbids {
 
+class Actor;
+
 class Entity;
 
 class EnemyManager final : public ai::Model {
@@ -54,6 +56,9 @@ public:
     // cadavers. (The original matches each entry's handle's object; the object it's handed is still
     // whole there.)
     void unregisterEnemy(zd_OBJ* object);
+    // 0x10291D10: the alive list's Actors (their AI modifier's model, hash 0xF3DCCF95) whose object
+    // is within `radius` of `position` in 2D (dx² + dy² < radius²), in the list's order
+    std::vector<Actor*> actorsWithin(core::Vec3 position, f32 radius) const;
 
     // 0x10291D10: the alive entries' AI instances that are rabbids::Actors (the class registrator's
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`

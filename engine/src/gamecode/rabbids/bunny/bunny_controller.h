@@ -49,6 +49,9 @@ public:
     // (state 8, the freeze); 0x100990E0, its end: the same with 0, event 0x12 (the active state)
     void finishHimFreeze();
     void finishHimRelease();
+    // 0x100963E0 (the screamer's scream wakes the sleepers near her): with the scripted phases
+    // (state 0xA) active and the first puppet lying (category 6), the hub (0x19)
+    bool sleeperWake();
 
     // Tools
     const zd_StateMachine& machine() const { return machine_; }
@@ -120,6 +123,10 @@ private:
     // 0x1C, the radar jammer's teleport (bunny_controller_teleport.cpp): 0x100B7DD0, 0x100B5430
     void teleportEnter();
     void teleportUpdate();
+    // 0x1E, the screamer's scream (bunny_controller_scream.cpp): 0x100B87C0, 0x100B68F0, 0x100B5820
+    void screamEnter();
+    void screamExit();
+    void screamUpdate();
     // State 0x11's update (0x100B4590): the jammer's re-attack once she's back
     void reattackUpdate(f32 dt);
     // The engage state's spitter branch (0x100B38FC): true when it took the frame

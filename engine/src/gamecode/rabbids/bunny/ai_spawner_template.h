@@ -45,6 +45,10 @@ public:
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
     BunnyActor* zombie() const { return zombie_; } // +0x14C
     zd_OBJ* zombieObject() const;                  // +0x148 resolved
+    // 0x1023CEF0: its zombie while it lives (status 0, its reference resolving), else none
+    BunnyActor* liveZombie() const;
+    // +0x16C: a screamer's copy (its zombie gets the aura for a while, BunnyActor's take)
+    void screamerSpawnSet() { screamer_ = true; }
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
     const zd_ZombiTunning& tuning() const { return tuning_; }

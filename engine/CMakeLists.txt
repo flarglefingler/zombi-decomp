@@ -542,10 +542,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp
   src/gamecode/rabbids/bunny/bunny_actor_jammer.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_screamer.cpp
   src/gamecode/rabbids/bunny/bunny_controller_spit.cpp
   src/gamecode/rabbids/bunny/bunny_controller_teleport.cpp
+  src/gamecode/rabbids/bunny/bunny_controller_scream.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_spit.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_teleport.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_scream.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_hit_explosion.cpp
   src/gamecode/rabbids/projectiles/projectile_throwing.cpp
   src/gamecode/rabbids/projectiles/projectile_sent_from_hand.cpp
@@ -553,6 +556,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/projectiles/effect_explosion.cpp
   src/gamecode/rabbids/vfx/character_vfx_specials.cpp
   src/gamecode/rabbids/vfx/character_vfx_jammer.cpp
+  src/gamecode/rabbids/vfx/character_vfx_screamer.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_spit_screen.cpp
   src/gamecode/rabbids/bunny/compass_rose.cpp
   src/gamecode/rabbids/bunny/obstacle_avoidance.cpp

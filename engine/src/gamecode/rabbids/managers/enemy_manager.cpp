@@ -232,6 +232,21 @@ void EnemyManager::registerEnemy(zd_OBJ* object, i32 type, bool playerZombie) {
     registrations_++;
 }
 
+std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) const {
+    // 0x10291D10
+#pragma clang fp contract(off)
+    std::vector<Actor*> out;
+    const f32 r2 = radius * radius;
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (!a) continue;
+        const core::Vec3 p = a->object->zd_PosGet();
+        if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
+    }
+    return out;
+}
+
 void EnemyManager::unregisterEnemy(zd_OBJ* object) {
     // 0x10292B70
     for (auto it = alive_.begin(); it != alive_.end();) {

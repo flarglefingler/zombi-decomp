@@ -136,6 +136,23 @@ public:
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
     bool screamer() const { return screamer_; }        // +0xCEC
+    // The screamer (bunny_actor_screamer.cpp; docs/gameplay/zombie_types.md 9)
+    // 0x100B29B0: she may scream now, `distance` her target's
+    bool screamDue(f32 distance) const;
+    // 0x100B68F0 (the brain's state 0x1E's exit): the clock rearmed
+    void screamRearm();
+    // 0x100AD8C0: her listed spawners' objects (+0xCF8); false when one is gone
+    bool screamerSpawners(std::vector<zd_OBJ*>& out) const;
+    // 0x100AD830: a copy of a spawner kept (+0xD0C)
+    void screamerCopyAdd(zd_OBJ* copy);
+    u32 screamerCopyCount() const { return u32(screamerCopies_.size()); }  // +0xD10
+    u32 screamerMax() const { return screamerMax_; }                     // +0xD20
+    u32 screamerSpawnCount() const { return screamerSpawnCount_; }       // +0x56C
+    f32 screamerAwakeRadius() const { return screamerAwakeRadius_; }     // +0x570
+    // 0x10094AC0's end: her clock, her copies pruned, the aura's time
+    void screamerUpdate(f32 dt);
+    // 0x100963E0: a sleeper woken by a scream (its brain's part)
+    bool sleeperWake();
     // vt+0xA4 (0x101A69D0): its puppet
     Puppet* enemyPuppet() const override { return puppet_; }
     // vt+0x144 (0x100967A0): 0x100011
@@ -315,9 +332,9 @@ protected:
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
     // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
-    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet). [I] Not mirrored: the
-    // puppet's effects (0x10266250), the screamer's (0x10269D90 / 0x10269D20) and the hanged one's
-    // rope (+0xE7A without +0xE8A, 0x10098600)
+    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet); a screamer's (or her
+    // spawn's) aura and burst let go (0x10269D90, 0x10269D20). [I] Not mirrored: the puppet's
+    // effects (0x10266250) and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
     // lists (0x10292B70), then the puppet let go and destroyed (0x1025C270). [I] Not mirrored: its
@@ -485,6 +502,10 @@ private:
     std::vector<u32> screamerList_;  // +0xCF8: the spawners it copies (the tuning's)
     u32 screamerMax_ = 0;            // +0xD20
     f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
+    std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: her spawners' copies
+    f32 noScreamRadius_ = 0;         // +0x568 m_Screamer_NoScreamRadius
+    u32 screamerSpawnCount_ = 0;     // +0x56C m_Screamer_NbZombiToSpawn
+    f32 screamerAwakeRadius_ = 0;    // +0x570 m_Screamer_AwakeSleepersRadius
     bool doctor_ = false;            // +0xD2E
     i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
