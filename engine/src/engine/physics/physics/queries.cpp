@@ -425,6 +425,20 @@ void Queries::bodyHitSet(Hit& h, const obj::GameObject& o, size_t mi, size_t bi,
     h.shape = reinterpret_cast<uintptr_t>(&o) ^ (uintptr_t(mi + 1) << 20) ^ (uintptr_t(bi) << 8) ^ si;
 }
 
+zd_OBJ* Queries::levelObjectOf(u32 objectKey) {
+    if (!objects_ || !motion_) return nullptr;
+    // A level object the world runs (one with a gamecode instance), else a stand-in of it
+    for (const auto& up : objects_->all())
+        if (up->zd_level && !up->destroyed && up->key() == objectKey) return up.get();
+    std::unique_ptr<obj::GameObject>& o = levelObjectsByKey_[objectKey];
+    if (!o) {
+        o = std::make_unique<obj::GameObject>(*objects_, objectKey, false);
+        if (const core::Mat4* m = motion_->objectTransform(objectKey)) o->matrix = *m;
+        o->initMatrix = o->matrix;
+    }
+    return o.get();
+}
+
 zd_OBJ* Queries::levelObjectOf(const cob::Instance& inst) {
     if (!objects_) return nullptr;
     if (inst.zd_followsObject)
@@ -455,24 +469,55 @@ void Queries::rayCast(const Cast& c) {
     // at most maxHits (docs/deviations.md T8, T16, T37):
     std::vector<Hit> out;
     const f32 length = std::sqrt(core::dot(c.delta, c.delta));
-    // - the collision objects stand in for the level's MOTION bodies (T8), each instance with its
-    //   nearest front-facing crossing; their query flags pick what it sees: the COB of a level
-    //   object that moves (a door's commode, linked to its run-time object) is passed when the
-    //   object's MOTION mesh shapes are known and none answers the ray's mask (the commodes' groups
-    //   0 and 13 never answer an interaction's mask 1; docs/gpe/commodes.md). Of instances crossed
-    //   at the same distance, the last in the world's order first. Each hit's surface and game
-    //   material are those of the first MOTION mesh triangle the ray itself crosses from the
-    //   previous COB hit (from the origin for the first; motionSurface, the capsule sweep's
-    //   reading): a COB can stand where the ray's mask sees no MOTION mesh (the Safe House room's
-    //   LD surfaces, group 0, 0.68 m in front of its render wall), so the probe is the ray's own
-    //   line, not the contact's surroundings; its point stays the COB's [I]; its object the level
-    //   object's (levelObjectOf)
+    auto ignoredKey = [&](u32 key) { return std::find(c.ignored.begin(), c.ignored.end(), key) != c.ignored.end(); };
+    // The level objects whose collision objects follow a run-time object (a door, a commode): their
+    // MOTION bodies move with it, so the static stand-in can't place them (their COBs stand in)
+    std::vector<u32> moving;
+    if (collision_)
+        for (const cob::Instance& i : collision_->instances)
+            if (i.zd_followsObject) moving.push_back(i.objectKey);
+    auto movingKey = [&](u32 key) { return std::find(moving.begin(), moving.end(), key) != moving.end(); };
+    // - the level's static MOTION bodies (motion/world.h), when the stand-in holds the whole of an
+    //   object's (every shape a mesh it read): every triangle the ray crosses from its front, one hit
+    //   each (0x8881A0, docs/formats/motion_library.md 9.3), on the shapes whose query flags answer
+    //   the mask (9.2): the bullets' 0x50801 and the default 0x52801 see the render meshes (group 7,
+    //   0x55) and pass the LD surfaces (group 0, 0xAA) the DYNs walk on (docs/formats/motion.md
+    //   3.1); the hit's point, its triangle's normal, surface and game material; its object the
+    //   level object's (levelObjectOf)
+    if (motion_) {
+        std::vector<motion::World::Hit> hits;
+        motion_->rayCastEach(c.origin, c.delta, c.mask,
+                             [&](u32 key) { return motion_->objectWhole(key) && !movingKey(key) && !ignoredKey(key); }, hits);
+        for (const motion::World::Hit& m : hits) {
+            Hit h;
+            h.position = m.point;
+            h.normal = m.normal;
+            h.distance = m.fraction * length;
+            h.material = m.soundMaterial;
+            h.gameMaterial = m.gameMaterial;
+            h.object = levelObjectOf(m.objectKey);
+            h.shape = reinterpret_cast<uintptr_t>(m.shape);  // (the shape, as the library's +0xC)
+            out.push_back(h);
+        }
+    }
+    // - the collision objects stand in for the other bodies (T8): a level object whose MOTION the
+    //   stand-in doesn't hold whole (none, or shapes other than meshes), and a level object that
+    //   moves; each instance with its nearest front-facing crossing; their query flags pick what it
+    //   sees: the COB of a level object that moves (a door's commode, linked to its run-time object)
+    //   is passed when the object's MOTION mesh shapes are known and none answers the ray's mask
+    //   (the commodes' groups 0 and 13 never answer an interaction's mask 1; docs/gpe/commodes.md).
+    //   Of instances crossed at the same distance, the last in the world's order first. Each hit's
+    //   surface and game material are those of the first MOTION mesh triangle the ray itself
+    //   crosses from the previous COB hit (from the origin for the first; motionSurface, the
+    //   capsule sweep's reading); its point stays the COB's [I]; its object the level object's
+    //   (levelObjectOf)
     if (collision_) {
         std::vector<u32> ignored = c.ignored;
         if (motion_)
             for (const cob::Instance& i : collision_->instances) {
                 u64 flags = 0;
-                if (i.zd_followsObject && motion_->objectQueryFlags(i.objectKey, flags) && !(flags & c.mask))
+                if (i.zd_followsObject ? motion_->objectQueryFlags(i.objectKey, flags) && !(flags & c.mask)
+                                       : motion_->objectWhole(i.objectKey))
                     ignored.push_back(i.objectKey);
             }
         std::vector<cob::World::RayHit> cobs;

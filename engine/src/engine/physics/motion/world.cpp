@@ -76,6 +76,36 @@ bool World::rayCast(core::Vec3 origin, core::Vec3 delta, u64 mask, Hit& hit) con
     return found;
 }
 
+void World::rayCastEach(core::Vec3 origin, core::Vec3 delta, u64 mask, const std::function<bool(u32)>& use,
+                        std::vector<Hit>& hits) const {
+    const core::Vec3 end = origin + delta;
+    const core::Vec3 lo{std::min(origin.x, end.x), std::min(origin.y, end.y), std::min(origin.z, end.z)};
+    const core::Vec3 hi{std::max(origin.x, end.x), std::max(origin.y, end.y), std::max(origin.z, end.z)};
+    for (const MeshShape& s : shapes_) {
+        if (!(s.queryFlags & mask)) continue;
+        if (hi.x < s.boxMin.x || s.boxMax.x < lo.x || hi.y < s.boxMin.y || s.boxMax.y < lo.y || hi.z < s.boxMin.z ||
+            s.boxMax.z < lo.z)
+            continue;
+        if (!use(s.objectKey)) continue;
+        for (const Element& e : s.mesh->elements) {
+            for (size_t t = 0; t + 2 < e.triangles.size(); t += 3) {
+                const core::Vec3 a = s.points[e.triangles[t]], b = s.points[e.triangles[t + 1]], c = s.points[e.triangles[t + 2]];
+                const f32 f = rayTriangle(origin, delta, a, b, c);
+                if (f < 0.0f) continue;
+                Hit h;
+                h.fraction = f;
+                h.point = origin + delta * f;
+                h.normal = core::normalize(core::cross(b - a, c - b));
+                h.objectKey = s.objectKey;
+                h.soundMaterial = e.materialId < s.sounds->size() ? (*s.sounds)[e.materialId] : 0;
+                h.gameMaterial = t / 3 < e.gameMaterials.size() ? e.gameMaterials[t / 3] : 0;
+                h.shape = &s;
+                hits.push_back(h);
+            }
+        }
+    }
+}
+
 World buildWorld(const big::Library& lib, const std::vector<k3d::SceneMotionObject>& objects) {
     World world;
     std::unordered_map<u32, std::shared_ptr<const World::Mesh>> meshes;
@@ -148,15 +178,20 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneMotionObje
         } catch (const std::exception& e) {
             LOG_WARN("motion: %08X (%s) of %s: %s", o.mtnKey, lib.nameOf(o.mtnKey).c_str(), lib.nameOf(o.objectKey).c_str(),
                      e.what());
+            world.objects_[o.objectKey].whole = false;
             continue;
         }
+        World::Object& object = world.objects_[o.objectKey];
+        object.transform = o.transform;
         for (const Body& b : file.bodies) {
             for (const Shape& s : b.shapes) {
-                if (s.type != Shape::Mesh || !s.geoKey) continue;
                 World::MeshShape ms;
                 ms.objectKey = o.objectKey;
-                ms.mesh = meshOf(s.geoKey);
-                if (!ms.mesh) continue;
+                ms.mesh = s.type == Shape::Mesh && s.geoKey ? meshOf(s.geoKey) : nullptr;
+                if (!ms.mesh) {
+                    object.whole = false;  // a sphere, box, capsule or hull, or a mesh not read
+                    continue;
+                }
                 // (the body at its object, the shape at m_transformInBody in it [I])
                 const core::Mat4 m = o.transform * s.transform();
                 ms.points.reserve(ms.mesh->points.size());
@@ -171,7 +206,8 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneMotionObje
                 }
                 ms.queryFlags = queryFlags(s);
                 ms.sounds = listOf(file.matKey);
-                world.objectFlags_[ms.objectKey] |= ms.queryFlags;
+                object.flags |= ms.queryFlags;
+                object.meshes = true;
                 world.shapes_.push_back(std::move(ms));
             }
         }
