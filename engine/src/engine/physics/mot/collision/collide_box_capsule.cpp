@@ -87,7 +87,7 @@ u32 collideBoxCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     if (kParallel < std::fabs(dot3(plane.masked(), n))) {
         // 0x92A75E: the normal within 0.997 of the face's: the segment clipped by the face's four
         // side planes; two points left, a contact for each within the radius of the face's plane,
-        // and none otherwise, without the closest points' (known-bugs.md #98)
+        // and none otherwise, without the closest points' (known-bugs.md #100)
         V4 planes[4];
         boxFaceSidePlanes(planes, fb, he, face);
         SegmentPoint a[2] = {{seg[0].masked(), 0x80000000u | (face & 0xFFF)}, {seg[1].masked(), 0x81000000u | (face & 0xFFF)}};

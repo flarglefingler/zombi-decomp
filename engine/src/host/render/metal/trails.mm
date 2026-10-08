@@ -1,0 +1,69 @@
+// The XMen trail's dynamic strips (ZOMBI.exe 0x543F40 / 0x53B300 / 0x543C50).
+#include "render/metal/renderer_impl.h"
+
+namespace render {
+
+id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<TrailVertex>& vertices,
+                                           std::vector<TrailDraw>& draws) {
+    if (!assets || debug.noSfx || std::getenv("ZD_NO_TRAILS")) return nil;
+    for (const k3d::TrailItem& item : runtimeTrails) {
+        if (!item.trail) continue;
+        const k3d::TrailDef& def = item.trail->def();
+        const auto& points = item.trail->points();
+        const auto& alpha = item.trail->alpha();
+        if (points.size() < 2) continue;
+        const core::Vec3 center = points.back();
+        if (debug.sectors && !sectorView.accepts(item.trail->sectors(), center, 3.0f)) continue;
+        auto list = assets->materialList(def.materialKey);
+        if (!list || list->empty()) continue;
+        const auto material = assets->material((*list)[0]);
+        if (!material) continue;
+        const k3d::MaterialLayer* layer = nullptr;
+        for (const auto& l : material->layers)
+            if (!l.inactive && l.isClass("VertexLitTransparency")) { layer = &l; break; }
+        if (!layer) continue;
+        const std::vector<k3d::TrailEdge> edges = item.trail->smoothedEdges();
+
+        TrailDraw d;
+        d.first = u32(vertices.size());
+        d.zList = def.zList;
+        d.center = center;
+        d.diffuse = layer->slotKey(0) ? texture(layer->slotKey(0), *assets) : white;
+        k3d::uvMatrix(layer->vertexTransparency.uv[0], uvClock, d.uniforms.uv);
+        std::copy(layer->vertexTransparency.color, layer->vertexTransparency.color + 4, d.uniforms.color);
+
+        const u8 rgb[3] = {u8(def.color), u8(def.color >> 8), u8(def.color >> 16)};
+        f32 distance = 0;
+        auto makeVertex = [&](core::Vec3 p, f32 u, f32 v, f32 life) {
+            TrailVertex out{{p.x, p.y, p.z}, {u, v},
+                            {rgb[0], rgb[1], rgb[2], u8(std::clamp(life * 255.0f + 0.5f, 0.0f, 255.0f))}};
+            vertices.push_back(out);
+        };
+        for (size_t i = 0; i + 1 < points.size(); i++) {
+            const f32 segment = core::length(points[i + 1] - points[i]);
+            // 0x53B300 writes four pairs for each history sample. Its alpha is the sample's
+            // ring value across those four pairs; the UV follows the unsmoothed distance ring.
+            for (int step = 0; step < 4; step++) {
+                const size_t j = i * 4 + size_t(step);
+                const f32 u0 = (distance + segment * (f32(step) * 0.25f)) * def.uvScale;
+                const f32 u1 = (distance + segment * (f32(step + 1) * 0.25f)) * def.uvScale;
+                const f32 a0 = alpha[j / 4], a1 = alpha[(j + 1) / 4];
+                const auto& e0 = edges[j];
+                const auto& e1 = edges[j + 1];
+                makeVertex(e0.first, u0, 0, a0); makeVertex(e0.second, u0, 1, a0);
+                makeVertex(e1.first, u1, 0, a1); makeVertex(e1.first, u1, 0, a1);
+                makeVertex(e0.second, u0, 1, a0); makeVertex(e1.second, u1, 1, a1);
+            }
+            distance += segment;
+        }
+        d.count = u32(vertices.size()) - d.first;
+        if (d.count) draws.push_back(d);
+    }
+    if (std::getenv("ZD_LOG_TRAILS") && !runtimeTrails.empty())
+        LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(), vertices.size());
+    if (vertices.empty()) return nil;
+    return [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(TrailVertex)
+                             options:MTLResourceStorageModeShared];
+}
+
+}  // namespace render

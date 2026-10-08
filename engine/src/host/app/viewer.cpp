@@ -308,6 +308,7 @@ public:
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
+            renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             renderer_.setObjectPlacements(play_.player->placements());  // the doors
         }
@@ -921,6 +922,7 @@ int main(int argc, char** argv) {
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(player.visualItems());
                 renderer.setRuntimeParticles(player.particleItems());
+                renderer.setTrailItems(player.trailItems());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(player.placements());
                 if (!hud) renderer.setFire(player.fireDrawn(0));

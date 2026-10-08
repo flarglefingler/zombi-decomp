@@ -17,6 +17,8 @@
 //   --probe-fields --path ...   print the sound field areas at the path points
 //   --scan-environment          list shipped filter/send data for trace checks
 //   --scan-fields               list the shipped sound-field flags
+//   --scan-user N               list the sets whose user inserts read source N (3..18: instance
+//                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
 //
 // Bank items (the gamecode's SND_Play), without a level:
 //   --kit <key hex | name>       a sound kit (.skm, its first bank) or a bank (.snk)
@@ -284,6 +286,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
                 now += core::format("\n      %s / %s: bus %u, level %d mB (user inserts %d mB), pitch x%.4f",
                                     lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.bus, v.level, v.userVolume,
                                     v.pitch);
+                if (v.userLowCut < 20000) now += core::format(", user low-pass %u Hz", v.userLowCut);
             }
         }
         if (now != last || (!now.empty() && b % 15 == 14)) {
@@ -318,6 +321,7 @@ int main(int argc, char** argv) {
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, sourceOnly = false;
+    i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
     std::vector<u32> worlds;
@@ -350,6 +354,7 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-mix") inspectMix = value();
         else if (a == "--scan-environment") scanEnvironment = true;
         else if (a == "--scan-fields") scanFields = true;
+        else if (a == "--scan-user") scanUser = i32(std::strtol(value().c_str(), nullptr, 0));
         else if (a == "--probe-fields") probeFields = true;
         else if (a == "--source-only") sourceOnly = true;
         else {
@@ -441,6 +446,35 @@ int main(int argc, char** argv) {
                                               g.id, i, send.flags, send.level, send.curveKey);
             }
         }
+    }
+    if (scanUser >= 0) {
+        // Every set's user inserts (types 8..23) on that source: the target (1 volume, 2 pitch,
+        // 3 / 4 the child filters, 5..8 the sends, 9 / 0x11 the high / low-pass frequencies) and
+        // the curve's ends
+        size_t count = 0;
+        for (const auto& archive : lib.archives()) {
+            for (const big::Entry& e : archive->entries()) {
+                if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
+                auto set = system.set(e.key);
+                if (!set) continue;
+                for (const snd::Insert& in : set->inserts) {
+                    if (in.type < 8 || in.type >= 24 || in.userSource() != u32(scanUser)) continue;
+                    count++;
+                    const auto c = system.curve(in.curveKey);
+                    std::printf("%08X %s: type %u target %u flags %08X insert flag %08X curve %08X", e.key,
+                                e.name.c_str(), in.type, in.userTarget(), in.flags, in.insertFlag, in.curveKey);
+                    if (c) std::printf(" x %.3f..%.3f y %.3f..%.3f", c->minX, c->maxX, c->evaluate(c->minX),
+                                       c->evaluate(c->maxX));
+                    if (const snd::Insert* f = set->insert(snd::Insert::kFilter))
+                        std::printf(", filter mode %u", f->version >= 4 ? f->filterFrequencies[0] : 0);
+                    else
+                        std::printf(", no filter");
+                    std::printf("\n");
+                }
+            }
+        }
+        std::printf("%zu user inserts on source %d\n", count, scanUser);
+        return 0;
     }
     if (scanEnvironment) {
         size_t filters = 0, fieldFilters = 0, sends = 0, mixSends = 0;

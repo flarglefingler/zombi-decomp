@@ -24,6 +24,7 @@
 #include "rabbids/behaviours/player/behaviour_slide.h"
 #include "rabbids/behaviours/player/behaviour_run.h"
 #include "rabbids/behaviours/player/behaviour_shoot.h"
+#include "rabbids/behaviours/player/behaviour_shoot_release.h"
 #include "rabbids/behaviours/player/behaviour_stamina_refill.h"
 #include "rabbids/behaviours/player/behaviour_stand_still.h"
 #include "rabbids/behaviours/player/behaviour_walk.h"
@@ -57,7 +58,7 @@ constexpr Entry kEntries[] = {
     {0x19, 5, 0x03, 0x02, nullptr}, {0x1A, 5, 0x02, 0x02, nullptr},
     {0x1B, 3, 0x01, 0x02, &make<zd_BehaviourStandStill>},
     {0x1C, 3, 0x01, 0x10, nullptr}, {0x20, 4, 0x41, 0x40, &make<zd_BehaviourShoot>},  // the shot (0x100EB5A0)
-    {0x21, 5, 0x01, 0x40, nullptr},
+    {0x21, 5, 0x01, 0x40, &make<zd_BehaviourShootRelease>},  // a continuous attack's release (0x1000DAA0)
     {0x22, 3, 0x11, 0x10, &make<zd_BehaviourReload>},  // the reload (0x100EB500)
     {0x23, 5, 0x10, 0x10, nullptr},
     {0x25, 4, 0x11, 0x10, nullptr},  // the weapon switch

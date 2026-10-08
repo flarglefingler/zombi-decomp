@@ -99,6 +99,7 @@ public:
     // The particle systems the objects registered (the effects the gamecode duplicated), for the
     // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
     std::vector<vfx::ParticleItem> particleItems() const;
+    std::vector<k3d::TrailItem> trailItems() const;
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }

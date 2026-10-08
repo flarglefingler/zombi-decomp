@@ -12,7 +12,7 @@
 //
 // The triangle's points are read at index (3 × triangle) & 0xFFFF of the mesh's index array: the
 // routine keeps the product in 16 bits (MOVZX ECX, AX at 0x91D8EC), so a triangle past 21845
-// reads another's points, or two triangles' (docs/known-bugs.md #96).
+// reads another's points, or two triangles' (docs/known-bugs.md #98).
 namespace mot {
 
 u32 collideMeshBox(const CollisionPair& pair, Contact* out, u32 max);

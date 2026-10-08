@@ -9,8 +9,9 @@
 // found at the press, the action, PlayAction's b2), its enter (0x1025E4C0: the actor's shot,
 // vt+0x1D8, unless the weapon waits for its animation's shot signal; the action played), its
 // update (0x1025E900: a hand-to-hand weapon's done once the action has played, a fire-arm's once
-// the weapon's shot is over), its stop (0x1025E690: the weapon's shot ended, vt+0x158; aborted, the
-// action stopped) and its vt+0x34 (0x1025E470: the actor's vt+0x1F8, whether the next shot may
+// the weapon's shot is over, a continuous gun's burst shot after shot until its clip is empty), its
+// stop (0x1025E690: a continuous gun's loop stopped and an automatic's tail; the weapon's shot ended,
+// vt+0x158; aborted, the action stopped unless the release, 0x21, runs) and its vt+0x34 (0x1025E470: the actor's vt+0x1F8, whether the next shot may
 // follow). docs/gameplay/melee.md 3.3, docs/gameplay/firearms.md 3.3.
 namespace rabbids {
 

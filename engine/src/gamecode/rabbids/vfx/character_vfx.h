@@ -28,6 +28,12 @@ public:
     // smoke let go (0x10272820), +0x1B4 off
     void spitterSmokeStart();
     void spitterSmokeStop();
+    // The super zombie's look (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 7.1).
+    // 0x1026AA30 (the take): the material channel 0x3D on for regions 0x30, m_SuperZombie_SFXTemplate_Body
+    // on m_BoneId_Default once (+0x208), +0x1B5 on; 0x1026AA80 (the death's start): the channel off,
+    // the body's smoke let go, +0x1B5 off
+    void superLookStart();
+    void superLookStop();
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
     // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
     // which the init sets back to 0; docs/gameplay/zombie_types.md 12.4)
@@ -42,14 +48,15 @@ public:
     // the stuck projectiles', the cut limbs'), the cut and stuck sets emptied, the decay ended, every
     // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
     // and the blood mouth started (0x10265430); the material channels off through the Shape_Manager
-    // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F). [I] The burning,
-    // electrified and special zombies' parts aren't mirrored.
+    // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F); the super zombie's
+    // and the spitter's body smoke. [I] The burning, electrified and other special zombies' parts
+    // aren't mirrored.
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
     // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52).
     // [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end (0x102661A0: the
-    // decay behaviour isn't mirrored), the burning arms, the special zombies' and the water
-    // curtains' parts aren't mirrored.
+    // decay behaviour isn't mirrored), the burning arms, the rain and the water curtains' parts
+    // aren't mirrored; the super zombie's and the spitter's arms are (0x1026AAC0, 0x1026A280).
     void update(f32 dt);
 
     // 0x10267A00: a hit's effects at `pos` along `dir` (the paf's): every m_Hit_SFXTemplates entry
@@ -124,12 +131,20 @@ private:
     // forearm not cut, m_Spitter_SFXTemplate_Arm on it once (+0x200, +0x204); otherwise its smoke
     // let go
     void spitterArms();
+    // 0x1026AAC0 (the update, before the spitter's): the same for the super zombie, with +0x1B5 and
+    // m_SuperZombie_SFXTemplate_Arm (+0x20C, +0x210)
+    void superArms();
     // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
     // The reflected fields (0x1026BB30)
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
+    u32 superBody_ = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
+    u32 superArm_ = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
+    bool super_ = false;         // +0x1B5
+    zd_OBJRef* superBodyFx_ = nullptr;     // +0x208
+    zd_OBJRef* superArmFx_[2] = {};        // +0x20C, +0x210
     u32 spitterBody_ = 0;        // +0x50: m_Spitter_SFXTemplate_Body
     u32 spitterArm_ = 0;         // +0x58: m_Spitter_SFXTemplate_Arm
     bool spitter_ = false;       // +0x1B4

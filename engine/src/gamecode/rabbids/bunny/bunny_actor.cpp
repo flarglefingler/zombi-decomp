@@ -218,7 +218,10 @@ void BunnyActor::deathStart() {
     // 0x10095D50
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (InterestManager* im = InterestManager::instance()) im->removeFor(ai.OBJ_ObjRefGet(object));
-    // (the puppet's CharacterVFX: 0x10266250, the super zombie's 0x1026AA80: [I] not mirrored)
+    // (the puppet's CharacterVFX: 0x10266250: [I] not mirrored.) The super zombie's look off
+    // (0x1026AA80)
+    if (superZombie_)
+        if (BaseEnemy_Puppet* p = body()) p->effects().superLookStop();
     // The spitter's smoke let go (0x1026A250)
     if (spitter_)
         if (BaseEnemy_Puppet* p = body()) p->effects().spitterSmokeStop();

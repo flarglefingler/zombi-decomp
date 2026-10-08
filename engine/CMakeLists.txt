@@ -225,6 +225,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/lensflare.cpp
   src/engine/graphics/k3d/light.cpp
   src/engine/graphics/k3d/light_modifier.cpp
+  src/engine/graphics/k3d/trail.cpp
   src/engine/graphics/k3d/visual/skin.cpp
   src/engine/graphics/k3d/visual/visual_modifier.cpp
   src/engine/graphics/k3d/visual/visual_modifier_mat_anim.cpp
@@ -503,6 +504,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_shoot_release.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_melee_attack.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_push.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_refire.cpp
@@ -534,6 +536,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_super.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp
@@ -643,6 +646,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/forward.mm
   src/host/render/metal/projector_material.mm
   src/host/render/metal/particles.mm
+  src/host/render/metal/trails.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ambient_occlusion.mm

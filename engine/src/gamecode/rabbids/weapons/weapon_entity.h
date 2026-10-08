@@ -103,8 +103,14 @@ public:
     void automaticPrecisionSet(f32 x) { automaticPrecisionX_ = x; }
     // vt+0x98 (0x10053020): bank item `item` of the weapon puppet's sound kit (`kitRank`) into
     // `list`, following its object, with switch variable 3 (Weapon_Reverb_Switch) set to the sound
-    // manager's value at the weapon (0x102A46C0); nothing without a weapon puppet
+    // manager's value at the weapon (0x102A46C0): through the puppet's play (0x10274DE0), or for a
+    // continuous primary attack its direct play (0x1005EDB0), the instance kept (+0x65C); nothing
+    // without a weapon puppet
     void soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank);
+    // vt+0x94 (0x100531C0): the same at the object `at` (the puppet's 0x10274E90); a continuous
+    // primary attack's through 0x1005EDB0 (+0x65C) instead, but for weapon types 0xB, 0xC, 0x13,
+    // 0x14 with at most one round (+0x65C −1, then the puppet's play at `at`)
+    void soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank);
     // vt+0x154 (0x10051190): a shot of an attack from `pos` along `dir` (+0x554, +0x560): the attack
     // (+0x570, +0x574, +0x4AC), the crosshair's (+0x5E8, m_Crosshair_Shoot's last x), event 10 at
     // once (9 -> 10 -> 0xB). [I] The aim matrix's copy (FUN_10044650 when +0x514 is the identity)
@@ -137,8 +143,12 @@ public:
     bool shotRunning() const { return machine_.active(10); }
     // 0x100574F0: +0x610 is set in readyEnter and cleared in shootingEnter.
     bool shotReadyForContinue() const { return shotDone_; }
-    // 0x100550F0: the continuous gun's sound starts on its first shot and stops with behaviour 0x20.
+    // 0x100550F0: a continuous gun's looped shot (item 0, vt+0x94 into +0x648) started (`start`, on
+    // the burst's first shot) or stopped (the burst's end, the trigger's release); +0x630 says it
+    // runs. Types 0xB, 0xC, 0x13, 0x14 start it only with more than one round left
     void continuousSound(bool start);
+    // +0x634: the list the burst's tail (item 3, behaviour 0x20's stop 0x1025E690) plays into
+    zd_SoundInstanceList& tailSoundList() { return tailSound_; }
     // 0x100542C0: the clip is empty (no single-player cheat: +0x4B4 is 0 and the capacity isn't −1)
     bool clipEmpty() const { return clip_ == 0 && clipCapacity_ != -1; }
     // 0x10057500: the weapon's matrix (+0x4D4): the weapon puppet's bone for its type (0x1005ED50)
@@ -413,8 +423,11 @@ protected:
     bool cartridgeEjected_ = false;    // +0x4C0
     bool cartridgeStopped_ = false;
     u32 ejectBoneHash_ = u32(-1);       // first word of the 0x1004D870 type table
-    zd_SoundInstanceList continuousSound_{};  // +0x65C: the looped gunshot instance
-    bool continuousSoundStarted_ = false;      // +0x630
+    // The continuous fire's sounds (the constructor 0x1004F100: the lists one slot 0, item 0; +0x65C −1)
+    bool continuousSoundStarted_ = false;        // +0x630: the looped shot runs
+    zd_SoundInstanceList tailSound_{{0}, 0};     // +0x634: the burst's tail (item 3)
+    zd_SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
+    i32 continuousInstance_ = -1;                // +0x65C: the last continuous play's instance (0x1005EDB0)
     u32 boneHash_ = u32(-1);           // the weapon puppet's +0x360 entry: its type's bone (0x1004D870)
     // The fire-arms'
     f32 criticalBonus_ = 0;            // +0x1F0 (m_Attack_Primary's +0x40): the press's critical

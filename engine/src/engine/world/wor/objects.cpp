@@ -11,6 +11,7 @@
 #include "core/log.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
+#include "k3d/trail.h"
 #include "k3d/visual/visual_modifier.h"
 #include "lyn/user_manager.h"
 #include "motion/mtn/modifier.h"
@@ -122,6 +123,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case obj::kComponentTrail:  // K3D_Trail, TRG (0x818F60)
+                try {
+                    o->modifierAdd(k3d::TrailModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -578,11 +587,24 @@ std::vector<vfx::ParticleItem> Objects::particleItems() const {
     return items;
 }
 
-void Objects::renderUpdate(f32 dt) {
+std::vector<k3d::TrailItem> Objects::trailItems() const {
+    std::vector<k3d::TrailItem> items;
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered()) items.push_back(t->item());
+    }
+    return items;
+}
+
+void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
-        for (const auto& m : o->modifiers()) m->zd_RenderUpdate(dt);
+        for (const auto& m : o->modifiers()) {
+            if (auto* trail = dynamic_cast<k3d::TrailModifier*>(m.get())) trail->setViewBackward(viewBackward);
+            m->zd_RenderUpdate(dt);
+        }
     }
 }
 
