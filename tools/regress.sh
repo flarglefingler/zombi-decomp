@@ -132,9 +132,10 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;630~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
-  # the hanged man mid-sway with his rope on his neck (the rope's object and bottom bone follow the
-  # neck after the physics, 0x100867A0)
-  "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 60~.;1~.~0,-90;29~."
+  # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after
+  # the physics, 0x100867A0), at 5 s: fully ragdolled since the 0x3E (3.08 s), his object follows
+  # the hips with the gravity off (0x1027FB50's +0x282)
+  "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 300~.;1~.~0,-90;29~."
   # the supermarket basement's litter hanging by the generator room: the data's (known-bugs.md #104)
   "supermarket_basement_litter||--wog M02_SupermarketEXTtoSupermarketIN --play --play-start 173.6,169.6,-2.6,175 --play-input 30~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
@@ -238,6 +239,8 @@ TEXTS=(
   "zombie_rumble_smash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~pad:on;90~pad:on~W;5~pad:on;40~pad:on~LMB;220~pad:on --every 1000 --rumble"
   "player_aim_walk|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,1,6 --input 80~.;60~RMB;120~RMB+W;20~. --every 10"
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
+  # the hanged man's object, Neck (its row's neck: in the body's space) and bodies (6 the head)
+  "hanged_man_pose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.4,-28.2,63.95,180 --input 300~. --every 30 --zombie Hunged --motion zombie"
   "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
   "bat_concrete_impacts|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
   "zombie_matanim|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.284,1.427,55.6,45 --input 600~. --every 1000 --matanim zombie,0xB,1,1.5"
