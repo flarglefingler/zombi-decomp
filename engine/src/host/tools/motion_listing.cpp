@@ -13,6 +13,7 @@
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "mot/body.h"
+#include "mot/queries/world_query.h"
 #include "mot/rigid_body.h"
 #include "mot/shapes/mesh_data.h"
 #include "mot/shapes/shape.h"
@@ -343,6 +344,64 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                                 otherGroup, r.other && r.other->library().isStatic() ? " static" : "", om4.m[12], om4.m[13],
                                 om4.m[14], r.separation, r.normal.x, r.normal.y, r.normal.z, r.point.x, r.point.y, r.point.z);
                 }
+            }
+        }
+    }
+}
+
+void motionSupport(const big::Library& lib, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter) {
+    motion::Physics* physics = motion::Physics::instance();
+    if (!physics || physics->worldCount() == 0) return;
+    const mot::World& world = physics->world(0).library();
+    auto nameOf = [&](const mot::Body* b) -> std::string {
+        auto* w = b ? static_cast<motion::PhysicsBody*>(b->userData) : nullptr;
+        const motion::Modifier* m = w ? w->entity().owner : nullptr;
+        if (!m) return "-";
+        return lib.nameOf(m->owner() ? m->owner()->key() : m->objectKey());
+    };
+    for (const auto& o : objects.all()) {
+        const std::string name = lib.nameOf(o->key());
+        if (!filter.empty() && name.find(filter) == std::string::npos) continue;
+        for (size_t mi = 0; mi < o->modifierCount(motion::kComponent); mi++) {
+            auto* m = dynamic_cast<motion::Modifier*>(o->modifier(motion::kComponent, mi));
+            if (!m || !m->entity()) continue;
+            for (size_t i = 0; i < m->entity()->bodyCount(); i++) {
+                motion::PhysicsBody& w = m->entity()->body(i);
+                const mot::Body& b = w.library();
+                if (b.isStatic() || w.keyframed() || (b.proxy.flags & mot::Proxy::Phantom) || !w.enabled()) continue;
+                const mot::Aabb& box = b.proxy.aabb;
+                const f32 dx = (box.max.x - box.min.x) * 0.4f, dy = (box.max.y - box.min.y) * 0.4f;
+                const f32 cx = (box.max.x + box.min.x) * 0.5f, cy = (box.max.y + box.min.y) * 0.5f;
+                const f32 top = box.min.z + 0.05f;
+                mot::QueryFilter f;
+                f.ignored.push_back(&m->entity()->library());
+                f32 gap = 3.0f;
+                std::string on = "-";
+                for (const auto& [x, y] : {std::pair{cx, cy}, {cx - dx, cy - dy}, {cx + dx, cy - dy}, {cx - dx, cy + dy},
+                                           {cx + dx, cy + dy}}) {
+                    const mot::QueryResult r = mot::castRayWorld(world, {x, y, top}, {0.0f, 0.0f, -1.0f}, 3.05f, 1, f);
+                    if (r.hits.empty()) continue;
+                    const f32 g = r.hits[0].distance - 0.05f;
+                    if (g < gap) {
+                        gap = g;
+                        on = nameOf(r.hits[0].body);
+                    }
+                }
+                // Nothing below: a surface inside the box, met from above its top (a body sunk into it)
+                bool sunk = false;
+                if (on == "-") {
+                    const f32 above = box.max.z + 0.05f;
+                    const mot::QueryResult r = mot::castRayWorld(world, {cx, cy, above}, {0.0f, 0.0f, -1.0f},
+                                                                 above - box.min.z, 1, f);
+                    if (!r.hits.empty()) {
+                        gap = box.min.z - (above - r.hits[0].distance);
+                        on = nameOf(r.hits[0].body);
+                        sunk = true;
+                    }
+                }
+                std::printf("%6u %7.3f support %s/%zu.%zu%s bottom %.5f,%.5f,%.5f gap %.4f on %s%s\n", frame, time, name.c_str(),
+                            mi, i, w.asleep() ? " asleep" : "", cx, cy, box.min.z, gap, on.c_str(),
+                            sunk ? " SUNK" : gap > 0.02f ? " FLOAT" : "");
             }
         }
     }
