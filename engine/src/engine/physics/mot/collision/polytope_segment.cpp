@@ -149,7 +149,7 @@ u32 segmentEdgeContact(Contact* out, const Frame& f, const Polytope& poly, const
     // 0x92BB30: the closest points of the edge and the segment (the clamped parameters as
     // Eberly's, parallel when |a·e − b²| ≤ a·1e−5), the normal the edge × the segment normalised,
     // turned out by the edge's two faces' normals; the separation −(d² + r), d the closest points'
-    // distance, squared where its depth is d + r (known-bugs.md #96)
+    // distance, squared where its depth is d + r (known-bugs.md #97)
     const PolytopeEdge& edge = poly.edges[index];
     const V4 n0 = mulRows(f.rotation(), V4::from(poly.faces[edge.f0].normal));
     const V4 n1 = mulRows(f.rotation(), V4::from(poly.faces[edge.f1].normal));

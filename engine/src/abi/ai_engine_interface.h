@@ -17,6 +17,11 @@ constexpr u32 kCallbackAfterApply = 0x2FFFF;
 // The id an object's deletion (0x6311A0 -> 0x630940) runs its modifiers' callbacks under
 // ("BeforeDestroy_CB": rabbids::SFX_ParticuleAutoDestroy's hooks onto its own AI modifier).
 constexpr u32 kCallbackBeforeDestroy = 0xDFFFF;
+// The id OBJ_DestroyRequest (0x6CDCF0 -> 0x630940) runs them under when it's asked, and the one
+// the deletion runs after 0xDFFFF for an object it destroyed (its run-time control 0x1000000):
+// rabbids::Entity's BeforeDestroy_CB (0x1025CE00 hooks it on its AI modifier)
+constexpr u32 kCallbackDestroyRequest = 0xCFFFF;
+constexpr u32 kCallbackBeforeDestroyRequested = 0xEFFFF;
 
 class EngineInterface {
 public:
@@ -34,6 +39,8 @@ public:
     // (0x1000B220 hooks rabbids::Entity's AfterPhysics_CB with list 0, event 1). [I] As for vt+0x48,
     // the gamecode passes the function where the original passes the class and the name's hash.
     virtual void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) = 0;
+    // vt+0x58 (0x6DB900 -> 0x6059A0): every world callback of `aiModifier` taken out
+    virtual void zd_WorldCallbacksRemove(zd_MDF* aiModifier) = 0;
 
     // --- Stand-ins, not in the original's interface ([I], docs/deviations.md) ---
     // In the original the engine applies an object's .reflx to the instance itself and resolves

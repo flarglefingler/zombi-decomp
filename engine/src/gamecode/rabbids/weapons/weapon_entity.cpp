@@ -51,6 +51,23 @@ u32 boneOfType(i32 type) {
     return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
 }
 
+u32 ejectBoneOfType(i32 type) {
+    // 0x1004D870: first word of DAT_103627A8's 0x57 eight-byte entries.
+    static const std::array<u32, 0x57> table = [] {
+        std::array<u32, 0x57> t;
+        t.fill(u32(-1));
+        const std::pair<i32, u32> set[] = {
+            {0x56, 0x70D628CC}, {1, 0x70D628CC}, {2, 0xAE003EB2}, {0xB, 0xBA132043},
+            {0xC, 0x7452AB0B}, {0xD, 0xE8CE0546}, {0xE, 0xD89EDDF5}, {0xF, 0x47D98325},
+            {0x10, 0xDD59C32D}, {0x11, 0xE5E9E70F}, {0x12, 0xCA65EF8A}, {0x13, 0xC985FB0F},
+            {0x14, 0xC4727BFE},
+        };
+        for (const auto& [i, bone] : set) t[size_t(i)] = bone;
+        return t;
+    }();
+    return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
+}
+
 // 0x1025C0A0 (on the entity's handle): a body part's position: the MOTION component of the
 // record's kind (bits 1-2) on the entity's puppet's object (vt+0x94(0)), else on the entity's,
 // its body of the record's part (bits 3+, physics::Interface vt+0x2C -> vt+0x28), that body's
@@ -212,6 +229,7 @@ void Weapon_Entity::zd_Init() {
     moving_ = false;
     if (puppet_) {
         boneHash_ = boneOfType(weaponType_);  // 0x1005F110 (the weapon puppet's +0x360)
+        ejectBoneHash_ = ejectBoneOfType(weaponType_);
         if (ai.OBJ_IsDuplicated(puppet_->object) != 0)
             if (Weapon_Puppet* p = dynamic_cast<Weapon_Puppet*>(puppet_)) p->kindSet(1);  // +0x288
     }
@@ -474,6 +492,8 @@ void Weapon_Entity::shootingEnter(f32 dt) {
         puppet_->playAction(puppetAction_, false, false, 0);
         cartridgeTimer_ = 0.0f;
     }
+    cartridgeEjected_ = false;
+    cartridgeStopped_ = false;
     // The paf records the press made (m_ComputePafOnShoot; types 0x12E / 0x12F's ray: [I] not
     // mirrored): each one's paf (vt+0x10C: a fire-arm's bullet), the first that counts counts the
     // shot
@@ -487,17 +507,28 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     if (autoRefire_) autoRefireArmed_ = true;  // +0x4B8 → +0x4B9
     shotEntities_.clear();  // +0x598
     // The crosshair's kick (+0x5F8 = 0, +0x5F9 = 1, 0x10055E5F); (the weapon puppet's
-    // vt+0x1A0(0): the muzzle flash, none)
+    // vt+0x1A0(0): the muzzle flash below)
     crosshairKickStarted_ = false;
     crosshairKick_ = true;
+    if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) wp->muzzleFlash(boneHash_, weaponType_);
     // The stimuli of m_ListStimulus_AtShoot at the weapon's object (0x10295490 with each)
     for (const zd_Stimulus& s : stimuliAtShoot_) stimulusEmit(object->zd_PosGet(), s);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)
 }
 
 void Weapon_Entity::shootingUpdate(f32 dt) {
-    // 0x10055320. (vt+0x164: nothing. The cartridge's ejection on the weapon puppet, 0x1005D7C0 /
-    // 0x1005D8F0, after m_Cartridge_DelayBeforeEjecting: none for these weapons.)
+    // 0x10055320. vt+0x164 does nothing; the cartridge effect ejects at its puppet bone after
+    // m_Cartridge_DelayBeforeEjecting (0x1005D7C0 / 0x1005D8F0).
+    if (weaponType_ != 0xF)
+        if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) {
+            if (!cartridgeEjected_ && wp->casingDelay() <= cartridgeTimer_) {
+                wp->casingEject(ejectBoneHash_, weaponType_);  // 0x1005D7C0
+                cartridgeEjected_ = true;
+            } else if (cartridgeEjected_ && !cartridgeStopped_ && wp->casingDelay() * 2.0f <= cartridgeTimer_) {
+                wp->casingStop();  // 0x1005D8F0
+                cartridgeStopped_ = true;
+            }
+        }
     cartridgeTimer_ = cartridgeTimer_ + dt;
     // The hits this update (vt+0x148): into the paf records (0x100508F0); each record whose entity
     // this shot hasn't reached yet gets its paf (vt+0x10C); the first record's counted paf counts
@@ -608,6 +639,24 @@ void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank)
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
     if (!attackPrimary_.shootIsContinue) puppet_->playSound(item, list, 3, value, kitRank);
+}
+
+void Weapon_Entity::continuousSound(bool start) {
+    // 0x100550F0: the first continuous shot starts item 0 when more than one round remains;
+    // the last round only arms +0x630. Ending the behaviour stops the kept instance.
+    if (!attackPrimary_.shootIsContinue) return;
+    if (!start || clipEmpty()) {
+        if (continuousSoundStarted_) soundListStop(continuousSound_);
+        continuousSoundStarted_ = false;
+        return;
+    }
+    if (continuousSoundStarted_) return;
+    continuousSoundStarted_ = true;
+    if (ammunition() <= 1 || !puppet_) return;
+    const AIManager* m = AIManager::instance();
+    const SoundManager* sounds = m ? m->sound() : nullptr;
+    const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
+    puppet_->playSound(0, continuousSound_, 3, value, 0);  // 0x10053020 -> 0x1005EDB0
 }
 
 void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {

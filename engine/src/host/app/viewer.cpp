@@ -16,7 +16,7 @@
 //   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
 //   zd_player's --give; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
-//   zombie; --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
+//   zombie (any number); --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
 //   spawns; --play-zapply (any number): zd_player's --zapply, a spawner started as a script would;
 //   --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
 //   player as a script's omniscience would; --play-matanim: zd_player's --matanim, a material
@@ -516,7 +516,7 @@ int main(int argc, char** argv) {
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
-    std::string playZpaf;   // --play-zpaf (zd_player's --zpaf)
+    std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
     std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
@@ -561,7 +561,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
-        else if (a == "--play-zpaf") playZpaf = value();
+        else if (a == "--play-zpaf") playZpaf.push_back(value());
         else if (a == "--play-zplace") playZplace.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
@@ -849,12 +849,18 @@ int main(int argc, char** argv) {
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
             // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
-            u32 zType = 0;
-            f32 zDamage = 0, zStart = 0, zPeriod = 0;
-            i32 zWeapon = -1, zPart = -1, zCount = 0;
-            if (!playZpaf.empty())
-                std::sscanf(playZpaf.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&zType), &zDamage, &zWeapon,
-                            &zPart, &zStart, &zPeriod, &zCount);
+            struct ZPaf {
+                u32 type = 0;
+                f32 damage = 0, start = 0, period = 0;
+                i32 weapon = -1, part = -1, count = 0;
+            };
+            std::vector<ZPaf> zpafs;
+            for (const std::string& v : playZpaf) {
+                ZPaf z;
+                std::sscanf(v.c_str(), "%i,%f,%i,%i,%f,%f,%i", reinterpret_cast<int*>(&z.type), &z.damage, &z.weapon,
+                            &z.part, &z.start, &z.period, &z.count);
+                zpafs.push_back(z);
+            }
             // --play-matanim target,channel,on,start (target zombie, weapon or arms; any number): before the frame
             struct MatAnimSwitch {
                 i32 target = -1, channel = 0, on = 0;
@@ -877,9 +883,10 @@ int main(int argc, char** argv) {
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
                 if (pafEvery && played > 0 && played % pafEvery == 0) player.playerPaf(pafType, pafDamage);
-                for (i32 k = 0; k < zCount; k++)
-                    if (played == size_t(std::lround((zStart + f32(k) * zPeriod) / dt)))
-                        player.zombiePaf(zType, zDamage, zWeapon, zPart);
+                for (const ZPaf& z : zpafs)
+                    for (i32 k = 0; k < z.count; k++)
+                        if (played == size_t(std::lround((z.start + f32(k) * z.period) / dt)))
+                            player.zombiePaf(z.type, z.damage, z.weapon, z.part);
                 for (const MatAnimSwitch& ms : matSwitches)
                     if (played == size_t(std::lround(ms.start / dt))) {
                         const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);

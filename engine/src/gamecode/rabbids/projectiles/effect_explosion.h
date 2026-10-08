@@ -63,7 +63,7 @@ private:
     // (0x801, 4 hits from the zone + 0.5 up to their centre: a static or keyframed body whose game
     // material has a penetrating coefficient blocks), each with the damage of its curve at the
     // horizontal distance; a paf (and the cool-down) only for a positive damage (the curve's, before
-    // m_EffectsType's bonuses); then the first pass's shake ([I] not mirrored)
+    // m_EffectsType's bonuses); then the first pass's shake (not mirrored: it moves no view)
     void pafPass();
 
     // The reflected fields (0x10042610)
@@ -94,8 +94,8 @@ private:
         u32 sfx = 0;                // m_Sfx
     };
     std::vector<Persistant> persistants_;  // +0x178 m_ListSfxZonePersistante
-    // (+0x188 m_ShakeCams {m_radius, m_shake}: [I] not read, the camera shake it asks for isn't
-    // mirrored; see pafPass)
+    // (+0x188 m_ShakeCams {m_radius, m_shake}: not read, the camera shake it asks for moves no
+    // view; see pafPass)
 
     // State
     struct Cooling {

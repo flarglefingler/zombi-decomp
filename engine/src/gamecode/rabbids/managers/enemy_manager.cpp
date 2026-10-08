@@ -1,5 +1,7 @@
 #include "rabbids/managers/enemy_manager.h"
 
+#include <algorithm>
+
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
@@ -226,6 +228,23 @@ void EnemyManager::registerEnemy(zd_OBJ* object, i32 type, bool playerZombie) {
                       g_AIFunctionTable->OBJ_ObjRefGet(object)});  // 0x10293DE0
     if (!playerZombie && type >= 0 && type < 32) typeCounts_[type]++;
     registrations_++;
+}
+
+void EnemyManager::unregisterEnemy(zd_OBJ* object) {
+    // 0x10292B70
+    for (auto it = alive_.begin(); it != alive_.end();) {
+        if (it->object != object) {
+            ++it;
+            continue;
+        }
+        // 0x10090330: the object's actor; its type's count unless a player's zombie (none here)
+        const auto* a = it->modifier ? dynamic_cast<const Actor*>(g_ai_EngineInterface->zd_ModelGet(it->modifier)) : nullptr;
+        if (a && a->type() >= 0 && a->type() < 32) typeCounts_[a->type()]--;
+        it = alive_.erase(it);
+    }
+    for (std::vector<Enemy>* list : {&dead_, &cadavers_})
+        list->erase(std::remove_if(list->begin(), list->end(), [&](const Enemy& e) { return e.object == object; }),
+                    list->end());
 }
 
 }  // namespace rabbids

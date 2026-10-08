@@ -203,8 +203,8 @@ Light parseLight(const res::Resource& resource) {
             readEnv(r, l);
             break;
         case 9: {  // pt_Sun
-            r.readF32();  // f_MaxShadowDist
-            r.readF32();  // f_CascadeFactor
+            l.sunMaxShadowDist = r.readF32();  // f_MaxShadowDist
+            l.sunCascadeFactor = r.readF32();  // f_CascadeFactor
             if (l.version >= 4) {
                 r.readU8();
                 r.readU8();
@@ -215,7 +215,7 @@ Light parseLight(const res::Resource& resource) {
                 readVec3(r);  // t_SunVolumMin
                 readVec3(r);  // t_SunVolumMax
             }
-            if (l.version >= 0xC) r.readF32();  // f_ThresholdFarCulling
+            if (l.version >= 0xC) l.sunThresholdFarCulling = r.readF32();
             if (l.version >= 0x18) {
                 r.skip(4 * 16);  // f_ShwBiasBaseVP, f_ShwBiasSlopeVP, f_ShwBiasDistVP, f_CascadeVP
             } else if (l.version >= 0xF) {

@@ -67,6 +67,13 @@ void BroadPhase::add(Body& body) {
 void BroadPhase::remove(Body& body) {
     auto it = std::find(proxies_.begin(), proxies_.end(), &body);
     if (it != proxies_.end()) proxies_.erase(it);
+    // [I] Its pairs out of the lists at once, so that no later difference hands them on (the world
+    // drops its records itself, World::removeEntity; the tree's removal, vt+8, isn't decoded): a
+    // body removed with its entity is freed (a destroyed object's MOTION)
+    for (std::vector<PairEntry>* list : {&current_, &old_, &added_, &removed_})
+        list->erase(std::remove_if(list->begin(), list->end(),
+                                   [&](const PairEntry& e) { return e.a == &body || e.b == &body; }),
+                    list->end());
 }
 
 void BroadPhase::update() {

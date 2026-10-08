@@ -29,7 +29,7 @@ struct PairEntry {
 class BroadPhase {
 public:
     void add(Body& body);     // vt+4
-    void remove(Body& body);  // vt+8
+    void remove(Body& body);  // vt+8 (its pairs out of the lists too)
 
     // vt+0x4C (0x913230), with the step stamp the world left (+4)
     void update();

@@ -148,6 +148,12 @@ public:
     i32 family() const { return family_; }            // +0xB4
     i32 outfit() const { return outfit_; }            // +0xB8
     zd_OBJ* headObject() const;                       // +0xC0 resolved
+    // 0x1027AF40 (the actor's puppet release, 0x1025C270): with a third-person head (+0xC0), the
+    // head's and the accessory's links undone on the puppet's table (TBL_LinkExists /
+    // TBL_LinkDestroy, +0xBC and +0xE8 to −1), both objects destroyed (OBJ_DestroyRequest), the head
+    // forgotten. [I] Its first step, the declared materials' release (0x1027AA50: +0xC8,
+    // MATANIM_DeclareNeededMaterial), isn't mirrored: the list isn't kept
+    void release();
     zd_OBJ* accessoryObject() const;                  // +0xE4 resolved
 
 private:

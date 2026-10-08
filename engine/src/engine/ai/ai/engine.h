@@ -21,6 +21,7 @@ public:
     Model* zd_ModelGet(zd_MDF* aiModifier) override;
     void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) override;
     void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) override;
+    void zd_WorldCallbacksRemove(zd_MDF* aiModifier) override;
     zd_MTH_tt_Curve* zd_CurveGet(u32 key) override;
     zd_OBJ* zd_ObjectGet(u32 key) override;
     zd_OBJ* zd_ObjectGetByName(const char* name) override;

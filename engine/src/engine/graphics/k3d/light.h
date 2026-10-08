@@ -115,6 +115,7 @@ struct Light {
     f32 shaft[3] = {};                  // f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity
     core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
     EnvData env;                        // types 6-8
+    f32 sunMaxShadowDist = 0, sunCascadeFactor = 0, sunThresholdFarCulling = 0;
     f32 type10Params[7] = {};           // type 10: not named yet
 
     // Trailing block (0x514C20): influence volume and, for point clouds, the probes.

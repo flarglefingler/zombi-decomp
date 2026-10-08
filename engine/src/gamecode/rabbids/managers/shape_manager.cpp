@@ -172,6 +172,22 @@ i32 Shape_Manager::variantIndex() const {
     return spawn_.shape >= 0 && size_t(spawn_.shape) < shapes_.size() ? shapes_[size_t(spawn_.shape)].variantIndex : -1;
 }
 
+void Shape_Manager::release() {
+    // 0x1027AF40
+    if (!head_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (puppet_) {
+        zd_MDF* table = ai.OBJ_MDFGet(puppet_, 7, 0);
+        if (headLink_ != -1 && ai.TBL_LinkExists(table, headLink_) != 0) ai.TBL_LinkDestroy(table, headLink_);
+        headLink_ = -1;
+        if (accessoryLink_ != -1 && ai.TBL_LinkExists(table, accessoryLink_) != 0) ai.TBL_LinkDestroy(table, accessoryLink_);
+        accessoryLink_ = -1;
+    }
+    if (zd_OBJ* o = ai.SCR_ObjRefResolve(head_)) ai.OBJ_DestroyRequest(o);
+    head_ = nullptr;
+    if (zd_OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
+}
+
 zd_OBJ* Shape_Manager::headObject() const { return head_ ? g_AIFunctionTable->SCR_ObjRefResolve(head_) : nullptr; }
 zd_OBJ* Shape_Manager::accessoryObject() const {
     return accessory_ ? g_AIFunctionTable->SCR_ObjRefResolve(accessory_) : nullptr;

@@ -2,6 +2,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/shape_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet/puppet.h"
 
@@ -14,8 +15,9 @@ Entity::Entity(const reflx::View& values, const char*) {
 }
 
 void Entity::zd_Reset() {
-    // 0x1025CE00. (BeforeDestroy_CB and ApplyOff_CB, hooked on the AI modifier with the ids
-    // 0xEFFFF and 0x15FFFF, aren't: the engine fires neither event; docs/deviations.md T27)
+    // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280). (ApplyOff_CB
+    // with 0x15FFFF isn't: the engine doesn't fire that event; docs/deviations.md T27)
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier, &callbackBeforeDestroy);
     if (active_) {
         active_ = false;
         deactivated();  // vt+0xBC
@@ -270,6 +272,25 @@ void Entity::commandResolve() {
     ctx.puppetPos = lastPuppetPos_;         // +0x188
     ctx.i14C = command_.look.type;          // +0x14C: the command's look type, before its resolve
     puppet_->targetSet(zd_EntityCommandResolve(command_, ctx));  // vt+0x110
+}
+
+void Entity::callbackBeforeDestroy(ai::Model* instance) {
+    // 0x1025B930
+    Entity& e = *static_cast<Entity*>(instance);
+    g_ai_EngineInterface->zd_WorldCallbacksRemove(e.modifier);  // vt+0x58 (0x6059A0)
+    e.controlSet(false, false);                                  // vt+0x54
+    e.teardown();                                                // vt+0xB4
+}
+
+void Entity::puppetRelease() {
+    // 0x1025C270
+    if (!puppet_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet_->object)) shapes->release();  // 0x100717C0, 0x1027AF40
+    puppet_->stop();            // vt+0x68
+    puppet_->setActor(nullptr);  // 0x10274B00(0)
+    ai.OBJ_DestroyRequest(puppet_->object);
+    puppet_ = nullptr;
 }
 
 }  // namespace rabbids

@@ -377,6 +377,7 @@ set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/
 add_library(rabbids SHARED
   src/gamecode/rabbids/library.cpp
   src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
+  src/gamecode/rabbids/vfx/gfx_light_anim.cpp
   src/gamecode/rabbids/vfx/sfx_manager.cpp
   src/gamecode/rabbids/puppet/puppet_effects.cpp
   src/gamecode/rabbids/vfx/character_vfx.cpp
@@ -475,6 +476,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor_push.cpp
   src/gamecode/rabbids/bunny/bunny_actor_specials.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_player_hit.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_player_hit_explosion.cpp
   src/gamecode/rabbids/behaviours/behaviour_death.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp

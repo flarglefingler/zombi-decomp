@@ -133,6 +133,12 @@ protected:
     // stimuli)
     virtual void activated() {}
     virtual void deactivated() {}
+    // vt+0xB4, its object's BeforeDestroy_CB's last step: the puppet let go and destroyed
+    // (0x1025C270, the actors'; rabbids::BunnyActor's 0x10097E10 leaves the enemy manager first)
+    virtual void teardown() { puppetRelease(); }
+    // 0x1025C270: with a puppet, its Shape_Manager's parts let go (0x1027AF40), its stop (vt+0x68),
+    // its actor cleared (0x10274B00(0)), its object destroyed (OBJ_DestroyRequest); no puppet
+    void puppetRelease();
     // 0x1025C910: the puppet placed at the entity: a target block (0x100909D0) with the entity's
     // position, sight and banking (vt+0x18, +0x2C, +0x34), the speed and the cruise speed the
     // entity's vt+0x6C or 0 when `still`, placed rather than moved with `cut` (+0x51), given to the
@@ -154,6 +160,10 @@ protected:
 private:
     // AfterPhysics_CB, hooked on the world's event 1 by the start
     static void callbackAfterPhysics(ai::Model* entity);
+    // BeforeDestroy_CB (0x1025B930), hooked by the reset on its own AI modifier with 0xEFFFF (its
+    // object's deletion after OBJ_DestroyRequest): its world callbacks taken out (ai::EngineInterface
+    // vt+0x58), its apply and render off (vt+0x54), vt+0xB4
+    static void callbackBeforeDestroy(ai::Model* entity);
     // 0x1025C2F0, the init's request's callback (on the entity itself): spawned where its object is,
     // applied and rendered (vt+0x58 with 0x101)
     static void spawnCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);

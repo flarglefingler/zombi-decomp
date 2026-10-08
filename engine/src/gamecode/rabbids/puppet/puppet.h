@@ -36,6 +36,10 @@ public:
     // actor's + 1 (OBJ_ApplyRankGet / OBJ_RenderRankGet), so it runs right after the actor's.
     void setActor(Entity* actor);
     Entity* entity() const { return actor_; }
+    // vt+0x68 (0x10274490, its actor's puppet release, 0x1025C270): no weapon (vt+0x188(0)); an
+    // awake ragdoll (+0x280 without +0x281) taken off the enemy manager's count; +0x280 off, +0x281
+    // on; its own list off (+0x1C8), stopped and item 0x52 asked for (0x10274E90), as 0x10274FB0
+    void stop();
     // vt+0x94 (0x1006DF50): the puppet of a kind (0 any, 1 first person, 2 third person): this one
     // (the first-person puppet's and the weapons' answer for their own kind only)
     virtual Puppet* puppetOfKind(int kind) { return (void)kind, this; }
