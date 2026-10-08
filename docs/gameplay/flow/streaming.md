@@ -10,7 +10,7 @@ Examples [V data]: `M00_Nightmare` 45 worlds in slot 0 only; `M01M02_SafeHouseRo
 
 ## 2. Which state: `rabbids::KeyByMission` [V]
 
-Every object that loads a state carries a table of {`m_FromMission`, `m_FromObjective`, `m_Key`} (`rabbids::KeyByMission::Entry`). The pick (`0x101B1B70`, through `0x101B1F40`) takes **the last entry whose mission and objective are active or done** (objective 0: the mission alone), entry 0 when there's no mission manager. So the data lists an area's states in mission order and the current progression selects one: `AI_DL_SafehouseRoomtoSafehouseSUB` has 9 entries (mission 1 → `M01M02_SafeHouseRoomToSUB`, mission 2 objective 5 → `REVISIT_…`, 2/12 → `M03M04_…`, 4/4 → `REVISIT_…`, 18/2 → `M09_…`, 9/3 → `REVISIT_…`, 10/14 → `M11_…`, 14/2 → `M15_…`, 16 → `M16_…`). The tables [V data]:
+Every object that loads a state carries a table of {`m_FromMission`, `m_FromObjective`, `m_Key`} (`rabbids::KeyByMission::Entry`). The pick (`0x101B1B70`, through `0x101B1F40`) takes **the last entry whose mission and objective are active or done** (objective 0: the mission alone [I]), entry 0 when there's no mission manager; the data's order decides, not the mission numbers. So the data lists an area's states in mission order and the current progression selects one: `AI_DL_SafehouseRoomtoSafehouseSUB` has 9 entries (mission 1 → `M01M02_SafeHouseRoomToSUB`, mission 2 objective 5 → `REVISIT_…`, 2/12 → `M03M04_…`, 4/4 → `REVISIT_…`, 18/2 → `M09_…`, 9/3 → `REVISIT_…`, 10/14 → `M11_…`, 14/2 → `M15_…`, 16 → `M16_…`). The tables [V data]:
 
 | Owner | Tables | Entries | What it loads |
 |---|---|---|---|
@@ -20,7 +20,7 @@ Every object that loads a state carries a table of {`m_FromMission`, `m_FromObje
 | `rabbids::InteractiveBed` (`m_ResumeWogByMission`) | 4 | 25 | the state a save made there resumes (saves.md 1) |
 | `rabbids::LoadingManager` (`m_RebirthWogByMission`), a `MapOverwriter`'s, `Exec_SetSpecificRebirthRule`'s | 1 + 3 | 9 + | the rebirth's Safe House state (death.md 3) |
 
-4 entries name no file (`?`): the airlocks' mission-16 entries, which M16's sequences disable by switching the exit off (`SEQ_DesactivatePorte_SAS1`) [V data]. An object with no entry for the current progression does nothing (`SynchroLoading` switches itself off, `0x101B46E0`).
+4 entries name no file (`?`): the Safe House airlock exits' mission-16 entries; M16's sequences switch those exits' loading off (`SEQ_DesactivatePorte_SAS1`: the door's second AI modifier, the `SynchroLoading`, off; the door itself on) so that leaving plays the Prepper's ending instead ([campaign.md](campaign.md) 4) [V data]. An object with no entry for the current progression does nothing (`SynchroLoading` switches itself off, `0x101B46E0`).
 
 ## 3. Streaming inside an area: `rabbids::DynLoading` [V, [../../gpe/doors.md](../../gpe/doors.md) stage 5]
 
@@ -47,4 +47,4 @@ An area change goes through the game flow's loading screen (event 9: [campaign.m
 
 ## 6. In the engine
 
-Nothing of this exists yet: `zd_viewer --wog` loads a state's slot 0 (and `--all-slots` everything) once at start, and the player spawns at the first `Player_Start_LD`. [../../gpe/doors.md](../../gpe/doors.md) stage 5 is the plan for the streaming inside an area (the run-time world set, `loading::Interface`, `DynLoading`, the door's gates); this spec adds the game flow's loading screen for the area changes, the `KeyByMission` pick with the mission manager, `SynchroLoading`, `ShortcutLoading` and the map's overrides (plan.md 2, packages 2, 4 and 8).
+Nothing of this exists yet: `zd_viewer --wog` loads a state's slot 0 (and `--all-slots` everything) once at start, and the player spawns at the first `Player_Start_LD`. [../../gpe/doors.md](../../gpe/doors.md) stage 5 is the plan for the streaming inside an area (the run-time world set, `loading::Interface`, `DynLoading`, the door's gates); this spec adds the game flow's loading screen for the area changes, the `KeyByMission` pick with the mission manager, `SynchroLoading`, `ShortcutLoading` and the map's overrides (plan.md 2, packages 1, 3, 4 and 5).
