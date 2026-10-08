@@ -652,6 +652,25 @@ struct Renderer::Impl {
     // The run-time objects' systems (setRuntimeParticles) and their emitters' constants, made again
     // with every call (an emitter's address can be a new one's)
     std::vector<vfx::ParticleItem> runtimeParticles;
+    std::vector<k3d::TrailItem> runtimeTrails;
+    id<MTLRenderPipelineState> trailPass;
+    struct TrailVertex {
+        f32 position[3];
+        f32 uv[2];
+        u8 color[4];
+    };
+    struct TrailUniforms {
+        f32 uv[8];
+        f32 color[4];
+    };
+    struct TrailDraw {
+        u32 first = 0, count = 0;
+        u8 zList = 3;
+        core::Vec3 center;
+        id<MTLTexture> diffuse = nil;
+        TrailUniforms uniforms{};
+    };
+    id<MTLBuffer> buildTrails(const Camera& cam, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
@@ -1097,7 +1116,8 @@ struct Renderer::Impl {
 
     void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                        id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
-                       const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices, FrameStats& stats);
+                       const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
+                       const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices, FrameStats& stats);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);

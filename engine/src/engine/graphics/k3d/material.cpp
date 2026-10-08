@@ -370,6 +370,36 @@ bool readCrackDirt(res::Reader& r, MaterialLayer& l) {
     return true;
 }
 
+// K3D_material_VertexLitTransparency::Load 0x4F6E00. Version 8 is shipped in
+// VFX_Trail.mat; the fixed fields below follow that loader up to both UV mappers.
+bool readVertexTransparency(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    if (l.classVersion != 8) return false;
+    l.textureSlots.assign(3, 0);
+    l.slotParams.assign(3, MaterialLayer::SlotParams{});
+    l.textureSlots[0] = r.readU32();  // +0x1AC
+    l.slotParams[0].enabled = r.readU32();  // +0x1B0
+    // The three following values are B, G, R (+0x1C0, +0x1BC, +0x1B8);
+    // +0x1B4 is a constructor default of 1. +0x1C4 is their intensity.
+    const f32 b = r.readF32(), g = r.readF32(), red = r.readF32(), intensity = r.readF32();
+    l.vertexTransparency.color[0] = red * intensity;
+    l.vertexTransparency.color[1] = g * intensity;
+    l.vertexTransparency.color[2] = b * intensity;
+    l.vertexTransparency.color[3] = 1;
+    l.textureSlots[1] = r.readU32();
+    l.slotParams[1].enabled = r.readU32();
+    l.textureSlots[2] = r.readU32();
+    l.slotParams[2].enabled = r.readU32();
+    r.skip(64);  // +0x1E4..+0x208, including the unused detail and light parameters
+    if (!readUvMapper(r, l.vertexTransparency.uv[0]) || !readUvMapper(r, l.vertexTransparency.uv[1])) return false;
+    l.vertexTransparency.noLighting = r.readU32();  // +0x190
+    r.skip(16);  // +0x194, +0x20C, +0x210, +0x218
+    l.vertexTransparency.blendState = r.readU32();  // +0x214
+    r.skip(4);  // +0x198 (version 8)
+    l.alpha = AlphaMode::Blend;
+    return true;
+}
+
 }  // namespace
 
 // 0x5A4BC0 with the modifiers' draw-time data (their copy functions 0x54A7D0, 0x54A660, 0x54A620,
@@ -542,6 +572,8 @@ Material parseMaterial(const res::Resource& resource) {
             complete = decoded = readRefraction(r, l);
         } else if (l.className == "Projector") {
             complete = decoded = readProjector(r, l);
+        } else if (l.className == "VertexLitTransparency") {
+            complete = decoded = readVertexTransparency(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }
