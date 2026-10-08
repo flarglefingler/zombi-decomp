@@ -54,9 +54,13 @@ struct Insert {
     Volume3d volume3d;      // type 6
     struct Pan {
         std::array<std::array<f32, 8>, 2> positions{}; // +0x10 / +0x30
-        std::array<std::array<f32, 4>, 2> bounds{};    // +0x50..+0x6C
+        // The file stores four values for each side; the exe interleaves them at
+        // +0x50..+0x6C. Each row is [axis scale, minimum, maximum, blend spread].
+        std::array<std::array<f32, 4>, 2> bounds{};
+        std::array<f32, 2> distanceBounds{};            // +0x70/+0x74: blend near/far
         std::array<u32, 8> channelFlags{};             // +0x88
-        std::array<f32, 4> spread{};                   // +0x80/+0x84/+0x78/+0x7C
+        std::array<f32, 4> spread{};                   // file +0x78/+0x7C/+0x80/+0x84;
+                                                      // axis 0 low/high = [0]/[2]
     } pan;
     // User inserts (0x5E6310; the class's defaults are 0x5CB5B0's). flags: byte 0 the source,
     // byte 1 the target, byte 2 how the value is handled (see kUser*).

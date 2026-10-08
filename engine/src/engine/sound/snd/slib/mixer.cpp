@@ -59,15 +59,13 @@ struct Mixer::Voice {
     f64 pos = 0;               // read position in buf (frames)
     f64 end = kNoEnd;          // buf index where the real data ends
     std::vector<i16> pcm;      // read scratch
-    f32 gain[2] = {};
-    f32 target[2] = {};
+    std::vector<f32> gain;    // source channel × stereo output
+    std::vector<f32> target;
+    std::vector<f32> scratchGain, scratchDelta, scratchSource;
     f32 lowpassHz = 20000;
     f32 highpassHz = 0;
     f32 oneOverQ = 1;
-    f32 low[2] = {};
-    f32 band[2] = {};
-    f32 highLow[2] = {};
-    f32 highBand[2] = {};
+    std::vector<f32> low, band, highLow, highBand;
     f32 reverbSend = 0;
     bool started = false;      // delay elapsed
     f64 delayFrames = 0;       // output frames still to wait
@@ -135,8 +133,23 @@ Mixer::VoiceId Mixer::play(std::shared_ptr<Source> source, f32 gainLeft, f32 gai
     v->bufFrames = kHalfTaps - 1;  // silence before the first frame
     v->pos = kHalfTaps - 1;
     v->source = std::move(source);
-    v->gain[0] = v->target[0] = gainLeft;
-    v->gain[1] = v->target[1] = gainRight;
+    v->gain.assign(size_t(v->channels) * 2, 0);
+    v->target.assign(size_t(v->channels) * 2, 0);
+    v->scratchGain.assign(size_t(v->channels) * 2, 0);
+    v->scratchDelta.assign(size_t(v->channels) * 2, 0);
+    v->scratchSource.assign(v->channels, 0);
+    v->low.assign(v->channels, 0);
+    v->band.assign(v->channels, 0);
+    v->highLow.assign(v->channels, 0);
+    v->highBand.assign(v->channels, 0);
+    if (v->channels == 1) {
+        v->gain[0] = v->target[0] = gainLeft;
+        v->gain[1] = v->target[1] = gainRight;
+    } else {
+        for (u32 c = 0; c < v->channels; c++)
+            v->gain[size_t(c) * 2 + (c & 1)] = v->target[size_t(c) * 2 + (c & 1)] =
+                (c & 1) ? gainRight : gainLeft;
+    }
     v->delayFrames = std::max(0.0, f64(delay) * outputRate_);
     std::lock_guard<std::mutex> lock(mutex_);
     v->kernel = &kernelForStep(v->step);
@@ -151,8 +164,24 @@ void Mixer::setGain(VoiceId id, f32 left, f32 right) {
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& v : voices_) {
         if (v->id == id && !v->stopping) {
-            v->target[0] = left;
-            v->target[1] = right;
+            std::fill(v->target.begin(), v->target.end(), 0.0f);
+            if (v->channels == 1) {
+                v->target[0] = left;
+                v->target[1] = right;
+            } else {
+                for (u32 c = 0; c < v->channels; c++)
+                    v->target[size_t(c) * 2 + (c & 1)] = (c & 1) ? right : left;
+            }
+        }
+    }
+}
+
+void Mixer::setMatrix(VoiceId id, std::span<const f32> gains) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& v : voices_) {
+        if (v->id == id && !v->stopping && gains.size() == v->target.size()) {
+            std::copy(gains.begin(), gains.end(), v->target.begin());
+            break;
         }
     }
 }
@@ -241,10 +270,12 @@ void Mixer::render(f32* out, u32 frames) {
         }
         const u32 n = frames - first;
         // Linear gain ramp across the block, or a quick fade out when stopping.
-        f32 g[2] = {v.gain[0], v.gain[1]};
-        f32 dg[2];
-        for (int s = 0; s < 2; s++) dg[s] = n ? (v.target[s] - v.gain[s]) / f32(n) : 0.0f;
         const u32 ch = v.channels;
+        auto& g = v.scratchGain;
+        auto& dg = v.scratchDelta;
+        std::copy(v.gain.begin(), v.gain.end(), g.begin());
+        for (size_t s = 0; s < g.size(); s++) dg[s] = n ? (v.target[s] - v.gain[s]) / f32(n) : 0.0f;
+        auto& source = v.scratchSource;
         // XAUDIO2_FILTER_PARAMETERS uses 2 sin(pi * cutoff / sampleRate), clamped to 1.
         // At 1 the low-pass filter is bypassed (XAudio2's documented setting).
         const f32 filterF = std::min(1.0f, 2.0f * std::sin(f32(M_PI) * v.lowpassHz / outputRate_));
@@ -267,67 +298,66 @@ void Mixer::render(f32* out, u32 frames) {
             const f32* r0 = &v.kernel->rows[size_t(p) * kTaps];
             const f32* r1 = r0 + kTaps;
             const f32* in = v.buf.data() + size_t(i - (kHalfTaps - 1)) * ch;
-            f32 acc[2] = {};
+            std::fill(source.begin(), source.end(), 0.0f);
             for (int k = 0; k < kTaps; k++) {
                 const f32 h = r0[k] + (r1[k] - r0[k]) * t;
                 const f32* frame = in + size_t(k) * ch;
-                if (ch == 1) {
-                    acc[0] += frame[0] * h;
-                } else {
-                    for (u32 c = 0; c < ch; c++) acc[c & 1] += frame[c] * h;
-                }
+                for (u32 c = 0; c < ch; c++) source[c] += frame[c] * h;
             }
-            if (ch == 1) acc[1] = acc[0];
             if (filterF < 1.0f) {
-                for (int s = 0; s < 2; s++) {
+                for (u32 c = 0; c < ch; c++) {
                     // Solve XAudio2's state-variable filter equations for this sample. The
-                    // low/band states are kept per output channel across render blocks.
-                    const f32 high = (acc[s] - v.low[s] - (filterF + v.oneOverQ) * v.band[s]) /
+                    // low/band states are kept per source channel across render blocks.
+                    const f32 high = (source[c] - v.low[c] - (filterF + v.oneOverQ) * v.band[c]) /
                                      (1.0f + filterF * filterF);
-                    v.band[s] += filterF * high;
-                    v.low[s] += filterF * v.band[s];
-                    acc[s] = v.low[s];
+                    v.band[c] += filterF * high;
+                    v.low[c] += filterF * v.band[c];
+                    source[c] = v.low[c];
                 }
             } else {
-                v.low[0] = acc[0];
-                v.low[1] = acc[1];
-                v.band[0] = v.band[1] = 0;
+                std::copy(source.begin(), source.end(), v.low.begin());
+                std::fill(v.band.begin(), v.band.end(), 0.0f);
             }
             if (v.highpassHz > 0) {
-                for (int s = 0; s < 2; s++) {
-                    const f32 high = (acc[s] - v.highLow[s] - (highF + v.oneOverQ) * v.highBand[s]) /
+                for (u32 c = 0; c < ch; c++) {
+                    const f32 high = (source[c] - v.highLow[c] - (highF + v.oneOverQ) * v.highBand[c]) /
                                      (1.0f + highF * highF);
-                    v.highBand[s] += highF * high;
-                    v.highLow[s] += highF * v.highBand[s];
-                    acc[s] = high;
+                    v.highBand[c] += highF * high;
+                    v.highLow[c] += highF * v.highBand[c];
+                    source[c] = high;
                 }
             } else {
-                v.highLow[0] = acc[0];
-                v.highLow[1] = acc[1];
-                v.highBand[0] = v.highBand[1] = 0;
+                std::copy(source.begin(), source.end(), v.highLow.begin());
+                std::fill(v.highBand.begin(), v.highBand.end(), 0.0f);
             }
             if (v.stopping) {
-                for (int s = 0; s < 2; s++) g[s] = std::max(0.0f, g[s] - stopStep * std::max(v.gain[s], 1e-3f));
+                for (size_t s = 0; s < g.size(); s++)
+                    g[s] = std::max(0.0f, g[s] - stopStep * std::max(v.gain[s], 1e-3f));
             } else {
-                g[0] += dg[0];
-                g[1] += dg[1];
+                for (size_t s = 0; s < g.size(); s++) g[s] += dg[s];
             }
-            o[0] += acc[0] * g[0];
-            o[1] += acc[1] * g[1];
+            f32 reverb[2]{};
+            for (u32 c = 0; c < ch; c++) {
+                o[0] += source[c] * g[size_t(c) * 2];
+                o[1] += source[c] * g[size_t(c) * 2 + 1];
+                if (ch == 1) reverb[0] = reverb[1] = source[c];
+                else reverb[c & 1] += source[c];
+            }
             if (v.reverbSend > 0) {
                 const size_t dst = size_t(first + f) * 2;
-                reverbSends_[dst] += acc[0] * v.reverbSend;
-                reverbSends_[dst + 1] += acc[1] * v.reverbSend;
+                reverbSends_[dst] += reverb[0] * v.reverbSend;
+                reverbSends_[dst + 1] += reverb[1] * v.reverbSend;
             }
             v.pos += v.step;
-            if (v.stopping && g[0] <= 0 && g[1] <= 0) {
+            if (v.stopping && std::all_of(g.begin(), g.end(), [](f32 value) { return value <= 0; })) {
                 v.done = true;
                 break;
             }
         }
-        v.gain[0] = v.stopping ? g[0] : v.target[0];
-        v.gain[1] = v.stopping ? g[1] : v.target[1];
-        if (v.stopping && v.gain[0] <= 0 && v.gain[1] <= 0) v.done = true;
+        if (v.stopping) std::copy(g.begin(), g.end(), v.gain.begin());
+        else v.gain = v.target;
+        if (v.stopping && std::all_of(v.gain.begin(), v.gain.end(), [](f32 value) { return value <= 0; }))
+            v.done = true;
     }
     // Finished voices are dropped here; the game thread sees them as not playing.
     voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [](const auto& v) { return v->done; }),

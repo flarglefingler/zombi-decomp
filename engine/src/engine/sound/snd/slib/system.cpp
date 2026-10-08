@@ -15,6 +15,7 @@ namespace {
 constexpr u32 kDefaultSceneMix = 0x87006F28;  // _Smx_Config.smx, if default.cfg can't be read
 constexpr u32 kDefaultVariables = 0x87006F2A; // Variables_SWITCH.sva, likewise
 constexpr u32 kDefaultCategories = 0x87006F2C; // Categories.sca, likewise
+constexpr u32 kDefaultMicroConfig = 0x87006F29; // _Mic_Config.mic, likewise
 constexpr int kMaxDepth = 8;                   // nested multi-players
 
 // FUN_005CA5E0: an index drawn with probability weights[i] / sum; -1 when the weights sum to
@@ -64,6 +65,7 @@ Config parseConfig(const std::string& text) {
         if (key == "SND_SceneMix") c.sceneMix = u32(v);
         else if (key == "SND_SoundVariablesFile") c.variables = u32(v);
         else if (key == "SND_Category") c.categories = u32(v);
+        else if (key == "SND_MicroConfig") c.microConfig = u32(v);
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
         else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
@@ -104,6 +106,8 @@ struct System::SetPlay {
     u32 key = 0;
     std::shared_ptr<const SoundSet> set;  // null for a bare wave
     Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
+    std::array<f32, 16> panDraws{};        // 0x5F2980's two spread draws per source channel
+    u32 panDrawChannels = 0;
     std::vector<Track> tracks;
     std::vector<UserState> users;         // the set's user inserts
     bool admitted = false;                // 0x5C9030 has accepted this set instance
@@ -175,6 +179,19 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     if (!config_.sceneMix) config_.sceneMix = kDefaultSceneMix;
     if (!config_.variables) config_.variables = kDefaultVariables;
     if (!config_.categories) config_.categories = kDefaultCategories;
+    if (!config_.microConfig) config_.microConfig = kDefaultMicroConfig;
+    // The first (FPS A) micro in the shipped MIC_ v0x1008 has two pairs of
+    // angular thresholds at file +0x34..+0x40. 0x5F3310 reads these from the
+    // active micro at +0x10/+0x18 for the two listener axes.
+    if (auto bytes = lib_.read(config_.microConfig); bytes && bytes->size() >= 0x44) {
+        const u8* p = bytes->data();
+        if (std::memcmp(p + 0x14, "MIC_", 4) == 0 && p[0x22] == 8 && p[0x23] == 0x10) {
+            for (int side = 0; side < 2; side++) {
+                std::memcpy(&panThresholds_.inner[side], p + 0x34 + side * 8, 4);
+                std::memcpy(&panThresholds_.outer[side], p + 0x38 + side * 8, 4);
+            }
+        }
+    }
     try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
@@ -978,9 +995,9 @@ Millibel System::busLevel(u32 group) const {
 // ---- Per frame ----
 
 void System::applyGains(Instance& inst) {
-    const core::Vec3 right = core::normalize(core::cross(listener_.forward, listener_.up));
     for (SetPlay& sp : inst.sets) {
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
+        const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
         i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb);
@@ -997,18 +1014,14 @@ void System::applyGains(Instance& inst) {
                 group = g->output;
             }
         }
-        f32 pan[2] = {1, 1};
         if (is3d) {
             mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
-            // Simple equal-power pan from the direction in the listener's frame (SLib's pan
-            // insert tables aren't decoded): centre (1, 1), hard left (1.41, 0).
-            const core::Vec3 d = inst.params.position - listener_.position;
-            const f32 len = core::length(d);
-            const f32 p = len > 1e-4f ? std::clamp(core::dot(d, right) / len, -1.0f, 1.0f) : 0.0f;
-            const f32 theta = (p + 1) * 0.25f * 3.14159265f;
-            pan[0] = 1.41421356f * std::cos(theta);
-            pan[1] = 1.41421356f * std::sin(theta);
         }
+        const bool matrixPan = panInsert != nullptr;
+        const auto positioned = matrixPan && inst.params.positioned ?
+            positionedPan(panInsert->pan, panInsert->flags, inst.params.position,
+            listener_.position, listener_.forward, listener_.up, panThresholds_,
+            v3 ? &v3->volume3d : nullptr, inst.params.axes) : std::array<PanPair, 8>{};
         u32 lowpass = 20000, highpass = 0;
         if (filter) {
             // 0x5F52A0: the nested filter's mode 0 uses the low cutoff, 1 the high
@@ -1056,16 +1069,36 @@ void System::applyGains(Instance& inst) {
             }
         }
         for (Track& t : sp.tracks) {
+            if (matrixPan && !inst.params.positioned) {
+                // 0x5F2980 takes two consecutive table draws (both pan axes) for
+                // each random channel. Cache them with the set instance so a
+                // steady 2D source does not redraw on every mix update.
+                for (u32 c = sp.panDrawChannels; c < std::min(t.channels, 8u); c++) {
+                    const u32 mode = t.channels < 2 ? panInsert->flags : panInsert->pan.channelFlags[c];
+                    if (mode & 0x100000u) {
+                        sp.panDraws[c * 2] = random();
+                        sp.panDraws[c * 2 + 1] = random();
+                    }
+                }
+                sp.panDrawChannels = std::max(sp.panDrawChannels, std::min(t.channels, 8u));
+            }
+            const auto pan = !matrixPan ? std::array<PanPair, 8>{} : inst.params.positioned ?
+                positioned : unpositionedPan(panInsert->pan, panInsert->flags, t.channels, sp.panDraws);
             const Millibel total = clampMb(mb + t.fileVolume);
             t.level = total;
             const f32 g = total < config_.emulationThreshold ? 0.0f : mbToLinear(total);
-            f32 l = g * pan[0], r = g * pan[1];
-            if (is3d && t.channels > 1) {
-                // A stereo emitter keeps its image: its far side is attenuated, not boosted.
-                l = g * std::min(1.0f, pan[0]);
-                r = g * std::min(1.0f, pan[1]);
+            std::vector<f32> matrix(size_t(t.channels) * 2, 0.0f);
+            for (u32 c = 0; c < t.channels; c++) {
+                if (matrixPan && c < pan.size()) {
+                    matrix[size_t(c) * 2] = g * pan[c].left;
+                    matrix[size_t(c) * 2 + 1] = g * pan[c].right;
+                } else if (t.channels == 1) {
+                    matrix[0] = matrix[1] = g;
+                } else {
+                    matrix[size_t(c) * 2 + (c & 1)] = g;
+                }
             }
-            mixer_.setGain(t.voice, l, r);
+            mixer_.setMatrix(t.voice, matrix);
             mixer_.setPitch(t.voice, sp.pitch);
             // 0x5D5390 writes the pitched integer frequency to the instance's +0x128,
             // which limitation 3 compares on the next admission (0x5C8F60).
