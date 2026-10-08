@@ -1,5 +1,6 @@
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 
+#include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/entity/actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
@@ -177,12 +178,14 @@ bool Weapon_Entity_HandToHand::pafSend(const zd_WeaponPafRecord& record) {
         if (zombie) {
             // The head, always (body part 6)
             part.flags = u16((part.flags & 7) | 0x30);
-            // Unless a special zombie (0x10054120: its +0xD26, +0x478, +0x4F8, +0xCD8, +0xCEC,
-            // +0xD24; [I] the specials aren't mirrored, docs/deviations.md T32): the critical
+            // Unless a special zombie (0x10054120 on the actor, 0x10065CB2): the critical
             // (0x10053AA0) into a bonus of 0 added
-            f32 bonus = 0.0f;
-            critical(record.position, &bonus);
-            damage = bonus + damage;
+            const auto* z = dynamic_cast<const BunnyActor*>(actor);
+            if (!(z && z->special())) {
+                f32 bonus = 0.0f;
+                critical(record.position, &bonus);
+                damage = bonus + damage;
+            }
         }
     } else if (zombie && (part.flags & 0xFFF8) == 0x30) {
         part.flags = u16(part.flags & 7);

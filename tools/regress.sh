@@ -96,6 +96,7 @@ RENDERS=(
   "zombie_super||--wog M01M02_SafeHouseRoomSASS --play --play-start -9,46.3,50.4,180 --play-zapply SUPER_ZOMBIE --play-input 100~."
   "zombie_screamer_cry||--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-start -19.5,90.0,0.05,90 --play-zapply Spawn_Mission2_SuperScream --play-omniscient SuperScream --play-input 780~."
   "zombie_jammer_ghost||--wog M15_PalacetoPalaceSAS1 --play --play-start -302.6,103.5,9.5,90 --play-zpaf 0x100,400,1,0,1.0,10,1 --play-input 130~."
+  "zombie_jammer_ghost_run||--wog M15_PalacetoPalaceSAS1 --play --play-start -302.6,103.5,9.5,90 --play-zpaf 0x100,400,1,0,1.0,10,1 --play-input 160~."
   "zombie_explosive_corpse||--wog M10_TowerBeachtoTowerSAS1 --play --play-start -206,-110,-20.3,90 --play-zapply LD_SPW_Beach_002 --play-zapply LD_Spawner_Explosif --play-zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --play-zpaf 0x100,300,1,6,0.5,0.1,1 --play-zpaf 0x100,40,1,0,2.0,1,1 --play-input 480~."
   "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"

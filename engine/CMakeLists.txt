@@ -65,6 +65,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/natives.cpp
   src/engine/animation/act/cur_signals.cpp
   src/engine/animation/act/magic_box.cpp
+  src/engine/animation/ani/modifier.cpp
   src/engine/graphics/cam/view.cpp
   src/engine/base/io/input.cpp
   src/engine/base/io/pad.cpp
@@ -336,7 +337,7 @@ set_source_files_properties(src/engine/base/mth/trmatrix.cpp src/engine/base/mth
 # (docs/formats/animation.md).
 set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/animation/edge/blend.cpp src/engine/animation/act/tree/node_action.cpp src/engine/animation/act/tree/node_item.cpp
                             src/engine/animation/act/tree/node_anim.cpp src/engine/animation/act/tree/node_mix.cpp src/engine/animation/act/tree/node_blend.cpp src/engine/animation/act/tree/node.cpp
-                            src/engine/animation/act/tree/tree.cpp src/engine/animation/act/modifier.cpp src/engine/animation/act/cur_signals.cpp src/engine/animation/act/magic_box.cpp src/engine/base/mth/matrix.cpp
+                            src/engine/animation/act/tree/tree.cpp src/engine/animation/act/modifier.cpp src/engine/animation/act/cur_signals.cpp src/engine/animation/act/magic_box.cpp src/engine/animation/ani/modifier.cpp src/engine/base/mth/matrix.cpp
                             src/engine/base/mth/matrix_interp.cpp src/engine/base/mth/vec_angle.cpp src/engine/animation/skl/modifier.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).

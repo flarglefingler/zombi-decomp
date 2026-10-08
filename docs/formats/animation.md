@@ -333,6 +333,33 @@ The gamecode reads the move in the puppet's after-apply (`0x10271FE0`: `ACT_CurM
 
 **In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above but the component-driven move (`0x7F56F0`), the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward (after its anims have advanced and sampled: it hands the shares the next frame's pass hands again), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet`, `ACT_CurMBRotGet`, `ACT_MBFinalPosGet` and `ACT_NodeRatioGet` are in the table, and the puppet's steering applies the move ([player.md](../player.md), Vault and ladders, Root motion).
 
+### 3.8 Without a tree: the animation component (`.ani`, class 14) [V]
+
+An object can play track lists on its skeleton with no action kit: component class 14, `ViD_ENGTYPE_ANImation` (registered at `0x6CA69A`, resource type 5 `ANI`, version 4; object `0x1D0` bytes, constructor `0x75A6C0`, vtable `0xCA4680`).
+
+**The file** (loader `0x7F5350`): the 18-byte modifier header (`0x6ECC80`: `mu32_Flags` at `+0xC`, to which the loader adds 2 and 8), three track list references (`+0x2C + 0x20 i`), from the file's version 3 three event track lists (`+0xA0 + 0x3C i`, played by `0x75ADE0` → `0x7706F0`), `u32 mu32_DefaultSkl` (`+0x144`). 18 files ship, each with one track list and no event list: the teleporting nurse's ghost `CINENurse_Z_F_Third.ani` (`ZMB_MOV_STD_Jammer_Rush`, flags `0x10025`), the doctor's ten cinematic figures (`CinePNJ_Doctor_*`) and the Nursery's wardrobe (`0x4`), `Generator_01` (`Generator_LowLoop`), a chav's idle behind a grid, two dead zombies and the menu camera's mesh (`0x5`; the chav's other copy `0x25`).
+
+**Init** (vt+`0x1C`, `0x75AEE0`): the base's (`0x63EBC0`: applied with the flags' bit 0, rendered with bit 2, so the `0x4` ones wait for a script), the skeleton (`0x75AFC0`: the object's class-6 modifier of ID `mu32_DefaultSkl`, `0x6339A0`, when it has an Edge skeleton), each track list's player from its start (`0x7970C0`), the current one (`+0x188`) the first, the last magic box sample (`+0x190`) and the move (`+0x148`) the identity.
+
+**Each frame** (vt+`0x38`, `0x75A900` → `0x75AA20`, with TIME's dt), with a skeleton and a current track list:
+
+```
+move (+0x148) = identity; left = dt
+loop:
+    the player (DAT_00DAC90C) on the current one: time += left, clamped to its duration; left = what's past the end
+        (0x6E92F0 -> 0x6E3940 with flags 1: no signals gathered)
+    left > 0: the magic box alone at the time (0x6E3AA0 with 1: 0x6E2C40, into the skeleton's joint 0)
+    else: the whole pose at the time (0x6E3AA0 with 0: 0x6E2B90, a job of one leaf, run by 0x638D90)
+    delta = joint 0 (the new sample, +0x190) × the last sample's inverse (0x4B0A90, 0x4B0EE0)
+    move: 3×3 × delta's (0x4B0D20), translations summed
+    left <= 1e-7: done; else the last sample = identity, the next track list (wrapping, the empty skipped) from 0
+the flags 0x30000 and dt != 0: 0x7F56F0(object, move, 0x10000, 0x20000)
+```
+
+`0x7F56F0` moves the object: with `0x10000` the move's translation through the object's axes added to its position (`0x479230`, `0x498AD0`), the matrix set (`0x62F880`); with `0x20000` the rotation too (no shipped file has it). So the component loops its track list for good and, with `0x10000`, carries its object along the magic box: the ghost runs 30.85 m along its own Y (its sight) over the rush's 9.7 s, 3.18 m/s, with nothing to stop it but its destruction ([../gameplay/zombie_types.md](../gameplay/zombie_types.md) 8.2).
+
+**In the engine** (`ani/modifier.cpp`): all of the above but the event track lists (none in the data), the rotation (`0x20000`) and the magic box's copy into the skeleton's joint 0 when the track list has just ended (the next one's whole pose, the same frame, overwrites it).
+
 ## 4. Frame timing [V]
 
 In the puppet's components (skeleton, table, DYN, AI, ZDEs, MTNs, **action kit**, `Shape_Manager`, sound kits; [player.md](../player.md), Objects and frame order):

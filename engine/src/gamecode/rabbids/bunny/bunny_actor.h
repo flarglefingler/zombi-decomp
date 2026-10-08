@@ -248,6 +248,9 @@ public:
     zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }  // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
+    // 0x10054120: an explosive, radar jammer, armoured, spitter, screamer or super zombie (+0xD26,
+    // +0x478, +0x4F8, +0xCD8, +0xCEC, +0xD24): the weapons' critical spares it
+    bool special() const { return explosive_ || jammer_ || armour_ != 0 || spitter_ || screamer_ || superZombie_; }
     // The radar jammer (bunny_actor_jammer.cpp; docs/gameplay/zombie_types.md 8)
     // vt+0xE0 (0x10097500): a jammer's losses that don't kill added up (+0xCBC), then the Actor's
     void healthSet(f32 value, bool head, bool notify) override;
