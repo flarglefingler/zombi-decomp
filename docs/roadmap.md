@@ -112,7 +112,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 2: make the game playable start to finish
 
-- [ ] **The game flow.** Research spec first (Owner: Claude, the spec): **done**, [gameplay/flow.md](gameplay/flow.md) (the campaign, the scripts and missions, streaming, saves, death and rebirth; 13 packages in [gameplay/flow/plan.md](gameplay/flow/plan.md), the first seven make M00–M03 playable). Then packages:
+- [ ] **The game flow.** Research spec first (Owner: Claude, the spec): **done**, [gameplay/flow.md](gameplay/flow.md) (the campaign, the scripts and missions, streaming, saves, death and rebirth; 13 packages in [gameplay/flow/plan.md](gameplay/flow/plan.md), the first seven make M00–M03 playable). Then packages (Owner: Claude, packages 1–3, then 4):
   - level scripts, missions and objectives (they also drive the Safe House's objective lights);
   - rooms streamed in behind doors (doors stage 5; `--all-slots` is only a viewing aid);
   - checkpoints and saves;
