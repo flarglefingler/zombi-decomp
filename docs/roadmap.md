@@ -45,7 +45,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [x] **Volumetric regressions** (Owner: Codex): the shadow-map caster pass now traverses from each light's camera, as the original does (`0x4B3A90` → `0x47DDD0` → `0x47D990`), and the no-start-sector path still clips casters to its frustum (`0x47E0A0`). The PC shaft shader was already using that shadow map. The Ravens Flat exterior leak is gone while the disco room stays lit. In the crypt, the grate shapes the shaft when the Front Gates art is absent; `M04M05_FrontSwamptoFrontGates` loads geometry above the grate that darkens it. Both world states and both Ravens views have regression cases ([formats/lighting.md](formats/lighting.md), Volumetric shafts).
 
 ### AI and zombies
-- [ ] **Zombies lose the player as soon as they round a corner** ("dumb as a doorknob"). Verify sight, the 1 s memory, the last-known-position hand-off, smell and noise, the search, and interest points. Ask the user for retail impressions.
+- [ ] **Zombies lose the player as soon as they round a corner** ("dumb as a doorknob") (Owner: Claude). Verify sight, the 1 s memory, the last-known-position hand-off, smell and noise, the search, and interest points. Ask the user for retail impressions.
 - [ ] **The outfit and head picks** leave pieces missing or odd: trace `Shape_Manager` / the characters manager fully.
 - [ ] **Build the special zombie types:** spitter, exploder, riot police (armour), radar jammer, the others in the data.
 - [ ] **Verify the rest of the brain:** attacks, traversal, the managers.
