@@ -233,6 +233,7 @@ public:
     f32 shootSensibility = 0.4f, floatingSensibility = 0.4f, repulsiveSensibility = 1, doorSensibility = 1;
 
     // --- physics::zd_Body ---
+    bool zd_StaticIs() const override { return isStatic(); }  // vt+0xC
     void zd_BoxGet(core::Vec3 minMax[2]) const override;  // vt+0x1C (0x725480 -> 0x8789A0)
     void zd_LinearVelocitySet(const core::Vec3* v, bool wake) override { setLinearVelocity(*v, wake); }   // vt+0x20
     void zd_LinearVelocityGet(core::Vec3* out) const override { *out = linearVelocity(); }               // vt+0x24
