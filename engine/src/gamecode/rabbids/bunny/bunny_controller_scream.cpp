@@ -1,4 +1,4 @@
-// zd_BunnyController's screamer state (0x1E) and a sleeper's waking by her scream.
+// zd_BunnyController's screamer state (0x1E) and a sleeper's waking by his scream.
 // docs/gameplay/zombie_types.md 9.2, 9.3.
 
 #include "rabbids/behaviours/bunny/behaviour_scream.h"
@@ -21,7 +21,7 @@ Entity* living(zd_OBJRef* ref) {
 }  // namespace
 
 void zd_BunnyController::screamEnter() {
-    // 0x100B87C0: her target kept while it lives, else her best target (vt+0x28(0, 1)) when it
+    // 0x100B87C0: his target kept while it lives, else his best target (vt+0x28(0, 1)) when it
     // lives; behaviour 0x5A (the table's, 0x1025D300, else 0x100ACF60) with it (vt+0x34), started
     // resumable into +0x58
     if (!living(target_)) {
@@ -40,7 +40,7 @@ void zd_BunnyController::screamEnter() {
 }
 
 void zd_BunnyController::screamExit() {
-    // 0x100B68F0: every exit rearms her clock
+    // 0x100B68F0: every exit rearms his clock
     actor_.screamRearm();
 }
 

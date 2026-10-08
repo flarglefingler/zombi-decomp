@@ -43,7 +43,7 @@ public:
     // (0x102685F0); the exploding death (0x102682B0: the Death channel 0x17 for `time`,
     // m_JammerExplodingDeath_SFXTemplate at the Hips) and its clock in the update
     void jammerLookSet(bool on, bool sound);
-    // The screamer (character_vfx_screamer.cpp; docs/gameplay/zombie_types.md 9): her aura
+    // The screamer (character_vfx_screamer.cpp; docs/gameplay/zombie_types.md 9): his aura
     // (0x10269D50: m_Screamer_SFXTemplate on Spine2 once, +0x1F8, not destroyable) and its end
     // (0x10269D90); the scream's burst (0x10269CC0: m_Screamer_ScreamSFXTemplate on Spine2 unless
     // one still lives, +0x1F4, destroyable) and its end (0x10269D20)

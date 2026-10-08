@@ -33,7 +33,8 @@ void zd_BunnyController::init() {
     m.stateAdd(0x12, 4, [this](f32) { interruptedEnter(); });
     m.stateAdd(7, 4, [this](f32) { idleEnter(); }, {}, [this](f32 dt) { idleUpdate(dt); });
     m.stateAdd(8, 4, [this](f32) { finishHimEnter(); });    // the finish-him freeze (beh 0x59)
-    m.stateAdd(9, 4, [this](f32) { unmirroredEnter(9); });  // the special zombie (E78)
+    m.stateAdd(9, 4, [this](f32) { stuckEnter(); }, [this](f32) { stuckExit(); },
+               [this](f32) { stuckUpdate(); });  // the stuck zombie's
     m.stateAdd(0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
                [this](f32 dt) { activeUpdate(dt); });
     m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
@@ -102,7 +103,7 @@ void zd_BunnyController::init() {
 }
 
 void zd_BunnyController::tick(f32 dt) {
-    // 0x100B2E20 (the special zombie's branch (E78, 0xA): [I] not mirrored)
+    // 0x100B2E20
     if (!actor_.puppet() || !actor_.puppet()->object) return;
     actor_.jammerTeleportingSet(machine_.active(0x1C));  // A+0xCA8
     Entity* t = target(true);
@@ -112,6 +113,23 @@ void zd_BunnyController::tick(f32 dt) {
         const f32 x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         dist = std::sqrt(y * y + x * x + z * z);
     }
+    if (actor_.stuck()) {
+        // A stuck zombie (A+0xE78): its detector on and, once (+0x159, state 9's), state 9 (0xA:
+        // root -> 9); nothing else
+        if (!stuckEntered_) {
+            actor_.detectorRunSet(true);  // A+0x3CC
+            machine_.dispatch(0xA);
+        }
+    } else {
+        tickDecide(dist);
+    }
+    actor_.rageRadiusSet(dist);  // 0x10098400
+    machine_.tick(dt);           // 0x10014800
+    time_ = time_ + dt;
+}
+
+void zd_BunnyController::tickDecide(f32 dist) {
+    // 0x100B2E20's part without +0xE78
     const bool active = machine_.active(0x11);
     // The detector runs next frame inside the active state, or idle once its first wait is over
     actor_.detectorRunSet(active || (idle_[0] == 0.0f && machine_.active(7)));
@@ -139,9 +157,6 @@ void zd_BunnyController::tick(f32 dt) {
     // A screamer ready to scream (0x100B29B0) with a target screams (0x20: root -> 0x1E)
     if (actor_.screamer() && actor_.screamDue(dist) && !machine_.active(0x1E) && bestTarget(true, true))
         machine_.dispatch(0x20);
-    actor_.rageRadiusSet(dist);  // 0x10098400
-    machine_.tick(dt);           // 0x10014800
-    time_ = time_ + dt;
 }
 
 void zd_BunnyController::pointForget() {
@@ -162,6 +177,15 @@ Entity* zd_BunnyController::target(bool alive) const {
 void zd_BunnyController::targetSet(const Entity* e) {
     // 0x1000B810: the object's reference (ref-counted in the DLL)
     target_ = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
+}
+
+void zd_BunnyController::targetTake(Entity* e, bool living) {
+    // 0x100B2CA0
+    target_ = nullptr;
+    if (!e) return;
+    if (living)
+        if (const auto* a = dynamic_cast<const Actor*>(e->zd_ActorGet()); a && a->health() <= 0.0f) return;
+    targetSet(e);
 }
 
 Entity* zd_BunnyController::bestTarget(bool playersOnly, bool playersFirst) const {

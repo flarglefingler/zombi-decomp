@@ -105,9 +105,7 @@ public:
     f32 helmetDamage() const { return helmetDamage_; }
     void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
     f32 helmetMax() const { return helmetMax_; }
-    // +0xE78, the stuck zombie (0x10099340; docs/gameplay/zombie_types.md: [I] not mirrored yet,
-    // false) and +0xD2E, the doctor (the tuning's m_bIsDoctor)
-    bool e78() const { return false; }
+    // +0xD2E, the doctor (the tuning's m_bIsDoctor)
     bool d2e() const { return doctor_; }
     // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
     bool explosive() const { return explosive_; }      // +0xD26
@@ -136,12 +134,21 @@ public:
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
     bool screamer() const { return screamer_; }        // +0xCEC
+    // The stuck zombie (bunny_actor_stuck.cpp; docs/gameplay/zombie_types.md 10): +0xE78, its type
+    // (+0xE74: 1 and 3 under a counter, 2 under a shutter) and +0xE79, the fake player zombie's
+    // (0x10098870, the PlayerZombieSpawner's: not mirrored, never set)
+    bool stuck() const { return stuck_; }
+    i32 stuckType() const { return stuckType_; }
+    bool fakePlayerZombie() const { return fakePlayerZombie_; }
+    // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
+    // puppet's map for the type
+    void stuckSet(bool on, i32 type);
     // The screamer (bunny_actor_screamer.cpp; docs/gameplay/zombie_types.md 9)
-    // 0x100B29B0: she may scream now, `distance` her target's
+    // 0x100B29B0: he may scream now, `distance` his target's
     bool screamDue(f32 distance) const;
     // 0x100B68F0 (the brain's state 0x1E's exit): the clock rearmed
     void screamRearm();
-    // 0x100AD8C0: her listed spawners' objects (+0xCF8); false when one is gone
+    // 0x100AD8C0: his listed spawners' objects (+0xCF8); false when one is gone
     bool screamerSpawners(std::vector<zd_OBJ*>& out) const;
     // 0x100AD830: a copy of a spawner kept (+0xD0C)
     void screamerCopyAdd(zd_OBJ* copy);
@@ -149,7 +156,7 @@ public:
     u32 screamerMax() const { return screamerMax_; }                     // +0xD20
     u32 screamerSpawnCount() const { return screamerSpawnCount_; }       // +0x56C
     f32 screamerAwakeRadius() const { return screamerAwakeRadius_; }     // +0x570
-    // 0x10094AC0's end: her clock, her copies pruned, the aura's time
+    // 0x10094AC0's end: his clock, his copies pruned, the aura's time
     void screamerUpdate(f32 dt);
     // 0x100963E0: a sleeper woken by a scream (its brain's part)
     bool sleeperWake();
@@ -257,6 +264,7 @@ public:
     // 0x100B2540: alive with m_JammerDamageBeforeTeleport (+0x484) taken since the last teleport
     bool jammerTeleportDue() const;
     void jammerDamageReset() { jammerDamage_ = 0.0f; }  // (state 0x1C's enter)
+    f32 jammerDamageTaken() const { return jammerDamage_; }  // +0xCBC (tools)
     // +0xCA8: the brain's teleport state (0x1C) active, as its tick last wrote it
     void jammerTeleportingSet(bool on) { jammerTeleporting_ = on; }
     // 0x100A5E40: her teleport points' objects (+0xCB0)
@@ -335,7 +343,7 @@ protected:
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
     // gate's vt+8, none here), the stimuli meant for this zombie only dropped (0x102959F0), the
     // super zombie's look and the spitter's smoke off (0x1026AA80, 0x1026A250), the run-time control
-    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet); a screamer's (or her
+    // bit 0x40000 cleared on its object and its puppet's (OBJ_ControlSet); a screamer's (or his
     // spawn's) aura and burst let go (0x10269D90, 0x10269D20). [I] Not mirrored: the puppet's
     // effects (0x10266250) and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
@@ -505,11 +513,14 @@ private:
     std::vector<u32> screamerList_;  // +0xCF8: the spawners it copies (the tuning's)
     u32 screamerMax_ = 0;            // +0xD20
     f32 screamerVfxIn_ = -1;         // +0xD1C: the aura's time left, −1 for good
-    std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: her spawners' copies
+    std::vector<zd_OBJRef*> screamerCopies_;  // +0xD0C: his spawners' copies
     f32 noScreamRadius_ = 0;         // +0x568 m_Screamer_NoScreamRadius
     u32 screamerSpawnCount_ = 0;     // +0x56C m_Screamer_NbZombiToSpawn
     f32 screamerAwakeRadius_ = 0;    // +0x570 m_Screamer_AwakeSleepersRadius
     bool doctor_ = false;            // +0xD2E
+    i32 stuckType_ = 0;              // +0xE74
+    bool stuck_ = false;             // +0xE78
+    bool fakePlayerZombie_ = false;  // +0xE79
     i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
     f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife

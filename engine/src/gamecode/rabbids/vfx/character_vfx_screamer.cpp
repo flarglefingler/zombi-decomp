@@ -1,4 +1,4 @@
-// rabbids::CharacterVFX's screamer parts (docs/gameplay/zombie_types.md 9.1, 9.2): her aura (and a
+// rabbids::CharacterVFX's screamer parts (docs/gameplay/zombie_types.md 9.1, 9.2): his aura (and a
 // screamer's spawns' for a while) and the scream's burst, both on Spine2.
 
 #include "rabbids/class_registration.h"

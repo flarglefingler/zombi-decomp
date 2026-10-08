@@ -1,5 +1,5 @@
-// rabbids::BunnyActor's screamer (docs/gameplay/zombie_types.md 9): when she may scream, the clock
-// rearmed after it, the spawners her scream copies and the copies she keeps, the auras' time, and a
+// rabbids::BunnyActor's screamer (docs/gameplay/zombie_types.md 9): when he may scream, the clock
+// rearmed after it, the spawners his scream copies and the copies he keeps, the auras' time, and a
 // sleeper's waking.
 
 #include "rabbids/bunny/ai_spawner_template.h"
@@ -13,9 +13,9 @@
 namespace rabbids {
 
 bool BunnyActor::screamDue(f32 d) const {
-    // 0x100B29B0: alive; forced (+0xCED), or her clock (+0xCF0) past its time (+0xCF4) with the
-    // target beyond m_Screamer_NoScreamRadius; her first puppet not crawling (4), her copies
-    // (+0xD10) fewer than her maximum (+0xD20), not crossing a link (0x10255390(1)), and not eating,
+    // 0x100B29B0: alive; forced (+0xCED), or his clock (+0xCF0) past its time (+0xCF4) with the
+    // target beyond m_Screamer_NoScreamRadius; his first puppet not crawling (4), his copies
+    // (+0xD10) fewer than his maximum (+0xD20), not crossing a link (0x10255390(1)), and not eating,
     // lying or on a ladder (7, 2, 3)
     if (!(0.0f < health())) return false;
     if (!screamForced_ && !(screamIn_ <= screamClock_ && noScreamRadius_ < d)) return false;
@@ -35,7 +35,7 @@ void BunnyActor::screamRearm() {
 }
 
 bool BunnyActor::screamerSpawners(std::vector<zd_OBJ*>& out) const {
-    // 0x100AD8C0: a copy of her list (+0xCF8); false when an entry's object is gone. [I] Each
+    // 0x100AD8C0: a copy of his list (+0xCF8); false when an entry's object is gone. [I] Each
     // the level's object of its key (the tuning's references)
     out.clear();
     for (u32 key : screamerList_) {
@@ -52,7 +52,7 @@ void BunnyActor::screamerCopyAdd(zd_OBJ* copy) {
 }
 
 void BunnyActor::screamerUpdate(f32 dt) {
-    // 0x10094AC0's end. A screamer's clock (+0xCF0) runs, and her copies whose spawner is gone, or
+    // 0x10094AC0's end. A screamer's clock (+0xCF0) runs, and his copies whose spawner is gone, or
     // whose zombie came and doesn't live (its status not −1 and no live zombie, 0x1023CEF0), are
     // destroyed and forgotten
 #pragma clang fp contract(off)

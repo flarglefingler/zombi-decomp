@@ -57,6 +57,8 @@
 // --look (implies --zombies) adds a line per zombie row with its look-at (docs/gameplay/zombies.md
 // 7.6): the weight, the target's look type, the Head bone's sight in the body's space and its yaw
 // (degrees, left positive), and its brain target's bearing from the body's sight.
+// --crit-roll takes the weapons' head critical's roll (0x10053AA0) as a success: a test switch for
+// the critical's rules (who it reaches) without hunting a lucky seed.
 // --local-second N: the local time's second the gamecode reads (the characters manager's reseed of
 // its random numbers, so the zombies' looks); 0 by default, -1 the clock's.
 // --melee (docs/gameplay/melee.md) adds a line per row with the player's health, its maximum, dead,
@@ -151,7 +153,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -223,6 +225,7 @@ int main(int argc, char** argv) {
     std::vector<RagdollCommand> zcmds;
     bool rumble = false;
     i32 localSecond = 0;
+    bool critRoll = false;  // --crit-roll
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     for (int i = 2; i < argc; i++) {
@@ -351,6 +354,8 @@ int main(int argc, char** argv) {
             }
         } else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
+        } else if (a == "--crit-roll") {
+            critRoll = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--hud") {
@@ -403,6 +408,7 @@ int main(int argc, char** argv) {
         player.setSoundWorld(soundWorld.get());
     }
     player.setLocalSecond(localSecond);
+    if (critRoll) player.criticalRollForce(true);
     // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
@@ -842,6 +848,8 @@ int main(int argc, char** argv) {
                                 f, f * dt, objName(z.spawner).c_str(), z.hits, z.lastHitBehaviour, u32(z.lastHitGeneric),
                                 z.lastHitLevel, z.lastHitDown ? 1 : 0, z.lastHitFall, z.lastHitFront ? "front" : "back",
                                 z.lastHitBone, z.lastHitDamage, z.health, z.comboLevel, z.comboCount);
+                if (b && b->hits != z.hits && z.jammer)
+                    std::printf("%6u %7.3f zombie %s jammer damage %.3f\n", f, f * dt, objName(z.spawner).c_str(), z.jammerDamage);
                 if (b && (b->action != z.action || b->category != z.category || std::strcmp(b->behaviours, z.behaviours) != 0 ||
                           b->finishHimEnabled != z.finishHimEnabled))
                     std::printf("%6u %7.3f zombie %s act %d node %d cat %d beh [%s] brain 0x%X hp %.1f at %.3f,%.3f,%.3f finish %d\n",

@@ -709,7 +709,7 @@ void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {
     const f32 percent = ai.MTH_FloatCurve(headShotProba_, d);
     if (!(d <= ai.MTH_FloatCurveMaxXGet(headShotProba_))) return;
     const f32 r = g_zd_RandomTable.next() * 100.0f;
-    if ((0.0f < r && r <= percent) || weaponType_ == 4) *bonus = 99999.9f;  // 0x47C34FF3
+    if ((0.0f < r && r <= percent) || weaponType_ == 4 || zd_criticalRollForced) *bonus = 99999.9f;  // 0x47C34FF3
 }
 
 std::vector<Weapon_Entity::zd_Stimulus> Weapon_Entity::zd_StimuliTake() {

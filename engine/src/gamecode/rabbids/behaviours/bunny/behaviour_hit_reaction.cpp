@@ -172,7 +172,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     bool front = true;  // local_24
     Puppet* body = owner_->puppet();
     const core::Vec3 sight = (body ? body->object : owner_->object)->zd_SightGet();  // vt+0x2C
-    if (!b8B_ || !first || zombie->jammer() || zombie->e78()) {
+    if (!b8B_ || !first || zombie->jammer() || zombie->stuck()) {
         // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
         // horizontal of ±dir (− when hit from the front) to her sight about her first puppet's
         // banking (its object's vt+0x34), halved for a light hit (level 1); the update turns her
@@ -271,7 +271,7 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         if (animate_ && generic != -1) {
             // A fall into the ragdoll: knocked down, or a leg's hit without a fall, when one may run
             const bool ragdoll = (down || (leg_ && fall == 0)) && enemy && enemy->ragdollAllowed();  // 0x10276530
-            const bool b2 = !down || zombie->e78();
+            const bool b2 = !down || zombie->stuck();
             playGeneric(generic, false, b2);  // 0x1000EC20
             if (ragdoll) {
                 enemy->ragdollFlagsSet(true, true);  // +0x283 = +0x284 = 1

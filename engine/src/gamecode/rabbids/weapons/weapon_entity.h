@@ -254,6 +254,9 @@ public:
         f32 pathfindRadius = 0;
     };
     static std::vector<zd_Stimulus> zd_StimuliTake();
+    // Tools (zd_player --crit-roll): the critical's roll (0x10053AA0) taken as a success, the
+    // table's draw still made
+    static inline bool zd_criticalRollForced = false;
 
     // --- The HUD's crosshair (weapon_entity_crosshair.cpp; docs/formats/fire.md 7.5) ---
     // 0x10052220: with an owner, the HUD's current crosshair: its alpha by the holder's speed,

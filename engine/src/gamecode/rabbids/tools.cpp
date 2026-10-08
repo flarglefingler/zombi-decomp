@@ -312,6 +312,7 @@ public:
     }
 
     void zd_LocalSecondSet(i32 second) override { rabbids::zd_LocalSecondSet(second); }
+    void zd_CriticalRollForce(bool on) override { Weapon_Entity::zd_criticalRollForced = on; }
 
     void zd_GameStart() override {
         zd_GameFlow& flow = zd_GameFlow::instance();
@@ -465,6 +466,8 @@ public:
             s.comboLevel = a->comboLevel();
             s.comboCount = a->comboCount();
             s.finishHimEnabled = a->finishHimOffered();
+            s.jammer = a->jammer();
+            s.jammerDamage = a->jammerDamageTaken();
             if (auto* body = dynamic_cast<BaseEnemy_Puppet*>(a->enemyPuppet())) {
                 std::string hooks;
                 for (const char* h : body->zd_EffectHooksTake()) hooks += (hooks.empty() ? "" : ", ") + std::string(h);

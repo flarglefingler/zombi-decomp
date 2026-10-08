@@ -285,6 +285,9 @@ struct zd_ZombieState {
     u32 comboCount = 0;
     char effects[256] = {};
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
+    // A radar jammer (+0x478) and her damage since her last teleport (+0xCBC)
+    bool jammer = false;
+    f32 jammerDamage = 0;
     // Its ragdoll (docs/formats/motion.md 5.3): the commands sent since the last read ("0x32(0.000)
     // 0x33(1.320)"), the puppet's flags +0x280..+0x285 (bits 1 some limp or powered, 2 idle, 4 all,
     // 8 +0x283, 0x10 +0x284, 0x20 +0x285), the actor's time dead, cheap and released; the enemy
@@ -380,6 +383,10 @@ public:
     // (MATANIM_GetFloat 0x1C, 0x1D, 0x1E) of the first level that's on of an object that renders, as
     // 0x1027AB70 reads one. False without one.
     virtual bool zd_MatAnimChannelGet(f32 out[3]) = 0;
+    // The weapons' head critical (0x10053AA0): its roll taken as a success (the table's draw still
+    // made; its distance and the special zombies' test unchanged), a test switch standing in for a
+    // lucky roll (zd_player --crit-roll).
+    virtual void zd_CriticalRollForce(bool on) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

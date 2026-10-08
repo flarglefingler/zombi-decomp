@@ -6,9 +6,9 @@
 
 // Behaviour 0x5A of the zombies' table, the screamer's scream (constructor 0x100ACF60, 0x18 bytes,
 // vtable 0x10326360; prio 5, channels 0, blocked 2; the brain's state 0x1E starts it, 0x100B87C0):
-// the menace (generic 0x20003A, 525 STD_PREPARE_SCREAM) with the burst on her chest, then the cry
-// (0x20003B, 526 STD_SCREAM), facing her target throughout; on the cry's hit window (signal list
-// 1001) or at its end, once, the scream: up to m_Screamer_NbZombiToSpawn of her listed spawners
+// the menace (generic 0x20003A, 525 STD_PREPARE_SCREAM) with the burst on his chest, then the cry
+// (0x20003B, 526 STD_SCREAM), facing his target throughout; on the cry's hit window (signal list
+// 1001) or at its end, once, the scream: up to m_Screamer_NbZombiToSpawn of his listed spawners
 // copied (the nearest first), the sleepers within m_Screamer_AwakeSleepersRadius woken, and the
 // first player sent a paf 0x200000. docs/gameplay/zombie_types.md 9.2, 9.3.
 namespace rabbids {

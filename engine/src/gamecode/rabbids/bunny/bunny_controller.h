@@ -14,7 +14,8 @@
 // detector (the best target, the perceived type, the point) and branches to idle (7), roaming or
 // investigating a point (6), the detection reactions (0xE sight / sound, 0xD smell, 0xF the
 // sleeper's wake-up, 0x10 not upright), engaging a target (5: the chase and the attack decision,
-// 0x100B3160) and the scripted phases (0xA). Each state starts one behaviour of the zombies' table
+// 0x100B3160) and the scripted phases (0xA); a stuck zombie's tick sends it to its own state (9)
+// and does nothing else. Each state starts one behaviour of the zombies' table
 // through one handle (+0x58) and goes back to the hub once it ends. The attack stops at its first
 // step here: the prepare-punch (0x1A) and prepare-grab (0x13) states are entered but start no
 // behaviour (package 9's). Fields: +0x48 the actor, +0x4C its home, +0x58 the handle, +0x5C the
@@ -49,7 +50,7 @@ public:
     // (state 8, the freeze); 0x100990E0, its end: the same with 0, event 0x12 (the active state)
     void finishHimFreeze();
     void finishHimRelease();
-    // 0x100963E0 (the screamer's scream wakes the sleepers near her): with the scripted phases
+    // 0x100963E0 (the screamer's scream wakes the sleepers near him): with the scripted phases
     // (state 0xA) active and the first puppet lying (category 6), the hub (0x19)
     bool sleeperWake();
 
@@ -71,6 +72,8 @@ private:
     Entity* bestTarget(bool playersOnly, bool playersFirst) const;
     // 0x1000B810 on +0x5C: the target's object reference, released first
     void targetSet(const Entity* e);
+    // 0x100B2CA0: the target let go, then `e` taken unless `living` and its actor (vt+0xAC) is dead
+    void targetTake(Entity* e, bool living);
     // The behaviour started resumable into the handle (0x10253DA0, 0x100942F0)
     void start(std::unique_ptr<zd_Behaviour> b);
     // 0x10097990 on the handle (the record kept), then the handle released (0x100942F0)
@@ -79,6 +82,9 @@ private:
     // full speed (0x1025A5B0(1)), both orientations to default (0x1025A520)
     void commandStay();
     bool actorCrossing(bool both) const;
+    // 0x100B2E20's part for every zombie but a stuck one: the detector's flag, the interruptions,
+    // the jammer's teleport and the screamer's scream
+    void tickDecide(f32 dist);
 
     // The states (enter / exit / update; the machine's ids)
     void interruptedEnter();    // 0x12: 0x100B7D20
@@ -127,6 +133,10 @@ private:
     void screamEnter();
     void screamExit();
     void screamUpdate();
+    // 9, the stuck zombie's (bunny_controller_stuck.cpp): 0x100B8D70, 0x100B6A50, 0x100B6080
+    void stuckEnter();
+    void stuckExit();
+    void stuckUpdate();
     // State 0x11's update (0x100B4590): the jammer's re-attack once she's back
     void reattackUpdate(f32 dt);
     // The engage state's spitter branch (0x100B38FC): true when it took the frame
@@ -152,6 +162,7 @@ private:
     bool armed_ = false;             // +0x78
     bool grabberHeld_ = false;       // +0x157
     bool puncherHeld_ = false;       // +0x158
+    bool stuckEntered_ = false;      // +0x159: state 9 entered (the stuck zombie's)
     bool noReact_ = false;           // +0x79
     bool phaseReact_ = false;        // +0x7A
     zd_EntityCommand command_;       // +0x7C
@@ -163,6 +174,7 @@ private:
     f32 reappear_ = -1;              // +0x15C: the re-attack's clock, −1 off
     zd_OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
     f32 phaseTime_ = 0;              // +0x164
+    u32 stuckStep_ = 0;              // +0x168: state 9's step
     f32 lookAround_ = -1;            // +0x16C
 };
 

@@ -45,11 +45,12 @@ void BunnyActor::finishHimReset() {
 void BunnyActor::finishHimRefresh() {
     // 0x1009A930's part: the callback's base direction the object's sight (+0x87C = cb+0x21C), its
     // base point the eye 0.2 m up (+0x888 = cb+0x228), its point's height 0 (+0x838 = cb+0x1D8).
-    // Offered (+0x701 = cb+0xA1) with the puppet down (not in category 0 or 3, or the E78 kind's
-    // +0xE74 2), alive (+0x1B4 > 0, or vt+0x180), its head on (CharacterVFX's cut set,
-    // 0x10266D00), the callback not in use (+0xA0), its death not over (vt+0x18C), +0xE8B and
-    // +0xD2E clear, no helmet (+0x4F8 bit 0), and a ray from the Head bone 0.5 m down (1 m in
-    // action 0x71) hitting something, the base point then the hit 0.2 m up.
+    // Offered (+0x701 = cb+0xA1) with the puppet down (not in category 0 or 3, or a stuck zombie
+    // (+0xE78) under a shutter, +0xE74 2), alive (+0x1B4 > 0, or vt+0x180), its head on
+    // (CharacterVFX's cut set, 0x10266D00), the callback not in use (+0xA0), its death not over
+    // (vt+0x18C), +0xE8B and +0xD2E clear, no helmet (+0x4F8 bit 0), and a ray from the Head bone
+    // 0.5 m down (1 m in action 0x71) hitting something, the base point then the hit 0.2 m up.
+    // (The fake player zombie's parts, +0xE79: not mirrored, never set.)
     InteractiveCallback& cb = *finishHim_;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
@@ -59,8 +60,7 @@ void BunnyActor::finishHimRefresh() {
     cb.baseSet(point, sight);
     bool on = false;
     if (BaseEnemy_Puppet* p = body()) {
-        const i32 e74 = 0;  // [I] the E78 kind's +0xE74 (e78() is false: not mirrored)
-        on = (!p->category(0) && !p->category(3)) || (e78() && e74 == 2);
+        on = (!p->category(0) && !p->category(3)) || (stuck() && stuckType() == 2);
         const bool alive = 0.0f < health() || reviving();
         on = on && alive;
         on = on && !p->effects().boneCut(kHead);

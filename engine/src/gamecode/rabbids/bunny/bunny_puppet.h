@@ -103,6 +103,13 @@ public:
     // 0x10086BF0 (bunny_puppet_jammer.cpp): the radar jammer's generic map: the global map 2, made
     // once from map 0 with her actions; every time, Rage's children cut out of the category tree
     void jammerMapSet();
+    // The stuck zombie's generic maps (bunny_puppet_stuck.cpp): each made once from map 0 with its
+    // lying actions in category 0. 0x10086AE0: type 1's, the global map 4 (under a counter, the
+    // wake a "booh"); 0x10086F50: type 2's, map 6 (under a shutter); 0x10087060: type 3's, map 5
+    // (under a counter, the wake a getting up)
+    void stuckMap1Set();
+    void stuckMap2Set();
+    void stuckMap3Set();
     // 0x10097D50 (the explosive zombie's gas leak, zombie_types.md 6.5): on, item 105 (0x69) of
     // the kit of rank 0 played into +0xA98 (0x10274DE0: unless that list's item still plays); off,
     // that list stopped (0x10274FF0 -> 0x1003A440)

@@ -74,7 +74,7 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;
     const i32 wt = paf.weaponType;
-    if (!e78()) {
+    if (!stuck()) {
         if (body) {
             if (paf.type == 0x8020) {
                 r.generic = 0x80025;

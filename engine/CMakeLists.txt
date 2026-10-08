@@ -539,14 +539,17 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_super.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_jammer.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_stuck.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_effects.cpp
   src/gamecode/rabbids/bunny/bunny_actor_spitter.cpp
   src/gamecode/rabbids/bunny/bunny_actor_explosive.cpp
   src/gamecode/rabbids/bunny/bunny_actor_jammer.cpp
   src/gamecode/rabbids/bunny/bunny_actor_screamer.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_stuck.cpp
   src/gamecode/rabbids/bunny/bunny_controller_spit.cpp
   src/gamecode/rabbids/bunny/bunny_controller_teleport.cpp
   src/gamecode/rabbids/bunny/bunny_controller_scream.cpp
+  src/gamecode/rabbids/bunny/bunny_controller_stuck.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_spit.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_teleport.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_scream.cpp

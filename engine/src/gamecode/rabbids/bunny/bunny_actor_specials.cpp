@@ -195,12 +195,12 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
         }
         healthSet(1.0f * maxHealth_, false, true);
     }
-    // (0x10099340, the stuck zombie +0xE78 / +0xE74: [I] its package)
+    stuckSet(t.stuckZombie, t.stuckType);  // 0x10099340, the stuck zombie
     screamer_ = t.screamer;  // +0xCEC
     if (screamer_) {
-        // The screamer: the stats, walking, the scream's clock and its next time (a draw), her
-        // copies forgotten (+0xD0C), the spawners she copies (+0xCF8) and her maximum (+0xD20);
-        // her body's category 0x1A, her aura (CharacterVFX 0x10269D50) and its time
+        // The screamer: the stats, walking, the scream's clock and its next time (a draw), his
+        // copies forgotten (+0xD0C), the spawners he copies (+0xCF8) and his maximum (+0xD20);
+        // his body's category 0x1A, his aura (CharacterVFX 0x10269D50) and its time
         // m_Screamer_TimeWithVFX (+0xD1C, −1: for good)
         maxHealth_ = screamerStats_.health;
         punchDamage_ = screamerStats_.punch;

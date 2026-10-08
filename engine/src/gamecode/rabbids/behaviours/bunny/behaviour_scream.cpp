@@ -101,13 +101,13 @@ void zd_BehaviourScream::scream() {
     auto* zombie = dynamic_cast<BunnyActor*>(owner_);
     if (!zombie) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    // Her listed spawners (0x100AD8C0); one of them gone: nothing at all
+    // His listed spawners (0x100AD8C0); one of them gone: nothing at all
     std::vector<zd_OBJ*> list;
     if (!zombie->screamerSpawners(list)) return;
     u32 n = zombie->screamerSpawnCount();  // +0x56C m_Screamer_NbZombiToSpawn
     if (n < list.size()) {
-        // The nearest her first (0x100ACE50: MSVC's sort, an insertion sort for these sizes, by
-        // the 3D distance to her object; [I] above 32 entries its introsort isn't mirrored)
+        // The nearest him first (0x100ACE50: MSVC's sort, an insertion sort for these sizes, by
+        // the 3D distance to his object; [I] above 32 entries its introsort isn't mirrored)
         const core::Vec3 at = zombie->object->zd_PosGet();
         auto distance = [&](zd_OBJ* o) {
             const core::Vec3 p = o->zd_PosGet();
@@ -119,7 +119,7 @@ void zd_BehaviourScream::scream() {
         n = u32(list.size());
     }
     // The first n copied at their spawner's position (OBJ_DuplicatePosSet) and applied (vt+0x6C),
-    // marked a screamer's (+0x16C), kept (0x100AD830), while her copies are fewer than her maximum
+    // marked a screamer's (+0x16C), kept (0x100AD830), while his copies are fewer than his maximum
     for (u32 i = 0; i < n; i++) {
         if (!(zombie->screamerCopyCount() < zombie->screamerMax())) break;
         zd_OBJ* model = list[i];
@@ -138,8 +138,8 @@ void zd_BehaviourScream::scream() {
             if (!first || !first->category(6)) continue;
             if (auto* b = dynamic_cast<BunnyActor*>(a)) b->sleeperWake();
         }
-    // The first player (0x102DB610): a paf 0x200000, no damage, from her, along her to him, at his
-    // position, on his first puppet's object (OBJ_MdfByRankGet(0), 0x10010780)
+    // The first player (0x102DB610): a paf 0x200000, no damage, from the screamer, along the screamer to the
+    // player, at his position, on his first puppet's object (OBJ_MdfByRankGet(0), 0x10010780)
     PlayableActor* pa = nullptr;
     if (PlayerManager* pm = PlayerManager::instance())
         for (int i = 0; i < 4 && !pa; i++)
