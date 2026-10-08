@@ -15,6 +15,7 @@
 #include "rabbids/behaviours/bunny/behaviour_punch.h"
 #include "rabbids/behaviours/bunny/behaviour_scripted_move.h"
 #include "rabbids/behaviours/bunny/behaviour_spit.h"
+#include "rabbids/behaviours/bunny/behaviour_teleport.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/behaviours/bunny/behaviour_wait_upright.h"
 
@@ -79,7 +80,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x40, &generic<0x40>, 5, 0xB7, 0xB7);
         table.add(0x4D, &prepare<0x4D>, 3, 0x13, 0x12);  // the prepare punch (0x100913A0)
         table.add(0x4E, &make<zd_BehaviourPunch>, 3, 0x13, 0x13);  // the punch (0x100912A0)
-        table.add(0x50, nullptr, 5, 0x00, 0x06);
+        table.add(0x50, &make<zd_BehaviourJammerTeleport>, 5, 0x00, 0x06);  // the jammer's teleport (0x10091170)
         table.add(0x5A, nullptr, 5, 0x00, 0x02);
         table.add(0x55, &make<zd_BehaviourSpit>, 4, 0x00, 0xB7);  // the spitter's spit (0x100911D0)
         table.add(0x59, &make<zd_BehaviourFinishHimFreeze>, 5, 0x12, 0x12);  // the finishing blow's freeze (0x100910F0)

@@ -1,6 +1,7 @@
 #include "cam/view.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace cam {
 
@@ -19,6 +20,29 @@ void CAM_ViewFocalSet(i64 viewport, f32 focal) {
 
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera) {
     if (View* v = at(viewport); v && camera) camera->zd_MatrixGetM44(&v->matrix);
+}
+
+void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
+    View* v = at(viewport);
+    if (!out) return;
+    if (!v || !position || v->focal <= 0.0f) {
+        *out = {0, 0, 0};
+        return;
+    }
+    // The camera's columns: X right, Y the sight, Z up; its translation the eye
+    const core::Mat4& m = v->matrix;
+    const core::Vec3 d{position->x - m.at(0, 3), position->y - m.at(1, 3), position->z - m.at(2, 3)};
+    const f32 x = d.x * m.at(0, 0) + d.y * m.at(1, 0) + d.z * m.at(2, 0);
+    const f32 depth = d.x * m.at(0, 1) + d.y * m.at(1, 1) + d.z * m.at(2, 1);
+    const f32 y = -(d.x * m.at(0, 2) + d.y * m.at(1, 2) + d.z * m.at(2, 2));
+    if (!(0.0f < depth)) {
+        *out = {2147483648.0f, 2147483648.0f, depth};
+        return;
+    }
+    constexpr f32 kWidth = 1280.0f, kHeight = 720.0f;  // [I]
+    const f32 scale = (kHeight * 0.5f) / std::tan(v->focal * 0.5f);
+    *out = {(kWidth * 0.5f + scale * (x * (1.0f / depth))) / kWidth,
+            (kHeight * 0.5f + scale * (y * (1.0f / depth))) / kHeight, depth};
 }
 
 }  // namespace cam

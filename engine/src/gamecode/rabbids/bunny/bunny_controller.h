@@ -117,6 +117,11 @@ private:
     // 0x1D, the spitter's spit (bunny_controller_spit.cpp): 0x100B8A30, 0x100B5EE0 (no exit)
     void spitEnter();
     void spitUpdate();
+    // 0x1C, the radar jammer's teleport (bunny_controller_teleport.cpp): 0x100B7DD0, 0x100B5430
+    void teleportEnter();
+    void teleportUpdate();
+    // State 0x11's update (0x100B4590): the jammer's re-attack once she's back
+    void reattackUpdate(f32 dt);
     // The engage state's spitter branch (0x100B38FC): true when it took the frame
     bool engageSpit(Entity* target, f32 d, bool crawling, bool hitOk);
     void grabUpdate();          // 0x100B5380
@@ -148,7 +153,8 @@ private:
     bool trapLatch_ = false;         // +0x154
     bool roamCentreReset_ = false;   // +0x155
     bool roamVoice_ = false;         // +0x156
-    f32 reappear_ = -1;              // +0x15C
+    f32 reappear_ = -1;              // +0x15C: the re-attack's clock, −1 off
+    zd_OBJRef* reappearTarget_ = nullptr;  // +0x160: the target she left
     f32 phaseTime_ = 0;              // +0x164
     f32 lookAround_ = -1;            // +0x16C
 };

@@ -100,6 +100,9 @@ public:
     // once from map 0 with its rush in Rage, RageA and RageB; RageC cut out of the category tree
     // when the map is made (known-bugs.md #95)
     void superMapSet();
+    // 0x10086BF0 (bunny_puppet_jammer.cpp): the radar jammer's generic map: the global map 2, made
+    // once from map 0 with her actions; every time, Rage's children cut out of the category tree
+    void jammerMapSet();
     // 0x10097D50 (the explosive zombie's gas leak, zombie_types.md 6.5): on, item 105 (0x69) of
     // the kit of rank 0 played into +0xA98 (0x10274DE0: unless that list's item still plays); off,
     // that list stopped (0x10274FF0 -> 0x1003A440)

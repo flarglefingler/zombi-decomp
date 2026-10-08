@@ -29,6 +29,7 @@ class zd_BunnyController;
 class BaseEnemy_Puppet;
 class zd_BehaviourHitReaction;
 class InteractiveCallback;
+class PlayableActor;
 struct zd_Player;
 
 // A scripted phase (m_ScriptPhases' 0xB0-byte entries, registration 0x1009E1B0; zd_: the struct's
@@ -230,6 +231,32 @@ public:
     zd_MTH_tt_Curve* prepareTurnCurve() const { return prepareTurnCurve_; }  // +0xBA0 m_PrepareGrab_RotationSpeedCoeffCurve
     f32 jammerPunchDamage() const { return jammerPunchDamage_; }            // +0x49C m_JammerDamageFirstattack_Punch
     bool jammer() const { return jammer_; }                                  // +0x478 m_RadarJammer_Enabled
+    // The radar jammer (bunny_actor_jammer.cpp; docs/gameplay/zombie_types.md 8)
+    // vt+0xE0 (0x10097500): a jammer's losses that don't kill added up (+0xCBC), then the Actor's
+    void healthSet(f32 value, bool head, bool notify) override;
+    // 0x100B2540: alive with m_JammerDamageBeforeTeleport (+0x484) taken since the last teleport
+    bool jammerTeleportDue() const;
+    void jammerDamageReset() { jammerDamage_ = 0.0f; }  // (state 0x1C's enter)
+    // +0xCA8: the brain's teleport state (0x1C) active, as its tick last wrote it
+    void jammerTeleportingSet(bool on) { jammerTeleporting_ = on; }
+    // 0x100A5E40: her teleport points' objects (+0xCB0)
+    std::vector<zd_OBJ*> jammerPointObjects() const;
+    f32 jammerPointsRadiusMin() const { return jammerPointsRadiusMin_; }  // +0x498
+    f32 jammerReappearTime() const { return jammerReappear_[0]; }         // +0x488
+    f32 jammerReappearIn() const { return jammerReappearIn_; }            // +0xCC8
+    f32 jammerReattackTime() const { return jammerReattack_[0]; }         // +0x490
+    f32 jammerReattackIn() const { return jammerReattackIn_; }            // +0xCCC
+    // 0x100A5F00's draws: +0xCC8 and +0xCCC anew
+    void jammerDrawsAfterTeleport();
+    // 0x10098320 (the enemy manager's): a jammer whose death isn't handled (+0xCC3)
+    bool jammerAlive() const;
+    // +0xCC1 / +0xCC2 / +0xCC3: her death finished (the scripts' scan), searched, handled; +0xCC4
+    bool jammerFinished() const { return cc1_; }
+    bool jammerSearched() const { return jammerSearched_; }
+    bool jammerDeathHandled() const { return jammerDeathHandled_; }
+    void jammerFinishedSet() { cc1_ = true; }
+    void jammerDeathHandledSet() { jammerDeathHandled_ = true; }
+    bool jammerNeedBooh() const { return jammerNeedBooh_; }
     // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
     void firstAttackClear() { firstAttackPunch_ = false; }
     // +0xD2D: a jammer's punch found the player's health under its damage (0x100A0500)
@@ -280,8 +307,9 @@ protected:
     // then the behaviour manager
     void zd_Update2(f32 dt) override;
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
-    // (0x102531D0 -> 0x1025B300); the explosive's gas leak; [I] its other sounds and the flicker
-    // aren't mirrored
+    // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
+    // torch (every other zombie's clearing its curve); [I] the player's zombie's HUD part (+0xE7A)
+    // isn't mirrored
     void zd_Update3(f32 dt) override;
     void controllerForget() override;
     // vt+0x1A8 (0x10095D50), the death behaviour's start: the Entity's (0x10254C90: the +0x18
@@ -317,7 +345,10 @@ private:
     // and the gas leak (vt+0x50's part)
     void explosiveZoneMake();
     bool explosiveTrigger(zd_Paf& paf);
-    void gasLeakUpdate();
+    void gasLeakUpdate(f32 playerDistance);
+    // vt+0x50's jammer part (0x10094640): every other zombie clears the player's jammer curve; a
+    // jammer beyond m_JammerRadiusNotToFlick starts one every m_JammerTimeBetween2Flick + a draw
+    void jammerTorchUpdate(PlayableActor& player, f32 distance, f32 dt);
     // The finishing blow's callback (bunny_actor_finish_him.cpp): its part of the reset (0x1009B940:
     // the modifier and object, 0x1015E270; its reset, vt+0x10; its five delegates), of the eye-point
     // update (0x1009A930: its base point and direction, its enable), and the delegates: the test
@@ -385,7 +416,11 @@ private:
     bool sleeper_ = false;       // +0xE89
     bool deadStance_ = false;    // +0xE8A: a scripted phase's dead stance (0x100ADA60)
     physics::zd_Joint* rope_ = nullptr;  // +0xEF4: the hung zombie's rope (0x100994A0)
-    bool cc1_ = false;           // +0xCC1: a jammer's ([I] its writer isn't traced)
+    bool cc1_ = false;           // +0xCC1: a jammer's death finished (the death behaviour's)
+    bool jammerSearched_ = false;     // +0xCC2: her corpse searched (the loot's begin check: [I] not mirrored)
+    bool jammerDeathHandled_ = false; // +0xCC3: her death handled (the death behaviour's)
+    bool jammerTeleporting_ = false;  // +0xCA8
+    f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
@@ -409,6 +444,9 @@ private:
     bool explodeOnMembersShoot_ = false;  // +0x4D4 m_Explosif_ExplodeOnMembersShoot
     bool explodeOnPush_ = false;     // +0x4D5 m_Explosif_ExplodeOnPush
     f32 explosifStopSound_ = 0;      // +0x4E4 m_Explosif_DistanceToStopSound
+    f32 jammerDamageBeforeTeleport_ = 0;  // +0x484 m_JammerDamageBeforeTeleport
+    f32 jammerPointsRadiusMin_ = 0;  // +0x498 m_JammerTeleportPointsRadiusMin
+    f32 jammerRadiusNotToFlick_ = 0; // +0x4A0 m_JammerRadiusNotToFlick
     f32 jammerReappear_[2] = {};     // +0x488 / +0x48C m_JammerTimeBeforeReappearing (MaxRand)
     f32 jammerReattack_[2] = {};     // +0x490 / +0x494 m_JammerTimeBeforeReAttaquing (MaxRand)
     f32 jammerFlick_[2] = {};        // +0x4A4 / +0x4A8 m_JammerTimeBetween2Flick (MaxRand)

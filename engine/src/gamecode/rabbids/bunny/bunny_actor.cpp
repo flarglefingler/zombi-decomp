@@ -13,6 +13,8 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/random.h"
@@ -236,10 +238,24 @@ void BunnyActor::zd_Update2(f32 dt) {
     behaviours_.update(dt);                  // 0x1025DE30
 }
 
-void BunnyActor::zd_Update3(f32) {
+void BunnyActor::zd_Update3(f32 dt) {
     // 0x10094640 -> 0x102531D0 -> 0x1025B300
+#pragma clang fp contract(off)
     commandResolve();
-    gasLeakUpdate();  // (bunny_actor_explosive.cpp)
+    // With the first valid player (0x102DB610: a slot with a state of 0 and an actor) whose game
+    // player (+0x328) is set, the distance between their objects (3D): the explosive's gas leak
+    // (bunny_actor_explosive.cpp), then the jammer's torch part, every other zombie's clearing it
+    // (bunny_actor_jammer.cpp)
+    PlayableActor* pa = nullptr;
+    if (PlayerManager* pm = PlayerManager::instance())
+        for (int i = 0; i < 4 && !pa; i++)
+            if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) pa = p->actor;
+    if (!pa || !pa->player()) return;
+    const core::Vec3 a = object->zd_PosGet(), b = pa->object->zd_PosGet();
+    const f32 dy = a.y - b.y;
+    const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
+    gasLeakUpdate(d);
+    jammerTorchUpdate(*pa, d, dt);
 }
 
 void BunnyActor::controllerForget() {

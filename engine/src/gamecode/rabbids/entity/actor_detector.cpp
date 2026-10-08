@@ -142,6 +142,18 @@ void ActorDetector::perceptionReset() {
     }
 }
 
+void ActorDetector::perceptionForget() {
+    // 0x102589B0
+    for (Slot& s : slots_) {
+        s.flags &= ~0xCu;
+        s.distance = 0.0f;
+        s.timer = 0.0f;
+    }
+    attacker_ = nullptr;
+    perceived_ = 0;
+    stimulusEntity_ = nullptr;
+}
+
 Entity* ActorDetector::bestTarget(bool playersOnly, bool playersFirst) const {
     // 0x10258260
     Entity* best = nullptr;

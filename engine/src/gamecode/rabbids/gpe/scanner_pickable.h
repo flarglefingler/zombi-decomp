@@ -19,8 +19,12 @@ public:
 
     // +0xC3: set by a door that opens (what the scanner makes of it isn't traced)
     void doorOpenedSet() { doorOpened_ = true; }
+    // +0xC1: scanned by the DRC's scanner (a jammer's death waits for it; [I] the scanner isn't
+    // implemented: never)
+    bool scanned() const { return scanned_; }
 
 private:
+    bool scanned_ = false;     // +0xC1
     bool doorOpened_ = false;  // +0xC3
 };
 

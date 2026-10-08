@@ -24,5 +24,12 @@ const View* view(size_t index);
 // The natives (abi/ai_function_table.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0.05..2.8
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
+// 0x649DF0 -> 0x48C7A0(out, position, 1, 0, 0): the point in the viewport's view space (0x4B5B40:
+// x along the camera's X, y along its −Z, the depth along its Y, the sight); in front (depth > 0)
+// x and y from 0 to 1 across the viewport (the centre plus the projection's scale × x / depth,
+// over the size), behind 2^31 both; z the depth; a viewport without a camera gives zeros. [I] The
+// scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
+// over a 16:9 viewport (docs/deviations.md T68)
+void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
 
 }  // namespace cam

@@ -19,14 +19,6 @@ namespace {
 constexpr u32 kSpine = 0x530EC1CB, kHead = 0x07C159A2, kNeck = 0x8023796D;
 constexpr u32 kLeftForeArm = 0x89B93A80, kRightForeArm = 0x7257A1AA, kLeftLeg = 0x060DF401, kRightLeg = 0x863D09FC;
 
-// 0x102DB610's first: the first valid player (a slot with a state of 0 and an actor)
-PlayableActor* firstPlayer() {
-    PlayerManager* pm = PlayerManager::instance();
-    if (!pm) return nullptr;
-    for (int i = 0; i < 4; i++)
-        if (zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor) return p->actor;
-    return nullptr;
-}
 }  // namespace
 
 void BunnyActor::explosiveZoneMake() {
@@ -86,17 +78,10 @@ void BunnyActor::explode() {
     exploded_ = true;  // +0xD27
 }
 
-void BunnyActor::gasLeakUpdate() {
-    // vt+0x50's part (0x10094640, after 0x102531D0 and 0x1009AFF0): with a valid player whose game
-    // player (+0x328) is set, the distance between their objects (3D); an explosive with a puppet
-    // hisses (0x10097D50) unless decaying (+0xE8B: [I] the decay isn't mirrored), exploded or the
-    // player at m_Explosif_DistanceToStopSound (+0x4E4) or beyond
-#pragma clang fp contract(off)
-    PlayableActor* pa = firstPlayer();
-    if (!pa || !pa->player()) return;
-    const core::Vec3 a = object->zd_PosGet(), b = pa->object->zd_PosGet();
-    const f32 dy = a.y - b.y;
-    const f32 d = std::sqrt((a.x - b.x) * (a.x - b.x) + dy * dy + (a.z - b.z) * (a.z - b.z));
+void BunnyActor::gasLeakUpdate(f32 d) {
+    // vt+0x50's part (0x10094640): an explosive with a puppet hisses (0x10097D50) unless decaying
+    // (+0xE8B: [I] the decay isn't mirrored), exploded or the player at m_Explosif_DistanceToStopSound
+    // (+0x4E4) or beyond
     if (!explosive_) return;
     auto* bp = dynamic_cast<BunnyPuppet*>(body());  // vt+0xA4
     if (!bp) return;

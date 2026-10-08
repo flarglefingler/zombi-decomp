@@ -37,7 +37,7 @@ void zd_BunnyController::init() {
     m.stateAdd(0x11, 4, [this](f32) { activeEnterExit(); }, [this](f32) { activeEnterExit(); },
                [this](f32 dt) { activeUpdate(dt); });
     m.stateAdd(0x19, 0x11, {}, {}, [this](f32) { hubUpdate(); });
-    m.stateAdd(0x1C, 0x11, [this](f32) { unmirroredEnter(0x1C); });  // the jammer's teleport (beh 0x50)
+    m.stateAdd(0x1C, 0x11, [this](f32) { teleportEnter(); }, {}, [this](f32) { teleportUpdate(); });  // the jammer's teleport (beh 0x50)
     m.stateAdd(0x1E, 0x11, [this](f32) { unmirroredEnter(0x1E); });  // the screamer's scream (beh 0x5A)
     m.stateAdd(0xA, 0x11, [this](f32) { phaseEnter(); }, [this](f32) { phaseExit(); }, [this](f32) { phaseUpdate(); });
     m.stateAdd(6, 0x11, [this](f32) { goToEnter(); }, [this](f32) { goToExit(); }, [this](f32) { goToUpdate(); });
@@ -101,9 +101,10 @@ void zd_BunnyController::init() {
 }
 
 void zd_BunnyController::tick(f32 dt) {
-    // 0x100B2E20 (the jammer's damage (0x1D), the screamer (0x20) and the special zombie's (E78,
-    // 0xA) branches: [I] not mirrored, none in the subway)
+    // 0x100B2E20 (the screamer (0x20) and the special zombie's (E78, 0xA) branches: [I] not
+    // mirrored)
     if (!actor_.puppet() || !actor_.puppet()->object) return;
+    actor_.jammerTeleportingSet(machine_.active(0x1C));  // A+0xCA8
     Entity* t = target(true);
     f32 dist = 3.402822e+38f;
     if (t) {
@@ -133,6 +134,8 @@ void zd_BunnyController::tick(f32 dt) {
         }
     }
     (void)skip;
+    // A jammer sent away by the damage she took (0x100B2540) teleports (0x1D: root -> 0x1C)
+    if (actor_.jammer() && actor_.jammerTeleportDue() && !machine_.active(0x1C)) machine_.dispatch(0x1D);
     actor_.rageRadiusSet(dist);  // 0x10098400
     machine_.tick(dt);           // 0x10014800
     time_ = time_ + dt;

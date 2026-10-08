@@ -66,6 +66,10 @@ public:
     u32 zd_LinkChannel(const obj::GameObject& object) const override;
     // The deletion of a linked object (0x632690: its +0x58's table, 0x6A0C70 its serial, 0x6A09F0)
     void zd_LinkForget(const obj::GameObject& object) override;
+    // 0x6A0AA0 (vt+0x14, its object's deletion): each link undone: a shape's copy destroyed (the
+    // DLL deletes it at once, 0x6311A0; here it goes in the same flush, wor::Objects::flush), any
+    // other linked object let go (+0x58 freed, +0x18 & ~0x100: its zd_tableLink)
+    void zd_Teardown();
     skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C
 
     // TBL_SetShape (0x73AD90 -> 0x69EC70(shape + 1)): the shape links undone (0x6A0460: their

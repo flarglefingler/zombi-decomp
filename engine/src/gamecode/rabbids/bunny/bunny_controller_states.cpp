@@ -134,12 +134,14 @@ void zd_BunnyController::idleUpdate(f32 dt) {
 // --- 0x11: active ---
 
 void zd_BunnyController::activeEnterExit() {
-    // 0x100B6A60: the jammer's reappearance cleared (+0x15C −1, +0x160)
+    // 0x100B6A60: the jammer's re-attack cleared (+0x15C −1, +0x160 released)
     reappear_ = -1.0f;
+    reappearTarget_ = nullptr;
 }
 
-void zd_BunnyController::activeUpdate(f32) {
-    // 0x100B4590: the jammer's reappearance ([I] not mirrored: no jammer, +0x160 never set)
+void zd_BunnyController::activeUpdate(f32 dt) {
+    // 0x100B4590 (bunny_controller_teleport.cpp)
+    reattackUpdate(dt);
 }
 
 // --- 0x19: decide ---

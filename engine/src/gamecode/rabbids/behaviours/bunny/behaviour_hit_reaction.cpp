@@ -6,6 +6,7 @@
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/matrix.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/random.h"
 
@@ -172,7 +173,24 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
     Puppet* body = owner_->puppet();
     const core::Vec3 sight = (body ? body->object : owner_->object)->zd_SightGet();  // vt+0x2C
     if (!b8B_ || !first || zombie->jammer() || zombie->e78()) {
-        // A jammer turns on the spot instead (+0x90, 0x10300540). [I] Not mirrored: no jammer here
+        // A jammer turns on the spot instead: +0x90 the signed angle (0x10300540) from the
+        // horizontal of ±dir (− when hit from the front) to her sight about her first puppet's
+        // banking (its object's vt+0x34), halved for a light hit (level 1); the update turns her
+        if (first && zombie->jammer()) {
+            const f32 d = paf_.dir.x * sight.x + paf_.dir.y * sight.y + paf_.dir.z * sight.z;
+            front = d < 0.0f;
+            const f32 f = 0.0f <= d ? 1.0f : -1.0f;
+            // 0x10011680: the horizontal of f × dir, normalised (the sight without one)
+            const f32 x = f * paf_.dir.x, y = f * paf_.dir.y;
+            const f32 len = std::sqrt(x * x + y * y);
+            core::Vec3 v = sight;
+            if (!(std::fabs(len) <= 1e-07f)) {
+                const f32 k = 1.0f / len;
+                v = {k * x, k * y, k * 0.0f};
+            }
+            const f32 angle = signedAngle(v, sight, first->object->zd_BankingGet());
+            turnLeft_ = (level == 1 ? 0.5f : 1.0f) * angle;
+        }
     } else {
         const f32 d = paf_.dir.y * sight.y + paf_.dir.x * sight.x + paf_.dir.z * sight.z;
         f32 f = -1.0f;

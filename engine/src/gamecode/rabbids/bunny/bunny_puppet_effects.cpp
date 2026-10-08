@@ -29,7 +29,10 @@ void BunnyPuppet::effectSpawnSignal(i32 id) {
             if (u32 tpl = sfx->templateGet(id)) effectSpawn(tpl, chin, nullptr, true);
             break;
         case 0x6C:
-            // (CharacterVFX's 0x102682B0(+0x73C) and 0x10268530(1): [I] the jammer's package)
+            // The jammer's death: her exploding death for m_TimeJamDeathShader (+0x73C, the
+            // CharacterVFX's +0x168; 0x102682B0), her look and hum off (0x10268530(1))
+            effects_.explodingDeath(effects_.timeJamDeathShader());
+            effects_.jammerLookSet(false, true);
             break;
         case 0x70: {
             if (u32 tpl = sfx->templateGet(id)) {

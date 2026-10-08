@@ -1,0 +1,73 @@
+// rabbids::BunnyActor's radar jammer (docs/gameplay/zombie_types.md 8): the damage that sends her
+// away, her teleport points and draws, the torch's flicker (and every other zombie's clearing it),
+// whether the enemy manager still counts her.
+
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/random.h"
+
+namespace rabbids {
+
+void BunnyActor::healthSet(f32 value, bool head, bool notify) {
+    // 0x10097500 (vt+0xE0): a jammer adds every loss that doesn't kill to +0xCBC; then the Actor's
+    // (0x10255280). [I] The player manager's notice when it kills (0x101F12C0) isn't mirrored
+#pragma clang fp contract(off)
+    if (jammer_ && value < health() && 0.0f < value) jammerDamage_ = (health() - value) + jammerDamage_;
+    Actor::healthSet(value, head, notify);
+}
+
+bool BunnyActor::jammerTeleportDue() const {
+    // 0x100B2540: alive and at least m_JammerDamageBeforeTeleport (+0x484) taken since the last
+    return 0.0f < health() && jammerDamageBeforeTeleport_ <= jammerDamage_;
+}
+
+std::vector<zd_OBJ*> BunnyActor::jammerPointObjects() const {
+    // 0x100A5E40: a copy of the teleport points (+0xCB0). [I] Each the level's object of its key
+    // (the tuning's references), left out when it doesn't resolve
+    std::vector<zd_OBJ*> out;
+    for (u32 key : jammerPoints_)
+        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key)) out.push_back(o);
+    return out;
+}
+
+void BunnyActor::jammerDrawsAfterTeleport() {
+    // 0x100A5F00: the next reappearance's and re-attack's random parts (+0xCC8, +0xCCC), two draws
+    // of the table
+    jammerReappearIn_ = g_zd_RandomTable.next() * jammerReappear_[1];
+    jammerReattackIn_ = g_zd_RandomTable.next() * jammerReattack_[1];
+}
+
+bool BunnyActor::jammerAlive() const {
+    // 0x10098320: a jammer whose death isn't handled yet (+0xCC3)
+    return jammer_ && !jammerDeathHandled_;
+}
+
+void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
+    // vt+0x50's part (0x10094640), `d` the distance to the player
+#pragma clang fp contract(off)
+    if (!jammer_ || jammerDeathHandled_) {
+        // Every other zombie (and a jammer whose death is handled) clears the player's jammer
+        // curve (+0xEB8 −1; its clock 0 when one was set): docs/known-bugs.md #90
+        player.jammerCurveClear();
+        return;
+    }
+    // (Within her radius, the DRC manager's jamming (0x102AC2E0 with her object and type): [I]
+    // not mirrored, the GamePad's applications aren't)
+    if (d <= jammerRadiusNotToFlick_) {
+        player.jammerCurveClear();  // 0x10096300
+    } else if (!player.jammerCurveRunning()) {  // 0x10097A20
+        // Her flicker's clock (+0xCD4); past m_JammerTimeBetween2Flick plus its draw (+0xCD0): a new
+        // draw (0x10013170(0, MaxRand)) and one of the three curves by the generator (0x100962C0)
+        jammerFlickClock_ = jammerFlickClock_ + dt;
+        if (jammerFlick_[0] + jammerFlickIn_ < jammerFlickClock_) {
+            jammerFlickClock_ = 0.0f;
+            jammerFlickIn_ = (jammerFlick_[1] - 0.0f) * g_zd_RandomTable.next() + 0.0f;
+            player.jammerCurveStart(zd_RandomRange(0, 3));
+        }
+    } else {
+        jammerFlickClock_ = 0.0f;
+    }
+}
+
+}  // namespace rabbids

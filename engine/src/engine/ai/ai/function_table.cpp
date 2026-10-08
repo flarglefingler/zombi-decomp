@@ -39,6 +39,7 @@ AIFunctionTable build() {
     t.ACT_NodeRatioSet = act::ACT_NodeRatioSet;
     t.ACT_TreeClear = act::ACT_TreeClear;
     t.ACT_TreeGet = act::ACT_TreeGet;
+    t.CAM_View3Dto2D = cam::CAM_View3Dto2D;
     t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
     t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
     t.DYN_FlagsSet = dyn::DYN_FlagsSet;

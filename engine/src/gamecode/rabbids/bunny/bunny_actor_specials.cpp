@@ -37,6 +37,9 @@ void BunnyActor::specialsRead(const reflx::View& values) {
     jammerReattack_[1] = t.f("m_JammerTimeBeforeReAttaquingMaxRand");
     jammerFlick_[0] = t.f("m_JammerTimeBetween2Flick");
     jammerFlick_[1] = t.f("m_JammerTimeBetween2FlickMaxRand");
+    jammerDamageBeforeTeleport_ = t.f("m_JammerDamageBeforeTeleport");
+    jammerPointsRadiusMin_ = t.f("m_JammerTeleportPointsRadiusMin");
+    jammerRadiusNotToFlick_ = t.f("m_JammerRadiusNotToFlick");
     spitterSpitTime_[0] = t.f("m_Spitter_TimeBetweenTwoSpits");
     spitterSpitTime_[1] = t.f("m_Spitter_RandomTimeBetweenTwoSpits");
     spitTooFar_ = t.f("m_Spitter_TooFarToSpitRadius");
@@ -92,21 +95,28 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     jammerType_ = t.jammerType;
     if (jammer_) {
         // The radar jammer: the stats, its combo thresholds ×3 (+0x1D4..+0x1DC), +0xCC4 =
-        // m_Jammer_NeedBooh; its body unragdolled and running (+0x44 = 0, +0xACC = 0x1B; the
-        // puppet's 0x10086BF0, +0x601 and CharacterVFX's 0x10268420(1): [I] the jammer's package);
-        // the teleport points (+0xCB0); speed category 3, full rage; the flicker's and the
-        // reappearance's times, three draws of the table
+        // m_Jammer_NeedBooh; her body: its map 2 (0x10086BF0), not dismemberable (+0x601, its
+        // CharacterVFX's m_bCanGetDismembered), unragdolled and raging (+0x44 = 0, +0xACC = 0x1B,
+        // vt+0x120), her look and hum (CharacterVFX 0x10268420(1)); the teleport points (+0xCB0);
+        // speed category 3, full rage; the flicker's and the reappearance's times, three draws of
+        // the table
         maxHealth_ = jammerStats_.health;
         headshotMultiplierSet(jammerStats_.headshot);
         comboThresholdsScale(3.0f);
         jammerNeedBooh_ = t.jammerNeedBooh;
         if (BaseEnemy_Puppet* p = body()) {
+            auto* bp = dynamic_cast<BunnyPuppet*>(p);
+            if (bp) bp->jammerMapSet();
+            p->effects().canDismemberSet(false);
             p->ragdollAuthorizeSet(false);  // +0x44 m_bAuthorizeRagdoll
-            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->forcedCategorySet(0x1B);
+            if (bp) bp->forcedCategorySet(0x1B);
             p->categorySet(0x1B);
+            p->effects().jammerLookSet(true, true);
         }
         jammerPoints_ = t.jammerTeleportPoints;
-        // (+0xCBC, +0xCC0 = 0, +0xD2D = 0)
+        // +0xCBC, +0xCC0..+0xCC3 and +0xD2D cleared
+        jammerDamage_ = 0.0f;
+        cc1_ = jammerSearched_ = jammerDeathHandled_ = false;
         lethalPunch_ = false;
         speedCategory_ = 3;
         rage_ = 1.0f;

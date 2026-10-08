@@ -153,7 +153,9 @@ void EnemyManager::update(f32 dt) {
         }
         e.position = o->zd_PosGet();
         Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
-        if (m && m->alive()) {  // (vt+0x180, the jammer's 0x10098320: [I] false)
+        // Alive, or (vt+0x180: [I] false) a jammer whose death isn't handled yet (0x10098320)
+        const auto* bunny = dynamic_cast<const BunnyActor*>(m);
+        if (m && (m->alive() || (bunny && bunny->jammerAlive()))) {
             auto* det = dynamic_cast<ActorDetector*>(m);
             e.state = (!det || det->hasTarget(true) || det->perceived() == 0x2000) ? 1 : 0;
             // 0x10097A00: attacking (2) while the controller holds the player's grabber slot

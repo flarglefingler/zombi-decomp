@@ -216,6 +216,8 @@ public:
     // +0x1B4: the puppet's own list (what 0x10274E90 plays the brain's voices into, 0x10274FF0
     // stops)
     zd_SoundInstanceList& ownSounds() { return ownSounds_; }
+    // +0x18C: the untracked list (what the jammer's teleport voices play into)
+    zd_SoundInstanceList& wetSoundList() { return wetSounds_; }
     // vt+0xE0: its soft collision (the first-person puppet's +0x548, an enemy's +0x508); none for the
     // others
     virtual sharedLib::SoftCol* softColGet() { return nullptr; }

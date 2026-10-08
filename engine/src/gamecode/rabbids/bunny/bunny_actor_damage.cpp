@@ -37,7 +37,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     // point (+0xE94: [I] not mirrored, no tank in the data; docs/gameplay/zombie_types.md 6.2,
     // 11.1). Then the ActorDetector's 0x10258810: the dispatch (0x10255510) and the detector's
     // learning, not made for a push (0x8002 or 0x8004 bits) while its own puppet is in a push window
-    // (+0xA64 ≥ 0), nor (a jammer's, [I] not mirrored) while its behaviour 0x50 runs (0x1025DA10)
+    // (+0xA64 ≥ 0), nor a jammer's while her teleport (behaviour 0x50) runs (0x1025DA10)
     const Puppet* first = puppet_ ? puppet_->puppetOfKind(0) : nullptr;
     if (jammer_ || (first && first->category(6))) {
         Entity* s = paf.sender.get();  // 0x1025C1C0
@@ -45,6 +45,7 @@ void BunnyActor::pafReceive(const zd_Paf& paf) {
     }
     const auto* bp = dynamic_cast<const BunnyPuppet*>(enemyPuppet());  // vt+0xA4
     const bool dispatch =
+        !(jammer_ && isRunning(0x50)) &&
         !(bp && 0 <= bp->pushedId() && ((paf.type & 0x8002) == 0x8002 || (paf.type & 0x8004) == 0x8004));
     zd_Paf p = paf;  // (the receiver changes the paf it's handed)
     explosiveTrigger(p);

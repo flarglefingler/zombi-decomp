@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "abi/handles.h"
+#include "rabbids/sound/sound_kit_player.h"
 #include "core/math.h"
 #include "rabbids/vfx/dismemberment.h"
 #include "rabbids/vfx/hit_entry.h"
@@ -34,6 +35,22 @@ public:
     // the body's smoke let go, +0x1B5 off
     void superLookStart();
     void superLookStop();
+    // The radar jammer (character_vfx_jammer.cpp; docs/gameplay/zombie_types.md 8): her look on
+    // (0x10268420: DistortWave 0x15 and EyesFX 0x16, m_JammerMagnetic_SFXTemplate linked to Hips
+    // once, +0x324 / +0x328; with `sound` the hum, item 0x11D, into +0x224) or off (0x10268530);
+    // the teleport's ghost (0x10268630: m_JammerTeleport_PuppetTemplate facing `dir` with its two
+    // effects on its Hips, +0x32C / +0x330) and its end (0x10268930); the flash where she reappears
+    // (0x102685F0); the exploding death (0x102682B0: the Death channel 0x17 for `time`,
+    // m_JammerExplodingDeath_SFXTemplate at the Hips) and its clock in the update
+    void jammerLookSet(bool on, bool sound);
+    void ghostMake(core::Vec3 dir);
+    void ghostDestroy();
+    void teleportFlash();
+    void explodingDeath(f32 time);
+    void deathShaderUpdate(f32 dt);
+    f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
+    // +0x2D: the take's m_bCanGetDismembered off for a jammer (her puppet's +0x601)
+    void canDismemberSet(bool on) { canDismember_ = on; }
     // 0x10264C00 and the fields of 0x1026BB30. The constructor takes one value of the gamecode's
     // random table (+0x33C = (value + 1) × 0.4: the first period of the rain's check, 0x1026AF90,
     // which the init sets back to 0; docs/gameplay/zombie_types.md 12.4)
@@ -140,6 +157,19 @@ private:
     // The reflected fields (0x1026BB30)
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
+    u32 explodingDeath_ = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
+    u32 magnetic_ = 0;           // +0x160: m_JammerMagnetic_SFXTemplate
+    f32 timeJamDeathShader_ = 0; // +0x168: m_TimeJamDeathShader
+    u32 ghostTpl_ = 0;           // +0x16C: m_JammerTeleport_PuppetTemplate
+    u32 ghostSfxTpl_ = 0;        // +0x174: m_JammerTeleport_PuppetSFXTemplate
+    u32 teleportSfxTpl_ = 0;     // +0x17C: m_JammerTeleport_SFXTemplate
+    zd_SoundInstanceList jammerHum_{{0}, 0};  // +0x224 (0x1000D3F0(0, 0))
+    f32 deathShaderClock_ = -1;  // +0x31C: the Death channel's clock, −1 off
+    f32 deathShaderTime_ = 0;    // +0x320
+    zd_OBJRef* magneticRef_ = nullptr;  // +0x324
+    i64 magneticLink_ = -1;             // +0x328
+    zd_OBJRef* ghostRef_ = nullptr;     // +0x32C
+    zd_OBJRef* ghostSfxRef_ = nullptr;  // +0x330
     u32 superBody_ = 0;          // +0x40: m_SuperZombie_SFXTemplate_Body
     u32 superArm_ = 0;           // +0x48: m_SuperZombie_SFXTemplate_Arm
     bool super_ = false;         // +0x1B5

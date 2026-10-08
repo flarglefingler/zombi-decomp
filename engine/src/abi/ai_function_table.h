@@ -43,7 +43,9 @@ struct AIFunctionTable {
     void (*ACT_TreeClear)(zd_MDF* kit);  // 157, exe 0x8011F0: the component's tree emptied
     i64 (*ACT_TreeGet)(zd_MDF* kit, i64 node, i64 item);  // 158, exe 0x832050: the tree of the action node's item node `item`
     f32 (*ACT_ItemSpeedGet)(zd_MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
-    void* zd_unused_160_203[44];
+    void* zd_unused_160_198[39];
+    void (*CAM_View3Dto2D)(i64 viewport, const core::Vec3* position, core::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
+    void* zd_unused_200_203[4];
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
@@ -96,7 +98,7 @@ struct AIFunctionTable {
     void* zd_unused_590_590[1];
     void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
     void* zd_unused_592_611[20];
-    i64 (*LIG_TypeGet)(zd_MDF* light);  // 612: the light modifier's .lig type byte (+0xC0)
+    i64 (*LIG_TypeGet)(zd_MDF* light);  // 612, exe ?: the light modifier's .lig type byte (+0xC0)
     void* zd_unused_613_619[7];
     i64 (*MATANIM_CreateInstanceAnim)(zd_MDF* visual, i64 sub);  // 620, exe 0x7D5460: the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one (0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it
     f32 (*MATANIM_GetFloat)(i64 inst, i64 level, i64 param);  // 621, exe 0x7D5A60: a layer's float parameter (0x499C30: the class's vt+0x68; SplashRabbids 0x1C the clock, 0x1D the threshold, 0x1E the opacity), -1 without an instance
@@ -355,6 +357,7 @@ static_assert(offsetof(AIFunctionTable, ACT_NodeRatioSet) == 153 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemSpeedGet) == 159 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_View3Dto2D) == 199 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_CrossableSet) == 404 * sizeof(void*));
@@ -390,10 +393,10 @@ static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustPressed) == 585 * size
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustReleased) == 586 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonPressed) == 589 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseMove) == 591 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, LIG_TypeGet) == 612 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnim) == 620 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetFloat) == 621 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetInt) == 622 * sizeof(void*));
-static_assert(offsetof(AIFunctionTable, LIG_TypeGet) == 612 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_SetFloat) == 625 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_SetInt) == 628 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MAT_SubCountGet) == 649 * sizeof(void*));

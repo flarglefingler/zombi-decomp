@@ -261,6 +261,20 @@ void Modifier::zd_RenderChanged(bool) {
         if (!(l.type & 1)) l.object->zd_RenderedUpdate();
 }
 
+void Modifier::zd_Teardown() {
+    // 0x6A0AA0
+    for (const Link& l : links_) {
+        if (!l.object) continue;
+        if (!(l.type & 1)) {
+            l.object->world().destroy(*l.object);
+        } else if (l.object->zd_tableLink && l.object->zd_tableLink->table == this) {
+            l.object->zd_tableLink.reset();
+        }
+    }
+    links_.clear();
+    nextSerial_ = 0;  // (+0x60 = 0)
+}
+
 void Modifier::zd_LinkForget(const obj::GameObject& object) {
     // 0x632690's part: the object's link found (0x6A0C70: the first whose object it is, by serial)
     // and undone (0x6A09F0)

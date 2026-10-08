@@ -74,6 +74,7 @@ public:
     f32 timeDead() const { return timeDead_; }
     // vt+0x170 (0x1006D3B0): m_DeathDuration (+0x228)
     f32 deathDuration() const { return deathDuration_; }
+    void deathDurationSet(f32 d) { deathDuration_ = d; }  // (the jammer's finished death: 0)
     // vt+0x184 (0x10254C80: true; BunnyActor's 0x10095CC0): the death's time may run
     virtual bool deathClockOn() const { return true; }
     // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010

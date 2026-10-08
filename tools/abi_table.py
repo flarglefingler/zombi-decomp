@@ -50,6 +50,8 @@ ENTRIES = [
     (158, 'i64', 'zd_MDF* kit, i64 node, i64 item', "the tree of the action node's item node `item`", None),
     (159, 'f32', 'zd_MDF* kit, i64 action, i64 item',
      "the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)", None),
+    (199, 'void', 'i64 viewport, const core::Vec3* position, core::Vec3* out',
+     "the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth", None),
     (204, 'void', 'i64 viewport, f32 focal', "the viewport's vertical field of view (rad), clamped to 0.05..2.8", None),
     (208, 'void', 'i64 viewport, zd_OBJ* camera', "the viewport's view from the camera object's matrix", None),
     (404, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's crossable mask (+0x2BC) |= set, &= ~clear", '0x7B2460'),
@@ -88,6 +90,7 @@ ENTRIES = [
     (586, 'i64', 'i64 buttonMask', 'the mouse button went up since the last frame', None),
     (589, 'i64', 'i64 buttonMask', 'the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)', None),
     (591, 'void', 'core::Vec3* move', "the mouse's move since the last frame, in counts (x right, y down)", None),
+    (612, 'i64', 'zd_MDF* light', "the light modifier's .lig type byte (+0xC0)", None),
     (620, 'i64', 'zd_MDF* visual, i64 sub',
      "the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one "
      "(0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it", None),

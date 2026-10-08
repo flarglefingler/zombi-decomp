@@ -20,6 +20,12 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
     boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
     boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
+    explodingDeath_ = v.keyField("m_JammerExplodingDeath_SFXTemplate").value_or(0);
+    magnetic_ = v.keyField("m_JammerMagnetic_SFXTemplate").value_or(0);
+    timeJamDeathShader_ = v.f32Field("m_TimeJamDeathShader").value_or(0.0f);
+    ghostTpl_ = v.keyField("m_JammerTeleport_PuppetTemplate").value_or(0);
+    ghostSfxTpl_ = v.keyField("m_JammerTeleport_PuppetSFXTemplate").value_or(0);
+    teleportSfxTpl_ = v.keyField("m_JammerTeleport_SFXTemplate").value_or(0);
     superBody_ = v.keyField("m_SuperZombie_SFXTemplate_Body").value_or(0);
     superArm_ = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
     spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
@@ -109,10 +115,11 @@ void CharacterVFX::clear(bool start) {
     stuck_.clear();
     for (zd_OBJRef*& r : cutFx_) Puppet::effectDestroy(r);
     cutFx_.clear();
-    // (0x10268930 the special zombies' objects: [I] none here.) Channel 0x3D off for regions 0x30
-    // (0x102742D0); the super zombie's and the spitter's body smoke let go, their flags off (+0x1B5,
-    // +0x1B4; their arms' smoke goes at the next update). (+0x1F8 and +0x1F4's effects: [I] the
-    // screamer's and the jammer's packages)
+    // The jammer's ghost ended (0x10268930). Channel 0x3D off for regions 0x30 (0x102742D0); the
+    // super zombie's and the spitter's body smoke let go, their flags off (+0x1B5, +0x1B4; their
+    // arms' smoke goes at the next update). (+0x1F8 and +0x1F4's effects: [I] the screamer's
+    // package)
+    ghostDestroy();
     puppet_->channelSet(0x3D, false, 0x30);
     if (superBodyFx_) Puppet::effectDestroy(superBodyFx_);
     super_ = false;
@@ -141,6 +148,7 @@ void CharacterVFX::update(f32 dt) {
     mouthUpdate(dt);  // 0x10265540
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
+    deathShaderUpdate(dt);  // (the jammer's Death channel, character_vfx_jammer.cpp)
     // (+0x31C's channel 0x17 and 0x1026AF90 the rain: [I] not mirrored, as the header says)
     superArms();    // 0x1026AAC0
     // (0x1026A360 / 0x1026A790 the water curtains: [I] not mirrored, as the header says)

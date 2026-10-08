@@ -276,6 +276,30 @@ void PlayableActor::flashLightUpdate(f32 dt) {
     }
 }
 
+void PlayableActor::jammerCurveStart(i32 i) {
+    // 0x100962C0
+    fadeIn_ = false;
+    fadeOut_ = false;  // (+0xEAD as a word)
+    blinkMode_ = -1;
+    cinematicMode_ = -1;
+    jammerMode_ = i;
+    curveTime_ = 0;
+}
+
+void PlayableActor::jammerCurveClear() {
+    // 0x10096300
+    const i32 was = jammerMode_;
+    jammerMode_ = -1;
+    if (-1 < was) curveTime_ = 0;
+}
+
+bool PlayableActor::jammerCurveRunning() const {
+    // 0x10097A20
+    if (jammerMode_ < 0 || jammerMode_ > 2 || !jammerCurves_[jammerMode_]) return false;
+    const f32 maxX = g_AIFunctionTable->MTH_FloatCurveMaxXGet(jammerCurves_[jammerMode_]);
+    return curveTime_ <= maxX && maxX != curveTime_;
+}
+
 void PlayableActor::switchFlashLightMode(int mode) {
     // Exec_SwitchPlayerFlashLightMode (0x10022F90) and the mode setters (0x10024190 clear,
     // 0x10024110 fade in, 0x10024150 fade out, 0x10024090 blink, 0x100240D0 cinematic): each

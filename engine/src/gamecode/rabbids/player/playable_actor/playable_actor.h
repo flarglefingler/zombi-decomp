@@ -403,6 +403,13 @@ public:
     // the curve modes, 1 fades in, 2 fades out, 3..12 blink curve 0..9, 13..22 cinematic curve
     // 0..9, 23 switches it off.
     void switchFlashLightMode(int mode);
+    // The radar jammer's torch curves (playable_actor_flash_light.cpp; docs/gameplay/zombie_types.md
+    // 8.3): 0x100962C0 starts curve `i` of m_flashLight_JammerCurve (the other modes off, +0xEB8 = i,
+    // its clock +0xEBC 0); 0x10096300 clears it (+0xEB8 −1, the clock 0 when one was set);
+    // 0x10097A20: one is set and its clock is still short of its curve's end
+    void jammerCurveStart(i32 i);
+    void jammerCurveClear();
+    bool jammerCurveRunning() const;
 
 protected:
     // vt+0xC4 (0x1017B820): 10

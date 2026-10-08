@@ -77,6 +77,10 @@ public:
     bool detectorRun() const { return run_; }
     // 0x102584A0: the perception's state reset (the brain's init, the jammer's teleport)
     void perceptionReset();
+    // 0x102589B0: what it perceives forgotten (the jammer's teleport): each player's slot's
+    // detection (flags 4 and 8 off, its distance and timer 0), the attacker (+0x410), the
+    // perceived bits (+0x434) and the stimulus' entity (+0x414)
+    void perceptionForget();
     // 0x10258C20: a player target's chase flag (its slot's flag 0x10) from the chase's path
     void chaseFlagSet(const Entity* target, bool on);
     // +0x464: a one-shot torch detection on the next update (the jammer's reappearance)

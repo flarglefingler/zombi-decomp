@@ -509,6 +509,10 @@ void Objects::flush() {
             if (o->control & obj::GameObject::kControlDestroyRequested)
                 for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);
             if (o->zd_tableLink && o->zd_tableLink->table) o->zd_tableLink->table->zd_LinkForget(*o);
+            // Its table's links undone (0x6A0AA0, the table's vt+0x14): its shapes' copies destroyed
+            // (they go in this flush too), the objects linked to it let go
+            for (const auto& m : o->modifiers())
+                if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->zd_Teardown();
             // Its AI modifiers' teardown (0x7049A0 -> 0x706450(0)) takes their world callbacks out
             // (0x6059A0)
             if (worldCallbacks_)
