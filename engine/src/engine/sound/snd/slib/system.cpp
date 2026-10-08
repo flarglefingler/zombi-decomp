@@ -16,6 +16,7 @@ constexpr u32 kDefaultSceneMix = 0x87006F28;  // _Smx_Config.smx, if default.cfg
 constexpr u32 kDefaultVariables = 0x87006F2A; // Variables_SWITCH.sva, likewise
 constexpr u32 kDefaultCategories = 0x87006F2C; // Categories.sca, likewise
 constexpr u32 kDefaultMicroConfig = 0x87006F29; // _Mic_Config.mic, likewise
+constexpr u32 kDefaultPropagationConfig = 0x8B00EC7D; // Default_Propagation.spo
 constexpr int kMaxDepth = 8;                   // nested multi-players
 
 // FUN_005CA5E0: an index drawn with probability weights[i] / sum; -1 when the weights sum to
@@ -63,6 +64,7 @@ Config parseConfig(const std::string& text) {
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
         if (key == "SND_SceneMix") c.sceneMix = u32(v);
+        else if (key == "SND_PropagationConfigFile") c.propagationConfig = u32(v);
         else if (key == "SND_SoundVariablesFile") c.variables = u32(v);
         else if (key == "SND_Category") c.categories = u32(v);
         else if (key == "SND_MicroConfig") c.microConfig = u32(v);
@@ -139,6 +141,7 @@ struct System::Snapshot {
 struct System::Instance {
     InstanceId id = 0;
     PlayParams params;
+    Propagation::Probe propagation;
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
     f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
@@ -180,6 +183,16 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
     if (!config_.variables) config_.variables = kDefaultVariables;
     if (!config_.categories) config_.categories = kDefaultCategories;
     if (!config_.microConfig) config_.microConfig = kDefaultMicroConfig;
+    if (!config_.propagationConfig) config_.propagationConfig = kDefaultPropagationConfig;
+    if (auto bytes = lib_.read(config_.propagationConfig)) {
+        try {
+            res::Resource resource(std::move(*bytes));
+            resource.expectTag("SPO_");
+            propagation_ = Propagation(Propagation::parse(resource.data()));
+        } catch (const std::exception& ex) {
+            LOG_WARN("propagation config: %s", ex.what());
+        }
+    }
     // The first (FPS A) micro in the shipped MIC_ v0x1008 has two pairs of
     // angular thresholds at file +0x34..+0x40. 0x5F3310 reads these from the
     // active micro at +0x10/+0x18 for the two listener axes.
@@ -1047,6 +1060,12 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
             }
         }
+        if (filter && inst.params.positioned) {
+            // 0x5F5612 -> 0x5CF1F0: the propagation probe's +0x1D0, clamped to the
+            // filter insert's floor, then the lesser cutoff wins (0x5F52A0).
+            lowpass = std::min(lowpass, std::clamp(inst.propagation.cutoff,
+                                                   filter->occlusionFrequency, 20000u));
+        }
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
         // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its
         // voice this way (docs/formats/sound.md, User inserts)
@@ -1197,6 +1216,8 @@ void System::update(f32 dt) {
             inst.hasLastPosition = true;
         }
         inst.lastPosition = inst.params.position;
+        if (inst.params.positioned)
+            propagation_.step(inst.propagation, listener_.position, inst.params.position, dt);
         if (inst.stopping && !inst.sets.empty()) {
             inst.stopAge += dt;
             if (inst.stopAge >= inst.stopDuration) {

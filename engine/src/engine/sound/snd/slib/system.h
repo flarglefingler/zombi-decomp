@@ -15,6 +15,7 @@
 #include "snd/slib/category.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/pan.h"
+#include "snd/slib/propagation.h"
 #include "snd/slib/set.h"
 #include "snd/slib/smp.h"
 #include "snd/slib/smx.h"
@@ -40,6 +41,7 @@ namespace snd {
 // The project config (default.cfg, tag CFG_, text; SND_* keys read by 0x5D0C70).
 struct Config {
     u32 sceneMix = 0;                            // SND_SceneMix: _Smx_Config.smx
+    u32 propagationConfig = 0;                   // SND_PropagationConfigFile: Default_Propagation.spo
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
     u32 categories = 0;                          // SND_Category: Categories.sca
     u32 microConfig = 0;                         // SND_MicroConfig: _Mic_Config.mic
@@ -115,6 +117,11 @@ public:
     // SNF's 0x6DE130 callback, installed by the active sound world. A zero cutoff means that
     // no field occlusion applies to the source. Only filter inserts with bit 31 ask for it.
     void setOcclusionEvaluator(std::function<u32(core::Vec3)> callback) { occlusion_ = std::move(callback); }
+    // SLib's propagation object uses the registered physics and navigation interfaces; each
+    // positioned instance owns its cutoff probe (0x5CFBA0 / 0x5CF1F0).
+    void setPropagationInterfaces(physics::Interface* physics, navigation::Interface* navigation) {
+        propagation_.interfaces(physics, navigation);
+    }
 
     // Switch variables (0xC32510 -> 0x5CAD00). A value the variable doesn't list becomes its
     // first value; a global variable (the .sva flag) has one value whatever the owner. A switch
@@ -216,6 +223,7 @@ private:
     bool background_;
     Listener listener_;
     PanThresholds panThresholds_;
+    Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;

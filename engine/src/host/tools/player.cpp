@@ -106,6 +106,9 @@
 // --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
 // --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
 // past 2 cm (tools/motion_listing.h).
+// --sound-wav /tmp/check.wav writes the game's mixed audio during this scripted run for listening;
+// --sound-probe SET,x,y,z repeats a positioned set every 120 frames (or --sound-probe-every N)
+// so a door's closed/open filter can be compared with the same source. Keep WAVs outside the repo.
 // --motion [NAME] prints on each row every MOTION body of the run-time objects (those whose object's
 // name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
 // group, its position, and for a bone-linked body the largest difference between its matrix and its
@@ -127,6 +130,7 @@
 #include <unordered_map>
 #include <bit>
 #include <functional>
+#include <fstream>
 #include <map>
 #include <cmath>
 #include <cstdio>
@@ -175,6 +179,10 @@ int main(int argc, char** argv) {
     bool torch = false;
     bool withSound = false;
     bool soundFilters = false;  // --sound-filters
+    std::string soundWav;      // --sound-wav: the frame audio, outside the repository
+    std::string soundProbeSet; // --sound-probe SET,x,y,z: repeat a positioned source for door checks
+    core::Vec3 soundProbePosition;
+    u32 soundProbeEvery = 120;
     bool breath = false;
     bool anim = false;
     bool interact = false;
@@ -401,6 +409,22 @@ int main(int argc, char** argv) {
             withSound = true;
         } else if (a == "--sound-filters") {
             soundFilters = withSound = true;
+        } else if (a == "--sound-wav") {
+            soundWav = value();
+            withSound = true;
+        } else if (a == "--sound-probe") {
+            const std::string arg = value();
+            const size_t comma = arg.find(',');
+            if (comma == std::string::npos ||
+                std::sscanf(arg.c_str() + comma + 1, "%f,%f,%f", &soundProbePosition.x,
+                            &soundProbePosition.y, &soundProbePosition.z) != 3) {
+                std::fprintf(stderr, "--sound-probe needs SET,x,y,z\n");
+                return 2;
+            }
+            soundProbeSet = arg.substr(0, comma);
+            withSound = true;
+        } else if (a == "--sound-probe-every") {
+            soundProbeEvery = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--breath") {
             breath = withSound = true;
         } else if (a == "--start") {
@@ -429,6 +453,7 @@ int main(int argc, char** argv) {
     std::unique_ptr<snd::System> sound;
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
+        sound->setPropagationInterfaces(&player.physics(), &player.navigation());
         player.setSound(sound.get());
     }
     // --fields: the level's sound world, whose binds the doors open and close
@@ -720,6 +745,15 @@ int main(int argc, char** argv) {
     // --sound: the audio of a frame, at the mixer's rate (stereo)
     const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
     std::vector<f32> mixBuffer;
+    std::vector<i16> soundPcm;
+    u32 soundProbeKey = soundProbeSet.empty() ? 0 : lib.keyByName(soundProbeSet);
+    if (!soundProbeSet.empty() && !soundProbeKey && soundProbeSet.find('.') == std::string::npos)
+        soundProbeKey = lib.keyByName(soundProbeSet + ".set");
+    if (!soundProbeSet.empty() && !soundProbeKey) {
+        std::fprintf(stderr, "no sound probe set %s\n", soundProbeSet.c_str());
+        return 2;
+    }
+    std::vector<snd::System::InstanceId> soundProbes;
     // --breath: the breath list's last item, instance, playing state and what the instance plays
     i32 breathItem = -1, breathInstance = 0;
     bool breathPlaying = false;
@@ -1240,6 +1274,15 @@ int main(int argc, char** argv) {
                                 sound->gameParam(11));
                 const core::Mat4& cam = player.viewMatrix();
                 const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
+                if (soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
+                    snd::PlayParams probe;
+                    probe.positioned = true;
+                    probe.position = soundProbePosition;
+                    const auto id = sound->play(soundProbeKey, u32(snd::SlibType::Set), probe);
+                    soundProbes.push_back(id);
+                    std::printf("%6u %7.3f sound probe %s at %.3f,%.3f,%.3f -> %u\n", frame, frame * dt,
+                                soundProbeSet.c_str(), probe.position.x, probe.position.y, probe.position.z, id);
+                }
                 if (soundWorld) {
                     soundWorld->update(dt, listener);  // (the fields and emitters, then the system)
                 } else {
@@ -1250,6 +1293,15 @@ int main(int argc, char** argv) {
                 // voices, so the instances run their course and end as they would on a device
                 mixBuffer.resize(size_t(mixFrames) * 2);
                 sound->render(mixBuffer.data(), mixFrames);
+                if (soundProbeKey && frame % 15 == 0)
+                    for (auto id : soundProbes)
+                        for (const auto& v : sound->voices(id))
+                            if (!v.snapshot)
+                                std::printf("%6u %7.3f sound probe filter %u: low-pass %u Hz\n", frame, frame * dt,
+                                            id, v.lowpass);
+                if (!soundWav.empty())
+                    for (f32 x : mixBuffer)
+                        soundPcm.push_back(i16(std::clamp(x, -1.0f, 1.0f) * 32767.0f));
                 if (soundFilters)
                     for (snd::System::InstanceId id : started)
                         for (const auto& v : sound->voices(id))
@@ -1300,6 +1352,22 @@ int main(int argc, char** argv) {
                         if (z.status >= 0) zombieRow(frame, z);
             }
         }
+    }
+    if (!soundWav.empty()) {
+        std::ofstream wav(soundWav, std::ios::binary);
+        if (!wav) {
+            std::fprintf(stderr, "can't write %s\n", soundWav.c_str());
+            return 1;
+        }
+        auto u32le = [&](u32 v) { wav.write(reinterpret_cast<const char*>(&v), 4); };
+        auto u16le = [&](u16 v) { wav.write(reinterpret_cast<const char*>(&v), 2); };
+        const u32 bytes = u32(soundPcm.size() * sizeof(i16));
+        wav.write("RIFF", 4); u32le(36 + bytes);
+        wav.write("WAVEfmt ", 8); u32le(16); u16le(1); u16le(2);
+        u32le(sound->outputRate()); u32le(sound->outputRate() * 4); u16le(4); u16le(16);
+        wav.write("data", 4); u32le(bytes);
+        wav.write(reinterpret_cast<const char*>(soundPcm.data()), bytes);
+        std::printf("sound WAV %s: %.2f s\n", soundWav.c_str(), f64(soundPcm.size()) / (2 * sound->outputRate()));
     }
     return 0;
 }

@@ -133,6 +133,7 @@ public:
     // as the world load does (nav/modifier.h), whose master navmeshes navigation::Interface (in the
     // registry since the start) paths over.
     void loadNavigation(const std::vector<u32>& worldKeys);
+    navigation::Implementation& navigation() { return navigation_; }
     const navigation::Implementation& navigation() const { return navigation_; }
     // MOTION's manager, its worlds and the run-time objects' entities in them (tools)
     const motion::Physics& motion() const { return motion_; }
