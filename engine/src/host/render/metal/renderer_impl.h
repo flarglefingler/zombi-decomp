@@ -674,7 +674,7 @@ struct Renderer::Impl {
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
-    std::shared_ptr<const k3d::Light> probeCloud;  // for the particles' SH
+    std::vector<k3d::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
     id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
     u32 quadIndexCapacity = 0;       // quads
     // One particle draw this frame: a batch of quads with one material layer.

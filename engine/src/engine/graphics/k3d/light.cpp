@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 
 namespace k3d {
 
@@ -248,7 +247,13 @@ Light parseLight(const res::Resource& resource) {
 }
 
 bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
-    if (probes.empty()) return false;
+    // 0x4CF790 rejects an out-of-range 64 x 64 XY cell index. Within the cell it tries
+    // the cached tetrahedron, then the cell's list in order; 0x4CF8D0 accepts only a tetrahedron
+    // containing the point. The caller has no persistent cache, so the list alone suffices.
+    if (probes.empty() || !gridX || !gridY || gridMax.x <= gridMin.x || gridMax.y <= gridMin.y) return false;
+    const int cx = int((p.x - gridMin.x) / (gridMax.x - gridMin.x) * gridX);
+    const int cy = int((p.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);
+    if (cx < 0 || cy < 0 || cx >= gridX || cy >= gridY) return false;
     auto weigh = [&](const std::array<u16, 4>& t, f32 w[4]) {
         core::Vec3 a = probes[t[0]].position, b = probes[t[1]].position, c = probes[t[2]].position,
                    d = probes[t[3]].position;
@@ -259,48 +264,22 @@ bool ProbeCloud::sample(core::Vec3 p, f32 out[16]) const {
         w[2] = core::dot(ab, core::cross(ap, ad)) / det;
         w[3] = core::dot(ab, core::cross(ac, ap)) / det;
         w[0] = 1 - w[1] - w[2] - w[3];
-        return true;
+        return std::min({w[0], w[1], w[2], w[3]}) >= 0.0f;
     };
 
-    // Tetrahedra overlapping p's grid cell; take the one p is most inside of.
-    const std::array<u16, 4>* best = nullptr;
-    f32 bestW[4], bestScore = -std::numeric_limits<f32>::infinity();
-    if (gridX && gridY && gridMax.x > gridMin.x && gridMax.y > gridMin.y) {
-        int cx = int((p.x - gridMin.x) / (gridMax.x - gridMin.x) * gridX);
-        int cy = int((p.y - gridMin.y) / (gridMax.y - gridMin.y) * gridY);
-        cx = std::clamp(cx, 0, int(gridX) - 1);
-        cy = std::clamp(cy, 0, int(gridY) - 1);
-        size_t cell = size_t(cy) * gridX + cx;
-        for (u32 i = 0; i < cellCounts[cell]; i++) {
-            u16 ti = cellTetras[cellFirst[cell] + i];
-            if (ti >= tetras.size()) continue;
-            f32 w[4];
-            if (!weigh(tetras[ti], w)) continue;
-            f32 score = std::min({w[0], w[1], w[2], w[3]});
-            if (score > bestScore) {
-                bestScore = score;
-                best = &tetras[ti];
-                std::copy(w, w + 4, bestW);
-            }
-        }
-    }
-    std::fill(out, out + 16, 0.0f);
-    if (best && bestScore > -0.25f) {
-        f32 sum = 0;
-        for (f32& w : bestW) sum += (w = std::max(w, 0.0f));
-        for (int k = 0; k < 4; k++) {
-            for (int j = 0; j < 16; j++) out[j] += probes[(*best)[k]].sh[j] * bestW[k] / sum;
-        }
+    const size_t cell = size_t(cy) * gridX + cx;
+    for (u32 i = 0; i < cellCounts[cell]; i++) {
+        const u16 ti = cellTetras[cellFirst[cell] + i];
+        if (ti >= tetras.size()) continue;
+        f32 w[4];
+        const auto& t = tetras[ti];
+        if (!weigh(t, w)) continue;
+        for (int j = 0; j < 16; j++)
+            out[j] = probes[t[0]].sh[j] * w[0] + probes[t[1]].sh[j] * w[1] +
+                     probes[t[2]].sh[j] * w[2] + probes[t[3]].sh[j] * w[3];
         return true;
     }
-    const ShProbe* nearest = &probes[0];
-    f32 nearestDist = std::numeric_limits<f32>::infinity();
-    for (const ShProbe& pr : probes) {
-        f32 d = core::length(pr.position - p);
-        if (d < nearestDist) nearestDist = d, nearest = &pr;
-    }
-    std::copy(nearest->sh, nearest->sh + 16, out);
-    return true;
+    return false;
 }
 
 }  // namespace k3d

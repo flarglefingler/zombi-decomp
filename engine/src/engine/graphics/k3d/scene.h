@@ -246,7 +246,7 @@ struct Scene {
     std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;
     std::vector<SceneRenderParams> renderParams;
-    std::shared_ptr<const Light> probeCloud;         // the first PointCloud light, if any
+    std::vector<SceneLight> probeClouds;              // active PointCloud items, in world order (0x4D0570)
     std::optional<wor::RenderSettings> settings;     // from the first world that has them
     // World modifiers: the .rdp files in the worlds' .mdf lists, global render settings that
     // compete by priority (only those applied at start count without scripts).
@@ -289,5 +289,9 @@ struct Scene {
 };
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);
+
+// 0x4D0570: try each active point cloud whose oriented influence box contains p; the first
+// cloud with a containing tetrahedron supplies PS_SHData. No sample means ambient only.
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16]);
 
 }  // namespace k3d

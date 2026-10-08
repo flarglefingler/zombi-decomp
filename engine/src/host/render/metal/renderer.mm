@@ -93,7 +93,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         }
     }
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
-    probeCloud = scene.probeCloud;
+    probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
         LOG_INFO("renderer: smog volume %s at %.1f %.1f %.1f, radius %.1f, mode %u, noise scale %.2f speed %.2f intensity %.2f",
                  assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
@@ -162,7 +162,7 @@ Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e,
     const core::Vec3 half{0.5f * (d.boundsMax[0] - d.boundsMin[0]), 0.5f * (d.boundsMax[1] - d.boundsMin[1]),
                           0.5f * (d.boundsMax[2] - d.boundsMin[2])};
     // SH at the emitter (the probe cloud), like any object without a lightmap
-    if (probeCloud && probeCloud->probeCloud && probeCloud->probeCloud->sample(center, du.sh)) du.params[0] = 1;
+    if (k3d::sampleProbeClouds(probeClouds, center, du.sh)) du.params[0] = 1;
     g.radius = std::max(core::length(half), 1.0f);
     if (d.renderType == 2) setupMeshParticles(g, e, assets);
     for (int layer : drawnLayers(e.materialKey, assets)) {

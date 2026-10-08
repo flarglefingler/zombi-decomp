@@ -265,10 +265,10 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
             g.halfDiagonal = core::length(m.transformPoint(hi - lo) - m.transformPoint({0, 0, 0})) * 0.5f;
         }
     }
-    if (d.dynamicSh && probeCloud && probeCloud->probeCloud) {
+    if (d.dynamicSh && !probeClouds.empty()) {
         if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
             const core::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            d.uniforms.params[0] = probeCloud->probeCloud->sample(c, d.uniforms.sh) ? 1 : 0;
+            d.uniforms.params[0] = k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh) ? 1 : 0;
         }
     }
 }

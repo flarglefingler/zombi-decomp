@@ -81,6 +81,8 @@ RENDERS=(
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
   "swamp_crypt_gate_loaded||--wog M04M05_FrontSwamptoFrontGates --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
   "ravens_flat_outer_wall||--wog M08_RavensFlatSASStoRavensFlat --fov 60 --camera 112.160,22.437,6.271,68.9,23.4 --time 0.39"
+  "ravens_arms_torch_on||--wog M08_RavensFlatSASStoRavensFlat --play --play-start 112.16,22.437,4.7,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
+  "ravens_arms_torch_off||--wog M08_RavensFlatSASStoRavensFlat --play --play-start 112.16,22.437,4.7,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;2~F;60~.;45~RMB"
   "ravens_flat_disco_room||--wog M08_RavensFlatSASStoRavensFlat --fov 48.82 --camera 109.0,47.8,16.7,326.5,1.5 --time 0.39"
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-start -307.6,46.0,6.0,270 --play-input 40~."

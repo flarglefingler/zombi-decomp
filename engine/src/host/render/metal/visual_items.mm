@@ -113,8 +113,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         }
         // SH from the probe cloud for a dynamic instance without a lightmap (0x529FF0 -> 0x4D04E0):
         // at the binding's position (its Hips) when it has one, else the bounds' centre
-        if (it.dynamicState >= 3 && probeCloud && probeCloud->probeCloud &&
-            probeCloud->probeCloud->sample(skinned ? it.skinPosition : center, du.sh))
+        if (it.dynamicState >= 3 && k3d::sampleProbeClouds(probeClouds, skinned ? it.skinPosition : center, du.sh))
             du.params[0] = 1;
         // The depth range (draw mask 0x100, 0x4D3E70 / 0x497E30): +0xBC = 1 - min(0.05 x f, 0.999),
         // f the .vii's +0xAC, or the camera's +0x120 when that's 0; the draw sets it as the
