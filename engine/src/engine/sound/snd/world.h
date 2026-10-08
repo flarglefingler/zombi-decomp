@@ -31,6 +31,8 @@ public:
     ~SoundWorld();
 
     void update(f32 dt, const Listener& listener);
+    // Offline sound diagnostics: keep field states and room mixes, omit ambient beds/emitters.
+    void setSourceOnly(bool on) { sourceOnly_ = on; }
     // "Hall · reverb Hall" for the window title: the current areas of each field.
     std::string status() const;
     // Every emitter and field with what it will do (ZD_SND_LIST=1).
@@ -73,6 +75,7 @@ public:
 private:
     void updateEmitter(Emitter& e, f32 dt);
     void updateField(Field& f);
+    u32 occlusionFrequency(core::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries
     bool playCondition(const Emitter& e) const;
     bool stopCondition(const Emitter& e) const;
@@ -83,6 +86,7 @@ private:
     Listener listener_;
     std::vector<std::unique_ptr<Emitter>> emitters_;
     std::vector<std::unique_ptr<Field>> fields_;
+    bool sourceOnly_ = false;
 };
 
 }  // namespace snd

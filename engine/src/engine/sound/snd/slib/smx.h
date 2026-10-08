@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -15,6 +16,25 @@
 namespace snd {
 
 struct SceneMix {
+    struct ReverbPreset {
+        bool defined = false;
+        // Type 1, EA55 version 3 (0x5F8C30): the 13 native parameter words read by the PC
+        // executable. Word 0 is the wet level in millibels; 1 is reflections delay in ms;
+        // words 2..4 pack 12 byte parameters; 5..12 are room filter, gains, decay, density
+        // and size. The DSP using them is intentionally not XAPOFX bit-exact.
+        std::array<u32, 13> words{};
+        Millibel wetLevel() const { return Millibel(words[0]); }
+        u32 reflectionsDelay() const { return words[1]; }
+        f32 roomFilterFreq() const;
+        f32 roomFilterMain() const;
+        f32 roomFilterHF() const;
+        f32 reflectionsGain() const;
+        f32 reverbGain() const;
+        f32 decayTime() const;
+        f32 density() const;
+        f32 roomSize() const;
+    };
+    std::array<ReverbPreset, 4> reverb;  // aux slots, tag 3 / type 1
     // A group-level insert (factory 0x5F24D0; each class's Load at its vtable + 4).
     struct GroupInsert {
         u32 type = 0;          // 0: 6 floats (defaults 1, 1, -1, -1, 1, 1), 1: one u32 (5000 by
@@ -22,6 +42,12 @@ struct SceneMix {
         std::vector<u32> data; // nested object. None is applied.
     };
     struct Group {
+        struct AuxSend {
+            bool present = false;
+            u32 flags = 0;
+            Millibel level = kSilence;
+            u32 curveKey = 0;
+        };
         bool defined = false;
         u32 id = 0;             // mapo_GroupDef[u]->mu_GroupId
         u32 output = 0;         // mu_OutputId: the parent group; >= 0x80000000 = the device
@@ -29,7 +55,7 @@ struct SceneMix {
         u32 flags = 0;          // +0xC (group version != 0): bit 0 = the level overrides (0x5DF0B0)
                                 // instead of adding; not implemented
         std::vector<GroupInsert> inserts;
-        u32 auxSends = 0;       // how many of the 4 aux sends are set (not applied)
+        std::array<AuxSend, 4> auxSends;  // 0x5F6EA0, one send per aux slot
         std::string name;       // tag 10's name table, when the walk gets there
     };
     u16 version = 0;

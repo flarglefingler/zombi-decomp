@@ -20,6 +20,12 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 DATA=${ZD_DATA:-references/app_339230/depot_339231/Data}
+if [[ -z ${ZD_DATA:-} && ! -d $DATA ]]; then
+  # A managed worktree has the code but not the ignored reference data. Its shared Git
+  # directory is in the main checkout, whose references/ directory is still read-only.
+  COMMON_CHECKOUT=$(dirname "$(git rev-parse --git-common-dir)")
+  [[ -d $COMMON_CHECKOUT/$DATA ]] && DATA=$COMMON_CHECKOUT/$DATA
+fi
 BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the viewer runs)
 MODE=new
 ONLY=""
@@ -278,6 +284,8 @@ TEXTS=(
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
+  "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
+  "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
