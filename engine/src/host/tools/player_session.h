@@ -15,6 +15,7 @@
 #include "fire/interface.h"
 #include "fire/manager.h"
 #include "io/input.h"
+#include "io/pad.h"
 #include "k3d/scene.h"
 #include "k3d/texture_projector_manager.h"
 #include "lyn/user_manager.h"
@@ -58,6 +59,7 @@ public:
     // The kit's managers and the player's objects, once (logs what the player is made of). Throws
     // core::LoadError.
     void createPlayer();
+    void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) { pads_.zd_RumbleOutputSet(std::move(output)); }
     // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
     // reproducible) or -1 for the clock's. Before createPlayer.
     void setLocalSecond(i32 second) { tools_->zd_LocalSecondSet(second); }
@@ -262,6 +264,7 @@ private:
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
+    io::PadInterface pads_;
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;

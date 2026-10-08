@@ -7,7 +7,7 @@
 
 // A scripted input for offline runs of the player (zd_viewer --play --play-input, zd_player):
 // not the game's. Each step is the IO input (io/input.h) held for a number of frames. One step
-// per line, `frames [keys] [mouseX,mouseY]`:
+// per line, `frames [keys] [mouseX,mouseY] [pad:button] [pad:axis=value]`:
 //
 //   # 2 s walking forward, then half a second sprinting while turning right
 //   120 W
@@ -17,6 +17,8 @@
 // Keys are joined with '+': letters and digits, LShift, RShift, LCtrl, LAlt, Space, Tab, Enter,
 // Up, Down, Left, Right, and the mouse buttons LMB, RMB, MMB. The mouse numbers are counts per
 // frame (x right, y down, like IO_MouseMove).
+// `pad:` supplies XInput slot 0: A/B/X/Y, Back/Start, LB/RB, LS/RS clicks, Up/Right/Down/Left,
+// LT/RT=0..255, LX/LY/RX/RY=-32768..32767. `pad:on` connects without an active control.
 namespace tools {
 
 struct InputStep {

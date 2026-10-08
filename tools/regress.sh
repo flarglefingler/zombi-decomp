@@ -91,6 +91,7 @@ RENDERS=(
   "rifle_bolt||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,7.3,55.5,270 --play-give WPN_LeeEnfield_Entity,5,10 --play-input 80~.;40~RMB;2~RMB+LMB;80~RMB"
   "hunter_shells||--wog M01M02_SafeHouseRoomSASS --play --play-give WPN_HunterShotGun_Entity,0,4 --play-input 10~.;2~F;68~.;150~R"
   "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~."
+  "pad_safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-start -77.5,11.156,57.922,0 --play-input 30~pad:on"
   "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-start -62.25,9.2,57.924,-90 --play-input 60~."
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
@@ -121,6 +122,14 @@ RENDERS=(
 
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
+  "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
+  "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
+  "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
+  "pad_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~pad:on;2~pad:a;150~pad:on --every 30 --doors --interact --hud"
+  "pad_shove|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;5~pad:rt=255;90~pad:on --every 5 --melee"
+  "pad_aim_fire|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255 --every 10 --melee"
+  "pad_rumble|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255;60~pad:on;2~pad:x;140~pad:on --every 1000 --rumble"
+  "pad_crouch|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~pad:on;2~pad:a;120~pad:on;60~pad:ly=32767;120~pad:on;100~pad:ly=32767;60~pad:on --every 10 --interact"
   "player_walk|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~.;120~W --every 10"
   "player_strafe|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~D;60~A;60~W+D --every 10"
   "player_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;300~W --every 30"

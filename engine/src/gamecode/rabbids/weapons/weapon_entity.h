@@ -9,6 +9,7 @@
 #include "rabbids/state_machine.h"
 #include "rabbids/weapons/weapon_handling_upgrade.h"
 #include "rabbids/weapons/weapon_hits.h"
+#include "rabbids/player/pad_rumble.h"
 
 // rabbids::Weapon_Entity (hash 0x43C9E1AA, size 0x6C0, registration 0x1005AD70, constructor
 // 0x1004F100, vtable 0x1031F898; base rabbids::Entity): a weapon, an entity whose
@@ -27,7 +28,7 @@
 // (the cricket bat, the player's boots) use, and the fire-arms' shot (the hits at the press with
 // their dispersion and penetration, weapon_entity_press_hits.cpp; the click of an empty clip, the
 // shot's sound, the last round's animation); not the fire-arms' projectiles' impacts, recoil,
-// reload, scope, upgrades and perks, rumble.
+// reload, scope, upgrades and perks. Shot, paf and reload rumble are mirrored.
 namespace rabbids {
 
 class Puppet;
@@ -314,6 +315,7 @@ protected:
     // The reflected fields this code reads (0x1005AD70)
     zd_MTH_tt_Curve* headShotProba_ = nullptr;  // +0x1A8 m_HeadShot_Proba
     AttackType attackPrimary_;                  // +0x1B0 m_Attack_Primary
+    PadRumbleDescriptor rumbleShoot_, rumbleReload_, rumblePaf_;  // +0x308/324/340
     i32 clipCapacity_ = 0;                      // +0x254 m_Projectile_ClipCapacity
     u32 projectileType_ = 0;                    // +0x264 m_Projectile_Type
     i32 weaponType_ = 0;                        // +0x278 m_WeaponType

@@ -89,10 +89,13 @@ void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
 Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className) {
     // 0x1004F100 (the fields 0x1005AD70 registers; the projectiles', the recoil's, the reload's,
-    // the upgrades' and perks' and the rumbles' aren't read)
+    // the upgrades' and perks' aren't read)
     Tuning t(values, className);
     headShotProba_ = curveGet(t.key("m_HeadShot_Proba"));
     attackPrimary_ = AttackType(values.structField("m_Attack_Primary"));
+    rumbleShoot_ = PadRumbleDescriptor::read(values, "m_Rumble_Shoot");
+    rumbleReload_ = PadRumbleDescriptor::read(values, "m_Rumble_Reload");
+    rumblePaf_ = PadRumbleDescriptor::read(values, "m_Rumble_Paf");
     clipCapacity_ = t.i("m_Projectile_ClipCapacity");
     projectileType_ = t.u("m_Projectile_Type");
     weaponType_ = t.i("m_WeaponType");
@@ -453,7 +456,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // 0x10055620: +0x610, +0x4C0 cleared; the shot's timer (+0x6A4) = fmod(the attack's skip timer)
     // + dt; (the DRC's part, [I] none); unless the primary attack is continuous (+0x1C8), the
     // weapon's sound item 0 (vt+0x98 into a list of its own: the fire-arms' shot; the hand-to-hand
-    // weapons' kits have no item 0); (the pad's rumble m_Rumble_Shoot, [I] no pad); the weapon
+    // weapons' kits have no item 0); the pad's rumble m_Rumble_Shoot; the weapon
     // puppet's action 1, or 6 (LastShoot) for the clip's last round with m_HaveLastShootAnimation
     // (+0x47C), played when it has it (0x10272F90, vt+0x128; the firing perk's speed, +0x3F8 /
     // +0x3FC / +0x3D4: [I] no perks), the cartridge's timers (+0x4BC, +0x4C0) reset
@@ -463,6 +466,7 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     if (!attackPrimary_.shootIsContinue) {
         zd_SoundInstanceList l{{0}, 0};
         soundPlay(0, l, 0);
+        PadRumble::queue(rumbleShoot_);  // 0x10055620 -> 0x102BE6B0
     }
     const auto* wp = dynamic_cast<const Weapon_Puppet*>(puppet_);
     puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
@@ -497,14 +501,17 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
     cartridgeTimer_ = cartridgeTimer_ + dt;
     // The hits this update (vt+0x148): into the paf records (0x100508F0); each record whose entity
     // this shot hasn't reached yet gets its paf (vt+0x10C); the first record's counted paf counts
-    // the shot (0x10058F90) and the rumble (m_Rumble_Paf: [I] no pad); its entity joins the shot's
+    // the shot (0x10058F90) and the rumble (m_Rumble_Paf); its entity joins the shot's
     zd_WeaponHits hits;
     if (shotHits(hits)) {
         pafRecordsFrom(hits);
         for (size_t i = 0; i < pafRecords_.size(); i++) {
             const zd_WeaponPafRecord& r = pafRecords_[i];
             if (std::find(shotEntities_.begin(), shotEntities_.end(), r.entity) != shotEntities_.end()) continue;
-            if (pafSend(r) && i == 0) shotCounted();
+            if (pafSend(r) && i == 0) {
+                shotCounted();
+                PadRumble::queue(rumblePaf_);  // 0x10055320 -> 0x102BE6B0
+            }
             if (r.entity) shotEntities_.push_back(r.entity);
         }
     }

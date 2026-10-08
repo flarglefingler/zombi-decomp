@@ -2,6 +2,7 @@
 // walk's and the run's commands (0x100F5A50, 0x100F6020) and the arrival tests the behaviours use.
 // docs/player.md, Movement and Behaviours.
 
+#include <algorithm>
 #include <cmath>
 
 #include "rabbids/curves.h"
@@ -207,11 +208,39 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
 }
 
 void PlayableActor::lookInput(const ControlInput& in) {
-    // 0x100EFA70, the mouse part (the pad's part, with its tweak curves, blends and
-    // rotationRunningCoef, isn't implemented: no pad). Radians per frame, no smoothing, no dt.
+    // 0x100EFA70, the PC pad path (controller type 1, tweak index 0). 0x100F3CA0 first maps the
+    // stick's length through rotationSpeedMaxFromToggle_Hor. 0x100EE740 remaps its acute angle
+    // through rotationPadValueFromAngle; 0x100F3C20 gives its angular speed. The horizontal and
+    // vertical rates blend at RotBlendIncrease/Decrease per second; the result is radians per
+    // frame. The mouse joins after that and has neither acceleration nor a dt multiplier.
+    const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    const int profile = aiming() ? 1 : 0;
+    const RotationTweakData& t = rotationTweak_;
+    const f32 x = in.padLook.x, y = in.padLook.y;
+    const f32 length = std::hypot(x, y);
+    f32 padX = 0, padY = 0;
+    if (length > 0) {
+        const f32 amount = evalCurve(t.speedMax[profile], length, 0.0f);
+        const f32 theta = std::atan2(y, x);
+        const f32 absDeg = std::fabs(theta) * (180.0f / 3.14159265358979323846f);
+        const f32 acute = absDeg > 90.0f ? 180.0f - absDeg : absDeg;
+        const f32 mapped = evalCurve(t.padValueFromAngle[profile], acute, acute);
+        const f32 full = (absDeg > 90.0f ? 180.0f - mapped : mapped) * (3.14159265358979323846f / 180.0f);
+        const f32 angle = std::copysign(full, theta);
+        const f32 speed = evalCurve(t.speedFromAngle[profile], mapped, 0.0f);
+        f32 modifier = in.run ? t.runningCoef : 1.0f;
+        for (f32 value : rotationModifiers_) modifier *= value;  // controller +0x68, the shove's
+        padX = -amount * std::cos(angle) * speed * modifier;
+        padY = amount * std::sin(angle) * speed * modifier;
+    }
+    const f32 yawBlend = std::min(1.0f, (std::fabs(x) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
+    const f32 pitchBlend = std::min(1.0f, (std::fabs(y) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
+    padRate_.x += (padX - padRate_.x) * yawBlend;
+    padRate_.y += (padY - padRate_.y) * pitchBlend;
+    const f32 padYaw = padRate_.x * dt, padPitch = padRate_.y * dt;
     const f32 padS = in.padSensitivity;
-    yaw_ = (in.padLook.x - in.mouse.x * 3.3333334e-05f) * padS;
-    pitch_ = (in.mouse.y * 3.3333334e-05f + in.padLook.y) * padS;
+    yaw_ = (padYaw - in.mouse.x * 3.3333334e-05f) * padS;
+    pitch_ = (in.mouse.y * 3.3333334e-05f + padPitch) * padS;
 }
 
 

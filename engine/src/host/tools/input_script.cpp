@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -26,6 +27,41 @@ int virtualKey(const std::string& n) {
     return 0;
 }
 
+namespace {
+
+void padToken(io::XInputPad& pad, const std::string& token, int lineNo) {
+    pad.connected = true;
+    std::string name = token;
+    for (char& c : name) c = char(std::tolower(u8(c)));
+    if (name == "on") return;
+    static const struct { const char* name; u16 bit; } kButtons[] = {
+        {"a", 0x1000}, {"b", 0x2000}, {"x", 0x4000}, {"y", 0x8000},
+        {"back", 0x20}, {"start", 0x10}, {"lb", 0x100}, {"rb", 0x200},
+        {"ls", 0x40}, {"rs", 0x80}, {"up", 0x1}, {"right", 0x8},
+        {"down", 0x2}, {"left", 0x4},
+    };
+    for (const auto& b : kButtons) {
+        if (name == b.name) { pad.buttons |= b.bit; return; }
+    }
+    const size_t eq = name.find('=');
+    if (eq == std::string::npos) throw core::LoadError(core::format("input script line %d: unknown pad control '%s'", lineNo, token.c_str()));
+    const std::string axis = name.substr(0, eq);
+    const char* value = name.c_str() + eq + 1;
+    char* end = nullptr;
+    const long n = std::strtol(value, &end, 10);
+    if (end == value || *end || n < -32768 || n > 32767)
+        throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
+    if ((axis == "lt" || axis == "rt") && n >= 0 && n <= 255) {
+        (axis == "lt" ? pad.leftTrigger : pad.rightTrigger) = u8(n);
+    } else if (axis == "lx") pad.thumbLX = i16(n);
+    else if (axis == "ly") pad.thumbLY = i16(n);
+    else if (axis == "rx") pad.thumbRX = i16(n);
+    else if (axis == "ry") pad.thumbRY = i16(n);
+    else throw core::LoadError(core::format("input script line %d: bad pad axis '%s'", lineNo, token.c_str()));
+}
+
+}  // namespace
+
 std::vector<InputStep> parseInputScript(const std::string& text) {
     std::vector<InputStep> steps;
     std::istringstream in(text);
@@ -47,6 +83,10 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             if (*end) throw core::LoadError(core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
+                if (word.rfind("pad:", 0) == 0) {
+                    padToken(step.input.pads[0], word.substr(4), lineNo);
+                    continue;
+                }
                 if (word.find(',') != std::string::npos) {
                     if (std::sscanf(word.c_str(), "%f,%f", &step.input.mouseX, &step.input.mouseY) != 2)
                         throw core::LoadError(core::format("input script line %d: bad mouse '%s'", lineNo, word.c_str()));

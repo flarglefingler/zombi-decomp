@@ -49,6 +49,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     physics_.setCollision(collision);
     physics_.setObjects(&objects_);
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
+    registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
     registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));

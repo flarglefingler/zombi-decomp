@@ -1,6 +1,6 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
-//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee]
+//           [--zombies] [--zombie NAME] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start]
 //
@@ -70,6 +70,7 @@
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
 // movie element's property the gamecode sets ("frame time hud player element.property = value",
 // "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
+// --rumble prints each motor pulse that would be sent to the XInput pad (16-bit force, milliseconds).
 // --gore (docs/gameplay/gore.md 13) prints the effects as the gamecode makes them: a line per effect
 // object spawned ("gore spawn fxN template by object bone pos X Y Z": its template, the object of
 // the puppet that spawned it, the bone it's linked to and its matrix), per state change of an
@@ -201,6 +202,7 @@ int main(int argc, char** argv) {
         f32 value = 0;
     };
     std::vector<RagdollCommand> zcmds;
+    bool rumble = false;
     i32 localSecond = 0;
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -325,6 +327,8 @@ int main(int argc, char** argv) {
             interact = true;
         } else if (a == "--hud") {
             hud = true;
+        } else if (a == "--rumble") {
+            rumble = true;
         } else if (a == "--torch") {
             torch = true;
         } else if (a == "--sound") {
@@ -373,6 +377,10 @@ int main(int argc, char** argv) {
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
     u32 hudFrame = 0;  // the frame being run (0: the start)
+    if (rumble)
+        player.setPadRumbleOutput([&](i32 pad, u16 low, u16 high, u32 ms) {
+            std::printf("%6u %7.3f rumble pad %d low %u high %u duration_ms %u\n", hudFrame, hudFrame * dt, pad, low, high, ms);
+        });
     if (hud)
         player.setFireEventLog([&](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
             std::string list;

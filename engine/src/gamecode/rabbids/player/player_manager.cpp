@@ -238,11 +238,15 @@ void PlayerManager::teleport(const core::Mat4& to) {
 
 void PlayerManager::readActions() {
     // Each slot's key through IO (0x10001A80: IO_KeyboardKeyPressed for a key, IO_MouseButtonPressed
-    // for a mouse button; the pad's buttons, io::Interface vt+0xA0, aren't read)
+    // for a mouse button), then each Xbox group through io::Interface's pad half.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     wasHeld_ = held_;
     held_.fill(false);
     changed_.fill(false);
+    if (g_io_Interface && !g_io_Interface->zd_WindowActive()) {
+        readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
+        return;
+    }
     // The "changed" test (0x10001840 | 0x10001960): just pressed or just released; Tab doesn't
     // count with a Shift held (DAT_10355078 = 9 with DAT_10355080 / 84 = 160 / 161)
     const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
@@ -260,14 +264,19 @@ void PlayerManager::readActions() {
             if (changed) changed_[a] = true;
         }
     }
+    readPadActions(ai.TIME_GetDT());
 }
 
 ControlInput PlayerManager::controlInput() {
+    // [I] Step the AI rumble manager once per player frame (docs/deviations.md T64); its exact
+    // position in the original AI manager's update has not been recovered.
+    PadRumble::update(g_AIFunctionTable->TIME_GetDT());
     // The controller's update (vt+0x3C, 0x10197FE0) first: the platform to the movies
     initializeEventSend();
     readActions();
     ControlInput c;
-    // Keys to stick (0x10004860): W beats S, D beats A
+    // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win).
+    if (g_io_Interface) g_io_Interface->zd_PadStick(&c.stick, player_.pad, 0);
     if (held(action::Forward))
         c.stick.y = 1;
     else if (held(action::Back))
@@ -286,6 +295,10 @@ ControlInput PlayerManager::controlInput() {
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
+    // 0x10004EA0: group 18's right stick. The actor's rotation controller applies the curves.
+    core::Vec3 look;
+    if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, 1);
+    c.padLook = {look.x, look.y};
     return c;
 }
 
