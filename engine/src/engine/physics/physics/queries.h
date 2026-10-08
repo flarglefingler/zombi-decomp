@@ -24,12 +24,14 @@ class Objects;
 }
 
 // The engine's physics::Interface (abi/physics.h; the exe's object 0x63FB60): the queries the
-// gamecode makes of the physics library. [I] MOTION, the library's world, isn't implemented
-// (docs/formats/motion.md): world 0's rays hit the collision objects the DYNs walk on instead
-// (cob::World::rayCastEach; docs/deviations.md T8), and so do its sphere sweeps
-// (cob::World::sphereCast); a ray's or a capsule sweep's contact on them reads its surface
-// (vt+0xC) and game material (vt+0x10) from the level's static MOTION mesh bodies (motion::World;
-// T16, motionSurface): those the ray itself crosses, those at a sweep's contact. Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
+// gamecode makes of the physics library. [I] The library's queries aren't implemented
+// (docs/formats/motion.md 11, package 7): world 0's rays hit a stand-in of its static mesh bodies
+// (motion::World, every crossed triangle whose shape answers the mask) for the level objects it
+// holds whole, and the collision objects the DYNs walk on for the others and for the level
+// objects that move (cob::World::rayCastEach; docs/deviations.md T8); its sphere sweeps hit the
+// collision objects (cob::World::sphereCast); a collision object's contact, a ray's or a capsule
+// sweep's, reads its surface (vt+0xC) and game material (vt+0x10) from the static MOTION mesh
+// bodies (T16, motionSurface): those the ray itself crosses, those at a sweep's contact. Its rays and capsule sweeps (the bullets' and the melee hit tests) also hit the run-time
 // objects' bone-linked MOTION bodies (a zombie's ragdoll, motion/mtn/modifier.h) placed at their bones
 // (physics/capsule_cast.h), several hits nearest first. Queries run when their context's queries
 // are run (vt+0xFC), as in the exe.
@@ -93,8 +95,8 @@ private:
     std::map<const motion::Modifier*, std::unique_ptr<Entity>> entities_;
     // The capsule sweep's hits (each shape's first contact), nearest first, at most maxHits
     void capsuleCast(const Cast& c);
-    // The ray's hits (the collision objects' and the run-time bodies'), nearest first, at most
-    // maxHits
+    // The ray's hits (the static MOTION meshes', the collision objects' standing in for the other
+    // bodies, the run-time bodies'), nearest first, at most maxHits
     void rayCast(const Cast& c);
     // Each capsule or sphere of the run-time objects' bone-linked MOTION bodies that answers the
     // cast's mask and whose object it doesn't ignore: its object, MOTION component index, body
@@ -117,6 +119,11 @@ private:
     // made once, which nothing applies or draws (docs/deviations.md T16)
     zd_OBJ* levelObjectOf(const cob::Instance& instance);
     std::map<const cob::Instance*, std::unique_ptr<obj::GameObject>> levelObjects_;
+    // The object a ray's hit on the static MOTION stand-in gives (vt+0x14): the level object the
+    // world runs (with its gamecode instance) when there's one, else a stand-in of it (its key and
+    // the scene's transform), made once, which nothing applies or draws
+    zd_OBJ* levelObjectOf(u32 objectKey);
+    std::map<u32, std::unique_ptr<obj::GameObject>> levelObjectsByKey_;
     const cob::World* collision_ = nullptr;
     const motion::World* motion_ = nullptr;
     wor::Objects* objects_ = nullptr;
