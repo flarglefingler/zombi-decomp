@@ -68,6 +68,18 @@ public:
     bool dead() const { return dead_; }
     // +0x1E8: 1 first person, 2 the other modes.
     i32 mode() const { return mode_; }
+    // +0x38: what's left of the blend (behaviour 0x43 waits for 0)
+    f32 blend() const { return blend_; }
+    // +0x1ED (the parameters' +0x2D)
+    void zd_Flag1EDSet(bool on) { flag1ED_ = on; }
+    // +0x154..+0x160: the view's limits (−1, 1, −1, 1 from the init; behaviour 0x43 sets them
+    // again). [I] What reads them (the custom camera's) isn't mirrored
+    void zd_LimitsSet(f32 a, f32 b, f32 c, f32 d) {
+        limits_[0] = a;
+        limits_[1] = b;
+        limits_[2] = c;
+        limits_[3] = d;
+    }
 
     // The vertical field of view in radians before CAM_ViewFocalSet clamps it (0x102E0A60):
     // zoom · m_Focale_Current · the FOV option (degrees) · π/180.
@@ -133,6 +145,7 @@ private:
     f32 savedFocal_ = 0;             // +0x23C: the focal before mode 2, for the way back
     f32 firstToThirdTime0_ = 0;      // +0x240
     f32 thirdToFirstTime0_ = 0;      // +0x244
+    f32 limits_[4] = {-1, 1, -1, 1};  // +0x154
     i32 request_ = 0;                // +0x278: 1 first person, 2 / 3 the other modes
     zd_CamModeParams request3_;      // +0x27C (its first field also request 2's m_CamMode)
     bool requestNoBlend_ = false;    // +0x2A8

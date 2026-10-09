@@ -1,0 +1,46 @@
+// sharedLib::TriggerExec's inventory and Prepper pad methods (docs/gameplay/inventory.md 13): an
+// item given to a player's inventory, the Prepper pad's level set. Each first asks the save manager
+// (0x101BB530, [I] not mirrored), whose answer none reads.
+
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/scripts/methods.h"
+#include "rabbids/scripts/trigger_exec.h"
+
+namespace sharedLib {
+
+using namespace rabbids;
+
+namespace exec {
+
+i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x10020C60 {m_PlayerId +0, m_ItemType +4, m_Count +8} (0x88F6759F): the player's actor
+    // (0x102DB320: an active slot's +0x44) with an inventory (+0xDB0), when the count fits
+    // (0x1024A290), the item added (0x1024A1C0 with the template's count and the stack's maximum);
+    // 1 whatever
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    const i32 player = v->i32Field("m_PlayerId").value_or(0);
+    const i32 type = v->i32Field("m_ItemType").value_or(0);
+    const i32 count = v->i32Field("m_Count").value_or(0);
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* gp = pm && 0 <= player && player < 4 ? pm->slot(player) : nullptr;
+    Inventory* inv = gp && gp->actor ? gp->actor->inventory() : nullptr;
+    if (inv && inv->fits(type, count)) inv->add(type, count, -1, true);
+    return 1;
+}
+
+i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001E300 {m_level}: game player 0's Prepper pad level (0x1019A820); 1
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    const i32 level = v->i32Field("m_level").value_or(0);
+    PlayerManager* pm = PlayerManager::instance();
+    if (zd_Player* gp = pm ? pm->slot(0) : nullptr) gp->drcLevelSet(level);
+    return 1;
+}
+
+}  // namespace exec
+
+}  // namespace sharedLib

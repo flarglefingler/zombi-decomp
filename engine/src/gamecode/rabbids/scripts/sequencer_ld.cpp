@@ -184,7 +184,7 @@ i32 subSeqOver(ai::Model* instance, const reflx::zd_MethodParams* p) {
     const reflx::View* v = methodParams(p);
     if (!s || !v) return 0;
     const i32 index = v->i32Field("m_Sequence").value_or(0);
-    const bool reverse = v->i32Field("m_ReverseTest").value_or(0) != 0;
+    const bool reverse = v->u32Field("m_ReverseTest").value_or(0) != 0;  // (a bool: one byte)
     if (0 < index && index < i32(s->sequences().size()) && s->sequences()[size_t(index)].complete) return reverse ? 0 : 1;
     return reverse ? 1 : 0;
 }

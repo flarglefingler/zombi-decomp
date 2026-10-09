@@ -19,6 +19,8 @@ reflx::zd_Method g_methods[] = {
     {"Test_OBJ_CustomBits", 0, 0, &test::objCustomBits},                 // 0x1002E6D0
     {"Test_OBJ_MultipleCustomBits", 0, 0, &test::objMultipleCustomBits}, // 0x1002E700
     {"Test_Timer", 0, 0, &test::timer},                                  // 0x1002EB20
+    {"Test_EnterInventory", 0, 0, &test::enterInventory},              // 0x1002E1F0
+    {"Test_ExitInventory", 0, 0, &test::exitInventory},                // 0x1002E2B0
     {"Test_MissionObjectiveIsActive", 0, 0, &test::missionObjectiveIsActive},        // 0x1002E610
     {"Test_MissionObjectiveIsValidated", 0, 0, &test::missionObjectiveIsValidated},  // 0x1002E640
     {"Test_MissionIsValidated", 0, 0, &test::missionIsValidated},                    // 0x1002E5E0

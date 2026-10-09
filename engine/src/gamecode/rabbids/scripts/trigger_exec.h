@@ -10,8 +10,9 @@
 // in _kit_interne), whose methods act on the objects their parameters name (docs/gameplay/flow/
 // scripts.md 2). The methods are its class's records in the class registrator; each forwards to a body
 // that decodes its parameters (the trigger's m_fileBuffer) and acts. Their families:
-// rabbids/scripts/trigger_exec_objects.cpp (the objects', the teleports, the sounds, the fade) and
-// rabbids/scripts/trigger_exec_missions.cpp (the missions').
+// rabbids/scripts/trigger_exec_objects.cpp (the objects', the teleports, the sounds, the fade),
+// rabbids/scripts/trigger_exec_missions.cpp (the missions') and
+// rabbids/scripts/trigger_exec_inventory.cpp (the inventory's and the Prepper pad's).
 namespace sharedLib {
 
 class TriggerExec final : public ai::Model {
@@ -51,6 +52,9 @@ i32 validateMissionObjective(ai::Model*, const reflx::zd_MethodParams*);        
 i32 resetMission(ai::Model*, const reflx::zd_MethodParams*);                      // 0x10021EC0
 i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams*);          // 0x10023EE0
 i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams*); // 0x10023FF0
+// (rabbids/scripts/trigger_exec_inventory.cpp)
+i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020C60
+i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams*);        // 0x1001E300
 }  // namespace exec
 
 }  // namespace sharedLib

@@ -2,7 +2,7 @@
 //           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
-//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--give-item type,count[,frame]]
+//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -249,6 +249,7 @@ int main(int argc, char** argv) {
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
     bool inventoryLog = false;  // --inventory
+    bool drcLog = false;        // --drc
     struct ItemGive {
         i32 type = -1, count = 1;
         u32 frame = 0;
@@ -443,6 +444,8 @@ int main(int argc, char** argv) {
             profile = value();
         } else if (a == "--inventory") {
             inventoryLog = true;
+        } else if (a == "--drc") {
+            drcLog = true;
         } else if (a == "--give-item") {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
@@ -621,6 +624,23 @@ int main(int argc, char** argv) {
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 
+    // --drc: a line whenever the GamePad applications' manager's state changes
+    std::string drcLast;
+    auto drcCheck = [&](u32 frame) {
+        if (!drcLog) return;
+        const zd_DrcInfo d = player.drc();
+        std::string line = "none";
+        if (d.present) {
+            line = core::format("ready %d current %d level %d set %d display %d backpack %d pad %d 0x43 %d events %X | quest", int(d.ready),
+                                d.current, d.level, d.actionSet, int(d.display), int(d.backpack), int(d.prepperPad),
+                                int(d.searching), d.events);
+            for (int i = 0; i < 19; i++)
+                if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
+        }
+        if (line == drcLast) return;
+        drcLast = line;
+        std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
+    };
     // --inventory: a line whenever the inventory changes
     std::string inventoryLast;
     auto inventoryCheck = [&](u32 frame) {
@@ -1295,6 +1315,7 @@ int main(int argc, char** argv) {
     auto afterFrame = [&](u32 frame, bool rows) {
         if (rows) printFlow(i32(frame));
         inventoryCheck(frame);
+        drcCheck(frame);
         if (!omniscientFilter.empty())
             for (const zd_ZombieState& z : player.zombies()) {
                 if (!z.actor || omniscientDone.count(z.spawner)) continue;
