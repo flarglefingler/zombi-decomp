@@ -18,6 +18,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     commodeSide_ = t.i("m_CommodeSide");
     commodeDistance_ = t.f("m_CommodeDistance");
     synchroOffset_ = t.f("m_CommodeSynchroOffset");
+    digicodeUnlockNumber_ = t.i("m_Digicode_UnlockNumber");
     // m_Visual (rabbids::DoorBlocker::BlockerStruct), stored as a one-element array
     reflx::View visual = values.structField("m_Visual");
     if (!visual.valid() && values.arraySize("m_Visual") > 0) visual = values.element("m_Visual", 0);
@@ -61,6 +62,28 @@ bool DoorBlocker::active() const {
     if (lockType_ == 0) return false;
     if (lockType_ == 5) return enable_ != 0 && !restoredMoved_;
     return enable_ != 0;
+}
+
+bool DoorBlocker::saveUnlocked() const {
+    // 0x1016DE20: the saved bit is derived from the blocker type and its current state.
+    if (lockType_ != 5) return lockType_ == 0 || enable_ == 0 || !on_;
+    if ((enable_ == 0 || restoredMoved_) && !restoredMoved_) return false;
+    return initialOn_ != on_;
+}
+
+void DoorBlocker::saveUnlockedRestore(bool unlocked) {
+    // 0x1016D600: zero is a no-op; one releases a blocker, with the commode's moved state.
+    if (!unlocked) return;
+    if (lockType_ != 4) {
+        if (lockType_ == 5) {
+            enable_ = 1;
+            onSet(!initialOn_);
+            restoredMoved_ = !initialOn_;
+            return;
+        }
+        enable_ = 0;
+    }
+    onSet(false);
 }
 
 zd_OBJ* DoorBlocker::blocker() const {

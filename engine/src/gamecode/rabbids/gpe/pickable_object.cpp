@@ -2,6 +2,8 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -64,8 +66,9 @@ void PickableObject::zd_Init() {
         for (i64 i = 0; i < ai.OBJ_MdfCountGet(object); i++)
             if (zd_MDF* v = ai.OBJ_MDFGet(object, 3, i)) ai.MDF_ControlRenderSet(v, i == variant ? 1 : 0);
     }
-    // m_Save: the save's picked list (0x101BE310) into +0x641. [I] No save: never picked
-    picked_ = false;
+    // 0x101BE310: only objects with m_Save and a stable resource key restore their taken bit.
+    picked_ = save_ && Universe::instance() &&
+              Universe::instance()->saves().pickupTaken(object->zd_SaveKeyGet());
     highlightFind();  // 0x10169690
 }
 
@@ -145,7 +148,9 @@ bool PickableObject::use() {
         object->zd_MatrixGetM44(&m);  // vt+0x3C
         inv->add(inventoryType_, m, capacityCount_, capacityMax_, true);
         destroy();
-        // (m_Save: 0x101BFCA0; m_PickedUpExecTriggers: 0x102FE8D0 each; +0x640: the objectives'
+        if (save_ && Universe::instance())
+            Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
+        // (m_PickedUpExecTriggers: 0x102FE8D0 each; +0x640: the objectives'
         // 0x102C4D80(type, count): [I] not mirrored)
         return true;
     }

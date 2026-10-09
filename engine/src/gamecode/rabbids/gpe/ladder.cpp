@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "rabbids/interfaces.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -72,6 +74,23 @@ void Ladder::zd_Reset() {
     sounds_.init(object);  // 0x10175410 -> 0x10039B30
 }
 
+void Ladder::zd_Init() {
+    // 0x10175250 -> 0x101BE130: type 3 alone restores its `unfold` record. The top
+    // interaction is already completed and the bottom becomes usable before play resumes.
+    if (type_ != 3 || !object) return;
+    Universe* universe = Universe::instance();
+    if (!universe || !universe->saves().ladderUnfolded(object->zd_SaveKeyGet())) return;
+    unfoldOnShoot_ = false;
+    up_->reachPositionSet(true);
+    down_->enable(true);
+    unfolding_ = false;
+    // 0x10175250 places both sliding parts at the ladder's base on restore.
+    const core::Vec3 base = object->zd_PosGet();
+    for (u32 key : partKeys_)
+        if (zd_OBJ* part = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr)
+            part->zd_PosSet(&base);
+}
+
 void Ladder::zd_Update(f32 dt) {
     // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10174E60).
     up_->update(dt);
@@ -108,12 +127,14 @@ void Ladder::zd_Update(f32 dt) {
 
 void Ladder::unfold() {
     // 0x101751A0: +0x680, the top's m_Reach_Position, item 0 of the ladder's sound
-    // kit at the second part, then the save (not mirrored: T24).
+    // kit at the second part, then 0x101BFBB0's save record.
     unfolding_ = true;
     up_->reachPositionSet(true);
     zd_SoundInstanceList list;
     zd_OBJ* owner = partKeys_[1] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[1]) : nullptr;
     sounds_.play(list, 0, owner, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+    if (Universe* universe = Universe::instance(); universe && object)
+        universe->saves().ladderWrite(object->zd_SaveKeyGet(), true);
 }
 
 }  // namespace rabbids

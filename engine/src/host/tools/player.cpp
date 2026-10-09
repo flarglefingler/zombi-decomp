@@ -4,6 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
+//           [--continue SLOT] [--bed-use NAME,T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -161,6 +162,8 @@
 #include "dyn/dyn.h"
 #include "snd/slib/system.h"
 #include "snd/world.h"
+#include "savegame/files.h"
+#include "reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "wor/group.h"
@@ -180,6 +183,7 @@ int main(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
     bool soundFilters = false;  // --sound-filters
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
@@ -250,6 +254,9 @@ int main(int argc, char** argv) {
     i32 localSecond = 0;
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
+    i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
+    struct BedUse { std::string name; f32 start = 0; };
+    std::vector<BedUse> bedUses;
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
     struct ItemGive {
@@ -485,6 +492,18 @@ int main(int argc, char** argv) {
             critRoll = true;
         } else if (a == "--profile") {
             profile = value();
+        } else if (a == "--continue") {
+            continueSlot = std::atoi(value().c_str());
+        } else if (a == "--bed-use") {
+            const std::string spec = value();
+            const size_t comma = spec.find(',');
+            BedUse b;
+            if (comma == std::string::npos || std::sscanf(spec.c_str() + comma + 1, "%f", &b.start) != 1) {
+                std::fprintf(stderr, "--bed-use needs NAME,T\n");
+                return 2;
+            }
+            b.name = spec.substr(0, comma);
+            bedUses.push_back(std::move(b));
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--drc") {
@@ -501,6 +520,8 @@ int main(int argc, char** argv) {
             rumble = true;
         } else if (a == "--torch") {
             torch = true;
+        } else if (a == "--torch-full") {
+            torchFull = true;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-filters") {
@@ -534,6 +555,30 @@ int main(int argc, char** argv) {
         } else {
             worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
         }
+    }
+
+    // A continue is selected before the world load. The front end's continue path reads the
+    // profile's saved WOG (0x101BE4F0, PlayerState.loadedWog) to choose that level state.
+    if (continueSlot >= 0 && !bootState) {
+        savegame::Files files;
+        std::vector<u8> payload;
+        if (!files.zd_Read(("ZombiU_data_" + std::to_string(continueSlot)).c_str(), payload, 2)) {
+            std::fprintf(stderr, "--continue: slot %d is missing or invalid\n", continueSlot);
+            return 2;
+        }
+        try {
+            const auto root = reflx::decodeNode(payload);
+            const reflx::View profile({}, &root, {}, nullptr);
+            bootState = profile.structField("player").structField("state").keyField("loadedWog").value_or(0);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "--continue: %s\n", e.what());
+            return 2;
+        }
+        if (!bootState) {
+            std::fprintf(stderr, "--continue: slot %d has no resume level\n", continueSlot);
+            return 2;
+        }
+        worlds = wor::worldsToLoad(lib, bootState);
     }
 
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
@@ -689,7 +734,11 @@ int main(int argc, char** argv) {
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
         }
     };
+    if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
+    if (continueSlot >= 0 && player.saveContinueSucceeded()) {
+        std::printf("save: continued slot %d\n", continueSlot);
+    }
     // --subtitles: the option as the options menu's item 7 sets it (a test switch)
     if (subtitles && !player.subtitlesShow(true)) std::fprintf(stderr, "--subtitles: no universe\n");
     // --profile: the save's state the spawn loads into the inventory
@@ -1528,6 +1577,7 @@ int main(int argc, char** argv) {
         printBoot(f);
         if (f > 0) afterFrame(0, false);
     });
+    if (torchFull) player.torchFull();
     if (flowLog) std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
     // --give: a weapon given to the player at the play's start (a tools' stand-in for the pickup)
     if (!give.empty()) {
@@ -1589,6 +1639,12 @@ int main(int argc, char** argv) {
                     const bool done = player.customBitsSet(lib, c.name, c.set, c.clear);
                     std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set, c.clear,
                                 done ? "" : " (no object)");
+                }
+            for (const BedUse& b : bedUses)
+                if (frame == u32(std::lround(b.start / dt))) {
+                    const u32 key = lib.keyByName(b.name + ".obj");
+                    const bool used = key && player.bedUse(key);
+                    std::printf("%6u %7.3f bed use %s: %s\n", frame, frame * dt, b.name.c_str(), used ? "done" : "refused");
                 }
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {

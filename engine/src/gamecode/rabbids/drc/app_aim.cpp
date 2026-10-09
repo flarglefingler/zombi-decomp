@@ -121,6 +121,11 @@ void APPAim::openingPhase(f32 dt) {
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
         if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
+        if (player_->actor) {
+            zd_SoundInstanceList list{{0}, 0};
+            player_->actor->playSound(0x12, list, -1, -1, 1);
+        }
         scopeOpened_ = true;
     }
     scopeViewUpdate();
@@ -162,7 +167,14 @@ void APPAim::closingPhase(f32 dt) {
     // 0x101D74B0: the scope model and camera are taken out of display 1 and its HUD overlay
     // hidden. The manager's switch owns the next display-1 camera.
     (void)dt;
-    if (currentType_ == 1) scopeEnd();
+    if (currentType_ == 1) {
+        // 0x101D74B0: the paired voice-kit item 0x13 on closing.
+        if (player_ && player_->actor) {
+            zd_SoundInstanceList list{{0}, 0};
+            player_->actor->playSound(0x13, list, -1, -1, 1);
+        }
+        scopeEnd();
+    }
     flags_ |= 1;  // base phase done
 }
 

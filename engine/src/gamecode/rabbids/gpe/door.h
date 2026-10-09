@@ -69,6 +69,7 @@ public:
     const InteractiveCallback& callback() const { return *callback_; }
     const std::vector<DoorBlocker>& locks() const { return locks_; }
     i32 lockedMask() const;  // the locks active and on (0x10155610)
+    void saveRecord();       // 0x101BFB20 -> 0x10156B20
     i32 fieldBind(u32 layer) const { return fieldBind_[layer & 1]; }  // D+0x620 / +0x624
     // Tools: how many times a stop placed its stuck actors (0x10152730), and the last one's
     // objects in the zone and actors placed (not the DLL's: deviations.md #7)

@@ -78,6 +78,11 @@ public:
     bool objectiveActive(i32 mission, i32 objective);
     bool objectiveValidated(i32 mission, i32 objective);
 
+    struct SaveObjective { i32 id = 0; bool active = false, validated = false; };
+    struct SaveMission { i32 id = 0; bool active = false, validated = false; std::vector<SaveObjective> objectives; };
+    std::vector<SaveMission> saveCapture() const;       // 0x102E7850
+    void saveRestore(const std::vector<SaveMission>& saved);  // 0x101BE270
+
     // +0xB4: the pad's player data (the DRC manager's +0x2A0, AIManager +0x5C), which the validation
     // (0x10023F50) needs. [I] The DRC manager isn't mirrored: a stand-in from the first update
     bool hasPlayer() const { return player_; }

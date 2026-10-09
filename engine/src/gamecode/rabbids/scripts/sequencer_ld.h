@@ -33,7 +33,10 @@ public:
         bool complete = false;               // +0x54 m_SequenceComplete
         bool validated = false;              // +0x55 m_ConditionsValidated
         bool save = false;                   // +0x56 m_Save
-        // (+0x58 m_Skip, the bypass a loaded save replays: [I] not read, no saves)
+        struct Bypass {
+            std::vector<u32> activate, deactivate;  // m_ToActivate / m_ToDeactivate
+            std::vector<ai::Trigger> exec;           // m_ExecTriggers
+        } skip;                             // +0x58 m_Skip
     };
 
     explicit Sequencer_LD(const reflx::View& values);
@@ -71,6 +74,8 @@ private:
     // 0x10248B10: with `run` every execution trigger with a method run in order; the sequence complete;
     // (with `run`, +0x78 and its m_Save: the save, [I] no saves)
     void execute(Sequence& s, bool run);
+    void saveRecord();                      // 0x101C0190 -> 0x10248D30
+    void bypassRun(const Sequence::Bypass& b);  // 0x1024E330
 
     std::vector<Sequence> sequences_;     // +0x30 m_Sequences
     bool allComplete_ = false;            // +0x40
@@ -78,6 +83,7 @@ private:
     bool deactivateObject_ = false;       // +0x42 m_DeactivateObjectWhenComplete
     bool save_ = false;                   // +0x43 m_Save
     bool saveOnChange_ = false;           // +0x78
+    Sequence::Bypass skip_;               // +0x44 m_SkipActivate / +0x54 m_SkipDeactivate / +0x64 m_SkipTriggers
 };
 
 }  // namespace rabbids

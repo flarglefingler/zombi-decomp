@@ -47,6 +47,9 @@ public:
     // `bank`, entry `rank`, sub-entry 0)
     static std::string text(i32 bank, i32 rank);
 
+    // 0x10052220: a shown sniper application hides the weapon's ordinary HUD crosshair.
+    bool hidesWeaponCrosshair() const { return currentType_ == 1 && (flags_ & 0x10u) != 0; }
+
 private:
     void scopeViewUpdate();
     void scopeZoomUpdate();

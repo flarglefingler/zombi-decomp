@@ -32,6 +32,7 @@
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
 #include "wor/loading.h"
+#include "savegame/files.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -105,6 +106,10 @@ public:
     // The game flow's current state (-1 without the universe) and its events since the last call
     // (abi/tools.h)
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
+    void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
+    bool saveContinueSucceeded() const { return continueOk_; }
+    bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
+    void torchFull() { tools_->zd_TorchFull(); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);
         out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
@@ -258,7 +263,7 @@ public:
     // zd_player --profile / zd_viewer --play-profile: the save's player state the actor's first spawn
     // loads into the inventory (docs/gameplay/inventory.md 3.3), read from rabbids_Universe.reflx's
     // save manager: "rebirth" its m_RebirthState, "new" its m_DefaultProfile's player's state. Before
-    // the spawn. False for another name or unreadable data (docs/deviations.md T71)
+    // the spawn. False for another name or missing template.
     bool inventoryProfile(const big::Library& library, const std::string& name);
     // The console's give_item, zd_player --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (abi/tools.h)
@@ -334,6 +339,7 @@ private:
     lyn::UserManager users_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
+    savegame::Files saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<ai::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
@@ -346,6 +352,8 @@ private:
     // world to load
     bool levelSwap(u32 state);
     u32 startFrames_ = 0;
+    std::optional<u32> pendingContinue_;
+    bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;

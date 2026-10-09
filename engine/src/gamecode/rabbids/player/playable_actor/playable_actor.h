@@ -136,6 +136,9 @@ public:
     f32 hitScreenTimer() const { return hitScreenTimer_; }
     f32 healthBarHealth() const { return healthShown_; }
     f32 healthBarTimer() const { return healthBarTimer_; }
+    // The exe's area load discards the actor copy (WOR_Reinit 0x601BC0) and makes a fresh one
+    // (0x102D93A0). Until the host mirrors that whole copy lifecycle, reset its fresh-HUD cache.
+    void zd_HudNewActor() { healthShown_ = 0; healthBarTimer_ = 0; healthBarHeld_ = false; }
     f32 batteryGaugeTimer() const { return batteryTimer_; }
     bool batteryGaugeHeld() const { return batteryHeld_; }
     // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools
@@ -444,6 +447,7 @@ public:
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
+    f32 sleepTime() const { return sleepTime_; }                // +0x384 m_SleepTime
     // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
     // screen's torch counts, 0x101FCFD0)
     f32 batteryMinToBlink() const { return minToBlink_; }
@@ -573,6 +577,7 @@ private:
     bool bloodOn_ = false;                  // +0xF88
     i32 bloodChannel_ = 0;                  // +0xF90
     f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
+    f32 sleepTime_ = 0;                               // +0x384 m_SleepTime
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor

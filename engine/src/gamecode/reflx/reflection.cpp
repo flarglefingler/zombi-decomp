@@ -39,6 +39,7 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
     if (end > data.size()) throw core::LoadError("reflection: container past the end");
     if (out.flags & 0x10) {  // an array: u32 ?, u32 capacity, u8 ?, u32 count, then the elements
         if (body + 13 > end) throw core::LoadError("reflection: array header past the end");
+        std::memcpy(out.arrayHeader.data(), data.data() + body, 13);
         const u32 n = core::readU32(&data[body + 9]);
         size_t p = body + 13;
         if (count > 0) {
@@ -47,6 +48,7 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
         } else if (n > 0) {
             out.elementSize = (end - p) / n;
             for (u32 i = 0; i < n; i++) out.elements.push_back(p + i * out.elementSize);
+            out.value.assign(data.begin() + p, data.begin() + end);
         }
     } else {
         out.children.resize(count);
@@ -56,7 +58,48 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
     return end;
 }
 
+void append32(std::vector<u8>& out, u32 value) {
+    for (u32 i = 0; i < 4; i++) out.push_back(u8(value >> (8 * i)));
+}
+
+void appendNode(std::vector<u8>& out, const Node& node) {
+    const bool container = node.isStruct() || node.isArray() || !node.children.empty();
+    std::vector<u8> body;
+    if (node.isArray()) {
+        body.insert(body.end(), node.arrayHeader.begin(), node.arrayHeader.end());
+        const u32 count = node.children.empty() ? u32(node.elements.size()) : u32(node.children.size());
+        for (u32 i = 0; i < 4; i++) body[4 + i] = u8(count >> (8 * i));
+        for (u32 i = 0; i < 4; i++) body[9 + i] = u8(count >> (8 * i));
+    }
+    if (node.children.empty() && node.isArray()) body.insert(body.end(), node.value.begin(), node.value.end());
+    for (const Node& child : node.children) appendNode(body, child);
+    append32(out, node.hash);
+    out.push_back(node.type);
+    out.push_back(node.flags);
+    out.push_back(0x20);
+    out.push_back(0);
+    append32(out, container ? 0x80000000u | u32(body.size()) : u32(node.value.size()));
+    if (container) {
+        append32(out, u32(node.children.size()));
+        out.insert(out.end(), body.begin(), body.end());
+    } else {
+        out.insert(out.end(), node.value.begin(), node.value.end());
+    }
+}
+
 }  // namespace
+
+std::vector<u8> encodeNode(const Node& node) {
+    std::vector<u8> result;
+    appendNode(result, node);
+    return result;
+}
+
+Node decodeNode(const std::vector<u8>& bytes) {
+    Node node;
+    if (parseNode(bytes, 0, node) != bytes.size()) throw core::LoadError("reflection: trailing node bytes");
+    return node;
+}
 
 File::File(const zd_Resource& resource)
     : data_(resource.data, resource.data + resource.size), refs_(resource.refs, resource.refs + resource.refCount) {
@@ -134,7 +177,8 @@ std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
 std::optional<u32> View::keyField(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() != 4) return std::nullopt;
-    return f.file->keyAt(f.node->offset, core::readU32(f.node->value.data()));
+    const u32 stored = core::readU32(f.node->value.data());
+    return f.file ? f.file->keyAt(f.node->offset, stored) : stored;
 }
 
 View View::base(std::string_view className) const {
@@ -178,7 +222,18 @@ std::optional<u32> View::keyElement(std::string_view name, size_t index) const {
     const Found f = find(name);
     if (!f.node || index >= f.node->elements.size() || f.node->elementSize != 4) return std::nullopt;
     const size_t off = f.node->elements[index];
+    if (!f.file) {
+        const size_t start = index * 4;
+        if (start + 4 > f.node->value.size()) return std::nullopt;
+        return core::readU32(f.node->value.data() + start);
+    }
     return f.file->keyAt(off, core::readU32(&f.file->data()[off]));
+}
+
+std::optional<u8> View::byteElement(std::string_view name, size_t index) const {
+    const Found f = find(name);
+    if (!f.node || f.node->elementSize != 1 || index >= f.node->elements.size()) return std::nullopt;
+    return f.file ? f.file->data()[f.node->elements[index]] : f.node->value[index];
 }
 
 std::optional<core::Vec3> View::vec3Element(std::string_view name, size_t index) const {

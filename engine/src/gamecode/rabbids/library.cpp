@@ -14,6 +14,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
 #include "rabbids/gpe/crouch_area.h"
+#include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/interest_manager.h"
@@ -84,6 +85,7 @@ navigation::Interface* g_navigation_Interface = nullptr;
 FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
 K3D_TextureProjectorManager* g_Interface = nullptr;
 loading::Interface* g_loading_Interface = nullptr;
+savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -112,6 +114,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // 0x1000C601: the texture projectors' manager (the exe's K3D_TextureProjectorManager)
     g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.zd_InterfaceGet("Interface"));
     g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
+    g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -130,6 +133,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AIManager>();                 // 0x102850A0
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<CrouchArea>();                // 0x10179DC0
+    registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<ObstacleLow>();               // 0x1016B360
     registerClass<SlideArea>();                 // 0x1017C0F0
     registerClass<Ladder>();                    // 0x101757B0

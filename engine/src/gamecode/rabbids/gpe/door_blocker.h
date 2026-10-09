@@ -52,6 +52,11 @@ public:
     i32 type() const { return lockType_; }        // +0x54 m_LockType
     i32 enable() const { return enable_; }        // +0x30 m_IsEnable
     void enableSet(i32 e) { enable_ = e; }
+    // 0x1016DE20 / 0x1016D600: the bit the save captures and applies for this blocker.
+    bool saveUnlocked() const;
+    void saveUnlockedRestore(bool unlocked);
+    i32 digicodeUnlockNumber() const { return digicodeUnlockNumber_; }  // +0x68
+    void digicodeUnlockNumberSet(i32 number) { digicodeUnlockNumber_ = number; }
     bool useOneTime() const { return useOneTime_; }  // +0xFC m_UseOneTime
     void useOneTimeSet(bool u) { useOneTime_ = u; }
     // +0x3E5: it was switched off once (0x1016DE80); with m_UseOneTime, no prompt any more
@@ -110,6 +115,7 @@ public:
     }
 
 private:
+    i32 digicodeUnlockNumber_ = -1;
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
     bool beginCheck(zd_Player* player);

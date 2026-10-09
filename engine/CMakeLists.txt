@@ -230,6 +230,7 @@ add_library(zd_engine STATIC
   src/engine/world/wor/group.cpp
   src/engine/world/wor/objects.cpp
   src/engine/world/wor/loading.cpp
+  src/engine/data/savegame/files.cpp
   src/engine/world/wor/natives.cpp
   src/engine/world/wor/world_callbacks.cpp
   src/engine/world/wor/query_filters.cpp
@@ -474,6 +475,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/ladder.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_ladder.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_sleep.cpp
   src/gamecode/rabbids/string_struct.cpp
   src/gamecode/rabbids/hud/hud.cpp
   src/gamecode/rabbids/hud/hud_recap.cpp
@@ -664,6 +666,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
+  src/gamecode/rabbids/gpe/interactive_bed.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
@@ -727,6 +730,7 @@ add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
+target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)

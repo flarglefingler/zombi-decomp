@@ -115,7 +115,7 @@ So the load is silent (no loot popup), and the weapon comes out through the same
 
 - **The rebirth** (`m_RebirthState`, `0x101A03E0` → `0x101BB790`: the profile's state = it; firearms.md 2.3): `nb_slot` 10, `nb_holster` 6 (never read, 2.2), hotkeys all 31, items **[503 count 1 max 1, 6 count 1 max 1, 1 count 6 max −1]**, `currentItem` −1, health 100, `newCharacter` 1. The load: the torch on with **a battery of 1**, the bat in slot 1, the Browning in slot 2 with 6 of 13; −1 → the first weapon slot, slot 1: **the bat comes out**. Then behaviour `0x26` makes the pistol the current type. [I] Whether the rebirth's flow resets the battery afterwards (as M01's `Exec_ResetPlayerHealthAndFlashLight` does for the new game) is the game flow's: a retail check.
 - **The new game** (`m_DefaultProfile`): {10 slots, 6 holsters, [503 count 0]}, `currentItem` 0: no weapon, the torch on at 0, which M01's script refills (firearms.md 2.3).
-- **No state** (what our tools start with unless asked, deviations.md T71): the reset's 30 empty slots, nothing equipped.
+- **Direct-start tools**: package 8 now supplies the universe's default profile even without `--profile`; its torch entry is type 503 with count 0, so the beam goes dark until M01's script refills it. `--profile rebirth` remains a test override (deviations.md T71).
 
 ## 4. The selection, the take-out and the wheel
 

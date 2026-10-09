@@ -9,7 +9,6 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
-#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
@@ -24,6 +23,9 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -31,7 +33,6 @@
 #include "rabbids/local_time.h"
 #include "rabbids/mat_anim_group.h"
 #include "rabbids/missions/mission_manager.h"
-#include "rabbids/flow/universe.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -338,6 +339,20 @@ public:
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
     }
+    bool zd_SaveContinue(u32 slot) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().continueLoad(slot);
+    }
+    bool zd_BedUse(u32 objectKey) override {
+        zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
+        InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
+        PlayerManager* pm = PlayerManager::instance();
+        return bed && pm && bed->zd_UseForCheck(pm->slot(0));
+    }
+    void zd_TorchFull() override {
+        if (PlayerManager* pm = PlayerManager::instance())
+            if (PlayableActor* actor = pm->actor()) actor->flashLightLoad(true, 99.0f);
+    }
     i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) override {
         i32 n = 0;
         for (const zd_FlowEvent& e : zd_FlowLogTake()) {
@@ -380,6 +395,10 @@ public:
             l.items.push_back({state->items[i].type, state->items[i].count, state->items[i].countMax});
         l.currentItem = state->currentItem;
         m->zd_InventoryStateSet(&l);
+    }
+    bool zd_ProfileSelect(bool rebirth) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().zd_TestProfileSelect(rebirth);
     }
     bool zd_InventoryItemGive(i32 type, i32 count) override {
         // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
