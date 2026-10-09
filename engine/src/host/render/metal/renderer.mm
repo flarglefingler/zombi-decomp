@@ -35,6 +35,11 @@ core::Mat4 Camera::view() const {
 }
 
 void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
+    const bool profileLoad = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    const auto sceneStart = profileLoad ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+    auto loadMs = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sceneStart).count();
+    };
     library = &assets.library();
     this->assets = &assets;
     opaque.clear();
@@ -97,6 +102,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
     }
+    const double drawMs = profileLoad ? loadMs() : 0;
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
@@ -104,6 +110,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                  assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
                  d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
     setLights(scene, assets);
+    const double lightMs = profileLoad ? loadMs() : 0;
     size_t sfxForwardDraws = 0;
     size_t litBasic = 0;
     for (const DrawItem& d : blend) {
@@ -111,7 +118,11 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         else if (litForward(d)) litBasic++;
     }
     setViewSettings(scene, assets);
+    const double settingsMs = profileLoad ? loadMs() : 0;
     setLensFlares(scene, assets);
+    if (profileLoad)
+        LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f",
+                 drawMs, lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
     if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
         auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
             const core::Vec3 p = vp.transformPoint(c);
