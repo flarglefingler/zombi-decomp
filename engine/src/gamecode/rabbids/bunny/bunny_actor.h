@@ -71,8 +71,17 @@ public:
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
     // 0x10260BAF: one recoverable crossbow round (inventory type 104) added to the corpse's
     // AI_InteractiveObjectCallback per successfully attached bolt; +0xE90 counts them.
-    void boltLootAdd() { ++boltLootCount_; }
+    void boltLootAdd() {
+        // 0x10260BAF -> AI_InteractiveObjectCallback vt+0x54 (0x10177000): the callback
+        // adds to the existing type-104 entry, capped by its 100-round capacity.
+        ++boltLootCount_;
+        if (boltLootRecord_.count < boltLootRecord_.capacity) ++boltLootRecord_.count;
+    }
     i32 boltLootCount() const { return boltLootCount_; }
+    struct BoltLootRecord {
+        i32 type = 104, count = 0, capacity = 100;
+    };
+    const BoltLootRecord& boltLootRecord() const { return boltLootRecord_; }
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -458,6 +467,7 @@ private:
     f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
     i32 boltLootCount_ = 0;      // +0xE90; the type-104 entries await the inventory's loot callback
+    BoltLootRecord boltLootRecord_{};  // the callback's +0x570 entry; the loot UI is the inventory's
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4
