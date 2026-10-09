@@ -80,6 +80,7 @@ add_library(zd_engine STATIC
   src/engine/base/mth/float.cpp
   src/engine/base/mth/float_curve.cpp
   src/engine/base/mth/float_math.cpp
+  src/engine/base/mth/random_seed.cpp
   src/engine/base/mth/vec_math.cpp
   src/engine/physics/cob/gmat.cpp
   src/engine/physics/cob/cob.cpp
@@ -604,6 +605,11 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template_methods.cpp
+  src/gamecode/rabbids/bunny/horde/ai_horde.cpp
+  src/gamecode/rabbids/bunny/horde/ai_horde_methods.cpp
+  src/gamecode/rabbids/bunny/horde/wave.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
@@ -694,7 +700,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/gpe/door_zombies.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_path_move_links.cpp
                             src/gamecode/rabbids/gpe/door_blocker.cpp src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
                             src/gamecode/rabbids/managers/enum_object_manager.cpp src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
-                            src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+                            src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
                             src/gamecode/rabbids/bunny/bunny_actor.cpp src/gamecode/rabbids/bunny/base_enemy_puppet.cpp src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp src/gamecode/rabbids/bunny/bunny_puppet.cpp
                             src/gamecode/rabbids/bunny/compass_rose.cpp src/gamecode/rabbids/bunny/obstacle_avoidance.cpp src/gamecode/rabbids/puppet/soft_col.cpp
                             src/gamecode/rabbids/managers/enemy_manager.cpp src/gamecode/rabbids/entity/actor.cpp src/gamecode/rabbids/entity/actor_detector.cpp

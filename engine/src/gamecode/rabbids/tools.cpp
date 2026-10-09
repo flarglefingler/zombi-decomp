@@ -237,13 +237,19 @@ public:
         const core::Vec3 at = m->puppet()->position();
         const BunnyActor* best = nullptr;
         f32 bestD = 0.0f;
-        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
-            const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr;
-            if (!a || !a->puppet() || !a->alive()) continue;
+        auto consider = [&](const BunnyActor* a) {
+            if (!a || !a->puppet() || !a->alive()) return;
             const core::Vec3 p = a->puppet()->position();
             const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
             if (!best || d < bestD) best = a, bestD = d;
-        }
+        };
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All())
+            consider(sp->zombieObject() ? sp->zombie() : nullptr);
+        // The enemy manager's live zombies too: a spawner a horde uses keeps only its last
+        // (rabbids::AI_Horde)
+        if (const EnemyManager* em = EnemyManager::instance())
+            for (const EnemyManager::Enemy& e : em->alive())
+                if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
         return best ? best->puppet() : nullptr;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {

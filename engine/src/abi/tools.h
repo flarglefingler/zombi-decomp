@@ -323,6 +323,9 @@ struct zd_FlowEvent {
         kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
                         // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
                         // c the line), a subtitle shown (a 3, text) or hidden (a 4)
+        kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
+                        // empty when the spawner made none), is finished (c 3); all over (a -1): the object
+                        // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;

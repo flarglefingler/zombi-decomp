@@ -9,7 +9,7 @@
 // Twister of 624 words whose tempering shifts right arithmetically (SAR 11 and 18, where the
 // reference algorithm shifts logically). MTH_IntRandSeed, MTH_FloatRandSeed and MTH_RandSeedSet
 // are the AI natives over it; the horde's spawn points (rabbids::AI_Horde,
-// docs/gameplay/zombies.md 3.2) draw from it. The AI director's start (0x1029F3C0) reseeds it
+// docs/gameplay/zombies.md 3.4) draw from it. The AI director's start (0x1029F3C0) reseeds it
 // with MTH_IntRand(0, 100000): [I] the director isn't mirrored, so it keeps its first seed
 // (docs/deviations.md T87).
 namespace mth {

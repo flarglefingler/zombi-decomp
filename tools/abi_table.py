@@ -129,6 +129,8 @@ ENTRIES = [
     (750, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's first x", None),
     (761, 'i64', 'f32 value', '1 when |value| <= 0.0001 (0xC94B14), else 0', None),
     (764, 'f32', 'f32 min, f32 max', "min + (max - min) × the engine's random table's next value (core::randomTable)", None),
+    (782, 'i64', 'i64 min, i64 max',
+     "the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)", None),
     (789, 'void', 'const core::Vec3* axis, f32 angle, core::Mat4* out',
      "the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)", None),
     (812, 'void', 'const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out',

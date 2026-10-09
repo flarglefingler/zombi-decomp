@@ -367,6 +367,30 @@ inline core::Mat4 rotationAbout(core::Vec3 p, core::Vec3 axis, f32 angle) {
     return r;
 }
 
+// 0x10301500: `v` turned by `angle` about `axis` (any length): its part along the axis (a, the dot
+// product over the axis's squared length) kept, the rest (p) as p cos + (n × p)' sin with n the
+// unit axis (zero for a null one) and (n × p)' = (n.z p.y − n.y p.z, n.x p.z − n.z p.x,
+// n.y p.x − n.x p.y), i.e. p × n: the turn is clockwise about the axis
+inline core::Vec3 turnAbout(core::Vec3 v, f32 angle, core::Vec3 axis) {
+    const f32 a2 = (axis.x * axis.x + axis.y * axis.y) + axis.z * axis.z;
+    const f32 d = ((axis.x * v.x + axis.y * v.y) + axis.z * v.z) / a2;
+    const f32 ax = axis.x * d, ay = axis.y * d, az = axis.z * d;
+    const f32 px = v.x - ax, py = v.y - ay, pz = v.z - az;
+    const f32 c = std::cos(angle);
+    const f32 cx = c * px, cy = c * py, cz = c * pz;
+    const f32 len = std::sqrt(a2);
+    f32 nx = 0.0f, ny = 0.0f, nz = 0.0f;
+    if (len != 0.0f) {
+        const f32 k = 1.0f / len;
+        nx = axis.x * k;
+        ny = axis.y * k;
+        nz = axis.z * k;
+    }
+    const f32 qx = nz * py - ny * pz, qy = nx * pz - nz * px, qz = ny * px - nx * py;
+    const f32 s = std::sin(angle);
+    return {(s * qx + cx) + ax, (s * qy + cy) + ay, (s * qz + cz) + az};
+}
+
 // 0x10300540: the angle from a to b (acos of their cosine, 0 for a null one, kept to −1..1),
 // negative when a × b points against `axis`
 inline f32 signedAngle(core::Vec3 a, core::Vec3 b, core::Vec3 axis) {

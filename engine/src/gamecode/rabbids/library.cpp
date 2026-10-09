@@ -10,6 +10,7 @@
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
+#include "rabbids/bunny/horde/ai_horde.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
@@ -154,6 +155,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     AI_Spawner_Template::methodsRegister();
+    registerClass<AI_Horde>();                  // 0x10173320
+    AI_Horde::methodsRegister();
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70
