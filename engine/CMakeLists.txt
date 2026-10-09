@@ -412,6 +412,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/tools.cpp
   src/gamecode/rabbids/puppet/steering.cpp
   src/gamecode/rabbids/player/human_puppet_fps.cpp
+  src/gamecode/rabbids/player/human_puppet_third/human_puppet_third.cpp
+  src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_effects.cpp
+  src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
+  src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
   src/gamecode/rabbids/puppet/puppet_actions.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp

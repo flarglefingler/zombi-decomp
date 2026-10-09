@@ -137,7 +137,12 @@ public:
     // toward the target's at 0.5 rad/s. With the custom flag 0x1000 (`bits`) the magic box's turn
     // (ACT_CurMBRotGet on `kit`) gives the sight instead, and with 0x8000 too the body is rebuilt
     // from it alone. Keeps the turn rates (+0x204 yaw, +0x208 pitch).
-    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit);
+    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit) {
+        sight(m, target, dt, bits, kit, rates_);
+    }
+    // The same with the turn rates kept elsewhere (the third-person puppet's body frame keeps its
+    // own, +0xB24, 0x1007F490)
+    void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit, f32 rates[2]);
     // +0x204: the yaw rate the sight steering turned at (rad/s; the puppet's +0x268 copies it)
     f32 yawRate() const { return rates_[0]; }
 
