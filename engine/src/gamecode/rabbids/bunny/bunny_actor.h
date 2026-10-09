@@ -69,6 +69,10 @@ public:
     void tuningTake(const zd_ZombiTunning& t);
     // +0xEDC m_ItemPolicy (0x1023CF20)
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
+    // 0x10260BAF: one recoverable crossbow round (inventory type 104) added to the corpse's
+    // AI_InteractiveObjectCallback per successfully attached bolt; +0xE90 counts them.
+    void boltLootAdd() { ++boltLootCount_; }
+    i32 boltLootCount() const { return boltLootCount_; }
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -267,6 +271,7 @@ public:
     f32 jammerDamageTaken() const { return jammerDamage_; }  // +0xCBC (tools)
     // +0xCA8: the brain's teleport state (0x1C) active, as its tick last wrote it
     void jammerTeleportingSet(bool on) { jammerTeleporting_ = on; }
+    bool jammerTeleporting() const { return jammerTeleporting_; }  // +0xCA8, 0x1004BC40
     // 0x100A5E40: her teleport points' objects (+0xCB0)
     std::vector<zd_OBJ*> jammerPointObjects() const;
     f32 jammerPointsRadiusMin() const { return jammerPointsRadiusMin_; }  // +0x498
@@ -452,6 +457,7 @@ private:
     bool jammerTeleporting_ = false;  // +0xCA8
     f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
+    i32 boltLootCount_ = 0;      // +0xE90; the type-104 entries await the inventory's loot callback
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4

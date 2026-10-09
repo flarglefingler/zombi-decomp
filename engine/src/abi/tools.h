@@ -119,7 +119,7 @@ struct zd_ShotInfo {
 // A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for zd_player --melee (the
 // impact's effects: --gore).
 struct zd_BulletInfo {
-    i32 kind = 0;              // 0 launched, 1 its impact
+    i32 kind = 0;              // 0 launched, 1 impact, 2 the arrow's in-flight sample
     zd_OBJ* object = nullptr;  // the bullet
     core::Vec3 position;
     core::Vec3 dir;            // the flight's direction
@@ -275,6 +275,9 @@ struct zd_ZombieState {
     // behaviour (7, 8, 9), the generic action it played, the fall, the attacker in front; the combo
     // meter (its level and count), the effects' calls since the last read (blood, gore: recorded)
     u32 hits = 0;
+    i32 boltLootCount = 0;  // BunnyActor+0xE90, inventory type 104
+    i32 stuckBolts = 0;
+    core::Vec3 firstBoltPosition;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
     i32 lastHitLevel = 0;

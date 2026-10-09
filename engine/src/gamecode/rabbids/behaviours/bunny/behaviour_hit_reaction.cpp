@@ -6,8 +6,11 @@
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/projectiles/projectile_arrow.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -141,8 +144,16 @@ void zd_BehaviourHitReaction::enter(bool resumed) {
         }
     }
     if (enemy) {
-        // (A projectile of weapon type 4 stuck in the body, +0x70: 0x10269250. [I] Not mirrored: no
-        // such weapon here)
+        // 0x10260BAF: a crossbow paf carries the projectile object. After the impact's damage,
+        // attach it to the bone picked from the paf's parts; a successful link adds one round of
+        // inventory type 104 to the zombie's loot record (+0xE90 counts those entries).
+        if (paf_.f50 && paf_.weaponType == 4) {
+            zd_OBJ* boltObj = g_AIFunctionTable->SCR_ObjRefResolve(paf_.f50);
+            if (auto* bolt = boltObj ? instanceOf<Projectile_Arrow>(boltObj) : nullptr) {
+                if (!bolt->breakAtZombie() && enemy->effects().projectileStick(paf_.f50,
+                    zd_PafBone(paf_.parts), paf_.pos, cut)) zombie->boltLootAdd();
+            }
+        }
         if (cut && !armourHit_) {
             u32 part = bone_;  // local_c
             if (head_) {

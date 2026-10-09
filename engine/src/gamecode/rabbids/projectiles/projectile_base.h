@@ -87,6 +87,7 @@ public:
         core::Vec3 position, dir;
         f32 speed = 0, life = 0;
         i32 order = 0;
+        bool flight = false;  // tools: the crossbow's moving bolt, one sample per update
     };
     static std::vector<zd_Event> zd_EventsTake();
 

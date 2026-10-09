@@ -983,6 +983,10 @@ int main(int argc, char** argv) {
             std::printf("%6u %7.3f zombie %s hits %u last dmg %.4f bone %08X headshot %d level %d down %d hp %.3f/%.1f\n", f,
                         f * dt, objName(z.spawner).c_str(), z.hits, z.lastHitDamage, z.lastHitBone, z.lastHitHeadshot ? 1 : 0,
                         z.lastHitLevel, z.lastHitDown ? 1 : 0, z.health, z.maxHealth);
+        if (z.stuckBolts)
+            std::printf("%6u %7.3f bolt %s stuck %d at %.4f,%.4f,%.4f loot type 104 count %d\n", f, f * dt,
+                        objName(z.spawner).c_str(), z.stuckBolts, z.firstBoltPosition.x, z.firstBoltPosition.y,
+                        z.firstBoltPosition.z, z.boltLootCount);
     };
     auto zombiesCheck = [&](u32 f) {
         const std::vector<zd_ZombieState> now = player.zombies();
@@ -1129,7 +1133,7 @@ int main(int argc, char** argv) {
         // flight's first update left them; its effects with --gore)
         for (const zd_BulletInfo& b : player.bullets())
             std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f, f * dt,
-                        b.kind == 1 ? "impact" : "launch", objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
+                        b.kind == 1 ? "impact" : (b.kind == 2 ? "flight" : "launch"), objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
                         b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
