@@ -76,7 +76,7 @@ struct AIFunctionTable {
     void* zd_unused_427_428[2];
     void (*DYN_SpeedGet)(zd_MDF* dyn, core::Vec3* speed);  // 429, exe 0x7B4B80
     void (*DYN_SpeedSet)(zd_MDF* dyn, const core::Vec3* speed);  // 430, exe 0x7B4CE0
-    void* zd_unused_431_431[1];
+    void (*DYN_TractionGet)(zd_MDF* dyn, core::Vec3* traction);  // 431, exe 0x7B4E20: the DYN's traction (+0x2F0)
     void (*DYN_TractionSet)(zd_MDF* dyn, const core::Vec3* traction);  // 432, exe 0x7B4F80
     void (*DYN_UnColAdd)(zd_MDF* dyn, zd_OBJ* object);  // 433, exe 0x7B50E0: the DYN stops colliding with the object's COBs, and the object's DYN with the DYN's owner (lists +0x2AC)
     void (*DYN_UnColRemove)(zd_MDF* dyn, zd_OBJ* object);  // 434, exe 0x7B5260: undoes DYN_UnColAdd
@@ -415,6 +415,7 @@ static_assert(offsetof(AIFunctionTable, DYN_MaxStepSet) == 422 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ReportGetV) == 426 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedGet) == 429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedSet) == 430 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_TractionGet) == 431 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_TractionSet) == 432 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_UnColAdd) == 433 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_UnColRemove) == 434 * sizeof(void*));

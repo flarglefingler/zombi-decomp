@@ -66,6 +66,7 @@ AIFunctionTable build() {
     t.DYN_ReportGetV = dyn::DYN_ReportGetV;
     t.DYN_SpeedGet = dyn::DYN_SpeedGet;
     t.DYN_SpeedSet = dyn::DYN_SpeedSet;
+    t.DYN_TractionGet = dyn::DYN_TractionGet;
     t.DYN_TractionSet = dyn::DYN_TractionSet;
     t.DYN_CrossableSet = dyn::DYN_CrossableSet;
     t.DYN_UnColAdd = dyn::DYN_UnColAdd;

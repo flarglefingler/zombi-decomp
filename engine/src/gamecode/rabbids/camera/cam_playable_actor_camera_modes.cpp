@@ -70,7 +70,8 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
     // The view in the puppet's frame: the first person's in +0x164 (0x1005F560, 0x10012790). [I]
     // A third-person puppet (kind 2) moves the view by m_CamMode first (the bone's offset and the
     // control's lag, the look-to-aim offset, the local and global offsets and angles, the object,
-    // the custom camera) and keeps it in +0x1A4: not mirrored, the player's puppet is first person
+    // the custom camera) and keeps it in +0x1A4: not mirrored yet (a5), the view stays the
+    // puppet's head frame (vt+0x15C: the third person's CamBox)
     core::Mat4 pm;
     p->object->zd_MatrixGetM44(&pm);  // vt+0x3C
     const core::Mat4 inv = inverseRows(pm);

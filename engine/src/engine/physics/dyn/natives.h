@@ -27,6 +27,8 @@ void DYN_MaxStepSet(zd_MDF* dyn, f32 maxStep);
 void DYN_ReportGetV(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);
 void DYN_SpeedGet(zd_MDF* dyn, core::Vec3* speed);
 void DYN_SpeedSet(zd_MDF* dyn, const core::Vec3* speed);
+// 0x7B4E20: the traction (+0x2F0)
+void DYN_TractionGet(zd_MDF* dyn, core::Vec3* traction);
 void DYN_TractionSet(zd_MDF* dyn, const core::Vec3* traction);
 // 433 (0x7B50E0) / 434 (0x7B5260): the DYN stops (or starts again) colliding with the object, and
 // so does the object's own DYN (its first, 0x6339A0(0x15, 0)) with the DYN's owner

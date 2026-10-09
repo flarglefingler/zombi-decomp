@@ -81,8 +81,8 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
         case 1: {
             // The bag, once a third-person puppet exists (+0xBC's vt+0x94(2)): the first-person
             // puppet's backpack object (vt+0x1B8, m_BackpackTemplate's copy) rendered and linked to
-            // the bone 0x9BD6CFAB (0x10272150). [I] No third-person puppet is made here (the views'
-            // SetupPuppets, 0x100E47B0), so never
+            // the bone 0x9BD6CFAB (0x10272150). [I] Not mirrored yet (a6): the views' SetupPuppets
+            // (0x100E47B0) makes the third-person puppet the actor's for the kneel
             (void)bagLink_;
             bodyPart8Show(a, false);
             const i32 cur = puppet ? puppet->actions().action() : -1;  // +0xE8

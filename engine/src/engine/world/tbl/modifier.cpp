@@ -254,6 +254,12 @@ bool Modifier::linkExists(u32 serial) const {
     return false;
 }
 
+void Modifier::viewportVisibilitySet(u32 set, u32 clear) {
+    // 0x69EE80
+    for (const Link& l : links_)
+        if (l.object) l.object->viewportVisibilitySet(set, clear);
+}
+
 void Modifier::zd_RenderChanged(bool) {
     // vt+0xA0 (0x69E920): vt+0x40(1), then each shape link's object's rendered bit again (0x632D10)
     stateChange(1);

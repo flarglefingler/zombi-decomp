@@ -92,6 +92,10 @@ void DYN_SpeedSet(zd_MDF* m, const core::Vec3* speed) {
     if (Dyn* d = of(m)) d->speedSet(*speed);
 }
 
+void DYN_TractionGet(zd_MDF* m, core::Vec3* traction) {
+    if (Dyn* d = of(m)) *traction = d->traction();
+}
+
 void DYN_TractionSet(zd_MDF* m, const core::Vec3* traction) {
     if (Dyn* d = of(m)) d->tractionSet(*traction);
 }

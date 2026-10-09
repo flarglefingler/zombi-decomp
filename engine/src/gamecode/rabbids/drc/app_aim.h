@@ -131,6 +131,12 @@ private:
 
     i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
     void scopeViewUpdate();
+    // 0x101D8090 (the activation's, the opening's and each shown frame's; the sniper's, and the
+    // scanner's while its time on is 0, +0x3A0): the actor's views without view 0 (vt+0xA0(its
+    // puppet's vt+0x154 & ~1, 0xF)); for the sniper, once (+0x1E0), with a third-person puppet and a
+    // weapon in hand with one, both their depth ranges on (vt+0x14C(1, 1)).
+    // [I] The controller's action set 1 (0x10196A90) isn't mirrored: the input pipeline (T81)
+    void sightViews();
     void scopeZoomUpdate();
     void scopeEvent(bool shown);
     void scopeEnd();
@@ -147,6 +153,7 @@ private:
     bool zoomAtMin_ = true;           // +0x55C bit 0; wheel actions 0x104 / 0x105
     bool scopeOpened_ = false;
     bool scopeShown_ = false;        // +0x26C / +0x26D
+    bool thirdDepth_ = false;        // +0x1E0: the third-person puppet's depth range set (0x101D8090)
     std::unique_ptr<zd_HudElement> zoom2Hud_;  // +0x3DC: dps_sniper_x2 on FIRe player 4
     std::unique_ptr<zd_HudElement> zoom4Hud_;  // +0x3E8: dps_sniper_x4 on FIRe player 4
     struct Entry {

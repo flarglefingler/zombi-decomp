@@ -39,34 +39,11 @@ constexpr i32 kSlotKeys[128] = {
 // key selection; until that is mirrored the first man's template is the fallback [I].
 constexpr const char* kCasualMan = "Casual_First_H_M_Reg_Test.obj";
 constexpr const char* kCasualWoman = "Casual_First_F_M_Reg.obj";
+// Their third-person bodies (the same outfits' shapes, 24 each)
+constexpr const char* kCasualManThird = "Casual_Third_H_M_Reg_TEST.obj";
+constexpr const char* kCasualWomanThird = "Casual_Third_H_F_Reg.obj";
 
 PlayerManager* g_instance = nullptr;
-
-// 0x102BC930: the survivor template copied (its vt+0x80), with the fixed part's modifiers copied
-// in by class and ID at their places in the list (vt+0xA0): the ZDEs 11, 4, 13, 14 at 2..5, the
-// MTNs 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; with a sound bank
-// object (the characters manager's +0xF4), its object's sound kits 0 and 1 at 13 and 14; then
-// vt+0xB0. (OBJ_ControlOldPosSet(1) isn't mirrored.)
-zd_OBJ* createPuppet(zd_OBJ* survivor, zd_OBJ* fixedPart, zd_OBJ* soundBank) {
-    zd_OBJ* p = survivor->zd_Duplicate(false);
-    if (!p) return nullptr;
-    constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45, kSoundKit = 0x16;
-    p->zd_MdfCopy(fixedPart, kZde, 0xB, 2);
-    p->zd_MdfCopy(fixedPart, kZde, 4, 3);
-    p->zd_MdfCopy(fixedPart, kZde, 0xD, 4);
-    p->zd_MdfCopy(fixedPart, kZde, 0xE, 5);
-    p->zd_MdfCopy(fixedPart, kMtn, 0, 6);
-    p->zd_MdfCopy(fixedPart, kMtn, 1, 7);
-    p->zd_MdfCopy(fixedPart, kDyn, 0, 2);
-    p->zd_MdfCopy(fixedPart, kActionKit, 0, 9);
-    p->zd_MdfCopy(fixedPart, kAi, 0, 3);
-    if (soundBank) {
-        p->zd_MdfCopy(soundBank, kSoundKit, 0, 0xD);
-        p->zd_MdfCopy(soundBank, kSoundKit, 1, 0xE);
-    }
-    p->zd_Reinit();
-    return p;
-}
 
 }  // namespace
 
@@ -254,11 +231,11 @@ void PlayerManager::playerSpawn(u32 index) {
         }
         if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
         if (zd_OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
-        if (puppet_) ai.OBJ_DestroyRequest(puppet_->object);
+        for (int i = 0; i < 2; i++)
+            if (zd_OBJ* p = actor_->puppetContextObject(i)) ai.OBJ_DestroyRequest(p);
         if (camera_) ai.OBJ_DestroyRequest(camera_->object);
         ai.OBJ_DestroyRequest(actor_->object);
         actor_ = nullptr;
-        puppet_ = nullptr;
         camera_ = nullptr;
         player_.actor = nullptr;
         player_.cameras[0] = nullptr;  // the camera slot 0 (0x1019A7C0), its object just destroyed
@@ -301,50 +278,43 @@ bool PlayerManager::createPlayer() {
     camera->setTarget(actor);  // 0x10190970
     actor->setCamera(camera);  // actor +0xBC4
 
-    // The first-person puppet (PlayableActor::Init 0x100E2BD0 -> SetupPuppets 0x100E47B0 ->
-    // 0x102BC930): the survivor with the characters manager's fixed part
-    const CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
-    zd_OBJ* fixedPart = cycling ? engine.zd_ObjectGet(cycling->playerPuppetFixedPartFirst()) : nullptr;
-    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
-    const bool casualWoman = saves && saves->family() == 12 && saves->kind() == 2;
-    zd_OBJ* survivor = engine.zd_ObjectGetByName(casualWoman ? kCasualWoman : kCasualMan);
-    if (!fixedPart || !survivor) {
-        LOG_ERROR("rabbids::PlayerManager: no puppet fixed part or survivor template");
-        return false;
-    }
-    const ai::Model* soundBank = cycling->soundBankObject();
-    if (!soundBank) LOG_WARN("rabbids::PlayerManager: no sound bank object: the puppet has no sound kits");
-    HumanPuppetFPS* puppet = instanceOf<HumanPuppetFPS>(createPuppet(survivor, fixedPart, soundBank ? soundBank->object : nullptr));
-    if (!puppet) {
-        LOG_ERROR("rabbids::PlayerManager: the puppet has no rabbids::HumanPuppetFPS");
-        return false;
-    }
-    actor->puppetSet(puppet);  // 0x1025C7C0: actor +0xBC, the puppet's actor (0x10274B00)
     actor->setManager(this);
-    // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328)
+    // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328), its camera
+    // slot 0 still empty
     player_.controller = this;
-    player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     player_.actor = actor;
     actor->setPlayer(&player_);
-    // 0x100E2BD0's start: the inventory (PlayerInventory.obj's copy) and its game player. [I] Here
-    // after the puppet, which the original's SetupPuppets makes after it: the objects' order only
+    // 0x100E2BD0, the actor's init: the inventory (PlayerInventory.obj's copy), the puppets
+    // (SetupPuppets 0x100E47B0: no camera yet, so the third person's is made, its set-up left to the
+    // first frame's, which makes the first person's; docs/player.md, The survivor's puppets), the
+    // front kick's weapon (the push's boots)
     actor->inventoryCreate();
-    // The puppet's outfit (SetupPuppets' end, 0x100E4CE8..0x100E4D4C): the survivor's
-    // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
-    // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
-    // The save's chosen shape comes from 0x1026E3A0 on rebirth.
-    // (0x10278FD0's other puppet, [I] none, and its accessories flag, the game flags' bit 6, [I] 0:
-    // docs/deviations.md T12)
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) {
-        shapes->shapeIndexSet(saves && saves->shape() >= 0 ? saves->shape() : 18);
-        shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
-    }
-    // 0x100E2BD0, after SetupPuppets: the front kick's weapon (the push's boots)
+    actor->setupPuppets();
     actor->frontKickCreate();
+    player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     actor_ = actor;
-    puppet_ = puppet;
     camera_ = camera;
     return true;
+}
+
+HumanPuppet* PlayerManager::puppet() const { return actor_ ? actor_->puppet() : nullptr; }
+
+zd_OBJ* PlayerManager::puppetTemplate(i32 kind) const {
+    // 0x102DB3C0 (with the game player's +0x3D0, the kind and the actor's spawn data): m_NameDatabase's
+    // entry's template of the kind (+0xE0 first person, +0xE4 third person) when it's loaded, else the
+    // characters manager's pick of the spawn data's family and kind (0x102BD420). [I] The save's
+    // family and kind pick one of the two database survivors' templates by name (docs/deviations.md T3)
+    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+    const bool woman = saves && saves->family() == 12 && saves->kind() == 2;
+    const char* name = kind == 1 ? (woman ? kCasualWoman : kCasualMan) : kind == 2 ? (woman ? kCasualWomanThird : kCasualManThird) : nullptr;
+    return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
+}
+
+i32 PlayerManager::survivorShape() const {
+    // [I] The actor's spawn data's shape (+0xFB4's m_ShapeIdx), the save's chosen one (0x1026E3A0 on
+    // rebirth), else the M01a save's 18 (docs/deviations.md T19)
+    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+    return saves && saves->shape() >= 0 ? saves->shape() : 18;
 }
 
 void PlayerManager::spawn(const core::Mat4& start) {
@@ -367,7 +337,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // viewer's teleport spawns again: only the first applies it
     const bool first = !spawned_;
     if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
-    puppet_->setMatrix(m);
+    if (HumanPuppet* p = actor_->puppet()) p->setMatrix(m);
     // The actor's object there too, the puppet's position and the fall's reference kept
     // (0x10255A20; the actor follows its puppet after every frame, AfterPhysics_CB)
     actor_->object->zd_MatrixSetM44(&m);
@@ -393,7 +363,7 @@ void PlayerManager::spawn(const core::Mat4& start) {
 
 void PlayerManager::teleport(const core::Mat4& to) {
     spawn(to);
-    if (puppet_) puppet_->stopDyn();
+    if (HumanPuppet* p = actor_ ? actor_->puppet() : nullptr) p->stopDyn();
 }
 
 void PlayerManager::readActions() {

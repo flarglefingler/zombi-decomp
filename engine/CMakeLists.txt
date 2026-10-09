@@ -579,6 +579,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
   src/gamecode/rabbids/weapons/weapon_entity_press_hits.cpp
   src/gamecode/rabbids/weapons/weapon_entity_reload.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_puppets.cpp
   src/gamecode/rabbids/weapons/weapon_entity_special_reload.cpp
   src/gamecode/rabbids/projectiles/projectile_base.cpp
   src/gamecode/rabbids/projectiles/projectile_ray.cpp
@@ -704,6 +705,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/pickable_object.cpp
   src/gamecode/rabbids/gpe/interactive_bed.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_puppets.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
 )

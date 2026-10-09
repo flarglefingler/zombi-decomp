@@ -73,10 +73,8 @@ public:
     // it: with the weapon put away the body draws at its true depth (behind a ladder's rungs).
     void depthRangeSet(bool on, bool shapes) override;
 
-    // Places the object (feet; X right, Y the sight, Z up), placed rather than moved
-    // (OBJ_PosSetCut): the spawn's transform.
-    void setMatrix(const core::Mat4& m);
-    void stopDyn();  // (the viewer's teleport)
+    // HumanPuppet::setMatrix's, then the look rebuilt from the pitch
+    void setMatrix(const core::Mat4& m) override;
     // vt+0xFC (0x10076670): the look direction (+0x6A8), rebuilt from the pitch when it changed
     // (0x1007A630: up pitched about the body's X, crossed with X).
     core::Vec3 look() override;
@@ -133,11 +131,13 @@ public:
     f32 recoilPitch() const { return recoilPitch_; }
     f32 recoilYaw() const { return recoilYaw_; }
     // vt+0x190 (0x10074960): the kit merge (rabbids/player/human_puppet_fps.cpp)
-    void kitMerge();
+    void kitMerge() override;
 
     f32 airTime() const { return airTime_; }  // +0x734
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
-    f32 pitch() const { return pitch_; }   // +0x6A0
+    f32 pitch() const override { return pitch_; }   // +0x6A0 (vt+0x104)
+    // vt+0x100 (0x10076660): the look's up (+0x6B4), the body's up pitched about its X (as look())
+    core::Vec3 lookUp() override;
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4

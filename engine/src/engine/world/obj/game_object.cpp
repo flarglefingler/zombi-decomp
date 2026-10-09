@@ -236,6 +236,11 @@ void GameObject::stateChange(u32 changes) {
     if ((changes & 4) && !zd_level) volumeUpdate();
 }
 
+void GameObject::viewportVisibilitySet(u32 set, u32 clear) {
+    // 0x632B40
+    for (const auto& m : modifiers_) m->viewportVisibilitySet(set, clear);
+}
+
 void GameObject::volumeUpdate() {
     // 0x63DB30 with flag 4, after the modifiers' vt+0x40: +0x64 from each component's vt+0x4C in
     // the list's order, the first as it is, an infinite one taking over a merged box, two or more

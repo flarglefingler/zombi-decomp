@@ -134,9 +134,8 @@ void APPAim::scannerActiveSet(bool on) {
         if (scannerShown_) scannerLook(false);  // 0x101D88C0
         return;
     }
-    // On: the first-person puppet out of viewport 0 (0x101D8090, the time on not counted yet)
-    if (player_ && player_->actor && player_->actor->puppet())
-        g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
+    // On: the main puppet out of viewport 0 (0x101D8090, the time on not counted yet)
+    sightViews();
     // The ambient (item 1 into +0x528) and the look (0x101D8640), once (+0x55C's 8)
     if (!ambientPlaying_) {
         sounds_.play(ambient_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // 0x10039F00
@@ -178,6 +177,7 @@ void APPAim::scannerLook(bool on) {
 
 void APPAim::scannerOpening() {
     // 0x101D6CF0's mode-3 part, then its common end
+    sightViews();  // 0x101D8090
     scanning_.clear();
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)

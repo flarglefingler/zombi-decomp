@@ -45,6 +45,25 @@ void Weapon_Puppet::zd_Init() {
     if (w && w->weaponType() == 0xF && ai.OBJ_IsDuplicated(object) != 0) cartridges(2);
 }
 
+void Weapon_Puppet::otherSet(Weapon_Puppet* other) {
+    // 0x1005EB80
+    if (!other) {
+        otherObject_ = nullptr;
+        other_ = nullptr;
+        return;
+    }
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    otherObject_ = other->object;
+    ai.OBJ_ApplyRankSet(otherObject_, ai.OBJ_ApplyRankGet(object) + 1);
+    other_ = other;  // 0x1004EB30: the object's rabbids::Weapon_Puppet
+}
+
+void Weapon_Puppet::viewportSet(u32 value, u32 mask) {
+    // 0x1005ECC0
+    Puppet::viewportSet(value, mask);
+    if (other_) other_->viewportSet(value ^ 0xF, mask);
+}
+
 void Weapon_Puppet::zd_Update(f32 dt) {
     // 0x10271390 (+0x2A8, the kit merge's request: never set on a weapon's puppet)
     groundTimerUpdate(dt);         // vt+0x160

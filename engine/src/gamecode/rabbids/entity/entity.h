@@ -48,6 +48,14 @@ public:
     // 0x1025C7C0: the puppet (an object's rabbids::Puppet, 0x10140E70) linked both ways: the old
     // one's actor cleared, the new one's set (0x10274B00: its ranks the actor's + 1), vt+0xC8(old)
     void puppetSet(Puppet* puppet);
+    // vt+0xC8, after the puppet changed (Entity's 0x1025C2D0: its views all, vt+0xA0(0xFFFF, −1);
+    // the playable actor's 0x100E12F0)
+    virtual void puppetChanged(Puppet* old) {
+        (void)old;
+        viewportSet(0xFFFF, 0xFFFFFFFFu);
+    }
+    // vt+0xA0 (0x100574D0): its puppet's views (the puppet's vt+0x150)
+    void viewportSet(u32 value, u32 mask);
     // vt+0xAC -> vt+0x12C: the playable actor (itself for rabbids::PlayableActor, 0x100DF6B0), none
     // for the others (0x1005E910)
     virtual Entity* zd_PlayableGet() { return nullptr; }
