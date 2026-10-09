@@ -13,6 +13,7 @@
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
+#include "wor/objects.h"
 
 namespace motion {
 
@@ -29,20 +30,43 @@ PhysicsBody* wrapperOf(Modifier* m, u32 index) {
 
 MtnConstraint::MtnConstraint(const Constraint& i, Modifier& m) : info(i), own(m), strength(i.motorStrength) {}
 
-MtnConstraint::~MtnConstraint() = default;
+MtnConstraint::~MtnConstraint() {
+    if (target) target->attachedRemove(this);
+}
 
 void MtnConstraint::link() {
+    // 0x7C2DA0
+    obj::GameObject* self = own.owner();
+    if (!self) {
+        linkTo(&own, info.attachedBodyIndex);  // [I] a level component without its object (the tools)
+        return;
+    }
+    obj::GameObject* o = self->world().levelObject(info.ownerKey, false);  // DAT_00DB9258 vt+0x28
+    if (!o) o = self;  // [I] T55 (1)
+    auto* m = static_cast<Modifier*>(o->modifier(kComponent, info.attachedModifierRank));  // 0x6339A0
+    if (!m) {
+        linkTo(nullptr, 0);  // 0x7C48C0(0, 0, 1)
+        return;
+    }
+    linkTo(m, info.attachedBodyIndex);
+}
+
+void MtnConstraint::linkTo(Modifier* m, u32 index) {
+    // 0x7C48C0(m, index, 1). (0x7C3A00, the old joint's release with the last argument, has none
+    // to release: link runs once, at AfterLoading)
+    if (m != target) {
+        if (target) target->attachedRemove(this);  // 0x73EEF0
+        if (m) m->attachedAdd(this);              // 0x857EC0 on +0x70
+    }
+    target = m;
+    attachedIndex = m ? index : ~0u;
+    createJoint();  // 0x7C3590
+}
+
+void MtnConstraint::targetLost() {
+    joint.reset();
     target = nullptr;
     attachedIndex = ~0u;
-    if (obj::GameObject* o = own.owner()) {
-        auto* m = static_cast<Modifier*>(o->modifier(kComponent, info.attachedModifierRank));
-        if (!m) return;  // 0x7C48C0(0, 0, 1)
-        target = m;
-    } else {
-        target = &own;  // [I] a level component without its object: its own bodies (the tools)
-    }
-    attachedIndex = info.attachedBodyIndex;
-    createJoint();  // 0x7C48C0 ends with 0x7C3590
 }
 
 void MtnConstraint::createJoint() {

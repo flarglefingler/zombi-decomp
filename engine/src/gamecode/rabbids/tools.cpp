@@ -83,6 +83,8 @@ public:
         s.breathItem = a.breathSounds().item;
         s.breathInstance = a.breathSounds().instances.empty() ? 0 : a.breathSounds().instances[0];
         s.wallBumped = a.wallBumped();
+        s.anxiousItem = a.anxiousSounds().item;
+        s.anxiousInstance = a.anxiousSounds().instances.empty() ? 0 : a.anxiousSounds().instances[0];
         s.roll = p.roll();
         s.groundTimer = p.groundTimer();
         s.airTime = p.airTime();

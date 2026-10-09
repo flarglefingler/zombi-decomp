@@ -616,7 +616,7 @@ void Objects::pass(f32 dt) {
             // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
             if (o->father) {
                 if (o->father->destroyed) {
-                    o->father = nullptr;
+                    o->zd_FatherSet(nullptr);
                 } else {
                     const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
                     o->zd_MatrixSetM44(&m);
@@ -732,6 +732,9 @@ void Objects::flush() {
     }
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
                  level_.end());
+    // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
+    for (const auto& o : objects_)
+        if (o->destroyed) o->zd_HierarchyLeave();
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 
@@ -805,18 +808,25 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
-    // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once the
-    // gamecode sets the skeleton's bones (the hung zombie's rope, 0x100867A0): it's drawn as an
-    // item with that pose in place of its scene draw (zd_DrawnAsItem: visualItems, placements)
+    // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once its
+    // bones are set, by the gamecode (the hung zombie's rope, 0x100867A0) or by its bone-linked
+    // MOTION bodies' write-back (the strip curtains, the carcasses): it's drawn as an item with
+    // that pose in place of its scene draw (zd_DrawnAsItem: visualItems, placements). Its skin is
+    // placed then (the skeleton's flag-2 change, 0x6382C0 -> 0x63DAC0), which the level's objects
+    // don't get at their first placement (wor::Objects::place)
     for (obj::GameObject* o : level_) {
         if (o->destroyed) continue;
-        bool posed = false;
+        skl::Modifier* posed = nullptr;
         for (const auto& m : o->modifiers())
-            if (const auto* s = dynamic_cast<const skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = true;
+            if (auto* s = dynamic_cast<skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = s;
         if (!posed) continue;
+        bool fresh = false;
         for (const auto& m : o->modifiers())
-            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned())
+            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned() && !v->zd_SkinPosed()) {
                 v->zd_SkinPosedSet();
+                fresh = true;
+            }
+        if (fresh) posed->stateChange(2);
     }
     for (const auto& o : objects_) {
         if (o->destroyed) continue;

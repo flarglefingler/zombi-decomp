@@ -29,6 +29,9 @@ struct zd_PlayerState {
     i32 breathItem = -1;
     i32 breathInstance = 0;
     bool wallBumped = false;
+    // The anxious voice's list (+0xCB0): its item (4, -1 none) and first instance (0 none)
+    i32 anxiousItem = -1;
+    i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
     f32 animSpeed = 0;           // the speed its weights use (+0x264)

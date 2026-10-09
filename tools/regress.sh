@@ -132,11 +132,17 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;630~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
-  # the hanged man mid-sway with his rope on his neck (the rope's object and bottom bone follow the
-  # neck after the physics, 0x100867A0)
-  "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 60~.;1~.~0,-90;29~."
+  # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after
+  # the physics, 0x100867A0), at 5 s: fully ragdolled since the 0x3E (3.08 s), his object follows
+  # the hips with the gravity off (0x1027FB50's +0x282)
+  "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 300~.;1~.~0,-90;29~."
   # the supermarket basement's litter hanging by the generator room: the data's (known-bugs.md #104)
   "supermarket_basement_litter||--wog M02_SupermarketEXTtoSupermarketIN --play --play-start 173.6,169.6,-2.6,175 --play-input 30~."
+  # the supermarket's strip curtain and the freezer's carcasses swinging after the player walked
+  # through and into them (bone-linked MOTION bodies posing their skinned meshes; the carcasses
+  # hang from their hooks' keyframed bodies by the joints other objects' files name, 0x7C2DA0)
+  "strip_curtain_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-start 184.663,179.654,2.179,15.4 --play-input 30~.;90~W;5~. --play-camera 183.9,179.45,3.9,15.4,-5"
+  "freezer_carcass_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-start 203.418,187.850,2.180,121.5 --play-input 30~.;90~W;10~. --play-camera 203.9,187.0,4.0,121.5,0"
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
@@ -221,6 +227,7 @@ TEXTS=(
   "zombie_roam|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,-90 --local-second 34 --input 1000~. --every 30 --zombie Roaming_00"
   "zombie_chase|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 600~. --every 20 --zombie Roaming_00"
   "zombie_lose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 45~.;50~A;300~. --every 15 --zombie Roaming_00 --breath"
+  "zombie_chase_breath|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 420~. --every 20 --zombie Roaming_00 --breath"
   "zombie_lose_corner|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3,-10,55.5,180 --zplace Roaming_00,2,-8,55.5,190 --input 170~.;160~W;10~W~-46,0;140~W;900~. --every 15 --zombie Roaming_00"
   "zombie_hearing|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,-90 --input 45~.;45~W+LShift;150~. --every 10 --zombie Roaming_00"
   "zombie_torch|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,120.4 --input 30~F;150~. --every 10 --zombie Roaming_00"
@@ -239,6 +246,8 @@ TEXTS=(
   "zombie_rumble_smash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~pad:on;90~pad:on~W;5~pad:on;40~pad:on~LMB;220~pad:on --every 1000 --rumble"
   "player_aim_walk|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,1,6 --input 80~.;60~RMB;120~RMB+W;20~. --every 10"
   "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
+  # the hanged man's object, Neck (its row's neck: in the body's space) and bodies (6 the head)
+  "hanged_man_pose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.4,-28.2,63.95,180 --input 300~. --every 30 --zombie Hunged --motion zombie"
   "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
   "bat_concrete_impacts|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
   "zombie_matanim|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.284,1.427,55.6,45 --input 600~. --every 1000 --matanim zombie,0xB,1,1.5"
@@ -332,6 +341,8 @@ TEXTS=(
   "inventory_pickup_subway|zd_player --wog M01M02_SafeHouseRoomSASS --start -11.45,37.12,50.35,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
   "inventory_pickup_upstairs|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.91,-37.40,62.95,180 --profile rebirth --input 20~.~0,8;30~.;40~E;30~. --every 30 --interact --inventory"
   "inventory_pickup_full|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
+  "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
+  "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
   "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~. --every 30 --flow"
@@ -363,6 +374,8 @@ TEXTS=(
   "prop_package_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
   "prop_cone_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
   "prop_drum_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
+  "strip_curtain_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 184.663,179.654,2.179,15.4 --input 30~.;90~W;120~. --every 20 --motion RideauPlastique"
+  "freezer_carcass_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 203.418,187.850,2.180,121.5 --input 30~.;90~W;120~. --every 10 --motion RottenMeat_Base"
   # the weapons' hits on the props (MOTION package 7: the queries on MOTION's bodies): a pistol shot
   # pushes the package (0x1003C2E0), a bat swing knocks the office chair (0x100675AC)
   "pistol_prop_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"
