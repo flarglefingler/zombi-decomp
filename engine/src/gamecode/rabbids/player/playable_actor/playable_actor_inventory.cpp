@@ -111,7 +111,7 @@ void PlayableActor::weaponPrepare(i32 type, bool select, bool sound) {
 
 bool PlayableActor::switchOver() const {
     // 0x100E6AC0: not lowering (49, 54); the take-out (30) neither pending nor playing
-    const HumanPuppetFPS* p = puppet();
+    const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
     if (a == kTakeIn || a == kTakeInFromAim) return false;
     if (a != kTakeOut) return true;

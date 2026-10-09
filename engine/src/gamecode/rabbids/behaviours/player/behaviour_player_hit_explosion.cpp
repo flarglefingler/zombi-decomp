@@ -17,7 +17,7 @@ void zd_BehaviourPlayerHitExplosion::enter(bool resumed) {
     moveTime_ = actor_ ? actor_->hitMoveTime() : 0.0f;
     reaction_ = -1;
     if (animate_) {
-        const HumanPuppetFPS* p = actor_ ? actor_->puppet() : nullptr;
+        const HumanPuppet* p = actor_ ? actor_->puppet() : nullptr;
         reaction_ = p ? p->actions().action() : -1;
     }
 }
@@ -28,7 +28,7 @@ i32 zd_BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
     i32 r = kRunning;
     if (moveTime_ <= 0.0f) {
         // Done without the reaction, or once its action no longer plays (0x1025BE80)
-        const HumanPuppetFPS* p = actor_ ? actor_->puppet() : nullptr;
+        const HumanPuppet* p = actor_ ? actor_->puppet() : nullptr;
         if (!animate_ || !p || p->actions().zd_NotPlaying(reaction_)) r = kDone;
     } else {
         // The paf's direction, flat; zero: away from the sender (its object to the puppet's, the
@@ -57,7 +57,7 @@ i32 zd_BehaviourPlayerHitExplosion::update(f32 dt, bool abort) {
             zd_EntityCommand c;
             c.relativeMove({k * x, k * y, k * 0.0f});
             c.speed.value1(actor_ ? actor_->hitMoveSpeed(moveTime_) : 0.0f);
-            if (HumanPuppetFPS* p = actor_ ? actor_->puppet() : nullptr) p->steeringMutable().maxSpeedOverrideSet(20.0f);
+            if (HumanPuppet* p = actor_ ? actor_->puppet() : nullptr) p->steeringMutable().maxSpeedOverrideSet(20.0f);
             if (actor_) actor_->commandSubmit(c);
         }
         moveTime_ = moveTime_ - dt;

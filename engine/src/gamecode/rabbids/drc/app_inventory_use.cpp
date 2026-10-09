@@ -57,7 +57,7 @@ bool AppInventory::use(i32 slot, bool forced) {
         if (!throwable && inHand && inHand->weaponType() == type) return false;
         const bool running2B = a->isRunning(0x2B);
         if (a->inCrouchArea() || a->ladder()) return false;
-        HumanPuppetFPS* p = a->puppet();
+        HumanPuppet* p = a->puppet();
         if (p && p->zd_InDeepWater()) return false;
         if (throwable && (slot == equipped_ || slot == currentSlot_)) return false;
         if (!forced && !a->canDo(0x25, !running2B)) return false;

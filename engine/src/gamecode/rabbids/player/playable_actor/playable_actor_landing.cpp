@@ -62,7 +62,7 @@ void PlayableActor::fallReferenceUpdate() {
     // timer) or its velocity (vt+0x70 -> puppet vt+0xB0) isn't going down
     if (!puppet_) return;
     const bool onGround = puppet()->onGround();
-    const core::Vec3 v = puppet()->velocity();
+    const core::Vec3 v = puppet()->steeringVelocity();
     if (onGround || !(v.z < 0.0f)) fallReference_ = object->zd_PosGet().z;
 }
 

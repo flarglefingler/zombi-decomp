@@ -112,7 +112,7 @@ void PlayableActor::deathStart() {
     // (0x10193630(0), before the action)
     if (camera_) camera_->deadSet(true);
     hudDeath();
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     if (!p) return;
     const i32 a = p->actions().action();
     i32 death = 2;

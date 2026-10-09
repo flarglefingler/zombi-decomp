@@ -39,7 +39,7 @@ i32 zd_BehaviourPush::update(f32 dt, bool abort) {
     PlayableActor* pa = actor_;
     if (!pa) return kDone;
     Weapon_Entity* boots = pa->frontKick();  // +0xE18
-    HumanPuppetFPS* p = pa->puppet();
+    HumanPuppet* p = pa->puppet();
     switch (state_) {
         case 0:
             // The boots arming: once their shot isn't running (vt+0x138)

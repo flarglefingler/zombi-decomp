@@ -41,7 +41,7 @@ void zd_BehaviourShoot::enter(bool resumed) {
     if (continuous) return;
     if (shot_) pa->shoot(attack_, hits_);
     if (action_ == -1) return;
-    HumanPuppetFPS* p = pa->puppet();
+    HumanPuppet* p = pa->puppet();
     p->playAction(action_, true, b2_, 0);
     p->actions().speedSet(action_, 1.0f);
 }

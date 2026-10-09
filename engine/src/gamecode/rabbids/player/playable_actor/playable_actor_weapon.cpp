@@ -78,7 +78,7 @@ void PlayableActor::switchWeapon() {
         return;
     }
     bool lower = true;
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     // A take-out that hasn't played a tenth of a second yet isn't lowered: the new weapon comes out
     // (0x102731E0 × 0x1025BDC0: [I] of the current action, their arguments aren't read)
     if (p && (p->actions().action() == kTakeOut || p->actions().action() == 0x33)) {
@@ -176,7 +176,7 @@ void PlayableActor::raiseWeapon(bool wait) {
     if (lowerAction(puppet()->actions().action())) puppet()->actions().cancel();
     puppet()->playAction(kTakeOut, true, false, 0);
     if (weaponInUse_ && weaponInUse_ == frontKick_) puppet()->actions().speedSet(kTakeOut, 1.75f);
-    puppet()->depthRangeSet(true);  // vt+0x14C(1, 0): the weapon's shapes shown, the body's depth range on
+    puppet()->depthRangeSet(true, false);  // vt+0x14C(1, 0): the weapon's shapes shown, the body's depth range on
     if (wait) {
         zd_BehaviourHandle h;
         startDirect(h, std::make_unique<zd_BehaviourAfterRaise>());
@@ -205,7 +205,7 @@ void PlayableActor::weaponLowered() {
     if (weaponInUse_) weaponInUse_->disarmed();
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
-    if (puppet_) puppet()->depthRangeSet(false);
+    if (puppet_) puppet()->depthRangeSet(false, false);
 }
 
 void PlayableActor::shoot(i32 attack, const zd_WeaponHits& hits) {
@@ -323,7 +323,7 @@ i32 PlayableActor::attackAction() const {
 
 bool PlayableActor::attackActionPlaying() const {
     // 0x100E0690
-    const HumanPuppetFPS* p = puppet();
+    const HumanPuppet* p = puppet();
     const i32 current = p ? p->actions().action() : -1;  // +0xBC's +0xE8
     return current == attackAction();
 }
@@ -347,7 +347,7 @@ void PlayableActor::refireStart() {
     else if (type == 2)
         r = 0.3f;  // 0x3E99999A
     const i32 a = attackAction();
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     if (p) {
         p->playAction(a, true, false, 0);
         p->actions().ratioSet(r);

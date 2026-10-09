@@ -31,7 +31,7 @@ i32 zd_BehaviourMeleeAttack::update(f32 dt, bool abort) {
     i32 r = zd_BehaviourShoot::update(dt, abort);  // 0x1025E900
     PlayableActor* pa = actor_;
     if (r == kRunning && pa) {
-        HumanPuppetFPS* p = pa->puppet();
+        HumanPuppet* p = pa->puppet();
         const i32 a = p ? p->actions().action() : -1;  // +0xE8
         Weapon_Entity* w = pa->weaponInUse();
         // The speed for the action's ratio and the strain (vt+0x11C), when positive

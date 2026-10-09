@@ -27,7 +27,7 @@ i32 zd_BehaviourReload::update(f32 dt, bool abort) {
         pa->reloadCancel();
         return kFailed;
     }
-    if (const HumanPuppetFPS* p = pa->puppet(); p && p->signalIdNow(0x3F2, 0, -1))
+    if (const HumanPuppet* p = pa->puppet(); p && p->signalIdNow(0x3F2, 0, -1))
         if (Weapon_Entity* w = pa->weaponInUse()) w->reloadTransferNowSet();
     return kRunning;
 }

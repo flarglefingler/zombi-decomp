@@ -35,7 +35,7 @@ void zd_BehaviourFinishHim::enter(bool) {
     // 0x100F7A40
     if (!template_ || !objectRef_ || !g_AIFunctionTable->SCR_ObjRefResolve(objectRef_)) return;
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = the template's +0x36
     if (!viewMode_) {
         viewMode_ = true;
@@ -45,7 +45,7 @@ void zd_BehaviourFinishHim::enter(bool) {
     const i32 generic = template_->genericAction();  // vt+0xB0
     if (p) {
         p->playGenericAction(generic, false, false, 0);  // the actor's 0x1025BF90
-        p->softCol().excludedSet(6, 0);                  // vt+0xE0 -> 0x100130C0
+        p->softColGet()->excludedSet(6, 0);                  // vt+0xE0 -> 0x100130C0
     }
     a.followModeSet(2);  // +0x1A4
 }
@@ -58,8 +58,8 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
     if (!template_ || !objectRef_ || !ai.SCR_ObjRefResolve(objectRef_) || !m || !m->registered(template_))
         return kAborted;  // (0x102B5260 on the manager's +0x104 list)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* pp = a.puppet();
-    if (pp) pp->setAccelScale(1.0f);              // the actor's vt+0x78(1)
+    HumanPuppet* pp = a.puppet();
+    if (pp) pp->accelScaleSet(1.0f);              // the actor's vt+0x78(1)
     template_->refresh(a.player());               // vt+0xBC
     const i32 generic = template_->genericAction();  // vt+0xB0
     Actor* zombie = instanceOf<Actor>(template_->object);  // 0x10090330
@@ -229,7 +229,7 @@ i32 zd_BehaviourFinishHim::update(f32 dt, bool abort) {
 void zd_BehaviourFinishHim::exit(bool aborted) {
     // 0x100F96D0
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     a.followModeSet(0);
     if (template_ && objectRef_ && g_AIFunctionTable->SCR_ObjRefResolve(objectRef_)) template_->endUse(aborted);
     a.interactionsAllow(true);
@@ -237,7 +237,7 @@ void zd_BehaviourFinishHim::exit(bool aborted) {
         viewMode_ = false;
         if (p) p->viewModeSet(0, 0.2f);
     }
-    if (p) p->softCol().excludedSet(0, 6);
+    if (p) p->softColGet()->excludedSet(0, 6);
 }
 
 }  // namespace rabbids

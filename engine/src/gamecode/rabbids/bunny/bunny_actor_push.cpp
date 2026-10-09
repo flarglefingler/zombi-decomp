@@ -21,7 +21,7 @@ constexpr i64 kMaxZones = 0x10;
 void BunnyActor::pushNeighbours(i32 id) {
     // 0x100953D0: the puppet's soft collision zone (vt+0xA4 -> vt+0xE0 -> +4)
     BaseEnemy_Puppet* p = body();
-    zd_MDF* zone = p ? p->softCol().zone() : nullptr;
+    zd_MDF* zone = p ? p->softColGet()->zone() : nullptr;
     if (!zone) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const core::Vec3 v = velocity();  // vt+0x70: the puppet's velocity (vt+0xB0)

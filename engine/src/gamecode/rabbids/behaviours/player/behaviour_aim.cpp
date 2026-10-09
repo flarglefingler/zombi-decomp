@@ -25,7 +25,7 @@ void zd_BehaviourAim::enter(bool resumed) {
     (void)resumed;
     PlayableActor* pa = actor_;
     if (!pa) return;
-    HumanPuppetFPS* p = pa->puppet();
+    HumanPuppet* p = pa->puppet();
     hud_ = false;
     pa->aimSet(true);
     if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(true);
@@ -60,7 +60,7 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
         Weapon_Entity* w = pa->weaponInHand();
         if (!(w && w->shotRunning())) return kAborted;
     }
-    HumanPuppetFPS* p = pa->puppet();
+    HumanPuppet* p = pa->puppet();
     // While the aim's zoom curve (the running zoom's slot, +0xBB4) hasn't reached its last x, none
     // of this: the gait 2 (0x100E0780(2)) when the puppet's isn't; the first-person puppet's
     // category 5; the weapon in use (+0xDE0) armed for the re-fire (+0x4B8, +0x4B9) with a round:
@@ -118,7 +118,7 @@ i32 zd_BehaviourAim::stop(i32 reason) {
         mode_ = 2;
         exit(reason == kAborted);
         if (pa->aiming()) pa->aimSet(false);
-        HumanPuppetFPS* p = pa->puppet();
+        HumanPuppet* p = pa->puppet();
         if (p) {
             if (Puppet* first = p->puppetOfKind(0); first && first->category(5)) first->categorySet(0);
             if (p->gait() == 2) pa->setGait(0);
