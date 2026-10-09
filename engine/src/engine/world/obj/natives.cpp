@@ -4,6 +4,7 @@
 
 #include "abi/ai_engine_interface.h"
 #include "dyn/modifier.h"
+#include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
@@ -40,10 +41,12 @@ zd_OBJ* OBJ_HieGetFather(zd_OBJ* object) {
 }
 
 void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1) {
-    // 2409, 0x6D2F10 -> 0x632B40: each of the object's modifiers' vt+0x5C(v0, v1). The PAR's and most
-    // components' is nothing (0xBC68D0). [I] The visual modifier's (0x756450: render command 0x45 with
-    // the two values, for its instance's viewports) isn't mirrored: the engine draws one viewport
-    (void)object, (void)v0, (void)v1;
+    // 2409, 0x6D2F10 -> 0x632B40: each modifier's vt+0x5C(set, clear); the visual's
+    // 0x756450 sends command 0x45, applied at 0x4C2C00 as (mask | set) & ~clear.
+    if (!object) return;
+    for (const auto& m : GameObject::from(object)->modifiers())
+        if (auto* visual = dynamic_cast<k3d::VisualModifier*>(m.get()))
+            visual->viewportVisibilitySet(u32(v0), u32(v1));
 }
 
 void OBJ_HieResetFather(zd_OBJ* object) {

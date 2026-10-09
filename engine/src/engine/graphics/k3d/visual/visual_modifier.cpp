@@ -19,6 +19,7 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
       storedVolume_(volume),
       volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
+    viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
 }
 
 VisualModifier::~VisualModifier() {
@@ -218,6 +219,7 @@ VisualItem VisualModifier::item() const {
     it.viiKey = fileKey();
     it.vi = vi_;
     it.drawMask = drawMask_;
+    it.viewportVisibility = viewportVisibility_;
     it.transform = matrix_;
     it.dynamicState = dynamicState_;
     it.shData = shData_;
