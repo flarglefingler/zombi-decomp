@@ -51,7 +51,7 @@ The opening is playable after 1–8 (with 9 for a real start; until then `--wog`
 14. **Item 522** at M17's helicopter: which item is it (the panacea?), and do the two endings differ by it?
 15. **The objectives' recap** (package 3): on a new game, before the bug-out bag (no backpack), does a new objective's banner stay on screen until it's done (`0x102E6FF0` holds an activation's banner: its time runs out without its "off", and the recap is hidden once both queues are empty), and with the bag do the banners slide off after 2 s (a mission) and 7 s (an objective)? The order of a mission's line and its objective's line, and how long a validated objective's line stays (2 s).
 16. **The tutorials that never go** (known-bugs #105): in the Safe House's main hall, does the bat tutorial's prompt go away when the zombies have you as their target (it shouldn't: its test reads sequence 0, which never counts as over); the backpack tutorial likewise.
-17. **Opening a manhole shortcut on PC** (M02's supermarket park, the first one): which key or button fills the GamePad's mashing gauge (E pressed repeatedly, the mouse, or something else), and how fast does it empty when you stop?
+17. **Opening a manhole shortcut on PC** (M02's supermarket park, the first one): which key or button fills the GamePad's mashing gauge (E pressed repeatedly, the mouse, or something else), and how fast does it empty when you stop? **Answered (the user, 2026-10-09):** you mash E, and the prompt says E. So PC does reach the mashing application's action `0x103` path: trace how the action set allows it while application 30 is on (or whether PC's mashing reads E another way). How fast it empties is still to check.
 
 ## 4. Open questions
 
