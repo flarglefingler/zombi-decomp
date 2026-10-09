@@ -153,11 +153,7 @@ void Entity::controlSet(bool apply, bool render) {
     // 0x1025B820
     g_AIFunctionTable->OBJ_ControlApplySet(object, apply ? 1 : 0);
     g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
-    if (puppet_) {
-        // the puppet's vt+0x84 (0x1005CD60; the first-person puppet's 0x10071BF0 isn't mirrored)
-        g_AIFunctionTable->OBJ_ControlApplySet(puppet_->object, apply ? 1 : 0);
-        g_AIFunctionTable->OBJ_ControlRenderSet(puppet_->object, render ? 1 : 0);
-    }
+    if (puppet_) puppet_->controlSet(apply, render);  // vt+0x84
 }
 
 void Entity::spawn(core::Vec3 position, core::Vec3 sight, bool apply, bool render) {

@@ -58,6 +58,30 @@ public:
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();
 
+    // 0x1023DEF0's methods (vt+0x28; rabbids/bunny/ai_spawner_template_methods.cpp): of its fifteen,
+    // the seven the opening's scripts call. [I] The others (BeforeDestroy_CB, CB_SpawnedObjDestroyed,
+    // the jammer's tests, Test_ZombieScanState, Test_ZombieHealthRatio, Exec_ZombieInfoGet,
+    // Exec_DoHeadShot) aren't registered (docs/deviations.md T84)
+    static void methodsRegister();
+    // The methods' bodies (ai_spawner_template_methods.cpp)
+    // 0x1023CA30: its live zombie's perception (vt+0x150: the omniscience mode for a duration), or
+    // kept for its next one (+0x178, +0x170, +0x174)
+    void perceptionChange(i32 mode, f32 duration);
+    // 0x1023D8F0: its status (0x1023DBF0 first) is `value`, or gone (2) for dead (1)
+    bool statusIs(i32 value);
+    // 0x1023CCF0: its zombie's object destroyed (OBJ_DestroyRequest); false without one
+    bool zombieRemove();
+    // 0x1023CDF0: its zombie (its object's first AI instance) woken as a scream wakes a sleeper
+    // (0x100963E0)
+    bool sleeperWake();
+    // 0x1023D960: it spawned, its zombie is there and its brain holds a target (+0x2F0's +0x5C)
+    bool zombieHasTarget() const;
+    // 0x1023CD30: its live zombie, a screamer, made to scream at the first live player
+    bool screamForce();
+    // 0x1023CC20: its zombie (its object's first AI instance) plays the generic action `generic`
+    // (behaviour 0x51)
+    void animationPlay(i32 generic);
+
 private:
     // 0x1023D390: the ready callback (the entity manager's, on its next update)
     static void readyCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);
@@ -76,6 +100,9 @@ private:
     zd_OBJRef* self_ = nullptr;       // +0x158
     f32 timer_ = 0;            // +0x15C: −1 once it tried
     bool screamer_ = false;    // +0x16C: spawned by a screamer
+    i32 perceptionMode_ = 0;   // +0x170: Exec_ChangeZombiPerception's m_VisionCapacity, pending
+    f32 perceptionDuration_ = 0;  // +0x174: its m_DurationOnlyForOmniscient
+    bool perceptionPending_ = false;  // +0x178
 };
 
 }  // namespace rabbids

@@ -82,6 +82,8 @@ public:
     // 0x1015DF70: `s` shown for `seconds` to the current user, then the text it replaced back
     // (update); not while a timed text runs or a selection is busy (0x102B54A0)
     void timedTextShow(const StringStruct& s, f32 seconds);
+    // vt+0xE0 (0x100F6820): the timed text's time left (+0x254), −1 for none
+    f32 timedTextLeft() const { return timer_; }
 
     // --- the slots ---
     void promptShow(bool show) override;                                    // +0x58 (0x1015DB70)

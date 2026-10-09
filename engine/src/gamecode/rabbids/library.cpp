@@ -148,6 +148,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    AI_Spawner_Template::methodsRegister();
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70

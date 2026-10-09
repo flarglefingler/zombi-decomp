@@ -4,6 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
+//           [--teleport T,x,y,z,yawDeg]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -286,6 +287,13 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+    // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
+    // as zd_viewer's teleport (the feet at the point, the sight at the yaw): a test switch for a run
+    // through a level's trigger zones in order
+    struct Teleport {
+        f32 start = 0, x = 0, y = 0, z = 0, yaw = 0;
+    };
+    std::vector<Teleport> teleports;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -346,6 +354,13 @@ int main(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--teleport") {
+            Teleport t;
+            if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.start, &t.x, &t.y, &t.z, &t.yaw) != 5) {
+                std::fprintf(stderr, "--teleport needs T,x,y,z,yawDeg (e.g. 2,46.32,-18.7,1.73,180)\n");
+                return 2;
+            }
+            teleports.push_back(t);
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -1560,6 +1575,22 @@ int main(int argc, char** argv) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
                     std::printf("%6u %7.3f mdf active %s class 0x%X rank %d %s%s\n", frame, frame * dt, m.object.c_str(), m.type,
                                 m.rank, m.on ? "on" : "off", done ? "" : " (no modifier)");
+                }
+            for (const Teleport& t : teleports)
+                if (frame == u32(std::lround(t.start / dt))) {
+                    const f32 c = std::cos(t.yaw * 0.017453292f), sn = std::sin(t.yaw * 0.017453292f);
+                    core::Mat4 m = core::Mat4::identity();
+                    const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                    for (int col = 0; col < 3; col++) {
+                        m.at(0, col) = axes[col].x;
+                        m.at(1, col) = axes[col].y;
+                        m.at(2, col) = axes[col].z;
+                    }
+                    m.at(0, 3) = t.x;
+                    m.at(1, 3) = t.y;
+                    m.at(2, 3) = t.z;
+                    player.teleport(m);
+                    std::printf("%6u %7.3f teleport %.3f,%.3f,%.3f yaw %.1f\n", frame, frame * dt, t.x, t.y, t.z, t.yaw);
                 }
             player.frame(dt, step.input);
             frame++;

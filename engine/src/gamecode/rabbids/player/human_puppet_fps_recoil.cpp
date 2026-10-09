@@ -61,11 +61,11 @@ void HumanPuppetFPS::recoilDefaultsRead(const reflx::View& values) {
 }
 
 void HumanPuppetFPS::weaponSet(Weapon_Entity* w) {
-    // vt+0x188 (0x1007B350): 0x10072C20 (Puppet::SetWeapon, 0x10275AF0, and its other puppet's
-    // vt+0x188: none), then with a weapon (+0x27C) its recoil curves (+0x3AC .. +0x3CC) into
+    // vt+0x188 (0x1007B350): 0x10072C20 (HumanPuppet::weaponSet: Puppet::SetWeapon, 0x10275AF0,
+    // and its other puppet's vt+0x188), then with a weapon (+0x27C) its recoil curves (+0x3AC .. +0x3CC) into
     // +0x778 .. +0x7A8, each null one the puppet's default; the gauge factor always the puppet's
     // (+0x620)
-    Puppet::weaponSet(w);
+    HumanPuppet::weaponSet(w);  // 0x10072C20
     if (!weapon_) return;
     recoilVerticalOffset_ = weapon_->recoilVerticalOffset();
     recoilGauge_ = weapon_->recoilGauge();

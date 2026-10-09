@@ -61,6 +61,8 @@ public:
     // the translation is the position.
     virtual void zd_MatrixGetM44(core::Mat4* out) const = 0;
     virtual void zd_MatrixSetM44(const core::Mat4* m) = 0;
+    // vt+0x70 (0x710B90): whether the object is asked to render, its run-time control bit 0x20
+    virtual bool zd_ControlRenderGet() const = 0;
     // vt+0x74 (0x710F60 -> 0x63E620): whether the object renders, its run-time control bit 0x20,
     // as OBJ_ControlRenderSet (1069) sets it. Its lights show only while it renders.
     virtual void zd_ControlRenderSet(bool render) = 0;

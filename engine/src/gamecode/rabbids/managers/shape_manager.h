@@ -155,6 +155,9 @@ public:
     // MATANIM_DeclareNeededMaterial), isn't mirrored: the list isn't kept
     void release();
     zd_OBJ* accessoryObject() const;                  // +0xE4 resolved
+    // 0x10278EB0 (the survivors' puppets' vt+0x84, 0x10071BF0): the head's and the accessory's
+    // objects (+0xC0, +0xE4) applied and rendered with the puppet, or not
+    void zd_PartsControlSet(bool apply, bool render);
 
 private:
     // rabbids::ObjectDefinition, 0x24 bytes in m_Objects (+0x38: data +0x3C, count +0x40)
