@@ -89,7 +89,7 @@ public:
     void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) { levelChanged_ = std::move(changed); }
     // Live renderer cache preparation while the loading screen is still active. Return true when
     // all assets are ready; headless tools leave this unset.
-    void setLevelPrepared(std::function<bool(const k3d::Scene&)> prepare) { levelPrepared_ = std::move(prepare); }
+    void setLevelPrepared(std::function<bool(const k3d::Scene&, u64)> prepare) { levelPrepared_ = std::move(prepare); }
     // The live viewer's loader worker prepares scene/collision while the old world and loading
     // screen keep updating. Deterministic headless tools use the original synchronous host path.
     void enableAsyncLoading();
@@ -394,7 +394,8 @@ private:
     std::future<PreparedLevel> levelPrep_;
     std::vector<std::future<PreparedLevel>> staleLevelPreps_;
     std::optional<PreparedLevel> preparedLevel_;
-    std::function<bool(const k3d::Scene&)> levelPrepared_;
+    std::function<bool(const k3d::Scene&, u64)> levelPrepared_;
+    u64 levelPrepGeneration_ = 0;
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
     bool continueOk_ = false;

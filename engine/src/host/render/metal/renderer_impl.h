@@ -634,6 +634,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, id<MTLTexture>> textures;
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
+    u64 warmGeneration = 0;
     std::vector<u32> warmMeshes, warmLightmaps, warmMaterials;
     size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0;
     size_t warmSteps = 0;
@@ -1079,7 +1080,7 @@ struct Renderer::Impl {
     Renderer::Overlay overlay;
     void encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
-    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets);
+    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);
 
     // A LOD set's instance: its box in the world, its levels, and the level shown (0x537810).
     struct LodGroup {

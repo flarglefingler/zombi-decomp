@@ -21,6 +21,7 @@ void PlayerSession::enableAsyncLoading() {
 }
 
 void PlayerSession::levelPrepBegin(u32 state) {
+    ++levelPrepGeneration_;
     if (levelPrep_.valid()) staleLevelPreps_.push_back(std::move(levelPrep_));
     preparedLevel_.reset();
     const big::Library* library = &objects_.library();
@@ -70,7 +71,7 @@ bool PlayerSession::levelPrepReady(u32 state) {
                      int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
     }
     if (preparedLevel_->state != state) return false;
-    return !preparedLevel_->scene || !levelPrepared_ || levelPrepared_(*preparedLevel_->scene);
+    return !preparedLevel_->scene || !levelPrepared_ || levelPrepared_(*preparedLevel_->scene, levelPrepGeneration_);
 }
 
 bool PlayerSession::levelSwap(u32 state) {

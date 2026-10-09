@@ -905,7 +905,9 @@ int main(int argc, char** argv) {
             renderer.setParticles(&particles, assets);
         });
         if (!std::getenv("ZD_NO_SCENE_PREWARM") && (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING")))
-            playState.player->setLevelPrepared([&](const k3d::Scene& s) { return renderer.prepareSceneResources(s, assets); });
+            playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
+                return renderer.prepareSceneResources(s, assets, generation);
+            });
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }

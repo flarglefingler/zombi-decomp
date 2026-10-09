@@ -156,9 +156,10 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
 
 // The loader has the next scene ready before it commits its objects. Build only cache entries
 // here: no draw list, sector, light or view state may change until setScene at the commit.
-bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets) {
-    if (warmScene != &scene) {
+bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+    if (warmScene != &scene || warmGeneration != generation) {
         warmScene = &scene;
+        warmGeneration = generation;
         warmMeshes.clear();
         warmLightmaps.clear();
         warmMaterials.clear();
@@ -1010,8 +1011,8 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 Renderer::~Renderer() = default;
 
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
-bool Renderer::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets) {
-    return impl_->prepareSceneResources(scene, assets);
+bool Renderer::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+    return impl_->prepareSceneResources(scene, assets, generation);
 }
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
