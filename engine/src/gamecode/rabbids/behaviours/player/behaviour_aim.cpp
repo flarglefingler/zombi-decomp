@@ -1,6 +1,7 @@
 #include "rabbids/behaviours/player/behaviour_aim.h"
 
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/behaviours/player/behaviour_refire.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -75,6 +76,19 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
             pa->startDirect(h, std::make_unique<zd_BehaviourRefire>());
         }
     }
+    // 0x100FA8F0: after the aim zoom has completed, the held action 5 opens application 7
+    // for a weapon with m_DRC_HaveAimApplication. Behaviour 0x22 (reload) blocks the switch.
+    if (Weapon_Entity* w = pa->weaponInHand(); w && w->drcHaveAimApplication()) {
+        DRCManager* drc = DRCManager::instance();
+        const PlayerManager* in = pa->manager();
+        if (drc && drc->applicationAt(DRCManager::kSniper) &&
+            drc->current() != DRCManager::kSniper && in && in->held(action::Scope) &&
+            !pa->isRunning(0x22) && !(pa->zoomCurve() && pa->zoomDone() < 1.0f)) {
+            w->scopeSet(true);  // 0x100552C0
+            drc->sniperOpen();
+            hud_ = false;
+        }
+    }
     // Mode 0: the take-out's action blended into 51 over a third of a second (vt+0x13C on 51)
     if (mode_ == 0 && p) {
         f32 b = dt * 3.0f + blend_;
@@ -91,7 +105,16 @@ i32 zd_BehaviourAim::stop(i32 reason) {
     // its handling modifiers' Aim_In (+0xC); a stop to resume (3) returns 2
     PlayableActor* pa = actor_;
     if (pa) {
-        if (Weapon_Entity* w = pa->weaponInHand()) w->aimingSet(false);
+        if (Weapon_Entity* w = pa->weaponInHand()) {
+            w->aimingSet(false);
+            // 0x100F8C10: close application 7 and restore the two opening angles on aim exit.
+            if (w->drcHaveAimApplication()) {
+                if (DRCManager* drc = DRCManager::instance(); drc && drc->current() == DRCManager::kSniper) {
+                    drc->sniperClose();
+                    w->scopeSet(false);
+                }
+            }
+        }
         mode_ = 2;
         exit(reason == kAborted);
         if (pa->aiming()) pa->aimSet(false);

@@ -2,6 +2,7 @@
 
 #include <string>
 #include <vector>
+#include <memory>
 
 #include "rabbids/drc/drc_application.h"
 #include "reflx/reflection.h"
@@ -11,6 +12,7 @@
 // inventory names and the sniper mode (m_currentType 1) use the same class. The scanner's own
 // world scan is still outside this implementation (docs/deviations.md T71).
 namespace rabbids {
+class zd_HudElement;
 
 class APPAim final : public DRCApplication {
 public:
@@ -61,6 +63,8 @@ private:
     bool zoomAtMin_ = true;           // +0x55C bit 0; wheel actions 0x104 / 0x105
     bool scopeOpened_ = false;
     bool scopeShown_ = false;        // +0x26C / +0x26D
+    std::unique_ptr<zd_HudElement> zoom2Hud_;  // +0x3DC: dps_sniper_x2 on FIRe player 4
+    std::unique_ptr<zd_HudElement> zoom4Hud_;  // +0x3E8: dps_sniper_x4 on FIRe player 4
     struct Entry {
         i32 type = -1;  // +0: m_InventoryItemType / m_scannerPickableType
         i32 rank = -1;  // +4: m_oasisRank

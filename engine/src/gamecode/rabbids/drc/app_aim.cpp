@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "rabbids/interfaces.h"
+#include "rabbids/hud/hud_element.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -39,6 +40,9 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     modelOffsetMax_ = values.f32Field("m_Model_OffsetY_MaxZoom").value_or(0);
     ironSightKey_ = values.keyField("m_Model_IronSight").value_or(0);
     duration_ = -1.0f;  // 0x101D4900 (+0x90): the aim application has no timed close
+    // 0x101D4900 makes both player-4 FIRe elements for the sniper's two zoom indicators.
+    zoom2Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x2", 4);
+    zoom4Hud_ = std::make_unique<zd_HudElement>("dps_sniper_x4", 4);
     // 0x101DD630's lists (s_scannedEntity {m_scannerPickableType, m_oasisRank}, s_scannedItem
     // {m_InventoryItemType, m_oasisRank}, s_matchup_ScannerPickable_InventoryItem
     // {m_scannerPickableType, m_InventoryItemType}); the scanner's own fields aren't read
@@ -65,6 +69,8 @@ void APPAim::zd_Update(f32 dt) {
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
     }
+    if (zoom2Hud_) { zoom2Hud_->elementCreate(); zoom2Hud_->update(dt); }
+    if (zoom4Hud_) { zoom4Hud_->elementCreate(); zoom4Hud_->update(dt); }
 }
 
 std::string APPAim::name() const {
@@ -79,6 +85,8 @@ void APPAim::activeSet(bool on) {
     DRCApplication::activeSet(on);
     if (currentType_ != 1) return;
     if (!on) scopeEnd();
+    if (zoom2Hud_) zoom2Hud_->visibleSet(on);
+    if (zoom4Hud_) zoom4Hud_->visibleSet(on);
 }
 
 bool APPAim::ready() {
@@ -130,6 +138,13 @@ void APPAim::scopeZoomUpdate() {
     // approaches the max endpoint by 70% of the remaining distance per shown frame; min uses 30%.
     const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
     zoom_ = zoomAtMin_ ? zoom_ + (min - zoom_) * 0.3f : max + (zoom_ - max) * 0.7f;
+    // 0x101D7A80 writes opposite frame pairs to the two indicators as the zoom endpoint changes.
+    if (zoom2Hud_ && zoom4Hud_) {
+        zoom2Hud_->frameSet(zoomAtMin_ ? 2 : 1);
+        zoom4Hud_->frameSet(zoomAtMin_ ? 1 : 2);
+        zoom2Hud_->flagsSet((zoom2Hud_->flags() & ~4u) | 8u);
+        zoom4Hud_->flagsSet((zoom4Hud_->flags() & ~4u) | 8u);
+    }
     g_AIFunctionTable->CAM_ViewFocalSet(1, zoom_ * cameraFocal_);  // 0x102E0A60
 }
 
