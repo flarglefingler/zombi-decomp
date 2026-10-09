@@ -68,6 +68,22 @@ size_t World::overlapObjects(const Modifier& zone, zd_OBJ** out, size_t max) {
     return n;
 }
 
+size_t World::overlapObjectsAt(const Modifier& zone, zd_OBJ** out, size_t max) {
+    // 0x7752E0 (objects, the point test before the list's)
+    if (!out) return 0;
+    size_t n = 0;
+    pairs(zone, [&](Modifier& other) {
+        obj::GameObject& o = *other.owner();
+        const core::Vec3 at{o.matrix.at(0, 3), o.matrix.at(1, 3), o.matrix.at(2, 3)};
+        if (!zone.overlapPos(at)) return true;
+        zd_OBJ* h = other.owner();
+        if (std::find(out, out + n, h) != out + n) return true;
+        out[n++] = h;
+        return n != max;
+    });
+    return n;
+}
+
 size_t World::overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max) {
     // 0x7752E0 (modifiers)
     if (!out) return 0;

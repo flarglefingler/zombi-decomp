@@ -163,7 +163,9 @@ struct AIFunctionTable {
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
     void* zd_unused_1054_1054[1];
     void (*OBJ_BVCenterGet)(zd_OBJ* object, core::Vec3* out);  // 1055, exe 0x6CCB90: the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')
-    void* zd_unused_1056_1060[5];
+    void* zd_unused_1056_1058[3];
+    i64 (*OBJ_BVView3Dto2DRect)(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);  // 1059, exe 0x6CCF80: the object's bounding box (0x631930) projected into the viewport's view (0x48AEA0): the 2D box around its eight corners (x, y from 0 to 1, z the depth); 1 when a corner is on screen, else 0
+    void* zd_unused_1060_1060[1];
     void (*OBJ_BankingInitGet)(zd_OBJ* object, core::Vec3* out);  // 1061, exe 0x6CD120: the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)
     void (*OBJ_BankingSet)(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);  // 1062, exe 0x6CD210: the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept (0x62FA40)
     void* zd_unused_1063_1065[3];
@@ -315,7 +317,8 @@ struct AIFunctionTable {
     zd_OBJ* (*OBJ_OwnerGet)(zd_OBJ* object);  // 2376, exe 0x6D0480: the object's owner (+0x58's first word: a table link's owner), null for none
     void* zd_unused_2377_2385[9];
     void (*ACT_NodeMBMoveGet)(zd_MDF* kit, i64 tree, i64 node, core::Vec3* out);  // 2386, exe 0x830570: the node's magic-box move over its last goForward (its +0x50's T row, +0x80)
-    void* zd_unused_2387_2401[15];
+    void* zd_unused_2387_2400[14];
+    i64 (*ZDE_OverlapSnPBvPosGetAllObj)(zd_MDF* zde, zd_OBJ** out, i64 max);  // 2401, exe 0x80ABF0: the objects the zone's body overlaps in the sweep-and-prune pairs whose position is inside the zone (through the queued filters), at most max; how many
     i64 (*ZDE_OverlapSnPBvBvGetAllObj)(zd_MDF* zde, zd_OBJ** out, i64 max);  // 2402, exe 0x80A9F0: the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
     void* zd_unused_2403_2403[1];
     i64 (*ZDE_OverlapSnPBvBvGetAllMdf)(zd_MDF* zde, zd_MDF** out, i64 max);  // 2404, exe 0x80A7F0: the zone modifiers the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many
@@ -465,6 +468,7 @@ static_assert(offsetof(AIFunctionTable, NET_ShortPathDijkstra) == 927 * sizeof(v
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BVCenterGet) == 1055 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_BVView3Dto2DRect) == 1059 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingInitGet) == 1061 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingSet) == 1062 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ControlApplySet) == 1066 * sizeof(void*));
@@ -558,6 +562,7 @@ static_assert(offsetof(AIFunctionTable, TBL_LinkDestroy) == 2345 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, TBL_LinkOffsetSet) == 2346 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_OwnerGet) == 2376 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeMBMoveGet) == 2386 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvPosGetAllObj) == 2401 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllObj) == 2402 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));

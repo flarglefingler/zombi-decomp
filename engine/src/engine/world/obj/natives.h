@@ -52,6 +52,11 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
 // 1055 (0x6CCB90 -> 0x631930): the centre of the object's bounding volume (its components'). [I]
 // The engine keeps a volume only for the level's objects (GameObject::volume): zero for another
 void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out);
+// 1059, 0x6CCF80: the object's bounding box (0x631930: its modifiers' boxes, vt+0xB4, merged; ±0.2
+// without one) through its matrix into viewport `viewport`'s view (0x615560, 0x48AEA0: cam::
+// View3Dto2DRect); 1 when a corner is on screen, 0 without an object. [I] The box is the object's
+// volume's (its components' vt+0x4C, as OBJ_BVCenterGet's), the run-time objects' none: ±0.2
+i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
 zd_OBJ* OBJ_OwnerGet(zd_OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10

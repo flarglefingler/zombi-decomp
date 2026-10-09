@@ -130,6 +130,7 @@ AIFunctionTable build() {
     t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
     t.OBJ_BankingSet = obj::OBJ_BankingSet;
     t.OBJ_BVCenterGet = obj::OBJ_BVCenterGet;
+    t.OBJ_BVView3Dto2DRect = obj::OBJ_BVView3Dto2DRect;
     t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
     t.MDF_Geti = obj::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
@@ -211,6 +212,7 @@ AIFunctionTable build() {
     t.MTH_VecNorm = mth::MTH_VecNorm;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
+    t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
     // The zombies' locomotion and steering (docs/gameplay/zombies.md 6.4, 6.5, 7.4)
     t.ACT_CurIsBlending = act::ACT_CurIsBlending;
     t.ACT_ItemSpeedGet = act::ACT_ItemSpeedGet;

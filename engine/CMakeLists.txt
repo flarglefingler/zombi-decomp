@@ -430,6 +430,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_manager.cpp
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
+  src/gamecode/rabbids/player/player_items_seen.cpp
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
@@ -516,6 +517,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/scripts/trigger_test_actors.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
   src/gamecode/rabbids/dialog/dialog_manager.cpp
@@ -677,7 +679,11 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_use.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
+  src/gamecode/rabbids/drc/app_macro_map.cpp
+  src/gamecode/rabbids/drc/app_macro_map_methods.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
+  src/gamecode/rabbids/managers/drc_manager_methods.cpp
+  src/gamecode/rabbids/gpe/cctv_office.cpp
   src/gamecode/rabbids/managers/viewport_manager.cpp
   src/gamecode/rabbids/managers/viewport_manager_layout.cpp
   src/gamecode/rabbids/managers/viewport_manager_display.cpp

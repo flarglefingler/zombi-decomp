@@ -41,6 +41,19 @@ i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
+i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001FDC0 {m_Item} (0x0D9A3632): game player 0 (0x102DBCF0, the players list's +0x10C8) sees
+    // the item without the notice (0x10199D90(item, 0)); 1, 0 without the player. (The save manager's
+    // 0x101BB530 is read first, its result unused)
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* gp = pm ? pm->slot(0) : nullptr;
+    if (!gp) return 0;
+    gp->itemSeen(v->i32Field("m_Item").value_or(0), false);
+    return 1;
+}
+
 }  // namespace exec
 
 }  // namespace sharedLib

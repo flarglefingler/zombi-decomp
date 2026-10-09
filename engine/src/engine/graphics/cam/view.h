@@ -46,4 +46,10 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0
 // over a 16:9 viewport (docs/deviations.md T69)
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
 
+// 0x48AEA0 (the viewport's, from OBJ_BVView3Dto2DRect): the box `lo`..`hi` (object space) through
+// the matrix `m`, its corners (the centre ± the half size; one missed, known-bugs #112) each projected as CAM_View3Dto2D
+// projects a point; `min` and `max` the 2D box around them (x, y; z the depth; a corner behind the
+// camera at 2^31), from ±0x7F7FFFF8; true when a corner is on screen (x and y within 0..1, in front)
+bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4& m, core::Vec3* min, core::Vec3* max);
+
 }  // namespace cam
