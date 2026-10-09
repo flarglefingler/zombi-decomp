@@ -126,6 +126,10 @@ RENDERS=(
   # Tab with a backpack (docs/gameplay/inventory.md 9.3, 9.4): the inventory screen over the kneel, the
   # third-person puppet with its bag seen from the custom camera
   "inventory_backpack_open||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
+  # The direct-start rebirth-loadout fixture uses the first survivor's saved DNA. This is the
+  # user's exact subway boot, with FIRe hidden for an unobstructed identity check.
+  "survivor_direct_arms|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;45~RMB"
+  "survivor_direct_body|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~. --play-camera -31.5,-50.57,63.3,180,-7"
   # the screen's keys (inventory.md 9.4): D the selection to the pistol, 1 its quick slot (the badge, the item's
   # information); then S to the ammunition and R its drop (the slot empty, the information gone)
   "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."

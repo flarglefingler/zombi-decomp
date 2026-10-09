@@ -39,6 +39,19 @@ def main():
     assert DATA.is_dir() and PLAYER.is_file(), "set ZD_DATA and ZD_PLAYER to the shipped data and build"
     with tempfile.TemporaryDirectory(prefix="zd-survivor-look-") as tmp:
         folder = Path(tmp)
+        direct = folder / "direct-rebirth-loadout"
+        direct.mkdir()
+        for second in (0, 37):
+            fixture = looks(run(direct, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                                "--profile", "rebirth", "--give-item", "520,1", "--give-item", "532,1",
+                                "--local-second", str(second), "--input", "200 .;1 Tab;120 .",
+                                "--every", "1000", "--survivor-look"))
+            first_with_rebirth_items = expect(fixture, "survivor 0 family 12 outfit 1",
+                "arms ChGen_Cas_H_M_Reg_Arms01.obj", "third Casual_Third_H_M_Reg_TEST.obj",
+                "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj", "head-id 10518 skin 10/13")
+            voice(first_with_rebirth_items)
+        print("ok  direct rebirth loadout: the first survivor's arms, body, head and voice remain together")
+
         first = fall(folder)
         man = expect(first, "survivor 0 family 12 outfit 1", "arms ChGen_Cas_H_M_Reg_Arms01.obj",
                "third Casual_Third_H_M_Reg_TEST.obj", "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj",

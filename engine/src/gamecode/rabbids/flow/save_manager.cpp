@@ -172,9 +172,18 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
     newGame(0);
     if (rebirth) {
         if (rebirthState_.hash != reflx::hashName("rabbids_save::PlayerState")) return false;
+        // [I] T101: this direct-start fixture selects the rebirth equipment without a death.
+        // Retail 0x101BB790 follows the state replacement with 0x102D8FB0, which fills in
+        // the next survivor's DNA. Keep the current first survivor for the fixture so the
+        // otherwise blank template cannot select mismatched arms, body, head and voice.
+        const Node* dna = viewOf(profile_).structField("player").structField("state")
+                              .structField("character").rawNode();
+        if (!dna || !dna->hash) return false;
+        const Node currentDna = *dna;
         Node& player = objectField(profile_, "player", "rabbids_save::Player");
         Node& state = field(player, "state", 0x20);
         state.children = {rebirthState_};
+        field(state.children.front(), "character", 0x20).children = {currentDna};
         treeRead();
     }
     return true;
