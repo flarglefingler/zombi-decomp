@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rabbids/managers/shape_manager.h"
 #include <array>
 #include <cmath>
 #include <vector>
@@ -295,8 +296,9 @@ public:
     HumanPuppet* puppet() const;
     // 0x102DB3C0's stand-in: the survivor's template of a puppet kind (1, 2), null for another
     zd_OBJ* puppetTemplate(i32 kind) const;
-    // The actor's spawn data's shape, both puppets' outfit's
-    i32 survivorShape() const;
+    // The actor's spawn data (+0xFB4): the save's player state's DNA's (the players list's +0x1058,
+    // 0x1026DED0); without a save, the M01a survivor's shape 18 alone (docs/deviations.md T19)
+    Shape_Manager::SpawnData survivorSpawnData() const;
     CAM_PlayableActorCamera* camera() const { return camera_; }
     // +0x11A4: the sound helper on m_LoadingSoundBank (SND_Menu_Music_Loading.obj), set by the
     // init (0x102DD2B0); the camera's death flag plays its item 10 (0x10191E10)

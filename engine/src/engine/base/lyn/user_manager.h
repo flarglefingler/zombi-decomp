@@ -20,6 +20,8 @@ public:
     void objectPassEnd();
     // Event 0x1000000, at the end of the frame's preparation (wor::Objects::prepare; 0x463950).
     void prepareEnd();
+    // Event 0x8000000, a modifier destroyed (wor::Objects::flush's deletions; 0x63E9F0 -> 0x463F10).
+    void modifierDestroyed(zd_MDF* modifier);
 
 private:
     // 0x4632E0 / 0x463950: the listeners with the event, each its call (the count read again each

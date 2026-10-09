@@ -74,7 +74,8 @@ void PlayableActor::setupPuppets() {
     // 0x100E47B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // (Once, +0x100C: the players list's spawn data (+0x1058) copied into the actor's (+0xFB4,
-    // 0x1026DED0). [I] The save's spawn data stands in: its shape, docs/deviations.md T19)
+    // 0x1026DED0). [I] The save's player state's DNA's stands in, its spawn data read when the
+    // puppets are made: PlayerManager::survivorSpawnData, docs/deviations.md T19)
     CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
     u32 kinds = 2, mask = 0xF;
     if (cam)
@@ -153,11 +154,15 @@ void PlayableActor::setupPuppets() {
     softColSet(main, softOn);  // vt+0xE0, 0x10012C80
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(main->object)) {
         if (created) {
-            // The spawn data into the outfit (0x1026D7E0, 0x1026E7C0, 0x1027B0D0: [I] the save's
-            // shape stands in, T19) and the set-up (0x10278FD0 with the old puppet's object, the
-            // kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into the actor's (0x1027B930)
+            // The spawn data into the outfit (0x1026D7E0, 0x1026E7C0, 0x1027B0D0(…, 0): the save's
+            // DNA's, its shape, head, skin and outfit materials) and the set-up (0x10278FD0 with the
+            // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
+            // the actor's (0x1027B930)
             PlayerManager* pm = PlayerManager::instance();
-            shapes->shapeIndexSet(pm ? pm->survivorShape() : 18);
+            Shape_Manager::SpawnData look;
+            look.shape = 18;
+            if (pm) look = pm->survivorSpawnData();
+            shapes->spawnDataSet(look);
             shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
         }
         backpackShow();  // 0x100E35F0

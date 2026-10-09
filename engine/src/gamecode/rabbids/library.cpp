@@ -55,6 +55,7 @@
 #include "rabbids/dialog/dialog.h"
 #include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/managers/tutorial_manager.h"
+#include "rabbids/paf.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -132,6 +133,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // table at 0x1039A568, not used here) and the table filled again
     g_zd_RandomTable.fill(g_zd_Random);
     g_zd_RandomTable.fill(g_zd_Random);
+    zd_PafListenersRegister();  // 0x1000ED60's end
 
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20

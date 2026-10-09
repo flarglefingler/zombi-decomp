@@ -129,7 +129,11 @@ private:
     void deathEnter();              // 0x1019EB40
     void deathExit();               // 0x1019EE40
     void deathUpdate(f32 dt);       // 0x1019E870
-    void deathBookkeeping();        // 0x101A03E0
+    // 0x101A03E0(kind, infected): the zombies' kills give (0, 1), the death state (0x1019EB40) the
+    // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
+    // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] Only the death
+    // state's call is mirrored (a grab's kill type, 0x1008001, gives the same infection)
+    void deathBookkeeping(i32 kind, bool infected);
     void rebirthLoad();             // 0x101A0C70
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied

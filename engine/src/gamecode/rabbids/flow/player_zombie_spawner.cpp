@@ -83,13 +83,9 @@ void PlayerZombieSpawner::zd_Update(f32) {
     const reflx::View spawn = dna.structField("m_SpawnData");
     i32 family = spawn.structField("m_Family").i32Field("m_value").value_or(0);
     const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
-    const i32 shape = spawn.i32Field("m_ShapeIdx").value_or(-1);
-    const i32 head = spawn.structField("m_HeadId").i32Field("m_value").value_or(0);
-    const i32 skinSet = spawn.structField("m_SkinSet").i32Field("m_value").value_or(0);
-    const i32 skinColor = spawn.structField("m_SkinColor").i32Field("m_value").value_or(0);
     if (!family && !familySet_.empty()) family = familySet_.front();
-    zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, shape, head,
-                                                 skinSet, skinColor, record->infected);
+    zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, Shape_Manager::spawnDataOf(spawn),
+                                                 record->infected);
     if (!made) return;
     Entity* entity = instanceOf<Entity>(made);
     if (!entity) return;

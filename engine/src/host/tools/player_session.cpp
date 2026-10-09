@@ -22,6 +22,7 @@
 #include "snd/natives.h"
 #include "time/time.h"
 #include "wor/natives.h"
+#include "wor/group.h"
 #include "wor/world.h"
 #include "reflx/reflection.h"
 
@@ -55,6 +56,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     objects_.setWorldCallbacks(&callbacks_);
     physics_.setObjects(&objects_);
     loading_.setSwap([this](u32 state) { return levelSwap(state); });  // the loader's commit
+    loading_.setKits([this](const u32* kits, u32 count) { kitBanksLoad(kits, count); });
     if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();  // headless loader check; live viewer enables it directly
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
@@ -92,6 +94,34 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     tools_->zd_LocalSecondSet(0);
 }
 
+void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
+    const big::Library& library = objects_.library();
+    for (u32 i = 0; i < count; i++) {
+        for (u32 w : wor::worldsToLoad(library, kits[i])) {
+            const auto bytes = library.read(w);
+            if (!bytes) continue;
+            try {
+                const wor::World world = wor::parse(w, res::Resource(*bytes));
+                for (u32 o : world.objectKeys) {
+                    if (kitBanks_.count(o)) {
+                        // The kit's world loaded again: its bank's init makes it the voice again
+                        if (obj::GameObject* bank = objects_.kitObject(o)) bank->zd_Reinit();
+                        continue;
+                    }
+                    if (!ai::findComponent(library, o, "rabbids::SoundBankObject")) continue;
+                    kitBanks_.insert(o);
+                    if (!objects_.load(o))
+                        LOG_WARN("player: the voice kit's bank %08X can't be loaded", o);
+                    else
+                        LOG_INFO("player: the voice kit's bank %s taken in", library.nameOf(o).c_str());
+                }
+            } catch (const std::exception& e) {
+                LOG_WARN("player: kit %08X: %s", kits[i], e.what());
+            }
+        }
+    }
+}
+
 void PlayerSession::startSession(const core::Mat4* start) {
     if (kitLoaded_) return;
     const big::Library& library = objects_.library();
@@ -111,10 +141,10 @@ void PlayerSession::startSession(const core::Mat4* start) {
     }
     loading_.setBootState(state_);
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
-    // asks for the puppet's fixed part; then the survivor's sound bank object (the kit world
-    // _kit_PC_SoundBank_Male_01, [I] the first of m_CharacterMaleSoundBankWogs: the save picks the
-    // survivor), whose AI (rabbids::SoundBankObject) gives the characters manager the object whose
-    // sound kits the puppet gets (0x102BDD50, 0x102BC930)
+    // asks for the puppet's fixed part; then a survivor's sound bank object (the kit world
+    // _kit_PC_SoundBank_Male_01, [I] the first of m_CharacterMaleSoundBankWogs, until the game
+    // flow's loading names the session's voice kit: kitBanksLoad), whose AI (rabbids::SoundBankObject)
+    // gives the characters manager the object whose sound kits the puppet gets (0x102BDD50, 0x102BC930)
     if (!kitLoaded_) {
         // The kit world _kit_interne's own AI modifier, rabbids::AIManager (the managers' block,
         // which runs the interactive objects' manager before the objects), [I] that world's
@@ -130,7 +160,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The views manager (Mng_Viewport.obj, in _kit_fixe, [I] by name): the views' cameras and
         // displays, which the player's camera slots lay out (0x1019A7C0 -> 0x102DF440)
         if (!objects_.load(requireKey(library, "Mng_Viewport.obj"))) LOG_WARN("player: no views manager");
-        if (!objects_.load(requireKey(library, "PC_SoundBank_Male_01.obj"))) LOG_WARN("player: no sound bank object");
+        const u32 bank = requireKey(library, "PC_SoundBank_Male_01.obj");
+        if (!objects_.load(bank)) LOG_WARN("player: no sound bank object");
+        kitBanks_.insert(bank);
         // The game materials' manager (Mng_GMat.obj, in the kit world _kit_interne, [I] by name),
         // whose ground ray the footsteps and landings read the surface with
         if (!objects_.load(requireKey(library, "Mng_GMat.obj"))) LOG_WARN("player: no game materials' manager");

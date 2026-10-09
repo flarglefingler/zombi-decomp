@@ -309,7 +309,7 @@ zd_OBJ* PlayerManager::puppetTemplate(i32 kind) const {
     // entry's template of the kind (m_FirstKey +0xE0, m_ThirdKey +0xE4) when it's loaded (0 in every
     // shipped entry), else the characters manager's outfit of the spawn data's family plus the kind
     // and its template (0x102BD420: the first survivor family 12 template 1, Casual_First_H_M_Reg_Test,
-    // the casual woman template 2, Casual_First_F_M_Reg). The spawn data is the save's (T19). Without
+    // the casual woman template 2, Casual_First_F_M_Reg). The spawn data is the save's. Without
     // a save or a characters manager, the first survivor's templates by name
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
     if (saves && saves->family() != 0)
@@ -319,11 +319,13 @@ zd_OBJ* PlayerManager::puppetTemplate(i32 kind) const {
     return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
 }
 
-i32 PlayerManager::survivorShape() const {
-    // [I] The actor's spawn data's shape (+0xFB4's m_ShapeIdx), the save's chosen one (0x1026E3A0 on
-    // rebirth), else the M01a save's 18 (docs/deviations.md T19)
+Shape_Manager::SpawnData PlayerManager::survivorSpawnData() const {
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
-    return saves && saves->shape() >= 0 ? saves->shape() : 18;
+    if (saves)
+        if (const reflx::View spawn = saves->spawnData(); spawn.valid()) return Shape_Manager::spawnDataOf(spawn);
+    Shape_Manager::SpawnData d;
+    d.shape = 18;
+    return d;
 }
 
 void PlayerManager::spawn(const core::Mat4& start) {

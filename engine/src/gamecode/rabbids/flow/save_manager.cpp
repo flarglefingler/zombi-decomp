@@ -318,14 +318,14 @@ void SaveManager::sleepComplete(PlayableActor& actor, u32 resumeWog) {
     note("save: slept at a bed");
 }
 
-void SaveManager::lastZombieRecord(i32 map, core::Vec3 position) {
+void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) {
     // 0x101BFE90: the dead survivor's DNA, position and carried items are copied before the
     // snapshot and before 0x101BB790 replaces the player state. The live backpack is authoritative.
     if (!hasProfile_ || !map) return;
     LastZombie record;
     record.map = map;
     record.position = position;
-    record.infected = true;
+    record.infected = infected;  // +0xCB8
     const PlayerManager* pm = PlayerManager::instance();
     if (const zd_Player* player = pm ? pm->player(0) : nullptr) record.backpackLevel = player->drcLevel;
     const reflx::View state = viewOf(profile_).structField("player").structField("state");
@@ -346,7 +346,7 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position) {
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& zombie = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
     setBool(zombie, "fakePlayerZombie", false);
-    setBool(zombie, "m_IsInfected", true);
+    setBool(zombie, "m_IsInfected", infected);
     setI32(zombie, "backpackLevel", lastZombie_.backpackLevel);
     setU32(zombie, "ScoreWhenDead", lastZombie_.score);
     setVec3(zombie, "position", position);
@@ -364,7 +364,8 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position) {
         items.children.push_back(std::move(n));
     }
     setI32(objectField(player, "zombifiedMapId", "data::EnumRef"), "m_value", map);
-    note("death: the previous survivor's zombie recorded");
+    note(infected ? "death: the previous survivor's zombie recorded (infected)"
+                  : "death: the previous survivor's zombie recorded (not infected: a body)");
 }
 
 const SaveManager::LastZombie* SaveManager::lastZombieForMap(i32 map) const {
@@ -417,6 +418,11 @@ void SaveManager::rebirth(bool useRebirthState) {
     }
     treeRead();
     note("rebirth: player state replaced from the universe's template");
+}
+
+reflx::View SaveManager::spawnData() const {
+    if (!hasProfile_) return {};
+    return viewOf(profile_).structField("player").structField("state").structField("character").structField("m_SpawnData");
 }
 
 void SaveManager::newCharacterClear() {

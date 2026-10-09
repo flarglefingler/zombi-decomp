@@ -38,6 +38,12 @@ public:
         ready_ = std::move(ready);
     }
 
+    // The session's kits of a request (its keys after the state's: the character and voice kits'
+    // level states), handed to the host as it receives them. [I] The loader doesn't load the kits'
+    // worlds (T10): the host takes in what the gamecode reads of them (the voice kit's sound bank
+    // object)
+    void setKits(std::function<void(const u32* kits, u32 count)> kits) { kits_ = std::move(kits); }
+
     // vt+0xC (0x6E4200): the loaded state committed (+0x407C = 1; here at once)
     void zd_CommitAllow() override;
     void zd_Request(const u32* keys, u32 count) override;
@@ -53,6 +59,7 @@ private:
     std::vector<u32> states_;
     u32 pending_ = 0;  // the state loaded, waiting for the commit (+0x4034)
     std::function<bool(u32)> swap_;
+    std::function<void(const u32*, u32)> kits_;
     std::function<bool()> commitStep_;
     std::function<bool()> commitPending_;
     std::function<void(u32)> begin_;

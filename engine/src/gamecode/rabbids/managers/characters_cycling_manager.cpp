@@ -165,8 +165,8 @@ zd_OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
     return outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
 }
 
-zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, i32 shape,
-                                                     i32 head, i32 skinSet, i32 skinColor, bool infected) {
+zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit,
+                                                     const Shape_Manager::SpawnData& look, bool infected) {
     // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
     // have zero keys, so 0x102BD420 selects from the character kit's outfit manager at
     // family + mode (mode 3 for the infected former survivor, 2 for the uninfected fake).
@@ -188,8 +188,8 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
-        shapes->picksMake(shape, -1, head, skinSet, skinColor, 0);
-        shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, true);
+        shapes->spawnDataSet(look);  // 0x1027B0D0(spawn, 0)
+        shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
     }
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
         voiceMerge(body, fixed, outfit != 2 || family == 0x1B, false);  // 0x102BD4A0

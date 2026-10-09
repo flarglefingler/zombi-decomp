@@ -5,6 +5,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
+#include "rabbids/managers/shape_manager.h"
 #include "reflx/reflection.h"
 
 // rabbids::CharactersCyclingManager (MNG_CharactersCycling.obj's AI, in the kit world _kit_interne;
@@ -89,8 +90,11 @@ public:
                        i32 head);
     // 0x10236ED0 -> 0x102DB3C0 / 0x102BD420 / 0x102BD4A0: a dead player's
     // character kit uses manager family+2 (human) or family+3 (infected).
-    zd_OBJ* playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, i32 shape, i32 head,
-                             i32 skinSet, i32 skinColor, bool infected);
+    // The body's Shape_Manager takes the DNA's spawn data (0x1026D7E0, 0x1026E7C0, 0x1027B0D0(…, 0):
+    // the survivor's shape, head, skin and outfit materials, no picks), its family (+0xB4), and its
+    // set-up (0x10278FD0(0, body, 2 uninfected / 0 infected, no accessories))
+    zd_OBJ* playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, const Shape_Manager::SpawnData& look,
+                             bool infected);
     // 0x102BCAB0: a family of the set (the generator's next value modulo its size), its outfit
     // manager (+0xC8 by 0x102BCEA0's id), the outfit `outfit` of it (0x102C7850) or a weighted one
     // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),

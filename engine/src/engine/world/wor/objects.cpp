@@ -738,6 +738,11 @@ void Objects::flush() {
             // (0x6059A0)
             if (worldCallbacks_)
                 for (const auto& m : o->modifiers()) worldCallbacks_->remove(m.get());
+            // Each modifier's destructor (0x63E9F0, the modifiers' base part) tells the listeners of
+            // event 0x8000000 it goes (0x463F10): the gamecode's paf listeners drop its records.
+            // [I] Told here, at the deletion, rather than in the destructors
+            if (users_)
+                for (const auto& m : o->modifiers()) users_->modifierDestroyed(m->handle());
         }
     }
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its

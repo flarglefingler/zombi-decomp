@@ -388,7 +388,14 @@ public:
         enterHeld_ = enter;
         if (playing_) {
             play_.player->frame(gameDt(dt, firstPlayFrame_), rawInput(in));
-            if (firstPlayFrame_) spawnZ_ = play_.player->puppetMatrix().at(2, 3);
+            // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
+            // place, 55 m under the Safe House, until the start places it: not a fall)
+            const void* actor = play_.player->playerActor();
+            if (firstPlayFrame_ || actor != spawnActor_) {
+                spawnZ_ = play_.player->puppetMatrix().at(2, 3);
+                spawnActor_ = actor;
+                fallWarned_ = false;
+            }
             firstPlayFrame_ = false;
             // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
             // leave out the area's Common world, which holds its ground collision (docs/levels.md)
@@ -590,6 +597,7 @@ private:
     f32 dt_ = 0, clock_ = 0;
 
     f32 spawnZ_ = 0;
+    const void* spawnActor_ = nullptr;  // the actor spawnZ_ was taken for
     bool fallWarned_ = false;
 
     render::Renderer& renderer_;

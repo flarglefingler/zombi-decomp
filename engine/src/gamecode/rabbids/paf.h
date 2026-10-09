@@ -59,6 +59,11 @@ using zd_PafCallback = void (*)(ai::Model* instance, const zd_Paf& paf);
 void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
 // 0x10010840: that listener's record taken out
 void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback);
+// The library's start (0x1000ED60's end): the list registered with the engine's users for events
+// 0x8000004 (LyNUserManagerInterface vt+0xC), so a modifier's destruction drops the records that
+// name it (event 0x8000000: 0x10010BD0). [I] Event 4 (vt+0xC, 0x10010BC0: the list emptied at
+// the world's reinit) isn't dispatched by the engine (docs/deviations.md T94)
+void zd_PafListenersRegister();
 
 // 0x10010780: a paf built (0x10010500, which appends `part` to its records) and handed to every
 // listener of `target`, in the order they registered.

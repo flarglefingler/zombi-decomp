@@ -65,7 +65,8 @@ public:
         std::vector<ZombieItem> inventory;
         reflx::Node dna;
     };
-    void lastZombieRecord(i32 map, core::Vec3 position);
+    // `infected`: the death's (0x101A03E0's second argument, the record's m_IsInfected +0xCB8)
+    void lastZombieRecord(i32 map, core::Vec3 position, bool infected);
     const LastZombie* lastZombieForMap(i32 map) const;
     void rebirth(bool useRebirthState);
     void gameOver();
@@ -75,6 +76,9 @@ public:
 
     i32 family() const { return family_; }
     i32 shape() const { return shape_; }
+    // The player state's DNA's m_SpawnData (rabbids::Entity_ChoosenSpawnData_Extended); invalid
+    // without a profile
+    reflx::View spawnData() const;
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }

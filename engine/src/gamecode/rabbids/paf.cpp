@@ -19,6 +19,28 @@ std::vector<Listener>& listeners() {
     static std::vector<Listener> l;
     return l;
 }
+
+// The list as one of the engine's users (its vtable 0x1031AF00)
+class Users final : public zd_LyNUser {
+public:
+    // vt+0x30 (0x10010BD0), event 0x8000000: every record of the destroyed modifier taken out, each
+    // replaced by the last one (which is then checked in its place)
+    void zd_ModifierDestroyed(zd_MDF* modifier) override {
+        std::vector<Listener>& l = listeners();
+        for (size_t i = 0; i < l.size();) {
+            if (l[i].target != modifier) {
+                ++i;
+                continue;
+            }
+            l[i] = l.back();
+            l.pop_back();
+        }
+    }
+};
+Users& users() {
+    static Users u;
+    return u;
+}
 std::vector<zd_Paf>& sent() {
     static std::vector<zd_Paf> s;
     return s;
@@ -36,6 +58,11 @@ Entity* zd_EntityHandle::get() const {
 void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {
     // 0x100106E0: appended
     listeners().push_back({target, instance, callback});
+}
+
+void zd_PafListenersRegister() {
+    // 0x1000ED60: (g_LyNUserManagerInterface vt+0xC)(DAT_1035C364, 0x8000004)
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&users(), 0x8000004);
 }
 
 void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {

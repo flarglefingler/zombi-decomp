@@ -148,6 +148,8 @@ public:
 
     // The puppet's object: its matrix (the feet; X right, Y the sight, Z up) and its DYN.
     const core::Mat4& puppetMatrix() const;
+    // The player's actor object (another one after a rebirth's set-up), null before the spawn
+    const void* playerActor() const { return tools_->zd_PlayerObjectsGet().actor; }
     const dyn::Dyn& puppetDyn() const;
     // The puppet's object, whose action kit and skeleton zd_player's --anim reads.
     obj::GameObject* puppetObject() const;
@@ -378,6 +380,12 @@ private:
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
     bool levelSwap(u32 state);
+    // The session's kits (wor::Loading::setKits): of each kit state's worlds, the objects whose AI
+    // is a rabbids::SoundBankObject taken into the world once (the voice kit's bank, which then
+    // gives the characters manager the survivor's voice: 0x102BDD50), [I] the kits' other objects
+    // left to the model loads (T10)
+    void kitBanksLoad(const u32* kits, u32 count);
+    std::set<u32> kitBanks_;
     bool levelSwapStep();
     bool asyncLoading_ = false;
     struct PendingSwap {

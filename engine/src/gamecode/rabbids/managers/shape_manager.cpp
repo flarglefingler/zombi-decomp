@@ -100,6 +100,23 @@ void Shape_Manager::zd_Reset() {
     noChannels_ = false;  // +0xF1
 }
 
+Shape_Manager::SpawnData Shape_Manager::spawnDataOf(const reflx::View& spawn) {
+    // 0x1026E7C0: the shape (+0x10), the seven enums' values (+0x14..+0x48), +0x4C and +0x50
+    SpawnData d;
+    d.shape = spawn.i32Field("m_ShapeIdx").value_or(-1);
+    auto e = [&](const char* name) { return spawn.structField(name).i32Field("m_value").value_or(0); };
+    d.head = e("m_HeadId");
+    d.skinSet = e("m_SkinSet");
+    d.skinColor = e("m_SkinColor");
+    d.upBodyMat = e("m_UpBodyMat");
+    d.upBodyColor = e("m_UpBodyColor");
+    d.lowBodyMat = e("m_LowBodyMat");
+    d.lowBodyColor = e("m_LowBodyColor");
+    d.accessory = spawn.i32Field("m_AccessoryIdx").value_or(0);
+    d.hasHat = spawn.boolField("m_bHasHat").value_or(false);
+    return d;
+}
+
 void Shape_Manager::picksMake(i32, i32 variant, i32 head, i32 skinSet, i32 skinColor, i32) {
     // 0x1027B110 (the shape argument, [ebp+8], isn't read)
     const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();

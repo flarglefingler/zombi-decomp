@@ -41,7 +41,7 @@ The mission groups (`M04M05_FrontSwamptoFrontGates` and so on) are what the game
 
 ## Playing (`--play`)
 
-The Topo groups are area views: they leave out the area's **Common world** (`SafeHouse_Common`, `BrickLane_CommonGasStation`, `BrickLane_CommonNursery`, `Buckingham_CommonFront`, `Thames_Common`, …), and that world holds the area's ground and wall collision (`COL_*_Ground`, `COL_WasteGround`, `DEC_MAP_SafeHouse_*`: [formats/physics.md](formats/physics.md)). Each Common world has its own group (`BrickLane_CommonGasStation.wog`), which only the mission level states (`M##_…`) include. So to walk an area, load one of those; in a Topo group the player falls through the ground (the viewer warns after 50 m).
+The Topo groups are area views: they leave out the area's **Common world** (`SafeHouse_Common`, `BrickLane_CommonGasStation`, `BrickLane_CommonNursery`, `Buckingham_CommonFront`, `Thames_Common`, …), and that world holds the area's ground and wall collision (`COL_*_Ground`, `COL_WasteGround`, `DEC_MAP_SafeHouse_*`: [formats/physics.md](formats/physics.md)). Each Common world has its own group (`BrickLane_CommonGasStation.wog`), which only the mission level states (`M##_…`) include. So to walk an area, load one of those; in a Topo group the player falls through the ground (the viewer warns after 50 m below the spawn; a rebirth's new actor has a spawn of its own: it waits at its template's place, 55 m under the Safe House, through the loading's states `0x10`–`0x12` before the start places it, which isn't a fall).
 
 | Area | A level state with its Common world | Collision objects |
 |---|---|---|

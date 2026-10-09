@@ -47,4 +47,9 @@ void UserManager::prepareEnd() {
     dispatch(kPrepareEnd, [](zd_LyNUser* u) { u->zd_PrepareEnd(); });
 }
 
+void UserManager::modifierDestroyed(zd_MDF* modifier) {
+    // 0x463F10: event 0x8000000, with the modifier
+    dispatch(kModifierDestroyed, [&](zd_LyNUser* u) { u->zd_ModifierDestroyed(modifier); });
+}
+
 }  // namespace lyn

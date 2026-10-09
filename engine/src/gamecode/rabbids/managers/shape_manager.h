@@ -36,9 +36,25 @@ public:
     }
     // A special zombie's (0x102BCC80): the family manager id (+0xB4) only
     void familyManagerSet(i32 managerId) { family_ = managerId; }
-    // [I] 0x1027B0D0's part (the actor's spawn data, which the save fills): the shape (m_ShapeIdx,
-    // +0x58) the player's survivor wears (docs/deviations.md T19)
-    void shapeIndexSet(i32 shape) { spawn_.shape = shape; }
+    // rabbids::Entity_ChoosenSpawnData (+0x58): enums' values
+    struct SpawnData {
+        i32 shape = -1;       // +0x58 m_ShapeIdx
+        i32 head = 0;         // +0x5C m_HeadId
+        i32 skinSet = 0;      // +0x64 m_SkinSet
+        i32 skinColor = 0;    // +0x6C m_SkinColor
+        i32 upBodyMat = 0;    // +0x74 m_UpBodyMat
+        i32 upBodyColor = 0;  // +0x7C m_UpBodyColor
+        i32 lowBodyMat = 0;   // +0x84 m_LowBodyMat
+        i32 lowBodyColor = 0; // +0x8C m_LowBodyColor
+        i32 accessory = 0;    // +0x94 m_AccessoryIdx
+        bool hasHat = false;  // +0x98 m_bHasHat (the part of body part 0x40 shown)
+    };
+    // 0x1027B0D0(data, 0) -> 0x1026DE50: a spawn data's values (a DNA's chosen ones, 0x1026E7C0)
+    // into +0x58..+0x98, without the picks (the player's survivor's puppets, SetupPuppets; the
+    // previous survivor's zombie, 0x102BD4A0)
+    void spawnDataSet(const SpawnData& d) { spawn_ = d; }
+    // A DNA's m_SpawnData (rabbids::Entity_ChoosenSpawnData_Extended) as 0x1026E7C0 copies it
+    static SpawnData spawnDataOf(const reflx::View& spawn);
 
     // 0x1027B110(shape, variant, head, skinSet, skinColor, colours): the picks, with the gamecode's
     // random numbers (rabbids/random.h): with no head (+0x5C) and a heads' list (m_HeadsListId,
@@ -183,19 +199,6 @@ private:
         f32 weight = 0;
         std::vector<std::vector<Variation>> variants;
         i32 variantIndex = -1;
-    };
-    // rabbids::Entity_ChoosenSpawnData (+0x58): enums' values
-    struct SpawnData {
-        i32 shape = -1;       // +0x58 m_ShapeIdx
-        i32 head = 0;         // +0x5C m_HeadId
-        i32 skinSet = 0;      // +0x64 m_SkinSet
-        i32 skinColor = 0;    // +0x6C m_SkinColor
-        i32 upBodyMat = 0;    // +0x74 m_UpBodyMat
-        i32 upBodyColor = 0;  // +0x7C m_UpBodyColor
-        i32 lowBodyMat = 0;   // +0x84 m_LowBodyMat
-        i32 lowBodyColor = 0; // +0x8C m_LowBodyColor
-        i32 accessory = 0;    // +0x94 m_AccessoryIdx
-        bool hasHat = false;  // +0x98 m_bHasHat (the part of body part 0x40 shown)
     };
 
     // 0x1027A9A0: the first of m_Objects whose body part is `bodyPart` and whose puppet kind is the

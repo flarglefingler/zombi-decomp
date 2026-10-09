@@ -33,7 +33,7 @@ bool confirmPressed() {
 }
 }  // namespace
 
-void zd_GameFlow::deathBookkeeping() {
+void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     // 0x101A03E0: once in a life, and never for multiplayer. The Buddha and online guards are
     // not reachable in this local session. Scripted death triggers and map pins are [I] gaps.
     if (lifeEnded_ || (flags_ & kFlagMultiplayer)) return;
@@ -46,7 +46,7 @@ void zd_GameFlow::deathBookkeeping() {
         // 0x1019A150; 0x10288EA0 can move a death inside a ProhibitedPlayerZombie zone to that
         // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
         const core::Vec3 position = actor->object->zd_PosGet();
-        if (rule_ & 8) saves->lastZombieRecord(mapId_, position);
+        if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
         // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
     }
     // The snapshot is after the old survivor's zombie record and before the new player's state.
@@ -70,7 +70,11 @@ void zd_GameFlow::deathEnter() {
     deathTime_ = 0.0f;
     flags_ &= ~0x4000u;
     if (rule_ & 0x40) note("death: GamePad jamming on");
-    deathBookkeeping();
+    // (the kind and the infection from the player's actor: vt+0x158, vt+0x154 on its +0x358)
+    const PlayerManager* players = PlayerManager::instance();
+    const PlayableActor* actor = players ? players->actor() : nullptr;
+    const u32 by = actor ? actor->killedBy() : 0;
+    deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, (by & 0x1210000) != 0);
 }
 
 void zd_GameFlow::deathExit() {
