@@ -32,6 +32,8 @@ ENTRIES = [
      "the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)", None),
     (49, 'void', 'zd_MDF* kit, core::Vec3* out',
      "the current action node's magic-box turn over its last goForward (its +0x50's Y row)", None),
+    (53, 'void', 'zd_MDF* kit, i64 action, i64 flags',
+     "the current action node (+0x10B4) plays the action (0x77BE50), as ACT_NodeActionSet does", None),
     (72, 'i64', 'zd_MDF* kit', "the current action node's current item, -1 for none", None),
     (95, 'void', 'zd_MDF* kit, zd_MDF* source, i64 flags, i64 from, i64 to',
      "the source kit component's actions from..to (at most 999) into the kit's table (0x8062D0): every slot, "

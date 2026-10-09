@@ -145,8 +145,10 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
         zd_BehaviourHandle h;
         actor_.startResumable(h, 0x3C);
     }
-    // (+0xC18.. the input copied for the actor: not mirrored.) The explore's actions: the weapon's
-    // (0x100F1A90), then the controller's move and turn factors emptied (+0x7C, +0x6C)
+    // The pad's look copied for the actor (+0xC24; [I] +0xC18, the move stick's copy, isn't
+    // mirrored: nothing reads it here). The explore's actions: the weapon's (0x100F1A90), then the
+    // controller's move and turn factors emptied (+0x7C, +0x6C)
+    actor_.rawLookSet(*in_);
     weaponControl(dt);
     actor_.modifiersClear();
 }
@@ -238,6 +240,7 @@ void zd_PlayerController::lockedUpdate(f32 dt) {
         actor_.moveInput(dt, *in_);
         look_ = actor_.lookInput(*in_);
     }
+    actor_.rawLookSet(*in_);  // +0xC24 (0x100EE523)
 }
 
 }  // namespace rabbids

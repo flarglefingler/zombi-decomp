@@ -427,6 +427,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/camera/cam_base_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
+  src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp
+  src/gamecode/rabbids/camera/cam_playable_actor_camera_collision.cpp
+  src/gamecode/rabbids/camera/cam_playable_actor_camera_custom.cpp
+  src/gamecode/rabbids/camera/cam_mode_params.cpp
   src/gamecode/rabbids/player/player_manager.cpp
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
@@ -750,6 +754,8 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
                             src/gamecode/rabbids/camera/cam_base_camera.cpp src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp src/gamecode/rabbids/managers/viewport_manager.cpp
+                            src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp src/gamecode/rabbids/camera/cam_playable_actor_camera_collision.cpp
+                            src/gamecode/rabbids/camera/cam_playable_actor_camera_custom.cpp
                             src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp

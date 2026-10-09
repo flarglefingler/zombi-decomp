@@ -98,10 +98,12 @@ struct Queries::Params final : zd_QueryParams {
                 if (motion::PhysicsEntity* e = m->entity()) entities.push_back(&e->library());
     }
     void zd_QueryMaskSet(u32 low, u32 high) override { mask = u64(low) | (u64(high) << 32); }
+    void zd_QueryAllMaskSet(u32 low, u32 high) override { all = u64(low) | (u64(high) << 32); }
     void zd_Reset() override {
         // 0x647690
         flags = 0;
         mask = motion::kDefaultQueryMask;
+        all = 0;
         ignored.clear();
         ignoredObjects.clear();
         entities.clear();
@@ -112,6 +114,7 @@ struct Queries::Params final : zd_QueryParams {
     std::vector<const mot::Entity*> entities;
     u32 flags = 0;                         // +0x08
     u64 mask = motion::kDefaultQueryMask;  // +0x10 (0x6400A0)
+    u64 all = 0;                           // +0x18
 };
 
 struct Queries::Hit final : zd_CastHit {
@@ -263,8 +266,9 @@ struct Queries::Cast {
     zd_World* world = nullptr;
     i32 maxHits = 0;
     Result* result = nullptr;
-    // The library's filter: the params' any-mask, flags and ignored MOTION entities (0x733D30)
-    u64 mask = 0;
+    // The library's filter: the params' any-mask and all-mask, flags and ignored MOTION entities
+    // (0x733D30)
+    u64 mask = 0, all = 0;
     u32 flags = 0;
     std::vector<const mot::Entity*> entities;
     // The descriptor as the record pushes copy it (0x87D990 a ray, 0x87DCB0 a sphere, 0x87D810 a
@@ -332,8 +336,9 @@ namespace {
 // The params' library filter (0x733D30 at the params' +0x48), or 0xD42790's without params (any
 // −1: 0x733560, 0x7336A0)
 template <class P>
-void filterOf(const P* p, u64& mask, u32& flags, std::vector<const mot::Entity*>& entities) {
+void filterOf(const P* p, u64& mask, u64& all, u32& flags, std::vector<const mot::Entity*>& entities) {
     mask = p ? p->mask : ~0ull;
+    all = p ? p->all : 0ull;
     flags = p ? p->flags : 0u;
     if (p) entities = p->entities;
 }
@@ -352,7 +357,7 @@ zd_Result* Queries::zd_CastRayWorld(i32 context, zd_World* world, zd_Ray* ray, i
     c.dir = r.dir;
     c.length = r.length;
     c.maxHits = maxHits;
-    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
@@ -372,7 +377,7 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
     c.length = s.length;
     c.radius = s.radius;
     c.maxHits = maxHits;
-    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
@@ -394,7 +399,7 @@ zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_Ca
     c.dir = s.direction;
     c.length = s.length;
     c.maxHits = maxHits;
-    filterOf(static_cast<Params*>(params), c.mask, c.flags, c.entities);
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
     c.result = result;
     queued_.push_back(std::move(c));
     return result;
@@ -425,6 +430,7 @@ void Queries::libraryCast(const Cast& c) {
     const mot::World& world = p->world(u32(c.world->index)).library();
     mot::QueryFilter f;
     f.any = c.mask;
+    f.all = c.all;
     f.ignored = c.entities;
     f.flags = c.flags;
     const u32 maxHits = u32(std::max(0, c.maxHits));

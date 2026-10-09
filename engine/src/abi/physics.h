@@ -74,6 +74,9 @@ public:
     // [I] The DLL writes the query mask's two dwords at +0x10 / +0x14 directly (the interaction
     // manager's line of sight: 1, 0; the crouch's headroom sweep: 2, 0); this is that write.
     virtual void zd_QueryMaskSet(u32 low, u32 high) = 0;
+    // [I] The all-mask's two dwords at +0x18 / +0x1C, which the DLL writes directly too (the player
+    // camera's sphere cast, 0x101945F0: 0x30000, 0): an entry answers only with all of its bits
+    virtual void zd_QueryAllMaskSet(u32 low, u32 high) = 0;
     // vt+4 (0x647690): back to the defaults (flags 0, the mask 0x52801, the all-mask 0, the
     // materials' masks −1 / 0, no object ignored), then committed (vt+8)
     virtual void zd_Reset() = 0;

@@ -146,6 +146,13 @@ void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags) {
     if (NodeAction* n = actionNodeOf(kit, tree, node)) n->actionSet(u32(action), u32(flags));
 }
 
+void ACT_CurSet(zd_MDF* kit, i64 action, i64 flags) {
+    // 0x7F8080
+    Modifier* k = kitOf(kit);
+    Node* n = k ? k->currentNode : nullptr;
+    if (n && n->type == Node::kAction) static_cast<NodeAction*>(n)->actionSet(u32(action), u32(flags));
+}
+
 void ACT_NodeActionSpeedSet(zd_MDF* kit, i64 tree, i64 node, f32 speed) {
     // 0x82F290: ignored for a speed of 0
     if (speed == 0.0f) return;

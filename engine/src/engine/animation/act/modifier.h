@@ -24,7 +24,7 @@ constexpr u32 kComponent = 15;
 
 class Modifier final : public obj::Modifier {
 public:
-    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton);
+    Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags = 0);
     // A copy has the kit, not the tree.
     Modifier(const Modifier& o);
     // Reads the .aci and loads its kit (the actions and their track lists). Throws core::LoadError.
@@ -65,6 +65,7 @@ public:
 private:
     std::shared_ptr<const Kit> kit_;   // +0x2C
     u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
+    u32 flags_ = 0;                    // +0xC: the header's mu32_Flags (0x20000 the tree's own action node)
     ActionTable table_;
     std::vector<std::shared_ptr<const Kit>> merged_;  // the kits whose actions merge() put in
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
