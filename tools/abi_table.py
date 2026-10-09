@@ -88,7 +88,7 @@ ENTRIES = [
     (584, 'i64', 'i64 virtualKey', 'the key is held (a Windows virtual key)', '0x006bdd80'),
     (585, 'i64', 'i64 buttonMask', 'the mouse button went down since the last frame', None),
     (586, 'i64', 'i64 buttonMask', 'the mouse button went up since the last frame', None),
-    (589, 'i64', 'i64 buttonMask', 'the mouse button is held (1 left, 2 right, 4 middle, 8 and 16 the side buttons)', None),
+    (589, 'i64', 'i64 buttonMask', 'the mouse button is held (1 left, 2 right, 4 middle; 8 the wheel up, 16 down: 0x45F0F0)', None),
     (591, 'void', 'core::Vec3* move', "the mouse's move since the last frame, in counts (x right, y down)", None),
     (612, 'i64', 'zd_MDF* light', "the light modifier's .lig type byte (+0xC0)", None),
     (620, 'i64', 'zd_MDF* visual, i64 sub',
@@ -122,6 +122,7 @@ ENTRIES = [
      "sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)", None),
     (669, 'void', 'zd_MDF* modifier, i64 param, i64 index, i64 value',
      "sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)", None),
+    (744, 'f32', 'f32 a, f32 b, f32 t', 'a + (b − a) × t, t clamped to 0..1', None),
     (745, 'f32', 'f32 x', 'cos(x) (__libm_sse2_cosf)', None),
     (746, 'f32', 'zd_MTH_tt_Curve* curve, f32 x', 'the curve at x (k3d::Curve::evaluate, 0xB61450)', None),
     (748, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's last x", None),
@@ -137,6 +138,10 @@ ENTRIES = [
      "from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length "
      "the lerp of theirs", None),
     (823, 'f32', 'core::Vec3* v', "the vector's length (0x478EA0: (x² + y²) + z², then its square root)", None),
+    (927, 'i64', 'zd_MDF* network, i32* out, i64 capacity, i64 options, i64 start, i64 end', '', None),
+    (918, 'void', 'zd_MDF* network, i64 rank, core::Vec3* out', '', None),
+    (917, 'zd_OBJ*', 'zd_MDF* network, i64 rank', '', None),
+    (905, 'i64', 'zd_MDF* network', 'node count (+0x38)', None),
     (1052, 'i64', 'zd_OBJ* object', 'mu8_ApplyPrio, the rank the object pass runs it at', None),
     (1053, 'void', 'zd_OBJ* object, i64 rank', '', None),
     (1055, 'void', 'zd_OBJ* object, core::Vec3* out',
@@ -191,6 +196,7 @@ ENTRIES = [
      "root) inverted, its translation kept; its children follow", None),
     (1477, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
      "a bone's world translation (0x6379F0); the object's position for an unknown bone", None),
+    (1478, 'void', 'zd_MDF* skeleton, i64 joint, const core::Vec3* t', "a bone's world translation: its local's translation becomes t through its parent's world matrix (the object's for a root) inverted, its rotation kept; its children follow", None),
     (1499, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out',
      "a bone's translation in the object's space; 0 for an unknown bone", None),
     (1500, 'void', 'zd_MDF* skeleton, i64 joint, const core::Vec3* t',
@@ -355,7 +361,7 @@ def main():
         'struct AIFunctionTable {',
     ]
     prev = 0
-    for idx, ret, params, what, native in ENTRIES:
+    for idx, ret, params, what, native in sorted(ENTRIES, key=lambda e: e[0]):
         row = abi[idx]
         if idx > prev:
             lines.append('    void* zd_unused_%d_%d[%d];' % (prev, idx - 1, idx - prev))
@@ -373,7 +379,7 @@ def main():
         'constexpr size_t kAIFunctionCount = %d;' % count,
         'static_assert(sizeof(AIFunctionTable) == kAIFunctionCount * sizeof(void*));',
     ]
-    for idx, *_ in ENTRIES:
+    for idx, *_ in sorted(ENTRIES, key=lambda e: e[0]):
         lines.append('static_assert(offsetof(AIFunctionTable, %s) == %d * sizeof(void*));' % (abi[idx]['name'], idx))
     lines += ['', '}  // namespace ai', '']
     OUT.write_text('\n'.join(lines))
