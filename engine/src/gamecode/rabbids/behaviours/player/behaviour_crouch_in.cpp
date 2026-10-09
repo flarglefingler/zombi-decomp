@@ -23,7 +23,7 @@ void zd_BehaviourCrouchIn::enter(bool) {
     // 0x100F70D0
     PlayableActor& a = *actor_;
     area_ = a.crouchArea();  // +0xC90
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (p) p->requestCrouch();  // vt+0x168
     a.lowerWeapon(1.5f);        // 0x100E5A40: 52 Weapon_StandToCrouch
     // PC_Fol_Crouch (74, the effects) and ONO_EFF_CROUCH (14, the voice), into local lists
@@ -32,14 +32,14 @@ void zd_BehaviourCrouchIn::enter(bool) {
     a.playSound(14, voice, -1, -1, 1);
     timer_ = 0.0f;
     // The puppet's soft collision excludes the custom bits 2 | 4 (vt+0xE0 -> 0x100130C0)
-    if (p) p->softCol().excludedSet(6, 0);
+    if (p) p->softColGet()->excludedSet(6, 0);
 }
 
 i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
     // 0x100FDB70
     if (!area_) return kFailed;
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     // The point: the area's anchor on the ground (−0.9, vt+0x60), 0.1 m into the crawl direction
     core::Vec3 pt = area_->point();  // vt+0x70
     pt.z = pt.z - area_->pointHeight();
@@ -117,7 +117,7 @@ i32 zd_BehaviourCrouchIn::update(f32 dt, bool abort) {
 i32 zd_BehaviourCrouchIn::stop(i32 reason) {
     // 0x100F93D0
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (reason == kDone) {
         zd_BehaviourHandle h;
         a.startResumable(h, kCrouched);  // 0x100F4550: Crouched
@@ -132,7 +132,7 @@ i32 zd_BehaviourCrouchIn::stop(i32 reason) {
         if (reason == kFailed) a.raiseWeapon(true);
     }
     // The soft collision's excluded bits 6 cleared, then exit (nothing)
-    if (p) p->softCol().excludedSet(0, 6);
+    if (p) p->softColGet()->excludedSet(0, 6);
     exit(reason == kAborted);
     return reason;
 }

@@ -313,7 +313,7 @@ bool DRCManager::appsUsable() const {
     if (!player_ || player_->drcLevel == 0) return false;
     PlayableActor* actor = player_->actor;
     if (!actor || actor->isRunning(0x46)) return false;
-    if (const HumanPuppetFPS* puppet = actor->puppet(); puppet && puppet->waterDepthOver(1.0f)) return false;
+    if (const HumanPuppet* puppet = actor->puppet(); puppet && puppet->waterDepthOver(1.0f)) return false;
     return true;  // (the game manager's 0x10288D60: [I] true, docs/deviations.md T41)
 }
 
@@ -413,7 +413,7 @@ void DRCManager::tabInput() {
     // 0x102AE1D0
     if (!hasBackpack_ || !player_ || !controller_) return;
     const PlayableActor* actor = player_->actor;
-    const HumanPuppetFPS* puppet = actor ? actor->puppet() : nullptr;
+    const HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
     if (!puppet || !puppet->onGround()) return;  // (vt+0xCC)
     if (player_->pad == -1) return;
     if (controller_->held(5)) return;  // the scope

@@ -12,7 +12,7 @@ constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211, kAct
 i32 zd_BehaviourArms::update(f32, bool abort) {
     // 0x1000E8A0
     if (abort) return kDone;
-    HumanPuppetFPS* p = actor_->puppet();
+    HumanPuppet* p = actor_->puppet();
     i32 a = kWait;
     if (0.05f < actor_->speed() && p && p->onGround()) a = kMove;  // vt+0x6C, vt+0xCC
     if (actor_->inCrouchArea() && actor_->isRunning(0x46)) a = a == kMove ? kCrouchMove : kCrouchWait;

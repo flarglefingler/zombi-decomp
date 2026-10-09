@@ -12,6 +12,7 @@
 // order, The survivor's puppets.
 namespace rabbids {
 
+class HumanPuppetFPS;
 class PlayableActor;
 
 class HumanPuppet : public Puppet {
@@ -69,6 +70,52 @@ public:
     zd_OBJ* hammerObject() const { return hammer_; }
     // vt+0x1A4 (0x10072490): the gait, 1 running (+0x2B0)
     int gait() const { return gait_; }
+
+    // --- The slots each survivor puppet fills its own way, which the actor and its behaviours call
+    // on the actor's puppet (+0xBC), the first-person one or, swapped in, the third-person one
+    // (HumanPuppetFPS's vtable 0x10322AF8, HumanPuppetThird's 0x103233F8) ---
+    // vt+0xA4: the steering's maximum speed
+    virtual f32 maxSpeed() const = 0;
+    // vt+0xBC / +0xC0: the steering's acceleration scale
+    virtual void accelScaleSet(f32 s) = 0;
+    virtual f32 accelScale() const = 0;
+    // vt+0xD4: the steering
+    virtual Steering& steeringMutable() = 0;
+    // vt+0xF4: the head's matrix as the frame cached it (the first person's CamProp1, +0x6D8; the
+    // third person's Head, +0x668)
+    virtual const core::Mat4& headFrameCached() const = 0;
+    // vt+0x108: the look, its up and the pitch set as they are
+    virtual void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) = 0;
+    // vt+0x14C: the depth range (draw mask 0x100) on the visuals, and the outfit's shape objects'
+    // with `shapes` (the first person's: its table's shape objects whatever `shapes`)
+    virtual void depthRangeSet(bool on, bool shapes) = 0;
+    // vt+0x15C: the camera's frame (the first person's CamProp1, the third person's CamBox)
+    virtual core::Mat4 headFrame() const = 0;
+    // vt+0x168 / +0x16C / +0x170 / +0x174: the crouch's requests and the headroom test, the first
+    // person's (the third person's do nothing, 0x101FFEF0, and answer false, 0x1000B910)
+    virtual void requestCrouch() {}
+    virtual void requestStand() {}
+    virtual void standTestRequest() {}
+    virtual bool canStand() const { return false; }
+    // vt+0x184: a shot fired, the first person's recoil (the third person's: nothing)
+    virtual void shotFeedbackSet() {}
+    // vt+0x1A0: the gait (+0x2B0), 1 running (the steering's +0x20E, the puppet's +0x512)
+    virtual void setGait(int gait) = 0;
+    // vt+0x1C8 / +0x1CC: the view mode (2 while an interaction's action has signal list 1009)
+    virtual void viewModeSet(i32 mode, f32 time) = 0;
+    virtual i32 viewMode() const = 0;
+
+    // vt+0x94 (0x10072400) as the first-person puppet it gives (this one or its other), none
+    // for another kind's
+    const HumanPuppetFPS* puppetOfType(int kind) const;
+    // The steering's control bits (+0x1AC; bit 2 the ladder's: no DYN, the object moved by the
+    // velocity), through the steering (vt+0xD4)
+    void steeringControlSet(u32 set, u32 clear) {
+        Steering& s = steeringMutable();
+        s.controlBits = (s.controlBits | set) & ~clear;
+    }
+    // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
+    void steeringNoGravityFrame() { steeringMutable().noGravityFrame = true; }
 
 protected:
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it

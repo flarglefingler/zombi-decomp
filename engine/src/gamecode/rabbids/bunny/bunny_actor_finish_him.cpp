@@ -137,7 +137,7 @@ bool BunnyActor::finishHimBegin() {
     // 0x10098AD0: the brain frozen (its 0x10096320: state 8, behaviour 0x59), the puppet's soft
     // collision off (vt+0xE0 -> 0x10012C80(0))
     if (controller_) controller_->finishHimFreeze();
-    if (BaseEnemy_Puppet* p = body()) p->softCol().applySet(false);
+    if (BaseEnemy_Puppet* p = body()) p->softColGet()->applySet(false);
     return true;
 }
 

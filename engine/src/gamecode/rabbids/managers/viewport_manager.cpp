@@ -97,7 +97,7 @@ void ViewportManager::frameEnd() {
         // The target's puppet (its vt+0xC; view 2: view 0's camera's target's)
         PlayableActor* target = cam->target();
         if (i == 2) target = views_[0].camera ? views_[0].camera->target() : nullptr;
-        const HumanPuppetFPS* p = target ? target->puppet() : nullptr;
+        const HumanPuppet* p = target ? target->puppet() : nullptr;
         if (!p || (p->kind() != 2 && i != 2)) continue;
         // Its vt+0xF0: the first-person puppet's cached head frame's position (+0x708)
         const core::Mat4& h = p->headFrameCached();

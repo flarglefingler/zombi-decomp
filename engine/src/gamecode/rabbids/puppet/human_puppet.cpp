@@ -1,5 +1,7 @@
 #include "rabbids/puppet/human_puppet.h"
 
+#include "rabbids/player/human_puppet_fps.h"
+
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/shape_manager.h"
@@ -160,6 +162,10 @@ void HumanPuppet::cameraSignals() {
     if (!cam) return;
     for (i64 i = 0; i < n; i++)
         if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
+}
+
+const HumanPuppetFPS* HumanPuppet::puppetOfType(int kind) const {
+    return dynamic_cast<const HumanPuppetFPS*>(const_cast<HumanPuppet*>(this)->puppetOfKind(kind));
 }
 
 }  // namespace rabbids

@@ -71,7 +71,7 @@ void PlayableActor::reloadStart(f32 length, f32 speed) {
     // reload (the Actor's 0x10255F50)
     reloadAimLock_ = false;  // +0xDEC
     Weapon_Entity* w = weaponInHand();
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     if (!w || !p) return;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
     const i32 current = p->actions().action();
@@ -113,7 +113,7 @@ void PlayableActor::reloadRoundEnded(i32 action, i32 reason) {
     // shotgun), the weapon's round with the end (its puppet's 4 ReloadEnd). (+0xDEC, which would
     // cancel instead, vt+0x1E0, is never set: only cleared.)
     Weapon_Entity* w = weaponInHand();
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     if (!w || !p || reason != 0) return;
     (void)action;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
@@ -158,7 +158,7 @@ bool PlayableActor::reloadDone() const {
     // one-by-one reload's actions (0x23, 0x48..0x5B) not done; any other action done
     const Weapon_Entity* w = weaponInHand();
     if (!w) return true;
-    const HumanPuppetFPS* p = puppet();
+    const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
     switch (a) {
         case kReload: case kReloadFromAim: case kReloadExpert: case kReloadFromAimExpert:
@@ -184,14 +184,14 @@ void PlayableActor::reloadCancel() {
     Weapon_Entity* w = weaponInHand();
     if (!w) return;
     const u32 level = player_ ? player_->weaponLevel(u32(w->handlingCategory())) : 0;
-    if (HumanPuppetFPS* p = puppet()) p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
+    if (HumanPuppet* p = puppet()) p->playAction(expertReload(i32(level)) ? kReloadCancelExpert : kReloadCancel, true, false, 0);
     if (weaponInUse_) weaponInUse_->readyAgain();
 }
 
 bool PlayableActor::reloadAllowed() const {
     // vt+0x1F0 (0x100E5CB0): not while 40 / 41 (the shot, the dry click) play; then 0x10255ED0: no
     // weapon in hand, or the weapon ready (its vt+0x130: state 9)
-    const HumanPuppetFPS* p = puppet();
+    const HumanPuppet* p = puppet();
     const i32 a = p ? p->actions().action() : -1;
     if ((a == kShoot || a == kShootBlank) && !p->actions().zd_NotPlaying(a)) return false;
     const Weapon_Entity* w = weaponInHand();

@@ -88,13 +88,13 @@ void zd_PlayerController::subStateExit() {
 
 void zd_PlayerController::exploreExit() {
     // 0x100ED260: the actor's vt+0x78(1.0), the steering's acceleration scale (pup vt+0xBC)
-    if (HumanPuppetFPS* p = actor_.puppet()) p->setAccelScale(1.0f);
+    if (HumanPuppet* p = actor_.puppet()) p->accelScaleSet(1.0f);
 }
 
 bool zd_PlayerController::stopped() const {
     // 0x100ED7E0: the speed (vt+0x6C), the yaw rate (pup vt+0xD0) and the pitch rate (+0x26C) at
     // most 1e-4
-    const HumanPuppetFPS* p = actor_.puppet();
+    const HumanPuppet* p = actor_.puppet();
     if (!(std::fabs(actor_.speed()) <= 0.0001f)) return false;
     if (!(std::fabs(p ? p->yawSpeed() : 0.0f) <= 0.0001f)) return false;
     return std::fabs(p ? p->pitchSpeed() : 0.0f) <= 0.0001f;
@@ -219,7 +219,7 @@ void zd_PlayerController::ladderUpdate(f32) {
     // profile's, else profile 0's, else 0)
     bool down = false;
     if (handle_.record() && handle_.record()->behaviour && handle_.record()->behaviour->id() == 0x44)
-        if (const HumanPuppetFPS* p = actor_.puppet()) {
+        if (const HumanPuppet* p = actor_.puppet()) {
             const i32 a = p->actions().action();  // the index table 0x100F6890 over 313..323
             down = a == 313 || a == 314 || (317 <= a && a <= 323);
         }
@@ -233,7 +233,7 @@ void zd_PlayerController::ladderUpdate(f32) {
 void zd_PlayerController::lockedUpdate(f32 dt) {
     // 0x100EE2B0: while the puppet follows a command (0x10272BF0), the move and the look input as
     // in the explore; else only the pad's raw input (+0x174 / +0x180), the actor's left as they were
-    HumanPuppetFPS* p = actor_.puppet();
+    HumanPuppet* p = actor_.puppet();
     if (p && p->hasCommand()) {
         actor_.moveInput(dt, *in_);
         actor_.lookInput(*in_);

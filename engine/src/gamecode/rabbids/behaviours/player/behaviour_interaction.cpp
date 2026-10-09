@@ -14,7 +14,7 @@ constexpr i32 kMove = 38, kWait = 39, kCrouchWait = 210, kCrouchMove = 211;
 constexpr i64 kSignalViewMode = 1009, kSignalWalk = 6005;
 
 // 0x100F5080: a signal of `list` with id `id` crossed this frame (any flags)
-bool signalCrossed(HumanPuppetFPS& p, i64 list, i64 id) {
+bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
     zd_MDF* kit = p.actions().kit();
     if (!kit) return false;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -31,18 +31,18 @@ void zd_BehaviourInteraction::enter(bool) {
     state_ = 0;
     viewMode_ = false;
     timer_ = 0.0f;  // (vt+0xA0: 1.5 s of walk-in; none for a crouch area)
-    if (HumanPuppetFPS* p = a.puppet()) p->object->zd_MatrixGetM44(&start_);
+    if (HumanPuppet* p = a.puppet()) p->object->zd_MatrixGetM44(&start_);
     if (!template_ || !template_->object) return;
     // The template's objects the puppet doesn't collide with (its own: 0x10272350)
-    if (HumanPuppetFPS* p = a.puppet())
+    if (HumanPuppet* p = a.puppet())
         for (i32 i = 0; i < template_->unColCount(); i++) p->unColAdd(template_->unColObject(i));
     // 38 Weapon_Move (211 already in a crouch area) unless the template asks for 0x35 (vt+0xE8)
     if (!template_->interaction35()) {
-        if (HumanPuppetFPS* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
+        if (HumanPuppet* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
     // The soft collision's excluded bits 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0)
-    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(6, 0);
+    if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
 }
 
 i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
@@ -54,8 +54,8 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         if (template_) template_->cancelledClear();
         return kAborted;
     }
-    HumanPuppetFPS* p = a.puppet();
-    if (p) p->setAccelScale(1.0f);  // the actor's vt+0x78
+    HumanPuppet* p = a.puppet();
+    if (p) p->accelScaleSet(1.0f);  // the actor's vt+0x78
     template_->refresh(a.player());  // vt+0xBC
     const i32 generic = template_->genericAction();  // vt+0xB0
     if (state_ == 0) {
@@ -87,7 +87,7 @@ void zd_BehaviourInteraction::viewMode(bool on) {
     // 0x100F6450: the puppet's view mode 2 while on (vt+0x1C8, 0.2 s), 0 after
     if (viewMode_ == on) return;
     viewMode_ = on;
-    if (HumanPuppetFPS* p = actor_->puppet()) p->viewModeSet(on ? 2 : 0, 0.2f);
+    if (HumanPuppet* p = actor_->puppet()) p->viewModeSet(on ? 2 : 0, 0.2f);
 }
 
 void zd_BehaviourInteraction::exit(bool aborted) {
@@ -95,14 +95,14 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     // (0x101935F0: not mirrored), interactions allowed again, the soft collision's excluded bits 6
     // cleared, the view mode back
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (template_) {
         template_->endUse(aborted);
         if (p)
             for (i32 i = 0; i < template_->unColCount(); i++) p->unColRemove(template_->unColObject(i));
     }
     a.interactionsAllow(true);
-    if (p) p->softCol().excludedSet(0, 6);
+    if (p) p->softColGet()->excludedSet(0, 6);
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }
 

@@ -245,7 +245,7 @@ void PlayableActor::lookReset(bool on) {
 
 
 void PlayableActor::setGait(int gait) {
-    HumanPuppetFPS& puppet = *this->puppet();
+    HumanPuppet& puppet = *this->puppet();
     // 0x100E0780: the running zoom's curve follows the gait
     if (gait == 1) {
         if (puppet.gait() != 1 && zoomIn_ != zoomCurve_) {

@@ -227,7 +227,7 @@ public:
     void zd_PlayerPafSend(u32 type, f32 damage) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return;
-        const HumanPuppetFPS& p = *m->puppet();
+        const HumanPuppet& p = *m->puppet();
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
         zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
     }

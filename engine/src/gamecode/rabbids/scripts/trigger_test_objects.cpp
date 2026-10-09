@@ -298,7 +298,7 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         if (s.keyObject == 0)
             if (PlayerManager* pm = PlayerManager::instance())
                 if (zd_Player* pl = pm->slot(0); pl && pl->actor)
-                    if (HumanPuppetFPS* puppet = pl->actor->puppet()) {
+                    if (HumanPuppet* puppet = pl->actor->puppet()) {
                         pivot = puppet->object;
                         health = pl->actor->health();
                     }

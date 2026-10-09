@@ -23,10 +23,10 @@ void zd_BehaviourObstacle::enter(bool) {
     PlayableActor& a = *actor_;
     a.lowerWeapon(1.5f);
     a.landingReactionsSet(false);
-    if (HumanPuppetFPS* p = a.puppet()) {
+    if (HumanPuppet* p = a.puppet()) {
         sightStart_ = p->sight();
         lookStart_ = p->look();
-        p->softCol().excludedSet(6, 0);  // vt+0xE0 -> 0x100130C0
+        p->softColGet()->excludedSet(6, 0);  // vt+0xE0 -> 0x100130C0
     }
     moveBlend_ = 0.0f;
     state_ = 0;
@@ -47,7 +47,7 @@ i32 zd_BehaviourObstacle::update(f32 dt, bool abort) {
 i32 zd_BehaviourObstacle::walkIn(f32 dt) {
     (void)dt;
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     // The stand point: the obstacle's point brought down to its object (vt+0x70 − vt+0x60), half a
     // metre back along its approach axis; facing it (d = −Y)
     core::Vec3 t = obstacle_->point();
@@ -121,7 +121,7 @@ i32 zd_BehaviourObstacle::walkIn(f32 dt) {
 
 i32 zd_BehaviourObstacle::vault(f32 dt) {
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
     // The action the generic one maps to (0x100D14C0 without a kept pick: a random pick when it has
     // variations)
@@ -183,14 +183,14 @@ void zd_BehaviourObstacle::exit(bool aborted) {
     // the soft collision's bits back
     PlayableActor& a = *actor_;
     obstacle_->endUse(aborted);
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (p) {
         for (i32 i = 0; i < obstacle_->unColCount(); i++) p->unColRemove(obstacle_->unColObject(i));
         p->zdmOn(1);
     }
     a.raiseWeapon(true);
     a.landingReactionsSet(false);
-    if (p) p->softCol().excludedSet(0, 6);  // vt+0xE0 -> 0x100130C0
+    if (p) p->softColGet()->excludedSet(0, 6);  // vt+0xE0 -> 0x100130C0
 }
 
 }  // namespace rabbids

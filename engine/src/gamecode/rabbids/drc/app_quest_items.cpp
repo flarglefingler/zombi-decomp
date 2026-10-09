@@ -217,7 +217,7 @@ void APPQuestItems::slotsApply() {
     // object's material animation (vt+0x1B8, MATANIM_SetInt(−1, …) then (size, …)): [I] not mirrored)
     PlayerManager* pm = PlayerManager::instance();
     PlayableActor* actor = pm ? pm->actor() : nullptr;
-    HumanPuppetFPS* puppet = actor ? actor->puppet() : nullptr;
+    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
     if (!puppet || !puppet->object) return;
     const i32 size = backpack();
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) shapes->zd_PartsShow(8, -1 < size);

@@ -40,7 +40,7 @@ void CAM_PlayableActorCamera::thirdPersonRequest(const zd_CamModeParams& params)
 void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
     // vt+0x44 (0x10194DE0; the base's 0x10272340 does nothing). The view kept (+0x1F8)
     lastView_ = m;
-    HumanPuppetFPS* p = target_->puppet();  // the target's vt+0xC
+    HumanPuppet* p = target_->puppet();  // the target's vt+0xC
     if (!p) return;
     // The puppet's action's signals: 9000 a request 3 (0x100F46A0's parameters with the mode 0,
     // the times 0 and −1, no focal), else 9001 a request 1 that blends back unless

@@ -150,9 +150,10 @@ void HumanPuppetFPS::place(const SteeringTarget& cmd) {
     if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
 }
 
-void HumanPuppetFPS::depthRangeSet(bool on) {
+void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
     // vt+0x14C (0x1007B210): every visual (class 3) of the table's shape objects, or of the
-    // object itself without a table (0x10275430)
+    // object itself without a table (0x10275430; [I] what it does with `shapes` isn't traced)
+    (void)shapes;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
     auto visuals = [&](zd_OBJ* o) {

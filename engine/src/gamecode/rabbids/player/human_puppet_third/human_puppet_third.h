@@ -66,8 +66,10 @@ public:
     // vt+0x15C (0x1007DC30): the camera box's matrix (+0x6A8), as AfterAction_CB and the object
     // pass's end cache it, which the camera's view starts from
     const core::Mat4& camBox() const { return camBox_; }
+    core::Mat4 headFrame() const override { return camBox_; }
     // vt+0xF4 (0x1007EEA0): the head's matrix (+0x668, the object pass's end's cache)
     const core::Mat4& headMatrix() const { return head_; }
+    const core::Mat4& headFrameCached() const override { return head_; }
     // vt+0xF0 (0x1007EF30): the head's position (+0x698)
     core::Vec3 headPosition() const { return {head_.m[12], head_.m[13], head_.m[14]}; }
     // vt+0xE4 / +0xE8 / +0xEC (0x1007EE40, 0x1007EE50, 0x1007EE30): the body frame's X axis, sight
@@ -81,18 +83,18 @@ public:
     // vt+0x104 (0x1007EE90): the pitch (+0x6EC)
     f32 pitch() const { return pitch_; }
     // vt+0x108 (0x1007F1B0): the look, its up and the pitch set as they are
-    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch);
+    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
     // vt+0xA4 (0x10076750): the steering's maximum speed
-    f32 maxSpeed() const { return steering_.maxSpeed(); }
+    f32 maxSpeed() const override { return steering_.maxSpeed(); }
     // vt+0xB0 (0x1007EF60): the steering's measured velocity (+0x4D8.. × +0x500)
     core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
     // vt+0xBC / +0xC0 (0x1007F220, 0x1007EE60): the steering's acceleration scale (+0x514)
-    void accelScaleSet(f32 s) { steering_.accelScale = s; }
-    f32 accelScale() const { return steering_.accelScale; }
+    void accelScaleSet(f32 s) override { steering_.accelScale = s; }
+    f32 accelScale() const override { return steering_.accelScale; }
     // vt+0xC4 (0x1007F240): the steering's scale (+0x51C)
     void steeringScaleSet(f32 s) { steering_.scale = s; }
     // vt+0xD4 (0x1007EF50): the steering (+0x304)
-    Steering& steeringMutable() { return steering_; }
+    Steering& steeringMutable() override { return steering_; }
     const Steering& steering() const { return steering_; }
     // vt+0xE0 (0x1007EF40): the soft collision (+0x55C)
     sharedLib::SoftCol* softColGet() override { return &softCol_; }
@@ -106,17 +108,17 @@ public:
     void kitMerge();
     // vt+0x1A0 (0x1007F080): the gait (+0x2B0); 1 also running (+0x512, the steering's +0x20E) and
     // +0xB40 0; 0 and 2 not running
-    void setGait(int gait);
+    void setGait(int gait) override;
     // vt+0x1C8 / vt+0x1CC (0x1007F070, 0x1007F060): the view mode (+0xB3C)
-    void viewModeSet(i32 mode) { viewMode_ = mode; }
-    i32 viewMode() const { return viewMode_; }
+    void viewModeSet(i32 mode, f32 time) override { (void)time, viewMode_ = mode; }
+    i32 viewMode() const override { return viewMode_; }
     // vt+0x17C (0x1007EFC0): a jump: +0x6E8 set, the DYN's vertical speed `vz` (DYN_SpeedGet /
     // DYN_SpeedSet)
     void jump(f32 vz);
     // vt+0x14C (0x1007F7D0): the depth range (draw mask 0x100) with the outfit's (Shape_Manager
     // 0x1007F720: its +0xA0 / +0xA1 / +0xA2) on a table and `on`, else the object's visuals'
     // (0x10275430)
-    void depthRangeSet(bool on, bool shapes);
+    void depthRangeSet(bool on, bool shapes) override;
 
 private:
     // The listener the puppet registers with the user manager (+0x300, vtable 0x103235F8): event

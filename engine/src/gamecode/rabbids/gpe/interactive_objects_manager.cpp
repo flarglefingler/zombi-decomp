@@ -201,7 +201,7 @@ void InteractiveObjectsManager::update(f32) {
                     physics::zd_Ray* ray = phys.zd_RayNew();
                     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
                     ray->zd_Set(&P, &D);
-                    if (HumanPuppetFPS* puppet = actor->puppet())
+                    if (HumanPuppet* puppet = actor->puppet())
                         if (const HumanPuppetFPS* fp = puppet->puppetOfType(0)) params->zd_IgnoreObject(fp->object);
                     for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->zd_IgnoreObject(t->ignored(i));
                     params->zd_QueryMaskSet(1, 0);

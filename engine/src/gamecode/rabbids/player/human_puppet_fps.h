@@ -61,10 +61,7 @@ public:
     static GenericActionMap* genericActionsGet(zd_MDF* kit);
     // vt+0x108 (0x1007A720): the look (+0x6A8) and its up (+0x6B4) set, and the pitch (+0x6A0), as
     // they are (the look isn't marked to be rebuilt)
-    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch);
-    // The steering's control bits (+0x1AC; bit 2 the ladder's: no DYN, the object moved by the
-    // velocity), through the steering (vt+0xD4)
-    void steeringControlSet(u32 set, u32 clear) { steering_.controlBits = (steering_.controlBits | set) & ~clear; }
+    void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
     // vt+0xD8 (0x1007A850): placed by a target block: 0x10072BF0 -> 0x10275080 (the sight and
     // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
     // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies moved, not
@@ -72,11 +69,9 @@ public:
     void place(const SteeringTarget& cmd) override;
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a
-    // table (0x10275430). The weapon's raising sets it, the lowering's end clears it: with the
-    // weapon put away the body draws at its true depth (behind a ladder's rungs).
-    void depthRangeSet(bool on);
-    // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
-    void steeringNoGravityFrame() { steering_.noGravityFrame = true; }
+    // table (0x10275430, with `shapes`). The weapon's raising sets it, the lowering's end clears
+    // it: with the weapon put away the body draws at its true depth (behind a ladder's rungs).
+    void depthRangeSet(bool on, bool shapes) override;
 
     // Places the object (feet; X right, Y the sight, Z up), placed rather than moved
     // (OBJ_PosSetCut): the spawn's transform.
@@ -88,50 +83,44 @@ public:
 
     // vt+0x1A0 (0x1007A5F0): the gait (HumanPuppet +0x2B0), 1 running; the steering's maximum speed
     // follows it.
-    void setGait(int gait);
+    void setGait(int gait) override;
     // vt+0xA4: the steering's maximum speed.
-    f32 maxSpeed() const { return steering_.maxSpeed(); }
+    f32 maxSpeed() const override { return steering_.maxSpeed(); }
     // vt+0xB0: the velocity the DYN measured.
-    core::Vec3 velocity() const { return steering_.measuredVelocity(); }
+    core::Vec3 steeringVelocity() const override { return steering_.measuredVelocity(); }
     // vt+0xC0 / +0xBC: the steering's acceleration scale.
-    f32 accelScale() const { return steering_.accelScale; }
-    void setAccelScale(f32 s) { steering_.accelScale = s; }
+    f32 accelScale() const override { return steering_.accelScale; }
+    void accelScaleSet(f32 s) override { steering_.accelScale = s; }
 
     // --- The crouch (human_puppet_fps_crouch.cpp; docs/player.md, Crouch) ---
     // vt+0x168 (0x10075CD0): crouch (+0x6D0), the headroom flags cleared (+0x6D2, +0x6D3).
-    void requestCrouch() {
+    void requestCrouch() override {
         crouchRequested_ = true;
         canStand_ = false;
         standTest_ = false;
     }
     // vt+0x16C (0x10075D50): stand up (+0x6D0 = 0), which the IK applies when there's headroom.
-    void requestStand() { crouchRequested_ = false; }
+    void requestStand() override { crouchRequested_ = false; }
     // vt+0x170 (0x10075D40): the IK tests the headroom every frame while crouched (+0x6D3).
-    void standTestRequest() { standTest_ = true; }
+    void standTestRequest() override { standTest_ = true; }
     // vt+0x174 (0x10075CF0): the last headroom test passed (+0x6D2).
-    bool canStand() const { return canStand_; }
+    bool canStand() const override { return canStand_; }
     // vt+0x1C8 (0x1007A5C0) / vt+0x1CC: the view mode (+0x6C4; 2 while an interaction's action has
     // signal list 1009), whose change blends the IK's pitch over `time` s (+0x6C8, +0x6CC).
-    void viewModeSet(i32 mode, f32 time);
-    i32 viewMode() const { return viewMode_; }
+    void viewModeSet(i32 mode, f32 time) override;
+    i32 viewMode() const override { return viewMode_; }
     bool crouchRequested() const { return crouchRequested_; }  // +0x6D0
     bool crouchApplied() const { return crouchApplied_; }      // +0x6D1
     f32 crouchTime() const { return crouchT_; }                // +0x72C
 
     // SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex): CamProp1's world matrix (vt+0x15C,
     // 0x10074C50), after the IK. Columns: X right, Y the view direction, Z up; translation: the eye.
-    core::Mat4 headFrame() const;
+    core::Mat4 headFrame() const override;
     // vt+0xF4 (0x10076690): the same matrix as the end of the after-apply callback cached it
     // (+0x6D8), which the torch follows.
-    const core::Mat4& headFrameCached() const { return headCache_; }
-    // vt+0x94 (HumanPuppet's 0x10072400) as the first-person puppet it gives, none for another
-    // kind's. [I] This puppet's kind (+0x288) is 1 from its constructor here, SetupPuppets'
-    // (0x100E47B0) in the original
-    const HumanPuppetFPS* puppetOfType(int type) const {
-        return dynamic_cast<const HumanPuppetFPS*>(const_cast<HumanPuppetFPS*>(this)->puppetOfKind(type));
-    }
+    const core::Mat4& headFrameCached() const override { return headCache_; }
     // vt+0x184 (0x1007A840): a shot was fired (+0x75C), which the IK's recoil reads
-    void shotFeedbackSet() { shotFeedback_ = true; }
+    void shotFeedbackSet() override { shotFeedback_ = true; }
     // vt+0x188 (0x1007B350): SetWeapon, then the weapon's recoil curves (human_puppet_fps_recoil.cpp)
     void weaponSet(Weapon_Entity* weapon) override;
     // The recoil's gauge at the last shot (+0x768, decaying) and now (+0x764), which the weapon
@@ -151,7 +140,7 @@ public:
     f32 pitch() const { return pitch_; }   // +0x6A0
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
-    Steering& steeringMutable() { return steering_; }  // vt+0xD4
+    Steering& steeringMutable() override { return steering_; }  // vt+0xD4
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }
