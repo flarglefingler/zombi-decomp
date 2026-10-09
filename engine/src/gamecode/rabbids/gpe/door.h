@@ -28,6 +28,7 @@
 namespace rabbids {
 
 class Crossable_Gen;
+class DynLoading;
 
 class Door final : public Entity {
 public:
@@ -50,9 +51,10 @@ public:
     // 0x10151840 with the reflected fields (0x10158460)
     explicit Door(const reflx::View& values);
     ~Door() override;
-    // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the state tests.
-    // [I] The others (Exec_OpenDoor, Exec_CloseDoor, the locks', Test_PlayerTryToOpen, Exec_Break...)
-    // aren't registered: a trigger naming one stays unbound (docs/deviations.md T80)
+    // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the state tests,
+    // Exec_OpenDoor, Exec_CloseDoor and Exec_UnlockAll. [I] The others (the locks', Test_PlayerTryToOpen,
+    // Exec_Break, CallbackPaf...) aren't registered: a trigger naming one stays unbound
+    // (docs/deviations.md T83)
     static void methodsRegister();
 
     void zd_Reset() override;  // vt+0x10 (0x10157F80)
@@ -88,6 +90,12 @@ public:
     DoorBlocker* commode();
     // 0x100A7580: open (flag 4) or not shown (m_displayVisual 0)
     bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !displayVisual_; }
+    // Exec_OpenDoor's body (0x10153B50): the open (0x10156000) by the player of that slot (none when
+    // the slot isn't active), forced or not, with its sound, in that direction
+    void scriptOpen(i32 playerId, bool force, i32 direction);
+    // Exec_UnlockAll's body (0x10153CA0): every lock off (0x10155F40), the scanner pickable's +0xCC
+    // cleared (0x1001B0F0, 0x101E0620)
+    void scriptUnlockAll();
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
     void closeFast(bool fast) {
         fastClose_ = fast;
@@ -164,6 +172,10 @@ private:
     bool triggersOk() const;                        // 0x10152E60
     bool specialGameState() const;                  // 0x10155C90
     bool gateOk();                                  // 0x10153CD0
+    bool streamingLoaded() const;                   // 0x10153700
+    bool streamingLoading() const;                  // 0x10153740
+    bool streamingIdle() const;                     // 0x10153780
+    void streamingRequest(zd_Player* opener);       // 0x10156820
     // 0x10156DF0: the navigation link's state, the sound navigation's type
     void navigationUpdate(f32 dt);
     // 0x10156F50: the sound-field door's open level
@@ -208,6 +220,7 @@ private:
     size_t neededTriggers_ = 0;     // +0x1C4 m_NeededTriggers (count +0x1CC)
     i32 logicalConnector_ = 0;      // +0x1D4 m_LogicalConnector
     std::array<u32, 2> dynLoading_{};  // +0x1D8 m_DynLoadingObject
+    std::array<DynLoading*, 2> dynLoadingObjects_{};  // +0x670 / +0x674: their rabbids::DynLoading
     bool forceInteractionParams_ = true;  // +0x1E8
     std::array<bool, 10> specialDoor_{};  // +0x1E9.. m_SpecialDoor1..10
     i32 rotationType_ = 1;          // +0x1F4 m_RotationType

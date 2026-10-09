@@ -59,6 +59,13 @@ public:
     void levelChange(u32 state, i32 mapId, i32 mode, bool post);
     // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0: [I] package 7)
     bool lifeEnded() const { return lifeEnded_; }
+    // 0x101A1490: the loading text's flag (+0x19; +0x1F set when it changes), which a door waiting for
+    // its room's load sets (0x10155500, 0x101555D0). [I] Kept, not shown (the main menu's movie)
+    void loadingTextSet(bool on) {
+        displayDirty_ = displayDirty_ || display19_ != on;
+        display19_ = on;
+    }
+    bool loadingText() const { return display19_; }
 
     // The machine's dispatch (0x100144F0, now) and post (0x100144C0, at the next tick's drain)
     void dispatch(i32 event);

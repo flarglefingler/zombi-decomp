@@ -4,6 +4,7 @@
 #include <cmath>
 
 #include "rabbids/curves.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
@@ -75,11 +76,17 @@ void Door::closedUpdate(f32 dt) {
 }
 
 void Door::waitLoadingExit() {
-    // 0x101555D0: the HUD's loading state off (0x101A1470 / 0x101A1500 / 0x101A1490: [I] no HUD)
+    // 0x101555D0: the game flow's loading text off (0x101A1490(0)); a special door's flags
+    // (0x101A1470(0, 0), 0x101A1500(0): [I] the special doors aren't mirrored)
+    if (special_) return;
+    if (zd_GameFlow* gf = zd_GameFlow::instance()) gf->loadingTextSet(false);
 }
 
 void Door::waitLoadingUpdate() {
-    // 0x10155500: the HUD's loading icon while player 0 is within √10 m ([I] no HUD)
+    // 0x10155500: the game flow's loading text on (0x101A1490(1)), whatever the distance; a special
+    // door's flags with player 0 within √10 m (0x101A1470, 0x101A1500: [I] not mirrored)
+    if (special_) return;
+    if (zd_GameFlow* gf = zd_GameFlow::instance()) gf->loadingTextSet(true);
 }
 
 void Door::movingEnter() {
@@ -331,14 +338,14 @@ void Door::destroyedEnter() {
 }
 
 bool Door::waitDone() const {
-    // 0x101547C0: a streaming door whose objects are neither loading (0x10153740) nor ready
-    // (0x10153700). [I] DynLoading isn't implemented: neither.
-    return streaming_;
+    // 0x101547C0: a streaming door whose objects are neither loading (0x10153740) nor ready (0x10153700)
+    return streaming_ && !streamingLoading() && !streamingLoaded();
 }
 
 bool Door::streamingClose() const {
-    // 0x10154910: a streaming door closes behind the player (0x10153780). [I] Never here.
-    return false;
+    // 0x10154910: a streaming door whose objects have neither their state loaded nor loading
+    // (0x10153780): another state has taken over, and it closes
+    return streaming_ && streamingIdle();
 }
 
 }  // namespace rabbids

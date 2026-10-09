@@ -1,5 +1,6 @@
 #include "rabbids/flow/loading_manager.h"
 
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {
@@ -159,6 +160,7 @@ void LoadingManager::step(bool hold) {
         if (hold) return;
     }
     if (handed_ != 0 && status() == loading::kCommitted) {
+        if (loaded_ != handed_) zd_FlowLogAdd({zd_FlowEvent::kLoading, 2, 0, i32(handed_)});  // (the tools' log)
         loaded_ = handed_;
         loadedMode_ = handedMode_;
         handed_ = 0;

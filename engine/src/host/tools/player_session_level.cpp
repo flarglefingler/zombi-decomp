@@ -39,6 +39,12 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     LOG_INFO("loading: %s: %zu worlds kept, %zu dropped, %zu added", library.nameOf(state).c_str(),
              worlds.size() - added.size(), dropped.size(), added.size());
+    if (dropped.empty() && added.empty()) {
+        // (the same worlds: an area's states that share their slot 0, nothing to build again)
+        state_ = state;
+        stateWorlds_ = load;
+        return true;
+    }
 
     // The unload (0x610FD0): the dropped worlds' objects and own modifiers, their navigation meshes and
     // MOTION's level statics

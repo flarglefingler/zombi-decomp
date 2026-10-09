@@ -2,6 +2,7 @@
 // keeps (rabbids/interfaces.h).
 
 #include "abi/library.h"
+#include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
@@ -173,6 +174,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MissionManager>();            // 0x102E9D50
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
+    registerClass<DynLoading>();                // 0x101B1520
+    DynLoading::methodsRegister();
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();
