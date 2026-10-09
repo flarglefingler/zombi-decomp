@@ -262,7 +262,13 @@ void SaveManager::restore() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->zd_InventoryStateSet(&inventory_);
     if (PlayerManager* pm = PlayerManager::instance(); pm && !usedCharacters_.empty())
         pm->survivorUsedSet(usedCharacters_);
-    if (MissionManager* mm = MissionManager::instance()) mm->saveRestore(missions_);
+}
+
+void SaveManager::missionsRestore() {
+    // 0x102E8A60 calls 0x101BE270 at the mission manager's init. The loading state requests
+    // WOR_Reinit after 0x101BE4F0, so applying the record here would be erased by its reset.
+    if (hasProfile_)
+        if (MissionManager* mm = MissionManager::instance()) mm->saveRestore(missions_);
 }
 
 void SaveManager::playerApply() {

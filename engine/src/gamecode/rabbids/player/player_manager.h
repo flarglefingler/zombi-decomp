@@ -137,6 +137,7 @@ public:
     void zd_StartOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
         hasStartOverride_ = m != nullptr;
+        startOverrideUsed_ = false;
     }
     const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
@@ -298,6 +299,7 @@ private:
     bool forceUseNetworkPlayer_ = false;  // +0x44
     core::Mat4 startOverride_ = core::Mat4::identity();
     bool hasStartOverride_ = false;
+    bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)

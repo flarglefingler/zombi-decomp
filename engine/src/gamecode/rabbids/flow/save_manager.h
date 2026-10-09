@@ -43,6 +43,7 @@ public:
     void changed();                       // 0x101BCDE0, global counter +0xEBC
     void snapshot();                      // 0x101C0020
     void restore();                       // 0x101BE4F0
+    void missionsRestore();               // 0x101BE270, at MissionManager's init after WOR_Reinit
     void playerApply();                   // the player made at set-up after restore
     void questCapture();                  // 0x101C00E0 -> 0x10211320
     const QuestState& questState() const { return quest_; }  // 0x101BE550 -> 0x102111E0

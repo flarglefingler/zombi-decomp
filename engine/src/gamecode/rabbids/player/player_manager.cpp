@@ -273,8 +273,11 @@ void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
     if (index != 0 || !active_ || !actor_) return;
-    // (the tools' start places the session's first spawn only: an area change's start is the level's)
-    spawn(hasStartOverride_ && !spawned_ ? startOverride_ : m);
+    // The override belongs to the session's first placement, not to a player's lifetime: rebirth
+    // makes another actor, whose first placement must use the destination world's start.
+    const bool useOverride = hasStartOverride_ && !startOverrideUsed_;
+    if (useOverride) startOverrideUsed_ = true;
+    spawn(useOverride ? startOverride_ : m);
 }
 
 bool PlayerManager::createPlayer() {
