@@ -132,6 +132,12 @@ public:
     // (the inventory's dps_application_backpack and dps_application_backpack_all_items on player 2,
     // the quest items' dps_quest_items, …)
     void elementsShow(const DRCApplication* app);
+    // The minimap's on or off (its entry's vt+0x70; rabbids/managers/drc_manager_minimap.cpp). [I]
+    // rabbids::MiniMap isn't mirrored: of its vt+0x70 (0x101EBEF0) only its shown flag (+0xC4) and,
+    // turned on while not shown, the elements laid out for it (0x102AF880 with it: all hidden, then
+    // player 2's +0x674 and player 7's dps_application_minimap shown), so an application's elements
+    // (the scanner's, …) go when the minimap comes back
+    void minimapActiveSet(bool on);
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
@@ -261,6 +267,7 @@ private:
     i32 current_ = -1;                          // +0x658
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
+    bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part

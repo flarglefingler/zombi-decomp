@@ -357,20 +357,22 @@ void DRCManager::switchUpdate(f32 dt) {
     // 0x102AD010
     i32 next = -1;
     if (current_ == -1) {
-        entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
+        minimapActiveSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i != current_ && e.on()) {
-            e.activeSet(false);
+            if (i == kMiniMap) minimapActiveSet(false);
+            else e.activeSet(false);
             groupOneOff_ = e.group == 1;
         }
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i == current_ && !e.on()) {
-            e.activeSet(true);
+            if (i == kMiniMap) minimapActiveSet(true);
+            else e.activeSet(true);
             next = i;
             if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
