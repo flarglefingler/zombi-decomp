@@ -54,12 +54,17 @@ void APPAim::zd_Reset() {
     scopeEnd();
     DRCApplication::zd_Reset();
     zoom_ = 1.0f;
+    zoomAtMin_ = true;
 }
 
 void APPAim::zd_Update(f32 dt) {
-    // 0x101DD0F0 first runs the base phase update. Modes 2/3 additionally operate the scanner;
-    // the sniper's x2/x4 FIRe elements are driven by actions 0x104/0x105 on the DRC (not PC keys).
+    // 0x101DD0F0 first runs the base phase update, then tests actions 0x104 / 0x105. The shipped
+    // Mng_Player keyboard map binds those to slots 106 / 107: mouse wheel masks 8 / 16.
     DRCApplication::zd_Update(dt);
+    if (currentType_ == 1 && on_ && g_AIFunctionTable) {
+        if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
+        if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
+    }
 }
 
 std::string APPAim::name() const {
@@ -92,6 +97,7 @@ void APPAim::openingPhase(f32 dt) {
     if (currentType_ != 1 || !player_ || !player_->camera) return;
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
+        zoomAtMin_ = true;
         // 0x102E0A60 multiplies the camera's +0x34 by +0x28. The second AI modifier of
         // DRC_AppSniper.obj is CAM_BaseCamera; its shipped m_Focale_Current is 0.885.
         if (zd_MDF* camera = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 1))
@@ -115,7 +121,16 @@ void APPAim::shownPhase(f32 dt) {
     DRCApplication::shownPhase(dt);
     if (currentType_ != 1) return;
     scopeViewUpdate();
+    scopeZoomUpdate();
     if (!scopeShown_) scopeEvent(true);
+}
+
+void APPAim::scopeZoomUpdate() {
+    // 0x101D7A80, mode 1: bit 0 at +0x55C selects the min zoom endpoint. Its inverse branch
+    // approaches the max endpoint by 70% of the remaining distance per shown frame; min uses 30%.
+    const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
+    zoom_ = zoomAtMin_ ? zoom_ + (min - zoom_) * 0.3f : max + (zoom_ - max) * 0.7f;
+    g_AIFunctionTable->CAM_ViewFocalSet(1, zoom_ * cameraFocal_);  // 0x102E0A60
 }
 
 void APPAim::closingPhase(f32 dt) {

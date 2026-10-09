@@ -47,6 +47,7 @@ public:
 
 private:
     void scopeViewUpdate();
+    void scopeZoomUpdate();
     void scopeEvent(bool shown);
     void scopeEnd();
 
@@ -57,6 +58,7 @@ private:
     zd_OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
     f32 zoom_ = 1;                   // +0x27C, camera's +0x34
     f32 cameraFocal_ = 1;            // CAM_BaseCamera +0x28, m_Focale_Current
+    bool zoomAtMin_ = true;           // +0x55C bit 0; wheel actions 0x104 / 0x105
     bool scopeOpened_ = false;
     bool scopeShown_ = false;        // +0x26C / +0x26D
     struct Entry {
