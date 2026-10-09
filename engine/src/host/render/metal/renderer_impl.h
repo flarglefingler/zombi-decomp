@@ -887,6 +887,10 @@ struct Renderer::Impl {
         std::vector<u32> hidden;  // its hidden visuals
     };
     std::unordered_map<u32, PlacedObject> placedObjects;
+    // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
+    // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's
+    // draw does (0x5297C0, visual_items.mm)
+    std::unordered_map<u32, u32> viiLightmaps;
     bool placedCastersMoved = false;  // a placed object's caster moved: every spot shadow map redraws
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
     void placeItem(DrawItem& d, const core::Mat4& m);

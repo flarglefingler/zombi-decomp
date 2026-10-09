@@ -4,6 +4,8 @@
 #include <vector>
 
 #include "abi/ai_model.h"
+#include "rabbids/behaviours/behaviour_manager.h"
+#include "rabbids/sound/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::DRCManager (hash 0x0931241A, size 0x6E8, registration 0x102AFF70, vtable 0x1034A858;
@@ -11,13 +13,17 @@
 // applications' manager. Here (docs/gameplay/inventory.md 2.3, 9): the applications it lists
 // (m_AvailableApplications) and its table of them by type (+0x54, filled by its init from the AI
 // manager), its readiness, whether the player has a backpack (+0x6D9) and the Prepper pad (+0x6DA),
-// and the switch that runs the present applications' updates every frame. The screens' requests,
-// Tab and the switch's start of behaviour 0x43 are the backpack's (inventory.md 11, 4b); the
-// GamePad's call buttons, its touch zones and its FIRe elements aren't mirrored.
+// the requests to open and close (+0x62B, +0x62A: Tab, the close keys), the switch that turns the
+// current application on and the others off, starts the player's behaviour 0x43 for a group-1
+// application and runs the present applications' updates every frame, and the inventory's enter
+// and exit events (+0x6E0). The GamePad's touch, its carousel and its call buttons, the jamming and
+// the FIRe elements aren't mirrored.
 namespace rabbids {
 
 class APPQuestItems;
+class AppInventory;
 class DRCApplication;
+class PlayerManager;
 struct zd_Player;
 
 class DRCManager final : public ai::Model {
@@ -25,15 +31,19 @@ public:
     static constexpr const char* kClassName = "rabbids::DRCManager";
 
     // The types of m_AvailableApplications' entries the inventory reaches
-    enum Application : i32 { kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20 };
+    enum Application : i32 { kSniper = 7, kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20, kMacroMap = 24 };
     static constexpr i32 kTypes = 0x21;
+    // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
+    // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
+    static constexpr u32 kInventoryEntering = 0x800, kInventoryExiting = 0x1000;
+    static constexpr u32 kInventoryEntered = 0x200, kInventoryExited = 0x400;
 
     explicit DRCManager(const reflx::View& values);
     ~DRCManager() override;
 
-    // vt+0x10 (0x102AFD30): not ready, no backpack or Prepper pad, the table emptied, no current
-    // application. [I] Its other fields (the touch zones +0x5C8..+0x5D8, +0x610, the screens'
-    // requests, the jamming's) aren't mirrored
+    // vt+0x10 (0x102AFD30): its sound helper (+0x410) on its object, not ready, no backpack or
+    // Prepper pad, the table emptied, no current application, no request. [I] Its other fields (the
+    // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming) aren't mirrored
     void zd_Reset() override;
     // vt+0x0C (0x102AFD00): the attach, the AIManager's +0x5C. [I] As the other managers', the
     // instance's init does it here (docs/deviations.md T24).
@@ -45,16 +55,18 @@ public:
     // vt+0x48 (0x102AB360), from the AI manager's init (0x10284DB0): every listed application's
     // manager (+0x94, 0x102A9DB0), then the table's entries (0x102AA660) for the types in its order
     // (the campaign's 11, 17, 16, 21, 22, 31, 26, 28, 29, 30, 10, 24, 25, 27, 19, 32, then 12, 7,
-    // 18, 20, 23): the first listed object of the type whose AI instance is a DRC application, its
-    // m_Group and type (+0xC8). [I] An entry whose object the world doesn't have stays absent (the
-    // DLL's would hold a null instance); the entries' names (+0x60, 0x102FDC20), the minimap's
-    // sounds (0x10039B30, 0x10039B10) and the FIRe elements (dps_application_*) aren't mirrored
+    // 18, 20, 23): the first listed object of the type, its m_Group and type, its AI instance (its
+    // +0xC8 the type). [I] An application whose instance isn't a mirrored DRC application (the
+    // minimap's, the scanner's, …) or whose object the world doesn't have keeps its entry with no
+    // instance: the switch keeps its on state (zd_on) where the DLL asks the instance; the entries'
+    // names (+0x60, 0x102FDC20), the minimap's sounds (0x10039B30, 0x10039B10) and the FIRe elements
+    // (dps_application_*) aren't mirrored
     void appsInit();
     // vt+0x4C (0x102ACE00), from the AI manager's update: in the campaign, once ready (0x102AB000):
-    // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the switch (0x102AD010). [I] The
-    // screens' requests (0x102AEA00), the close (0x102AD320) and Tab (0x102AE1D0) are 4b's; the call
-    // buttons (0x102AE350), the jamming (0x102AE7A0), the tutorials' states (0x102AE110) and the
-    // touch flags (+0x6E0) aren't mirrored
+    // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the switch
+    // (0x102AD010), the close by the keys (0x102AD320), Tab (0x102AE1D0); then +0x6E0's events moved
+    // on. [I] The call buttons (0x102AE350), the jamming (0x102AE7A0) and the tutorials' states
+    // (0x102AE110) aren't mirrored
     void update(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
@@ -65,6 +77,8 @@ public:
     DRCApplication* applicationAt(i32 type) const;
     // 0x102AAF70: the quest items' (+0x284, the table's 20)
     APPQuestItems* questItems() const;
+    // +0x1A4: the inventory's (the table's 12)
+    AppInventory* inventory() const;
     // +0x6D9 (0x102AE950): the quest items' application holds a backpack (532, 533 or 534);
     // 0x102AC010 reads it (or the game flags' bit 6, [I] 0)
     bool hasBackpack() const { return hasBackpack_; }
@@ -74,9 +88,47 @@ public:
     bool hasPrepperPad() const { return hasPrepperPad_; }
     // +0x658: the current application (−1 none), +0x650 the one asked (12)
     i32 current() const { return current_; }
+    // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
+    void sniperOpen();
+    void sniperClose();
     bool ready() const { return ready_; }  // +0x5B8
+    // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1
+    bool groupOneOff() const { return groupOneOff_; }
+    // 0x102ABD30: the current application is of group 1
+    bool currentGroupOne() const;
+    // 0x102ABDD0: the inventory shown: the current application the inventory, not looting (+0x9C4);
+    // or a request to open or close (+0x62B, +0x62A) with the asked one the inventory; or the current
+    // one of group 1; or a request with the asked one of group 1
+    bool inventoryShown() const;
+    // 0x102AA5F0: the close asked (+0x62A); the inventory's looting ended (0x101FA320(0)); the
+    // macro map's (0x102ACCF0: [I] not mirrored); the GamePad's screen off (the game player's
+    // 0x1019A8E0(0))
+    void close(i32 type);
+    // 0x102ACC00: the close asked (+0x62A)
+    void closeAsk() { close_ = true; }
+    // 0x102AAB50: no current application when the current one is of group 1 (and its entry's type
+    // is its own)
+    void groupOneCurrentClear() {
+        if (currentGroupOne() && entries_[size_t(current_)].type == current_) current_ = -1;
+    }
+    // +0x6E0
+    u32 events() const { return events_; }
+    void eventSet(u32 bits) { events_ |= bits; }
+    // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
+    const zd_BehaviourHandle& backpackBehaviour() const { return backpack_; }
 
 private:
+    struct zd_Entry {
+        DRCApplication* app = nullptr;  // +0x00: null for an application not mirrored (appsInit)
+        bool present = false;           // +0x04
+        i32 group = 0;                  // +0x08: m_Group (1: the backpack's group)
+        i32 type = -1;                  // +0x14: m_Type
+        i32 groupIndex = 0;             // +0x18: a group-1 application's index (12 → 1, 20 → 2, …)
+        bool zd_on = false;             // [I] the on state of an application not mirrored
+        bool on() const;
+        void activeSet(bool on);
+    };
+
     // 0x102AA660: the table's entry of a type from the first listed object of it
     void entryFill(i32 type);
     // 0x102AB000: ready (+0x5B8) once player 0 (the players list holding one) has its actor with an
@@ -86,12 +138,42 @@ private:
     bool readyTest();
     // 0x102AE9B0
     void prepperPadUpdate();
-    // 0x102AD010: with no current application, the minimap's on and current; the present
+    // 0x102AA510: the applications may open: the game player's Prepper pad level not 0
+    // (0x1019A070), the crouched behaviour 0x46 not running, the puppet (+0xBC's vt+0x94(0)) not in
+    // water deeper than 1 (0x10273F90), the game manager's 0x10288D60 ([I] true)
+    bool appsUsable() const;
+    // 0x102AA490: a group-1 application current, or the applications usable, behaviour 0x43 may
+    // start (CanDo(0x43, 0)) and the inventory not naked (with its entry present)
+    bool groupOneMayOpen() const;
+    // 0x102AEA00: the requests (paused: nothing). Neither shown (the current one of group 1, or the
+    // inventory looting) nor allowed (groupOneMayOpen): the close asked. An open (+0x62B): the
+    // current one the asked one (+0x650). A close (+0x62A): the current one the minimap when one of
+    // group 1 was shown; the requests cleared; the screen's elements (0x102AF880: [I]). [I] The
+    // GamePad's carousel (+0x62C, +0x62D, +0x5C4), its touch zones' requests (+0x628, +0x629) and the
+    // tutorials' state (+0x6C4) aren't mirrored
+    void requests();
+    // 0x102AD010: with no current application, the minimap on and current; the present
     // applications other than the current one switched off (vt+0x70(0); +0x6C0 whether that one was
-    // of group 1), the current one on (vt+0x70(1); of group 1 and +0x6C0 clear: 0x102AC4F0, 4b);
-    // every present one's manager part (0x101CF790) and update (vt+0x1C). [I] The switch to the
-    // macro map (+0x6C1), the next application's 0x102AD320 and the pad's close (+0x62A) are 4b's
+    // of group 1), the current one on (vt+0x70(1); of group 1 and +0x6C0 clear: groupOneStart); every
+    // present one's manager part (0x101CF790) and update (vt+0x1C). [I] The switch to the macro
+    // map (+0x6C1) and the GamePad's close of the screen by the touch aren't mirrored
     void switchUpdate(f32 dt);
+    // 0x102AC4F0: the sound 9 of its kit (+0x410) at the game player's camera (0x100DF330(4)'s
+    // object); unless the macro map with +0x6C1, the player's behaviour 0x43: when it runs and its
+    // handle (+0x66C) holds it, its vt+0x20 and 0x10105E30 ([I] not mirrored); else, when it may
+    // start (CanDo(0x43, 1)), made (0x102A9C40: the table's has no factory, so its class) and
+    // started directly (0x10253F60) into +0x66C
+    void groupOneStart(i32 type);
+    // 0x102AD320's close: a group-1 application current (not the macro map with +0x8B5 / +0x8B6)
+    // and the game player with a controller: the keys 0x119 (Q) or 0x11A (Tab) just pressed in the
+    // menus' set (0x10007220), Escape just pressed (IO_KeyboardKeyJustPressed(0x1B)) or the actor
+    // falling (its fall reference 5 cm or more above its object): close (0x102AA5F0). [I] Its
+    // GamePad parts (the touch's +0x5E8, the screen fade +0x5E0, the carousel) aren't mirrored
+    void closeInput();
+    // 0x102AE1D0: with a backpack, player 0's actor on the ground (vt+0xCC: its puppet's vt+0x164),
+    // the game player's controller with a pad, the game manager's 0x10288D60 ([I] true): unless the
+    // scope (action 5) is held, Tab (action 25) held and changed asks to open (+0x62B)
+    void tabInput();
 
     struct zd_Application {
         u32 object = 0;  // m_Object (+0)
@@ -99,24 +181,21 @@ private:
         i32 group = 0;   // m_Group (+0xC)
     };
     std::vector<zd_Application> applications_;  // m_AvailableApplications (+0x40: +0x44 / +0x48)
-    // +0x54: the table by type, 0x1C each
-    struct zd_Entry {
-        DRCApplication* app = nullptr;  // +0x00
-        bool present = false;           // +0x04
-        i32 group = 0;                  // +0x08: m_Group (1: the backpack's group)
-        i32 type = -1;                  // +0x14: m_Type
-        i32 groupIndex = 0;             // +0x18: a group-1 application's index (12 → 1, 20 → 2, …)
-    };
-    std::array<zd_Entry, kTypes> entries_{};
-    bool ready_ = false;          // +0x5B8
-    zd_Player* player_ = nullptr; // +0x5BC: the game player 0
-    void* controller_ = nullptr;  // +0x620: its controller (+0x34)
-    i32 asked_ = 12;              // +0x650
-    i32 current_ = -1;            // +0x658
-    bool groupOneOff_ = false;    // +0x6C0
-    bool hasBackpack_ = false;    // +0x6D9
-    bool hasPrepperPad_ = false;  // +0x6DA
-    void* hudDrc_ = nullptr;      // +0x6DC: the HUD's GamePad part
+    std::array<zd_Entry, kTypes> entries_{};    // +0x54: the table by type, 0x1C each
+    zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
+    bool ready_ = false;                        // +0x5B8
+    zd_Player* player_ = nullptr;               // +0x5BC: the game player 0
+    PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
+    bool close_ = false;                        // +0x62A
+    bool open_ = false;                         // +0x62B
+    i32 asked_ = 12;                            // +0x650
+    i32 current_ = -1;                          // +0x658
+    zd_BehaviourHandle backpack_;               // +0x66C
+    bool groupOneOff_ = false;                  // +0x6C0
+    bool hasBackpack_ = false;                  // +0x6D9
+    bool hasPrepperPad_ = false;                // +0x6DA
+    void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part
+    u32 events_ = 0;                            // +0x6E0
 };
 
 }  // namespace rabbids

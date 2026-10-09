@@ -554,7 +554,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
                 inst.hiddenAtLoad = hiddenAtLoad;
-                if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end()) {
+                // Its lightmap (vi +0xC0), which the render instance takes only when the visual
+                // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
+                if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
                     inst.lightmapKey = lm->second.textureKey;
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }

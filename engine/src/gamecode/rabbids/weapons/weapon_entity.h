@@ -78,6 +78,11 @@ public:
     virtual f32 actionSpeed(i32 action, f32 ratio, f32 strain) { return (void)action, (void)ratio, (void)strain, -1.0f; }
     // vt+0x120: the hand-to-hand weapon (0x100DF6B0: itself), null for the others (0x1005E910)
     virtual Weapon_Entity* handToHand() { return nullptr; }
+    // +0x286, m_DRC_HaveAimApplication (0x1005AD70); both the Crossbow and Remington 770 set it.
+    bool drcHaveAimApplication() const { return drcHaveAimApplication_; }
+    // 0x100552C0: scope entry saves both opening angles and sets them to zero; scope exit
+    // restores them. The scoped shot therefore has no idle or moving dispersion cone.
+    void scopeSet(bool on);
     // vt+0x144 (0x100576E0, weapon_entity_press_hits.cpp): the hits of a shot computed at the
     // press (m_ComputePafOnShoot): the aim ray from the aim matrix's origin along its view, the
     // view turned at random inside the dispersion cone toward its point, then the bullet's ray
@@ -350,6 +355,7 @@ protected:
     bool computePafOnShoot_ = false;            // +0x280 m_ComputePafOnShoot
     bool haveReloadAfterShoot_ = false;         // +0x283 m_HaveReload_AfterShoot
     bool haveShootSignal_ = false;              // +0x285 m_SignalAnimation_HaveShootSignal
+    bool drcHaveAimApplication_ = false;        // +0x286 m_DRC_HaveAimApplication
     f32 aimRotationCoef_ = 1, aimMoveCoef_ = 1; // +0x2E8, +0x2EC
     zd_MTH_tt_Curve* footkickSpeedCurve_ = nullptr;  // +0x300 m_Footkick_AnimSpeedRatioCurve
     // The handling's (0x1005AD70)
@@ -449,6 +455,8 @@ protected:
     f32 openingAngle_ = 0;             // +0x5CC: the press's cone (degrees)
     f32 openingAngleIdle_ = 0;         // +0x5D0
     f32 openingAngleMove_ = 0;         // +0x5D4
+    f32 openingAngleMoveBeforeScope_ = 0;  // +0x5D8
+    f32 openingAngleIdleBeforeScope_ = 0;  // +0x5DC
     f32 automaticPrecisionX_ = 0;      // +0x5E0
     core::Vec3 bulletDir_;             // +0x5BC: the last bullet's direction
     core::Vec3 aimPoint_;              // +0x61C: the aim ray's point

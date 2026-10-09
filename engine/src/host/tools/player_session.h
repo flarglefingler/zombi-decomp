@@ -262,6 +262,7 @@ public:
     // Exec_InventoryAddItem gives it (abi/tools.h)
     bool inventoryItemGive(i32 type, i32 count) { return tools_->zd_InventoryItemGive(type, count); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
+    zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).

@@ -122,7 +122,7 @@ struct zd_ShotInfo {
 // A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for zd_player --melee (the
 // impact's effects: --gore).
 struct zd_BulletInfo {
-    i32 kind = 0;              // 0 launched, 1 its impact
+    i32 kind = 0;              // 0 launched, 1 impact, 2 the arrow's in-flight sample
     zd_OBJ* object = nullptr;  // the bullet
     core::Vec3 position;
     core::Vec3 dir;            // the flight's direction
@@ -278,6 +278,9 @@ struct zd_ZombieState {
     // behaviour (7, 8, 9), the generic action it played, the fall, the attacker in front; the combo
     // meter (its level and count), the effects' calls since the last read (blood, gore: recorded)
     u32 hits = 0;
+    i32 boltLootCount = 0;  // BunnyActor+0xE90, inventory type 104
+    i32 stuckBolts = 0;
+    core::Vec3 firstBoltPosition;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
     i32 lastHitLevel = 0;
@@ -349,6 +352,19 @@ struct zd_InventoryInfo {
         i32 type = -1;
         zd_OBJ* object = nullptr;  // the pickup's copy (null once gone)
     } items[64];
+};
+
+// The GamePad applications' manager's state (zd_player --drc): its readiness, the current
+// application, the game player's Prepper pad level, the controller's action set, the GamePad's
+// screen shown, the backpack and the Prepper pad, the player's behaviour 0x43 running, the
+// inventory's events (+0x6E0) and the quest items' entries
+struct zd_DrcInfo {
+    bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
+    i32 current = -1, level = 0, actionSet = 0;
+    u32 events = 0;
+    struct Entry {
+        i32 type = -1, count = 0;
+    } quest[19];
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
@@ -457,6 +473,8 @@ public:
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
+    // The GamePad applications' manager's state (zd_player --drc)
+    virtual zd_DrcInfo zd_DrcGet() = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

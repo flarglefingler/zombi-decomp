@@ -316,6 +316,8 @@ void PlayerManager::readActions() {
     wasHeld_ = held_;
     held_.fill(false);
     changed_.fill(false);
+    menuHeld_.fill(false);
+    menuChanged_.fill(false);
     if (g_io_Interface && !g_io_Interface->zd_WindowActive()) {
         readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
         return;
@@ -332,6 +334,10 @@ void PlayerManager::readActions() {
         else if (key < 0)
             changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
         for (u32 a : bindings_[s]) {
+            if (a - 0x100 < 0x21) {
+                if (down) menuHeld_[a - 0x100] = true;
+                if (changed) menuChanged_[a - 0x100] = true;
+            }
             if (a >= action::kCount) continue;
             if (down) held_[a] = true;
             if (changed) changed_[a] = true;

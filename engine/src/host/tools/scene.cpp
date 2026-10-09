@@ -47,8 +47,10 @@ int main(int argc, char** argv) {
     std::printf("unique meshes %zu (%zu triangles), materials %zu: textured %zu, untextured %zu; "
                 "opaque %zu, mask %zu, blend %zu\n",
                 meshes.size(), triangles, materials.size(), textured, untextured, alpha[0], alpha[1], alpha[2]);
-    std::printf("lightmap lists %zu, instances with a lightmap %zu of %zu\n", scene.lightmapLists,
-                scene.instancesWithLightmap, scene.instances.size());
+    size_t dynamicLightmapped = 0;  // dynamic (state 3 or more) with a lightmap: the exe takes SH (0x5297C0)
+    for (const auto& inst : scene.instances) dynamicLightmapped += inst.lightmapKey && inst.dynamicState >= 3;
+    std::printf("lightmap lists %zu, instances with a lightmap %zu of %zu (%zu of them dynamic)\n", scene.lightmapLists,
+                scene.instancesWithLightmap, scene.instances.size(), dynamicLightmapped);
     size_t byType[16] = {}, shadowed = 0, withSh = 0;
     for (const auto& l : scene.lights) {
         byType[u8(l.light->type) & 15]++;
@@ -132,9 +134,9 @@ int main(int argc, char** argv) {
             }
             const f32 e = 0.05f;  // flat meshes
             if (p.x < lo.x - e || p.y < lo.y - e || p.z < lo.z - e || p.x > hi.x + e || p.y > hi.y + e || p.z > hi.z + e) continue;
-            std::printf("%s (%s), lightmap %s, bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n", lib.nameOf(inst.objectKey).c_str(),
-                        lib.nameOf(inst.meshKey).c_str(), lib.nameOf(inst.lightmapKey).c_str(), lo.x, lo.y, lo.z, hi.x,
-                        hi.y, hi.z);
+            std::printf("%s (%s), lightmap %s, dynamic state %u, bounds %.1f %.1f %.1f .. %.1f %.1f %.1f\n",
+                        lib.nameOf(inst.objectKey).c_str(), lib.nameOf(inst.meshKey).c_str(),
+                        lib.nameOf(inst.lightmapKey).c_str(), inst.dynamicState, lo.x, lo.y, lo.z, hi.x, hi.y, hi.z);
             if (inst.lightmapKey) {
                 if (auto t = assets.texture(inst.lightmapKey)) {
                     const auto& d = t->desc;

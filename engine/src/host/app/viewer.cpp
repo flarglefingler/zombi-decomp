@@ -3,6 +3,7 @@
 //   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>
 //             [--all-slots]] [world key hex...]
 //             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
+//             [--play --display 1] (capture the GamePad's camera and FIRe players)
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-profile rebirth|new] [--play-paf type,damage,period]
@@ -55,6 +56,7 @@
 #include <vector>
 
 #include "cob/cob.h"
+#include "cam/view.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
@@ -187,15 +189,16 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
 // The render camera for the player's view: the viewport's, which the gamecode's camera sets from
 // the camera object's matrix (X right, Y the view, Z up) and its field of view. Yaw and pitch are
 // kept for the title and captures.
-render::Camera playerCamera(const tools::PlayerSession& player) {
+render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0) {
     render::Camera c;
-    const core::Mat4& m = player.viewMatrix();
+    const cam::View* v = cam::view(display);
+    const core::Mat4& m = display == 0 ? player.viewMatrix() : v->matrix;
     c.position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     c.look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     c.up = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     c.yaw = std::atan2(c.look.y, c.look.x);
     c.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, c.look.z)));
-    c.fovY = player.fovY();
+    c.fovY = display == 0 ? player.fovY() : v->focal;
     return c;
 }
 
@@ -548,6 +551,7 @@ int main(int argc, char** argv) {
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
     f32 fovDeg = 0;      // --fov: the vertical field of view (default Camera::fovY)
     u32 width = 1600, height = 900;
+    u32 captureDisplay = 0;  // --display: the game's display 0 (TV) or 1 (GamePad)
     std::vector<u32> worlds;
     bool play = false;      // --play: start as the player
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
@@ -589,6 +593,14 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
         }
         else if (a == "--screenshot") screenshot = value();
+        else if (a == "--display") {
+            const std::string v = value();
+            if (v != "0" && v != "1") {
+                LOG_ERROR("--display wants 0 or 1");
+                return 2;
+            }
+            captureDisplay = u32(v[0] - '0');
+        }
         else if (a == "--camera") cameraArg = value();
         else if (a == "--path") pathArg = value();  // "x,y,z,yaw,pitch;x,y,z,yaw,pitch": a camera move over --frames
         else if (a == "--replay") replayArg = value();  // a capture's cameras.txt (the P key)
@@ -632,6 +644,10 @@ int main(int argc, char** argv) {
             }
             worlds.push_back(key);
         }
+    }
+    if (captureDisplay && (!play || screenshot.empty())) {
+        LOG_ERROR("--display 1 requires --play and --screenshot");
+        return 2;
     }
     // --replay: a live capture's frames (the P key's cameras.txt), rendered offscreen at its size
     // and field of view with its frame times, into replay_NNN.png next to it (or --screenshot's stem)
@@ -969,7 +985,7 @@ int main(int argc, char** argv) {
                 renderer.setTrailItems(player.trailItems());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(player.placements());
-                if (!hud) renderer.setFire(player.fireDrawn(0));
+                if (!hud) renderer.setFire(player.fireDrawn(captureDisplay));
             };
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)
@@ -977,7 +993,7 @@ int main(int argc, char** argv) {
                 std::vector<render::Camera> shots;
                 std::vector<std::string> paths;
                 for (size_t i = 0; i <= inputs.size(); i += playShots) {
-                    shots.push_back(playerCamera(player));
+                    shots.push_back(playerCamera(player, captureDisplay));
                     char path[1024];
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
@@ -987,14 +1003,14 @@ int main(int argc, char** argv) {
                     if (i == 0) return;
                     for (u32 k = 0; k < playShots && played < inputs.size(); k++) playFrame();
                     showPlayer();
-                    shots[i] = playerCamera(player);  // the sequence reads frame i's camera after its tick
+                    shots[i] = playerCamera(player, captureDisplay);  // the sequence reads frame i's camera after its tick
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
                 return 0;
             }
             while (played < inputs.size()) playFrame();
-            camera = playerCamera(player);
+            camera = playerCamera(player, captureDisplay);
             if (!playCameraArg.empty()) {  // --play-camera: a free camera instead
                 f32 yawDeg = 0, pitchDeg = 0;
                 std::sscanf(playCameraArg.c_str(), "%f,%f,%f,%f,%f", &camera.position.x, &camera.position.y,

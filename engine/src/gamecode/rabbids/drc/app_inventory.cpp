@@ -5,6 +5,7 @@
 
 #include <algorithm>
 
+#include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/managers/drc_manager.h"
@@ -82,6 +83,33 @@ bool AppInventory::ready() {
     inventory_ = actor->inventory();
     // (The screen's elements, once (+0x8E0): [I] the screens' package)
     return true;
+}
+
+void AppInventory::activeSet(bool on) {
+    // 0x101F9ED0
+    DRCApplication::activeSet(on);  // 0x101CF350
+    if (!player_) {
+        PlayerManager* pm = PlayerManager::instance();
+        player_ = pm ? pm->slot(0) : nullptr;
+        controller_ = player_ ? player_->controller : nullptr;
+    }
+    const bool changed = on_ != on;  // +0x974
+    if (manager_) manager_->eventSet(on ? DRCManager::kInventoryEntering : DRCManager::kInventoryExiting);
+    on_ = on;
+    if (!changed || !player_ || !player_->actor) return;
+    PlayableActor* actor = player_->actor;
+    if (!on) {
+        if (equipped_ == -1 || slots_[size_t(equipped_)].type == -1) {
+            if (actor->puppet() && !actor->puppet()->signalNow(0x177C)) {
+                zd_BehaviourHandle h;
+                actor->startResumable(h, std::make_unique<zd_BehaviourWeaponSwitch>());  // 0x100D8920, 0x10253DA0
+            }
+        }
+        looting_ = false;
+        actor->weaponFlagsClear(2);
+    } else {
+        actor->weaponFlagsSet(2);
+    }
 }
 
 void AppInventory::slotsInUseSet(i32 type) {

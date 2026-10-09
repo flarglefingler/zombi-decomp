@@ -120,6 +120,52 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     return true;
 }
 
+bool APPQuestItems::countSet(i32 type, i32 count) {
+    // 0x10211820
+    for (i32 i = 0; i < 0x12; i++) {
+        Entry& e = entries_[size_t(i)];
+        if (e.type != type) continue;
+        if (count == 0) {
+            e.count = 1;
+            remove(type);
+            return true;
+        }
+        e.count = 0;
+        add(type, count);
+        return true;
+    }
+    add(type, count);
+    return true;
+}
+
+void APPQuestItems::remove(i32 type) {
+    // 0x10210F00
+    i32* counter = &taken_;
+    i32 base = 0;
+    switch (type) {
+        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
+        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x217:
+            counter = &documents_;
+            base = 0xF;  // (+0x174 → the entry 15)
+            break;
+        default: break;
+    }
+    const u32 n = u32(*counter);
+    for (u32 i = 0; i < n; i++) {
+        Entry& e = entries_[size_t(base) + i];
+        if (e.type != type) continue;
+        if (e.count < 2) {
+            for (u32 j = i; j + 1 < n; j++) entries_[size_t(base) + j] = entries_[size_t(base) + j + 1];
+            entries_[size_t(base) + n - 1] = Entry{};
+            (*counter)--;
+        } else {
+            e.count--;
+        }
+        break;
+    }
+}
+
 void APPQuestItems::entriesClear() {
     // 0x102110E0(1)
     for (Entry& e : entries_) e = Entry{};

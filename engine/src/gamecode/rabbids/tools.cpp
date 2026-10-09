@@ -15,6 +15,7 @@
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/enemy_manager.h"
@@ -168,7 +169,7 @@ public:
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
-            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order};
+            if (n < max) out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0), e.object, e.position, e.dir, e.speed, e.life, e.order};
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
@@ -382,6 +383,28 @@ public:
         inv->add(type, count, -1, true);                      // 0x1024A1C0
         return true;
     }
+    zd_DrcInfo zd_DrcGet() override {
+        zd_DrcInfo out;
+        const DRCManager* d = DRCManager::instance();
+        if (!d) return out;
+        out.present = true;
+        out.ready = d->ready();
+        out.current = d->current();
+        out.backpack = d->hasBackpack();
+        out.prepperPad = d->hasPrepperPad();
+        out.events = d->events();
+        PlayerManager* m = PlayerManager::instance();
+        if (const zd_Player* p = m ? m->slot(0) : nullptr) {
+            out.level = p->drcLevel;
+            out.display = p->drcDisplay;
+        }
+        if (m) out.actionSet = m->actionSet();
+        const PlayableActor* a = m ? m->actor() : nullptr;
+        out.searching = a && a->isRunning(0x43);
+        if (const APPQuestItems* q = d->questItems())
+            for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
+        return out;
+    }
     zd_InventoryInfo zd_InventoryGet() override {
         zd_InventoryInfo out;
         const PlayerManager* m = PlayerManager::instance();
@@ -539,6 +562,11 @@ public:
                 s.lookType = bp->target().i4C;
             }
             s.hits = a->zd_lastHit().count;
+            s.boltLootCount = a->boltLootCount();
+            if (const BaseEnemy_Puppet* body = a->body()) {
+                s.stuckBolts = i32(body->effects().stuckProjectileCount());
+                if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
+            }
             s.lastHitBone = a->zd_lastHit().bone;
             s.lastHitDamage = a->zd_lastHit().damage;
             s.lastHitLevel = a->zd_lastHit().level;

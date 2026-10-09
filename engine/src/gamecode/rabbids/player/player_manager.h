@@ -67,12 +67,25 @@ struct zd_Player {
     // game player takes with its pad and type when it's made (0x102D92C0); the game flow's set-up
     // gives the HUD its +0xDD from it (0x1019E370)
     bool drc = false;
+    // +0x26: the GamePad's screen shown (0x1019A8E0, which the DRC applications' manager part sets
+    // after a group-1 application's first second; the views' 0x102DF440 then: [I] the screens'
+    // package, docs/gameplay/inventory.md 11, 4d)
+    bool drcDisplay = false;
+    void drcDisplaySet(bool on) { drcDisplay = on; }
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
     CAM_PlayableActorCamera* camera = nullptr;  // +0x38
     PlayableActor* actor = nullptr;             // +0x44
     i32 localIndex = 0;                         // +0x48
+    // +0x45C: the Prepper pad's level (0..5; 0 until the pad is given: the DRC manager opens no
+    // application without it, 0x102AA510), which the save's player state restores (0x1019A420) and
+    // the scripts' ExecDRCUpgrade sets (docs/gameplay/inventory.md 13)
+    i32 drcLevel = 0;
+    // 0x1019A820: the level set, the quest items' Prepper pad (0x208) given that count (0x10211820)
+    // and the applications told (0x1019A390: [I] the quest items' 0x10210D90, the scanner's
+    // 0x101DCFF0 and the minimap's 0x101EDA10 aren't mirrored)
+    void drcLevelSet(i32 level);
 };
 
 class PlayerManager final : public ai::Model {
@@ -145,14 +158,29 @@ public:
     // The controller's input this frame: the keyboard and m_PadMapping_Xbox360Pad bindings,
     // keys over the move stick, the right look stick, and the mouse with the options.
     ControlInput controlInput();
-    // The actions' states from the last controlInput().
-    bool held(u32 action) const { return action < action::kCount && held_[action]; }
+    // The actions' states from the last controlInput(): the gameplay's (below 0x100) count only
+    // while the controller's action set is 0 (0x1000A7B0: the action's group is the set). [I] The
+    // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts
+    bool held(u32 action) const { return action < action::kCount && actionSet_ == 0 && held_[action]; }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
-    bool released(u32 action) const { return action < action::kCount && !held_[action] && wasHeld_[action]; }
+    bool released(u32 action) const {
+        return action < action::kCount && actionSet_ == 0 && !held_[action] && wasHeld_[action];
+    }
     // The condition's "changed" (its vt+0x20: 0x10001840 | 0x10001960): a key of the action went
     // down or up since the last frame (IO_KeyboardKeyJustPressed / JustReleased,
     // IO_MouseButtonJustPressed / JustReleased), not Tab with a Shift held
-    bool changed(u32 action) const { return action < action::kCount && changed_[action]; }
+    bool changed(u32 action) const { return action < action::kCount && actionSet_ == 0 && changed_[action]; }
+    // 0x10007220(action, 1) for a menu action (0x100..0x120, the keyboard's group 1: Tab 0x11A, Q
+    // 0x119, …): the controller's set is 1 (0x1000A7B0) and its key held and changed (just pressed)
+    bool menuPressed(u32 action) const {
+        const u32 i = action - 0x100;
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i];
+    }
+    // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
+    // applications'), which 0x10196A90 sets (each action's condition told whether its group is the
+    // set, vt+0x24: [I] the conditions aren't mirrored)
+    i32 actionSet() const { return actionSet_; }
+    void actionSetSet(i32 set) { actionSet_ = set; }
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
@@ -229,6 +257,8 @@ private:
     i32 lastPlatform_ = -1;      // +0x2C5C
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
+    std::array<bool, 0x21> menuHeld_{}, menuChanged_{};  // the keyboard's group 1 (0x100..0x120)
+    i32 actionSet_ = 0;  // the controller's +0x250
     std::array<bool, 28> padGroupHeld_{};
     f32 rightTriggerTime_ = 0;
     bool rightTriggerWasHeld_ = false;

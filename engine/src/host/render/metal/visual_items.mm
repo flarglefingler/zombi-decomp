@@ -112,6 +112,23 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
             radius = std::max(radius, core::length(cullMatrix.transformPoint(corner) - center));
         }
+        // 0x5297C0, the render instance made: a visual instance that isn't dynamic (+0x70 < 3) with
+        // a lightmap (+0xC0, from its world's .lml) is lightmapped (0x5AE120's lightmap type and
+        // flag, then 0x529FF0's +0x58 bit 2), whether a skeleton bound it or not (the skin's vt+0x40
+        // and vt+0x34 don't touch it): the hung zombie's rope (GPE_cable_pendu_LM, state 0); a
+        // dynamic one never is, and takes SH below (the strip curtain 4, the carcasses 3: neither
+        // has a lightmap)
+        id<MTLTexture> lightmap = nil;
+        if (it.dynamicState < 3)
+            if (auto f = viiLightmaps.find(it.viiKey); f != viiLightmaps.end())
+                if (auto t = assets->texture(f->second)) {
+                    lightmap = texture(f->second, *assets);
+                    if (lightmap) {
+                        std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
+                        std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
+                        du.lmScale[3] = 1;
+                    }
+                }
         // 0x529FF0 -> 0x4D04E0: a dynamic, unlightmapped instance has USE_SH on either a hit
         // or a miss. 0x5AE200 zeros the block at creation; 0x4D0570 changes it only on a hit.
         // Its +0x44 frame stamp and +0xC flag 0x80000 skip a second successful lookup in the
@@ -220,7 +237,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             for (const Drawn& dl : drawn) {
                 const int layer = dl.layer;
                 const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
-                DrawItem item{gm, &part, mat, white, du, center, radius, it.objectKey, dl.mtaKey, layer};
+                DrawItem item{gm, &part, mat, lightmap ? lightmap : white, du, center, radius, it.objectKey, dl.mtaKey, layer};
                 item.matAnim = dl.anim;
                 item.zList = vi.zList;
                 item.lightMask = vi.lightMask;
