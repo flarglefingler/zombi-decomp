@@ -96,10 +96,9 @@ void APPAim::openingPhase(f32 dt) {
         // DRC_AppSniper.obj is CAM_BaseCamera; its shipped m_Focale_Current is 0.885.
         if (zd_MDF* camera = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 1))
             g_ai_EngineInterface->zd_ModelValuesRead(camera, readCameraFocal, &cameraFocal_);
-        if (ironSightKey_ && g_ai_EngineInterface) {
-            zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(ironSightKey_);
-            if (model) ironSight_ = g_AIFunctionTable->OBJ_Duplicate(model);
-        }
+        // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
+        // that object directly; 0x101D74B0 hides it, without destroying a copy.
+        if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
         scopeOpened_ = true;
     }
     scopeViewUpdate();
@@ -163,7 +162,6 @@ void APPAim::scopeEnd() {
     if (scopeShown_) scopeEvent(false);
     if (ironSight_) {
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 0);
-        g_AIFunctionTable->OBJ_DestroyRequest(ironSight_);
         ironSight_ = nullptr;
     }
     scopeOpened_ = false;

@@ -54,7 +54,7 @@ private:
     i32 zoomMin_ = 0, zoomMax_ = 0;  // +0x114 / +0x11C: powers of two
     f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
     u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
-    zd_OBJ* ironSight_ = nullptr;    // its duplicate for the scope
+    zd_OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
     f32 zoom_ = 1;                   // +0x27C, camera's +0x34
     f32 cameraFocal_ = 1;            // CAM_BaseCamera +0x28, m_Focale_Current
     bool scopeOpened_ = false;
