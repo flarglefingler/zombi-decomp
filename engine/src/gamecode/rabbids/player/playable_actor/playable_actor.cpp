@@ -203,6 +203,7 @@ void PlayableActor::zd_Update(f32 dt) {
     weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);
     noiseUpdate();  // 0x100DC590 ([I] after the running zoom here; the steps between aren't mirrored)
+    anxiousVoice();  // right after the noise, as 0x100DB340's
     // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
     sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;

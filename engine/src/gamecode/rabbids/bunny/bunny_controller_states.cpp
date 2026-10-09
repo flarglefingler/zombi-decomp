@@ -471,8 +471,11 @@ void zd_BunnyController::engageDecide() {
             // 0x100DCF70: [I] the player's grab and punch slots (PA+0xE4F, +0xE50, +0xE54, +0xE60)
             // aren't mirrored: free, nothing takes them before the attack's states (package 9)
             canGrab = true;
-            // (the crouch area's and the ladder's geometry: [I] the player is in neither here;
-            // the anxious voice 0x100B2DA0: docs/deviations.md T18 (2))
+            // (the crouch area's and the ladder's geometry: [I] the player is in neither here)
+            // Then the anxious voice (0x100B38E6): the target's actor (vt+0xAC), its playable actor
+            // (vt+0x12C), 0x100B2DA0 with this zombie's actor
+            if (Entity* ta = tgt->zd_ActorGet())
+                if (auto* pa = dynamic_cast<PlayableActor*>(ta->zd_PlayableGet())) pa->zd_EnemyAttackFeedback(actor_);
         }
         // The spitter (0x100B38FC, bunny_controller_spit.cpp)
         if (engageSpit(tgt, d, crawling, hitOk)) return;

@@ -854,6 +854,10 @@ int main(int argc, char** argv) {
     i32 breathItem = -1, breathInstance = 0;
     bool breathPlaying = false;
     std::string breathSet;
+    // and the anxious voice's list (+0xCB0) the same way
+    i32 anxiousItem = -1, anxiousInstance = 0;
+    bool anxiousPlaying = false;
+    std::string anxiousSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
@@ -1371,6 +1375,15 @@ int main(int argc, char** argv) {
                 breathItem = p.breathItem;
                 breathInstance = p.breathInstance;
                 breathPlaying = on;
+                const auto aid = snd::System::InstanceId(p.anxiousInstance);
+                const bool aon = aid && sound->playing(aid);
+                if (aid != snd::System::InstanceId(anxiousInstance)) anxiousSet = aon ? sound->describe(aid) : "-";
+                if (p.anxiousItem != anxiousItem || p.anxiousInstance != anxiousInstance || aon != anxiousPlaying)
+                    std::printf("%6u %7.3f anxious item %d playing %d %s\n", frame, frame * dt, p.anxiousItem, aon ? 1 : 0,
+                                anxiousSet.c_str());
+                anxiousItem = p.anxiousItem;
+                anxiousInstance = p.anxiousInstance;
+                anxiousPlaying = aon;
             }
         }
         if (interact) {
