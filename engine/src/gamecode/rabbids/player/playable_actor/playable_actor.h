@@ -9,6 +9,7 @@
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
 #include "rabbids/player/pad_rumble.h"
+#include "rabbids/managers/shape_manager.h"
 #include "rabbids/entity/actor.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/player_controller.h"
@@ -154,6 +155,13 @@ public:
     // +0x328: its player (the PlayerManager's slot), which the interactions pass around
     void setPlayer(zd_Player* player) { player_ = player; }
     zd_Player* player() const { return player_; }
+    // 0x1026DED0: the player's chosen DNA copied into this actor at creation (+0xFB4).
+    // The cached other puppet may first be shown during death, after the profile has advanced.
+    void survivorAppearanceSet(i32 family, i32 outfit, const Shape_Manager::SpawnData& look) {
+        survivorFamily_ = family;
+        survivorOutfit_ = outfit;
+        survivorLook_ = look;
+    }
 
     // --- The controller (playable_actor_behaviours.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)
@@ -663,6 +671,9 @@ private:
     // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
     // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
     zd_OBJ* puppetsContext_[2] = {};
+    i32 survivorFamily_ = 12, survivorOutfit_ = 1;
+    Shape_Manager::SpawnData survivorLook_;
+    bool survivorAppearanceBound_ = false;
     HumanPuppet* puppetOfContext(i32 kind, bool* made);
     Weapon_Entity* weaponSelected_ = nullptr;  // +0xDD8
     i32 weaponIndex_ = -1;                     // +0xDDC: its inventory instance's index

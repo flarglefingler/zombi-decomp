@@ -1219,9 +1219,9 @@ int main(int argc, char** argv) {
         };
         const auto headMaterial = material(s.head), upperMaterial = material(s.upper), lowerMaterial = material(s.lower);
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
-        char line[800];
+        char line[1200];
         std::snprintf(line, sizeof line,
-                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s accessory %s bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
+                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s accessory %s upper %s lower %s head-id %d skin %d/%d bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
                       s.index, s.family, s.outfit, objName(s.first).c_str(), objName(s.arms).c_str(),
                       objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.accessoryId,
                       objName(s.accessory).c_str(), s.skinSet, s.skinColor,
@@ -1229,6 +1229,8 @@ int main(int argc, char** argv) {
                       headMaterial.second, upperMaterial.second, lowerMaterial.second,
                       s.voiceIndex, s.voiceBank, s.corpse ? (s.corpseInfected ? "zombie" : "human") : "-",
                       objName(s.corpse).c_str(), objName(s.corpseHead).c_str(), objName(s.corpseAccessory).c_str(),
+                      objName(s.corpseUpper).c_str(), objName(s.corpseLower).c_str(),
+                      s.corpseHeadId, s.corpseSkinSet, s.corpseSkinColor,
                       objName(s.corpseBag).c_str(),
                       s.corpseBagVisible ? 1 : 0, s.corpseBagLevel,
                       objName(s.corpseTorch).c_str(), s.corpseTorchVisible ? 1 : 0,
@@ -1243,9 +1245,15 @@ int main(int argc, char** argv) {
             if (!object) return;
             const obj::GameObject* o = obj::GameObject::from(object);
             const core::Vec3 p = object->zd_PosGet();
-            std::printf("%6u %7.3f visual %s %s serial %u control %08X at %.3f,%.3f,%.3f owner %s\n",
+            std::string sectors;
+            for (u8 i = 0; i < o->sectors.count; ++i)
+                sectors += (i ? "," : "") + std::to_string(o->sectors.sector[i]);
+            const auto* v = dynamic_cast<const k3d::VisualModifier*>(o->modifier(3, 0));
+            const k3d::VisualItem it = v ? v->item() : k3d::VisualItem{};
+            std::printf("%6u %7.3f visual %s %s serial %u control %08X at %.3f,%.3f,%.3f owner %s sectors %s dynamic %u sh %u\n",
                         f, f * dt, label, objName(object).c_str(), o->zd_serial, o->control, p.x, p.y, p.z,
-                        o->zd_tableLink && o->zd_tableLink->owner ? lib.nameOf(o->zd_tableLink->owner->key()).c_str() : "-");
+                        o->zd_tableLink && o->zd_tableLink->owner ? lib.nameOf(o->zd_tableLink->owner->key()).c_str() : "-",
+                        sectors.c_str(), it.dynamicState, it.shData && it.shData->hasHit ? 1u : 0u);
         };
         state("first", s.first);
         state("arms", s.arms);

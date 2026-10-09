@@ -114,6 +114,13 @@ public:
                         if (const Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
                             s.corpseHead = shapes->headObject();
                             s.corpseAccessory = shapes->accessoryObject();
+                            s.corpseUpper = shapes->partObjectGet(4);
+                            s.corpseLower = shapes->partObjectGet(2);
+                            s.corpseHeadId = shapes->headId();
+                            i32 upMat, upColor, lowMat, lowColor;
+                            bool hat;
+                            shapes->zd_LookGet(&s.corpseSkinSet, &s.corpseSkinColor,
+                                               &upMat, &upColor, &lowMat, &lowColor, &hat);
                             s.corpseBag = shapes->partObjectGet(8);
                             s.corpseTorch = shapes->torchObjectGet();
                             s.corpseBagVisible = s.corpseBag && s.corpseBag->zd_ControlRenderGet();

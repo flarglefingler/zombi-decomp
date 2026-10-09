@@ -418,6 +418,9 @@ struct zd_SurvivorLook {
     zd_OBJ* corpse = nullptr;
     zd_OBJ* corpseHead = nullptr;
     zd_OBJ* corpseAccessory = nullptr;
+    zd_OBJ* corpseUpper = nullptr;
+    zd_OBJ* corpseLower = nullptr;
+    i32 corpseHeadId = 0, corpseSkinSet = 0, corpseSkinColor = 0;
     zd_OBJ* corpseBag = nullptr;
     zd_OBJ* corpseTorch = nullptr;
     bool corpseBagVisible = false;

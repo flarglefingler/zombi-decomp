@@ -189,7 +189,11 @@ zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 fa
     if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
         shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
-        shapes->spawnDataSet(look);  // 0x1027B0D0(spawn, 0)
+        // 0x102BD4A0: 0x1026E7C0's ECX is the saved CharacterDNA (EBX at
+        // 0x102BD542), which copies its entire m_SpawnData. The family word
+        // goes into Shape_Manager +0xB4; the infected mode changes the outfit
+        // template, not the saved head/skin selections here.
+        shapes->spawnDataSet(look);
         shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, false);  // 0x10278FD0(0, body, kind, 0)
     }
     if (AIManager::instance() && instanceOf<BunnyPuppet>(body))

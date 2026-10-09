@@ -309,6 +309,10 @@ bool PlayerManager::createPlayer() {
     actor->setCamera(camera);  // actor +0xBC4
 
     actor->setManager(this);
+    // 0x102DC1D0 -> 0x100E2BD0: the chosen DNA belongs to this actor's life.
+    // A lazy third-person puppet must not read the next survivor's profile after death.
+    const SaveManager* saves = &Universe::instance()->saves();
+    actor->survivorAppearanceSet(saves->family(), saves->kind(), survivorSpawnData());
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
     player_.controller = this;
     player_.actor = actor;
@@ -327,17 +331,16 @@ bool PlayerManager::createPlayer() {
 
 HumanPuppet* PlayerManager::puppet() const { return actor_ ? actor_->puppet() : nullptr; }
 
-zd_OBJ* PlayerManager::puppetTemplate(i32 kind) const {
+zd_OBJ* PlayerManager::puppetTemplate(i32 kind, i32 family, i32 outfit) const {
     // 0x102DB3C0 (with the game player's +0x3D0, the kind and the actor's spawn data): m_NameDatabase's
     // entry's template of the kind (m_FirstKey +0xE0, m_ThirdKey +0xE4) when it's loaded (0 in every
     // shipped entry), else the characters manager's outfit of the spawn data's family plus the kind
     // and its template (0x102BD420: the first survivor family 12 template 1, Casual_First_H_M_Reg_Test,
     // the casual woman template 2, Casual_First_F_M_Reg). The spawn data is the save's. Without
     // a save or a characters manager, the first survivor's templates by name
-    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
-    if (saves && saves->family() != 0)
+    if (family != 0)
         if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
-            if (zd_OBJ* o = ccm->outfitTemplate(saves->family() + kind, saves->kind())) return o;
+            if (zd_OBJ* o = ccm->outfitTemplate(family + kind, outfit)) return o;
     const char* name = kind == 1 ? kCasualMan : kind == 2 ? kCasualManThird : nullptr;
     return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
 }

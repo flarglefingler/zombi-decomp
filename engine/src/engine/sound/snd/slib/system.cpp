@@ -471,6 +471,10 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
         for (const Category* c = category(set.category); c; c = category(c->parent)) {
             u32 count = 0;
             for (const Candidate& a : active) {
+                // 0x5C7980 calls 0x5CB0E0(1, category, owner, instance) only for limitation 5.
+                // Sets with another limitation may carry a category ID in their resource, but
+                // never enter its counter (e.g. Safe House radio VO versus Pc_Onos).
+                if (a.set->set->playingLimitation != 5) continue;
                 if (c->perOwner && a.instance->params.owner != inst.params.owner) continue;
                 for (const Category* p = category(a.set->set->category); p; p = category(p->parent)) {
                     if (p->id == c->id) { ++count; break; }

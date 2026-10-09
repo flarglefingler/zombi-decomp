@@ -277,8 +277,22 @@ core::Mat4 cameraStart(const render::Camera& camera) {
 // in the world moved there (and its fall stopped)
 void placePlayerAtCamera(tools::PlayerSession& player, const render::Camera& camera) {
     core::Mat4 m = cameraStart(camera);
-    player.teleport(m);
-    m.at(2, 3) -= player.viewMatrix().at(2, 3) - camera.position.z;  // the eye where the camera was
+    // This is a viewer-only move. Measure the current eye offset before changing the puppet:
+    // teleport updates the camera before the skeleton's next pose, so measuring it after a first
+    // teleport reads the old head frame and turns a distant free-fly move into a second, wrong
+    // displacement. Rotate the measured local offset with the requested yaw and place once.
+    const core::Mat4& feet = player.puppetMatrix();
+    const core::Mat4& eye = player.viewMatrix();
+    const core::Vec3 delta{eye.at(0, 3) - feet.at(0, 3), eye.at(1, 3) - feet.at(1, 3),
+                           eye.at(2, 3) - feet.at(2, 3)};
+    for (int row = 0; row < 3; ++row) {
+        f32 rotated = 0;
+        for (int axis = 0; axis < 3; ++axis) {
+            const f32 local = feet.at(0, axis) * delta.x + feet.at(1, axis) * delta.y + feet.at(2, axis) * delta.z;
+            rotated += m.at(row, axis) * local;
+        }
+        m.at(row, 3) -= rotated;
+    }
     player.teleport(m);
 }
 
@@ -635,7 +649,7 @@ int main(int argc, char** argv) {
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
-    struct PlayTeleport { f32 time, x, y, z, yaw; };
+    struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
     std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (zd_player's --teleport)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
@@ -696,12 +710,13 @@ int main(int argc, char** argv) {
         else if (a == "--play-input") playInput = value();
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
-        else if (a == "--play-teleport") {
+        else if (a == "--play-teleport" || a == "--play-fly-to") {
             PlayTeleport t{};
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.time, &t.x, &t.y, &t.z, &t.yaw) != 5) {
                 LOG_ERROR("--play-teleport needs T,x,y,z,yawDeg");
                 return 2;
             }
+            t.camera = a == "--play-fly-to";
             playTeleports.push_back(t);
         }
         else if (a == "--play-give") playGive = value();
@@ -1064,7 +1079,17 @@ int main(int argc, char** argv) {
                         m.at(0, 3) = t.x;
                         m.at(1, 3) = t.y;
                         m.at(2, 3) = t.z;
-                        player.teleport(m);
+                        if (t.camera) {
+                            render::Camera target;
+                            target.position = {t.x, t.y, t.z};
+                            target.yaw = t.yaw * kDegToRad;
+                            placePlayerAtCamera(player, target);
+                            const core::Mat4& feet = player.puppetMatrix();
+                            LOG_INFO("play: fly-to camera %.3f,%.3f,%.3f feet %.3f,%.3f,%.3f",
+                                     t.x, t.y, t.z, feet.at(0, 3), feet.at(1, 3), feet.at(2, 3));
+                        } else {
+                            player.teleport(m);
+                        }
                     }
                 if (pafEvery && played > 0 && played % pafEvery == 0) player.playerPaf(pafType, pafDamage);
                 for (const ZPaf& z : zpafs)

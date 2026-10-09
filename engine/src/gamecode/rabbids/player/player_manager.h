@@ -306,7 +306,7 @@ public:
     // The actor's puppet (+0xBC: the first person's, or the third person's swapped in)
     HumanPuppet* puppet() const;
     // 0x102DB3C0's stand-in: the survivor's template of a puppet kind (1, 2), null for another
-    zd_OBJ* puppetTemplate(i32 kind) const;
+    zd_OBJ* puppetTemplate(i32 kind, i32 family, i32 outfit) const;
     // The actor's spawn data (+0xFB4): the save's player state's DNA's (the players list's +0x1058,
     // 0x1026DED0); without a save, the M01a survivor's shape 18 alone (docs/deviations.md T19)
     Shape_Manager::SpawnData survivorSpawnData() const;

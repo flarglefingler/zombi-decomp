@@ -61,7 +61,7 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
     if (!o || ai.OBJ_IsDuplicated(o) == 0) {
         PlayerManager* pm = PlayerManager::instance();
         CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
-        zd_OBJ* tpl = pm ? pm->puppetTemplate(kind) : nullptr;
+        zd_OBJ* tpl = pm ? pm->puppetTemplate(kind, survivorFamily_, survivorOutfit_) : nullptr;
         zd_OBJ* made_ = tpl && cycling ? cycling->puppetMake(tpl, kind) : nullptr;
         if (!made_) return nullptr;
         o = made_;
@@ -73,10 +73,17 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
 void PlayableActor::setupPuppets() {
     // 0x100E47B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    // (Once, +0x100C: the players list's spawn data (+0x1058) copied into the actor's (+0xFB4,
-    // 0x1026DED0). [I] The save's player state's DNA's stands in, its spawn data read when the
-    // puppets are made: PlayerManager::survivorSpawnData, docs/deviations.md T19)
+    // +0xFB4 (0x1026DED0): this actor's chosen DNA, captured at creation.
     CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
+    if (cam && !survivorAppearanceBound_) {
+        // [I, T100] The host's no-camera setup can precede the new-survivor preview's
+        // accessory pick. The DLL copies chosen DNA to the actor at +0xFB4, but the
+        // exact ordering of this port's first setup and camera bind is a stand-in.
+        // Bind the actor's chosen DNA as soon as its camera is attached, then keep it through
+        // death even if the cached third-person puppet is first shown after rebirth bookkeeping.
+        if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
+        survivorAppearanceBound_ = true;
+    }
     u32 kinds = 2, mask = 0xF;
     if (cam)
         if (ViewportManager* views = ViewportManager::instance()) {
@@ -162,11 +169,7 @@ void PlayableActor::setupPuppets() {
             // DNA's, its shape, head, skin and outfit materials) and the set-up (0x10278FD0 with the
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
             // the actor's (0x1027B930)
-            PlayerManager* pm = PlayerManager::instance();
-            Shape_Manager::SpawnData look;
-            look.shape = 18;
-            if (pm) look = pm->survivorSpawnData();
-            shapes->spawnDataSet(look);
+            shapes->spawnDataSet(survivorLook_);
             shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
         }
         backpackShow();  // 0x100E35F0

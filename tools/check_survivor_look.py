@@ -27,10 +27,23 @@ def voice(row):
     return index, bank
 
 
+def check_chase_voice(folder, survivor, expected_voice):
+    output = run(folder, "--continue", "0", "--start", "-5.01,8.13,55.5,-20",
+                 "--zombie", "Roaming_00", "--input", "300 .", "--every", "60",
+                 "--survivor-look", "--breath", "--sound")
+    current = expect(looks(output), f"survivor {survivor}")
+    assert voice(current) == expected_voice, "the active chase used another survivor's bank"
+    assert "MC_State 1" in output, "the enemy manager never entered Stress"
+    suffix = f"SRV{'W' if survivor == 1 else 'M'}{expected_voice[0] + 1}"
+    assert f"sound ONO_ISANXIOUS_{suffix}.set" in output and f"ONO_GUNAIMBRE_PANIC_{suffix}.set" in output, (
+        "a non-limited VO sound occupied Pc_Onos and dropped the survivor's anxious voice")
+    print(f"ok  survivor {survivor} chase plays anxious voice and aim-breath layer from the selected bank")
+
+
 def visual_rows(output):
     rows = {}
     pattern = re.compile(r"^\s*(\d+)\s+[\d.]+ visual (\w+) (.+?) serial (\d+) "
-                         r"control ([0-9A-F]{8}) at .* owner (.+)$")
+                         r"control ([0-9A-F]{8}) at .* owner (.+?) sectors [0-9,]+ dynamic \d+ sh \d+$")
     for line in output.splitlines():
         match = pattern.match(line)
         if match:
@@ -78,6 +91,27 @@ def check_puppet_lifecycle(folder):
     print("ok  repeated backpack switches keep one outfit; corpse and next survivor retain one linked head each")
 
 
+def check_death_without_third_person(folder):
+    # The first survivor never opens the backpack. Death is the first request for his
+    # third-person puppet; the next survivor's DNA must not be read for that old actor.
+    output = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                 "--start", "-11,-14.278,60.92,180", "--paf", "0x1008001,1000,2",
+                 "--input", "500 .;2 Enter;75 .", "--every", "20", "--survivor-visuals",
+                 "--survivor-look")
+    rows = visual_rows(output)
+    man_head = "ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj"
+    head_rows = [(frame, head) for frame, parts in rows.items()
+                 for head in parts.get("head", [])]
+    assert head_rows and all(head[0] == man_head for _, head in head_rows), head_rows
+    corpse_rows = [(frame, head) for frame, parts in rows.items()
+                   for head in parts.get("corpseHead", [])
+                   if head[3] == "Casual_Third_Z0_M_Reg_TEST.obj"]
+    assert corpse_rows and all(head[0] == man_head for _, head in corpse_rows), corpse_rows
+    expect(looks(output), "survivor 1", "corpse zombie body Casual_Third_Z0_M_Reg_TEST.obj",
+           "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj")
+    print("ok  death before any backpack view uses the first survivor's head on both dying puppet and infected corpse")
+
+
 def fall(folder, continued=False):
     args = ("--continue", "0") if continued else ("--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1")
     return looks(run(folder, *args, "--start", "-11,-14.278,60.92,180",
@@ -115,6 +149,8 @@ def main():
         voice(female_new)
         print("ok  first survivor: male arms/body/head/voice; fall leaves his human body with bag and torch")
 
+        check_chase_voice(folder, 1, voice(female_new))
+
         second = fall(folder, continued=True)
         woman = expect(second, "survivor 1 family 12 outfit 2", "arms ChGen_Cas_H_F_Reg_Arms03.obj",
                "third Casual_Third_H_F_Reg.obj", "head ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj",
@@ -138,6 +174,8 @@ def main():
         assert voice(policeman) == voice(police_new), "the policeman's voice changed across continue"
         print("ok  third survivor after continue: police arms/body/head, dark skin materials and matching voice")
 
+        check_chase_voice(folder, 2, voice(police_new))
+
         zombie = folder / "infected"
         zombie.mkdir()
         bitten = looks(run(zombie, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
@@ -151,6 +189,10 @@ def main():
         lifecycle = folder / "puppet-lifecycle"
         lifecycle.mkdir()
         check_puppet_lifecycle(lifecycle)
+
+        no_backpack = folder / "death-no-backpack"
+        no_backpack.mkdir()
+        check_death_without_third_person(no_backpack)
 
 
 if __name__ == "__main__":

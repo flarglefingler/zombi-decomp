@@ -38,9 +38,9 @@ def main():
         assert recap and int(recap[1]) >= 300 and recap[4] == "1", "3-second recap failed"
         assert "flow level change: ADD190F0, map 1, mode 2" in result
         assert result.count("flow enter 0x14") == 2, "did not wake in the Safe House"
-        assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 2", result)
+        assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 1", result)
         assert "player zombie loot handed over" in result
-        assert re.search(r"inventory .*3:1 6/.*4:101 9/20", result), "old gun and ammo not handed over"
+        assert re.search(r"inventory .*3:101 9/20", result), "old reserve ammunition not handed over"
         assert re.search(r"inventory .*0:503 1/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
 
         profile = read_save(folder, "ZombiU_data_0", 2)
@@ -54,7 +54,7 @@ def main():
         pos = value(zombie, "position")
         assert abs(pos[0] + 11) < .01 and abs(pos[1] + 14.278) < .01
         items = [(value(i, "type"), value(i, "count")) for i in child(child(zombie, "inventory"), "items").children]
-        assert items == [(1, 6), (101, 9)], items
+        assert items == [(101, 9)], items
         assert value(child(player, "stats"), "deaths") == 1
         print("ok  no prior save: death, 3-second recap, casual-woman rebirth, loadout, old zombie and loot")
 

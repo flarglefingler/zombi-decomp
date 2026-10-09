@@ -342,13 +342,19 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
     if (const Node* dna = state.structField("character").rawNode()) record.dna = *dna;
     const DRCManager* drc = DRCManager::instance();
     if (const AppInventory* inv = drc ? drc->inventory() : nullptr) {
+        // 0x101BFE90 calls 0x101F9BF0(record.inventory, 1): its true flag
+        // skips the initial Browning, bat and both torch states. The save's
+        // ordinary inventory snapshot calls the same function without this filter.
+        auto retained = [](i32 type) { return type != 1 && type != 6 && type != 0x1F6 && type != 0x1F7; };
         for (i32 i = 0; i < inv->slotCount(); i++) {
             const auto& item = inv->slot(i);
-            if (item.type >= 0 && item.count != 0) record.inventory.push_back({item.type, item.count});
+            if (item.type >= 0 && item.count != 0 && retained(item.type))
+                record.inventory.push_back({item.type, item.count});
         }
         for (i32 i = 0; i < inv->holsterCount(); i++) {
             const auto& item = inv->holster(i);
-            if (item.type >= 0 && item.count != 0) record.inventory.push_back({item.type, item.count});
+            if (item.type >= 0 && item.count != 0 && retained(item.type))
+                record.inventory.push_back({item.type, item.count});
         }
     }
     lastZombie_ = std::move(record);
