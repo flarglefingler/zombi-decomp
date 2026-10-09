@@ -18,6 +18,7 @@
 // puppet) and places it; the controller reads the input through its bindings. docs/player.md.
 namespace rabbids {
 
+class HumanPuppet;
 class HumanPuppetFPS;
 class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
@@ -268,7 +269,12 @@ public:
     const std::vector<Door*>& doors() const { return doors_; }
 
     PlayableActor* actor() const { return actor_; }
-    HumanPuppetFPS* puppet() const { return puppet_; }
+    // The actor's puppet (+0xBC: the first person's, or the third person's swapped in)
+    HumanPuppet* puppet() const;
+    // 0x102DB3C0's stand-in: the survivor's template of a puppet kind (1, 2), null for another
+    zd_OBJ* puppetTemplate(i32 kind) const;
+    // The actor's spawn data's shape, both puppets' outfit's
+    i32 survivorShape() const;
     CAM_PlayableActorCamera* camera() const { return camera_; }
     // +0x11A4: the sound helper on m_LoadingSoundBank (SND_Menu_Music_Loading.obj), set by the
     // init (0x102DD2B0); the camera's death flag plays its item 10 (0x10191E10)
@@ -307,7 +313,6 @@ private:
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
-    HumanPuppetFPS* puppet_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;
     zd_Player player_;  // slot 0
     bool active_ = false;  // slot 0's +0x10C4

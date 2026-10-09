@@ -78,7 +78,9 @@ public:
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor()) return s;
         const PlayableActor& a = *m->actor();
-        const HumanPuppetFPS& p = *m->puppet();
+        const HumanPuppet& p = *m->puppet();
+        // (the first-person puppet's own readings: the roll, the air and landing times)
+        const HumanPuppetFPS* f = p.puppetOfType(1);
         s.behaviour = a.controllerState();
         s.gait = p.gait();
         s.pitch = p.pitch();
@@ -89,10 +91,10 @@ public:
         s.wallBumped = a.wallBumped();
         s.anxiousItem = a.anxiousSounds().item;
         s.anxiousInstance = a.anxiousSounds().instances.empty() ? 0 : a.anxiousSounds().instances[0];
-        s.roll = p.roll();
+        s.roll = f ? f->roll() : 0.0f;
         s.groundTimer = p.groundTimer();
-        s.airTime = p.airTime();
-        s.landingTime = p.landingTime();
+        s.airTime = f ? f->airTime() : 0.0f;
+        s.landingTime = f ? f->landingTime() : 0.0f;
         s.torchOn = a.flashLightOn();
         s.torchHighBeam = a.flashLightHighBeam();
         s.torchBattery = a.flashLightBattery();

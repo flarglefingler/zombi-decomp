@@ -117,6 +117,8 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     clipCapacity_ = t.i("m_Projectile_ClipCapacity");
     projectileType_ = t.u("m_Projectile_Type");
     weaponType_ = t.i("m_WeaponType");
+    if (const reflx::View ctx = values.structField("m_PuppetsContext"); ctx.valid())
+        for (size_t i = 0; i < 2; i++) puppetsContextKeys_[i] = ctx.keyElement("puppets", i).value_or(0);
     attachType_ = t.i("m_Weapon_AttachType");
     computePafOnShoot_ = t.b("m_ComputePafOnShoot");
     haveReloadAfterShoot_ = t.b("m_HaveReload_AfterShoot");
@@ -326,8 +328,8 @@ void Weapon_Entity::holsteredEnter() {
 }
 
 void Weapon_Entity::armingEnter() {
-    // vt+0xFC = 0x10052CC0: (+0x5A8; 0x10059200, the reload's state, +0x608, +0x690: [I] the
-    // reload's, not mirrored) the automatic re-fire disarmed (+0x4B9); the continuous fire's sounds
+    // vt+0xFC = 0x10052CC0: (+0x5A8 set) its puppets following its holder's (0x10059200); (the
+    // reload's state, +0x608, +0x690: [I] the reload's, not mirrored) the automatic re-fire disarmed (+0x4B9); the continuous fire's sounds
     // forgotten, not stopped (+0x660 / +0x664 / +0x65C −1, +0x630 0); the holder's first-person puppet's object kept (+0x4D0) when the
     // owner is a player with a pad slot (its +0x328's +0x1C ≠ −1: the player always has one, T24),
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
@@ -339,6 +341,7 @@ void Weapon_Entity::armingEnter() {
     // owner's game player, its actor's inventory's equipped slot (0x1024A7E0(m_WeaponType),
     // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
+    puppetsSetup();
     autoRefireArmed_ = false;
     continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
     continuousSoundStarted_ = false;

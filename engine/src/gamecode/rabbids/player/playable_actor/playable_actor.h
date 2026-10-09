@@ -25,6 +25,7 @@
 // zoom. docs/player.md, Movement, Behaviours, Camera.
 namespace rabbids {
 
+class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Inventory;
 class PlayerManager;
@@ -176,6 +177,22 @@ public:
     core::Vec3 eye() const override;
     // vt+0x64 (0x10053A20): the puppet's maximum speed (vt+0xA4)
     f32 maxSpeed() const override;
+
+    // --- The puppets (playable_actor_puppets.cpp; docs/player.md, The survivor's puppets) ---
+    // 0x100E47B0 (SetupPuppets, from the init 0x100E2BD0 and every frame from vt+0x50): the actor's
+    // puppet the kind the views manager sees its game player's camera in (0x102DF700: a first-person
+    // view, the first person's; else the third person's), the other kind's its other puppet while a
+    // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
+    void setupPuppets();
+    // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
+    CAM_BaseCamera* gamePlayerCamera(i32 screen) const;
+    // vt+0xC8 (0x100E12F0)
+    void puppetChanged(Puppet* old) override;
+    // The puppets' objects it made (m_PuppetsContext's copies, 0 first person, 1 third person),
+    // null before (the session's teardown)
+    zd_OBJ* puppetContextObject(int i) const;
+    // 0x100E35F0: the backpack part of the puppet's outfit while the quest items hold one
+    void backpackShow();
 
     // --- The weapons (playable_actor_weapon.cpp; docs/gameplay/melee.md 2.3, 3) ---
     // 0x100E2BD0's part: the front kick's weapon (m_Weapon_FrontKick_Template's copy, +0xE10 /
@@ -628,6 +645,11 @@ private:
     Weapon_Entity* frontKick_ = nullptr;  // +0xE14 / +0xE18
     bool kickOut_ = false;           // +0xE20 ([I] its writer isn't traced: never)
     Weapon_Entity* weaponInUse_ = nullptr;     // +0xDE0
+    // +0x924 m_PuppetsContext (rabbids::PuppetsContextData): the survivor's puppets' objects, the
+    // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
+    // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
+    zd_OBJ* puppetsContext_[2] = {};
+    HumanPuppet* puppetOfContext(i32 kind, bool* made);
     Weapon_Entity* weaponSelected_ = nullptr;  // +0xDD8
     i32 weaponIndex_ = -1;                     // +0xDDC: its inventory instance's index
     Weapon_Entity* weaponPicked_ = nullptr;    // +0xDCC: the last weapon selected of types 1..0x16

@@ -93,6 +93,42 @@ void Puppet::controlSet(bool apply, bool render) {
     g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
 }
 
+void Puppet::viewportSet(u32 value, u32 mask) {
+    // 0x1005EC80
+    viewportMask_ = (viewportMask_ & ~mask) | (value & mask);
+    g_AIFunctionTable->OBJ_SetViewportVisibility(object, viewportMask_, ~viewportMask_);
+}
+
+void Puppet::depthRangeSet(bool on, bool) {
+    // 0x10275430: every visual (class 3) of the object
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i64 n = ai.OBJ_MdfCountGet(object);
+    for (i64 r = 0; r < n; r++)
+        if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
+            ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
+}
+
+void Puppet::stateFrom(Puppet& old) {
+    // 0x1005EE10
+    nextItem_ = old.nextItem_;
+    nextKitRank_ = old.nextKitRank_;
+    recordedItem_ = old.recordedItem_;
+    recordedInstance_ = old.recordedInstance_;
+}
+
+void Puppet::actionTakeOver(const Puppet& old) {
+    // 0x10272E80
+    const PuppetActions& a = old.actions_;
+    if (a.action() != -1) {
+        if (a.generic() == -1)
+            playAction(a.action(), a.b1(), a.b2(), 4);  // vt+0x128
+        else
+            playGenericAction(a.generic(), a.b1(), a.b2(), 4);  // vt+0x140
+        return;
+    }
+    if (actions_.action() != -1) stopAction(actions_.action());  // vt+0x12C
+}
+
 bool Puppet::signalNow(i64 list) const {
     // 0x1005D260
     if (!actions_.kit()) return false;
@@ -159,6 +195,13 @@ void Puppet::unColAdd(zd_OBJ* o) {
     if (!dyn_) return;
     unCol_.push_back(o);
     g_AIFunctionTable->DYN_UnColAdd(dyn_, o);
+}
+
+void Puppet::unColClear() {
+    // 0x102725E0
+    if (dyn_)
+        for (zd_OBJ* o : unCol_) g_AIFunctionTable->DYN_UnColRemove(dyn_, o);
+    unCol_.clear();
 }
 
 void Puppet::unColRemove(zd_OBJ* o) {

@@ -248,6 +248,10 @@ protected:
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
     void activated() override;
     void deactivated() override;
+    // vt+0xC8 (0x10255460; the zombies' too): with an old puppet, Callback_Paf's record taken out of
+    // the puppet's rank-0 modifier (+0xBC, already the new one: the old one keeps its record,
+    // docs/known-bugs.md #114), then, while active (+0x1A0), registered there; then Entity's
+    void puppetChanged(Puppet* old) override;
 
     // vt+0x104's part (the player's 0x100E00A0, the zombie's 0x10097960): the table (+0x324) and
     // the manager's channel mask (0x1025DE10)

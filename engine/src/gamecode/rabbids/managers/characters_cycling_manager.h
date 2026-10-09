@@ -43,6 +43,13 @@ public:
     u32 playerPuppetFixedPartFirst() const { return fixedPartFirst_; }
     // m_PlayerPuppetFixedPartThird's key (+0x88): the third-person puppet's (0x102BC930(…, 2))
     u32 playerPuppetFixedPartThird() const { return fixedPartThird_; }
+    // 0x102BC930(template, kind): the survivor's puppet of the kind (1 first person, 2 third person):
+    // the template copied (its vt+0x80(0)), with the fixed part of the kind's modifiers copied in by
+    // class and ID at their places in the list (vt+0xA0): the ZDEs 11, 4, 13, 14 at 2..5, the MTNs
+    // 0 and 1 at 6 and 7, the DYN 0 at 2, the action kit 0 at 9, the AI 0 at 3; with a sound bank
+    // object (+0xF4), its object's sound kits 0 and 1 at 13 and 14; then vt+0xB0; null for another
+    // kind or without the fixed part. (OBJ_ControlOldPosSet(1) isn't mirrored.)
+    zd_OBJ* puppetMake(zd_OBJ* survivor, i32 kind) const;
 
     // +0xF4: the survivor's sound bank object, whose object's sound kits the puppet gets
     // (0x102BC930); set by its init (0x102BD710). Null until one is loaded.

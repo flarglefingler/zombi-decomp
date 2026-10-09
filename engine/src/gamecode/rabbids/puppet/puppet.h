@@ -56,6 +56,9 @@ public:
     virtual void playAction(i32 action, bool b1, bool b2, i32 flags) { actions_.play(action, b1, b2, flags); }
     // vt+0x12C (Puppet::StopAction 0x10273800; the survivors' 0x10072350 hands it on)
     virtual void stopAction(i32 action) { actions_.stop(action); }
+    // vt+0x130 (Puppet 0x10273580; the survivors' 0x10072300 hands it on to their other puppet): no
+    // action, its end callback forgotten (PuppetActions::cancel)
+    virtual void actionsCancel() { actions_.cancel(); }
     // 0x10273850: the generic action asked for (+0x21C) forgotten and its action stopped, when
     // it's `generic`
     void stopGenericAction(i32 generic) {
@@ -151,8 +154,34 @@ public:
     // 0x100F5080: the current action has a signal of `list` with the id `id` (and, unless `flags`
     // is −1, a flag of `flags`)
     bool signalIdNow(i64 list, i64 id, i64 flags) const;
-    // +0x288: the puppet's kind (1 first person, 2 third person), which the camera's view reads
+    // +0x288: the puppet's kind (1 first person, 2 third person), which the camera's view reads;
+    // SetupPuppets (0x100E47B0) and the weapon's (0x10059200) give the puppets they make theirs
     int kind() const { return kind_; }
+    void kindSet(int kind) { kind_ = kind; }
+
+    // --- The views it shows in (+0x230) ---
+    // vt+0x150 (Puppet 0x1005EC80; the survivors' 0x100726C0, the weapons' 0x1005ECC0, which hand
+    // the complement to their other puppet): +0x230 = (+0x230 & ~mask) | (value & mask), set on the
+    // object's visuals (OBJ_SetViewportVisibility: the mask's bits set, the others cleared). The
+    // entities' vt+0xA0 (0x100574D0) reaches it
+    virtual void viewportSet(u32 value, u32 mask);
+    // vt+0x154 (0x1005E990): +0x230 (0xFFFF from the constructor 0x102708B0)
+    u32 viewportMask() const { return viewportMask_; }
+    // vt+0xA0: what it takes over from the puppet of its actor it replaces (SetupPuppets 0x100E47B0,
+    // the weapon's 0x10059200): Puppet's 0x1005EE10, the recorded sound's items (+0x1E0..+0x1EC)
+    virtual void stateFrom(Puppet& old);
+    // vt+0x14C (Puppet 0x10275430, the weapons' too: its object's visuals, `shapes` not read; the
+    // first person's 0x1007B210: its table's shape objects; the third person's 0x1007F7D0): the
+    // depth range (VIS_DrawMaskSet 0x100) set or cleared
+    virtual void depthRangeSet(bool on, bool shapes);
+    // vt+0x190 (vt+0x194, 0x1005D330, reaches it): the kit merge (the survivors': the held weapon's
+    // kit into theirs); nothing in the base
+    virtual void kitMerge() {}
+    // 0x10272E80(old): the action the old puppet plays played (its generic action through vt+0x140,
+    // else the action through vt+0x128, each with its +0xF5 / +0xF6 and flag 4), else this one's
+    // stopped (vt+0x12C). [I] The node's
+    // ratio and the kept states (+0x100, +0x208.., +0x220..) aren't carried over
+    void actionTakeOver(const Puppet& old);
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---
     zd_MDF* dyn() const { return dyn_; }            // +0x1F8
@@ -162,6 +191,8 @@ public:
     // (0x102724B0)
     void unColAdd(zd_OBJ* o);
     void unColRemove(zd_OBJ* o);
+    // 0x102725E0: every one taken out of the DYN (DYN_UnColRemove) and the list emptied
+    void unColClear();
     const std::vector<zd_OBJ*>& unColList() const { return unCol_; }  // +0x254, count +0x258
     // A DYN sphere off (flag 2 set, 0x102723F0) / on (0x10272520); −1: every sphere (while
     // DYN_ZDMTypeGet gives one)
@@ -430,6 +461,7 @@ protected:
     bool inWater_ = false;    // +0x28C ([I] the water isn't implemented: never set)
     bool deepWater_ = false;  // +0x28D
     int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
+    u32 viewportMask_ = 0xFFFF;  // +0x230
 
     // The weapon (the registration 0x10276CF0's fields, read by the kinds that hold weapons)
     void weaponFieldsRead(const reflx::View& puppetBase);

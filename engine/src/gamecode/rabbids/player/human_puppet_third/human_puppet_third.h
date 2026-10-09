@@ -58,7 +58,9 @@ public:
     // vt+0x1C4 (0x1007EB30): the FX items' lists (m_FXItemsList's three, +0x5F0) whose effects run
     // (+0x24 each) stopped: the channel off (0x102742D0(channel, 0, 0x7F)) and each effect object let
     // go (0x10272820)
-    void effectsReset();
+    void effectsReset() override;
+    // vt+0xA0 (0x1007F260): HumanPuppet's (0x10072850), then the aiming blend (+0x5DC) 0
+    void stateFrom(Puppet& old) override;
 
     // vt+0x54 (0x10071D10): HumanPuppet's signals
     void signals() override { humanSignals(); }
@@ -79,9 +81,9 @@ public:
     // first (0x1007F0C0) when asked (+0x6F0): the frame's up turned by −the pitch about its X axis,
     // the look its cross with X
     core::Vec3 look() override;
-    core::Vec3 lookUp();
+    core::Vec3 lookUp() override;
     // vt+0x104 (0x1007EE90): the pitch (+0x6EC)
-    f32 pitch() const { return pitch_; }
+    f32 pitch() const override { return pitch_; }
     // vt+0x108 (0x1007F1B0): the look, its up and the pitch set as they are
     void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
     // vt+0xA4 (0x10076750): the steering's maximum speed
@@ -105,7 +107,7 @@ public:
     void weaponSet(Weapon_Entity* weapon) override { HumanPuppet::weaponSet(weapon); }
     // vt+0x190 (0x1007DBD0): the request cleared (+0x2A8); the kit of the weapon held (its object's
     // action kit of ID 5) merged into the puppet's over actions 20 to 100 (ACT_KitMerge flags 0)
-    void kitMerge();
+    void kitMerge() override;
     // vt+0x1A0 (0x1007F080): the gait (+0x2B0); 1 also running (+0x512, the steering's +0x20E) and
     // +0xB40 0; 0 and 2 not running
     void setGait(int gait) override;
@@ -168,7 +170,6 @@ private:
     f32 frameRates_[2] = {0, 0};         // +0xB24: its sight steering's yaw and pitch rates
     core::Vec3 frameLook_;               // +0xB2C
     i32 viewMode_ = 0;                   // +0xB3C
-    i32 hammerLink_ = -1;                // +0x2F8: the hammer's table link
 };
 
 }  // namespace rabbids

@@ -50,10 +50,28 @@ public:
     // vt+0x128 (0x10072320 -> 0x10273710), vt+0x12C (0x10072350 -> 0x10273800)
     void playAction(i32 action, bool b1, bool b2, i32 flags) override;
     void stopAction(i32 action) override;
+    // vt+0x130 (0x10072300 -> 0x10273580)
+    void actionsCancel() override {
+        Puppet::actionsCancel();
+        if (other_) other_->actionsCancel();
+    }
     // vt+0xD8 (0x10072BF0 -> 0x10275080)
     void place(const SteeringTarget& cmd) override;
     // vt+0x188 (0x10072C20 -> 0x10275AF0)
     void weaponSet(Weapon_Entity* weapon) override;
+    // vt+0x150 (0x100726C0): the views it shows in (Puppet::viewportSet's +0x230), its syringe's
+    // copy (vt+0x1BC) the same, and its other puppet the others (vt+0x150(value ^ 0xF, mask))
+    void viewportSet(u32 value, u32 mask) override;
+    // vt+0xA0 (0x10072850; the third person's 0x1007F260 then clears its aiming blend): what it
+    // takes over from `old`, the actor's puppet it replaces (SetupPuppets 0x100E47B0): the recorded
+    // sound's items; its kit merge (vt+0x194); the look, its up and the pitch (vt+0x108); the view
+    // mode (vt+0x1C8 with no time); `old`'s effects stopped (vt+0x1C4); the syringe's state
+    // (+0x2ED); the target (vt+0x110); the gait (vt+0x1A0); the soft collision's excluded bits
+    // (+0x10); `old`'s hammer hidden and unlinked (+0x2F8); the DYN's speed, traction and friction;
+    // its uncollidables forgotten (0x102725E0); the steering (0x1027E610) and its control bits' low
+    // byte; the category (vt+0x120); its action stopped (vt+0x12C) and `old`'s taken over
+    // (0x10272E80); `old`'s action cancelled (vt+0x130); +0x2F4 the AI manager's update count
+    void stateFrom(Puppet& old) override;
     // vt+0x110 (0x10072770): the target kept (+0x68, 0x15 words); with an other puppet, a copy of
     // it moved by the other's offset from this one's object (vt+0x18 each) handed to it
     void targetSet(const SteeringTarget& t) override;
@@ -68,6 +86,8 @@ public:
     zd_OBJ* backpackObject() const { return backpack_; }
     zd_OBJ* syringeObject() const { return syringe_; }
     zd_OBJ* hammerObject() const { return hammer_; }
+    // The actor it's the puppet of, as a playable one (vt+0xAC -> vt+0x12C), none for another
+    PlayableActor* playableActor() const;
     // vt+0x1A4 (0x10072490): the gait, 1 running (+0x2B0)
     int gait() const { return gait_; }
 
@@ -84,11 +104,11 @@ public:
     // vt+0xF4: the head's matrix as the frame cached it (the first person's CamProp1, +0x6D8; the
     // third person's Head, +0x668)
     virtual const core::Mat4& headFrameCached() const = 0;
+    // vt+0x100 / +0x104: the look's up and the pitch (the look is vt+0xFC)
+    virtual core::Vec3 lookUp() = 0;
+    virtual f32 pitch() const = 0;
     // vt+0x108: the look, its up and the pitch set as they are
     virtual void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) = 0;
-    // vt+0x14C: the depth range (draw mask 0x100) on the visuals, and the outfit's shape objects'
-    // with `shapes` (the first person's: its table's shape objects whatever `shapes`)
-    virtual void depthRangeSet(bool on, bool shapes) = 0;
     // vt+0x15C: the camera's frame (the first person's CamProp1, the third person's CamBox)
     virtual core::Mat4 headFrame() const = 0;
     // vt+0x168 / +0x16C / +0x170 / +0x174: the crouch's requests and the headroom test, the first
@@ -99,11 +119,20 @@ public:
     virtual bool canStand() const { return false; }
     // vt+0x184: a shot fired, the first person's recoil (the third person's: nothing)
     virtual void shotFeedbackSet() {}
+    // vt+0x1C4: the effects of its FX items stopped (the third person's 0x1007EB30; the first
+    // person's nothing, 0x101FFEF0)
+    virtual void effectsReset() {}
     // vt+0x1A0: the gait (+0x2B0), 1 running (the steering's +0x20E, the puppet's +0x512)
     virtual void setGait(int gait) = 0;
     // vt+0x1C8 / +0x1CC: the view mode (2 while an interaction's action has signal list 1009)
     virtual void viewModeSet(i32 mode, f32 time) = 0;
     virtual i32 viewMode() const = 0;
+
+    // The tools' spawn (PlayerManager::spawn, standing in for 0x1025C850's placement): the object's
+    // matrix (feet; X right, Y the sight, Z up), placed rather than moved (OBJ_PosSetCut)
+    virtual void setMatrix(const core::Mat4& m);
+    // The viewer's teleport: the DYN stopped
+    void stopDyn();
 
     // vt+0x94 (0x10072400) as the first-person puppet it gives (this one or its other), none
     // for another kind's
@@ -124,8 +153,6 @@ protected:
     // actor's +0xE4F and +0xE58), 0x3F4 (the weapon lowered, 0x100E5A40(−1)), and 0x177B / 0x1774
     // (the syringe shown and its action, 0x10072040)
     void humanSignals();
-    // The actor it's the puppet of, as a playable one (vt+0xAC -> vt+0x12C), none for another
-    PlayableActor* playableActor() const;
 
     int gait_ = 0;  // +0x2B0
     u32 slaveTemplate_ = 0;     // +0x2B8 m_SlavePuppetTemplate
@@ -140,6 +167,10 @@ protected:
     bool syringeShown_ = false;     // +0x2EC (0x10072040)
     bool f2ED_ = false;             // +0x2ED
     i32 syringeLink_ = -1;          // +0x2F0: the syringe's table link
+    i32 hammerLink_ = -1;           // +0x2F8: the hammer's table link (the third person's)
+    // 0x102722D0(+0x2F8): the hammer's link undone when the table has it (TBL_LinkExists,
+    // TBL_LinkDestroy), −1
+    void hammerUnlink();
 
 private:
     void autoRefireSignals();  // 0x10071D10's 0x177D part

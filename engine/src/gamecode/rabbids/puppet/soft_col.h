@@ -34,6 +34,8 @@ public:
     void bitsSet(u32 set, u32 clear);
     // 0x100130C0: the excluded bits &= ~clear, |= set
     void excludedSet(u32 set, u32 clear) { excluded_ = (excluded_ & ~clear) | set; }
+    // The survivors' puppets' takeover (0x10072850): another's excluded bits (+0x10)
+    void excludedCopy(const SoftCol& o) { excluded_ = o.excluded_; }
     // 0x10012D00(out, dt, scale): the push (a direction times the curve's speed, clamped to the
     // curve at 0; vertical (0, 0, 2) when a zone with custom bit 8 is within 45° in front)
     core::Vec3 compute(f32 scale);

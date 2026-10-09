@@ -130,6 +130,21 @@ public:
     // target's +0x3C, the directions (+0x1C8, +0x1D4) its sight, the correction (+0x1E0) zero,
     // then the DYN pushed (0x1027FB50) with +0x1B4 and +0x23D set for that push.
     void reset(const SteeringTarget& target, zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, u32 bits);
+    // 0x1027E610 (the survivors' puppets' takeover): another's directions, correction, speeds, turn
+    // rates, running, acceleration scale, scale and sight scale (+0x1C8..+0x218)
+    void copyFrom(const Steering& o) {
+        dir_ = o.dir_;
+        measuredDir_ = o.measuredDir_;
+        correction_ = o.correction_;
+        speed_ = o.speed_;
+        measuredSpeed_ = o.measuredSpeed_;
+        rates_[0] = o.rates_[0];
+        rates_[1] = o.rates_[1];
+        running = o.running;
+        accelScale = o.accelScale;
+        scale = o.scale;
+        sightScale_ = o.sightScale_;
+    }
 
     // FUN_1027E6E0 (from 0x1027F1E0, the puppet's vt+0x6C): the object's matrix `m` turned toward
     // the target's sight: at once with its exact byte (or m_bSight_ForceImmediate), else at most

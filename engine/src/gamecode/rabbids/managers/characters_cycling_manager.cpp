@@ -303,4 +303,30 @@ void CharactersCyclingManager::voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool 
     body->zd_MdfCopy(fixedPart, kSoundKit, 1, 0x10);  // vt+0xA0
 }
 
+zd_OBJ* CharactersCyclingManager::puppetMake(zd_OBJ* survivor, i32 kind) const {
+    // 0x102BC930
+    if (!survivor) return nullptr;
+    const u32 key = kind == 1 ? fixedPartFirst_ : kind == 2 ? fixedPartThird_ : 0;  // +0x90 / +0x88
+    zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    if (!fixedPart) return nullptr;
+    zd_OBJ* p = survivor->zd_Duplicate(false);
+    if (!p) return nullptr;
+    constexpr i32 kZde = 0x13, kMtn = 0x44, kDyn = 0x15, kActionKit = 0xF, kAi = 0x45, kSoundKit = 0x16;
+    p->zd_MdfCopy(fixedPart, kZde, 0xB, 2);
+    p->zd_MdfCopy(fixedPart, kZde, 4, 3);
+    p->zd_MdfCopy(fixedPart, kZde, 0xD, 4);
+    p->zd_MdfCopy(fixedPart, kZde, 0xE, 5);
+    p->zd_MdfCopy(fixedPart, kMtn, 0, 6);
+    p->zd_MdfCopy(fixedPart, kMtn, 1, 7);
+    p->zd_MdfCopy(fixedPart, kDyn, 0, 2);
+    p->zd_MdfCopy(fixedPart, kActionKit, 0, 9);
+    p->zd_MdfCopy(fixedPart, kAi, 0, 3);
+    if (soundBankObject_) {
+        p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 0, 0xD);
+        p->zd_MdfCopy(soundBankObject_->object, kSoundKit, 1, 0xE);
+    }
+    p->zd_Reinit();
+    return p;
+}
+
 }  // namespace rabbids

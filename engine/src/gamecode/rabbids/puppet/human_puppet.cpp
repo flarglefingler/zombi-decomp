@@ -164,6 +164,85 @@ void HumanPuppet::cameraSignals() {
         if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
 }
 
+void HumanPuppet::viewportSet(u32 value, u32 mask) {
+    // 0x100726C0
+    viewportMask_ = (viewportMask_ & ~mask) | (value & mask);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    ai.OBJ_SetViewportVisibility(object, viewportMask_, ~viewportMask_);
+    if (syringe_) ai.OBJ_SetViewportVisibility(syringe_, viewportMask_, ~viewportMask_);  // vt+0x1BC
+    if (other_) other_->viewportSet(value ^ 0xF, mask);
+}
+
+void HumanPuppet::stateFrom(Puppet& oldPuppet) {
+    // 0x10072850
+    Puppet::stateFrom(oldPuppet);  // +0x1E0..+0x1EC
+    kitMerge();                    // vt+0x194 -> vt+0x190
+    auto* old = dynamic_cast<HumanPuppet*>(&oldPuppet);
+    if (!old) return;  // (the actor's puppets are both survivors)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const f32 p = old->pitch();          // vt+0x104
+    const core::Vec3 up = old->lookUp();  // vt+0x100
+    lookSet(old->look(), up, p);          // vt+0xFC, vt+0x108
+    // vt+0x1C8 with vt+0x1CC's value: the 0 vt+0x1CC's call left on the stack is the time
+    viewModeSet(old->viewMode(), 0.0f);
+    old->effectsReset();  // vt+0x1C4
+    if (syringe_) {
+        // vt+0x1BC: +0x2ED; [I] 0x100724C0 (with an other puppet) and 0x10072040 (+0x2EC's state
+        // replayed) aren't mirrored (docs/deviations.md T82 (3))
+        f2ED_ = old->f2ED_;
+    }
+    targetSet(old->target());  // vt+0x110
+    setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0
+    if (sharedLib::SoftCol* mine = softColGet())
+        if (const sharedLib::SoftCol* theirs = old->softColGet()) mine->excludedCopy(*theirs);  // vt+0xE0's +0x10
+    // `old`'s hammer (vt+0x1C0) hidden while it renders (vt+0x70, vt+0x74(0)) and its link (+0x2F8)
+    // undone (0x102722D0)
+    if (zd_OBJ* h = old->hammer_; h && h->zd_ControlRenderGet()) {
+        h->zd_ControlRenderSet(false);
+        old->hammerUnlink();
+    }
+    if (dyn_ && old->dyn_) {
+        core::Vec3 v;
+        ai.DYN_SpeedGet(old->dyn_, &v);
+        ai.DYN_SpeedSet(dyn_, &v);
+        ai.DYN_TractionGet(old->dyn_, &v);
+        ai.DYN_TractionSet(dyn_, &v);
+        ai.DYN_FrictionGet(old->dyn_, &v);
+        ai.DYN_FrictionSet(dyn_, &v);
+    }
+    // 0x102725E0: its uncollidables taken out of its DYN and forgotten. (The copy of `old`'s that
+    // follows walks this puppet's count, 0 by then, so none is added: docs/known-bugs.md #113)
+    unColClear();
+    // 0x1027E610: the steering's state; the control bits' low byte
+    Steering& s = steeringMutable();
+    const Steering& o = old->steeringMutable();
+    s.copyFrom(o);
+    s.controlBits = (s.controlBits & ~0xFFu) | (o.controlBits & 0xFFu);
+    categorySet(old->categoryCurrent());  // vt+0x120 with `old`'s +0x130
+    stopAction(actions_.action());        // vt+0x12C(+0xE8)
+    actionTakeOver(*old);                 // 0x10272E80
+    old->actionsCancel();                 // vt+0x130 (0x10072300)
+    // (+0x2F4 = the AI manager's +0x34: [I] what reads it, signalNow's first test, is taken as passing)
+}
+
+void HumanPuppet::setMatrix(const core::Mat4& m) {
+    object->zd_MatrixSetM44(&m);
+    const core::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+    g_AIFunctionTable->OBJ_PosSetCut(object, &pos);  // placed, not moved: the DYN sweeps from here next time
+}
+
+void HumanPuppet::stopDyn() {
+    const core::Vec3 zero{};
+    if (dyn_) g_AIFunctionTable->DYN_SpeedSet(dyn_, &zero);
+}
+
+void HumanPuppet::hammerUnlink() {
+    // 0x102722D0(+0x2F8)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (table_ && hammerLink_ != -1 && ai.TBL_LinkExists(table_, hammerLink_)) ai.TBL_LinkDestroy(table_, hammerLink_);
+    hammerLink_ = -1;
+}
+
 const HumanPuppetFPS* HumanPuppet::puppetOfType(int kind) const {
     return dynamic_cast<const HumanPuppetFPS*>(const_cast<HumanPuppet*>(this)->puppetOfKind(kind));
 }

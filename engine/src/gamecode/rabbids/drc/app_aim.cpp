@@ -10,6 +10,7 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -84,10 +85,7 @@ void APPAim::activeSet(bool on) {
     // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
     // camera out of the game player's slot 1)
     if (!on) closingStart(0.0f);
-    if (on && player_ && player_->actor && player_->actor->puppet())
-        // 0x101DB490 -> 0x101D8090 -> the actor's vt+0xA0 and the first-person
-        // puppet's vt+0x150 (0x100726C0): bit 0 is removed from its viewport mask.
-        g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
+    if (on) sightViews();  // 0x101DB490 -> 0x101D8090
     // 0x101DB490 clears the visible bit and queues a visibility update for both elements
     // when mode 1 is activated. They exist for the DRC interface, but the PC scope movie
     // leaves them hidden; 0x101D7A80 changes their frames without showing them.
@@ -111,6 +109,7 @@ void APPAim::openingPhase(f32 dt) {
     // 0 in place of the player's camera (0x102DFD80, its m_DisplayTarget 1 forced to 0; docs/
     // player.md, Camera, The views); the starting zoom is 2^-m_Zoom_MinZoom.
     if (currentType_ != 1 || !player_ || !player_->camera()) return;
+    sightViews();  // 0x101D8090, each opening frame
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
         zoomAtMin_ = true;
@@ -122,9 +121,11 @@ void APPAim::openingPhase(f32 dt) {
             zd_SoundInstanceList list{{0}, 0};
             player_->actor->playSound(0x12, list, -1, -1, 1);
         }
-        // [I] Of 0x101D6CF0's mode 1 part these aren't mirrored: the player camera's third person
-        // (0x10193630(0), with the puppets' swap), the game flags' 0xA5 (0x101A0850) and the
-        // controller's action set 1 (0x10196A90)
+        // The player camera's third person (the actor's vt+0x12C's camera, 0x10193630(0): its
+        // context 1, which the puppets' set-up turns into the third-person puppet; docs/player.md,
+        // The swap). [I] Not mirrored: the game flags' 0xA5 (0x101A0850) and the controller's
+        // action set 1 (0x10196A90)
+        if (player_->actor && player_->actor->camera()) player_->actor->camera()->thirdPersonRequest(0);
         camera_ = instanceOf<CAM_BaseCamera>(object);  // 0x1001AE70
         player_->cameraSet(1, camera_);
         if (camera_) camera_->zoom = openingZoom_;
@@ -145,8 +146,7 @@ void APPAim::shownPhase(f32 dt) {
     // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
     DRCApplication::shownPhase(dt);
     if (currentType_ != 1) return;
-    if (player_ && player_->actor && player_->actor->puppet())
-        g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
+    sightViews();  // 0x101D8090
     scopeViewUpdate();
     scopeZoomUpdate();
     if (!scopeShown_) scopeEvent(true);
@@ -170,10 +170,11 @@ void APPAim::scopeZoomUpdate() {
 }
 
 void APPAim::closingPhase(f32 dt) {
-    // 0x101D74B0: the scope model hidden and its HUD overlay; the camera out of the game player's
-    // slot 1 (0x1019A7C0(1, 0)) and the views laid out again. [I] Not mirrored: the player camera's
-    // first person (0x101935F0(1), with the puppets' swap), the controller's action set 0
-    // (0x10196A90) and the worlds' volumes 0xCB..0xCD off (WOR_MDFGetByID, MDF_ControlApplySet)
+    // 0x101D74B0: the scope model hidden and its HUD overlay; with +0x1E0 the third-person
+    // puppet's and the weapon's depth ranges off (vt+0x14C(0, 1)); the player camera's first person
+    // (0x101935F0(1)); the camera out of the game player's slot 1 (0x1019A7C0(1, 0)) and the views
+    // laid out again. [I] Not mirrored: the controller's action set 0 (0x10196A90) and the worlds'
+    // volumes 0xCB..0xCD off (WOR_MDFGetByID, MDF_ControlApplySet)
     (void)dt;
     if (currentType_ == 1) {
         // 0x101D74B0: the paired voice-kit item 0x13 on closing.
@@ -182,10 +183,34 @@ void APPAim::closingPhase(f32 dt) {
             player_->actor->playSound(0x13, list, -1, -1, 1);
         }
         scopeEnd();
+        PlayableActor* a = player_ ? player_->actor : nullptr;
+        if (thirdDepth_ && a) {
+            if (Puppet* p = a->puppet() ? a->puppet()->puppetOfKind(2) : nullptr) p->depthRangeSet(false, true);
+            if (Weapon_Entity* w = a->weaponInHand())
+                if (Puppet* wp = w->puppet() ? w->puppet()->puppetOfKind(2) : nullptr) wp->depthRangeSet(false, true);
+            thirdDepth_ = false;
+        }
+        if (a && a->camera()) a->camera()->firstPersonRequest(true);  // 0x101935F0(1)
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
     flags_ |= 1;  // base phase done
+}
+
+void APPAim::sightViews() {
+    // 0x101D8090 (the sniper's part; the scanner's, type 3 with +0x3A0 ≤ 0, isn't mirrored)
+    if (currentType_ != 1 || !player_ || !player_->actor) return;
+    PlayableActor& a = *player_->actor;
+    Puppet* main = a.puppet() ? a.puppet()->puppetOfKind(0) : nullptr;  // vt+0x94(0)
+    if (!main) return;
+    a.viewportSet(main->viewportMask() & ~1u, 0xF);  // vt+0x154, the actor's vt+0xA0
+    if (thirdDepth_ || main->kind() != 2) return;
+    Weapon_Entity* w = a.weaponInHand();  // vt+0x1D4
+    Puppet* wp = w && w->puppet() ? w->puppet()->puppetOfKind(2) : nullptr;
+    if (!wp) return;
+    main->depthRangeSet(true, true);  // vt+0x14C(1, 1)
+    wp->depthRangeSet(true, true);
+    thirdDepth_ = true;
 }
 
 void APPAim::scopeViewUpdate() {
