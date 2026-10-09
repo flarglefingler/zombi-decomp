@@ -128,6 +128,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 - [ ] **One `ZOMBI` executable**: the viewer and the game become one app, given the data folder, that does what the game does. Before the front end (package 9) exists it starts a new game at `M00_Nightmare` through the game flow's new-game path, or continues the save once package 8 lands; after it, it boots like the original (logos, start screen, menu). with the developer console and overlay inside it (the overlay and window show "ZOMBI <version>"); `zd_player` folds into it as a headless mode (`--headless --script ...`) for the regression suite. The inspection tools (`zd_dump`, `zd_scene`, `zd_sound`, `zd_physics`, `zd_nav`, `zd_fire`) stay as dev-only programs that never ship. `tools/regress.sh`, the `.vscode` tasks and docs/engine.md move to the new names in the same change.
 - [ ] **Weather.**
 - [ ] **Play it through and fix** until it can be beaten start to finish with no weird bugs.
+  - **First playthrough (the user, 2026-10-08):** with noclip past the locked doors, from the Nightmare through the Safe House, Brick Lane, Buckingham Palace and the Swamps to the Bunker. What stopped a fair run, in order of need:
+    - **keycards and other loot from bodies:** the loot screen (a GamePad application on the DRC framework) and the player zombie's and John Doe's loot (death.md 4);
+    - **doors the Prepper hacks after a scan:** the Prepper pad's scanner application (`DRC_AppScanner`) and its scripts;
+    - **the Bunker (M05):** the doctor's parts (his dialogue and scripts, the eye extraction with the serum, zombie_types.md 14 (4)) and its elevator (check whether it is a `SynchroLoading` lift or an SCR script, package 12).
 
 ## Milestone: the faithful game is complete
 
