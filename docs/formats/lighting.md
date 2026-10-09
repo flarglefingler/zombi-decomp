@@ -314,6 +314,8 @@ precomp.rgb = Lightmap1.rgb * PS_LMScale.rgb + PS_LMOffset.rgb;
 precomp.a   = Lightmap1.a;                                  // mask for dynamic shadows
 ```
 
+**Which render instance takes its lightmap** (`0x5297C0`, when the geometric visual makes its render instance): the visual instance's lightmap (`+0xC0`, from its world's `.lml`) only when it isn't dynamic (`+0x70` < 3): `0x4D2360(0)` a plain one (type 1), else `(1)`–`(3)` the RNM set (type 3), handed to `0x5AE120` with the lightmapped flag, which `0x529FF0` reads as the render instance's `+0x58` bit 2 (then the lightmap group's data, vi `+0x10D`); a dynamic instance never takes one, and takes SH (`0x4D04E0`) instead. A skin binding doesn't enter into it (the Skin modifier's vt+0x40 and vt+0x34 give the palette and the matrix only): the hung zombie's rope, a skinned level visual the gamecode poses, keeps its lightmap (`GPE_cable_pendu_LM`, state 0), and the engine's run-time items of level visuals take the scene's `.lml` entry by `.vii` the same way (`render/metal/visual_items.mm`). The engine's scene draws still keep a dynamic object's lightmap (deviations.md T78).
+
 The precomputed light is stored in RGB10A2 buffers divided by `MAX_RGB10A2_RANGE` (4, `postprocess/hdr.fxh`). That's why the SH path adds `f4_Ambient / MAX_RGB10A2_RANGE`: lightmap and SH values are in those packed units, and the real light is 4× larger.
 
 The G-buffer's albedo alpha marks **`USE_SH`**, not merely the absence of a lightmap:
