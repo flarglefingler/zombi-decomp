@@ -33,6 +33,7 @@ CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CA
     globalFocal_ = t.f("m_Global_Offset_Focale");
     objectFocal_ = t.f("m_Attached_To_Object_Focale");
     customFocal_ = t.f("m_CustomCam_Focale");
+    customObjectKey_ = t.key("m_CustomCam_Object");
     // (The constructor 0x10192890: +0x164 and +0x1A4 the identity, +0x1F8 too, +0x238 set.)
     // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)
 }
@@ -48,17 +49,26 @@ void CAM_PlayableActorCamera::zd_Reset() {
 void CAM_PlayableActorCamera::zd_Init() {
     // 0x10195860: first person; (0x10192030: the m_EmptyObject's bone link, none); the data's
     // blend times kept for the requests that don't give theirs; no request; the view limits
-    // (+0x154: −1, 1, −1, 1) and the last view the identity. [I] The custom camera's object
-    // (m_CustomCam_Object, GPE_Camera.obj: its apply rank below the camera's and its action kit
-    // and skeleton, +0x258 / +0x25C) is for mode 5 in the third person: not mirrored
+    // (+0x154: −1, 1, −1, 1) and the last view the identity; the custom camera's object (mode 5)
+    // applied just before the camera, its action kit and skeleton; no custom action yet. [I] +0x300
+    // (the screen's water effect's) isn't mirrored
     mode_ = 1;
     firstToThirdTime0_ = firstToThirdTime_;
     thirdToFirstTime0_ = thirdToFirstTime_;
     request_ = 0;
     flag1ED_ = false;
     lag_[0] = lag_[1] = 0;
+    limits_[0] = -1.0f;
+    limits_[1] = 1.0f;
+    limits_[2] = -1.0f;
+    limits_[3] = 1.0f;
     lastView_ = core::Mat4{};
     collide_ = true;
+    customKit_ = nullptr;
+    customSkeleton_ = nullptr;
+    customAction_ = -1;
+    customTime_ = 0.0f;
+    customInit();
 }
 
 void CAM_PlayableActorCamera::zd_Update(f32 dt) {

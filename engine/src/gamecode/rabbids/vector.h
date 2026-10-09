@@ -108,4 +108,36 @@ inline core::Vec3 vecSlerp(core::Vec3 from, core::Vec3 to, f32 t, bool clamp) {
     return {inv * r.x * len, inv * r.y * len, inv * r.z * len};
 }
 
+// FUN_10301060: the point of the segment a b nearest p: u the unit of b − a (normalised twice, as
+// the DLL does), t = (p − a) · u within 0 and |b − a|, a + u t; a for a zero segment
+inline core::Vec3 closestOnSegment(core::Vec3 p, core::Vec3 a, core::Vec3 b) {
+    const f32 dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    const f32 len = std::sqrt((dx * dx + dy * dy) + dz * dz);
+    if (len == 0.0f) return a;
+    const f32 inv = 1.0f / len;
+    core::Vec3 u{inv * dx, inv * dy, inv * dz};
+    const f32 l2 = std::sqrt((u.x * u.x + u.y * u.y) + u.z * u.z);
+    if (l2 == 0.0f) {
+        u = {};
+    } else {
+        const f32 k = 1.0f / l2;
+        u = {k * u.x, k * u.y, k * u.z};
+    }
+    const f32 t = ((p.x - a.x) * u.x + (p.y - a.y) * u.y) + (p.z - a.z) * u.z;
+    f32 tc = t;
+    if (t < 0.0f) tc = 0.0f;
+    if (len - t < 0.0f) tc = len;
+    return {a.x + u.x * tc, a.y + u.y * tc, a.z + u.z * tc};
+}
+
+// FUN_103018B0: where the line p + d t meets the plane through q of normal n, when d isn't parallel
+// to it (|n · d| > 1e-7); true when t is within 0 and 1 (out is written whatever t)
+inline bool linePlaneHit(core::Vec3* out, core::Vec3 p, core::Vec3 d, core::Vec3 q, core::Vec3 n) {
+    const f32 denom = (n.x * d.x + n.y * d.y) + n.z * d.z;
+    if (!(1e-07f < std::fabs(denom))) return false;
+    const f32 t = (((q.y * n.y + q.x * n.x) + q.z * n.z) - ((p.x * n.x + p.y * n.y) + p.z * n.z)) / denom;
+    *out = {p.x + d.x * t, p.y + d.y * t, p.z + d.z * t};
+    return 0.0f <= t && t <= 1.0f;
+}
+
 }  // namespace rabbids

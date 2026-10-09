@@ -227,6 +227,8 @@ When the pose has per-joint weights, a joint's final value is first slerped/lerp
 
 ## 3. The action tree (ACT)
 
+**The component's own action node** [V] (its init, `0x75B7C0`): with the header's flag `0x20000` the tree gets an action node at its root (`0x6E8C10(2, 0)`), the component's current one (`+0x10B4`), which `ACT_CurSet` (53, `0x7F8080` → `0x77BE50`) gives its action; with flag `2` too it plays action 0 at once (no shipped kit has both). The kits with `0x20000` are the pickups', the rats', the ravens' and the doctor's cinematics, the mounted gun, the syringe, the player camera (`CineCAM_mesh.aci`) and its custom camera (`GPE_Camera.aci`, [../player.md](../player.md) Camera); the survivors' and the zombies' have none.
+
 ### 3.1 Per frame [V]
 
 The component's apply (`0x805DE0`) runs in the object pass, in the owner's component order, with **TIME's dt** (`DAT_00D93A64`, the value `TIME_GetDT` returns):

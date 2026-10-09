@@ -25,6 +25,9 @@ void ACT_MBFinalPosGet(zd_MDF* kit, i64 action, i64 item, core::Vec3* out);     
 i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bone, core::Mat4* out);
 i64 ACT_NodeActionGet(zd_MDF* kit, i64 tree, i64 node);                                    // 123
 void ACT_NodeActionSet(zd_MDF* kit, i64 tree, i64 node, i64 action, i64 flags);            // 126
+// 53, 0x7F8080: the current action node (+0x10B4) plays the action (0x77BE50); [I] its network
+// replica's part (the object's class-0x2D modifier, 0x61DAC0) isn't mirrored: single player
+void ACT_CurSet(zd_MDF* kit, i64 action, i64 flags);
 void ACT_NodeActionSpeedSet(zd_MDF* kit, i64 tree, i64 node, f32 speed);                   // 127
 i64 ACT_NodeAdd(zd_MDF* kit, i64 tree, i64 type, i64 parent);                              // 128
 f32 ACT_NodeRatioGet(zd_MDF* kit, i64 tree, i64 node);                                     // 152

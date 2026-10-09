@@ -164,6 +164,13 @@ public:
     void moveInput(f32 dt, const ControlInput& in);
     // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch)
     void lookInput(const ControlInput& in);
+    // +0xC24: the pad's look as the controller last read it (its +0x180, copied at the end of the
+    // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
+    // player's controller vt+0x18 in 0x100EFA70) times 0x100E33B0's calibration curve (the view
+    // tweaks' CalibrationCurve, none in PC_Actor's data: 1). The player camera's lag reads it.
+    // [I] The stick is the ControlInput's padLook, behind 0x100F38C0's test (not traced)
+    void rawLookSet(const ControlInput& in) { rawLook_ = {in.padLook.x, in.padLook.y, 0.0f}; }
+    core::Vec3 rawLook() const { return rawLook_; }
     // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
     void walkCommand();
     // 0x100F6020: the run's command
@@ -631,6 +638,7 @@ private:
 
     // Controller state
     core::Vec3 rawStick_;           // +0x174
+    core::Vec3 rawLook_;            // +0xC24 (the controller's +0x180)
     f32 blendX_ = 0, blendY_ = 0;   // +0xAC, +0xB0: the stick blended toward the input
     f32 timerSinceMoved_ = 0;       // +0x44
     std::vector<f32> speedModifiers_;  // the controller's +0x78: per-frame move factors (the push's)

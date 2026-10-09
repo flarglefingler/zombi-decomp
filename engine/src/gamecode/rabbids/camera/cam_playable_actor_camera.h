@@ -1,38 +1,29 @@
 #pragma once
 
+#include <vector>
+
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/camera/cam_base_camera.h"
+#include "rabbids/camera/cam_mode_params.h"
 #include "reflx/reflection.h"
 
 // rabbids::CAM_PlayableActorCamera (CineCAM_mesh.obj's AI, registration 0x10195CD0, vtable
 // 0x10335B18; base rabbids::CAM_CinematicCamera, [I] not mirrored (its m_TargetBone, the CCTV mode's
 // object and offset, m_EmptyObject), and so rabbids::CAM_BaseCamera, cam_base_camera.h): the
-// player's camera, in its game player's camera slot 0. Its view is the target puppet's head frame
-// (the CamProp1 bone), in two modes: 1, the first person (from the start), and 2, asked for by the
-// grab's kills and the player's death (0x10193630) and left at the paired actions' ends
-// (0x101935F0), which in the third person would move the view by m_CamMode and blend the focal
-// toward the mode's. For the first-person puppet the switches only blend, and with CineCAM_mesh's
-// data (times 0, factor curves falling to 0) the view and the focal stay as they are. The view is
-// set as the camera object's matrix; the views manager's views take it (rabbids::ViewportManager:
-// the focal 0x102E0A60, the matrix at the frame's end 0x102E0C10). docs/player.md, Camera.
+// player's camera, in its game player's camera slot 0. Its view starts from the target puppet's
+// head frame (the first person's CamProp1, the third person's CamBox), in two modes: 1, the first
+// person (from the start), and 2, asked for by the grab's kills, the player's death, the backpack
+// (0x10193630, 0x10193610) and left at the paired actions' ends (0x101935F0), which turns the views'
+// puppet into the third person's (rabbids::PlayableActor's set-up, docs/player.md The swap); for a
+// third-person puppet the view is then m_CamMode's (cam_playable_actor_camera_third.cpp), its sphere
+// cast keeps it out of the walls (cam_playable_actor_camera_collision.cpp) and mode 5 runs the custom
+// camera, GPE_Camera.obj (cam_playable_actor_camera_custom.cpp). The view is set as the camera
+// object's matrix; the views manager's views take it (rabbids::ViewportManager: the focal
+// 0x102E0A60, the matrix at the frame's end 0x102E0C10). docs/player.md, Camera.
 namespace rabbids {
 
-// The parameters of a mode-2 switch by request 3 (0x10193060), the struct 0x100F46A0 makes (these
-// defaults) and 0x10192EA0 copies into the camera's +0x27C. Negative times and focal take the
-// camera's own. [I] Its object (+0x28), actions (+0x30) and matrix (+0x40), for the modes 4 and 5
-// (attached to an object, the custom camera), aren't mirrored.
-struct zd_CamModeParams {
-    i32 camMode = 1;            // +0: m_CamMode's values (0 attached to the bone .. 5 custom)
-    f32 firstToThirdTime = 0;   // +4
-    f32 thirdToFirstTime = 0;   // +8
-    f32 focal = -1;             // +0xC
-    core::Vec3 offset{};        // +0x10: the mode's offset (modes 0 to 3)
-    core::Vec3 angle{};         // +0x1C: the mode's angle (modes 2 and 3)
-    bool flag2C = true;         // +0x2C: the camera's +0x1EC is its negation
-    bool flag2D = false;        // +0x2D: the camera's +0x1ED
-    bool collide = true;        // +0x80: the camera's +0x238
-};
+class HumanPuppet;
 
 class CAM_PlayableActorCamera final : public CAM_BaseCamera {
 public:
@@ -75,8 +66,8 @@ public:
     i32 mode() const { return mode_; }
     // +0x1ED (the parameters' +0x2D)
     void zd_Flag1EDSet(bool on) { flag1ED_ = on; }
-    // +0x154..+0x160: the view's limits (−1, 1, −1, 1 from the init; behaviour 0x43 sets them
-    // again). [I] What reads them (the custom camera's) isn't mirrored
+    // +0x154..+0x160: the view's limits, the lag's input's scales (left, right, down, up: −1, 1,
+    // −1, 1 from the init; behaviour 0x43 sets them again)
     void zd_LimitsSet(f32 a, f32 b, f32 c, f32 d) {
         limits_[0] = a;
         limits_[1] = b;
@@ -87,6 +78,24 @@ public:
 private:
     // vt+0x44 (0x10194DE0): the requests, the view relative to the puppet, the modes' changes.
     void view(core::Mat4& m, f32 dt) override;
+    // 0x10194DE0's part for a third-person puppet (kind 2): m_CamMode's view
+    // (cam_playable_actor_camera_third.cpp)
+    void thirdView(core::Mat4& m, HumanPuppet& p, const core::Mat4& pm, f32 dt);
+    // 0x10194DE0's lag (modes 0, 3, 4 and 5): the pad's look (the actor's +0xC24, with +0x1ED) by
+    // the limits, smoothed at 3.3 / s into +0x1F0 / +0x1F4, turns the view about the world's Z
+    // (0x10195BE0) and its own X (0x10024A40)
+    void lagApply(core::Mat4& m, HumanPuppet& p, f32 dt);
+    // vt+0x48 (0x101945F0): for a third-person puppet with +0x238, a sphere cast from the puppet
+    // toward the view brings the view in front of what it hits (cam_playable_actor_camera_collision.cpp)
+    void viewAfter(core::Mat4& m, f32 dt) override;
+    // 0x101936C0: the custom camera's action whose view the puppet sees best (none to keep the
+    // current one), cam_playable_actor_camera_custom.cpp
+    i32 customPick();
+    // 0x10193060's mode-5 part: the custom camera put on the block's object and its actions
+    void customSet(const zd_CamModeParams& p);
+    // 0x10195860's part: the custom camera's object (m_CustomCam_Object) applied just before the
+    // camera, its action kit and skeleton
+    void customInit();
     // 0x10192FE0, 0x101934B0, 0x10193060: the switches the view makes from the requests.
     void firstPersonSet(bool noBlend);
     void thirdPersonSet(i32 camMode);
@@ -111,6 +120,7 @@ private:
     f32 globalFocal_ = 0;                          // m_Global_Offset_Focale (+0x134)
     f32 objectFocal_ = 0;                          // m_Attached_To_Object_Focale (+0x140)
     f32 customFocal_ = 0;                          // m_CustomCam_Focale (+0x150)
+    u32 customObjectKey_ = 0;                      // m_CustomCam_Object (+0x144): GPE_Camera.obj
 
     // The state
     zd_MDF* kit_ = nullptr;          // +0xB0: the camera object's action kit (the shakes)
@@ -128,6 +138,13 @@ private:
     f32 firstToThirdTime0_ = 0;      // +0x240
     f32 thirdToFirstTime0_ = 0;      // +0x244
     f32 limits_[4] = {-1, 1, -1, 1};  // +0x154
+    zd_OBJ* followed_ = nullptr;     // +0x138: mode 4's object (the block's)
+    zd_OBJ* custom_ = nullptr;       // +0x144: the custom camera's object (m_CustomCam_Object)
+    zd_MDF* customKit_ = nullptr;    // +0x258: its action kit
+    zd_MDF* customSkeleton_ = nullptr;  // +0x25C: its skeleton
+    std::vector<i32> customActions_;  // +0x260 (+0x264 data, +0x268 count): the block's actions
+    i32 customAction_ = -1;          // +0x270: the one playing (an index in the actions)
+    f32 customTime_ = 0;             // +0x274: the time in mode 5 since the last pick
     i32 request_ = 0;                // +0x278: 1 first person, 2 / 3 the other modes
     zd_CamModeParams request3_;      // +0x27C (its first field also request 2's m_CamMode)
     bool requestNoBlend_ = false;    // +0x2A8

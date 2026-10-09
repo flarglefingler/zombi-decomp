@@ -37,7 +37,7 @@ void CAM_PlayableActorCamera::thirdPersonRequest(const zd_CamModeParams& params)
     request3_ = params;
 }
 
-void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
+void CAM_PlayableActorCamera::view(core::Mat4& m, f32 dt) {
     // vt+0x44 (0x10194DE0; the base's 0x10272340 does nothing). The view kept (+0x1F8)
     lastView_ = m;
     HumanPuppet* p = target_->puppet();  // the target's vt+0xC
@@ -67,15 +67,17 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
         default: break;
     }
     request_ = 0;
-    // The view in the puppet's frame: the first person's in +0x164 (0x1005F560, 0x10012790). [I]
-    // A third-person puppet (kind 2) moves the view by m_CamMode first (the bone's offset and the
-    // control's lag, the look-to-aim offset, the local and global offsets and angles, the object,
-    // the custom camera) and keeps it in +0x1A4: not mirrored yet (a5), the view stays the
-    // puppet's head frame (vt+0x15C: the third person's CamBox)
+    // The view in the puppet's frame (0x1005F560, 0x10012790): the first person's kept in +0x164;
+    // a third-person puppet's (kind 2) first moved by m_CamMode (thirdView), kept in +0x1A4
     core::Mat4 pm;
     p->object->zd_MatrixGetM44(&pm);  // vt+0x3C
     const core::Mat4 inv = inverseRows(pm);
-    if (p->kind() == 1) relFirst_ = mulRows(m, inv);
+    if (p->kind() == 1) {
+        relFirst_ = mulRows(m, inv);
+    } else if (p->kind() == 2) {
+        thirdView(m, *p, pm, dt);
+        relThird_ = mulRows(m, inv);
+    }
     // The mode's change: at once when there's no blend (back in the first person: the view from
     // +0x164 again, m_CamMode 0, +0x2C cleared); during a blend, +0x40 is the first person's view
     // through the puppet's matrix (toward mode 2) or +0x1A4's (back; the identity in the first
@@ -179,11 +181,8 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
         case 1: lookToAimOffset_ = q.offset; break;
         case 2: localOffset_ = q.offset; localAngle_ = q.angle; break;
         case 3: globalOffset_ = q.offset; globalAngle_ = q.angle; lag = true; break;
-        // [I] 4: the object followed (+0x138); 5: the custom camera's object put on the parameters'
-        // object (OBJ_RejoinAndOrient, its matrix, OBJ_HieSetFather) and its actions (+0x264), one
-        // played (ACT_CurSet): not mirrored (the third person's)
-        case 4:
-        case 5: lag = true; break;
+        case 4: followed_ = q.object; lag = true; break;  // 0x1000B810 on +0x138
+        case 5: customSet(q); lag = true; break;
         default: break;
     }
     if (lag) lag_[0] = lag_[1] = 0.0f;
