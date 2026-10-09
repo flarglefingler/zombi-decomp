@@ -551,6 +551,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_special_reload.cpp
   src/gamecode/rabbids/projectiles/projectile_base.cpp
   src/gamecode/rabbids/projectiles/projectile_ray.cpp
+  src/gamecode/rabbids/projectiles/projectile_arrow.cpp
   src/gamecode/rabbids/projectiles/effect_base.cpp
   src/gamecode/rabbids/projectiles/effect_bullet_impact.cpp
   src/gamecode/rabbids/weapons/weapon_puppet.cpp

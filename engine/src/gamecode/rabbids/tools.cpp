@@ -169,7 +169,7 @@ public:
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
-            if (n < max) out[n++] = {e.impact ? 1 : 0, e.object, e.position, e.dir, e.speed, e.life, e.order};
+            if (n < max) out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0), e.object, e.position, e.dir, e.speed, e.life, e.order};
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {
@@ -562,6 +562,11 @@ public:
                 s.lookType = bp->target().i4C;
             }
             s.hits = a->zd_lastHit().count;
+            s.boltLootCount = a->boltLootCount();
+            if (const BaseEnemy_Puppet* body = a->body()) {
+                s.stuckBolts = i32(body->effects().stuckProjectileCount());
+                if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
+            }
             s.lastHitBone = a->zd_lastHit().bone;
             s.lastHitDamage = a->zd_lastHit().damage;
             s.lastHitLevel = a->zd_lastHit().level;

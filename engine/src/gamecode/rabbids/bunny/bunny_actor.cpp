@@ -109,6 +109,8 @@ void BunnyActor::zd_Reset() {
     // mirrored): +0xE54 = 1, +0xD2C = 1, +0xE44 / +0xE58 = 0
     idleExtra_ = 1.0f;
     firstAttackPunch_ = true;
+    boltLootCount_ = 0;
+    boltLootRecord_ = {};
     inRageRadius_ = false;
     // The armour's flags and the helmet's damage cleared (+0x4F8, +0x4F4: whatever the data has,
     // only the tuning's armoured zombie sets them, 0x100994A0, [I] not mirrored); +0x2C4 set
