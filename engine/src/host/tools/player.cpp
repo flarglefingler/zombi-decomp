@@ -903,6 +903,15 @@ int main(int argc, char** argv) {
             const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
             std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,
                         std::asin(std::fmax(-1.0f, std::fmin(1.0f, sz))) * 57.29578f);
+            // The scanner's pad while it renders: its position from the view's, along the view's
+            // X (across), Y (ahead) and Z (up)
+            if (const obj::GameObject* pad = player.scannerPad(); pad && pad->zd_ControlRenderGet()) {
+                const f32 dx = pad->matrix.m[12] - cam.m[12], dy = pad->matrix.m[13] - cam.m[13],
+                          dz = pad->matrix.m[14] - cam.m[14];
+                std::printf("%6u view pad across %.3f ahead %.3f up %.3f\n", frame,
+                            dx * cam.m[0] + dy * cam.m[1] + dz * cam.m[2], dx * cam.m[4] + dy * cam.m[5] + dz * cam.m[6],
+                            dx * cam.m[8] + dy * cam.m[9] + dz * cam.m[10]);
+            }
         }
         if (anim) {
             obj::GameObject* o = player.puppetObject();
