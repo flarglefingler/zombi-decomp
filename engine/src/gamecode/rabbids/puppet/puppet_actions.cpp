@@ -68,6 +68,13 @@ void PuppetActions::end(i32 action, i32 reason) {
     fn(context, action, reason);
 }
 
+void PuppetActions::takeOver(const PuppetActions& old) {
+    // 0x10272E80's part
+    ratio_ = old.requested_ ? 0.0f : g_AIFunctionTable->ACT_NodeRatioGet(old.kit_, 0, old.node_);    endContext_ = old.endContext_;
+    endFn_ = old.endFn_;
+    generic_ = old.generic_;
+}
+
 void PuppetActions::endCallbackSet(void* context, EndCallback fn) {
     endContext_ = context;
     endFn_ = fn;

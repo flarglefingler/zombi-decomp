@@ -31,6 +31,10 @@ public:
     bool hasProfile() const { return hasProfile_; }  // 0x101BCE10
     bool continued() const { return continued_; }
     bool continuedRebirth() const { return continued_ && newCharacter_; }
+    // 0x101BD1A0: the player state's newCharacter (+0xB00), set by the rebirth
+    bool newCharacter() const { return newCharacter_; }
+    // 0x101BFCC0's flag (the player manager's start, 0x102DD1E0): newCharacter cleared
+    void newCharacterClear();
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up

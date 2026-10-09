@@ -1,5 +1,9 @@
 #include "rabbids/behaviours/player/behaviour_interaction.h"
 
+#include <cmath>
+
+#include "rabbids/camera/cam_mode_params.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
@@ -26,13 +30,15 @@ bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
 }  // namespace
 
 void zd_BehaviourInteraction::enter(bool) {
-    // 0x100F8520, a template without the third-person view (+0x34)
+    // 0x100F8520
     PlayableActor& a = *actor_;
     state_ = 0;
     viewMode_ = false;
-    timer_ = 0.0f;  // (vt+0xA0: 1.5 s of walk-in; none for a crouch area)
+    timer_ = template_ && template_->reachPosition() ? 1.5f : 0.0f;  // vt+0xA0: the walk-in's time
+    placed_ = false;
     if (HumanPuppet* p = a.puppet()) p->object->zd_MatrixGetM44(&start_);
     if (!template_ || !template_->object) return;
+    if (template_->needToUseThirdPersonView()) thirdPersonEnter();  // +0x34
     // The template's objects the puppet doesn't collide with (its own: 0x10272350)
     if (HumanPuppet* p = a.puppet())
         for (i32 i = 0; i < template_->unColCount(); i++) p->unColAdd(template_->unColObject(i));
@@ -41,8 +47,112 @@ void zd_BehaviourInteraction::enter(bool) {
         if (HumanPuppet* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
-    // The soft collision's excluded bits 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0)
+    // (A generic action 0x1000008's matrix kept, 0x100F6900: [I] not mirrored)
+}
+
+void zd_BehaviourInteraction::thirdPersonEnter() {
+    // 0x100F8520's third-person part (+0x34): the weapon lowered (vt+0x12C(-1) -> 0x100E5A40(-1));
+    // the camera's third person by the template's camera fields; the soft collision's excluded bits
+    // 6 (vt+0x94(0) -> vt+0xE0 -> 0x100130C0); the template's render-parameter modifier on
+    PlayableActor& a = *actor_;
+    a.lowerWeapon(-1.0f);
+    const InteractiveTemplate::zd_Camera& c = template_->camera();
+    CAM_PlayableActorCamera* cam = a.camera();  // (+0xBC4)
+    // A custom camera's block (0x100F5290) on the actor's object, or with the default pivot on the
+    // template's, at its offset, turned by a half turn when the template's direction goes the
+    // object's sight's way (0x10024BE0(π))
+    auto custom = [&](i32 actionSet, f32 in, f32 out, bool collide) {
+        zd_OBJ* on = a.object;
+        core::Mat4 m;  // DAT_1035C090: the identity
+        if (c.pivotDefault && template_->object) {  // +0x50
+            on = template_->object;
+            m.at(0, 3) = c.pivotDefaultOffset.x;
+            m.at(1, 3) = c.pivotDefaultOffset.y;
+            m.at(2, 3) = c.pivotDefaultOffset.z;
+            const core::Vec3 d = template_->direction();  // vt+0x6C
+            const core::Vec3 s = on->zd_SightGet();       // vt+0x2C
+            if (0.0f < s.y * d.y + d.x * s.x + s.z * d.z) {
+                m.at(0, 0) = -1.0f;
+                m.at(1, 1) = -1.0f;
+            }
+        }
+        return zd_CamModeParamsCustom(on, actionSet, m, in, out, c.focale, true, c.viewControlled, collide);
+    };
+    if (cam) {
+        zd_OBJ* pivot = c.pivot ? g_ai_EngineInterface->zd_LevelObjectGet(c.pivot) : nullptr;  // (+0x70 loaded)
+        if (c.mode == -1) {
+            if (c.modeDefault == 0) {
+                zd_CamModeParams q;  // 0x100F46A0
+                q.camMode = 0;
+                q.firstToThirdTime = c.blendInDefault;
+                q.thirdToFirstTime = c.blendOutDefault;
+                q.focal = c.focale;
+                q.flag2C = true;
+                q.flag2D = c.viewControlled;
+                q.collide = c.collisionDefault;
+                cam->thirdPersonRequest(q);  // 0x10193610
+            } else if (c.modeDefault == 5) {
+                cam->thirdPersonRequest(custom(c.actionDefault, c.blendInDefault, c.blendOutDefault, c.collisionDefault));
+            } else {
+                cam->thirdPersonRequest(c.modeDefault);  // 0x10193630
+            }
+            // (With m_CameraViewControlled, the camera's limits +0x154..+0x160 its
+            // m_CameraViewControlledLimits: [I] the four floats aren't read, T93)
+        } else if (c.mode == 4 && pivot) {
+            zd_CamModeParams q;  // 0x100F5240
+            q.camMode = 4;
+            q.object = pivot;
+            q.firstToThirdTime = c.blendIn;
+            q.thirdToFirstTime = c.blendOut;
+            q.focal = c.focale;
+            q.flag2C = true;
+            q.flag2D = c.viewControlled;
+            q.collide = c.collision;
+            cam->thirdPersonRequest(q);
+        } else if (c.mode == 5) {
+            cam->thirdPersonRequest(custom(c.action, c.blendIn, c.blendOut, c.collision));
+        } else {
+            cam->thirdPersonRequest(c.mode);
+        }
+    }
     if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
+    if (const i32 id = template_->renderParamId(); id != -1)  // vt+0xE4
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+}
+
+void zd_BehaviourInteraction::walkIn() {
+    // 0x101049C0's walk-in (state 0 while +0x1C > 0). With m_Reach_Teleport (vt+0xDC) the actor
+    // placed at once (0x1025C8C0): at the waypoint's frame (vt+0xD8, its matrix vt+0x3C: still, cut,
+    // the look reset with +0x35), else at the template's point less its height facing against its
+    // direction (its up the cross of the horizontal side and that). [I] The walk itself (the
+    // steering toward the point with m_SpeedAtInteractionPosition, the orientation's turn, the
+    // obstacle and ground rays of the placement at the point, the puppet's vt+0x138 alignment)
+    // isn't mirrored: the point counts as reached (T93)
+    if (placed_ || !template_->reachTeleport()) return;
+    placed_ = true;
+    PlayableActor& a = *actor_;
+    if (zd_OBJ* w = template_->reachWaypoint(); w && template_->reachPosition()) {
+        core::Mat4 m;
+        w->zd_MatrixGetM44(&m);
+        const core::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+        const core::Vec3 sight{m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+        const core::Vec3 up{m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+        a.placeAt(pos, sight, up, false, true, template_->needToResetAimOrientation(), true);
+        return;
+    }
+    core::Vec3 pos = template_->point();        // vt+0x70
+    pos.z = pos.z - template_->pointHeight();  // vt+0x60
+    core::Vec3 d = template_->direction();     // vt+0x6C
+    const f32 l = std::sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (l > 0.0f) d = d * (1.0f / l);
+    d = d * -1.0f;
+    core::Vec3 side{1.0f, 0.0f, 0.0f};  // DAT_1035C0D0 for a vertical direction
+    if (1e-07f < std::fabs(std::fabs(d.z) - 1.0f)) {
+        const f32 k = 1.0f / std::sqrt(d.x * d.x + d.y * d.y);
+        side = {k * d.y, k * -d.x, 0.0f};
+    }
+    const core::Vec3 up{side.y * d.z - side.z * d.y, side.z * d.x - side.x * d.z, side.x * d.y - side.y * d.x};
+    a.placeAt(pos, d, up, false, false, template_->needToResetAimOrientation(), false);
 }
 
 i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
@@ -60,7 +170,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     const i32 generic = template_->genericAction();  // vt+0xB0
     if (state_ == 0) {
         timer_ = timer_ - dt;
-        // (timer_ > 0: the walk-in toward the template's point; not a crouch area's)
+        if (0.0f < timer_) walkIn();
         template_->use(a.player());  // vt+0xC8 (a crouch area marks the actor in it)
         if (!template_->interaction35()) {
             if (p) {
@@ -75,7 +185,8 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         if (generic_ != generic && p) p->playGenericAction(generic, false, false, 0);
         generic_ = generic;
         if (p) viewMode(signalCrossed(*p, kSignalViewMode, 0));  // 0x100F5080, 0x100F6450
-        // (+0x35 m_needToResetAimOrientation: the aim's reset, not a crouch area's)
+        // (+0x35 m_needToResetAimOrientation with a third-person puppet: the aim's reset,
+        // 0x100F68A0: [I] not mirrored)
         if (p && p->actions().genericDone(generic_)) state_ = 2;  // 0x1025BEA0
         if (p && p->signalNow(kSignalWalk)) a.walkCommand();  // 0x100F5A50
     }
@@ -91,9 +202,11 @@ void zd_BehaviourInteraction::viewMode(bool on) {
 }
 
 void zd_BehaviourInteraction::exit(bool aborted) {
-    // 0x100FA480: the template's use over (vt+0xCC), the collisions back, the camera's state
-    // (0x101935F0: not mirrored), interactions allowed again, the soft collision's excluded bits 6
-    // cleared, the view mode back
+    // 0x100FA480: the template's use over (vt+0xCC), the collisions back, the camera back to the
+    // first person (0x101935F0(0)), interactions allowed again, with the third-person view the
+    // weapon raised (0x100E5870, waiting unless aborted), the render-parameter modifier off, the
+    // soft collision's excluded bits 6 cleared, the view mode back. (A generic action 0x1000008 or
+    // 0x1000009's 0x100E0770: [I] not mirrored)
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     if (template_) {
@@ -101,7 +214,13 @@ void zd_BehaviourInteraction::exit(bool aborted) {
         if (p)
             for (i32 i = 0; i < template_->unColCount(); i++) p->unColRemove(template_->unColObject(i));
     }
+    if (CAM_PlayableActorCamera* cam = a.camera()) cam->firstPersonRequest(false);
     a.interactionsAllow(true);
+    if (template_ && template_->needToUseThirdPersonView()) a.raiseWeapon(!aborted);
+    if (template_)
+        if (const i32 id = template_->renderParamId(); id != -1)
+            if (zd_MDF* md = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(md, 0);
+    p = a.puppet();
     if (p) p->softColGet()->excludedSet(0, 6);
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }

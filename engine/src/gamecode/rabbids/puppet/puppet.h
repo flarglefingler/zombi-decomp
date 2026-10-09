@@ -178,9 +178,9 @@ public:
     // kit into theirs); nothing in the base
     virtual void kitMerge() {}
     // 0x10272E80(old): the action the old puppet plays played (its generic action through vt+0x140,
-    // else the action through vt+0x128, each with its +0xF5 / +0xF6 and flag 4), else this one's
-    // stopped (vt+0x12C). [I] The node's
-    // ratio and the kept states (+0x100, +0x208.., +0x220..) aren't carried over
+    // else the action through vt+0x128, each with its +0xF5 / +0xF6 and flag 4) from the old node's
+    // ratio, with its end callback, generic action and update delegate; else this one's stopped
+    // (vt+0x12C)
     void actionTakeOver(const Puppet& old);
 
     // --- The object's modifiers (the init 0x10275DC0, +0x1F8..+0x200) ---

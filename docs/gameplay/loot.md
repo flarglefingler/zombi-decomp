@@ -9,10 +9,12 @@ for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the
 `drc/app_inventory_loot.cpp`, `managers/drc_manager.cpp`.
 
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory
-are mirrored (L1). Still to come, in this order: the loot screen (L2: the keys' take and side
-switch, the loot entries' bag items, the chest's put-in), the third-person use (L4: behaviour
-`0x34`'s walk-in and custom camera, which keeps the use going while the screen is open), the saves
-and the dialogues (deviations.md T93).
+(L1); the third-person use (L4: behaviour `0x34`'s camera and the walk-in's teleport, which keep the
+use going while the screen is open); the loot screen's list, take, side switch and the chest's
+put-in (L2). Still to come: the saves, the dialogues and the screen's texts (deviations.md T93).
+The user's case runs: the Safe House badge locker opens on E, the screen lists the badge (render
+`loot_screen_badge`), E takes it, and the badge opens `GPE_Door_WoodCardLocker($DAD)` through the
+key card lock (text `loot_badge_door`).
 
 ## 1. The class
 
@@ -116,8 +118,20 @@ marked (`0x101E0720`).
   Then a body's `0x10099060` and the next dialogue by mission (`0x10178420`), once.
 - **The looting** (the inventory's update, `0x101FD4B0`): the container gone or the player grabbed or
   punched closes it (`0x102ACC70(0, 0)`); else its entries are copied into `+0x490` with their
-  maximum (a weapon's clip capacity, another's `m_Pickable_CapacityMax`). The screen's parts (the
-  keys `0x101FA990`'s loot branches, the state `0x101F4790`'s loot entries, `0x10200800`) are L2.
+  maximum (a weapon's clip capacity, another's `m_Pickable_CapacityMax`).
+- **The screen** (`0x101F4790`, the keys `0x101FA990`, `0x10200800`): the loot side first (`+0x9C5`
+  set by the start); `setSlotPositionEvent` "1" on the loot side, "2" on the slots' side of a chest,
+  "0" else. On the loot side the slots are hidden and the loot entries shown in their places (the
+  bag items `Loot<n>`: an empty one at frame 2 with no content, a held one with its type; the
+  selected one with the notice 8; the count for the counted types or a maximum of 2 or more); the
+  stick moves the loot selection (`+0x868`, its timer `+0x86C`) onto held entries (any in a chest),
+  E (`0x103`) takes the selected entry (refused with the notice 6 unless it fits, `0x101F8620`; added,
+  `0x101F3720`; the container's entry out, what didn't fit put back; the notice `0x2A`; the entry
+  cleared, the selection back by one), and T (`0x106`) switches the side (the notice 3). On the slots'
+  side of a chest E puts the selected slot in (`0x10177100`; not the bat, the pistol or a torch).
+  `0x10200800` while looting: the backpack element at frame 1 (loot side) or 2, the loot type at the
+  container's `m_lootPicto`, the backpack type's frame, the tabs hidden, the alphas (0.8 for a full
+  chest or a full inventory).
 - **Close** by the exit's use or the enter's end (`0x10177610`): with items or the chest, item 1 on
   `+0x5F8` and the parts closing; the search's sound stopped; the DRC manager's `0x102ACC70(this, 1)`
   (the close asked). Then with `m_Save` the items written to the save (`0x101BFBD0`).
@@ -127,9 +141,16 @@ marked (`0x101E0720`).
 
 The use itself is behaviour `0x34` (docs/player.md, Interactions): its first update uses the template
 (the open) and asks for the enter's generic action; it ends when that action has played, and its
-end closes the container. With the third-person view (`m_needToUseThirdPersonView`) the action
-plays on the third-person puppet in the custom camera (L4); without it, the first-person puppet's
-action ends about a second later, and the loot with it.
+end closes the container. The containers' callbacks have the third-person view
+(`m_needToUseThirdPersonView`): the enter (`0x100F8520`) lowers the weapon and asks the camera's third
+person by the template's camera fields (`m_CameraMode` −1: `m_CameraModeDefault`, 0 attached, 5 the
+custom camera with `m_CameraActionDefault` and `m_CameraPivotDefault`; 4: `m_CameraPivot` followed,
+the badge locker's `Loot_Position_Badge_Office`; 5 the custom camera with `m_CameraAction`), so the
+views swap the actor's puppet to the third person's, which plays the generic action (the badge
+locker's `0x1000025`: action 281, a loop until the close). The walk-in (`vt+0xA0`: 1.5 s) places the
+actor at once with `m_Reach_Teleport` (at `m_Reach_Waypoint`'s frame, or the point less its height
+facing against the direction). The exit (`0x100FA480`) asks the first person back and raises the
+weapon.
 
 ## 5. The animated parts
 
@@ -154,6 +175,12 @@ unless it's the doctor, applies its AI modifier only on a body that may be searc
 puppet in category 2 or 1, not a jammer whose death isn't handled, `+0xE8B` clear, the second
 callback's timed text over. A fully ragdolled body's point rises to its bone `0x1630ABF4`'s height.
 The finishing blow isn't offered while the body's loot is in use.
+
+The previous survivor's zombie (`rabbids::PlayerZombieSpawner`, `0x102373B0`) makes its body's loot
+type 9 with the saved inventory (`0x10178170(items, player 0, the fake, the identity's flag)`: the
+entries replaced, 100% each, `m_isRandomGenerated` cleared; with the flag a weapon becomes its
+ammunition, `0x10053670`, kept only with a count). John Doe (the fake) hands everything over at the
+begin (`0x10097C80`: the bag `0x214`, then each entry given and taken out), and the use is refused.
 
 ## 7. Checks
 

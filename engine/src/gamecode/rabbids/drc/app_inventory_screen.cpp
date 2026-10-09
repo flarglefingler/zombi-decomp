@@ -7,6 +7,7 @@
 
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/hud/hud_bag_item.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/interfaces.h"
@@ -197,8 +198,17 @@ void AppInventory::screenUpdate(f32 dt) {
     lootSize_ = 0.1f;
     slotSize_ = 0.0995f;  // (0x3DCB9A33)
     if (!controller_) return;
-    // (Looting: the empty slots' text, "%ls %i", and the slot position "1" or "2": never)
-    event("setSlotPositionEvent", {"0"});
+    // The slots' position: "0", looting "1" on the loot side and "2" on the slots' side with a chest
+    // (0x101F89A0). ([I] With them, the empty slots' text "%ls %i" (+0x93C: the application's text
+    // of +0x128, the chest's free entries or the empty slots, 0x101F91E0) isn't sent: +0x128 isn't
+    // traced, T93)
+    const char* position = "0";
+    if (looting_) {
+        const AI_InteractiveObjectCallback* c = lootContainer();
+        if (lootRight_) position = "1";
+        else if (c && c->lootType() == 6) position = "2";
+    }
+    event("setSlotPositionEvent", {position});
     // (+0xA00 / +0xA04 cleared without their touch zones: the GamePad's)
     // The holsters' (m_NbHolster: 0 in the data, so none)
     DRCManager* drc = manager_;
@@ -286,12 +296,69 @@ void AppInventory::screenUpdate(f32 dt) {
             quickSent_[i] = hotkeys_[i];
         }
     }
-    // The loot entries (not looting: each hidden, its frame 2)
-    for (zd_SlotScreen& l : lootScreen_) {
-        if (!l.element) continue;
-        hide(*l.element);
-        frameSet(*l.element, 2);
-        l.element->update(dt);
+    // The loot entries: while looting on the loot side and on or asked, those within the loot's
+    // entries (+0x130) shown: an empty one at frame 2 with no content, a held one at frame 2 (3
+    // while dragging) with its type; placed as the slots (the selected one with the notice 8 once),
+    // the slot size; the count shown for the counted types (0x101F46D0) or a maximum of 2 or more:
+    // a weapon's count alone (mode 2 at 0, 1 full), ammunition's alone (1 full), a torch's battery
+    // (0x101FCFD0), another's count and maximum; the others hidden at frame 2
+    const bool showLoot = looting_ && (on_ || asked) && lootRight_;
+    for (i32 i = 0; i < i32(lootScreen_.size()); i++) {
+        zd_SlotScreen& l = lootScreen_[size_t(i)];
+        zd_HudBagItem* e = l.element.get();
+        if (!e) continue;
+        if (!showLoot || lootCount_ <= i) {
+            hide(*e);
+            frameSet(*e, 2);
+            e->update(dt);
+            continue;
+        }
+        Slot& s = loot_[size_t(i)];
+        e->visibleSet(true);
+        if (s.type == -1) {
+            frameSet(*e, 2);
+            e->contentFrameSet(-1);  // 0x101262E0(-1)
+            e->partsVisibleSet(false);
+        } else {
+            frameSet(*e, dragged_ != -1 ? 3 : 2);
+            e->typeSet(s.type);  // 0x10126350
+            e->partsVisibleSet(true);
+        }
+        e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((l.y + yOffset_) - 0.00877193f) * 384.0f);
+        e->sizeSet(size, size);
+        bool selected = false;
+        if (i == lootSelection_) {
+            if (!l.sounded) {
+                notice(8);
+                l.sounded = true;
+            }
+            selected = true;
+        } else {
+            l.sounded = false;
+        }
+        e->selectionSet(selected);  // 0x10126710
+        if (!countAlwaysShown(s.type) && s.countMax < 2) {
+            e->countShownSet(false);
+            e->countsSet(0, 0, 3, 3);
+        } else {
+            e->countShownSet(true);
+            i32 max = s.countMax, countMode = 0, maxMode = 0;
+            if (isWeapon(s.type)) {
+                max = 0;
+                maxMode = 3;
+                countMode = s.count < 1 ? 2 : (s.countMax == s.count ? 1 : 0);
+            } else if (u32(s.type - 100) < 0xB) {
+                max = 0;
+                maxMode = 3;
+                countMode = s.countMax == s.count ? 1 : 0;
+            } else if (s.type == 0x1F7 || s.type == 0x1F6) {
+                torchCounts(s, &countMode, &maxMode);
+                max = 99;
+            }
+            e->countsSet(s.count, max, countMode, maxMode);  // 0x10126450
+        }
+        e->alphaSetIfChanged(dragged_ == -1 ? 1.0f : alpha_);
+        e->update(dt);
     }
     // Nothing dragged: the dragged item's content none, the item hidden
     if (drag_) {
@@ -320,8 +387,43 @@ void AppInventory::screenUpdate(f32 dt) {
 }
 
 void AppInventory::screenBackpackUpdate() {
-    // 0x10200800 (not looting)
+    // 0x10200800
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    if (looting_) {
+        // Looting: the application's backpack element at frame 1 on the loot side, 2 on the slots'
+        // (on a change, +0x9D0); the loot type shown at the container's m_lootPicto (2 without);
+        // the backpack type's frame (11 big, 10 medium, 1 else; nothing dragged); the two tabs
+        // hidden; on the slots' side the backpack type at alpha 1 and the loot type at 0.8 with a
+        // full chest (30 typed), 1 else; on the loot side the loot type at alpha 1 and the backpack
+        // type at 0.8 with no empty slot (+0x138), 1 else. [I] The lootable texts (+0x940, +0x944:
+        // the players list's +0x1000 texts by the picto), the chest's blink (+0x964) and the touch
+        // zones (+0x9D4) aren't mirrored (T93)
+        const i32 frame = lootRight_ ? 1 : 2;
+        if (backpackFrame_ != frame) {
+            if (fire && manager_) fire->movieElementGotoFrame(kPlayer, manager_->backpackElement(), frame, false);
+            backpackFrame_ = frame;
+        }
+        const AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
+        lootType_->visibleSet(true);
+        frameSet(*lootType_, c ? c->lootPicto() : 2);
+        lootType_->update(g_AIFunctionTable->TIME_GetDT());
+        const APPQuestItems* q = manager_ ? manager_->questItems() : nullptr;
+        frameSet(*backpackType_, q && q->has(0x216) ? 0xB : q && q->has(0x215) ? 10 : 1);
+        hide(*topTab_);
+        hide(*bottomTab_);
+        if (!lootRight_) {
+            backpackType_->alphaSetIfChanged(1.0f);
+            lootType_->alphaSetIfChanged(c && c->typedCount() == 30 ? 0.8f : 1.0f);
+        } else {
+            lootType_->alphaSetIfChanged(1.0f);
+            backpackType_->alphaSetIfChanged(emptySlots_ == 0 ? 0.8f : 1.0f);
+        }
+        backpackType_->visibleSet(true);
+        backpackType_->update(g_AIFunctionTable->TIME_GetDT());
+        topTab_->update(g_AIFunctionTable->TIME_GetDT());
+        bottomTab_->update(g_AIFunctionTable->TIME_GetDT());
+        return;
+    }
     if (backpackFrame_ != 3) {
         if (fire && manager_) fire->movieElementGotoFrame(kPlayer, manager_->backpackElement(), 3, false);
         backpackFrame_ = 3;

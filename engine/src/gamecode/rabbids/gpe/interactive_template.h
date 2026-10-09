@@ -100,6 +100,15 @@ public:
     virtual f32 busyValue() const { return -1.0f; }
     // +0xE8: the walk-in interaction is behaviour 0x35 rather than 0x34
     virtual bool interaction35() const { return false; }
+    // The use's walk-in (behaviour 0x34's first updates, 0x101049C0): +0xA0 to its point (1.5 s),
+    // +0xA4 its orientation too, +0xD8 a waypoint object instead of the point, +0xDC placed at once;
+    // +0xE4 a world render-parameter modifier's ID switched on during the use (−1 none). None in
+    // the base
+    virtual bool reachPosition() const { return false; }
+    virtual bool reachOrientation() const { return false; }
+    virtual zd_OBJ* reachWaypoint() const { return nullptr; }
+    virtual bool reachTeleport() const { return false; }
+    virtual i32 renderParamId() const { return -1; }
     // +0xEC: the manager's line of sight is cast; +0xF0: the last per-player test
     virtual bool lineOfSight() const { return true; }
     virtual bool acceptFinal(zd_Player*) const { return true; }
@@ -115,10 +124,32 @@ public:
     void cancelledClear() { cancelled_ = false; }
     bool needToUseThirdPersonView() const { return needThirdPerson_; }  // +0x34
     bool canUseInteractiveTemp() const { return canUseTemp_; }           // +0x36
-    // +0x4C m_CameraActionDefault: the custom camera's action set of a third-person use (a body's
-    // container in water writes 0x2C0). [I] The third-person use itself isn't mirrored (T93)
-    i32 cameraActionDefault() const { return cameraActionDefault_; }
-    void cameraActionDefaultSet(i32 a) { cameraActionDefault_ = a; }
+    // +0x48..+0x9C: the camera of a third-person use (behaviour 0x34's enter, 0x100F8520): the
+    // default mode (m_CameraModeDefault, with m_CameraActionDefault, m_CameraPivotDefault and its
+    // offset, the default blend times and collision) when m_CameraMode is −1, else m_CameraMode
+    // with m_CameraPivot (mode 4's object), m_CameraAction (mode 5's), m_CameraCollision,
+    // m_CameraFocale, the blend times and m_CameraViewControlled (and its limits)
+    struct zd_Camera {
+        i32 modeDefault = 0;          // +0x48 m_CameraModeDefault
+        i32 actionDefault = 0;        // +0x4C m_CameraActionDefault (a body's container in water writes 0x2C0)
+        bool pivotDefault = false;    // +0x50 m_CameraPivotDefault
+        core::Vec3 pivotDefaultOffset;  // +0x54 m_CameraPivotDefaultOffset
+        f32 blendInDefault = 0;       // +0x60 m_CameraBlendInTimeDefault
+        f32 blendOutDefault = 0;      // +0x64 m_CameraBlendOutTimeDefault
+        bool collisionDefault = true; // +0x68 m_CameraCollisionDefault
+        i32 mode = -1;                // +0x6C m_CameraMode
+        u32 pivot = 0;                // +0x70 m_CameraPivot (an object reference)
+        i32 action = 0;               // +0x78 m_CameraAction
+        bool collision = true;        // +0x7C m_CameraCollision
+        f32 focale = -1;              // +0x80 m_CameraFocale
+        f32 blendIn = 0;              // +0x84 m_CameraBlendInTime
+        f32 blendOut = 0;             // +0x88 m_CameraBlendOutTime
+        bool viewControlled = false;  // +0x8C m_CameraViewControlled
+    };
+    const zd_Camera& camera() const { return camera_; }
+    i32 cameraActionDefault() const { return camera_.actionDefault; }
+    void cameraActionDefaultSet(i32 a) { camera_.actionDefault = a; }
+    bool needToResetAimOrientation() const { return resetAim_; }  // +0x35
 
 protected:
     // The ControlApplyOn / Off callbacks (0x1017B580 / 0x1017B570 through 0x10179720 / 0x101796F0,
@@ -132,7 +163,8 @@ private:
 
     bool needThirdPerson_ = false;   // +0x34 m_needToUseThirdPersonView
     bool canUseTemp_ = false;        // +0x36 m_CanUseInteractiveTemp
-    i32 cameraActionDefault_ = 0;    // +0x4C m_CameraActionDefault
+    bool resetAim_ = false;          // +0x35 m_needToResetAimOrientation
+    zd_Camera camera_;               // +0x48..+0x9C
     std::vector<u32> exclusionKeys_; // +0x38 m_CollisionExclusionObject (object references)
     std::vector<zd_OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
     bool inUse_ = false;             // +0xA0

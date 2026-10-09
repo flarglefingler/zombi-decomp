@@ -6,9 +6,11 @@
 // Behaviour 0x34 (vtable 0x1031AB78, 0x60 bytes, made by 0x100D8980; prio 5, channels 0x13,
 // blocked 0x32): the interaction a template's use starts (0x100E0190, the default case: the crouch
 // areas' type 2). Its first update uses the template (a crouch area marks the actor in it) and asks
-// for the template's generic action; it ends when that action has played (at once for none). The
-// walk-in (a template's vt+0xA0: 1.5 s toward its point), the third-person view and the world
-// modifier toggle aren't the crouch area's and aren't mirrored. docs/player.md, Interactions.
+// for the template's generic action; it ends when that action has played (at once for none). A
+// template with the third-person view (+0x34: the loot containers) lowers the weapon and asks the
+// camera's third person by its camera fields, so the third-person puppet plays the action (the
+// loot's loops until the close); the walk-in's teleport places the actor at the reach point.
+// docs/player.md, Interactions; docs/gameplay/loot.md 4.
 namespace rabbids {
 
 class InteractiveTemplate;
@@ -25,8 +27,13 @@ public:
 
 private:
     void viewMode(bool on);  // 0x100F6450
+    // 0x100F8520's part for a template with the third-person view (+0x34): the camera's request
+    void thirdPersonEnter();
+    // 0x101049C0's walk-in: the teleport to the reach point
+    void walkIn();
 
     i32 state_ = 0;                          // +8: 0 the walk-in, 1 the action, 2 done
+    bool placed_ = false;                    // (the walk-in's teleport done)
     InteractiveTemplate* template_ = nullptr;  // +0x10 (+0xC its object)
     i32 generic_ = -1;                       // +0x14: the generic action asked for
     bool viewMode_ = false;                  // +0x18: the view mode 2 set (signal list 1009)

@@ -23,6 +23,10 @@ InteractiveCallback::InteractiveCallback(const reflx::View& values)
     press_ = t.i("m_Press");
     duration_ = t.f("m_InteractionDuration");
     reachPosition_ = t.b("m_Reach_Position");
+    reachOrientation_ = values.boolField("m_Reach_Orientation").value_or(false);
+    reachWaypointKey_ = values.keyField("m_Reach_Waypoint").value_or(0);
+    reachTeleport_ = values.boolField("m_Reach_Teleport").value_or(false);
+    renderParamId_ = values.i32Field("m_RenderParamId").value_or(-1);
     speedAtPosition_ = t.f("m_SpeedAtInteractionPosition");
     allowedAngle_ = t.f("m_AllowedAngle");
     range_ = t.f("m_Range");
@@ -123,6 +127,11 @@ void InteractiveCallback::timedTextShow(const StringStruct& s, f32 seconds) {
     promptRefresh();     // (the same steps, inlined)
     timer_ = seconds;
     timedUser_ = user();
+}
+
+zd_OBJ* InteractiveCallback::reachWaypoint() const {
+    // 0x100F66B0: m_Reach_Waypoint's object when its reference is loaded
+    return reachWaypointKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(reachWaypointKey_) : nullptr;
 }
 
 void InteractiveCallback::promptOff() {

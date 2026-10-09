@@ -7,6 +7,7 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/random.h"
@@ -34,14 +35,10 @@ constexpr i32 kSlotKeys[128] = {
     0,   0,   0,   0,   0,   0,   146, 151, 148, 0,   0,   0,   0,   0,   0,   0,   //
 };
 
-// The first two database survivors' first-person bodies, verified in the shipped character
-// kit (the first man and the casual woman). The later families need their outfit manager's
-// key selection; until that is mirrored the first man's template is the fallback [I].
+// The first survivor's first- and third-person bodies, the templates without a save's spawn data
+// or a characters manager (the outfit managers' pick, 0x102BD420, otherwise)
 constexpr const char* kCasualMan = "Casual_First_H_M_Reg_Test.obj";
-constexpr const char* kCasualWoman = "Casual_First_F_M_Reg.obj";
-// Their third-person bodies (the same outfits' shapes, 24 each)
 constexpr const char* kCasualManThird = "Casual_Third_H_M_Reg_TEST.obj";
-constexpr const char* kCasualWomanThird = "Casual_Third_H_F_Reg.obj";
 
 PlayerManager* g_instance = nullptr;
 
@@ -102,6 +99,14 @@ void PlayerManager::zd_Init() {
     // (+0x1018, 0x10039B30), which the camera's death flag plays from (0x10191E10). [I] The rest
     // (the lists, the localisation and dialog banks, +0x1198 = 99) isn't mirrored
     loadingSounds_.init(g_ai_EngineInterface->zd_ObjectGet(loadingSoundBank_));
+}
+
+void PlayerManager::zd_Start() {
+    // 0x102DD1E0
+    Universe* universe = Universe::instance();
+    if (!universe || universe->loading().loadedMode() != 3) return;
+    SaveManager& saves = universe->saves();
+    if (saves.newCharacter()) saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
@@ -301,12 +306,16 @@ HumanPuppet* PlayerManager::puppet() const { return actor_ ? actor_->puppet() : 
 
 zd_OBJ* PlayerManager::puppetTemplate(i32 kind) const {
     // 0x102DB3C0 (with the game player's +0x3D0, the kind and the actor's spawn data): m_NameDatabase's
-    // entry's template of the kind (+0xE0 first person, +0xE4 third person) when it's loaded, else the
-    // characters manager's pick of the spawn data's family and kind (0x102BD420). [I] The save's
-    // family and kind pick one of the two database survivors' templates by name (docs/deviations.md T3)
+    // entry's template of the kind (m_FirstKey +0xE0, m_ThirdKey +0xE4) when it's loaded (0 in every
+    // shipped entry), else the characters manager's outfit of the spawn data's family plus the kind
+    // and its template (0x102BD420: the first survivor family 12 template 1, Casual_First_H_M_Reg_Test,
+    // the casual woman template 2, Casual_First_F_M_Reg). The spawn data is the save's (T19). Without
+    // a save or a characters manager, the first survivor's templates by name
     const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
-    const bool woman = saves && saves->family() == 12 && saves->kind() == 2;
-    const char* name = kind == 1 ? (woman ? kCasualWoman : kCasualMan) : kind == 2 ? (woman ? kCasualWomanThird : kCasualManThird) : nullptr;
+    if (saves && saves->family() != 0)
+        if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
+            if (zd_OBJ* o = ccm->outfitTemplate(saves->family() + kind, saves->kind())) return o;
+    const char* name = kind == 1 ? kCasualMan : kind == 2 ? kCasualManThird : nullptr;
     return name ? g_ai_EngineInterface->zd_ObjectGetByName(name) : nullptr;
 }
 

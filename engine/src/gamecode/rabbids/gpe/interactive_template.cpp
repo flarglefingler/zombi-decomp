@@ -27,7 +27,23 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     type_ = t.u("m_InteractiveTemplateType");
     needThirdPerson_ = t.b("m_needToUseThirdPersonView");
     canUseTemp_ = t.b("m_CanUseInteractiveTemp");
-    cameraActionDefault_ = values.i32Field("m_CameraActionDefault").value_or(0);
+    resetAim_ = values.boolField("m_needToResetAimOrientation").value_or(false);
+    zd_Camera& c = camera_;
+    c.modeDefault = values.i32Field("m_CameraModeDefault").value_or(0);
+    c.actionDefault = values.i32Field("m_CameraActionDefault").value_or(0);
+    c.pivotDefault = values.boolField("m_CameraPivotDefault").value_or(false);
+    c.pivotDefaultOffset = values.vec3Field("m_CameraPivotDefaultOffset").value_or(core::Vec3{});
+    c.blendInDefault = values.f32Field("m_CameraBlendInTimeDefault").value_or(0.0f);
+    c.blendOutDefault = values.f32Field("m_CameraBlendOutTimeDefault").value_or(0.0f);
+    c.collisionDefault = values.boolField("m_CameraCollisionDefault").value_or(true);
+    c.mode = values.i32Field("m_CameraMode").value_or(-1);
+    c.pivot = values.keyField("m_CameraPivot").value_or(0);
+    c.action = values.i32Field("m_CameraAction").value_or(0);
+    c.collision = values.boolField("m_CameraCollision").value_or(true);
+    c.focale = values.f32Field("m_CameraFocale").value_or(-1.0f);
+    c.blendIn = values.f32Field("m_CameraBlendInTime").value_or(0.0f);
+    c.blendOut = values.f32Field("m_CameraBlendOutTime").value_or(0.0f);
+    c.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
         exclusionKeys_.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }
