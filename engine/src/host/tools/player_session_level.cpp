@@ -14,8 +14,10 @@
 namespace tools {
 
 void PlayerSession::enableAsyncLoading() {
+    asyncLoading_ = true;
     loading_.setPrepare([this](u32 state) { levelPrepBegin(state); },
                         [this](u32 state) { return levelPrepReady(state); });
+    loading_.setCommitStep([this] { return levelSwapStep(); }, [this] { return pendingSwap_.has_value(); });
 }
 
 void PlayerSession::levelPrepBegin(u32 state) {
@@ -147,7 +149,7 @@ bool PlayerSession::levelSwap(u32 state) {
     levelPlaced_ = &scene->placedObjects;
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
-    // commit's init of the new objects, 0x60D9F0: [I] all at once), MOTION's statics and props, then
+    // commit's init of the new objects, 0x60D9F0: 5 ms/frame in the live host), MOTION's statics and props, then
     // their own modifiers, initialised (as the boot's load, after the objects)
     for (u32 w : load) {
         if (!added.count(w)) continue;
@@ -163,6 +165,26 @@ bool PlayerSession::levelSwap(u32 state) {
             if (added.count(o.worldKey)) out.push_back(o);
         return out;
     };
+    if (asyncLoading_) {
+        PendingSwap pending;
+        pending.state = state;
+        pending.load = load;
+        pending.worlds = std::move(worlds);
+        pending.scene = std::move(scene);
+        pending.collision = std::move(collision);
+        pending.ai = inAdded(pending.scene->aiObjects);
+        pending.zones = inAdded(pending.scene->zoneObjects);
+        pending.added = std::move(added);
+        for (const k3d::SceneMotionObject& m : pending.scene->motionObjects)
+            if (pending.added.count(m.worldKey)) pending.motion.push_back(m);
+        for (const k3d::SceneAiObject& o : pending.scene->aiObjects) pending.motionRun.insert(o.objectKey);
+        for (const k3d::SceneAiObject& o : pending.scene->zoneObjects) pending.motionRun.insert(o.objectKey);
+        pending.propAt = levelBodies_.size();
+        pending.gone = gone;
+        pending.copies = objects_.copiesDropped() - copies;
+        pendingSwap_ = std::move(pending);
+        return false;  // the loader keeps kCommitting until its 5 ms/frame init slices finish
+    }
     size_t taken = objects_.loadLevel(inAdded(scene->aiObjects));
     taken += objects_.loadLevelZones(inAdded(scene->zoneObjects));
     const double objectMs = mark();
@@ -192,6 +214,69 @@ bool PlayerSession::levelSwap(u32 state) {
                  dropMs, sceneMs - dropMs, collisionMs - sceneMs, navMs - collisionMs,
                  objectMs - navMs, motionMs - objectMs, mark() - motionMs);
     return true;
+}
+
+bool PlayerSession::levelSwapStep() {
+    if (!pendingSwap_) return false;
+    PendingSwap& p = *pendingSwap_;
+    const auto begun = std::chrono::steady_clock::now();
+    const big::Library& library = objects_.library();
+    const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    auto withinBudget = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() < 5.0;
+    };
+    do {
+        const auto operationStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const char* operation = nullptr;
+        u32 key = 0;
+        if (p.aiAt < p.ai.size()) {
+            operation = "object";
+            key = p.ai[p.aiAt].objectKey;
+            p.taken += objects_.loadLevel({p.ai[p.aiAt++]});
+        } else if (p.zoneAt < p.zones.size()) {
+            operation = "zone";
+            key = p.zones[p.zoneAt].objectKey;
+            p.taken += objects_.loadLevelZones({p.zones[p.zoneAt++]});
+        } else if (p.motionAt < p.motion.size()) {
+            operation = "MOTION";
+            key = p.motion[p.motionAt].objectKey;
+            setLevelMotion(library, {p.motion[p.motionAt++]}, &p.motionRun);
+        } else if (p.propAt < levelBodies_.size()) {
+            operation = "prop";
+            key = levelBodies_[p.propAt].objectKey;
+            p.taken += objects_.loadLevelBodies({levelBodies_[p.propAt++]});
+        } else if (p.modifierAt < p.load.size()) {
+            operation = "world";
+            const u32 w = p.load[p.modifierAt++];
+            key = w;
+            if (p.added.count(w)) p.modifiers += objects_.loadWorldModifiers(w, true);
+        } else {
+            LOG_INFO("loading: %zu level objects dropped (and %zu copies they made), %zu taken in, %zu world modifiers",
+                     p.gone, p.copies, p.taken, p.modifiers);
+            state_ = p.state;
+            stateWorlds_ = p.load;
+            levelWorlds_ = std::move(p.worlds);
+            levelScenes_.push_back(std::move(p.scene));
+            levelCollisions_.push_back(std::move(p.collision));
+            const auto callbackStart = std::chrono::steady_clock::now();
+            if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
+            const double callbackMs = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - callbackStart).count();
+            if (std::getenv("ZD_LOAD_PROFILE"))
+                LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
+                         library.nameOf(p.state).c_str(), p.steps + 1, p.maxStepMs, callbackMs);
+            pendingSwap_.reset();
+            return true;
+        }
+        if (operation && profile) {
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - operationStart).count();
+            if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE slow %s %08X: %.1f ms", operation, key, ms);
+        }
+    } while (withinBudget());
+    p.steps++;
+    p.maxStepMs = std::max(p.maxStepMs,
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
+    return false;
 }
 
 }  // namespace tools

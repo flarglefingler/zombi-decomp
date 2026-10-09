@@ -33,12 +33,19 @@ void Loading::zd_CommitAllow() {
     // 0x6E4200 -> the commit (0x60DE30): the swap
     if (status_ != loading::kLoaded) return;
     const u32 state = pending_;
-    pending_ = 0;
+    if (commitStep_) status_ = loading::kCommitting;
     if (!swap_(state)) {
+        if (commitStep_ && commitPending_ && commitPending_()) return;
         LOG_ERROR("loading: %08X: the swap failed", state);
         status_ = loading::kLoading;
         return;
     }
+    finishCommit();
+}
+
+void Loading::finishCommit() {
+    const u32 state = pending_;
+    pending_ = 0;
     states_ = {state};
     status_ = loading::kCommitted;
     committedFrames_ = 0;
@@ -46,13 +53,17 @@ void Loading::zd_CommitAllow() {
 
 void Loading::zd_Cancel(bool) {
     // 0x6E41D0 (0x60E7A0 / 0x60E7D0)
-    if (status_ != loading::kCommitted) {
+    if (status_ != loading::kCommitted && status_ != loading::kCommitting) {
         status_ = loading::kIdle;
         pending_ = 0;
     }
 }
 
 void Loading::frameEnd() {
+    if (status_ == loading::kCommitting && commitStep_) {
+        if (commitStep_()) finishCommit();
+        return;
+    }
     if (status_ == loading::kLoading && ready_ && ready_(pending_)) {
         status_ = loading::kLoaded;
         return;

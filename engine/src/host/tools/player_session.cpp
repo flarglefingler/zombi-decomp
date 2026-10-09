@@ -320,16 +320,26 @@ size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_lis
     return n;
 }
 
-void PlayerSession::setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects) {
-    std::set<u32> run;
-    if (levelObjects_)
-        for (const k3d::SceneAiObject& o : *levelObjects_) run.insert(o.objectKey);
-    if (levelZones_)
-        for (const k3d::SceneAiObject& o : *levelZones_) run.insert(o.objectKey);
+void PlayerSession::setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+                                   const std::set<u32>* runOverride) {
+    std::set<u32> builtRun;
+    if (!runOverride) {
+        if (levelObjects_)
+            for (const k3d::SceneAiObject& o : *levelObjects_) builtRun.insert(o.objectKey);
+        if (levelZones_)
+            for (const k3d::SceneAiObject& o : *levelZones_) builtRun.insert(o.objectKey);
+    }
+    const std::set<u32>& run = runOverride ? *runOverride : builtRun;
+    const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
     for (const k3d::SceneMotionObject& o : objects) {
         if (run.count(o.objectKey)) continue;
         try {
+            const auto motionStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
             std::unique_ptr<motion::Modifier> probe = motion::Modifier::load(library, o.mtnKey, o.objectKey);
+            if (profile) {
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - motionStart).count();
+                if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION parse %08X: %.1f ms", o.mtnKey, ms);
+            }
             bool allStatic = !probe->file().bodies.empty();
             for (const motion::Body& b : probe->file().bodies)
                 if (b.type != motion::Body::Static) allStatic = false;
@@ -349,7 +359,12 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 levelBodies_.push_back(b);
                 continue;
             }
+            const auto levelStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
             levelMotion_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+            if (profile) {
+                const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - levelStart).count();
+                if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", o.mtnKey, ms);
+            }
             levelMotionWorlds_.push_back(o.worldKey);
         } catch (const core::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
