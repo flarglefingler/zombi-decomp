@@ -119,6 +119,9 @@ public:
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
     void setVisualItems(const std::vector<k3d::VisualItem>& items);
+    // Prepare the current run-time visuals' cached meshes, textures and materials before the first
+    // presented play frame. The next encode still collects the draws from that frame's state.
+    void prepareVisualItems();
     // The particle systems the run-time objects' PAR modifiers have registered (wor::Objects::
     // particleItems, after the frame's render update: the effects the gamecode duplicated): from
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the

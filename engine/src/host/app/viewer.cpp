@@ -508,7 +508,8 @@ private:
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
-        if (!play_.player->sessionStarted()) {
+        const bool firstStart = !play_.player->sessionStarted();
+        if (firstStart) {
             if (!startSession(play_, camera_)) return;
         } else {
             placePlayerAtCamera(*play_.player, camera_);
@@ -516,6 +517,14 @@ private:
         playing_ = true;
         firstPlayFrame_ = true;
         camera_ = playerCamera(*play_.player);
+        // The session has finished its initial load, but the renderer otherwise decodes the
+        // run-time visuals' meshes and materials on the first presented frame (hundreds of ms).
+        // Collect once here to populate only the renderer caches; encode collects again after
+        // the first update with that frame's current transforms, SH and animations.
+        if (firstStart) {
+            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
+            renderer_.prepareVisualItems();
+        }
         LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc flies, Enter drops the player at the camera");
     }
 

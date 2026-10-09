@@ -939,6 +939,7 @@ void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->s
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
+void Renderer::prepareVisualItems() { impl_->collectVisualItems(0.0f); }
 void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
 void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);
