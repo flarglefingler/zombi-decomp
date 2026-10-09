@@ -148,6 +148,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
         // lines (docs/gameplay/inventory.md 8)
         if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
+        // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
+        // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
+        if (!objects_.load(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");

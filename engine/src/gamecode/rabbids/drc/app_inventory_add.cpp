@@ -4,6 +4,8 @@
 #include "rabbids/drc/app_inventory.h"
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
+#include "rabbids/drc/app_quest_items.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/game_manager.h"
@@ -58,15 +60,20 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
         place(6, 1, -1, true, false, identity);
         place(0x1F6, 1, 99, true, false, identity);
     }
-    // (0x218: +0x9FC = 1, the screen's.) The loot log's line (the game manager's HUD, +0x508:
+    // A letter of Dee (0x218): the timer Test_LetterOfDee_JustPicked reads (+0x9FC = 1)
+    if (type == 0x218) letterTimer_ = 1;
+    // The loot log's line (the game manager's HUD, +0x508:
     // 0x1012D4C0 with no text, the kind 2, or 4 for a quest item, the type and the count as
     // clamped) unless a map piece (docs/gameplay/inventory.md 8)
     if (!mapPiece && type != 0x218)
         if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
-    // (a map piece, not dressed: the quest items' application's map, 0x102AAF10 → 0x1021A0E0 /
-    // 0x10219560, the sound 0x1C: [I] not mirrored, no quest items' application)
-    i32 placed = 0;
-    if (!quest) {
+    // A map piece, not naked: the macro map's (0x102AAF10 → 0x1021A0E0 / 0x10219560) and the sound
+    // 0x1C (0x102E1280): [I] the macro map isn't mirrored; one of 0x260..0x266 (0x101F84C0) also
+    // goes to the quest items' application
+    bool questPath = quest;
+    if (mapPiece && !naked_ && u32(type - 0x260) < 7) questPath = true;
+    i32 placed = count;  // (what's returned: the count, as clamped, unless the slots say otherwise)
+    if (!questPath) {
         if (!mapPiece) {
             placed = place(type, count, countMax, false, true, matrix);
             // (something placed: the GamePad's notice, 0x101CF150(1): the screen's)
@@ -79,10 +86,35 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
                 }
             }
         }
+    } else if (!naked_) {
+        // A quest item, not naked: the quest items' application's (0x102AAF70), when it fits
+        // (0x10210D10), its add (0x10210870: 0x204 with the count asked at most, a map piece as
+        // 0x218 with it, any other with the count); none or full: 0
+        const DRCManager* drc = DRCManager::instance();
+        APPQuestItems* q = drc ? drc->questItems() : nullptr;
+        if (!q || !q->fits()) {
+            placed = 0;
+        } else {
+            i32 t = type;
+            i32 n = countMax;
+            if (type != 0x204) {
+                n = count;
+                if (u32(type - 0x260) < 7) {
+                    t = 0x218;
+                    n = countMax;
+                }
+            }
+            q->add(t, n);
+            // (The campaign's GamePad notice 0x101CF150(1): the screen's; added and one of
+            // 0x101FFDE0's types: the actor's object's score notices 0x10024280 / 0x102A80E0(…, 6),
+            // the objectives', not mirrored; on (+0xA4): FIRe vt+0x84(2, +0x938, 1, 1), the
+            // screen's)
+        }
     }
-    // (a quest item, not naked: the quest items' application's add (0x10210870; a backpack:
-    // 0x10211BA0 / 0x10211450, the DRC manager's 0x102AE950), its notice and its achievement:
-    // [I] not mirrored, docs/deviations.md T71)
+    // A backpack, not naked: the players list's 0x102DCA50(0) ([I] its stats, not mirrored) and
+    // the DRC manager's "has a backpack" (0x102AE950)
+    if (!naked_ && (type == 0x214 || type == 0x215 || type == 0x216))
+        if (DRCManager* drc = DRCManager::instance()) drc->backpackUpdate();
     emptyCount();  // 0x101F91E0
     // Ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
     if (u32(type - 100) < 0xC) {
@@ -219,7 +251,12 @@ bool AppInventory::fits(i32 type, i32 count) const {
     if (type == 0x218 || (0x258 < type && type < 0x267)) return true;
     if (questItem(type)) {
         // Not naked, or not a little or medium backpack: the quest items' application's fit
-        // (0x10210D10: its count under 18). [I] Not mirrored: it fits
+        // (0x10210D10: its count under 18); without the application, full
+        if (!naked_ || (type != 0x214 && type != 0x215)) {
+            const DRCManager* drc = DRCManager::instance();
+            const APPQuestItems* q = drc ? drc->questItems() : nullptr;
+            return q && q->fits();
+        }
         return true;
     }
     if (type == -1) return true;

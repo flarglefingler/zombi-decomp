@@ -31,6 +31,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -155,10 +156,12 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
     registerClass<Inventory>();                 // 0x1024A8A0
-    registerClass<AppInventory>();              // (0x101F2C60's class)
+    registerClass<AppInventory>();              // 0x101FFF00, with its methods
+    AppInventory::methodsRegister();
     registerClass<DRCManager>();                // 0x102AFF70
     registerClass<PickableObject>();            // 0x1016A100
     registerClass<APPAim>();                    // 0x101DD630
+    registerClass<APPQuestItems>();             // 0x10212300
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230
