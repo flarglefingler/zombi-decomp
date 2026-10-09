@@ -3,8 +3,8 @@
 #include <array>
 #include <vector>
 
-#include "abi/ai_model.h"
 #include "core/math.h"
+#include "rabbids/drc/drc_application.h"
 #include "reflx/reflection.h"
 
 // rabbids::AppInventory (size 0xA10, a rabbids::DRCApplication: constructor 0x101F2C60 over
@@ -33,7 +33,7 @@ struct zd_InventoryLayout {
     i32 currentItem = -1;             // inventoryState.currentItem
 };
 
-class AppInventory final : public ai::Model {
+class AppInventory final : public DRCApplication {
 public:
     static constexpr const char* kClassName = "rabbids::AppInventory";
     static constexpr i32 kSlots = 30;
@@ -47,8 +47,19 @@ public:
     explicit AppInventory(const reflx::View& values);
 
     // vt+0x14 (0x101FF8C0): everything emptied: 30 slots in use, no holsters, nothing equipped or
-    // current, not naked
+    // current, not naked, off, not ready
     void zd_Init() override;
+    // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
+    // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
+    // 0. [I] The screen's parts (vt+0x64, the DRC manager's screen states +0x6C8 / +0x6D4, the
+    // drag and drop 0x101FCC40, 0x101FD700, 0x101FA990, 0x101FD4B0, 0x101F39A0, 0x101F4790,
+    // 0x101FF6A0) are the screens' package (docs/gameplay/inventory.md 11, 4d)
+    void zd_Update(f32 dt) override;
+    // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
+    // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
+    // taken. [I] The screen's elements it makes once (+0x8E0: the 30 slots' bag_<n>, the 32
+    // Loot<n>, …) are the screens' package
+    bool ready() override;
 
     // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
@@ -77,9 +88,13 @@ public:
     // 0x101F68B0: the count of an ammunition type (100..111) over the slots in use and the holsters,
     // whatever the backpack; 0 for others
     i32 ammunitionTotal(i32 type) const;
-    // 0x101F6E30: the count of a type over the slots in use and the holsters ([I] the quest items'
-    // application's, for theirs, isn't mirrored: 0)
+    // 0x101F6E30: the count of a type: a quest item's the quest items' application's (0x10210B30;
+    // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
+    // is the macro map's, 0x1021A260, which isn't mirrored: 0)
     i32 countOf(i32 type) const;
+    // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
+    // _Medium, _Big), unchanged for another type
+    void slotsInUseSet(i32 type);
     // 0x101F7030: the current type's slot's count (that slot found again when it no longer holds the
     // type, 0x101F6B20), −1 without
     i32 currentCount();
@@ -163,6 +178,8 @@ private:
     bool forward_ = true;                    // +0x8F8
     Inventory* inventory_ = nullptr;         // +0x90C
     bool naked_ = false;                     // +0x9DC
+    bool ready_ = false;                     // +0x910
+    void* hudDrc_ = nullptr;                 // +0x9E0: the HUD's GamePad part
     f32 letterTimer_ = 0;                    // +0x9FC
 };
 

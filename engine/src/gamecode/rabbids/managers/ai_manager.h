@@ -31,6 +31,11 @@ public:
     // vt+0x10 (0x10285070): the universe's 0x1018F7E0 (the game flow's direct start when a world
     // loads without the flow asking: rabbids/flow/universe.h)
     void zd_Reset() override;
+    // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 (+0x3C level, +0x44 game, …, +0x58
+    // entity, +0x5C DRC, …). [I] Only the DRC manager's (its applications' table,
+    // DRCManager::appsInit): the others' inits are their instances' own here, and +0x34 isn't reset
+    // (the reinit of the worlds' modifiers would reset it mid-session, docs/deviations.md T74 (2))
+    void zd_Init() override;
 
     // DAT_1038D7B4 (the constructor's)
     static AIManager* instance();
@@ -40,8 +45,8 @@ public:
     // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
     // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
     // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the entity,
-    // game, SFX (whose update is empty), enemy, interest, sound and interactive objects' managers
-    // exist here; the slots of the others are empty and skipped.
+    // game, SFX (whose update is empty), enemy, interest, sound, DRC and interactive objects'
+    // managers exist here; the slots of the others are empty and skipped.
     void zd_Update(f32 dt) override;
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)
@@ -75,8 +80,7 @@ public:
     // +0x4C, set by the manager's attach (its vt+0x0C, 0x1028ED80); its update (vt+0x4C) is empty
     SFXManager* sfx() const { return sfx_; }
     void sfxSet(SFXManager* m) { sfx_ = m; }
-    // +0x5C, set by the manager's attach (its vt+0x0C); its update (vt+0x4C) isn't mirrored
-    // (docs/gameplay/inventory.md 9)
+    // +0x5C, set by the manager's attach (its vt+0x0C, 0x102AFD00)
     DRCManager* drc() const { return drc_; }
     void drcSet(DRCManager* m) { drc_ = m; }
     // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
