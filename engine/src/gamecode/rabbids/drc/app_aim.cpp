@@ -66,6 +66,7 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     doorHackingDuration_ = tu.f("m_DoorHacking_Duration");
     blueLightKey_ = tu.key("m_BlueLight_Object");
     drcLevel_ = tu.i("m_DRCUpgradeLevel");
+    maxVerticalAngle_ = tu.f("m_MaxVerticalAngle");
     distanceDetection_ = tu.f("m_scannerDistanceDetection");
     scannerEnabled_ = tu.b("m_ScannerEnabled");
     rangeShort_ = tu.f("m_ScannerRangeShort");
@@ -299,6 +300,10 @@ void APPAim::scopeViewUpdate() {
     // vt+0x54); the views manager's view takes it at the frame's end (0x102E0C10). Its further
     // mouse/pad and optional gyro rotation is not mirrored yet (deviations.md T81); the static
     // scoped render checks hold the input still.
+    if (currentType_ == 3) {
+        scannerViewUpdate();
+        return;
+    }
     core::Mat4 m;
     player_->camera()->viewObject()->zd_MatrixGetM44(&m);
     object->zd_MatrixSetM44(&m);

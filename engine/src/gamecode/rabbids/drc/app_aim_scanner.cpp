@@ -1,6 +1,9 @@
 // rabbids::APPAim's scanner (mode 3): its levels, its activation, its look, its opening and closing,
 // the focus (docs/gameplay/scanner.md 3).
+#include <cmath>
+
 #include "rabbids/camera/cam_base_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/flow/flow_log.h"
@@ -13,6 +16,7 @@
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/puppet/human_puppet.h"
 
 namespace rabbids {
 
@@ -182,9 +186,18 @@ void APPAim::scannerOpening() {
     if (focus_.pickable) focusClear();  // 0x101DB310(0)
     // (The GamePad's touch zone 0x10196AF0: [I] not mirrored)
     openingZoom_ = scannerFocal_;  // +0x2B8 = m_ScannerFocal (+0xEC)
+    // The view's base (the common part, once an activation, +0x55C's 2): the player camera's matrix
+    // (its view object, vt+0x54 -> vt+0x3C, +0x2BC), the yaw 0, the pitch the actor's puppet's
+    // (vt+0x94(0)'s vt+0x104, +0x2B0), the base levelled by it (its Y and Z turned by −pitch)
+    if (player_ && player_->camera() && player_->camera()->viewObject()) {
+        player_->camera()->viewObject()->zd_MatrixGetM44(&viewBase_);
+        const HumanPuppet* p = player_->actor ? player_->actor->puppet() : nullptr;
+        viewPitch_ = p ? p->pitch() : 0.0f;
+        viewYaw_ = 0.0f;
+        viewTurnPitch(viewBase_, -viewPitch_);
+    }
     // The object's CAM_BaseCamera (0x1001AE70) in the game player's camera slot 1 with that zoom, and
-    // the views laid out (0x102DF440). [I] The view's own turn from the look (0x101D6100's) isn't: it
-    // takes the player camera's matrix every frame (docs/deviations.md T81, T90)
+    // the views laid out (0x102DF440)
     camera_ = instanceOf<CAM_BaseCamera>(object);
     if (player_) {
         player_->cameraSet(1, camera_);
@@ -200,6 +213,57 @@ void APPAim::scannerOpening() {
         for (zd_OBJRef* r : gm->scannables())
             if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
                 if (PickableObject* p = instanceOf<PickableObject>(o)) p->display(p->shown34(), p->shown33(), true);
+}
+
+void APPAim::scannerViewUpdate() {
+    // 0x101D6100, mode 3: the look's input (action 0x11's: the mouse through the input map's
+    // +0x2CF8 / +0x2CFC, doubled and smoothed over m_Gyro_ScannerValueMaxStore_ForSmooth samples, or
+    // the stick × m_Pad_CoefRotationFromAimView_Scanner), by dt, turns the base: the yaw (+0x2B4,
+    // unlimited in this mode) about Z, then the pitch (+0x2B0, within m_MaxVerticalAngle) about X.
+    // [I] The input stands as the actor's look this frame (its yaw and pitch, +0x880 / +0x894: the
+    // mouse's and the stick's as the player's camera takes them, docs/deviations.md T90). Then the
+    // translation: the actor's puppet's head (vt+0x94(0)'s vt+0xF0) 0.17 m along the sight
+#pragma clang fp contract(off)
+    const PlayableActor* a = player_ ? player_->actor : nullptr;
+    if (!a || !object) return;
+    viewYaw_ = viewYaw_ + a->yawInput();
+    const f32 limit = maxVerticalAngle_ * 0.017453292f;
+    const f32 pitch = a->pitchInput() + viewPitch_;
+    if (limit <= std::fabs(pitch))
+        viewPitch_ = (pitch < 0.0f ? -1.0f : 1.0f) * limit;
+    else
+        viewPitch_ = pitch;
+    core::Mat4 m = viewBase_;
+    viewTurnYaw(m, viewYaw_);
+    viewTurnPitch(m, viewPitch_);
+    const core::Vec3 head = a->eye();
+    m.m[12] = m.m[4] * 0.17f + head.x;
+    m.m[13] = head.y + m.m[5] * 0.17f;
+    m.m[14] = head.z + m.m[6] * 0.17f;
+    object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
+}
+
+void APPAim::viewTurnYaw(core::Mat4& m, f32 angle) {
+    // 0x101D6100: the X, Y and Z rows' x and y turned by the angle about Z
+#pragma clang fp contract(off)
+    const f32 c = std::cos(angle), s = std::sin(angle);
+    for (int r = 0; r < 3; r++) {
+        f32* v = &m.m[r * 4];
+        const f32 x = v[0], y = v[1];
+        v[1] = c * y + x * s;
+        v[0] = x * c - s * y;
+    }
+}
+
+void APPAim::viewTurnPitch(core::Mat4& m, f32 angle) {
+    // 0x101D6100 / 0x101D6CF0: the Y row turned toward Z by the angle (Y c + Z s, Z c − Y s)
+#pragma clang fp contract(off)
+    const f32 c = std::cos(angle), s = std::sin(angle);
+    for (int i = 0; i < 3; i++) {
+        const f32 y = m.m[4 + i], z = m.m[8 + i];
+        m.m[4 + i] = s * z + y * c;
+        m.m[8 + i] = c * z - y * s;
+    }
 }
 
 void APPAim::scannerClosing() {

@@ -88,8 +88,14 @@ private:
     // 0x800000
     void scannerLook(bool on);
     // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
-    // camera in the game player's slot 1; the pickups' scanner highlight on (0x10169C50)
+    // view's base (the player camera's matrix levelled, its pitch kept); the camera in the game
+    // player's slot 1; the pickups' scanner highlight on (0x10169C50)
     void scannerOpening();
+    // 0x101D6100's mode-3 part: the view's turn (the yaw unlimited, the pitch within
+    // m_MaxVerticalAngle) on its base, placed at the actor's puppet's head 0.17 m along its sight
+    void scannerViewUpdate();
+    static void viewTurnYaw(core::Mat4& m, f32 angle);
+    static void viewTurnPitch(core::Mat4& m, f32 angle);
     // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
     // released, the scanned non-persistent pickables retired (+0xC3)
     void scannerClosing();
@@ -221,6 +227,10 @@ private:
     i32 levelClass_ = 0;              // +0x39C
     f32 scanTime_ = 0;                // +0x3A0: the time on
     bool scannerShown_ = false;       // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
+    f32 maxVerticalAngle_ = 0;        // +0x134 m_MaxVerticalAngle (degrees)
+    core::Mat4 viewBase_;             // +0x2BC: the view's base, the player camera's at the opening
+    f32 viewPitch_ = 0;               // +0x2B0: the view's pitch
+    f32 viewYaw_ = 0;                 // +0x2B4: the view's yaw
     bool torchWasOn_ = false;         // +0x3C1: the torch before the scanner (+0x950)
     i32 lootState_ = 0;               // +0x3CC: the loot's sequence (type 0xB)
     bool deviceScan_ = false;         // +0x3D0: the door hacking device's scan
