@@ -155,7 +155,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
     registerClass<Inventory>();                 // 0x1024A8A0
-    registerClass<AppInventory>();              // (0x101F2C60's class)
+    registerClass<AppInventory>();              // 0x101FFF00, with its methods
+    AppInventory::methodsRegister();
     registerClass<DRCManager>();                // 0x102AFF70
     registerClass<PickableObject>();            // 0x1016A100
     registerClass<APPAim>();                    // 0x101DD630

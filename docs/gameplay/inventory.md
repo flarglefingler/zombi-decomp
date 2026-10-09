@@ -357,3 +357,19 @@ Packages in order, each with its check, merged after `tools/regress.sh` (gamecod
 - **Without a backpack**: Tab does nothing; a handgun ammunition box goes into a new slot rather than topping up a stack while one of the first 12 slots is free.
 - **The loot popup**: a line per pickup on the left, the older lines moving down, gone after about 8 s.
 - **The backpack on PC**: where the screen shows (the whole TV, a part of it), and the kneel in the third person.
+
+## 13. The script methods [V]
+
+`rabbids::AppInventory`'s registration (`0x101FFF00`) registers five methods with the class registrator (vt+`0x28`, the game flow's method table, [flow/scripts.md](flow/scripts.md) 2) for the level scripts' triggers on `DRC_AppInventory` (121 calls in the data, 62 in M01–M03). Each is `function(instance, params)`, the instance's body whatever the instance:
+
+| Method | Body | Parameters | True when |
+|---|---|---|---|
+| `Test_IsItemInInventory` (109 calls) | `0x101F2B70` → `0x101FA800` | `OneParamItemID` (`0xD8912FA8`, 0xC, `0x10200670`): `ItemToCheck` +0, `QuantityAbove` +4, `inverse` +8 | the count (`0x101F6E30`, 6.1: the quest items' application's for a quest item) is above 0 when `QuantityAbove` is −1, else above `QuantityAbove`; `inverse` flips it. The data's field `48BDD0FE` isn't the struct's (left over) |
+| `Test_LetterOfDee_JustPicked` (none) | `0x101F2BA0` → `0x101FA910` | none | `+0x9FC` > 0: the add of a letter (0x218) sets it to 1, the application's update (`0x101FFB30`) counts it down by the frame's time to 0 |
+| `Test_HasWeaponInHand` (10) | `0x101F2B40` → `0x101FA7A0` | `m_Weapon` (`0x647302A8`, `0x101F2A60`) | the equipped slot (`+0x8EC`, not −1) holds `m_Weapon` (the slots' array read at that index) |
+| `Test_HasObjectInHolsters` (1) | `0x101F2B10` → `0x101FA730` | `m_Object` (`0x07B5EABD`, `0x101F29E0`) | a holster (`+0x48C`, `m_NbHolster` of them) holds `m_Object`; never without holsters |
+| `Exec_InventorySetNaked` (1, M14) | `0x101F2AE0` → `0x101F6480` | `NakedParam` (`0x22239986`, 0xC): `isNaked` +0, `loot` +4 (an object) | sets `+0x9DC`; naked with a loot box: each slot's and holster's item (a weapon's slot first through the actor's `0x100E66C0`) emptied when it's the bat, the pistol or a torch (6, 1, 502, 503), else put into the box's container (`0x10093150`, its vt+`0x54`, the entry emptied when it takes it); then `0x101BFBD0`, nothing equipped, behaviour `0x27` started (the actor's table's, else a plain one, vtable `0x1031A904`); naked without a loot box: `+0x9DC` cleared again |
+
+M01's scripts wait on them: the Prepper pad's (520) in `SEQ_Default_TUTO_PrepperPad` (the DRC manager's "interact with the GamePad" message) and in Bob's dialogue (`SEQ_Dialogue_M01`, ranks 2–10), the pistol (1) in `SEQ_Default_TUTO_BaCKPACK` (the backpack's tutorial 4.5 s after) and in hand in `SEQ_Default_TUTO_HANDGUN`, the bat in hand in `SEQ_Default_TUTO_BASEBALL_Mainhall`, the scanner's badge (523, inverse) in `SEQ_Default_TUTO_Scan`.
+
+**Mirrored** (`rabbids/drc/app_inventory_methods.cpp`): the four tests, registered after the class (`library.cpp`). `Exec_InventorySetNaked` isn't (the loot boxes' containers aren't mirrored; its one use is M14's `SEQ_Zone1_1ereVague`): a trigger naming it stays unbound (deviations.md T75). Check: `inventory_script_tests` (the Safe House with `--seq`; the pistol given on frame 60 is taken out at once: `SEQ_Default_TUTO_HANDGUN` 0 completes on frame 62, `SEQ_Default_TUTO_BaCKPACK` 0 on frame 332, 4.5 s later).

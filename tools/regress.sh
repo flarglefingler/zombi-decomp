@@ -331,6 +331,7 @@ TEXTS=(
   "inventory_pickup_subway|zd_player --wog M01M02_SafeHouseRoomSASS --start -11.45,37.12,50.35,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
   "inventory_pickup_upstairs|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.91,-37.40,62.95,180 --profile rebirth --input 20~.~0,8;30~.;40~E;30~. --every 30 --interact --inventory"
   "inventory_pickup_full|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
+  "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
   "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~. --every 30 --flow"

@@ -108,6 +108,14 @@ public:
     i32 emptySlots() const { return emptySlots_; }   // +0x138
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
+    i32 holsterCount() const { return nbHolster_; }  // m_NbHolster (+0xDC)
+    const Slot& holster(i32 i) const { return holsters_[size_t(i)]; }  // +0x48C's
+    // +0x9FC: a letter of Dee just picked (the add of 0x218 sets 1; the update counts it down)
+    f32 letterTimer() const { return letterTimer_; }
+
+    // --- The script methods (app_inventory_methods.cpp; docs/gameplay/inventory.md 13) ---
+    // 0x101FFF00's: registered with the class registrator after the class
+    static void methodsRegister();
 
 private:
     // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
@@ -155,6 +163,7 @@ private:
     bool forward_ = true;                    // +0x8F8
     Inventory* inventory_ = nullptr;         // +0x90C
     bool naked_ = false;                     // +0x9DC
+    f32 letterTimer_ = 0;                    // +0x9FC
 };
 
 }  // namespace rabbids

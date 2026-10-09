@@ -630,6 +630,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory.cpp
   src/gamecode/rabbids/drc/app_inventory_add.cpp
   src/gamecode/rabbids/drc/app_inventory_load.cpp
+  src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
