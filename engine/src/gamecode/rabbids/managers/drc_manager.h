@@ -101,6 +101,18 @@ public:
     // macro map's (0x102ACCF0: [I] not mirrored); the GamePad's screen off (the game player's
     // 0x1019A8E0(0))
     void close(i32 type);
+    // 0x102AF880: the applications' FIRe elements hidden, then the shown application's shown
+    // (the inventory's dps_application_backpack and dps_application_backpack_all_items on player 2,
+    // the quest items' dps_quest_items, …)
+    void elementsShow(const DRCApplication* app);
+    // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
+    i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
+    i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
+    // +0x410: the sound helper the applications' notices play through (0x101CF150)
+    zd_SoundKitPlayer& sounds() { return sounds_; }
+    // 0x102ABF60: a request to open or close (+0x62B, +0x62A) with the asked application (+0x650)
+    // of that type
+    bool askedIs(i32 type) const { return (open_ || close_) && asked_ == type; }
     // 0x102ACC00: the close asked (+0x62A)
     void closeAsk() { close_ = true; }
     // 0x102AAB50: no current application when the current one is of group 1 (and its entry's type
@@ -172,6 +184,31 @@ private:
     // scope (action 5) is held, Tab (action 25) held and changed asks to open (+0x62B)
     void tabInput();
 
+    // 0x102AB360's FIRe elements, in the order of their offsets' fields
+    enum zd_Element : u32 {
+        kAllItems,         // +0x674, player 2: dps_application_backpack_all_items
+        kHack,             // +0x678, 4: dps_application_hack
+        kMinimap,          // +0x67C, 7: dps_application_minimap
+        kCctv,             // +0x680, 1: dps_cctv
+        kWorkbench,        // +0x684, 1: dps_workbench
+        kBackWorkbench,    // +0x688, 1: dps_back_workbench
+        kTags,             // +0x68C, 1: dps_tags_application
+        kDigicode,         // +0x690, 1: dps_digicode
+        kMashing,          // +0x694, 1: dps_mashing_application
+        kBackpack,         // +0x698, 2: dps_application_backpack
+        kScanner,          // +0x69C, 4: dps_application_scanner
+        kWeaponLevel,      // +0x6A0, 2: dps_application_weapon_level
+        kElQuestItems,     // +0x6A4, 2: dps_quest_items
+        kElMacroMap,       // +0x6A8, 2: dps_macro_map
+        kMacroMapContent,  // +0x6AC, 2: dps_macro_map_content
+        kNotebookApp,      // +0x6B0, 1: dps_notebook_application
+        kMcNotebook,       // +0x6B4, 2: dps_mc_notebook
+        kCharacterId,      // +0x6B8, 2: dps_character_id
+        kTimeSurvived,     // +0x6BC, 2: dps_time_survived
+        kJam,              // +0x65C, 2: dps_jam
+        kElements
+    };
+    std::array<i32, kElements> elements_{};
     struct zd_Application {
         u32 object = 0;  // m_Object (+0)
         i32 type = -1;   // m_Type (+8)

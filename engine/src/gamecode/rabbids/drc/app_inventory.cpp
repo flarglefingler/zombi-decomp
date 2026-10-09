@@ -7,6 +7,9 @@
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/hud/hud_bag_item.h"
+#include "rabbids/hud/hud_element.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -61,13 +64,20 @@ void AppInventory::zd_Update(f32 dt) {
         ready_ = ready();
         if (!ready_) return;
     }
-    // (vt+0x64, 0x101FD160: the screen's touch input while on: [I] the screens' package)
+    // (vt+0x64, 0x101FD160: the screen's touch input while on: on PC the touch is never pressed)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
-    // (On, the DRC manager's screen states +0x6C8 / +0x6D4 (2 / 4) and the screen's parts
-    // 0x101FCC40, 0x101FD700, 0x101FA990, 0x101FD4B0, 0x101F39A0, 0x101F4790: [I] the screens'
-    // package)
+    // (On or asked: the DRC manager's tutorials' states +0x6C8 / +0x6D4 (2 / 4, 0x101EE790): [I]
+    // not mirrored)
+    screenLayout(dt);  // 0x101FCC40
+    if (controller_) {
+        // (0x101FD700: the drag and drop by the touch: never on PC)
+        // (0x101FA990: the keys: package 4d's next part)
+        if (scrollbar_) scrollbar_->update(g_AIFunctionTable->TIME_GetDT());
+    }
+    // (0x101FD4B0: the loot's entries while looting; 0x101F39A0: the touch zones: never on PC)
+    screenUpdate(dt);  // 0x101F4790
     letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
-    // (0x101FF6A0: [I] the screens' package)
+    // (0x101FF6A0: naked, the medicine slots' use: [I] the containers' package, never naked here)
 }
 
 bool AppInventory::ready() {
@@ -81,8 +91,7 @@ bool AppInventory::ready() {
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
     inventory_ = actor->inventory();
-    // (The screen's elements, once (+0x8E0): [I] the screens' package)
-    return true;
+    return screenElementsMake();
 }
 
 void AppInventory::activeSet(bool on) {
@@ -95,6 +104,7 @@ void AppInventory::activeSet(bool on) {
     }
     const bool changed = on_ != on;  // +0x974
     if (manager_) manager_->eventSet(on ? DRCManager::kInventoryEntering : DRCManager::kInventoryExiting);
+    if (on && manager_) manager_->elementsShow(this);  // 0x102AF880
     on_ = on;
     if (!changed || !player_ || !player_->actor) return;
     PlayableActor* actor = player_->actor;

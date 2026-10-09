@@ -27,6 +27,9 @@ public:
 
     explicit Inventory(const reflx::View& values);
 
+    // 0x10053670: a gun type's ammunition (−1 for another type)
+    static i32 ammunitionTypeOf(i32 weaponType);
+
     // 0x1024A5F0: the game player (+0x58C) and, with one, the DRC manager's inventory application
     // (+0x580, 0x102AAB80(0xC)), which keeps this inventory (its +0x90C) [I: where the application
     // takes it, 0x101F7F80 / 0x101F9610, set here]

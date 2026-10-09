@@ -474,6 +474,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud.cpp
   src/gamecode/rabbids/hud/hud_recap.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
+  src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
   src/gamecode/rabbids/hud/hud_element.cpp
   src/gamecode/rabbids/hud/hud_crosshair.cpp
@@ -637,6 +638,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_add.cpp
   src/gamecode/rabbids/drc/app_inventory_load.cpp
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
+  src/gamecode/rabbids/drc/app_inventory_screen.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
