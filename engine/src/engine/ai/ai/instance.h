@@ -14,6 +14,7 @@ namespace ai {
 struct Component {
     std::string className;  // e.g. "rabbids::PlayableActor"
     u32 reflxKey = 0;
+    u32 headerFlags = 0;    // the modifier header's flags (bit 0: applied from the load, 0x63EBC0)
 };
 
 // The .ai file: the modifier header, a u32, then the class name (u32 length + bytes).

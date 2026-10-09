@@ -128,8 +128,8 @@ public:
     // +0x44 m_ForceUseNetworkPlayer, which a rabbids::MapOverwriter's init sets
     bool forceUseNetworkPlayer() const { return forceUseNetworkPlayer_; }
     void forceUseNetworkPlayerSet(bool on) { forceUseNetworkPlayer_ = on; }
-    // Tools only (abi/tools.h, zd_PlayerStartSet): player 0's place at the start, instead of the
-    // level manager's spawn; null the game's
+    // Tools only (abi/tools.h, zd_PlayerStartSet): player 0's place at the session's first start,
+    // instead of the level manager's spawn (an area change's start is the level's); null the game's
     void zd_StartOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
         hasStartOverride_ = m != nullptr;
@@ -184,6 +184,13 @@ public:
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
+    // 0x102DBCF0: slot i (0..3) active (+0x10C4 + i * 8)
+    bool slotActive(u32 i) const { return i == 0 && active_; }
+    // +0x10C8 + i * 8: an active slot's game player (whether its actor is made or not)
+    const zd_Player* player(u32 i) const { return slotActive(i) ? &player_ : nullptr; }
+    // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
+    // value, 38D018F8), the null key for a family the list doesn't name
+    u32 wogOf(i32 family) const;
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -276,6 +283,17 @@ private:
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
+    // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)
+    struct WogData {
+        i32 family = 0;
+        u32 wog = 0;
+    };
+    std::vector<WogData> wogList_;
 };
+
+// 0x100015C0(slot, force): the keyboard table's key of a slot (DLL 0x10355000; a negative entry a mouse
+// button's mask) went down since the last frame (IO_KeyboardKeyJustPressed, IO_MouseButtonJustPressed);
+// unless `force`, only while the game's display is the active window. False for a slot past the table
+bool zd_KeySlotJustPressed(i32 slot, bool force);
 
 }  // namespace rabbids

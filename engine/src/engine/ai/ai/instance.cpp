@@ -21,9 +21,10 @@ Component readComponent(const big::Library& library, u32 aiKey) {
     // flags, type, id, prefab key
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".ai: no modifier header");
     if (r.readU16() == 3) r.skip(2);
-    r.skip(4 + 2 + 2 + 4);
-    r.skip(4);
     Component c;
+    c.headerFlags = r.readU32();
+    r.skip(2 + 2 + 4);
+    r.skip(4);
     c.className = r.readString();
     for (const res::Ref& ref : resource.refs())
         if (ref.role == 0) c.reflxKey = ref.key;

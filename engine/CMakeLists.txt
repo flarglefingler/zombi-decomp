@@ -488,11 +488,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
+  src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
   src/gamecode/rabbids/flow/loading_manager.cpp
   src/gamecode/rabbids/flow/save_manager.cpp
   src/gamecode/rabbids/flow/key_by_mission.cpp
   src/gamecode/rabbids/flow/map_overwriter.cpp
+  src/gamecode/rabbids/flow/loading/synchro_loading.cpp
   src/gamecode/rabbids/managers/level_manager.cpp
   src/gamecode/rabbids/scripts/trigger.cpp
   src/gamecode/rabbids/scripts/methods.cpp
@@ -576,6 +578,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/door.cpp
   src/gamecode/rabbids/gpe/crossable_gen.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
+  src/gamecode/rabbids/gpe/door_methods.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
@@ -692,7 +695,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/host/tools/player_session.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp)
+add_library(zd_play STATIC src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)

@@ -374,6 +374,8 @@ public:
     }
 
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
+    // The sound world heard (an area change's new one)
+    void setSound(snd::SoundWorld* sound) { sound_ = sound; }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
@@ -833,6 +835,14 @@ int main(int argc, char** argv) {
         playState.player->setLevelState(bootState ? bootState : worlds.front(), bootState ? stateWorlds : worlds);
         playState.player->loadNavigation(worlds);
         playState.player->setLevelMotion(library, scene.motionObjects);
+        playState.player->setLevelWorlds(worlds);
+        // An area change's level (docs/gameplay/flow/streaming.md 4): the renderer's scene and the
+        // self-starting particles built again (the sound world's below)
+        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+            renderer.setScene(s, assets);
+            particles = vfx::ParticleWorld(s, assets);
+            renderer.setParticles(&particles, assets);
+        });
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }
@@ -1118,8 +1128,24 @@ int main(int argc, char** argv) {
             playState.player->setSoundWorld(soundWorld.get());
         }
     }
+    // An area change's sound world too (the previous one kept: the doors' binds point into it)
+    std::vector<std::unique_ptr<snd::SoundWorld>> soundWorldsGone;
+    Viewer* viewerOf = nullptr;  // (the viewer below, which hears the sound world)
+    if (playState.player)
+        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+            renderer.setScene(s, assets);
+            particles = vfx::ParticleWorld(s, assets);
+            renderer.setParticles(&particles, assets);
+            if (soundSystem) {
+                soundWorldsGone.push_back(std::move(soundWorld));
+                soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, s);
+                playState.player->setSoundWorld(soundWorld.get());
+                if (viewerOf) viewerOf->setSound(soundWorld.get());
+            }
+        });
 
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
+    viewerOf = &viewer;
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     // devconsole: the console's handler around the viewer's
     platform::AppHandler& handler =

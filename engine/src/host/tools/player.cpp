@@ -276,6 +276,16 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<CustomBitsSet> customBits;
+    // --mdf-active OBJECT,CLASS,RANK,ON,T (any number): a level object's modifier of that component class
+    // and rank switched on or off at T seconds, before the frame, as Exec_MdfActive switches one (a test
+    // switch: a cinematic's stop exec, rabbids::ActivatorEvent's, which isn't mirrored); OBJECT a name
+    // or a hex key (several objects share a name)
+    struct MdfActive {
+        std::string object;
+        i32 type = 0, rank = 0, on = 0;
+        f32 start = 0;
+    };
+    std::vector<MdfActive> mdfActives;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -325,6 +335,17 @@ int main(int argc, char** argv) {
             }
             c.name = v.substr(0, comma);
             customBits.push_back(c);
+        } else if (a == "--mdf-active") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            MdfActive m;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%i,%i,%i,%f", &m.type, &m.rank, &m.on, &m.start) != 4) {
+                std::fprintf(stderr, "--mdf-active needs OBJECT,CLASS,RANK,ON,T (e.g. 0xADD19835,0x45,1,1,2)\n");
+                return 2;
+            }
+            m.object = v.substr(0, comma);
+            mdfActives.push_back(m);
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -516,6 +537,15 @@ int main(int argc, char** argv) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
+    // An area change's level (docs/gameplay/flow/streaming.md 4): the sound world built again (the
+    // previous one kept: the doors' binds point into it)
+    std::vector<std::unique_ptr<snd::SoundWorld>> soundWorldsGone;
+    player.setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+        if (!soundWorld) return;
+        soundWorldsGone.push_back(std::move(soundWorld));
+        soundWorld = std::make_unique<snd::SoundWorld>(*sound, s);
+        player.setSoundWorld(soundWorld.get());
+    });
     player.setLocalSecond(localSecond);
     if (critRoll) player.criticalRollForce(true);
     // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
@@ -1516,6 +1546,12 @@ int main(int argc, char** argv) {
                     const bool done = player.customBitsSet(lib, c.name, c.set, c.clear);
                     std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set, c.clear,
                                 done ? "" : " (no object)");
+                }
+            for (const MdfActive& m : mdfActives)
+                if (frame == u32(std::lround(m.start / dt))) {
+                    const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
+                    std::printf("%6u %7.3f mdf active %s class 0x%X rank %d %s%s\n", frame, frame * dt, m.object.c_str(), m.type,
+                                m.rank, m.on ? "on" : "off", done ? "" : " (no modifier)");
                 }
             player.frame(dt, step.input);
             frame++;

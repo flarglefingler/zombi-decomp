@@ -73,4 +73,9 @@ void Modifier::attach() {
     if (!dropped.empty()) editor_.release(dropped);
 }
 
+void Modifier::unload() {
+    if (!ids_.empty()) editor_.release(ids_);
+    ids_.clear();
+}
+
 }  // namespace nav

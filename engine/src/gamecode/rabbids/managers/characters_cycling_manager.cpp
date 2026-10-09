@@ -39,10 +39,21 @@ CharactersCyclingManager::CharactersCyclingManager(const reflx::View& manager) {
     soundBanks_ = keys(manager, "m_SoundBanks");
     femaleSoundBanks_ = keys(manager, "m_FemaleSoundBanks");
     armoredSoundBanks_ = keys(manager, "m_ArmoredSoundBanks");
+    maleSoundBankWogs_ = keys(manager, "m_CharacterMaleSoundBankWogs");
+    femaleSoundBankWogs_ = keys(manager, "m_CharacterFemaleSoundBankWogs");
     for (size_t i = 0, n = manager.arraySize("m_SpecialsZombies"); i < n; i++) {
         const reflx::View e = manager.element("m_SpecialsZombies", i);  // rabbids::CharacterInfos
         specials_.emplace_back(e.i32Field("m_Family").value_or(0), e.keyField("m_ZombiePuppet").value_or(0));
     }
+}
+
+u32 CharactersCyclingManager::soundBankWog(i32 kind, i32 voice) const {
+    // 0x102BD260
+    const std::vector<u32>* list = (kind == 3 || kind == 1) ? &maleSoundBankWogs_
+                                   : (kind == 4 || kind == 2) ? &femaleSoundBankWogs_
+                                                              : nullptr;
+    if (!list || voice < 0 || size_t(voice) >= list->size()) return 0;  // DAT_10397C98
+    return (*list)[size_t(voice)];
 }
 
 CharactersCyclingManager::~CharactersCyclingManager() {

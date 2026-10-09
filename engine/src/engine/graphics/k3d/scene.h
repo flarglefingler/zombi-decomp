@@ -213,6 +213,7 @@ struct SceneMotionObject {
     u32 objectKey = 0;
     u32 mtnKey = 0;
     core::Mat4 transform;  // the object's world transform
+    u32 worldKey = 0;      // the world that listed it (a prefab group's member: the group's world)
 };
 
 // An object with a gamecode instance (component class 69, .ai), for the engine's world
@@ -222,6 +223,8 @@ struct SceneAiObject {
     u32 objectKey = 0;
     core::Mat4 transform;  // the object's world transform
     ObjectVolume volume;   // its components' volume, which places it in the sectors (k3d/object_volume.h)
+    u32 worldKey = 0;      // the world that listed it (a prefab group's member: the group's world), which
+                           // an area change's unload drops it with (wor::Objects::worldsDrop)
 };
 
 // A level object the engine's world runs (wor::Objects::loadLevel; a door, which its gamecode

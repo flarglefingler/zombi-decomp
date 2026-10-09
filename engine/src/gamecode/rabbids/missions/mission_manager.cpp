@@ -50,10 +50,10 @@ MissionManager::~MissionManager() {
 
 MissionManager* MissionManager::instance() { return g_instance; }
 
-void MissionManager::recapReset() {
+void MissionManager::recapReset(u8 hide) {
     if (zd_Hud* hud = zd_GameHud()) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
-        hud->recapHideAll(1);     // 0x1012F530
+        hud->recapHideAll(hide);  // 0x1012F530
     }
     missionEntries_.clear();
     objectiveEntries_.clear();

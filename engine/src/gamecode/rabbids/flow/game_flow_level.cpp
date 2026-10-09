@@ -1,0 +1,119 @@
+// The game flow's level change (docs/gameplay/flow/streaming.md 4): another level state asked for
+// (event 9), and the loading under a cinematic (0xE) with its "press to continue".
+
+#include <cstdio>
+
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/random.h"
+
+namespace rabbids {
+
+namespace {
+// 0x101A4950: the loading screen's skip button (FIRe's player 9, "DisplaySkipButtonEvent" with the
+// shown or hidden texts and the menus' bank's prompt). [I] The event isn't sent: the loading movie
+// isn't loaded in the session (docs/deviations.md T80); the flow's log notes it
+void skipButtonShow(bool on) {
+    zd_FlowEvent e{zd_FlowEvent::kNote};
+    std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
+    zd_FlowLogAdd(e);
+}
+
+// The press that ends the loading screen: a pad's button 2 just pressed (0x101A13A0(2): each pad that
+// exists and is in use, io::Interface vt+0x2C, +0x64, +0xA4), or the keyboard table's slots 0, 0x65 and
+// 0x63 (0x100015C0: Escape, Enter, the slot 0x63 key)
+bool skipPressed() {
+    if (g_io_Interface) {
+        // (the pads' count, io::Interface vt+0xC: [I] the four XInput pads)
+        for (i32 pad = 0; pad < 4; pad++)
+            if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadJustPressed(pad, 2))
+                return true;
+    }
+    return zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+}
+}  // namespace
+
+void zd_GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
+    // 0x101A0C00
+    mode_ = mode;                             // +0xDC
+    loadFlagD8_ = loadFlagD9_ = false;        // +0xD8, +0xD9
+    stateToLoad_ = state;                     // +0xB0
+    mapId_ = mapId;                           // +0xA8 (the EnumRef copied, 0x102FE270)
+    zd_FlowEvent e{zd_FlowEvent::kNote};
+    std::snprintf(e.text, sizeof(e.text), "level change: %08X, map %d, mode %d", state, mapId, mode);
+    zd_FlowLogAdd(e);
+    if (postIt)
+        post(9);
+    else
+        dispatch(9);
+    // (0x10298CC0: the HUD's texts, slib::ai vt+0x68: [I] not mirrored)
+}
+
+bool zd_GameFlow::loadingCineGuard() const {
+    // 0x1019D0D0: the game manager with a loading cinematic (m_EllipseList, GM+0xE8), a load of mode 3,
+    // 4 or 5 (or past 7: the table's bytes at 0x1019D148), and player 0 alive (0x102DBCF0(0), its
+    // player's 0x1019A350: the actor's health above 0) or no such player
+    const GameManager* gm = GameManager::instance();
+    if (!gm || gm->ellipseList().empty()) return false;
+    if (mode_ >= 0 && mode_ <= 7 && !(mode_ >= 3 && mode_ <= 5)) return false;
+    const PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* p = pm ? pm->player(0) : nullptr;
+    if (!p) return true;
+    return p->actor && p->actor->alive();
+}
+
+void zd_GameFlow::loadingCineAction() {
+    // 0x1019D830: one of the game manager's loading cinematics, at random past the first when it has
+    // more than one (the generator's step % (count - 1)); its object's AI modifier's instance (OBJ_MDFGet
+    // 0x45 rank 0, ai::EngineInterface vt+0x2C) into +0xC
+    const GameManager* gm = GameManager::instance();
+    const std::vector<u32>& list = gm->ellipseList();
+    const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
+    cine_ = {};
+    cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
+    // [I] rabbids::ActivatorEvent isn't mirrored (package 10): its values stand in, m_UserCanSkip the
+    // data's (CineEVT_ELLIPSE's 1, the list's one entry) and never over (no video)
+    cine_.userCanSkip = true;
+    cine_.over = false;
+}
+
+void zd_GameFlow::loadingCineEnter() {
+    // 0x1019D7B0: the cinematic's object applied (its vt+0x6C(1)); (DAT_10395FE4 +0x8C | 1 and
+    // 0x102DF440: [I] not mirrored); FIRe's players 0x240
+    if (cine_.object) g_AIFunctionTable->OBJ_ControlApplySet(cine_.object, 1);
+    firePlayersSet(0x240);
+}
+
+void zd_GameFlow::loadingCineExit() {
+    // 0x1019D7F0: +0xC cleared; (DAT_10395FE4 +0x8C & ~1, 0x102DF440: [I] not mirrored); the skip
+    // button hidden when it's shown
+    cine_ = {};
+    if (skipShown_) {
+        skipShown_ = false;
+        skipButtonShow(false);
+    }
+}
+
+void zd_GameFlow::loadingCineUpdate() {
+    // 0x1019D710: once loaded (+1) with a cinematic the player can skip: the skip button shown once,
+    // and a press hides it and ends the screen; the cinematic over ends it too (event 0x19)
+    bool done = false;
+    if (loaded_ && cine_.userCanSkip) {
+        if (!skipShown_) {
+            skipShown_ = true;
+            skipButtonShow(true);
+        }
+        if (skipPressed()) {
+            skipShown_ = false;
+            skipButtonShow(false);
+            done = true;
+        }
+    }
+    if (cine_.over || done) post(0x19);
+}
+
+}  // namespace rabbids

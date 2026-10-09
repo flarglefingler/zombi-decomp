@@ -60,7 +60,8 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kLoading, kSetUp, 0xA);
     state(kLoadingEnd, kLoading, [this](f32) { loadingEndEnter(); }, [this](f32) { loadingEndExit(); },
           [this](f32) { loadingEndUpdate(); });
-    state(kLoadingCine, kLoading, {}, {}, {});  // [I] 0x1019D7B0 / 0x1019D7F0 / 0x1019D710 (package 4)
+    state(kLoadingCine, kLoading, [this](f32) { loadingCineEnter(); }, [this](f32) { loadingCineExit(); },
+          [this](f32) { loadingCineUpdate(); });
     m.transitionAdd(kLoadingCine, kLoadingEnd, 0x19);
     state(kSetUp, kSessionSetUp, [this](f32) { setUpEnter(); }, [this](f32) { setUpExit(); },
           [this](f32 dt) { setUpUpdate(dt); });
@@ -68,8 +69,7 @@ zd_GameFlow::zd_GameFlow() {
     state(kDirectStart, kSessionSetUp, [this](f32) { directStartEnter(); }, {}, [this](f32) { directStartUpdate(); });
     m.transitionAdd(kDirectStart, kLoading, 9);
     state(kInSession, kRoot, [this](f32) { inSessionEnter(); }, [this](f32) { inSessionExit(); }, {});
-    // (9 -> 0xE with the action 0x1019D830 when 0x1019D0D0: [I] the loading cinematic, package 4)
-    m.transitionAdd(kInSession, kLoadingCine, 9, [] { return false; });
+    m.transitionAdd(kInSession, kLoadingCine, 9, [this] { return loadingCineGuard(); }, [this](f32) { loadingCineAction(); });
     m.transitionAdd(kInSession, kLoading, 9);
     m.transitionAdd(kInSession, kOutgameLoad, 0x18);  // [I] the action 0x1019F3C0
     m.transitionAdd(kInSession, kCredits, 0x1B);

@@ -37,17 +37,29 @@ public:
     void changed() { changes_++; }
     // 0x101BE4F0: the session restored from the profile after a load ([I] nothing to restore)
     void restore() {}
-    // The current profile's player character's voice index (its DNA's +0x70, -1 none), which the
-    // loading state draws (0x1019DB90 -> 0x101BE880)
+    // The current profile's player character (its DNA, SM+0xB04 (0x1007EE30)): its family (+0x1C, the
+    // m_SpawnData's family enum 38D018F8; 0x101BE890 sets it), its kind (+0x24: 1 and 3 a man, 2 and 4 a
+    // woman) and its voice index (+0x70, -1 none; 0x101BE880), which the loading state reads for the
+    // session's kits (0x1019DB90). [I] A new game's DNA isn't read from m_DefaultProfile: no family (0)
+    // and no kind (0) until the loading's fallbacks set them
+    i32 family() const { return family_; }
+    void familySet(i32 f) { family_ = f; }  // 0x101BE890
+    i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
     void voiceSet(i32 v) { voice_ = v; }  // 0x101BE880
+    // 0x101C0020: the session's snapshot (the player, the game manager's, the missions' and a manager's
+    // parts into the save's buffers: docs/gameplay/flow/saves.md 1). [I] An empty stand-in until the
+    // saves' package (plan.md 2, package 8): the flow's log notes it
+    void snapshot();
 
 private:
     u32 progressionMasks_[3] = {};  // +0x314, +0x318, +0x31C
     bool hasProfile_ = false;  // +0xAF4
     u32 changes_ = 0;          // +0xEBC
     u32 slot_ = 0;             // +0xEB4
-    i32 voice_ = -1;
+    i32 family_ = 0;  // DNA +0x1C
+    i32 kind_ = 0;    // DNA +0x24
+    i32 voice_ = -1;  // DNA +0x70
 };
 
 }  // namespace rabbids

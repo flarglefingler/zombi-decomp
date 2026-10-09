@@ -2,6 +2,7 @@
 // keeps (rabbids/interfaces.h).
 
 #include "abi/library.h"
+#include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/managers/ai_manager.h"
@@ -128,6 +129,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Ladder>();                    // 0x101757B0
     registerClass<Shape_Manager>();             // 0x1027D410
     registerClass<Door>();                      // 0x10158460
+    Door::methodsRegister();
     registerClass<Crossable_Gen>();             // 0x1014CA40
     registerClass<ScannerPickable>();           // 0x101E1900
     registerClass<SoundManager>();              // 0x102A5BC0
@@ -169,6 +171,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MapOverwriter>();             // 0x10244230
     registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
     registerClass<MissionManager>();            // 0x102E9D50
+    registerClass<SynchroLoading>();            // 0x101B4910
+    SynchroLoading::methodsRegister();
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();

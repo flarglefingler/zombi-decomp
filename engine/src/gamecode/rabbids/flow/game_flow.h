@@ -1,5 +1,6 @@
 #pragma once
 
+#include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
 
@@ -8,13 +9,14 @@
 // boot screens to the credits (docs/gameplay/flow/campaign.md 2). The universe runs its update
 // first every frame (0x1018F770 -> 0x101A0D00).
 //
-// Mirrored: the machine's 28 states and 36 transitions as the constructor builds them, and the
-// handlers of a single-player session's direct start: 0xC (a session's set-up), 0xD / 0xF (loading
-// without the cinematic), 0x10 (the set-up: the rebirth rule, the players' actors, the HUD), 0x11
-// (the direct start), 0x12 / 0x13 / 0x14 (in session, the start at the level manager's player
-// spawn, play). [I] The others' handlers (the front end 5-0xB and 0x1E, the loading cinematic 0xE,
-// the pause and in-game menus 0x15-0x19, the end of a life 0x1A-0x1D) aren't mirrored: their states
-// do nothing (docs/deviations.md). Fields are named by their offsets in GF.
+// Mirrored: the machine's 28 states and 36 transitions as the constructor builds them, the handlers
+// of a single-player session's direct start: 0xC (a session's set-up), 0xD / 0xF (loading without
+// the cinematic), 0x10 (the set-up: the rebirth rule, the players' actors, the HUD), 0x11 (the direct
+// start), 0x12 / 0x13 / 0x14 (in session, the start at the level manager's player spawn, play), and
+// an area change's: the level change (event 9 from play) and the loading under the cinematic 0xE
+// with its "press to continue". [I] The others' handlers (the front end 5-0xB and 0x1E, the pause and
+// in-game menus 0x15-0x19, the end of a life 0x1A-0x1D) aren't mirrored: their states do nothing
+// (docs/deviations.md). Fields are named by their offsets in GF.
 namespace rabbids {
 
 class zd_GameFlow {
@@ -49,6 +51,14 @@ public:
     // loading manager takes the loaded state (0x101B1E50), +0xD8 = !+0xD9 (+0xD9 cleared), event 0x17
     // when the direct start (0x11) is the current state, then 0x16 (both dispatched now)
     void directStartCheck();
+
+    // 0x101A0C00: a level change (rabbids/flow/game_flow_level.cpp): the load's mode (+0xDC), +0xD8 and
+    // +0xD9 cleared, the state to load (+0xB0) and the map (+0xA8), then event 9 posted (or, without
+    // `post`, dispatched now). rabbids::SynchroLoading's (modes 5, 6), the GamePad map's travel (3),
+    // Exec_ReloadWorldBeforeDying's (4)
+    void levelChange(u32 state, i32 mapId, i32 mode, bool post);
+    // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0: [I] package 7)
+    bool lifeEnded() const { return lifeEnded_; }
 
     // The machine's dispatch (0x100144F0, now) and post (0x100144C0, at the next tick's drain)
     void dispatch(i32 event);
@@ -101,6 +111,12 @@ private:
     void startUpdate();         // 0x1019D310
     void playEnter();           // 0x1019F280
     void playUpdate(f32 dt);    // 0x1019EFF0
+    // The loading under a cinematic (rabbids/flow/game_flow_level.cpp)
+    bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
+    void loadingCineAction();       // 0x1019D830
+    void loadingCineEnter();        // 0x1019D7B0
+    void loadingCineExit();         // 0x1019D7F0
+    void loadingCineUpdate();       // 0x1019D710
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();
@@ -112,6 +128,18 @@ private:
     void displayFlagsSet(bool loading);
 
     zd_StateMachine machine_;  // +0x40 (the machine) and +0x58 (its context)
+
+    // +0x0C: the loading cinematic's instance (a rabbids::ActivatorEvent), which 0xE's enter starts and
+    // its update reads: its m_UserCanSkip (+0x94) and whether it's over (+0xFC). [I] The class isn't
+    // mirrored (docs/gameplay/flow/plan.md 2, package 10): its object and a stand-in for the two
+    // values (docs/deviations.md T80)
+    struct zd_LoadingCine {
+        zd_OBJ* object = nullptr;
+        bool userCanSkip = false;  // +0x94 m_UserCanSkip
+        bool over = false;         // +0xFC
+    };
+    zd_LoadingCine cine_;
+    bool skipShown_ = false;  // +0x34: the "press to continue" shown
 
     bool loadRequested_ = false;  // +0x00
     bool loaded_ = false;         // +0x01

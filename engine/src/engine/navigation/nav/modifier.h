@@ -41,6 +41,10 @@ public:
     // vt+0xC4 (0x7691C0): the LyN navlinks added (0x76A570, EditorInterface vt+0x60; [I] not moved
     // by the owner's matrix), the ids no longer valid dropped and released (vt+0x10, vt+0x14)
     void attach();
+    // [I] The world's unload (an area change, 0x610FD0): its meshes released (EditorInterface vt+0x14).
+    // The destructor (0x769120 -> 0x768FF0) hands EditorInterface vt+0x54 its listener and frees its
+    // lists; where the meshes go isn't traced (docs/deviations.md T80)
+    void unload();
 
     u32 key() const { return key_; }
     bool master() const { return file_.master != 0; }

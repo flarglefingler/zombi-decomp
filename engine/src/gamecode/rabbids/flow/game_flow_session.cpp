@@ -3,6 +3,7 @@
 // under the session's set-up (0xC) and the session (0x12).
 
 #include <cstdio>
+#include <vector>
 
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
@@ -11,6 +12,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/level_manager.h"
@@ -114,20 +116,45 @@ void zd_GameFlow::loadingUpdate() {
     const bool downloadsIdle = true;
     if (!loadRequested_) {
         if (ready && downloadsIdle) {
-            // The session's kits: [I] their keys aren't computed here (the player character's kit of
-            // enum 0xC of 38D018F8 through the profile's DNA, 0x102DB6C0; the survivor's voice kit, the
-            // characters manager's 0x102BD260; the dead survivor's zombie's kit, 0x101BCD00; the
-            // zombie-friend manager's list): the tools load the kits' managers (docs/deviations.md T10).
-            // The voice's draw is mirrored: one step of the generator always, the profile's voice set
-            // to it % 3 when it has none (0x101BE880)
+            // The session's kits, the loader's request after the state (docs/gameplay/flow/streaming.md 4;
+            // the tools load the kits' objects themselves, docs/deviations.md T10):
+            std::vector<u32> kits;
+            SaveManager* sm = saveManager();
+            const PlayerManager* pm = PlayerManager::instance();
+            const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
+            // the player character's: the player manager's m_WogList entry of the profile's family
+            // (0x102DB6C0), else the profile's family set to 0xC (0x101BE890) and that one's
+            const u32 casual = pm ? pm->wogOf(0xC) : 0;
+            u32 character = pm && sm ? pm->wogOf(sm->family()) : 0;
+            if (character == 0) {
+                if (sm) sm->familySet(0xC);
+                character = casual;
+            }
+            kits.push_back(character);
+            // the survivor's voice: one step of the generator always, the profile's voice set to it % 3
+            // when it has none (0x101BE880); the characters manager's voice kit of the profile's kind
+            // (0x102BD260), else the man's: the fallback sets the profile's family to 0xC, not its kind
+            // (known-bugs #108)
             const u32 r = g_zd_Random.step();
-            if (SaveManager* sm = saveManager(); sm && sm->voice() == -1) sm->voiceSet(i32(r % 3));
-            if (const SaveManager* sm = saveManager()) {
+            if (sm && sm->voice() == -1) sm->voiceSet(i32(r % 3));
+            const i32 voiceIndex = sm ? sm->voice() : -1;
+            const u32 male = ccm ? ccm->soundBankWog(1, voiceIndex) : 0;
+            u32 voice = ccm && sm ? ccm->soundBankWog(sm->kind(), voiceIndex) : 0;
+            if (voice == 0) {
+                if (sm) sm->familySet(0xC);
+                voice = male;
+            }
+            kits.push_back(voice);
+            // (the dead survivor's zombie's character kit, 0x101BCD00: the save's record of a zombie on
+            // this map, [I] none without saves; the AI manager's +0x98 list with its +0x30 at 1, [I] that
+            // manager isn't loaded)
+            {
                 zd_FlowEvent e{zd_FlowEvent::kNote};
-                std::snprintf(e.text, sizeof(e.text), "loading: the session's kits not requested (the voice kit's index %d)", sm->voice());
+                std::snprintf(e.text, sizeof(e.text), "loading: the session's kits %08X %08X (the voice kit's index %d)",
+                              kits[0], kits[1], voiceIndex);
                 zd_FlowLogAdd(e);
             }
-            lm->kitsSet({});                       // 0x101B24A0
+            lm->kitsSet(kits);                     // 0x101B24A0
             lm->request(stateToLoad_, 3, true);    // 0x101B2310(state, 3, 1)
             loadRequested_ = true;
         } else if (!lm->isWantedPreload(stateToLoad_) && !lm->isWantedLoad(stateToLoad_) && !lm->isLoaded(stateToLoad_)) {
