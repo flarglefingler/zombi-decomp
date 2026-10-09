@@ -156,6 +156,7 @@ struct VisualItem {
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
     std::shared_ptr<VisualShData> shData;  // the render instance's persistent SH block
     u32 drawMask = 0;            // vi +0x18 as it is (VIS_DrawMaskSet): the depth range 0x100, the casters 0x400000
+    u32 viewportVisibility = 0xFFFF;  // vi +0x1C, render command 0x45 (OBJ_SetViewportVisibility)
     SectorList sectors;          // its object's sectors
     // Its volume (vi +0x60), which the views and the spot shadow maps test through `transform`
     // (0x47D820): the visual's own (+0x10), or for a skinned visual a table links, that box in its

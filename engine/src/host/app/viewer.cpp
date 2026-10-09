@@ -202,6 +202,37 @@ render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0)
     return c;
 }
 
+// The PC views manager makes both the main and secondary camera rectangles full screen
+// (Rabbids.win32.f.dll 0x102DF440 -> 0x102DF840 / 0x102DF7A0). The sniper application
+// installs its camera in display 1 (0x101D6CF0, 0x102E0C10); the PC presents that camera
+// under display 0's FIRe HUD. --display 1 still inspects the uncomposited secondary view.
+render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+    return playerCamera(player, captureDisplay == 0 && player.drc().current == 7 ? 1 : captureDisplay);
+}
+
+std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
+    if (captureDisplay != 0) return player.fireDrawn(i16(captureDisplay));
+    std::vector<fire::Player*> drawn = player.fireDrawn(0);
+    // HUD_COMMANDER is assigned to display 2 by FireGlobalMng.fir. The PC views manager
+    // gives the backpack view a full-screen rectangle (0x102DF440, view 3), over the
+    // ordinary view; FIRe draws its screen after the scene (ZOMBI.exe 0x4C1050).
+    if (player.drc().current == 12) {
+        auto commander = player.fireDrawn(2);
+        drawn.insert(drawn.end(), commander.begin(), commander.end());
+    }
+    return drawn;
+}
+
+std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+    auto items = player.visualItems();
+    // 0x47D820 / 0x47F5E0 collect only instances whose viewport mask includes the
+    // active view's bit. Sniper activation (0x101D8090) clears bit 0 on the first-person
+    // puppet, while 0x101D6100 sets it on the iron-sight model for display 1.
+    if (captureDisplay == 1 || (captureDisplay == 0 && player.drc().current == 7))
+        std::erase_if(items, [](const k3d::VisualItem& item) { return (item.viewportVisibility & 1u) == 0; });
+    return items;
+}
+
 // TIME (0x469930): the frame's dt, clamped to 0.1666661 s, and 1/60 on the first frame
 // (docs/formats/physics.md, Scheduling).
 f32 gameDt(f32 dt, bool first) { return first ? 1.0f / 60.0f : std::min(dt, 0.1666661f); }
@@ -341,9 +372,9 @@ public:
                          "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
                 fallWarned_ = true;
             }
-            camera_ = playerCamera(*play_.player);
+            camera_ = pcPlayerCamera(*play_.player);
             // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
-            if (!hud_) renderer_.setFire(play_.player->fireDrawn(0));
+            if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
         } else {
             updateFreeFly(dt, in);
             if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
@@ -352,7 +383,7 @@ public:
         // flying they stay where the player is
         if (play_.player) {
             renderer_.setLightItems(play_.player->lightItems());
-            renderer_.setVisualItems(play_.player->visualItems());  // the first-person body
+            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
@@ -549,7 +580,7 @@ int main(int argc, char** argv) {
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
     f32 fovDeg = 0;      // --fov: the vertical field of view (default Camera::fovY)
     u32 width = 1600, height = 900;
-    u32 captureDisplay = 0;  // --display: the game's display 0 (TV) or 1 (GamePad)
+    u32 captureDisplay = 0;  // --display: PC composite 0, or the raw GamePad 1/2
     std::vector<u32> worlds;
     bool play = false;      // --play: start as the player
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
@@ -593,8 +624,8 @@ int main(int argc, char** argv) {
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--display") {
             const std::string v = value();
-            if (v != "0" && v != "1") {
-                LOG_ERROR("--display wants 0 or 1");
+            if (v != "0" && v != "1" && v != "2") {
+                LOG_ERROR("--display wants 0, 1 or 2");
                 return 2;
             }
             captureDisplay = u32(v[0] - '0');
@@ -644,7 +675,7 @@ int main(int argc, char** argv) {
         }
     }
     if (captureDisplay && (!play || screenshot.empty())) {
-        LOG_ERROR("--display 1 requires --play and --screenshot");
+        LOG_ERROR("--display 1/2 requires --play and --screenshot");
         return 2;
     }
     // --replay: a live capture's frames (the P key's cameras.txt), rendered offscreen at its size
@@ -970,12 +1001,12 @@ int main(int argc, char** argv) {
             // FIRe's players (the HUD, unless ZD_FIRE draws a movie of its own)
             auto showPlayer = [&]() {
                 renderer.setLightItems(player.lightItems());
-                renderer.setVisualItems(player.visualItems());
+                renderer.setVisualItems(pcPlayerVisuals(player, captureDisplay));
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(player.placements());
-                if (!hud) renderer.setFire(player.fireDrawn(captureDisplay));
+                if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));
             };
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)
@@ -983,7 +1014,7 @@ int main(int argc, char** argv) {
                 std::vector<render::Camera> shots;
                 std::vector<std::string> paths;
                 for (size_t i = 0; i <= inputs.size(); i += playShots) {
-                    shots.push_back(playerCamera(player, captureDisplay));
+                    shots.push_back(pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay));
                     char path[1024];
                     std::snprintf(path, sizeof(path), "%s_%03zu.png", stem.c_str(), paths.size());
                     paths.push_back(path);
@@ -993,14 +1024,14 @@ int main(int argc, char** argv) {
                     if (i == 0) return;
                     for (u32 k = 0; k < playShots && played < inputs.size(); k++) playFrame();
                     showPlayer();
-                    shots[i] = playerCamera(player, captureDisplay);  // the sequence reads frame i's camera after its tick
+                    shots[i] = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
                 };
                 if (!renderer.renderSequenceToPngs(shots, width, height, paths, tick)) return 1;
                 LOG_INFO("wrote %zu frames to %s_NNN.png", paths.size(), stem.c_str());
                 return 0;
             }
             while (played < inputs.size()) playFrame();
-            camera = playerCamera(player, captureDisplay);
+            camera = pcPlayerCamera(player, captureDisplay == 2 ? 0 : captureDisplay);
             if (!playCameraArg.empty()) {  // --play-camera: a free camera instead
                 f32 yawDeg = 0, pitchDeg = 0;
                 std::sscanf(playCameraArg.c_str(), "%f,%f,%f,%f,%f", &camera.position.x, &camera.position.y,

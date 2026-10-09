@@ -5,6 +5,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
 
@@ -85,8 +86,15 @@ void APPAim::activeSet(bool on) {
     DRCApplication::activeSet(on);
     if (currentType_ != 1) return;
     if (!on) scopeEnd();
-    if (zoom2Hud_) zoom2Hud_->visibleSet(on);
-    if (zoom4Hud_) zoom4Hud_->visibleSet(on);
+    if (on && player_ && player_->actor && player_->actor->puppet())
+        // 0x101DB490 -> 0x101D8090 -> the actor's vt+0xA0 and the first-person
+        // puppet's vt+0x150 (0x100726C0): bit 0 is removed from its viewport mask.
+        g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
+    // 0x101DB490 clears the visible bit and queues a visibility update for both elements
+    // when mode 1 is activated. They exist for the DRC interface, but the PC scope movie
+    // leaves them hidden; 0x101D7A80 changes their frames without showing them.
+    if (zoom2Hud_) zoom2Hud_->flagsSet((zoom2Hud_->flags() & ~1u) | 2u);
+    if (zoom4Hud_) zoom4Hud_->flagsSet((zoom4Hud_->flags() & ~1u) | 2u);
 }
 
 bool APPAim::ready() {
@@ -128,6 +136,8 @@ void APPAim::shownPhase(f32 dt) {
     // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
     DRCApplication::shownPhase(dt);
     if (currentType_ != 1) return;
+    if (player_ && player_->actor && player_->actor->puppet())
+        g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
     scopeViewUpdate();
     scopeZoomUpdate();
     if (!scopeShown_) scopeEvent(true);
