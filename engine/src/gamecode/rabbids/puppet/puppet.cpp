@@ -237,6 +237,22 @@ void Puppet::zdmOn(i64 index) {
     for (i64 i = 0; ai.DYN_ZDMTypeGet(dyn_, i) != -1; i++) ai.DYN_ZDMFlagsSet(dyn_, i, 0, 2);
 }
 
+i32 Puppet::boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset) {
+    // 0x10272150
+    if (!table_) return -1;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const i32 link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), o));
+    if (offset) ai.TBL_LinkOffsetSet(table_, link, offset);
+    return link;
+}
+
+void Puppet::boneUnlink(i32& link) {
+    // 0x102722D0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (table_ && link != -1 && ai.TBL_LinkExists(table_, link)) ai.TBL_LinkDestroy(table_, link);
+    link = -1;
+}
+
 core::Mat4 Puppet::boneOrIdentity(u32 hash) const {
     // 0x10273E90
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

@@ -118,6 +118,9 @@ RENDERS=(
   "inventory_loot_popup||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 30~.;40~E;20~."
   "inventory_pickup_highlight||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~."
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
+  # Tab with a backpack (docs/gameplay/inventory.md 9.3, 9.4): the inventory screen over the kneel, the
+  # third-person puppet with its bag seen from the custom camera
+  "inventory_backpack_open||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
   "pistol_reloading||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;70~R"
   "pistol_slide||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;1~RMB"
   "pistol_trail||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB"

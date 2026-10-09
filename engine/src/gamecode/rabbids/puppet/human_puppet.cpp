@@ -238,9 +238,7 @@ void HumanPuppet::stopDyn() {
 
 void HumanPuppet::hammerUnlink() {
     // 0x102722D0(+0x2F8)
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (table_ && hammerLink_ != -1 && ai.TBL_LinkExists(table_, hammerLink_)) ai.TBL_LinkDestroy(table_, hammerLink_);
-    hammerLink_ = -1;
+    boneUnlink(hammerLink_);
 }
 
 const HumanPuppetFPS* HumanPuppet::puppetOfType(int kind) const {

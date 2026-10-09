@@ -13,6 +13,7 @@ namespace rabbids {
 namespace {
 
 constexpr i32 kSearchStart = 0x14A, kSearch = 0x14B, kSearchEnd = 0x14C;  // 330, 331, 332
+constexpr u32 kBagBone = 0x9BD6CFAB;  // the bag's bone (the ladder's SnapBox1's hash)
 
 // The actor's first-person puppet (+0xBC's vt+0x94(0))
 Puppet* firstPuppet(PlayableActor& a) { return a.puppet() ? a.puppet()->puppetOfKind(0) : nullptr; }
@@ -71,11 +72,18 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
             }
             break;
         case 1: {
-            // The bag, once a third-person puppet exists (+0xBC's vt+0x94(2)): the first-person
-            // puppet's backpack object (vt+0x1B8, m_BackpackTemplate's copy) rendered and linked to
-            // the bone 0x9BD6CFAB (0x10272150). [I] Not mirrored yet (a6): the views' SetupPuppets
-            // (0x100E47B0) makes the third-person puppet the actor's for the kneel
-            (void)bagLink_;
+            // The bag, once a third-person puppet exists (+0xBC's vt+0x94(2): the views' set-up,
+            // 0x100E47B0, made the actor's puppet the third person's for the kneel): its main
+            // puppet's (vt+0x94(0)) backpack object (vt+0x1B8, m_BackpackTemplate's copy,
+            // GPE_BackPack.obj) rendered (OBJ_ControlRenderSet) and linked to its bone 0x9BD6CFAB
+            // (0x10272150), kept (+0xC, 0x1000B810); the outfit's backpack part off
+            if (!bag_ && puppet && puppet->puppetOfKind(2))
+                if (auto* main = dynamic_cast<HumanPuppet*>(puppet->puppetOfKind(0)))
+                    if (zd_OBJ* b = main->backpackObject()) {
+                        g_AIFunctionTable->OBJ_ControlRenderSet(b, 1);
+                        bagLink_ = main->boneLink(b, kBagBone, nullptr);
+                        bag_ = b;
+                    }
             bodyPart8Show(a, false);
             const i32 cur = puppet ? puppet->actions().action() : -1;  // +0xE8
             if (!drc->inventoryShown()) {
@@ -113,7 +121,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
             Puppet* p = firstPuppet(a);
             if (p && 0.7f < p->actions().nodeRatio(-1)) {
                 if (cam) cam->firstPersonRequest(false);  // 0x101935F0(0)
-                // (The bag hidden and unlinked, 0x1001E210, OBJ_ControlRenderSet, 0x102722D0: none)
+                bagRelease(a);
                 bodyPart8Show(a, true);
                 state_ = 4;
             }
@@ -127,10 +135,20 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
     return result;
 }
 
+void zd_BehaviourBackpack::bagRelease(PlayableActor& a) {
+    // 0x100FADD0's state 3 and 0x100F8E00: the bag (+0xC, while it's there) hidden
+    // (OBJ_ControlRenderSet 0), its link undone on the main puppet (0x102722D0) and let go
+    if (!bag_) return;
+    g_AIFunctionTable->OBJ_ControlRenderSet(bag_, 0);
+    if (bagLink_ != -1)
+        if (Puppet* p = firstPuppet(a)) p->boneUnlink(bagLink_);
+    bag_ = nullptr;
+}
+
 void zd_BehaviourBackpack::exit(bool aborted) {
     // 0x100F8E00
     PlayableActor& a = *actor_;
-    // (The bag hidden and unlinked: none, as in the update)
+    bagRelease(a);
     if (aborted)
         if (DRCManager* drc = DRCManager::instance()) drc->closeAsk();  // 0x102ACC00
     a.raiseWeapon(true);  // 0x100E5870(1)
