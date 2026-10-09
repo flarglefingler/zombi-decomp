@@ -2,8 +2,8 @@
 
 A functionally accurate decompilation of **ZOMBI / ZombiU** (latest Steam release; `ZOMBI.exe` SHA-256 `900cdbc6eb92b61781dd72461cdf0eef13d5f05815cd6b44295bd4a0e3f0994e`, `Rabbids.win32.f.dll` SHA-256 `372248bfe1ccfc9c969940eb2beb92907108645b95d07912f6c2f16b18322383`).
 
-![progress](https://img.shields.io/badge/progress-~35%25-orange)
-![AI function table](https://img.shields.io/badge/AI%20function%20table-186%2F377%20(77%25%20of%20calls)-blue)
+![progress](https://img.shields.io/badge/progress-~50%25-orange)
+![AI function table](https://img.shields.io/badge/AI%20function%20table-199%2F377%20(80%25%20of%20calls)-blue)
 ![platform](https://img.shields.io/badge/platform-macOS%20%2F%20Metal-lightgrey)
 
 ![Front Gates in zd_viewer](data/github/preview.png)
@@ -27,28 +27,30 @@ In the viewer, `` ` `` opens the developer console. More in [docs/engine.md](doc
 **Done:**
 - the archives and every format the engine loads;
 - rendering: lighting, shadows, shafts, sky, water, fog, particles, decals, post-processing;
-- physics: collision, the character controller, and MOTION, with ragdolls;
+- physics: the character controller and MOTION (rigid bodies, ragdolls, props, hanging objects, queries), checked against the exe's own code;
 - animation;
-- the player: movement, the torch, crouching, vaulting, ladders, doors;
+- the player: movement, the torch, crouching, vaulting, ladders, doors, breathing;
 - the HUD, through FIRe, a reimplemented Flash 8 / AS2 player;
-- zombies: spawning, perception, brain, pathfinding, traversal, attacks, hit reactions, deaths;
-- melee and firearms, gore;
-- sound banks, ambiences and sound fields.
+- zombies: perception, brain, pathfinding, ladders, attacks, hit reactions, deaths, and every special type;
+- melee, firearms (automatic fire, the crossbow, scopes), gore;
+- sound: banks, ambiences, sound fields, reverb, occlusion through walls and doors;
+- the game flow: the session start, level scripts, missions and objectives, dialogues, area changes, rooms streamed behind doors;
+- the inventory: pickups, the weapon wheel, quick slots, quest items, the backpack's logic;
+- saves: beds, checkpoints, continue;
+- SDL3, the gamepad and rumble.
 
 **In progress:**
-- verifying every system against the original;
-- automatic weapons, muzzle flash, shell ejection;
-- special zombie types;
-- reverb and occlusion;
-- SDL3 and gamepads.
+- the rest of the level scripts' methods, mission by mission;
+- death and rebirth as the next survivor;
+- third-person views (the backpack's kneel, deaths);
+- the backpack screen on PC.
 
 **Not started:**
-- missions and level scripts, level streaming;
-- saves, death and rebirth;
-- the inventory, the Prepper pad;
+- cinematics and Bink videos;
+- the Prepper pad's scanner and map, the hammer;
 - menus and options, weather.
 
-`tools/regress.sh` (57 renders, 123 headless checks) has to pass before anything is merged. Specs are in [docs/](docs/); the plan is [docs/roadmap.md](docs/roadmap.md).
+`tools/regress.sh` (110 renders, 226 headless checks) has to pass before anything is merged. Specs are in [docs/](docs/); the plan is [docs/roadmap.md](docs/roadmap.md).
 
 ## Rules
 

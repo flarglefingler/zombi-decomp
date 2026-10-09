@@ -11,6 +11,7 @@
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
+#include "rabbids/bunny/horde/ai_horde.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
@@ -48,6 +49,7 @@
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/dialog/dialog.h"
 #include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/managers/tutorial_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -155,6 +157,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
     AI_Spawner_Template::methodsRegister();
+    registerClass<AI_Horde>();                  // 0x10173320
+    AI_Horde::methodsRegister();
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70
@@ -187,6 +191,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     Dialog::methodsRegister();
     registerClass<DialogManager>();             // 0x10299A40
     DialogManager::methodsRegister();
+    registerClass<TutorialManager>();           // 0x102F1CD0
+    TutorialManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<DynLoading>();                // 0x101B1520

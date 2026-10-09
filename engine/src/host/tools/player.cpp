@@ -697,6 +697,20 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kHorde: {
+                if (!seqLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.c) {
+                    case 1: return core::format("horde %s wave %d runs", name.c_str(), e.a);
+                    case 2:
+                        if (!e.text[0]) return core::format("horde %s wave %d enemy %d: the spawner made none", name.c_str(), e.a, e.b);
+                        return core::format("horde %s wave %d enemy %d spawns at %s", name.c_str(), e.a, e.b, e.text);
+                    case 3: return core::format("horde %s wave %d finished", name.c_str(), e.a);
+                    case 4: return core::format("horde %s over, switched off", name.c_str());
+                    case 5: return core::format("horde %s over, its waves again", name.c_str());
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");

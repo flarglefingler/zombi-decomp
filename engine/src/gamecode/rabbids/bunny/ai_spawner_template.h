@@ -49,6 +49,12 @@ public:
     BunnyActor* liveZombie() const;
     // +0x16C: a screamer's copy (its zombie gets the aura for a while, BunnyActor's take)
     void screamerSpawnSet() { screamer_ = true; }
+    // A horde's spawn (rabbids::EnemyInWave, 0x10171F8A after spawn()): its zombie placed at its
+    // entity's own position (+0x154 1), the spawner not saved (+0x140 m_Save 0)
+    void hordeSpawnSet() {
+        horde_ = true;
+        save_ = false;
+    }
     f32 timer() const { return timer_; }           // +0x15C
     f32 delay() const { return delay_; }           // +0x30 m_DelaiBeforeActivation
     const zd_ZombiTunning& tuning() const { return tuning_; }
