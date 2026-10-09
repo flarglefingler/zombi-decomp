@@ -4,6 +4,7 @@
 
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/curves.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
@@ -69,6 +70,7 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     drcLevel_ = tu.i("m_DRCUpgradeLevel");
     maxVerticalAngle_ = tu.f("m_MaxVerticalAngle");
     maxHorizontalAngle_ = tu.f("m_MaxHorizontalAngle");
+    recoilCurve_ = curveGet(tu.key("m_AimSniper_RecoilShoot"));
     padCoefScanner_ = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
     padCoefZoom2_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
     padCoefZoom4_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
@@ -140,6 +142,11 @@ void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
     scanTime_ = 0.0f;  // +0x3A0
+    if (on) {
+        // (the kick's time and flag cleared, +0x1DC / +0x1DA)
+        recoilTime_ = 0.0f;
+        recoilOn_ = false;
+    }
     if (currentType_ == 3) {
         scannerActiveSet(on);
         // Off: the closing phase at once (vt+0xA0(0) -> vt+0x94, 0x101D74B0)
@@ -217,7 +224,7 @@ void APPAim::shownPhase(f32 dt) {
     DRCApplication::shownPhase(dt);
     if (currentType_ == 3) {
         sightViews();  // 0x101D8090
-        viewUpdate();  // 0x101D6100
+        viewUpdate(dt);  // 0x101D6100
         // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
         openingZoom_ = scannerFocal_;
         if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
@@ -225,7 +232,7 @@ void APPAim::shownPhase(f32 dt) {
     }
     if (currentType_ != 1) return;
     sightViews();  // 0x101D8090
-    viewUpdate();  // 0x101D6100
+    viewUpdate(dt);  // 0x101D6100
     scopeZoomUpdate();
     if (!scopeShown_) scopeEvent(true);
 }

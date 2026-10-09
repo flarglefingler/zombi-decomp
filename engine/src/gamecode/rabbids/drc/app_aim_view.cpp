@@ -6,6 +6,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/matrix.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -32,7 +33,7 @@ void APPAim::viewOpen() {
     viewOffset_ = {viewBase_.m[12] - pos.x, viewBase_.m[13] - pos.y, viewBase_.m[14] - pos.z};
 }
 
-void APPAim::viewUpdate() {
+void APPAim::viewUpdate(f32 dt) {
     // 0x101D6100. The look: with the look action on in the input map's current page (0x1000A7B0:
     // the sniper's 0x107 in page 1, which its opening selects, 0x10196A90(1); the others' 0x11 in
     // page 0), the controller's look this frame (+0x198 / +0x19C, 0x100EFA70) by
@@ -75,7 +76,7 @@ void APPAim::viewUpdate() {
     else
         viewPitch_ = (pitch < 0.0f ? -1.0f : 1.0f) * pitchLimit;
     viewTurnPitch(m, pitch);
-    // (0x101DCDE0: the sniper's shot kick, m_AimSniper_RecoilShoot: [I] not mirrored, T81)
+    recoilKick(dt, m);  // 0x101DCDE0
     if (currentType_ == 3) {
         // The scanner's at the actor's puppet's head (vt+0x94(0)'s vt+0xF0; without one the base's
         // position) 0.17 m along the sight
@@ -98,7 +99,28 @@ void APPAim::viewUpdate() {
         g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
         g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
     }
+    view_ = m;                    // +0x1EC
     object->zd_MatrixSetM44(&m);  // (the object's vt+0x40)
+}
+
+void APPAim::recoilKick(f32 dt, core::Mat4& m) {
+    // 0x101DCDE0
+#pragma clang fp contract(off)
+    if (!recoilOn_ || !recoilCurve_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const f32 t = recoilTime_;
+    if (ai.MTH_FloatCurveMaxXGet(recoilCurve_) < t) {
+        recoilTime_ = 0.0f;
+        recoilOn_ = false;
+        return;
+    }
+    const core::Vec3 y{m.m[4], m.m[5], m.m[6]};
+    const core::Vec3 x{m.m[0], m.m[1], m.m[2]};
+    f32 v = ai.MTH_FloatCurve(recoilCurve_, t);  // 0x10011490
+    if (!zoomAtMin_) v = v * 0.5f;               // (+0x55C bit 0 clear: the second zoom)
+    const core::Vec3 lifted{0.0f * v + y.x, 0.0f * v + y.y, 1.0f * v + y.z};
+    viewTurnPitch(m, signedAngle(y, lifted, x));  // 0x10300540 about X
+    recoilTime_ = dt + recoilTime_;
 }
 
 void APPAim::viewTurnYaw(core::Mat4& m, f32 angle) {
