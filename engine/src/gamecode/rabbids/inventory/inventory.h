@@ -27,6 +27,9 @@ public:
 
     explicit Inventory(const reflx::View& values);
 
+    // 0x10053670: a gun type's ammunition (−1 for another type)
+    static i32 ammunitionTypeOf(i32 weaponType);
+
     // 0x1024A5F0: the game player (+0x58C) and, with one, the DRC manager's inventory application
     // (+0x580, 0x102AAB80(0xC)), which keeps this inventory (its +0x90C) [I: where the application
     // takes it, 0x101F7F80 / 0x101F9610, set here]
@@ -68,6 +71,10 @@ public:
     // has no instance here (ai::EngineInterface::zd_ModelValuesRead), and the template's item instance
     // the original makes and keeps isn't made (docs/deviations.md T71)
     bool templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const;
+    // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
+    // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
+    // model's values, as above
+    bool templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const;
     // 0x1024A530: the type's pickup prefab (m_InventoryItemsTemplate), null without
     zd_OBJ* itemTemplate(i32 type) const;
 

@@ -176,6 +176,12 @@ public:
         const u32 i = action - 0x100;
         return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i];
     }
+    // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
+    // 0x10004860) while the controller's set is its group, 1 (0x1000A7B0): the dead-zoned left
+    // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
+    // W / S / D / A). False in another set. ([I] The pad's slot (+4) and the game flow's sequence
+    // check (0x10288D60) pass, as for the move stick.)
+    bool menuStick(core::Vec3* out) const;
     // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
     // applications'), which 0x10196A90 sets (each action's condition told whether its group is the
     // set, vt+0x24: [I] the conditions aren't mirrored)

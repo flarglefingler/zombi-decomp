@@ -145,7 +145,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     batteryTimeout_ = t.f("m_flashLight_BatterieTimeout");
     minToBlink_ = t.f("m_flashLight_BatterieMinToBlink");
     batteryBlinkCurve_ = curveGet(t.key("m_flashLight_BatterieBlink"));
-    // (m_flashLight_BatterieMinToOrange has no reader in the DLL: the HUD's)
+    minToOrange_ = t.f("m_flashLight_BatterieMinToOrange");  // (the inventory screen's, 0x101FCFD0)
     flashLightUser_.actor = this;
 }
 

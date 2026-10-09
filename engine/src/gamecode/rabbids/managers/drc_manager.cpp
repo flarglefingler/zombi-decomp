@@ -106,8 +106,70 @@ void DRCManager::appsInit() {
     // same fill written out)
     for (i32 t : {11, 17, 16, 21, 22, 31, 26, 28, 29, 30, 10, 24, 25, 27, 19, 32}) entryFill(t);
     for (i32 t : {12, 7, 18, 20, 23}) entryFill(t);
-    // (FIRe's dps_application_* elements, the game manager's +0x1083 = 1, +0x6E0's flags: [I] not
-    // mirrored)
+    // The FIRe elements (vt+0x58 on their players). (The game manager's +0x1083 = 1 and +0x6E0's
+    // flags: [I] not mirrored)
+    struct Made {
+        zd_Element at;
+        u32 player;
+        const char* name;
+    };
+    static constexpr Made kMade[] = {
+        {kAllItems, 2, "dps_application_backpack_all_items"}, {kHack, 4, "dps_application_hack"},
+        {kMinimap, 7, "dps_application_minimap"},             {kBackpack, 2, "dps_application_backpack"},
+        {kScanner, 4, "dps_application_scanner"},             {kWeaponLevel, 2, "dps_application_weapon_level"},
+        {kElQuestItems, 2, "dps_quest_items"},                  {kCctv, 1, "dps_cctv"},
+        {kWorkbench, 1, "dps_workbench"},                     {kBackWorkbench, 1, "dps_back_workbench"},
+        {kTags, 1, "dps_tags_application"},                   {kDigicode, 1, "dps_digicode"},
+        {kMashing, 1, "dps_mashing_application"},             {kElMacroMap, 2, "dps_macro_map"},
+        {kMacroMapContent, 2, "dps_macro_map_content"},       {kMcNotebook, 2, "dps_mc_notebook"},
+        {kNotebookApp, 1, "dps_notebook_application"},        {kCharacterId, 2, "dps_character_id"},
+        {kTimeSurvived, 2, "dps_time_survived"},              {kJam, 2, "dps_jam"},
+    };
+    for (const Made& m : kMade)
+        elements_[m.at] = g_FIRe_FIRe_Interface ? g_FIRe_FIRe_Interface->zd_MovieElementCreate(m.player, m.name) : -1;
+}
+
+void DRCManager::elementsShow(const DRCApplication* app) {
+    // 0x102AF880
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    if (!fire) return;
+    auto show = [&](u32 player, zd_Element e, bool on) { fire->movieElementSetVisible(player, elements_[e], on); };
+    show(2, kHack, false);  // (the DLL's: +0x678 on player 2, whose element is player 4's)
+    show(2, kBackpack, false);
+    show(2, kAllItems, false);
+    show(4, kScanner, false);
+    show(2, kWeaponLevel, false);
+    show(2, kElQuestItems, false);
+    for (zd_Element e : {kCctv, kWorkbench, kBackWorkbench, kTags, kDigicode, kMashing}) show(1, e, false);
+    show(2, kElMacroMap, false);
+    show(2, kMacroMapContent, false);
+    show(1, kNotebookApp, false);
+    show(2, kMcNotebook, false);
+    show(2, kCharacterId, false);
+    // (The HUD's GamePad part's mission recap element on player 2, hidden: [I] its element isn't
+    // made here)
+    auto at = [&](i32 type) { return 0 <= type && type < kTypes ? entries_[size_t(type)].app : nullptr; };
+    if (!app) return;
+    if (app == at(kInventory)) {
+        show(2, kBackpack, true);
+        show(2, kAllItems, true);
+    } else if (app == at(kQuestItems)) {
+        show(2, kElQuestItems, true);
+    } else if (app == at(kMacroMap)) {
+        show(2, kElMacroMap, true);
+        show(2, kMacroMapContent, true);
+    } else if (app == at(23)) {
+        show(2, kWeaponLevel, true);
+    } else if (app == at(9)) {
+        show(2, kHack, true);
+    } else if (app == at(25)) {
+        show(1, kNotebookApp, true);
+    } else if (app == at(22)) {
+        show(2, kCharacterId, true);
+    } else if (app == at(kAim)) {
+        show(7, kMinimap, false);
+    }
+    // (The minimap's, 21's (the mission recap) and 16, 26..30 and 32's: [I] not mirrored applications)
 }
 
 void DRCManager::entryFill(i32 type) {
@@ -229,6 +291,14 @@ void DRCManager::sniperOpen() {
         current_ = kSniper;
 }
 
+void DRCManager::tenOpen() {
+    // 0x102AC5F0
+    zd_Entry& e = entries_[10];
+    if (!e.present) return;
+    if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = 10;
+    e.activeSet(true);  // (+0x16C's vt+0x70(1), with an instance)
+}
+
 void DRCManager::sniperClose() {
     // 0x102ACBB0: the sniper entry's present byte at +0x11C gates the exit; current 7 -> -1.
     if (!entries_[kSniper].present) return;
@@ -274,7 +344,7 @@ void DRCManager::requests() {
     } else if (close_) {
         if (current_ != -1 && held) current_ = kMiniMap;
         close_ = open_ = false;
-        // (0x102AF880: the screen's elements for the current application, [I] the screens' package)
+        elementsShow(applicationAt(current_));  // 0x102AF880
     }
     // (Neither: the carousel's +0x62C / +0x62D and the touch zones' requests +0x628 / +0x629, and
     // the rest of the touch: [I] the GamePad's)

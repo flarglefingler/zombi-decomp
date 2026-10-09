@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 #include <vector>
 
 #include "core/math.h"
@@ -12,13 +13,15 @@
 // 12): the GamePad's inventory application, which holds the inventory's counts: 30 slots of {type,
 // count, countMax} (a weapon's count is its clip's rounds), the equipped slot and the current type.
 // docs/gameplay/inventory.md 2.2–6. What's mirrored is the slots' model (the load, the add, the
-// counts, the selection's and the wheel's queries, the shot's and the transfer's counts); its
-// screen (its update, the drag and drop, the HUD_COMMANDER elements) is the backpack's
-// (inventory.md 9), not yet.
+// counts, the selection's and the wheel's queries, the shot's and the transfer's counts) and its
+// screen (HUD_COMMANDER's elements, their state, the keys and the use: inventory.md 9.4) without
+// the GamePad's touch (the drag and drop, the touch zones) and the looting.
 namespace rabbids {
 
 class Inventory;
 class PlayableActor;
+class zd_HudBagItem;
+class zd_HudElement;
 
 // The save's inventory layout (rabbids_save::InventoryLayout) and current item
 // (rabbids_save::PlayerInventoryState): what the load (0x101F9610) reads
@@ -51,14 +54,13 @@ public:
     void zd_Init() override;
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
-    // 0. [I] The screen's parts (vt+0x64, the DRC manager's screen states +0x6C8 / +0x6D4, the
-    // drag and drop 0x101FCC40, 0x101FD700, 0x101FA990, 0x101FD4B0, 0x101F39A0, 0x101F4790,
-    // 0x101FF6A0) are the screens' package (docs/gameplay/inventory.md 11, 4d)
+    // 0; the screen's layout (0x101FCC40), keys (0x101FA990) and state (0x101F4790). [I] Not the
+    // touch's parts (vt+0x64, 0x101FD700, 0x101F39A0: never on PC), the loot list (0x101FD4B0), the
+    // DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine slots (0x101FF6A0)
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
     // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
-    // taken. [I] The screen's elements it makes once (+0x8E0: the 30 slots' bag_<n>, the 32
-    // Loot<n>, …) are the screens' package
+    // taken; the screen's elements made once (screenElementsMake)
     bool ready() override;
     // vt+0x70 (0x101F9ED0): on or off: the base's (0x101CF350: for the inventory the controller's
     // action set only), the game player found; on: the DRC manager's "entering" event (+0x6E0's
@@ -71,6 +73,8 @@ public:
     void activeSet(bool on) override;
     // +0x9C4: looting a container (0x101FA320 with one: [I] the containers aren't mirrored, never)
     bool looting() const { return looting_; }
+    // +0x878: the slot the screen's selection is on
+    i32 selection() const { return selection_; }
     // 0x101FA320(0): the looting ended (+0x9C8 the container's reference and +0x9C4 cleared; with
     // one and on, its items back 0x101F4690, 0x10093150, 0x10177710: [I] none)
     void lootEnd() { looting_ = false; }
@@ -147,6 +151,123 @@ public:
     static void methodsRegister();
 
 private:
+    // --- The screen (app_inventory_screen.cpp; docs/gameplay/inventory.md 9.4): HUD_COMMANDER on
+    // FIRe's player 2 ---
+    // A slot's or a loot entry's screen part (the DLL's entries are 0x1C: {type, count, countMax,
+    // x +0xC, y +0x10, its bag item +0x14, its sound played +0x18})
+    struct zd_SlotScreen {
+        f32 x = 0, y = 0;                          // +0xC, +0x10: its place (0x101FCC40)
+        std::unique_ptr<zd_HudBagItem> element;   // +0x14: bag_<n> / Loot<n>
+        bool sounded = false;                      // +0x18: its notice (sound 8) played
+    };
+    // 0x101F7F80's elements, once (+0x8E0): the 30 slots' bag items (bag_<n>, AddBagItemEvent), the
+    // 32 loot entries' (bag_Loot<n>), the dragged item's (dps_dragNdrop); false while they're
+    // new (the next 10 calls, +0x8E4), then the movie's: dps_background_inventory, dps_trash, the
+    // empty slots' and the lootable's texts and title, the loot type, the backpack type, the
+    // scroll bar and the two tabs, the trash's place and size (+0x990..+0x99C), the scroll bar's
+    // frame 1; the letter's timer (+0x9FC) 0
+    bool screenElementsMake();
+    // 0x101FCC40: the slots' and the loot entries' places in two columns of the slot size
+    // (+0x13C), the alpha toward 1 (0.5 while dragging), the dragged item's place on the stage
+    void screenLayout(f32 dt);
+    // 0x101F4790: the elements' state sent: setSlotPositionEvent, the holsters', the slots' and the
+    // loot entries' bag items (their types, frames, places, sizes, counts), the quick slots'
+    // setQuickSlotEvent, the dragged item, the trash, the application's backpack element, then
+    // 0x10200800
+    void screenUpdate(f32 dt);
+    // 0x101FA190: a slot's frame (1 the equipped, 2 another, 3 not a target of the dragged item)
+    void slotFrameSet(i32 slot);
+    // --- The keys (app_inventory_keys.cpp; docs/gameplay/inventory.md 9.4) ---
+    // 0x101FA990, each update with a controller: while on (the menus' set), the selection by the
+    // stick (0x110), the quick slots' keys (0x115..0x118) and their old icon's blink, R's drop
+    // (0x101), E's use (0x103), the item's information and the slots' scrolling; on or off, the
+    // game's quick-slot keys (11..14, set 0) use their slots. The looting's parts (the loot list's
+    // selection, its take, T's side 0x106) aren't reached: no looting here
+    void screenKeys();
+    // 0x101FA990's R: the selected slot's item dropped at the feet (0x100DEA90), its instance
+    // forgotten when none is left, the slot emptied, the notice 2, its hotkey cleared; the bat, the
+    // pistol, the torches, the quest items and the equipped slot refused (the notice 6)
+    void drop();
+    // 0x101FA990's information: displayItemInfoEvent on player 2 (0x101F5F60) with the item's
+    // m_OasisItemInfos texts (0x101F6FC0, 0x10010D10)
+    void itemInfoSend();
+
+    // --- The use (app_inventory_use.cpp; docs/gameplay/inventory.md 9.4) ---
+    // 0x101F8B30: the slot's item used: a weapon or a throwable taken out (behaviour 0x25, mode 2;
+    // `forced` skips CanDo), the torch switched, a medicine taken (0x101F61B0), an ammunition
+    // stack picked for the reload (off only), 0x130's application 10; true when handled
+    bool use(i32 slot, bool forced);
+    // 0x101F61B0: a medicine's heal (m_Pickable_HealRatio of the maximum, or 0xD3..0xD5's
+    // m_Pickable_HealProba at a random x) and its sounds; false at full health or while behaviour
+    // 0x3D runs
+    bool medicineUse(i32 type);
+    // 0x101F9580: `n` taken from an entry, emptied at 0
+    void consume(Slot& s, i32 n);
+    // 0x101F69A0: `slot` itself when a hotkey holds it, else -1 (what the medicine's use takes for
+    // the hotkey's index: docs/known-bugs.md #107)
+    i32 hotkeyHolding(i32 slot) const;
+    // The i32 at +0x894 + 4 i (the hotkeys, their types and counts, the blink): what the medicine's
+    // use writes as hotkeys_[i] (#107); null from +0x8C8 on ([I] the rest of the layout isn't kept)
+    i32* hotkeyWord(i32 i);
+    // 0x101F9400: the drag ended (nothing is dragged on PC: [I] its touch times +0x9AC, +0x838,
+    // +0x83C aren't kept)
+    void dragCancel();
+
+    // 0x10200800: the application's backpack element's frame (3 not looting), the backpack type's
+    // frame (11 big, 10 medium, 1 else), the tabs updated. [I] The looting part isn't mirrored
+    void screenBackpackUpdate();
+    // 0x101FCFD0: a torch slot's (0x1F6 / 0x1F7) battery as its count (the actor's +0xEC0 rounded
+    // up), the maximum 99, its colour modes by the actor's warnings (+0xA70, +0xA74); its type by
+    // the torch's state (+0x950)
+    void torchCounts(Slot& s, i32* countMode, i32* maxMode) const;
+
+    std::array<zd_SlotScreen, kSlots> slotScreen_{};  // the slots' (+0x144's)
+    std::array<zd_SlotScreen, 32> lootScreen_{};      // the loot entries' (+0x490's)
+    std::unique_ptr<zd_HudBagItem> drag_;             // +0x824: dps_dragNdrop
+    std::unique_ptr<zd_HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
+    i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
+    f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
+    i32 lootCount_ = 0;          // +0x130: the loot entries
+    f32 slotSize_ = 0;           // +0x13C (the update's 0.0995)
+    f32 lootSize_ = 0;           // +0x140 (0.1)
+    i32 selection_ = 0;          // +0x878
+    i32 lootSelection_ = 0;      // +0x868
+    i32 dragged_ = -1;           // +0x854: the dragged entry, −1 none
+    bool draggedLoot_ = false;   // +0x85C
+    i32 dragFrames_ = 0;         // +0x858
+    Slot draggedItem_{};         // +0x810
+    f32 dragX_ = 0, dragY_ = 0;  // +0x81C, +0x820
+    f32 dragScale_ = 1;          // +0x8DC
+    i32 quickSent_[4] = {-1, -1, -1, -1};  // +0x884: the quick slots last sent
+    i32 quickBlink_ = -1;        // +0x8C4: a quick slot's old slot, its icon cleared after the blink
+    f32 quickBlinkTimer_ = 0;    // +0x8C8: the blink's time left (the controller's vt+0xA8, 0.35 s)
+    f32 selectTimer_ = 0;        // +0x87C: toward 50 (3 / s); the stick moves the selection past 20
+    f32 lootSelectTimer_ = 0;    // +0x86C: the loot list's
+    i32 columnFirst_ = 0;        // +0x870: the first column shown (two slots a column)
+    i32 columnLast_ = 6;         // +0x874: the last
+    i32 lootColumnFirst_ = 0;    // +0x860
+    i32 lootColumnLast_ = 6;     // +0x864
+    bool scrolling_ = false;     // +0x880: the scroll bar's ratio set this frame
+    f32 scrollRatio_ = 0;        // +0x978: the slots' scroll (0..1)
+    f32 lootScrollRatio_ = 0;    // +0x97C
+    // m_OasisItemInfos (+0x11C, rabbids::AppInventory::Oasis, hash 0x4150C97D, 0xC each): an item
+    // type's title and description in the application's text file 1
+    struct zd_Oasis {
+        i32 item = -1;         // m_Item
+        i32 title = -1;        // m_Title
+        i32 description = -1;  // m_Description
+    };
+    std::vector<zd_Oasis> oasis_;
+    f32 alphaTarget_ = 1;        // +0x8FC
+    f32 alpha_ = 0.5f;           // +0x900
+    f32 xOffset_ = 0;            // +0x984
+    f32 yOffset_ = 0.4f;         // +0x908
+    f32 dragSize_ = 68;          // +0x9E4
+    bool elementsMade_ = false;  // +0x8E0
+    i32 elementsWait_ = 0;       // +0x8E4
+    bool trashShown_ = false;    // +0x920
+    bool backpackShown_ = false; // +0x92C
+    i32 backpackFrame_ = 0;      // +0x9D0
     // 0x101F9610's loop: slot i loaded from the layout's item (the torch's state, the clamps, the
     // type's instance)
     void slotLoad(i32 i, const zd_InventoryLayout::Item& item, PlayableActor* actor);
@@ -194,6 +315,7 @@ private:
     bool naked_ = false;                     // +0x9DC
     bool ready_ = false;                     // +0x910
     bool looting_ = false;                   // +0x9C4
+    bool lootRight_ = false;                 // +0x9C5: the loot's side (looting)
     void* hudDrc_ = nullptr;                 // +0x9E0: the HUD's GamePad part
     f32 letterTimer_ = 0;                    // +0x9FC
 };

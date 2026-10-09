@@ -19,7 +19,11 @@ StringStruct::StringStruct(const reflx::View& values, const char* name) {
 std::string StringStruct::text() const {
     // 0x10010D10
     if (!owner) return {};
-    zd_OBJ* o = g_ai_EngineInterface->zd_ObjectGet(owner);
+    return textOf(g_ai_EngineInterface->zd_ObjectGet(owner), txtRank, txdRank, subRank);
+}
+
+std::string StringStruct::textOf(zd_OBJ* o, i32 txtRank, i32 txdRank, i32 subRank) {
+    // 0x10010D10
     if (!o) return {};
     zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(o, 8, 0);
     if (!txt || !g_TeXTs_DialogSDK_Interface) return {};

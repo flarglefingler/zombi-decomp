@@ -266,6 +266,14 @@ public:
     // and the follow (+0x1CC) set on the helper's tracked list, not on the one it played into
     // (docs/known-bugs.md #71)
     void playItem(i32 item, i32 kitRank);
+    // 0x10274DB0 (what the actor's vt+0x9C reaches): `next` (+0x1E0) of the kit of rank `nextKitRank`
+    // (+0x1E8) to play once `item`'s instance (+0x1E4, kept by playItem into +0x1EC) has ended
+    // (0x10274D00, in 0x10275000)
+    void playAfter(i32 next, i32 nextKitRank, i32 item) {
+        nextItem_ = next;
+        nextKitRank_ = nextKitRank;
+        recordedItem_ = item;
+    }
     // 0x10274FB0: whether the own list plays (+0x1C8); off, the list stopped (0x1003A440) and its
     // item 0x52 asked for, which the off flag keeps from playing
     void soundsAlwaysSet(bool on);
@@ -394,7 +402,9 @@ protected:
     bool soundsAlways_ = true;          // +0x1C8: plays into its own list too
     i32 followMode_ = 0;                // +0x1CC: nonzero, each play follows the object with it
     bool soundParam10_ = false;         // +0x270: instance parameter 10 after each play (1 or 0)
+    i32 nextItem_ = -1;                 // +0x1E0: the item played once the recorded one ends
     i32 recordedItem_ = -1;             // +0x1E4: the item whose instance +0x1EC keeps
+    i32 nextKitRank_ = -1;              // +0x1E8
     i32 recordedInstance_ = -1;         // +0x1EC
     zd_SoundInstanceList wetSounds_{{-1}, -1};   // +0x18C: untracked (0x10039B10 in the init)
     zd_SoundInstanceList stepSounds_{{-1}, -1};  // +0x1A0: untracked, the footsteps' and landing's

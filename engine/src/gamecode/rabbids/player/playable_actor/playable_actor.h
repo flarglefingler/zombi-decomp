@@ -310,6 +310,9 @@ public:
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     void flashLightLoad(bool on, f32 battery);
+    // 0x100E2470: the torch on or off (its sound), the drain while off (+0xECD), the battery shown
+    // (the inventory's use of a torch slot, 0x101F8B30, too)
+    void flashLightSetOn(bool on, bool drain);
     // Tools only (docs/deviations.md 7): a weapon given through the inventory, as a save's layout
     // loaded would hold it (zd_player / zd_viewer --give): its type's slot with `clip` rounds (−1:
     // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
@@ -441,6 +444,10 @@ public:
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
+    // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
+    // screen's torch counts, 0x101FCFD0)
+    f32 batteryMinToBlink() const { return minToBlink_; }
+    f32 batteryMinToOrange() const { return minToOrange_; }
     f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
 
     // Exec_SwitchPlayerFlashLightMode (0x10022F90), the scripts' way to drive the torch: 0 clears
@@ -502,7 +509,6 @@ private:
 
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0
-    void flashLightSetOn(bool on, bool drain);              // 0x100E2470
     void flashLightSetBeam(bool high);                      // 0x100E2550
     bool thirdPerson() const;                               // 0x100E0700
     core::Mat4 flashLightFrame() const;                     // the frame the torch follows
@@ -684,6 +690,7 @@ private:
     f32 fillinSpeed_ = 0;                        // +0xA68 m_flashLight_BatterieFillinSpeed
     f32 batteryTimeout_ = 0;                     // +0xA6C m_flashLight_BatterieTimeout
     f32 minToBlink_ = 0;                         // +0xA70 m_flashLight_BatterieMinToBlink
+    f32 minToOrange_ = 0;                        // +0xA74 m_flashLight_BatterieMinToOrange
     zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
     zd_OBJ* flashLight_ = nullptr;               // +0xE68: the torch, a copy of the template

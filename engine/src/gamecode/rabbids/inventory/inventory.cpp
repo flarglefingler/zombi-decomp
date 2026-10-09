@@ -1,6 +1,7 @@
 #include "rabbids/inventory/inventory.h"
 
 #include "rabbids/class_registration.h"
+#include "rabbids/curves.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/interfaces.h"
@@ -9,10 +10,8 @@
 
 namespace rabbids {
 
-namespace {
-
-// 0x10053670: a weapon type's ammunition (−1 none)
-i32 ammunitionType(i32 weaponType) {
+i32 Inventory::ammunitionTypeOf(i32 weaponType) {
+    // 0x10053670
     switch (weaponType) {
         case 1: case 0xE: return 0x65;
         case 2: case 0xF: case 0x10: return 0x66;
@@ -33,12 +32,16 @@ i32 ammunitionType(i32 weaponType) {
     }
 }
 
+namespace {
+
 // A model object's PickableObject's values (the original reads the model's instance, 0x100D9000; a
 // model has no instance here: ai::EngineInterface::zd_ModelValuesRead, docs/deviations.md T71)
 struct zd_PickableValues {
     bool read = false;
     i32 count = 0, max = 0;
     u32 templateItem = 0;
+    f32 healRatio = 0;   // m_Pickable_HealRatio (+0x444)
+    u32 healProba = 0;   // m_Pickable_HealProba (+0x448), a curve
 };
 zd_PickableValues pickableValues(zd_OBJ* model) {
     zd_PickableValues v;
@@ -56,6 +59,8 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
                 out.count = r.view().i32Field("m_Pickable_CapacityCount").value_or(0);
                 out.max = r.view().i32Field("m_Pickable_CapacityMax").value_or(0);
                 out.templateItem = r.view().keyField("m_TemplateItem_Reference").value_or(0);
+                out.healRatio = r.view().f32Field("m_Pickable_HealRatio").value_or(0.0f);
+                out.healProba = r.view().keyField("m_Pickable_HealProba").value_or(0);
                 out.read = true;
             },
             &v);
@@ -145,6 +150,14 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     const bool w = v.templateItem && weaponCapacity(v.templateItem, &c);
     if (weapon) *weapon = w;
     if (capacity) *capacity = c;
+    return true;
+}
+
+bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const {
+    const zd_PickableValues v = pickableValues(itemTemplate(type));
+    if (!v.read) return false;
+    *ratio = v.healRatio;
+    *proba = v.healProba ? curveGet(v.healProba) : nullptr;
     return true;
 }
 
@@ -250,7 +263,7 @@ i32 Inventory::currentCount() const {
 
 i32 Inventory::ammunitionOf(i32 weaponType) const {
     // 0x1024A590 (the application isn't tested: [I] always there with the player)
-    return app_ ? app_->ammunition(ammunitionType(weaponType)) : 0;
+    return app_ ? app_->ammunition(ammunitionTypeOf(weaponType)) : 0;
 }
 
 i32 Inventory::ammunitionCount(i32 type) const {
