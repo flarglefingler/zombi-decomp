@@ -59,6 +59,9 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     all.reserve(scene.instances.size() + scene.hiddenInstances.size());
     for (const k3d::DrawInstance& inst : scene.instances) all.push_back(&inst);
     for (const k3d::DrawInstance& inst : scene.hiddenInstances) all.push_back(&inst);
+    viiLightmaps.clear();
+    for (const k3d::DrawInstance* ip : all)
+        if (ip->lightmapKey) viiLightmaps[ip->viiKey] = ip->lightmapKey;
     for (const k3d::DrawInstance* ip : all) {
         const k3d::DrawInstance& inst = *ip;
         if (inst.lodLevels.empty()) {
