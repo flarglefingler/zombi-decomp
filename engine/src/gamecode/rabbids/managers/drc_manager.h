@@ -52,6 +52,12 @@ public:
 
     // DAT_1038D7B4 +0x5C, null without either
     static DRCManager* instance();
+    // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
+    // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0), Exec_DisplayInteractMessageWithDRC
+    // (0x102A9E80 -> 0x102AAA30)
+    static void methodsRegister();
+    // 0x102AA9C0's: the GamePad tutorial `slot`'s state (+0x6C4 + slot × 4) 2 (shown) or 5 (hidden)
+    void tutorialSet(i32 slot, bool visible) { tutorials_[size_t(slot)] = visible ? 2 : 5; }
 
     // vt+0x48 (0x102AB360), from the AI manager's init (0x10284DB0): every listed application's
     // manager (+0x94, 0x102A9DB0), then the table's entries (0x102AA660) for the types in its order
@@ -65,9 +71,9 @@ public:
     void appsInit();
     // vt+0x4C (0x102ACE00), from the AI manager's update: in the campaign, once ready (0x102AB000):
     // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the switch
-    // (0x102AD010), the close by the keys (0x102AD320), Tab (0x102AE1D0); then +0x6E0's events moved
-    // on. [I] The call buttons (0x102AE350), the jamming (0x102AE7A0) and the tutorials' states
-    // (0x102AE110) aren't mirrored
+    // (0x102AD010), the close by the keys (0x102AD320), the tutorials' states (0x102AE110), Tab
+    // (0x102AE1D0); then +0x6E0's events moved on. [I] The call buttons (0x102AE350) and the jamming
+    // (0x102AE7A0) aren't mirrored
     void update(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
@@ -95,6 +101,21 @@ public:
     // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
     void tenOpen();
     void sniperClose();
+    // --- The scanner (rabbids/managers/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
+    // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
+    // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's
+    // group isn't 0; turned on (vt+0x70(1)) and the scanner's enter (+0x6E0's 0x20, seen as 0x80 the
+    // next frame: Test_EnterScanner)
+    void scannerOpen();
+    // 0x102ACDC0 (behaviour 0x47's exit, 0x100F9FB0): when current, none current (−1) and the
+    // scanner's exit (0x40, seen as 0x100: Test_ExitScanner)
+    void scannerClose();
+    // +0x660: the pad jammed by a jammer (the jamming 0x102AE7A0). [I] Not mirrored: never
+    bool jammed() const { return false; }
+    // +0x69C: dps_application_scanner on FIRe's player 4, which the scanner shows while it runs
+    i32 scannerElement() const { return elements_[kScanner]; }
+    static constexpr u32 kScannerEntering = 0x20, kScannerExiting = 0x40;
+    static constexpr u32 kScannerEntered = 0x80, kScannerExited = 0x100;
     bool ready() const { return ready_; }  // +0x5B8
     // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1
     bool groupOneOff() const { return groupOneOff_; }
@@ -112,6 +133,12 @@ public:
     // (the inventory's dps_application_backpack and dps_application_backpack_all_items on player 2,
     // the quest items' dps_quest_items, …)
     void elementsShow(const DRCApplication* app);
+    // The minimap's on or off (its entry's vt+0x70; rabbids/managers/drc_manager_minimap.cpp). [I]
+    // rabbids::MiniMap isn't mirrored: of its vt+0x70 (0x101EBEF0) only its shown flag (+0xC4) and,
+    // turned on while not shown, the elements laid out for it (0x102AF880 with it: all hidden, then
+    // player 2's +0x674 and player 7's dps_application_minimap shown), so an application's elements
+    // (the scanner's, …) go when the minimap comes back
+    void minimapActiveSet(bool on);
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
@@ -138,6 +165,8 @@ public:
     // +0x6E0
     u32 events() const { return events_; }
     void eventSet(u32 bits) { events_ |= bits; }
+    // A bit of +0x6E0 set or cleared (the scanner's 0x1000000 as its look's flag, 0x101DBA40)
+    void zd_EventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
     // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
     const zd_BehaviourHandle& backpackBehaviour() const { return backpack_; }
 
@@ -194,6 +223,11 @@ private:
     // falling (its fall reference 5 cm or more above its object): close (0x102AA5F0). [I] Its
     // GamePad parts (the touch's +0x5E8, the screen fade +0x5E0, the carousel) aren't mirrored
     void closeInput();
+    // 0x102AE110 (rabbids/managers/drc_manager_methods.cpp): the five GamePad tutorials' states
+    // (+0x6C4..+0x6D4): 2 → 3 unless the current application is the aim (18), 3 → 2 when it is, 4 → 1,
+    // 5: the TV's tutorial of the slot (0x102AAF90: tutorials 10 to 14) shown by the tutorial manager
+    // (0x102F1410(1, id, −1)), then 6
+    void tutorialsUpdate();
     // 0x102AE1D0: with a backpack, player 0's actor on the ground (vt+0xCC: its puppet's vt+0x164),
     // the game player's controller with a pad, the game manager's 0x10288D60 ([I] true): unless the
     // scope (action 5) is held, Tab (action 25) held and changed asks to open (+0x62B)
@@ -234,6 +268,7 @@ private:
     zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
     zd_Player* player_ = nullptr;               // +0x5BC: the game player 0
+    std::array<i32, 5> tutorials_{};            // +0x6C4: the GamePad tutorials' states (0 at the reset)
     PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
     bool close_ = false;                        // +0x62A
     bool open_ = false;                         // +0x62B
@@ -241,6 +276,7 @@ private:
     i32 current_ = -1;                          // +0x658
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
+    bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part

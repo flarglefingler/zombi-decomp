@@ -1,0 +1,57 @@
+#pragma once
+
+#include "rabbids/gpe/scanner/scanner_pickable.h"
+
+// rabbids::MiniMap_Objective (hash 0x299AA557, size 0x118, registration 0x101F03C0 over
+// rabbids::ScannerPickable, factory 0x101F0380 -> 0x101DED40, vtables 0x1033C368 / 0x1033C3BC): a
+// mission objective's marker, the AI modifier the mission manager applies while its objective is
+// active (m_MiniMapObjective, 0x1001AFB0). As a scanner pickable it's always analysed (type 0x56,
+// 0x101E08D0) and in reach of the scanner. docs/gameplay/scanner.md 2.
+namespace rabbids {
+
+class MiniMap_Objective final : public ScannerPickable {
+public:
+    static constexpr const char* kClassName = "rabbids::MiniMap_Objective";
+    static constexpr u32 kHash = 0x299AA557;
+
+    // 0x101F0380 with the reflected fields (0x101F03C0)
+    explicit MiniMap_Objective(const reflx::View& values);
+
+    // 0x101F03C0's methods (vt+0x28): ApplyOn_CB (0x101F00E0 -> 0x101F01B0) and ApplyOff_CB
+    // (0x101F00B0 -> 0x101F0180)
+    static void methodsRegister();
+
+    // vt+0x18 (0x101F01E0): the engine's apply events (0x14FFFF, 0x15FFFF) to ApplyOn_CB and
+    // ApplyOff_CB (0x1000B280: [I] not hooked, docs/deviations.md T27 (1)); with the minimap, listed on
+    // it (0x101E0630: [I] not mirrored); with the mission manager, its objective (0x102E6BB0 by
+    // m_mission_enumID and m_objective_enumID) takes it as its marker (+0x3C, its object's reference)
+    // and it's applied as the objective is active (+0x38) (without that objective, applied when the
+    // manager's list +0x58 has m_objective_enumID, 0x102E6B00: [I] not mirrored, not applied); without
+    // the manager applied; its floor when it has one (+0x110: 0x101E1F90); its AI modifier applied or
+    // not (MDF_ControlApplySet)
+    void zd_Start() override;
+
+    // 0x101F0720: the floor (the scanner pickable's, 0x101E1F90, then +0x114, +0x110 set)
+    void floorSet(i32 floor) {
+        ScannerPickable::floorSet(floor);
+        objectiveFloor_ = floor;
+        useObjectiveFloor_ = true;
+    }
+
+    i32 missionEnumId() const { return missionEnumId_; }      // m_mission_enumID (+0xF0)
+    i32 objectiveEnumId() const { return objectiveEnumId_; }  // m_objective_enumID (+0xF8)
+    i32 icon() const { return icon_; }                        // m_icon (+0x100)
+    f32 circleRadius() const { return circleRadius_; }        // m_CircleRadius (+0x104)
+
+private:
+    i32 missionEnumId_ = 0;          // +0xF0 m_mission_enumID (an enum reference)
+    i32 objectiveEnumId_ = 0;        // +0xF8 m_objective_enumID
+    i32 icon_ = 0;                   // +0x100 m_icon
+    f32 circleRadius_ = 0;           // +0x104 m_CircleRadius
+    bool tvDisplayOn_ = false;       // +0x108 mb_TV_Display_ON
+    f32 tvDisplayZOffset_ = 0;       // +0x10C m_TV_Display_Z_Offset
+    bool useObjectiveFloor_ = false; // +0x110 m_Use_Specific_MiniMap_Floor
+    i32 objectiveFloor_ = 0;         // +0x114 m_Specific_MiniMap_Floor_ID
+};
+
+}  // namespace rabbids

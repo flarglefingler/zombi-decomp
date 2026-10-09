@@ -1,0 +1,219 @@
+// rabbids::APPAim's test of a scanner candidate (0x101D8B20) and its tag (0x101D5BD0;
+// docs/gameplay/scanner.md 4).
+#include <cmath>
+
+#include "abi/physics.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/gpe/scanner/minimap_objective.h"
+#include "rabbids/hud/hud_element.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/gmat_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/puppet.h"
+
+namespace rabbids {
+
+namespace {
+
+// 0x101DA4B0: the containers' types (the loot callbacks')
+bool containerType(i32 t) {
+    switch (t) {
+        case 5: case 6: case 7: case 8: case 9: case 0x1B: case 0x1C: case 0x1D: case 0x21: case 0x39: case 0x55:
+            return true;
+        default: return false;
+    }
+}
+
+// 0x101DA530: the items' types (the pickups')
+bool itemType(i32 t) {
+    if (t == 0xF || (0x22 <= t && t <= 0x28) || (0x29 <= t && t <= 0x2F) || (0x30 <= t && t <= 0x34)) return true;
+    switch (t) {
+        case 2: case 3: case 4: case 10: case 0x11: case 0x13: case 0x15: case 0x17: case 0x19: case 0x1F:
+        case 0x20: case 0x38: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
+        case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4A:
+        case 0x4F: case 0x51: case 0x54: case 0x57:
+            return true;
+        default: return false;
+    }
+}
+
+// 0x101D5BD0: a tag's frame
+i32 tagFrame(zd_OBJ* object, const ScannerPickable* p) {
+    if (!object) return 2;
+    i32 frame = 1;
+    if (!p) return frame;
+    const i32 t = p->type();
+    if (t == ScannerPickable::kMiniMapObjective) return 0x15;  // ([I] the minimap's 0x101EBAA0: 0x16)
+    if (p->scanKnown()) {
+        if (APPAim::blockerType(t)) return t == ScannerPickable::kDoor ? 0x12 : 0xA;
+        if (t == 0x21) return 0xC;
+        if (containerType(t)) return 5;
+        if (itemType(t)) return 3;
+        switch (t) {
+            case ScannerPickable::kZombie: return 4;  // ([I] the virucide's 7 and the loot's 6: not mirrored)
+            case ScannerPickable::kLoot: return 0xB;  // ([I] the loot's 0x1017F750: 0xD)
+            case ScannerPickable::kCctvHub: return 8;
+            case ScannerPickable::kCctvHubAnalysed: return 9;
+            case 0x4B: case 0x4D: return 0xF;
+            case 0x4C: return 0x11;  // ([I] 0x101DB2B0: 0x10)
+            case 0x4E: return 0x13;
+            case ScannerPickable::kDestructible: return 0x14;
+            default: return 2;
+        }
+    }
+    if (t == 0x4B || t == ScannerPickable::kLoot || t == 0x4D) frame = 0xE;
+    return frame;
+}
+
+}  // namespace
+
+bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const core::Vec3& player, u32* inCircle) {
+    // 0x101D8B20
+#pragma clang fp contract(off)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* focusObj = focus_.object();
+    zd_OBJ* scanningObj = scanning_.object();
+    zd_OBJ* obj = c.object();
+    if (!obj) return false;
+    // Rendered, or its custom bit 2
+    if (ai.OBJ_IsRender(obj) == 0 && (ai.OBJ_CustomBitsGet(obj) & 2) == 0) return false;
+    f32 range = distanceDetection_;
+    if (focusObj && focusObj == obj) range = distanceHysteresis_ + range;
+    f32 range2 = range * range;
+    ScannerPickable* p = c.pickable;
+    const i32 type = p ? p->type() : 0;
+    const MiniMap_Objective* objective = nullptr;
+    if (type == ScannerPickable::kMiniMapObjective) {
+        // An objective: its marker applied (its object's vt+0x68) ([I] the save manager's +0xBF8 and the
+        // mission's +0x26 with it, 0x101BCE00 / 0x102E6B40, taken as clear: the test passes)
+        objective = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
+        if (objective && ai.OBJ_IsApply(objective->object) == 0) return false;
+    }
+    // Its point: 0x101E0000 toward the player (a destructible's own, 0x1004EA90 / 0x10181990: [I] not
+    // mirrored; a zombie's, with its rabbids::BunnyActor (0x10140E70), its puppet's bone 0x8F39FA4E +
+    // 0.2 along its horizon, 0x10273E30: [I] the point too, docs/deviations.md T90); m_minDistance with
+    // m_overrideMinDistance. (A loot callback's excluded objects, 0x10093150 / 0x10177860: [I] none)
+    core::Vec3 pos = p ? p->point(false, player) : obj->zd_PosGet();
+    if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
+    // Its scan's duration (+0x288)
+    progressDuration_ = scanDuration(p);
+    // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
+    // for the focus), unless another is focused
+    core::Vec3 s;
+    ai.CAM_View3Dto2D(0, &pos, &s);
+    const f32 sy = s.y - 0.5f, sx = s.x - 0.5f;
+    const bool behind = s.z < 0.0f;
+    const f32 screen = std::sqrt(sy * sy + sx * sx);
+    f32 radius = validation2D_;
+    if (focusObj && focusObj == obj) radius = validation2DHysteresis_ + radius;
+    bool circle = false;
+    if (screen < radius) circle = !focusObj || focusObj == obj;
+    // In reach: within the range (an objective's: outside its circle's radius − 1 for icon 1, else always)
+    const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
+    const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
+    if (type != ScannerPickable::kMiniMapObjective) {
+        if (range2 < dist2 || dist2 == range2) return false;
+    } else {
+        if (!objective) return false;
+        if (objective->icon() == 1) {
+            const f32 r = objective->circleRadius() - 1.0f;
+            const f32 r2 = r * r;
+            if (dist2 < r2 || dist2 == r2) return false;
+        }
+    }
+    if (behind) return false;
+    if (type != ScannerPickable::kMiniMapObjective && !(focusObj && focusObj == obj)) {
+        // In sight: a ray of up to 10 hits from the camera to the point, its object, its group's
+        // members (OBJ_MDFGet class 4), its m_excludedObjects and the player's other puppets left out;
+        // every hit's game material one to look through (the game materials' manager's m_LookThrough,
+        // 0x102A9000)
+        physics::Interface& phys = *g_physics_Interface;
+        physics::zd_QueryParams* q = phys.zd_QueryParamsNew();  // 0x1003C1C0
+        physics::zd_Ray* r = phys.zd_RayNew();
+        const core::Vec3 delta{pos.x - camera.x, pos.y - camera.y, pos.z - camera.z};
+        r->zd_Set(&camera, &delta);
+        q->zd_IgnoreObject(obj);
+        // (Its group's members, OBJ_MDFGet class 4 with GRP_ObjGetCount / GRP_ObjGetByRank (526 / 525),
+        // those not dying: [I] the group natives aren't implemented, docs/deviations.md T90)
+        if (p)
+            for (u32 key : p->excludedObjects())
+                if (zd_OBJ* e = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr) q->zd_IgnoreObject(e);
+        if (player_ && player_->actor)
+            if (Puppet* pp = player_->actor->puppet())
+                for (int kind : {1, 2})
+                    if (Puppet* k = pp->puppetOfKind(kind); k && k->object) q->zd_IgnoreObject(k->object);
+        physics::zd_World* w = phys.zd_WorldGet(0);
+        r->zd_Commit();
+        q->zd_Commit();
+        physics::zd_Result* res = phys.zd_CastRayWorld(0, w, r, 10, q);  // vt+0x84
+        phys.zd_QueriesRun(0);                                          // vt+0xFC(0)
+        rays_++;
+        bool visible = true;
+        const GMatManager* gm = GMatManager::instance();
+        for (i32 i = 0; res && i < res->zd_CountGet(); i++) {
+            const physics::zd_CastHit* h = res->zd_HitGet(i);
+            if (h && gm && gm->lookThrough(h->zd_GameMaterialGet())) continue;
+            visible = false;
+            break;
+        }
+        if (res) phys.zd_ResultRelease(res);
+        phys.zd_QueryParamsRelease(q);
+        phys.zd_RayRelease(r);
+        if (!visible) return false;
+    }
+    core::Vec3 s2;
+    ai.CAM_View3Dto2D(0, &pos, &s2);
+    if (s2.z < 0.0f) return false;
+    // (A zombie analysed with a virucide gland (m_ZombieVirucideGland): its marker, +0x3B4: [I] the
+    // virucide isn't mirrored)
+    // Its tag on the HUD (player 4): scanTag_<n>, made with AddScanTagEvent when there are too few,
+    // shown at full alpha and scale, at the point, with its frame (0x101D5BD0)
+    const i32 frame = tagFrame(obj, p);
+    tagsUsed_++;
+    if (tags_.size() < tagsUsed_) {
+        const std::string name = "scanTag_" + std::to_string(tags_.size());
+        if (g_FIRe_FIRe_Interface) {
+            const char* arg = name.c_str();
+            g_FIRe_FIRe_Interface->zd_EventCall(4, "AddScanTagEvent", 1, &arg);
+        }
+        auto tag = std::make_unique<zd_HudElement>(name, 4);
+        tag->elementCreate();  // vt+0x14
+        tag->visibleSet(true);
+        tag->alphaSetIfChanged(1.0f);
+        tag->scaleSet(1.0f, 1.0f);  // vt+8
+        tags_.push_back(std::move(tag));
+    }
+    zd_HudElement& tag = *tags_[tagsUsed_ - 1];
+    tag.positionSetRatio(s2.x, s2.y, 2, true);  // 0x10125570
+    if (tag.frame() != frame || (tag.flags() & 4)) {
+        tag.frameSet(frame);
+        tag.flagsSet((tag.flags() & ~4u) | 8u);
+    }
+    tag.update(dt);  // vt+0x10
+    if (!circle) return false;
+    if (0.0f < s2.x && s2.x < 1.0f && 0.0f < s2.y && s2.y < 1.0f) (*inCircle)++;
+    // The focus: the one already focused (its distance 0), the one being scanned, or one nearer the
+    // centre than the focus so far (+0x38C)
+    f32 best = screen;
+    bool choose = false;
+    if (focusObj && focusObj == obj) {
+        best = 0.0f;
+        choose = true;
+    } else if (!focusObj && scanningObj && scanningObj == obj) {
+        choose = true;
+    } else if (screen < bestScreen_) {
+        choose = true;
+    }
+    if (choose) {
+        bestScreen_ = best;
+        bestDistance_ = dist2;
+        focusSet({ai.OBJ_ObjRefGet(obj), p});  // 0x101DB380
+        focusTested_++;
+    }
+    return true;
+}
+
+}  // namespace rabbids

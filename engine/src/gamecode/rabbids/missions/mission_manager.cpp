@@ -149,12 +149,12 @@ s_objective* MissionManager::objective(i32 missionID, i32 objectiveID) {
 }
 
 void MissionManager::markerApply(const s_objective& o, bool apply) const {
-    // (the objective's +0x3C reference, its object's first AI modifier whose instance is a
+    // The objective's +0x3C reference (the one its marker's start wrote, 0x101F01E0; else the data's
+    // m_MiniMapObjective), its object's first AI modifier whose instance is a
     // rabbids::MiniMap_Objective (0x1001AFB0: OBJ_MDFGet 0x45 and the class registrator's test with
-    // hash 0x299AA557), MDF_ControlApplySet on it.) [I] By the AI modifier's class name: the class
-    // isn't mirrored, so the world has no such instance
-    if (!o.miniMapObjective) return;
-    zd_OBJ* obj = g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective);
+    // hash 0x299AA557), MDF_ControlApplySet on it. [I] The class test by the AI modifier's class name
+    zd_OBJ* obj = o.marker ? g_AIFunctionTable->SCR_ObjRefResolve(o.marker)
+                           : o.miniMapObjective ? g_AIFunctionTable->OBJ_IsLoaded(o.miniMapObjective) : nullptr;
     if (!obj) return;
     for (i64 i = 0;; i++) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(obj, 0x45, i);

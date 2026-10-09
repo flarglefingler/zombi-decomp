@@ -5,9 +5,11 @@
 
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/curves.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_template.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -125,8 +127,10 @@ void InteractiveObjectsManager::update(f32) {
                 if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 0x10)) continue;
                 t->refresh(player);
                 if (!t->canInteract(player)) continue;
-                // (Custom bit 2 with a ScannerPickable not in state 4 or 5 is skipped, 0x101E0570:
-                // there's no ScannerPickable here, so such a template stays a candidate [I])
+                // Custom bit 2 with a rabbids::ScannerPickable not analysed (0x1001B0F0, 0x101E0570):
+                // skipped (one without stays a candidate)
+                if (t->object && (g_AIFunctionTable->OBJ_CustomBitsGet(t->object) & 2))
+                    if (const ScannerPickable* s = instanceOf<ScannerPickable>(t->object); s && !s->analysed()) continue;
                 const f32 r = t->range();
                 const core::Vec3 T = t->point();
                 const bool force = t->forced();

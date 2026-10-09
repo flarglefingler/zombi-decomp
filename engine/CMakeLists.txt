@@ -434,6 +434,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_manager.cpp
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
+  src/gamecode/rabbids/player/player_items_seen.cpp
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
@@ -462,6 +463,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_backpack.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_scanner.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_interaction.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouched.cpp
@@ -491,6 +493,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
+  src/gamecode/rabbids/hud/hud_drc_scanner.cpp
   src/gamecode/rabbids/hud/hud_element.cpp
   src/gamecode/rabbids/hud/hud_crosshair.cpp
   src/gamecode/rabbids/hud/hud_hit_screen.cpp
@@ -498,6 +501,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
+  src/gamecode/rabbids/managers/game_manager_scanner.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
@@ -520,6 +524,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/scripts/trigger_test_actors.cpp
+  src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
   src/gamecode/rabbids/dialog/dialog_manager.cpp
@@ -530,6 +536,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
   src/gamecode/rabbids/missions/mission.cpp
@@ -683,8 +690,25 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
+  src/gamecode/rabbids/drc/app_aim_scanner.cpp
+  src/gamecode/rabbids/drc/app_aim_scanner_hud.cpp
+  src/gamecode/rabbids/drc/app_aim_scan.cpp
+  src/gamecode/rabbids/drc/app_aim_scan_target.cpp
+  src/gamecode/rabbids/drc/app_aim_view.cpp
+  src/gamecode/rabbids/drc/app_inventory_remove.cpp
+  src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
+  src/gamecode/rabbids/drc/app_macro_map.cpp
+  src/gamecode/rabbids/drc/app_macro_map_methods.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
+  src/gamecode/rabbids/managers/drc_manager_methods.cpp
+  src/gamecode/rabbids/managers/drc_manager_minimap.cpp
+  src/gamecode/rabbids/managers/drc_manager_scanner.cpp
+  src/gamecode/rabbids/gpe/cctv_office.cpp
+  src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp
+  src/gamecode/rabbids/gpe/scanner/scanner_pickable_type.cpp
+  src/gamecode/rabbids/gpe/scanner/scanner_pickable_result.cpp
+  src/gamecode/rabbids/gpe/scanner/minimap_objective.cpp
   src/gamecode/rabbids/managers/viewport_manager.cpp
   src/gamecode/rabbids/managers/viewport_manager_layout.cpp
   src/gamecode/rabbids/managers/viewport_manager_display.cpp

@@ -115,6 +115,8 @@ RENDERS=(
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
+  "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
+  "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   "inventory_loot_popup||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 30~.;40~E;20~."
   "inventory_pickup_highlight||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~."
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
@@ -320,6 +322,7 @@ TEXTS=(
   "scope_crossbow|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
   "scope_remington|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
   "scope_remington_sound|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 1000 --drc --sound"
+  "scope_remington_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+Space~0,-10;20~RMB+Space;30~RMB+Space~40,0;20~RMB+Space --every 10 --view"
   "pistol_headshots|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;262~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00 --sound"
   "pistol_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_HandGunBrowningMP_Entity --input 60~.;34~RMB~0,1;6~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;28~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
   "pistol_critical|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.8,55.5,270 --local-second 14 --give WPN_HandGunBrowningMP_Entity --input 60~.;6~RMB~0,1;140~RMB;2~RMB+LMB;40~RMB --every 60 --melee --zombie Roaming_00"
@@ -381,6 +384,17 @@ TEXTS=(
   "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --input 2400~. --every 1200 --seq --missions --dialogs --sound"
   "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --input 1200~. --every 1200 --dialogs --sound --subtitles"
   "horde_m03|zd_player --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
+  # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
+  # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)
+  "m01_run|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --input 2700~. --every 900 --seq --missions --flow"
+  "m02_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --teleport 50,-36.65,-0.78,60.91,270 --teleport 52,-33.6,-15.5,60.94,180 --give-item 523,1,3500 --teleport 62,-34.17,-50.4,60.9,270 --input 3130~.;2~E;498~.;2~E;140~.;2~E;300~.;2~Enter;300~. --every 900 --seq --missions --flow --doors"
+  "m02_supermarket|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 300 --scanner --missions --dialogs"
+  # package 6, the scanner (docs/gameplay/scanner.md 8): after the kit (the pad's level 2), C held and the
+  # view turned down onto a Safe House ammunition box (detected in 0.5 s, the HUD's scanner and tags); M02's
+  # supermarket Prepper door scanned from SAS1, the view turned up onto it (analysed, the hack armed with the
+  # Prepper's line, 5 s later hacked and open)
+  "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
+  "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"

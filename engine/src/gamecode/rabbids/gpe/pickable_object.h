@@ -46,6 +46,11 @@ public:
     // Tools: the callback (its prompt and state) and whether the pickup was taken
     const InteractiveCallback& callback() const { return *callback_; }
     bool picked() const { return picked_; }
+    // 0x10169C50: the three highlight groups' layers on or off (+0x620 group 0x34's, +0x621 0x33's,
+    // +0x622 the third's), each when it changes (the scanner's opening and closing set the third)
+    void display(bool group34, bool group33, bool third);
+    bool shown34() const { return shown34_; }  // +0x620
+    bool shown33() const { return shown33_; }  // +0x621
 
 protected:
     // vt+0xC4 (0x100A09B0): 30
@@ -63,9 +68,6 @@ private:
     void refresh();
     // vt+0xE8 (0x10169B50): the callback disabled and its prompt hidden, the object destroyed
     void destroy();
-    // 0x10169C50: the three highlight groups' layers on or off (+0x620 group 0x34's, +0x621 0x33's,
-    // +0x622 the third's), each when it changes
-    void display(bool group34, bool group33, bool third);
     // 0x10169690: the flags off; the first visual's material animation instances (one per entry of
     // its .mat, MATANIM_CreateInstanceAnim) and their layers in groups 0x33 and 0x34
     void highlightFind();

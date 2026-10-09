@@ -36,6 +36,8 @@ View* viewMutable(size_t index);
 // The natives (abi/ai_function_table.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0.05..2.8
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
+// 0x64A5A0: the view's position (+0x60..+0x68), the translation of the matrix CAM_ViewMatrixSet took
+void CAM_ViewPosGet(i64 viewport, core::Vec3* out);
 void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear);  // 0x64A020 -> 0x6155A0: +0x164 = (flags & ~clear) | set
 void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0x154..+0x160
 // 0x649DF0 -> 0x48C7A0(out, position, 1, 0, 0): the point in the viewport's view space (0x4B5B40:
@@ -45,5 +47,11 @@ void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0
 // scale and the size are the viewport's (+0x144, +0x10..+0x24): here the vertical field of view's
 // over a 16:9 viewport (docs/deviations.md T69)
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out);
+
+// 0x48AEA0 (the viewport's, from OBJ_BVView3Dto2DRect): the box `lo`..`hi` (object space) through
+// the matrix `m`, its corners (the centre ± the half size; one missed, known-bugs #112) each projected as CAM_View3Dto2D
+// projects a point; `min` and `max` the 2D box around them (x, y; z the depth; a corner behind the
+// camera at 2^31), from ±0x7F7FFFF8; true when a corner is on screen (x and y within 0..1, in front)
+bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4& m, core::Vec3* min, core::Vec3* max);
 
 }  // namespace cam

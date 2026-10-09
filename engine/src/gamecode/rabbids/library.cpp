@@ -12,6 +12,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/horde/ai_horde.h"
+#include "rabbids/gpe/cctv_office.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
@@ -29,7 +30,8 @@
 #include "rabbids/managers/enum_textile_set_manager.h"
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/managers/game_manager.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/minimap_objective.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/obstacle_low.h"
@@ -38,6 +40,8 @@
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/app_slider.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -153,6 +157,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<ScannerPickable>();           // 0x101E1900
     registerClass<AI_InteractiveObjectCallback>();  // 0x10178970
     AI_InteractiveObjectCallback::methodsRegister();
+    registerClass<MiniMap_Objective>();         // 0x101F03C0
+    MiniMap_Objective::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
     registerClass<EnumObjectManager>();         // 0x102C7B80
@@ -187,10 +193,16 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Inventory>();                 // 0x1024A8A0
     registerClass<AppInventory>();              // 0x101FFF00, with its methods
     AppInventory::methodsRegister();
+    registerClass<CCTV_Office>();               // 0x10183570
+    CCTV_Office::methodsRegister();
     registerClass<DRCManager>();                // 0x102AFF70
+    DRCManager::methodsRegister();
     registerClass<PickableObject>();            // 0x1016A100
     registerClass<APPAim>();                    // 0x101DD630
     registerClass<APPQuestItems>();             // 0x10212300
+    registerClass<APPMacroMap>();               // 0x10218430
+    APPMacroMap::methodsRegister();
+    registerClass<AppSlider>();                 // 0x10206200
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230

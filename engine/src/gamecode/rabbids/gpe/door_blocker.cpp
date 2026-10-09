@@ -1,6 +1,14 @@
 #include "rabbids/gpe/door_blocker.h"
 
+#include <algorithm>
+
 #include "rabbids/class_registration.h"
+#include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -14,6 +22,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     enable_ = t.i("m_IsEnable");
     on_ = t.b("m_IsOn");
     lockType_ = t.i("m_LockType");
+    inventoryItem_ = t.i("m_InventoryItem");
     useOneTime_ = t.b("m_UseOneTime");
     commodeSide_ = t.i("m_CommodeSide");
     commodeDistance_ = t.f("m_CommodeDistance");
@@ -28,19 +37,24 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     callback_ = std::make_unique<InteractiveCallback>(values.structField("m_LockUnlockCallback"));
     textLock_ = StringStruct(values, "m_Text_Lock");
     textUnlock_ = StringStruct(values, "m_Text_Unlock");
+    textFailUnlock_ = StringStruct(values, "m_Text_FailUnlock");
+    prepperHackTrigTest_ = ai::Trigger(values.structField("m_PrepperHack_trigTest"));
+    prepperHackDialogInit_ = t.i("m_PrepperHack_dialogInit");
+    prepperHackDialogEnd_ = t.i("m_PrepperHack_dialogEnd");
 }
 
-void DoorBlocker::init() {
+void DoorBlocker::init(zd_MDF* owner) {
     // 0x1016E250
+    prepperHackTrigTest_.bind(owner);
     InteractiveCallback& cb = *callback_;
     // The callback on the door's object: its AI modifier none (+0x128), its object and initial
     // frame the door's (0x1015E270), its reset (vt+0x10); the begin and activation delegates
-    // (+0x290 0x1016D660, +0x2A0 0x1016D960). [I] The activation (0x1016D960: the user kept, the
-    // types' uses) isn't hooked: the commode's push never calls it (behaviour 0x4C ends the use
-    // itself), and the other types' callbacks aren't updated (stage 4).
+    // (+0x290 0x1016D660, +0x2A0 0x1016D960). (The commode's push never activates it: behaviour 0x4C
+    // ends the use itself)
     cb.objectSet(door_, nullptr);
     cb.zd_Reset();
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });
+    cb.activationSet([this] { activation(); });
     initialOn_ = on_;  // +0x3E6
     tries_ = 0;        // +0x444
     cb.textSet(on_ ? textUnlock_ : textLock_);  // 0x10098A10
@@ -54,7 +68,8 @@ void DoorBlocker::init() {
     animToPlay_ = cb.genericAction();  // vt+0xB0
     // ([I] types 4 and 6: the barricade's planks hidden, its m_Position's offsets and its camera
     // (+0x150, +0x174), the bar's; not mirrored, stage 4)
-    hackArmed_ = hackDone_ = false;  // +0x438 = −1, +0x43C (u16)
+    hackWait_ = -1.0f;               // +0x438
+    hackArmed_ = hackDone_ = false;  // +0x43C (u16)
 }
 
 bool DoorBlocker::active() const {
@@ -170,23 +185,89 @@ void DoorBlocker::useEnd(bool succeeded) {
 }
 
 void DoorBlocker::update(f32 dt) {
-    // 0x1016C0C0 (vt+0x48), a commode's parts
-    if (lockType_ != 5) return;
-    tries_ = tries_ < 2 ? 0 : tries_ - 1;
-    callback_->update(dt);  // cb vt+0x48 (0x1015D790)
-    if (placePending_ && enable_ == 1) {
-        placePending_ = false;
-        commodePlace();
+    // 0x1016C0C0 (vt+0x48): a commode's and a key card's parts and, at its end, a hack's wait. [I] The
+    // other types' parts aren't: their callbacks are never updated
+    if (lockType_ == 5 || lockType_ == 7) {
+        tries_ = tries_ < 2 ? 0 : tries_ - 1;
+        callback_->update(dt);  // cb vt+0x48 (0x1015D790)
+        if (placePending_ && enable_ == 1) {
+            placePending_ = false;
+            if (lockType_ == 5) commodePlace();  // (a key card has no visual to place)
+        }
+        // (+0x3E0, a GamePad application's: never set by these types.) The GamePad's application the
+        // use went through (0x102AABF0): 0xE (DRC_AppDoorInteraction, which the table's init never
+        // fills), else the type's: 0x10 for these, AppSlider. (Its step while it's done, +0xD0 bit 0,
+        // with a use and +0x3E3, only latches +0x3E2 for these)
+        const DRCManager* drc = DRCManager::instance();
+        const DRCApplication* app = drc ? drc->applicationAt(0xE) : nullptr;
+        if (!app && drc) app = drc->applicationAt(0x10);
+        if (!callback_->inUse() && used_) {  // 0x10161CB0: +0xA0
+            // The switch with that application, or for a commode (and the bar, hack, card lock and
+            // barricade, types 6, 10, 8, 4)
+            if (app || lockType_ == 5) {
+                useEnd(succeeded_);  // 0x1016E110
+                // (0x102ACBE0(the application, 1): none current when it is: a key card never makes it
+                // current; the callback's +0xAC cleared, [I] not kept)
+                if (textFailUnlock_.txdRank != -1 && !succeeded_ && lockType_ == 7) {
+                    // A code card with the scanner's door hacking device (0x101E0520, 0x101D8200 on
+                    // the GamePad's application 0x12): the failure's text rank 0x4C from now on
+                    if (ScannerPickable::cardCode(inventoryItem_))
+                        if (APPAim* aim = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+                            aim && aim->hackingDevice())
+                            textFailUnlock_.txdRank = 0x4C;
+                    failShow();
+                }
+                succeeded_ = false;
+            }
+            used_ = false;
+            f3E3_ = false;
+            callback_->genericActionSet(animToPlay_);  // vt+0xF8(+0x400)
+        }
     }
-    // (+0x3E0, a DRC app's: not set here. The DRC manager's apps 0xE and 0x10 (0x102AABF0) aren't
-    // there: none is running.)
-    if (callback_->inUse() || !used_) return;  // 0x10161CB0: +0xA0
-    useEnd(succeeded_);  // 0x1016E110
-    // (0x102ACBE0(0x10, 1): the DRC app closed, none; the callback's +0xAC cleared ([I] not kept))
-    succeeded_ = false;
-    used_ = false;
-    f3E3_ = false;
-    callback_->genericActionSet(animToPlay_);  // vt+0xF8(+0x400)
+    if (lockType_ == 10) hackUpdate(dt);
+}
+
+void DoorBlocker::activation() {
+    // 0x1016D960
+    user_ = callback_->user();  // +0x3DC = the callback's +0xA8
+    used_ = true;               // (u16 +0x3E1 = 1)
+    f3E2_ = false;
+    switch (lockType_) {
+    case 7: {
+        f3E3_ = true;
+        Door* d = door();  // 0x100A6800 on +0x3D8
+        const DRCManager* drc = DRCManager::instance();
+        if (AppInventory* inv = drc ? drc->inventory() : nullptr; inv && 0 < inv->countOf(inventoryItem_)) {
+            succeeded_ = true;
+            inv->itemRemove(inventoryItem_);  // 0x101F94C0
+        }
+        // The door's 0x1016D2B0: item 0x14 accepted, 0x15 refused (0x1003A180 on its helper)
+        if (d) d->sounds().playItem(succeeded_ ? 0x14 : 0x15, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+        break;
+    }
+    case 0:
+    case 5:
+        succeeded_ = true;  // (the switch's default)
+        f3E3_ = true;
+        break;
+    default:
+        break;  // ([I] the other types' uses: their callbacks are never offered)
+    }
+    callback_->promptShow(false);  // cb vt+0x58(0)
+}
+
+void DoorBlocker::failShow() {
+    // 0x1016CC78
+    InteractiveCallback& cb = *callback_;
+    if (!cb.user() && user_) {
+        cb.userSet(user_);
+        cb.timedTextShow(textFailUnlock_, 1.5f);  // 0x1015DF70
+        cb.userSet(nullptr);
+    } else {
+        cb.timedTextShow(textFailUnlock_, 1.5f);
+    }
+    // The door's sound 10 (0x1003A180 on the helper of the door of 0x100F6650)
+    if (Door* d = door()) d->sounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
 }
 
 void DoorBlocker::commodePlace() {
@@ -241,13 +322,67 @@ void DoorBlocker::commodePlace() {
 }
 
 void DoorBlocker::lateUpdate() {
-    // 0x1016E060: a commode's base is its visual's position and sight (the others' the door's
-    // object's: [I] not mirrored, their callbacks aren't updated); its enable, offered (+0x3D4)
-    if (lockType_ != 5) return;
-    zd_OBJ* b = blocker();
-    if (!b) return;
-    callback_->baseSet(b->zd_PosGet(), b->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
-    callback_->enable(offered_);                           // +0x1A9 (cb+0xA1)
+    // 0x1016E060: the callback's base, a commode's its visual's position and sight, the others' the
+    // door's object's; its enable, offered (+0x3D4) and not while a hack is armed and not done. [I] A
+    // commode's and a key card's only: the other types' callbacks aren't updated
+    zd_OBJ* o = nullptr;
+    if (lockType_ == 5)
+        o = blocker();
+    else if (lockType_ == 7)
+        o = door_;
+    if (!o) return;
+    callback_->baseSet(o->zd_PosGet(), o->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
+    callback_->enable(offered_ && !(lockType_ == 10 && hackArmed_ && !hackDone_));  // +0x1A9 (cb+0xA1)
+}
+
+void DoorBlocker::hackArm() {
+    // 0x1016D120
+    if (lockType_ != 10) return;
+    hackTime_ = 0.0f;  // +0x440
+    hackWait_ = 5.0f;  // +0x438
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(door_, 0, false, prepperHackDialogInit_, 0, 3);  // 0x10298830
+    hackArmed_ = true;  // +0x43C
+    zd_ScannerLog(5, door_);  // (tools)
+    // The lock written off for the door's save record (0x101BFB20 through 0x100A6800), then on again
+    enable_ = 0;
+    on_ = false;
+    if (Door* d = door()) d->saveRecord();
+    enable_ = 1;
+    on_ = true;
+}
+
+void DoorBlocker::hackEnd() {
+    // 0x1016D080
+    if (lockType_ != 10) return;
+    hackWait_ = -1.0f;
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(door_, 0, false, prepperHackDialogEnd_, 0, 3);  // 0x10298830
+    hackDone_ = true;  // +0x43D
+    zd_ScannerLog(6, door_);  // (tools)
+    useEnd(true);      // 0x1016E110(1)
+    // The door's sound 0x1A (0x1003A180(0x1A, 0, 0, 0, 0, -1, 0) on its helper)
+    if (Door* d = door()) d->sounds().playItem(0x1A, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+}
+
+void DoorBlocker::hackUpdate(f32 dt) {
+    // 0x1016C0C0's end (0x1016CD65)
+    if (!hackArmed_ || hackDone_) return;
+    // The Prepper's test: m_PrepperHack_trigTest's run (0x102FE8D0) when it has a method (+0x98, the
+    // trigger's +0x28), else the door's gate (0x10152680)
+    bool ok = false;
+    if (!prepperHackTrigTest_.hasMethod()) {
+        Door* d = door();
+        ok = d && d->hackGateOk();
+    } else {
+        ok = prepperHackTrigTest_.run() != 0;
+    }
+    if (hackWait_ <= 0.0f) {
+        if (ok) hackEnd();
+    } else {
+        hackWait_ = hackWait_ - std::min(hackWait_, dt);  // MTH_FloatMin(wait, dt)
+    }
+    hackTime_ = hackTime_ + dt;  // +0x440
 }
 
 }  // namespace rabbids

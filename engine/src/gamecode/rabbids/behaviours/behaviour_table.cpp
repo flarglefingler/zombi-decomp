@@ -23,6 +23,7 @@
 #include "rabbids/behaviours/player/behaviour_paired_player.h"
 #include "rabbids/behaviours/player/behaviour_slide.h"
 #include "rabbids/behaviours/player/behaviour_run.h"
+#include "rabbids/behaviours/player/behaviour_scanner.h"
 #include "rabbids/behaviours/player/behaviour_sleep.h"
 #include "rabbids/behaviours/player/behaviour_shoot.h"
 #include "rabbids/behaviours/player/behaviour_shoot_release.h"
@@ -80,7 +81,7 @@ constexpr Entry kEntries[] = {
     {0x44, 5, 0x13, 0x32, &make<zd_BehaviourLadder>},  // the ladder
     {0x45, 5, 0x13, 0x32, &make<zd_BehaviourCrouchIn>},
     {0x46, 3, 0x01, 0x00, &make<zd_BehaviourCrouched>},
-    {0x47, 4, 0x31, 0x32, nullptr},
+    {0x47, 4, 0x31, 0x32, &make<zd_BehaviourScanner>},  // the scanner (0x1000E020)
     {0x48, 3, 0x11, 0x10, &make<zd_BehaviourAfterRaise>},
     {0x49, 5, 0x13, 0x32, &make<zd_BehaviourSlide>}, {0x4A, 3, 0x01, 0x00, &make<zd_BehaviourSleep>},
     {0x4B, 5, 0x13, 0x32, &make<zd_BehaviourObstacle>},

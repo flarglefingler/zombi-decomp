@@ -269,7 +269,7 @@ void Door::zd_Init() {
     callbackEnable();                        // 0x10156D40
     for (DoorBlocker& l : locks_) {
         l.objectSet(object);  // +0x3D8 (0x1000B810)
-        l.init();             // vt+0x10 (0x1016E250)
+        l.init(modifier);     // vt+0x10 (0x1016E250)
     }
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
     if (saveOnState_ && object)
@@ -781,6 +781,23 @@ bool Door::gateOk() {
     }
     if (special_) return refuse();
     return true;
+}
+
+bool Door::hackGateOk() const {
+    // 0x10152680
+    if (streaming_) {
+        if (!streamingLoaded()) return false;
+        Universe* u = Universe::instance();
+        if (u && u->loading().committing()) return false;
+    }
+    if (special_) return false;  // (ai::EngineInterface vt+0x80 with +0x67C + 1: [I] refused)
+    return true;
+}
+
+void Door::locksHackArm() {
+    // 0x101E05D0
+    for (DoorBlocker& l : locks_)
+        if (l.active()) l.hackArm();
 }
 
 void Door::navigationUpdate(f32 dt) {

@@ -3,6 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
+//           [--drc-level level,frame] [--scanner] [--view]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -29,6 +30,8 @@
 // and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
 // axis, after the IK's pitch) and the job's leaves (track list:time) and branches
 // (left:right:α), for comparing with the Python reader.
+// --view adds a line with view 0's sight (what the TV shows: the player camera's, or the GamePad
+// application's camera that took its place): its yaw and pitch, degrees.
 // --doors also prints, at each door's stop, how many objects its zone held and how many stuck actors
 // it placed beside it (0x10152730).
 // --fields (implies --sound) runs the level's sound world (its sound fields and emitters, heard at
@@ -276,6 +279,7 @@ int main(int argc, char** argv) {
         u32 frame = 0;
     };
     std::vector<ItemGive> itemGives;  // --give-item
+    std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
@@ -283,6 +287,8 @@ int main(int argc, char** argv) {
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
+    bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool viewLog = false;     // --view: view 0's sight on each row
     bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
@@ -342,6 +348,10 @@ int main(int argc, char** argv) {
             missionLog = true;
         } else if (a == "--dialogs") {
             dialogLog = true;
+        } else if (a == "--scanner") {
+            scannerLog = true;
+        } else if (a == "--view") {
+            viewLog = true;
         } else if (a == "--subtitles") {
             subtitles = true;
         } else if (a == "--mission") {
@@ -527,6 +537,10 @@ int main(int argc, char** argv) {
             inventoryLog = true;
         } else if (a == "--drc") {
             drcLog = true;
+        } else if (a == "--drc-level") {
+            ItemGive g;
+            std::sscanf(value().c_str(), "%d,%u", &g.type, &g.frame);
+            drcLevels.push_back(g);
         } else if (a == "--give-item") {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
@@ -721,6 +735,19 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kScanner: {
+                if (!scannerLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.a) {
+                    case 1: return "scanner opened";
+                    case 2: return "scanner closed";
+                    case 3: return core::format("scanner focus %s (type %#x, state %d)", name.c_str(), e.b, e.c);
+                    case 4: return core::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
+                    case 5: return core::format("scanner %s hack armed", name.c_str());
+                    case 6: return core::format("scanner %s hacked", name.c_str());
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -732,7 +759,7 @@ int main(int argc, char** argv) {
     };
     // (the play's frames numbered from 0)
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
@@ -761,7 +788,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
@@ -872,6 +899,11 @@ int main(int argc, char** argv) {
                     eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
                     player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
                     d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
+        if (viewLog) {
+            const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
+            std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,
+                        std::asin(std::fmax(-1.0f, std::fmin(1.0f, sz))) * 57.29578f);
+        }
         if (anim) {
             obj::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
@@ -1405,17 +1437,18 @@ int main(int argc, char** argv) {
         }
     };
     // --gore: the effects' events of this frame, one line each
-    std::unordered_map<const zd_OBJ*, u32> effectIds;
+    std::unordered_map<u32, u32> effectIds;  // world object serial, not an address reused by a later effect
     u32 effectCount = 0;
     auto goreCheck = [&](u32 f) {
         for (const zd_GoreEvent& e : player.goreEvents()) {
             auto id = [&]() -> u32 {
-                auto it = effectIds.find(e.object);
+                auto it = effectIds.find(e.objectSerial);
                 return it == effectIds.end() ? 0 : it->second;
             };
             switch (e.kind) {
                 case zd_GoreEvent::kSpawn:
-                    effectIds[e.object] = ++effectCount;
+                    ++effectCount;
+                    if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                     std::printf("%6u %7.3f gore spawn fx%u %s by %s bone %08X pos %.4f,%.4f,%.4f X %.4f,%.4f,%.4f "
                                 "Y %.4f,%.4f,%.4f Z %.4f,%.4f,%.4f\n",
                                 f, f * dt, effectCount, lib.nameOf(e.templateKey).c_str(), objName(e.owner).c_str(), e.bone,
@@ -1427,7 +1460,7 @@ int main(int argc, char** argv) {
                     break;
                 case zd_GoreEvent::kDestroy:
                     std::printf("%6u %7.3f gore fx%u destroyed\n", f, f * dt, id());
-                    effectIds.erase(e.object);
+                    effectIds.erase(e.objectSerial);
                     break;
                 case zd_GoreEvent::kProjector:
                     std::printf("%6u %7.3f gore fx%u projector %d %s size %.4f roll %.4f near %.3f far %.3f alpha %.3f origin "
@@ -1445,7 +1478,10 @@ int main(int argc, char** argv) {
                 case zd_GoreEvent::kImpact:
                     // (an impact's copy is spawned before the impact's line: name it now; a new number
                     // even when the address is an earlier object's, which needn't have said it went)
-                    if (e.object && e.templateKey) effectIds[e.object] = ++effectCount;
+                    if (e.object && e.templateKey) {
+                        ++effectCount;
+                        if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
+                    }
                     std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
                                 "count %d\n",
                                 f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
@@ -1462,7 +1498,8 @@ int main(int argc, char** argv) {
                     // blood switched on
                     std::string cam = "no camera blood";
                     if (e.object) {
-                        effectIds[e.object] = ++effectCount;
+                        ++effectCount;
+                        if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                         cam = core::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
                     }
                     std::printf("%6u %7.3f gore blood %s, arms %s, weapon %s, reads left %d\n", f, f * dt, cam.c_str(),
@@ -1685,6 +1722,12 @@ int main(int argc, char** argv) {
                     const i32 n = player.matAnimChannelSet(ms.target, ms.channel, ms.on != 0);
                     std::printf("%6u %7.3f matanim %s channel 0x%X %s: %d levels\n", frame, frame * dt,
                                 ms.target == 0 ? "zombie" : ms.target == 1 ? "weapon" : "arms", ms.channel, ms.on ? "on" : "off", n);
+                }
+            // --drc-level: the Prepper pad's level set before its frame
+            for (const ItemGive& g : drcLevels)
+                if (g.frame == frame) {
+                    const bool ok = player.drcLevelSet(g.type);
+                    std::printf("%6u %7.3f drc level %d%s\n", frame, frame * dt, g.type, ok ? "" : " refused");
                 }
             // --give-item: the items given before their frame
             for (const ItemGive& g : itemGives)

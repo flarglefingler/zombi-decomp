@@ -11,6 +11,7 @@
 #import <QuartzCore/QuartzCore.h>
 
 #include "core/log.h"
+#include "core/perf.h"
 #include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"
 #include "render/renderer.h"
@@ -59,7 +60,9 @@ public:
     void run() {
         gRunning = true;
         while (gRunning) {
-            pollEvents();
+            core::perf::frameBegin();
+            const auto frameStart = core::perf::Clock::now();
+            { core::perf::Scope scope(core::perf::Events); pollEvents(); }
             if (!gRunning) break;
             // No frames while the window can't be seen (MTKView drew none either)
             if (SDL_GetWindowFlags(window_) & (SDL_WINDOW_MINIMIZED | SDL_WINDOW_HIDDEN | SDL_WINDOW_OCCLUDED)) {
@@ -68,6 +71,7 @@ public:
                 continue;
             }
             frame();
+            core::perf::frameEnd(std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
         }
         gRunning = false;
         // The last frame done (and so presented) before its layer goes with the window (a present to
@@ -139,18 +143,21 @@ private:
             // The display paces the frames (vsync): the drawable comes once one of the layer's three
             // is free, so the next frame is encoded while the GPU draws the last (MTKView's overlapped
             // too); the input is read after the wait, just before it's used
-            id<CAMetalDrawable> drawable = [layer_ nextDrawable];
-            pollEvents();
+            id<CAMetalDrawable> drawable;
+            { core::perf::Scope scope(core::perf::DrawableWait); drawable = [layer_ nextDrawable]; }
+            { core::perf::Scope scope(core::perf::Events); pollEvents(); }
             if (!gRunning) return;
+            { core::perf::Scope scope(core::perf::Input);
             syncCapture();
             syncTextInput();
             pads_.read(input_.pads);
             input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
+            }
             // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
             const Uint64 now = SDL_GetTicksNS();
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
             last_ = now;
-            handler_.update(dt, input_);
+            { core::perf::Scope scope(core::perf::Update); handler_.update(dt, input_); }
             input_.mouseDX = input_.mouseDY = input_.scroll = 0;
             input_.rawMouseX = input_.rawMouseY = 0;
             if (!drawable) return;
@@ -161,9 +168,12 @@ private:
             pass.colorAttachments[0].storeAction = MTLStoreActionStore;
             pass.colorAttachments[0].clearColor = MTLClearColorMake(0.10, 0.10, 0.10, 1);
             id<MTLCommandBuffer> cb = [queue_ commandBuffer];
-            handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width), u32(drawable.texture.height));
+            { core::perf::Scope scope(core::perf::RenderEncode);
+              handler_.render((__bridge void*)cb, (__bridge void*)pass, u32(drawable.texture.width), u32(drawable.texture.height)); }
+            { core::perf::Scope scope(core::perf::PresentCommit);
             [cb presentDrawable:drawable];
             [cb commit];
+            }
             lastFrame_ = cb;
         }
     }
@@ -252,6 +262,16 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
     @autoreleasepool {
         id<MTLDevice> mtl = (__bridge id<MTLDevice>)device;
         CAMetalLayer* layer = setUpLayer(view, mtl);
+        if (core::perf::enabled()) {
+            int pointsW = 0, pointsH = 0, pixelsW = 0, pixelsH = 0;
+            SDL_GetWindowSize(window, &pointsW, &pointsH);
+            SDL_GetWindowSizeInPixels(window, &pixelsW, &pixelsH);
+            std::fprintf(stderr, "ZD_CPU_PROFILE window %dx%d points, %dx%d pixels, layer %.0fx%.0f, "
+                         "drawables %lu, sync %d, transaction %d\n", pointsW, pointsH, pixelsW, pixelsH,
+                         layer.drawableSize.width, layer.drawableSize.height,
+                         static_cast<unsigned long>(layer.maximumDrawableCount), int(layer.displaySyncEnabled),
+                         int(layer.presentsWithTransaction));
+        }
         SDL_RaiseWindow(window);
         Loop loop(window, layer, [mtl newCommandQueue], handler);
         gLiveLoop = &loop;

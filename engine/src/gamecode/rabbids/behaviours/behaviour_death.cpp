@@ -3,7 +3,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/entity/actor.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/puppet/soft_col.h"
@@ -63,7 +63,7 @@ i32 zd_BehaviourDeath::update(f32, bool abort) {
                 finished = !jammer->jammerNeedBooh();
                 jammer->jammerDeathHandledSet();
             }
-            if ((scan->scanned() || jammer->jammerSearched()) && !jammer->jammerNeedBooh()) finished = true;
+            if ((scan->scanning() || jammer->jammerSearched()) && !jammer->jammerNeedBooh()) finished = true;
             if (finished) {
                 owner_->followModeSet(0);
                 owner_->deathDurationSet(0.0f);

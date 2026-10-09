@@ -169,6 +169,7 @@ struct zd_GoreEvent {
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
+    u32 objectSerial = 0;       // tool-only identity captured when this event is emitted
     zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
     u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part
@@ -343,6 +344,9 @@ struct zd_FlowEvent {
         kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
                         // empty when the spawner made none), is finished (c 3); all over (a -1): the object
                         // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
+        kScanner = 10,  // the scanner (docs/gameplay/scanner.md): opened (a 1), closed (a 2); object's
+                        // rabbids::ScannerPickable focused (a 3, b its type, c its state) or in state c (a 4, b
+                        // its type); object's door armed for the Prepper's hack (a 5) or hacked (a 6)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -517,6 +521,10 @@ public:
     // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
+    // The game player's Prepper pad level, as a script's ExecDRCUpgrade sets it (0x1001E300 ->
+    // 0x1019A820): zd_player --drc-level, a test switch standing in for the save's player state (the
+    // scanner needs 2). False without the game player
+    virtual bool zd_DrcLevelSet(i32 level) = 0;
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
     // The GamePad applications' manager's state (zd_player --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;

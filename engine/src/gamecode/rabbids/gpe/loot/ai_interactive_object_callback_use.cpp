@@ -8,7 +8,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -41,10 +41,10 @@ bool backpack() {
     return drc && drc->hasBackpack();
 }
 
-// 0x1001B0F0 then 0x101E0720: the object's scanner tag marked. [I] Its part for a zombie's object
-// (the game manager's list, 0x102893A0) isn't mirrored (T93)
+// 0x1001B0F0 then 0x101E0720: the object's scanner tag retired (+0xC3). [I] Its part for a zombie's
+// object (the game manager's list, 0x102893A0) isn't mirrored (T93)
 void scannerMark(zd_OBJ* object) {
-    if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->doorOpenedSet();  // +0xC3
+    if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->retiredSet(true);
 }
 
 }  // namespace

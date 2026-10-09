@@ -131,6 +131,9 @@ public:
     // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
     // is the macro map's, 0x1021A260, which isn't mirrored: 0)
     i32 countOf(i32 type) const;
+    // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
+    // items' application, another's slot (from the equipped one forward) emptied
+    void itemRemove(i32 type);
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
     void slotsInUseSet(i32 type);

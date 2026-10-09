@@ -1,7 +1,7 @@
 #include "rabbids/gpe/pickable_object.h"
 
 #include "rabbids/class_registration.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"

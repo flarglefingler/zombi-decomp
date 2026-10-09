@@ -91,11 +91,20 @@ public:
     // application (the DLL dereferences it)
     static std::string itemName(i32 type);
 
+    // --- The scanner's pickables (game_manager_scanner.cpp; docs/gameplay/scanner.md 2) ---
+    // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count
+    // +0x4F0) unless it's there already (its first update, 0x101E1350)
+    void scannableAdd(zd_OBJ* object);
+    // The list (0x100446C0 copies it): the objects' references (OBJ_ObjRefGet), which resolve to
+    // null once an object is gone (the DLL keeps handles on them)
+    const std::vector<zd_OBJRef*>& scannables() const { return scannables_; }
+
 private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
     std::unique_ptr<zd_Hud> hud_;  // +0x508
+    std::vector<zd_OBJRef*> scannables_;  // +0x4E8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {

@@ -10,7 +10,7 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/vector.h"
 
@@ -128,7 +128,7 @@ void Door::openingEnter() {
         flags_ &= ~kFlagStartSound;
     }
     if (!lockActiveOfType(4)) locksOff();  // 0x10155F40
-    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->doorOpenedSet();  // 0x1001B0F0: +0xC3
+    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->retiredSet(true);  // 0x1001B0F0: +0xC3
     // (the game managers' +0x44, 0x102893A0(object, 0): none here)
     if (openingType_ == 0 && zone_) {
         // The objects whose body zone (class 0x13, ID 13) overlaps the door's zone; those that are

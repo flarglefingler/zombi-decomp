@@ -29,6 +29,10 @@ public:
 
     // DAT_1039602C
     static MissionManager* instance();
+    // 0x102E6C80 / 0x102E6D20: a line of the mission texts' file (the players list's menus' text owner,
+    // its file 2, the rank, sub-rank 0): a mission's name (m_OasisRank_Name), an objective's line
+    // (m_OasisRank_Text)
+    static std::string text(i32 rank);
 
     // vt+0x10 (0x102E9B00): the banners' clock (+0xB0), +0x128, +0xC8, the reminder's latch (+0xCA,
     // +0xCC) cleared, +0xAC = 1; then 0x102E7340: the generic objectives out of the active missions

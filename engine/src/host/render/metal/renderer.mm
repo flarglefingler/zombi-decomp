@@ -10,6 +10,9 @@
 #include <utility>
 #include <fstream>
 #include <sstream>
+#include <unordered_set>
+
+#include "core/perf.h"
 
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
@@ -33,6 +36,11 @@ core::Mat4 Camera::view() const {
 }
 
 void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
+    const bool profileLoad = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    const auto sceneStart = profileLoad ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+    auto loadMs = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - sceneStart).count();
+    };
     library = &assets.library();
     this->assets = &assets;
     opaque.clear();
@@ -95,6 +103,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
             if (level.meshKey) addInstance(inst, level.meshKey, level.partMaterials, level.partNoMaterial, id, i, assets);
         }
     }
+    const double drawMs = profileLoad ? loadMs() : 0;
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
@@ -102,6 +111,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                  assets.library().nameOf(d.objectKey).c_str(), d.center.x, d.center.y, d.center.z, d.radius,
                  d.material->smogMode, d.material->smogNoise[0], d.material->smogNoise[1], d.material->smogNoise[2]);
     setLights(scene, assets);
+    const double lightMs = profileLoad ? loadMs() : 0;
     size_t sfxForwardDraws = 0;
     size_t litBasic = 0;
     for (const DrawItem& d : blend) {
@@ -109,7 +119,11 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         else if (litForward(d)) litBasic++;
     }
     setViewSettings(scene, assets);
+    const double settingsMs = profileLoad ? loadMs() : 0;
     setLensFlares(scene, assets);
+    if (profileLoad)
+        LOG_INFO("ZD_LOAD_PROFILE renderer setScene: draws %.1f ms, lights %.1f, settings %.1f, flares %.1f",
+                 drawMs, lightMs - drawMs, settingsMs - lightMs, loadMs() - settingsMs);
     if (std::getenv("ZD_LIST_SHADOW_CASTERS")) {  // debug: the forward and SplashRabbids casters in each spot's frustum
         auto inFrustum = [](const core::Mat4& vp, core::Vec3 c) {
             const core::Vec3 p = vp.transformPoint(c);
@@ -138,6 +152,69 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
              sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
              size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
              shadowMasked.size(), shadowSfx.size(), lodGroups.size());
+}
+
+// The loader has the next scene ready before it commits its objects. Build only cache entries
+// here: no draw list, sector, light or view state may change until setScene at the commit.
+bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+    if (warmScene != &scene || warmGeneration != generation) {
+        warmScene = &scene;
+        warmGeneration = generation;
+        warmMeshes.clear();
+        warmLightmaps.clear();
+        warmMaterials.clear();
+        warmMeshAt = warmLightmapAt = warmMaterialAt = 0;
+        warmSteps = 0;
+        warmMaxStepMs = 0;
+        std::unordered_set<u32> seenMeshes, seenLightmaps, seenMaterials;
+        auto gather = [&](u32 meshKey, const std::vector<u32>& materials,
+                          const std::vector<u8>& noMaterial) {
+            if (meshKey && seenMeshes.insert(meshKey).second) warmMeshes.push_back(meshKey);
+            for (size_t i = 0; i < materials.size(); ++i)
+                if ((i >= noMaterial.size() || !noMaterial[i]) && materials[i] &&
+                    seenMaterials.insert(materials[i]).second)
+                    warmMaterials.push_back(materials[i]);
+        };
+        auto instance = [&](const k3d::DrawInstance& inst) {
+            if (inst.lightmapKey && seenLightmaps.insert(inst.lightmapKey).second)
+                warmLightmaps.push_back(inst.lightmapKey);
+            if (inst.lodLevels.empty())
+                gather(inst.meshKey, inst.partMaterials, inst.partNoMaterial);
+            else
+                for (const auto& level : inst.lodLevels)
+                    gather(level.meshKey, level.partMaterials, level.partNoMaterial);
+        };
+        for (const auto& inst : scene.instances) instance(inst);
+        for (const auto& inst : scene.hiddenInstances) instance(inst);
+    }
+    const auto started = std::chrono::steady_clock::now();
+    auto withinBudget = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count() < 5.0;
+    };
+    do {
+        if (warmMeshAt < warmMeshes.size()) {
+            const u32 key = warmMeshes[warmMeshAt++];
+            if (auto mesh = assets.mesh(key); mesh && !mesh->render.vertices.empty()) uploadMesh(key, *mesh);
+        } else if (warmLightmapAt < warmLightmaps.size()) {
+            texture(warmLightmaps[warmLightmapAt++], assets);
+        } else if (warmMaterialAt < warmMaterials.size()) {
+            const u32 key = warmMaterials[warmMaterialAt++];
+            for (int layer : drawnLayers(key, assets)) gpuMaterial(key, layer, assets);
+            refractionLayers(key, assets);
+        } else {
+            if (std::getenv("ZD_LOAD_PROFILE"))
+                LOG_INFO("ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
+                         "%zu slices, max %.1f ms", warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(),
+                         warmSteps + 1, std::max(warmMaxStepMs,
+                             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
+            warmScene = nullptr;
+            return true;
+        }
+    } while (withinBudget());
+    ++warmSteps;
+    warmMaxStepMs = std::max(warmMaxStepMs,
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    return false;
 }
 
 // One frame of the engine clocks: TIME's dt is clamped to 1/6 s (0x469930, DAT_00D30204),
@@ -222,12 +299,12 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (profiler) profiler->beginFrame();
     FrameStats stats;
     ++shFrameStamp;
-    ensureTargets(w, h);
+    { core::perf::Scope scope(core::perf::RenderTargets); ensureTargets(w, h); }
     collectLightItems();  // the run-time objects' lights, after the scene's
     const ViewSettings vs = settingsAt(cam.position);
     // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
     // settings' camera block +0xDC) for their depth range
-    collectVisualItems(vs.camera.dc);
+    { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
     updateShadowLevels(cam.position, updateSpinningLights(globalTime));
     updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
     // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
@@ -242,7 +319,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
-    if (shadowsDirty) renderShadowMaps(cb, stats);
+    { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
     if (vs.camera.far > 0) clipFar = vs.camera.far;
@@ -254,7 +331,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     depthCull.distance = 0;
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
-    prepareEnvLights(cb, cam, w, h, vs, stats);
+    { core::perf::Scope scope(core::perf::EnvCaptures); prepareEnvLights(cb, cam, w, h, vs, stats); }
 
     // This frame's lights (the scene's and the run-time objects'), with this frame's environment maps
     std::vector<GpuLight> frameList = lights;
@@ -264,12 +341,16 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // block the engine reaches: in practice the far plane x 1.05
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     SceneRefraction refraction;
-    FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
+    FrameUniforms fu;
+    { core::perf::Scope scope(core::perf::SceneEncode);
+      fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
     depthCull.distance = 0;
-    encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
+    { core::perf::Scope scope(core::perf::PostEncode);
+      encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
     if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
-    if (!firePlayers.empty()) encodeFire(cb, output, w, h);     // the HUD (fire.mm)
+    { core::perf::Scope scope(core::perf::FireEncode);
+      if (!firePlayers.empty()) encodeFire(cb, output, w, h); }  // the HUD (fire.mm)
     if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
@@ -930,9 +1011,13 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 Renderer::~Renderer() = default;
 
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
+bool Renderer::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
+    return impl_->prepareSceneResources(scene, assets, generation);
+}
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }
+void Renderer::prepareVisualItems() { impl_->collectVisualItems(0.0f); }
 void Renderer::setRuntimeParticles(const std::vector<vfx::ParticleItem>& items) { impl_->setRuntimeParticles(items); }
 void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& projectors) {
     impl_->setTextureProjectors(projectors);

@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "abi/ai_engine_interface.h"
+#include "cam/view.h"
 #include "dyn/modifier.h"
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
@@ -238,6 +239,15 @@ void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out) {
     if (!object) return;
     const GameObject* o = GameObject::from(object);
     if (o->volume) *out = o->volume->center;
+}
+
+i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max) {
+    // 0x6CCF80
+    if (!object || !min || !max) return 0;
+    const GameObject* o = GameObject::from(object);
+    core::Vec3 lo{-0.2f, -0.2f, -0.2f}, hi{0.2f, 0.2f, 0.2f};
+    if (o->volume) o->volume->box(lo, hi);
+    return cam::View3Dto2DRect(viewport, lo, hi, o->matrix, min, max) ? 1 : 0;
 }
 
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight) {

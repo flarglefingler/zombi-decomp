@@ -8,6 +8,7 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
 //              [--play-paf type,damage,period]
+//              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
@@ -24,7 +25,8 @@
 //   --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
 //   player as a script's omniscience would; --play-matanim: zd_player's --matanim, a material
 //   animation channel switched on the nearest zombie or the weapon in use: test switches,
-//   docs/deviations.md 7)
+//   docs/deviations.md 7; --play-drc-level: zd_player's --drc-level, the Prepper pad's level set at
+//   play, a test switch for the scanner without the kit's script)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -64,6 +66,7 @@
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
@@ -301,6 +304,7 @@ struct Play {
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
+    i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
@@ -365,6 +369,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     giveWeapon(player, *play.library, play.give);
     for (const auto& [type, count] : play.giveItems)
         if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
+    if (0 <= play.drcLevel && !player.drcLevelSet(play.drcLevel)) LOG_ERROR("--play-drc-level: no game player");
     return true;
 }
 
@@ -417,9 +422,10 @@ public:
         captureHeld_ = in.key('p');
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
-        renderer_.advance(dt);
+        { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
-        if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
+        { core::perf::Scope scope(core::perf::Sound);
+          if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}}); }
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }
@@ -508,10 +514,12 @@ private:
             return;
         }
         play_.player->setPadRumbleOutput(platform::rumble);
+        play_.player->enableAsyncLoading();
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
-        if (!play_.player->sessionStarted()) {
+        const bool firstStart = !play_.player->sessionStarted();
+        if (firstStart) {
             if (!startSession(play_, camera_)) return;
         } else {
             placePlayerAtCamera(*play_.player, camera_);
@@ -519,6 +527,14 @@ private:
         playing_ = true;
         firstPlayFrame_ = true;
         camera_ = playerCamera(*play_.player);
+        // The session has finished its initial load, but the renderer otherwise decodes the
+        // run-time visuals' meshes and materials on the first presented frame (hundreds of ms).
+        // Collect once here to populate only the renderer caches; encode collects again after
+        // the first update with that frame's current transforms, SH and animations.
+        if (firstStart) {
+            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
+            renderer_.prepareVisualItems();
+        }
         LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc flies, Enter drops the player at the camera");
     }
 
@@ -610,6 +626,7 @@ int main(int argc, char** argv) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
+    i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
@@ -671,6 +688,7 @@ int main(int argc, char** argv) {
             if (std::sscanf(value().c_str(), "%d,%d", &type, &count) < 1) LOG_ERROR("--play-give-item needs type,count");
             playGiveItems.emplace_back(type, count);
         }
+        else if (a == "--play-drc-level") playDrcLevel = std::atoi(value().c_str());
         else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-omniscient") playOmniscient = value();
@@ -863,6 +881,7 @@ int main(int argc, char** argv) {
     playState.worlds = worlds;
     playState.give = playGive;
     playState.giveItems = playGiveItems;
+    playState.drcLevel = playDrcLevel;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.zplace = playZplace;
@@ -904,6 +923,10 @@ int main(int argc, char** argv) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
         });
+        if (!std::getenv("ZD_NO_SCENE_PREWARM") && (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING")))
+            playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
+                return renderer.prepareSceneResources(s, assets, generation);
+            });
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }
@@ -1204,7 +1227,6 @@ int main(int argc, char** argv) {
                 if (viewerOf) viewerOf->setSound(soundWorld.get());
             }
         });
-
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
     viewerOf = &viewer;
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);

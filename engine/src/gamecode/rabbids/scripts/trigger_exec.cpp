@@ -23,12 +23,15 @@ reflx::zd_Method g_methods[] = {
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
     {"Exec_InventoryAddItem", 0, 0, &exec::inventoryAddItem},                  // 0x1001B850
+    {"Exec_ForceItemHasBeenSeen", 0, 0, &exec::forceItemHasBeenSeen},          // 0x1001B6A0
     {"Exec_ActivateMissionObjective", 0, 0, &exec::activateMissionObjective},  // 0x1001B1F0
     {"Exec_ValidateMissionObjective", 0, 0, &exec::validateMissionObjective},  // 0x1001BF40
     {"Exec_ResetMission", 0, 0, &exec::resetMission},                          // 0x1001BB20
     {"Exec_ValidateMissionInSilence", 0, 0, &exec::validateMissionInSilence},  // 0x1001BF10
     {"Exec_ValidateMissionObjectiveInSilence", 0, 0, &exec::validateMissionObjectiveInSilence},  // 0x1001BF70
+    {"Exec_MiniMap_Objective_Set_Floor_ID", 0, 0, &exec::miniMapObjectiveSetFloorId},  // 0x1001B9A0
     {"ExecDRCUpgrade", 0, 0, &exec::drcUpgrade},                               // 0x1001B190
+    {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
 };
 }  // namespace
 

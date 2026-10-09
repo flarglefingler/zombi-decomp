@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/math.h"
 #include "rabbids/behaviours/behaviour_manager.h"
 #include "rabbids/state_machine.h"
 
@@ -24,6 +25,9 @@ public:
     void update(f32 dt, const ControlInput& in);
 
     const zd_StateMachine& machine() const { return machine_; }
+    // +0x198 / +0x19C: this frame's look (0x100EFA70), which the GamePad's aim view turns by
+    // (0x101D6100)
+    core::Vec2 look() const { return look_; }
 
 private:
     // 0x100EBD30: with the game manager's HUD, the player manager's HUD flags (+0x11E8): without 2
@@ -53,8 +57,10 @@ private:
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4
     zd_BehaviourHandle handle_;     // +0x1B0: the current sub-state's behaviour
-    // +0x198 / +0x19C: the mouse's look offset on a ladder, accumulated (cleared by the reset only)
-    f32 ladderMouseX_ = 0, ladderMouseY_ = 0;
+    // +0x198 / +0x19C: the look input's (0x100EFA70, each frame it runs: the pad's turn this frame,
+    // fmod 2π, with the mouse's, before the sensitivity); on a ladder the mouse's look offset,
+    // accumulated over it (0x100EDB40; cleared by the reset only)
+    core::Vec2 look_;
     bool uturnLatch_ = false;       // +0x1AC
     bool runLatch_ = false;         // +0x1F0: the run action changed since the run last started
     // The weapon part's (the constructor 0x100EB9C0: 0, 0, −1, −1)

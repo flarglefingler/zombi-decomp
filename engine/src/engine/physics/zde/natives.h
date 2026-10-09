@@ -14,6 +14,9 @@ i64 ZDE_OverlapBvPos(zd_MDF* zde, const core::Vec3* position);
 // queued, then cleared, 0x63C8C0), at most `max` into `out`; how many. [I] The pairs are the
 // overlapping boxes of the zones' bodies (zde/world.h, docs/deviations.md T26).
 i64 ZDE_OverlapSnPBvBvGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max);
+// 2401, 0x80ABF0 -> 0x7752E0 with its point test: the same objects, only those whose position the zone
+// holds, then the filters cleared
+i64 ZDE_OverlapSnPBvPosGetAllObj(zd_MDF* zde, zd_OBJ** out, i64 max);
 // 2404, 0x80A7F0 -> 0x7752E0 (its modifiers' flag): the same pairs, the zone modifiers rather than
 // their objects (each once), then the filters cleared
 i64 ZDE_OverlapSnPBvBvGetAllMdf(zd_MDF* zde, zd_MDF** out, i64 max);

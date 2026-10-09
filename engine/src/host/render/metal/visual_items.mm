@@ -18,6 +18,10 @@
 
 #include <algorithm>
 #include <bit>
+#include <chrono>
+#include <cstdlib>
+
+#include "core/log.h"
 
 namespace render {
 
@@ -52,6 +56,12 @@ const GpuMesh* Renderer::Impl::uploadSkinnedMesh(u32 key, const k3d::RenderMesh&
 // The frame's draws of the visual items. cameraDepthFactor: the camera's +0x120 (the settings'
 // camera block +0xDC, 0x4A0C50), for the depth range of the items whose .vii has none.
 void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
+    const bool profileVisuals = std::getenv("ZD_CPU_PROFILE") != nullptr;
+    auto logSlow = [&](const char* stage, u32 key, const std::chrono::steady_clock::time_point& start) {
+        if (!profileVisuals) return;
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        if (ms >= 2.0) LOG_INFO("ZD_CPU_PROFILE visual %s %08X: %.1f ms", stage, key, ms);
+    };
     itemOpaque.clear();
     itemMask.clear();
     itemBlend.clear();
@@ -65,7 +75,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
     static std::unordered_map<u64, bool> logged;  // what isn't drawn yet, once per material layer
     for (const k3d::VisualItem& it : visualItems) {
         const k3d::VisualInstance& vi = *it.vi;
+        const auto meshStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         auto mesh = vi.visualKey ? assets->mesh(vi.visualKey) : nullptr;
+        logSlow("mesh", vi.visualKey, meshStart);
         if (!mesh) continue;
         // Helper geometry (no material list at all) isn't drawn, as the scene's (k3d/scene.cpp).
         // [I] A .lod's other levels aren't picked: the first is drawn (every first-person part's
@@ -74,7 +86,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const bool skinned = it.skinned && !mesh->skinned.vertices.empty();
         const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
         if (rm.vertices.empty()) continue;
+        const auto uploadStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const GpuMesh* gm = skinned ? uploadSkinnedMesh(vi.visualKey, rm) : &uploadMesh(vi.visualKey, *mesh);
+        logSlow("upload", vi.visualKey, uploadStart);
 
         // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
         // (0x529FF0 -> the Skin modifier's vt+0x34, 0x51A490), else the item's (0x4D3E70)
@@ -236,7 +250,9 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             bool batchQueued = false;
             for (const Drawn& dl : drawn) {
                 const int layer = dl.layer;
+                const auto materialStart = profileVisuals ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
                 const GpuMaterial* mat = gpuMaterial(dl.mtaKey, layer, *assets);
+                logSlow("material", dl.mtaKey, materialStart);
                 DrawItem item{gm, &part, mat, lightmap ? lightmap : white, du, center, radius, it.objectKey, dl.mtaKey, layer};
                 item.matAnim = dl.anim;
                 item.zList = vi.zList;

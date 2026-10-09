@@ -1,0 +1,151 @@
+#pragma once
+
+#include <vector>
+
+#include "abi/ai_model.h"
+#include "abi/handles.h"
+#include "core/math.h"
+#include "reflx/reflection.h"
+
+// rabbids::ScannerPickable (hash 0x6BCC1851, size 0xF0, registration 0x101E1900 over 0x282D6BD5,
+// constructor 0x101E18E0 -> 0x101DED40, vtable 0x1033AD70): what the Prepper pad's scanner (the DRC
+// manager's application 18, rabbids::APPAim in mode 3) detects and analyses. An object carries one
+// (a door's _Scan AI, a CCTV hub's, a zombie's, a pickup's); its first update puts the object in the
+// game manager's list (+0x4E8) the scanner reads, and its type (m_type) is classified once from the
+// object's other AI instances (a door's locks, a pickup's item, a minimap objective). The scanner
+// sets its state as it focuses, scans and analyses it, and runs the result of the analysis (a door's
+// Prepper hack, the CCTV hubs). docs/gameplay/scanner.md.
+namespace rabbids {
+
+class Door;
+
+class ScannerPickable : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::ScannerPickable";
+    static constexpr u32 kHash = 0x6BCC1851;
+
+    // The types (m_type, +0x30) the code names (docs/gameplay/scanner.md 2)
+    enum Type : i32 {
+        kZombie = 1, kDefault = 2, kLoot = 0xB, kCctvHub = 0xC, kCctvHubAnalysed = 0xD, kDoor = 0x1A,
+        kDestructible = 0x50, kDestructibleAlt = 0x51, kDoorHack = 0x52, kMiniMapObjective = 0x56,
+    };
+    // The states (+0xC8): 0 none, 1 detecting, 2 detected, 3 analysing, 4 analysed (not persistent),
+    // 5 analysed
+    enum State : i32 { kNone = 0, kDetecting = 1, kDetected = 2, kAnalysing = 3, kAnalysedOnce = 4, kAnalysed = 5 };
+
+    // 0x101DED40 with the reflected fields (0x101E1900)
+    explicit ScannerPickable(const reflx::View& values);
+    ~ScannerPickable() override;
+
+    // vt+0x10 (0x101E1880): the first update to come (+0xC0), no state, no application, the type to
+    // classify (+0xCC), the save's restore to read (+0xD4), the timers and flags cleared
+    void zd_Reset() override;
+    // vt+0x1C (0x101E1350)
+    void zd_Update(f32 dt) override;
+
+    i32 type() const { return type_; }    // m_type (+0x30)
+    i32 state() const { return state_; }  // +0xC8
+    // 0x101E0800: the state; with `record`, for a CCTV hub or a blocker (types 0xC, 0xD and
+    // 0x101DA430's) in state 0, 2, 4 or 5, the save's scanner record (0x101C0160: [I] not mirrored,
+    // docs/deviations.md T90)
+    void stateSet(i32 state, bool record);
+    // 0x101E0570: analysed (4 or 5)
+    bool analysed() const { return state_ == kAnalysedOnce || state_ == kAnalysed; }
+    // 0x101E05B0: detected or analysed for good (2 or 5), which a pickup that must be scanned waits
+    // for (0x10169BB0)
+    bool scanDone() const { return state_ == kDetected || state_ == kAnalysed; }
+    // 0x101E0590: neither none nor in progress (not 0, 1 or 3)
+    bool scanKnown() const { return state_ != kNone && state_ != kDetecting && state_ != kAnalysing; }
+    // +0xC1: being scanned (the scanner's target while it scans, 0x101DBA40), which a jammer's death
+    // also waits for
+    bool scanning() const { return scanning_; }
+    void scanningSet(bool on) { scanning_ = on; }
+    // +0xC2: focused (the scanner's current target, 0x101DB380)
+    bool focused() const { return focused_; }
+    void focusedSet(bool on) { focused_ = on; }
+    // 0x101E0890: unfocused: a scan in progress (1 or 3) dropped to none (0x101E0800(0, 1)) and +0xC1
+    // cleared
+    void focusRelease();
+    // +0xC3: out of the scanner's candidates: its door opened (0x10155140 through 0x1001B0F0), a door
+    // initially open whose analysis the save restored, a non-persistent one the scanner's close
+    // retires (0x101D74B0); Exec_ResetScanState clears it
+    bool retired() const { return retired_; }
+    void retiredSet(bool on) { retired_ = on; }
+    // 0x101E0620: +0xCC cleared, the type classified again at the next update (a door's
+    // Exec_UnlockAll, Exec_Lock, Exec_RealLock)
+    void typeRefresh() { classified_ = false; }
+    // 0x101E1F90 (Exec_MiniMap_Objective_Set_Floor_ID's, through rabbids::MiniMap_Objective): the
+    // minimap's floor (+0x7C set, +0x80)
+    void floorSet(i32 floor) {
+        useSpecificFloor_ = true;
+        floor_ = floor;
+    }
+
+    bool persistant() const { return persistant_; }               // m_persistant (+0xB8)
+    f32 scanDuration() const { return scanDuration_; }              // m_ScanDuration (+0xB4)
+    bool overrideMinDistance() const { return overrideMinDistance_; }  // +0x9C
+    f32 minDistance() const { return minDistance_; }                 // m_minDistance (+0xA0)
+    const std::vector<u32>& excludedObjects() const { return excludedObjects_; }  // +0xA4
+    // +0xD0: the object's door (0x100A6800), found by the classification
+    Door* door() const { return door_; }
+
+    // 0x101E0000: the point the scanner aims at. With `local` and an m_TvMarkerLocalOffset longer
+    // than 1 cm: the object's position + its X × the offset's x + its sight × y, z + its z; else the
+    // object's position + X × m_horizontalOffset + sight × m_YOffset (negated for a door seen from
+    // its back: `from` (not the zero vector) in front of the object's sight) + m_verticalOffset up
+    core::Vec3 point(bool local, const core::Vec3& from) const;
+
+    // 0x101DFB80: the analysis's result on `target` (the object the scanner analysed): false without
+    // the scanner application or the game manager. docs/gameplay/scanner.md 4
+    bool result(zd_OBJ* target);
+    // 0x101E05D0: every active lock of the door armed for the Prepper's hack (0x1016D120)
+    static void doorHackArm(Door& door);
+    // 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16;
+    // a failed card's text the hacking device's, the lock's update 0x1016C0C0)
+    static bool cardCode(i32 item);
+
+protected:
+    // 0x101E08D0 (rabbids/gpe/scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
+    void classify();
+
+    i32 type_ = 0;              // +0x30 m_type
+    i32 messageLdType_ = 0;     // +0x34 m_messageLdType
+    i32 textOasisId_ = 0;       // +0x38 m_Text_Oasis_ID
+    i32 code_ = 0;              // +0x3C m_Code
+    u32 codeDoor_ = 0;          // +0x40 m_CodeDoor
+    bool masks_[4] = {};        // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
+    u32 cctvCameraHub_ = 0;     // +0x4C m_CCTVCameraHub
+    u32 fakeCctvCameraHub_ = 0; // +0x54 m_FakeCCTVCameraHub
+    std::vector<u32> cctvHubRelatedCameras_;   // +0x5C m_CCTVHubRelatedCameras
+    std::vector<u32> cctvHubRelatedMiniMaps_;  // +0x6C m_CCTVHubRelatedMiniMaps
+    bool useSpecificFloor_ = false;  // +0x7C m_Use_Specific_MiniMap_Floor
+    i32 floor_ = 0;                  // +0x80 m_Specific_MiniMap_Floor_ID
+    f32 verticalOffset_ = 0;         // +0x84 m_verticalOffset
+    f32 horizontalOffset_ = 0;       // +0x88 m_horizontalOffset
+    f32 yOffset_ = 0;                // +0x8C m_YOffset
+    core::Vec3 tvMarkerLocalOffset_; // +0x90 m_TvMarkerLocalOffset
+    bool overrideMinDistance_ = false;  // +0x9C m_overrideMinDistance
+    f32 minDistance_ = 0;               // +0xA0 m_minDistance
+    std::vector<u32> excludedObjects_;  // +0xA4 m_excludedObjects
+    f32 scanDuration_ = -1;             // +0xB4 m_ScanDuration
+    bool persistant_ = false;           // +0xB8 m_persistant
+    bool ldMarkedAndAnalyzed_ = false;  // +0xB9 m_LD_Marked_And_Analyzed
+
+    // Run time
+    bool firstUpdate_ = true;   // +0xC0
+    bool scanning_ = false;     // +0xC1
+    bool focused_ = false;      // +0xC2
+    bool retired_ = false;      // +0xC3
+    bool hasScanner_ = false;   // +0xC4: the DRC manager's application 18 found (0x102AABF0(0x12))
+    i32 state_ = kNone;         // +0xC8
+    bool classified_ = false;   // +0xCC
+    Door* door_ = nullptr;      // +0xD0
+    bool restoreRead_ = false;  // +0xD4
+    f32 time_ = 0;              // +0xD8
+    bool destructible_ = false; // +0xDC: a destructible's AI found (0x1004EA90)
+    bool destructibleAlt_ = false;  // +0xE4
+    bool restored_ = false;     // +0xE5: analysed by the data or the save, its result to run
+    bool flagE6_ = false, flagE7_ = false;  // +0xE6, +0xE7 ([I] what reads them isn't traced)
+};
+
+}  // namespace rabbids

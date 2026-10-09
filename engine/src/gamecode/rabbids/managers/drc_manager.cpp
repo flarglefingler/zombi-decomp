@@ -47,6 +47,7 @@ DRCManager::~DRCManager() {
 }
 
 void DRCManager::zd_Reset() {
+    tutorials_ = {};  // +0x6C4..+0x6D4
     // 0x102AFD30's mirrored part
     sounds_.init(object);  // 0x10039B30 (its list +0x454 untracked, 0x10039B10)
     ready_ = false;
@@ -216,6 +217,8 @@ void DRCManager::update(f32 dt) {
         requests();
         switchUpdate(dt);
         closeInput();
+        // (the jamming, 0x102AE7A0: [I] not mirrored)
+        tutorialsUpdate();  // 0x102AE110
         tabInput();
     }
     // (else, in the versus modes, the switch alone: [I] not mirrored.) The events moved on: each
@@ -373,20 +376,22 @@ void DRCManager::switchUpdate(f32 dt) {
     // 0x102AD010
     i32 next = -1;
     if (current_ == -1) {
-        entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
+        minimapActiveSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i != current_ && e.on()) {
-            e.activeSet(false);
+            if (i == kMiniMap) minimapActiveSet(false);
+            else e.activeSet(false);
             groupOneOff_ = e.group == 1;
         }
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i == current_ && !e.on()) {
-            e.activeSet(true);
+            if (i == kMiniMap) minimapActiveSet(true);
+            else e.activeSet(true);
             next = i;
             if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
