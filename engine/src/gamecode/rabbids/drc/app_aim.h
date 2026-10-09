@@ -68,6 +68,11 @@ public:
     bool scannerEnabled() const { return scannerEnabled_; }  // +0x17C m_ScannerEnabled
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* p) const;
+    // 0x101D8200: the levels asked again (0x101DCFF0), then the door hacking device (+0x196)
+    bool hackingDevice() {
+        levelsUpdate();
+        return doorHackingDevice_;
+    }
     // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
     // 0x52, 0x53)
     static bool blockerType(i32 type);

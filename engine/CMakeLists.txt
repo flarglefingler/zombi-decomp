@@ -689,6 +689,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_aim_scan.cpp
   src/gamecode/rabbids/drc/app_aim_scan_target.cpp
   src/gamecode/rabbids/drc/app_aim_view.cpp
+  src/gamecode/rabbids/drc/app_inventory_remove.cpp
+  src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
   src/gamecode/rabbids/drc/app_macro_map_methods.cpp

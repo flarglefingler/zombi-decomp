@@ -182,6 +182,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // and the macro map's (DRC_APPMacromap.obj, in _kit_PC_weapons, application 24), whose methods
         // the scripts call (the new area's banner: docs/gameplay/flow/macro_map.md)
         if (!objects_.load(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
+        // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
+        // card's use needs (docs/gpe/doors.md 11.1)
+        if (!objects_.load(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");

@@ -18,10 +18,12 @@
 // 0x1016DE80) and the switch after a use (0x1016E110), which the door's Exec_Lock and Exec_RealLock
 // run too. The commode (type 5, docs/gpe/commodes.md) runs whole: its callback (Q, "PUSH"),
 // the shelf it places in front of the door or aside (its update 0x1016C0C0, its late update
-// 0x1016E060) and the switch once the player's push (behaviour 0x4C) is over. [I] The other types'
-// own interactions (their callbacks, their parts of the update, texts and trigger lists) aren't:
-// their callbacks are built but never updated, so never registered nor offered (docs/gpe/doors.md
-// 11, stage 4; docs/deviations.md T27).
+// 0x1016E060) and the switch once the player's push (behaviour 0x4C) is over. So does the key card
+// (type 7): its callback ("USE KEYCARD") on the door, its activation (0x1016D960: the card taken from
+// the inventory, the reader's sound) and, once the use is over, the switch that opens the door, or
+// "Keycard Required" for 1.5 s. [I] The other types' own interactions (their callbacks, their parts of
+// the update, texts and trigger lists) aren't: their callbacks are built but never updated, so never
+// registered nor offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
 namespace rabbids {
 
 class Door;
@@ -134,6 +136,17 @@ private:
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
     bool beginCheck(zd_Player* player);
+    // 0x1016D960 (cb+0x198, the callback's use): the user kept (+0x3DC), a use to finish (+0x3E1;
+    // +0x3E2 cleared); a key card (7) succeeds with the card in the inventory (the GamePad's
+    // inventory's count, 0x101F6E30), which is taken off (0x101F94C0), and the reader's sound (the
+    // door's 0x1016D2B0: item 0x14, 0x15 refused); the types without a use of their own (0, 5) succeed;
+    // then the prompt hidden (cb vt+0x58(0)). [I] The other types' uses (the GamePad's applications
+    // 6, 0x10, 0x11, 0x1D, 0x1E, the barricade's planks, the hack's test) aren't: their callbacks are
+    // never offered
+    void activation();
+    // 0x1016C0C0's failure (0x1016CC78): m_Text_FailUnlock shown 1.5 s to the user (the callback's
+    // user, else the activation's for the while), the door's sound 10
+    void failShow();
     // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
     void commodePlace();
 
@@ -152,14 +165,16 @@ private:
     // resized after its constructor)
     std::unique_ptr<InteractiveCallback> callback_;
     StringStruct textLock_;     // +0x378 m_Text_Lock
+    StringStruct textFailUnlock_;  // +0x38C m_Text_FailUnlock (its rank +0x398)
     StringStruct textUnlock_;   // +0x3A0 m_Text_Unlock
     zd_OBJ* door_ = nullptr;    // +0x3D8
-    // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8). [I] The activation
-    // isn't hooked (init): null, so a switch-off's open (useEnd) is the door's own opener's
+    // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8); a commode's push
+    // doesn't activate it: null, so its switch-off's open (useEnd) is the door's own opener's
     zd_Player* user_ = nullptr;
     bool offered_ = false;      // +0x3D4
     bool succeeded_ = false;    // +0x3D5: the last use succeeded
     bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)
+    bool f3E2_ = false;         // +0x3E2: the use's GamePad step done (types 3, 4, 6, 9's)
     bool f3E3_ = false;         // +0x3E3
     bool placePending_ = true;  // +0x3E4: the visual placed at the next update
     bool usedOnce_ = false;     // +0x3E5
