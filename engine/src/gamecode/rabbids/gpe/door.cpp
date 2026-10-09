@@ -6,11 +6,11 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/crossable_gen.h"
-#include "rabbids/gpe/scanner_pickable.h"
 #include "rabbids/curves.h"
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/loading_manager.h"
+#include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -21,6 +21,20 @@
 #include "rabbids/vector.h"
 
 namespace rabbids {
+
+void Door::saveRecord() {
+    // 0x101BFB20 -> 0x10156B20: state, one release bit per blocker, digicode number.
+    if (!saveOnState_ || !object) return;
+    if (Universe* u = Universe::instance()) {
+        SaveManager::DoorRecord r;
+        r.state = initialState_;
+        for (size_t i = 0; i < locks_.size() && i < 32; i++) {
+            if (locks_[i].saveUnlocked()) r.unlockedBlockers |= 1u << i;
+            if (locks_[i].type() == 9) r.digicodeUnlockNumber = locks_[i].digicodeUnlockNumber();
+        }
+        u->saves().doorWrite(object->zd_SaveKeyGet(), r);
+    }
+}
 
 namespace {
 
@@ -257,7 +271,16 @@ void Door::zd_Init() {
         l.objectSet(object);  // +0x3D8 (0x1000B810)
         l.init();             // vt+0x10 (0x1016E250)
     }
-    // (0x101BDFA0: the save's state of the door, and a digicode's random number: no save; [I])
+    // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
+    if (saveOnState_ && object)
+        if (Universe* u = Universe::instance())
+            if (auto r = u->saves().doorRead(object->zd_SaveKeyGet())) {
+                initialState_ = r->state;
+                for (size_t i = 0; i < locks_.size() && i < 32; i++) {
+                    locks_[i].saveUnlockedRestore((r->unlockedBlockers & (1u << i)) != 0);
+                    if (locks_[i].type() == 9) locks_[i].digicodeUnlockNumberSet(r->digicodeUnlockNumber);
+                }
+            }
     // The barricade rule: with two or more barricade slots (type 4), or an active key card, card
     // lock, digicode, hack or padlock (types 7, 8, 9, 10, 3), every barricade slot is enabled when
     // none of those is active (and then usable more than once). The call to 0x1016CFE0 in the
@@ -362,7 +385,8 @@ void Door::zd_Update1(f32 dt) {
     updates_++;
     triedToOpen_ = triedToOpen_ < 2 ? 0 : triedToOpen_ - 1;
     const i32 mask = locksOnMask();
-    locksMask_ = mask;  // (0x101BFB20, the save, on a change: not mirrored)
+    if (saveOnState_ && locksMask_ != mask) saveRecord();  // 0x101BFB20
+    locksMask_ = mask;
     if (near) {
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
         // The commode's and the bar's side (0x101529D0), for the barricades' prompt
@@ -549,12 +573,6 @@ void Door::scriptOpen(i32 playerId, bool force, i32 direction) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* opener = pm && 0 <= playerId ? pm->player(u32(playerId)) : nullptr;
     open(opener, force, true, direction);
-}
-
-void Door::scriptUnlockAll() {
-    // 0x10153CA0
-    locksOff();  // 0x10155F40
-    if (ScannerPickable* s = aiOf<ScannerPickable>(object)) s->zd_ClearCC();  // 0x101E0620
 }
 
 bool Door::streamingLoaded() const {

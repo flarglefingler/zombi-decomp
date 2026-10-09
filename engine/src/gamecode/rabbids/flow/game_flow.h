@@ -75,6 +75,7 @@ public:
     i32 current() const { return machine_.leaf(); }
 
     u32 flags() const { return flags_; }   // +0x84
+    u32 firePlayers() const { return firePlayers_; }  // +0x2C: FIRe's players on (0x240: 6 and 9, a video's)
     void flagsToggle(u32 bits) { flags_ ^= bits; }
     i32 mode() const { return mode_; }     // +0xDC: the load's mode (0 a new game, 1 continue, 2 rebirth...)
     u32 rule() const { return rule_; }     // +0xE0: the rebirth rule (0x6F)

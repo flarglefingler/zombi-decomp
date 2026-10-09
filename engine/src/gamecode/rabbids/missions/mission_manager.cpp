@@ -50,6 +50,38 @@ MissionManager::~MissionManager() {
 
 MissionManager* MissionManager::instance() { return g_instance; }
 
+std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
+    // 0x102E7850: one record per mission and its objectives, by enum id.
+    std::vector<SaveMission> out;
+    out.reserve(missions_.size());
+    for (const s_mission& m : missions_) {
+        SaveMission r{m.enumID, m.active, m.validated, {}};
+        for (const s_objective& o : m.objectives) r.objectives.push_back({o.enumID, o.active, o.validated});
+        out.push_back(std::move(r));
+    }
+    return out;
+}
+
+void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
+    // 0x101BE270: restore flags directly, then the active list; no activation banners or sounds.
+    active_.clear();
+    for (s_mission& m : missions_) {
+        auto it = std::find_if(saved.begin(), saved.end(), [&](const SaveMission& s) { return s.id == m.enumID; });
+        if (it == saved.end()) continue;
+        m.active = it->active;
+        m.validated = it->validated;
+        if (m.active) active_.push_back(&m);
+        for (s_objective& o : m.objectives) {
+            auto oi = std::find_if(it->objectives.begin(), it->objectives.end(),
+                                   [&](const SaveObjective& s) { return s.id == o.enumID; });
+            if (oi == it->objectives.end()) continue;
+            o.active = oi->active;
+            o.validated = oi->validated;
+            markerApply(o, o.active && !o.validated);
+        }
+    }
+}
+
 void MissionManager::recapReset(u8 hide) {
     if (zd_Hud* hud = zd_GameHud()) {
         hud->recapDisplay(0, 1);  // 0x1012ECC0
@@ -94,7 +126,7 @@ void MissionManager::zd_Init() {
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
     soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
-    // (0x101BE270: the missions restored from the profile, [I] no saves)
+    // 0x101BE270: the save manager applies the profile's mission flags at the loading end.
 }
 
 s_mission* MissionManager::mission(i32 enumID) {

@@ -320,6 +320,12 @@ struct zd_FlowEvent {
         kNote = 6,      // something worth a line (text)
         kLoading = 7,   // the streaming: object's rabbids::DynLoading asked for state c (a 1) or dropped it (a 0);
                         // the loading manager took state c as loaded (a 2, no object)
+        kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
+                        // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
+                        // c the line), a subtitle shown (a 3, text) or hidden (a 4)
+        kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
+                        // empty when the spawner made none), is finished (c 3); all over (a -1): the object
+                        // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -327,9 +333,8 @@ struct zd_FlowEvent {
     char text[96] = {};
 };
 
-// The save's inventory state (rabbids_save::InventoryLayout and PlayerInventoryState's currentItem),
-// which the tools hand the actor's spawn as the save manager's current player state would
-// (docs/gameplay/inventory.md 3, docs/deviations.md T71).
+// A tools-only raw inventory fixture, retained for isolated inventory checks. A direct-start
+// profile now goes through zd_ProfileSelect and the mirrored SaveManager.
 struct zd_InventoryStateInfo {
     i32 nbSlot = 0, nbHolster = 0;
     u32 hotkeys = 0xFFFFFFFF;
@@ -388,6 +393,14 @@ public:
     // The game flow's current (leaf) state (rabbids/flow/game_flow.h: 0x14 in play), -1 without the
     // universe.
     virtual i32 zd_FlowStateGet() = 0;
+    // Headless save checks: a slot read before the session's first frame, and the bed's normal
+    // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
+    // interactive-object manager.
+    virtual bool zd_SaveContinue(u32 slot) = 0;
+    virtual bool zd_BedUse(u32 objectKey) = 0;
+    // Test fixture for torch-dependent regressions: the shipped new-game profile begins with
+    // battery 0, while these cases need the lit, full-battery state reached later in M01.
+    virtual void zd_TorchFull() = 0;
     // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
@@ -396,6 +409,9 @@ public:
     // 0x1001E570), 1 validates it (0x10023F50), 2 validates the mission in silence (0x10023EE0), 3 the
     // objective in silence (0x10023FF0), 4 resets the mission (0x10021EC0); the method's result.
     virtual bool zd_MissionAct(i32 action, i32 mission, i32 objective) = 0;
+    // A test switch (docs/deviations.md 7): the universe's subtitles option (+0x10D5) as the options
+    // menu's item 7 toggles it (zd_player --subtitles: shown); false without the universe
+    virtual bool zd_SubtitlesShow(bool show) = 0;
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;
@@ -466,9 +482,11 @@ public:
     virtual void zd_CriticalRollForce(bool on) = 0;
     // The save manager's current player state's inventory part, which the actor's first spawn applies
     // (0x100E2BD0 → 0x101BE380 → the load 0x101F9610); null: none (the inventory as its reset left it).
-    // Before the spawn. [I] The save manager isn't mirrored: the tools read the profile's state
-    // (docs/deviations.md T71)
+    // Before the spawn; a later SaveManager restore can replace this raw fixture.
     virtual void zd_InventoryStateSet(const zd_InventoryStateInfo* state) = 0;
+    // Tools-only direct-start profile choice. Install it in the SaveManager before the
+    // loading-end restore, so its inventory, torch and actor state agree.
+    virtual bool zd_ProfileSelect(bool rebirth) = 0;
     // An item given as a script's Exec_InventoryAddItem gives it (0x10020C60: the fit, 0x1024A290,
     // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
     // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's

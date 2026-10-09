@@ -5,6 +5,8 @@
 
 #include "rabbids/curves.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
@@ -34,7 +36,7 @@ void Door::closedEnter() {
     damage_ = 0;
     damageBlocked_ = 0;
     unstick();  // 0x10152730
-    if (saveOnState_ && initialState_ != 0) initialState_ = 0;  // (and the save, 0x101BFB20: not mirrored)
+    if (saveOnState_ && initialState_ != 0) { initialState_ = 0; saveRecord(); }
 }
 
 void Door::closedExit() {
@@ -312,7 +314,10 @@ void Door::openedEnter() {
     promptOpenSide();
     callback_->promptRefresh();
     unstick();
-    if (saveOnState_ && initialState_ == 0) initialState_ = (direction_ < 0.0f ? 1 : 0) + 1;  // (and the save)
+    if (saveOnState_ && initialState_ == 0) {
+        initialState_ = (direction_ < 0.0f ? 1 : 0) + 1;
+        saveRecord();
+    }
 }
 
 void Door::openedExit() {

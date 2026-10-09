@@ -1,5 +1,7 @@
 #include "snd/slib/system.h"
 
+#include <functional>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -673,6 +675,36 @@ void System::stop(InstanceId id) {
         }
         if (!inst->snapshotsAlive()) inst->ended = true;
     }
+}
+
+void System::pause(InstanceId id) {
+    if (Instance* inst = find(id))
+        for (SetPlay& sp : inst->sets)
+            for (Track& t : sp.tracks) mixer_.setPaused(t.voice, true);
+}
+
+void System::resume(InstanceId id) {
+    if (Instance* inst = find(id))
+        for (SetPlay& sp : inst->sets)
+            for (Track& t : sp.tracks) mixer_.setPaused(t.voice, false);
+}
+
+f32 System::duration(u32 key, u32 type) {
+    // the resource's wave (vt+0x14), at most a few levels down
+    std::function<u32(u32, u32, int)> waveOf = [&](u32 k, u32 t, int depth) -> u32 {
+        if (t == u32(SlibType::Wave)) return k;
+        if (t != u32(SlibType::Set) || depth > 4) return 0;
+        const std::shared_ptr<const SoundSet> s = set(k);
+        if (!s) return 0;
+        if (s->playMode == 7)
+            return s->files.empty() ? 0 : waveOf(s->files[0], s->fileTypes[0], depth + 1);
+        for (size_t i = 0; i < s->files.size(); i++)
+            if (const u32 w = waveOf(s->files[i], s->fileTypes[i], depth + 1)) return w;
+        return 0;
+    };
+    const u32 wave = waveOf(key, type, 0);
+    const WaveFormat* f = wave ? waveFormat(wave) : nullptr;
+    return f && f->sampleRate ? f32(f->frames()) / f32(f->sampleRate) : 0.0f;
 }
 
 bool System::playing(InstanceId id) const {

@@ -78,6 +78,8 @@ public:
     // vt+0xB0 (0x710CD0: 0x6306C0, 0x632560): after modifiers were added [I: what the two calls
     // do isn't traced]; here, the new AI modifiers' instances are initialised (ai::Model::zd_Init).
     virtual void zd_Reinit() = 0;
+    // vt+0x60: the stable owner key used by rabbids_save::AIModelRef (0x101B7600).
+    virtual u32 zd_SaveKeyGet() const = 0;
 
 protected:
     ~zd_OBJ() = default;

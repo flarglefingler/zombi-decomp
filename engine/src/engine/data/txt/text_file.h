@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string>
 #include <vector>
@@ -22,6 +23,9 @@ struct TextFile {
         u32 rank = 0;        // +0x20 mu_Rank (equal to the entry's place in the shipped files)
         u32 attribute = 0;   // +0x28 mu_Attribute
         u32 lineKey = 0;     // +0 mat_TextEntries[0].h_Key: the .oli
+        // +0..+0xC mat_TextEntries[0..3].h_Key: the entry's lines (0x709550 takes them up to the first
+        // empty one), [0] its lineKey
+        std::array<u32, 4> lines{};
         u16 user0 = 0;       // +0x3C mu16_User0 (1: a message, shown without a button)
         u16 user1 = 0;       // +0x3E mu16_User1
         // +0x1C (mu_VariantsCount +0x30): mat_VariantsItems' u_RefId, the ids of the entries its
@@ -44,7 +48,24 @@ struct TextFile {
 // version below 10 (none ships) or a short file.
 TextFile parseTextFile(const res::Resource& resource);
 
-// An .oli's strings, one per language (the first English), as UTF-8. Throws core::LoadError.
-std::vector<std::string> parseLine(const res::Resource& resource);
+// A line (.oli): its attributes and, per language, its string and its voice. [I] The layout is read
+// off the data (the loader isn't traced): 13 bytes, the label (u32 byte length + UTF-16), a byte (0
+// in every file), the attribute count (the line's +0x1B, 0x6A19B0), each attribute's name and value
+// (u32 byte length + UTF-16 each), then per language the string (u32 byte length + UTF-16), the
+// voice's key (a reference the loader resolves: the line's +0x28 + language x 0x14, 0x6E2380; 0 or -1
+// none) and 8 bytes. The languages' order is LyN's (English first).
+struct Line {
+    struct Attribute {
+        std::string name, value;  // "LYN_Output" and the speaker ("CB-DRC", "HP-SAFEHOUSE"...)
+    };
+    struct Language {
+        std::string text;  // UTF-8 (the exe's wchar_t at +0x10)
+        u32 voice = 0;     // +0: the voice's .set
+    };
+    std::vector<Attribute> attributes;
+    std::vector<Language> languages;
+};
+// Throws core::LoadError.
+Line parseLine(const res::Resource& resource);
 
 }  // namespace txt

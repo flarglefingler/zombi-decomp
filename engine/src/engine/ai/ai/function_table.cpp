@@ -11,6 +11,7 @@
 #include "mth/float.h"
 #include "mth/float_curve.h"
 #include "mth/float_math.h"
+#include "mth/random_seed.h"
 #include "mth/matrix.h"
 #include "mth/vec_math.h"
 #include "net/natives.h"
@@ -218,6 +219,7 @@ AIFunctionTable build() {
     t.MDF_IDGet = obj::MDF_IDGet;
     t.MTH_FloatCos = mth::MTH_FloatCos;
     t.MTH_FloatRand = mth::MTH_FloatRand;
+    t.MTH_IntRandSeed = mth::MTH_IntRandSeed;  // the horde's spawn points (rabbids::AI_Horde)
     t.ZDE_CustomBitsGet = zde::ZDE_CustomBitsGet;
     t.ZDE_CustomBitsSet = zde::ZDE_CustomBitsSet;
     t.ZDE_GlobalPosGet = zde::ZDE_GlobalPosGet;

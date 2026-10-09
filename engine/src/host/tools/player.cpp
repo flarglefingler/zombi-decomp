@@ -4,6 +4,8 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
+//           [--continue SLOT] [--bed-use NAME,T] [--torch-full]
+//           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -160,6 +162,8 @@
 #include "dyn/dyn.h"
 #include "snd/slib/system.h"
 #include "snd/world.h"
+#include "savegame/files.h"
+#include "reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "wor/group.h"
@@ -179,6 +183,7 @@ int main(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
     bool soundFilters = false;  // --sound-filters
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
@@ -249,6 +254,9 @@ int main(int argc, char** argv) {
     i32 localSecond = 0;
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
+    i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
+    struct BedUse { std::string name; f32 start = 0; };
+    std::vector<BedUse> bedUses;
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
     struct ItemGive {
@@ -262,6 +270,8 @@ int main(int argc, char** argv) {
     bool flowLog = false;  // --flow: the game flow's states and events
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
+    bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
+    bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
         i32 action = 0, mission = 0, objective = 0;
@@ -286,6 +296,13 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+    // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
+    // as zd_viewer's teleport (the feet at the point, the sight at the yaw): a test switch for a run
+    // through a level's trigger zones in order
+    struct Teleport {
+        f32 start = 0, x = 0, y = 0, z = 0, yaw = 0;
+    };
+    std::vector<Teleport> teleports;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -311,6 +328,10 @@ int main(int argc, char** argv) {
             seqLog = true;
         } else if (a == "--missions") {
             missionLog = true;
+        } else if (a == "--dialogs") {
+            dialogLog = true;
+        } else if (a == "--subtitles") {
+            subtitles = true;
         } else if (a == "--mission") {
             static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
             char action[16] = {};
@@ -346,6 +367,13 @@ int main(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--teleport") {
+            Teleport t;
+            if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.start, &t.x, &t.y, &t.z, &t.yaw) != 5) {
+                std::fprintf(stderr, "--teleport needs T,x,y,z,yawDeg (e.g. 2,46.32,-18.7,1.73,180)\n");
+                return 2;
+            }
+            teleports.push_back(t);
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -464,6 +492,18 @@ int main(int argc, char** argv) {
             critRoll = true;
         } else if (a == "--profile") {
             profile = value();
+        } else if (a == "--continue") {
+            continueSlot = std::atoi(value().c_str());
+        } else if (a == "--bed-use") {
+            const std::string spec = value();
+            const size_t comma = spec.find(',');
+            BedUse b;
+            if (comma == std::string::npos || std::sscanf(spec.c_str() + comma + 1, "%f", &b.start) != 1) {
+                std::fprintf(stderr, "--bed-use needs NAME,T\n");
+                return 2;
+            }
+            b.name = spec.substr(0, comma);
+            bedUses.push_back(std::move(b));
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--drc") {
@@ -480,6 +520,8 @@ int main(int argc, char** argv) {
             rumble = true;
         } else if (a == "--torch") {
             torch = true;
+        } else if (a == "--torch-full") {
+            torchFull = true;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-filters") {
@@ -513,6 +555,30 @@ int main(int argc, char** argv) {
         } else {
             worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
         }
+    }
+
+    // A continue is selected before the world load. The front end's continue path reads the
+    // profile's saved WOG (0x101BE4F0, PlayerState.loadedWog) to choose that level state.
+    if (continueSlot >= 0 && !bootState) {
+        savegame::Files files;
+        std::vector<u8> payload;
+        if (!files.zd_Read(("ZombiU_data_" + std::to_string(continueSlot)).c_str(), payload, 2)) {
+            std::fprintf(stderr, "--continue: slot %d is missing or invalid\n", continueSlot);
+            return 2;
+        }
+        try {
+            const auto root = reflx::decodeNode(payload);
+            const reflx::View profile({}, &root, {}, nullptr);
+            bootState = profile.structField("player").structField("state").keyField("loadedWog").value_or(0);
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "--continue: %s\n", e.what());
+            return 2;
+        }
+        if (!bootState) {
+            std::fprintf(stderr, "--continue: slot %d has no resume level\n", continueSlot);
+            return 2;
+        }
+        worlds = wor::worldsToLoad(lib, bootState);
     }
 
     // The level's collision objects, which the player's DYN walks on (--no-collision: none)
@@ -610,6 +676,32 @@ int main(int argc, char** argv) {
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 return core::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
             }
+            case zd_FlowEvent::kDialog: {
+                if (!dialogLog) return "";
+                const std::string line = lib.nameOf(u32(e.c));
+                switch (e.a) {
+                    case 1: return core::format("dialog %s plays (priority %d): %s", line.c_str(), e.b, e.text);
+                    case 2: return core::format("dialog rank %d refused (priority %d)", e.c, e.b);
+                    case 0: return core::format("dialog %s over", line.c_str());
+                    case 3: return core::format("subtitle shown: %s", e.text);
+                    case 4: return "subtitle hidden";
+                    default: return "";
+                }
+            }
+            case zd_FlowEvent::kHorde: {
+                if (!seqLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.c) {
+                    case 1: return core::format("horde %s wave %d runs", name.c_str(), e.a);
+                    case 2:
+                        if (!e.text[0]) return core::format("horde %s wave %d enemy %d: the spawner made none", name.c_str(), e.a, e.b);
+                        return core::format("horde %s wave %d enemy %d spawns at %s", name.c_str(), e.a, e.b, e.text);
+                    case 3: return core::format("horde %s wave %d finished", name.c_str(), e.a);
+                    case 4: return core::format("horde %s over, switched off", name.c_str());
+                    case 5: return core::format("horde %s over, its waves again", name.c_str());
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -621,7 +713,7 @@ int main(int argc, char** argv) {
     };
     // (the play's frames numbered from 0)
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
@@ -650,13 +742,19 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
         }
     };
+    if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
+    if (continueSlot >= 0 && player.saveContinueSucceeded()) {
+        std::printf("save: continued slot %d\n", continueSlot);
+    }
+    // --subtitles: the option as the options menu's item 7 sets it (a test switch)
+    if (subtitles && !player.subtitlesShow(true)) std::fprintf(stderr, "--subtitles: no universe\n");
     // --profile: the save's state the spawn loads into the inventory
     if (!profile.empty() && !player.inventoryProfile(lib, profile)) {
         std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());
@@ -1493,6 +1591,7 @@ int main(int argc, char** argv) {
         printBoot(f);
         if (f > 0) afterFrame(0, false);
     });
+    if (torchFull) player.torchFull();
     if (flowLog) std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
     // --give: a weapon given to the player at the play's start (a tools' stand-in for the pickup)
     if (!give.empty()) {
@@ -1555,11 +1654,33 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set, c.clear,
                                 done ? "" : " (no object)");
                 }
+            for (const BedUse& b : bedUses)
+                if (frame == u32(std::lround(b.start / dt))) {
+                    const u32 key = lib.keyByName(b.name + ".obj");
+                    const bool used = key && player.bedUse(key);
+                    std::printf("%6u %7.3f bed use %s: %s\n", frame, frame * dt, b.name.c_str(), used ? "done" : "refused");
+                }
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
                     std::printf("%6u %7.3f mdf active %s class 0x%X rank %d %s%s\n", frame, frame * dt, m.object.c_str(), m.type,
                                 m.rank, m.on ? "on" : "off", done ? "" : " (no modifier)");
+                }
+            for (const Teleport& t : teleports)
+                if (frame == u32(std::lround(t.start / dt))) {
+                    const f32 c = std::cos(t.yaw * 0.017453292f), sn = std::sin(t.yaw * 0.017453292f);
+                    core::Mat4 m = core::Mat4::identity();
+                    const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                    for (int col = 0; col < 3; col++) {
+                        m.at(0, col) = axes[col].x;
+                        m.at(1, col) = axes[col].y;
+                        m.at(2, col) = axes[col].z;
+                    }
+                    m.at(0, 3) = t.x;
+                    m.at(1, 3) = t.y;
+                    m.at(2, 3) = t.z;
+                    player.teleport(m);
+                    std::printf("%6u %7.3f teleport %.3f,%.3f,%.3f yaw %.1f\n", frame, frame * dt, t.x, t.y, t.z, t.yaw);
                 }
             player.frame(dt, step.input);
             frame++;

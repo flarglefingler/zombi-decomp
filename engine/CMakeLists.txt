@@ -81,6 +81,7 @@ add_library(zd_engine STATIC
   src/engine/base/mth/float.cpp
   src/engine/base/mth/float_curve.cpp
   src/engine/base/mth/float_math.cpp
+  src/engine/base/mth/random_seed.cpp
   src/engine/base/mth/vec_math.cpp
   src/engine/physics/cob/gmat.cpp
   src/engine/physics/cob/cob.cpp
@@ -231,6 +232,7 @@ add_library(zd_engine STATIC
   src/engine/world/wor/group.cpp
   src/engine/world/wor/objects.cpp
   src/engine/world/wor/loading.cpp
+  src/engine/data/savegame/files.cpp
   src/engine/world/wor/natives.cpp
   src/engine/world/wor/world_callbacks.cpp
   src/engine/world/wor/query_filters.cpp
@@ -478,6 +480,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/ladder.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_ladder.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_sleep.cpp
   src/gamecode/rabbids/string_struct.cpp
   src/gamecode/rabbids/hud/hud.cpp
   src/gamecode/rabbids/hud/hud_recap.cpp
@@ -510,6 +513,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
+  src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/dialog/dialog.cpp
+  src/gamecode/rabbids/managers/tutorial_manager.cpp
+  src/gamecode/rabbids/dialog/dialog_manager.cpp
+  src/gamecode/rabbids/dialog/dialog_manager_line.cpp
+  src/gamecode/rabbids/dialog/dialog_manager_subtitles.cpp
+  src/gamecode/rabbids/hud/hud_subtitle.cpp
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
@@ -589,6 +599,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/crossable_gen.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
   src/gamecode/rabbids/gpe/door_methods.cpp
+  src/gamecode/rabbids/gpe/door_locks.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
@@ -597,6 +608,12 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/enemy_manager.cpp
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+  src/gamecode/rabbids/bunny/ai_spawner_template_methods.cpp
+  src/gamecode/rabbids/bunny/horde/ai_horde.cpp
+  src/gamecode/rabbids/bunny/horde/ai_horde_methods.cpp
+  src/gamecode/rabbids/bunny/horde/wave.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
@@ -662,6 +679,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/viewport_manager_layout.cpp
   src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
+  src/gamecode/rabbids/gpe/interactive_bed.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
@@ -689,7 +707,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/gpe/door_zombies.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_path_move_links.cpp
                             src/gamecode/rabbids/gpe/door_blocker.cpp src/gamecode/rabbids/behaviours/player/behaviour_commode.cpp
                             src/gamecode/rabbids/managers/enum_object_manager.cpp src/gamecode/rabbids/managers/enum_list_enum_manager.cpp
-                            src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+                            src/gamecode/rabbids/managers/shape_manager.cpp src/gamecode/rabbids/bunny/ai_spawner_template.cpp src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
                             src/gamecode/rabbids/bunny/bunny_actor.cpp src/gamecode/rabbids/bunny/base_enemy_puppet.cpp src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp src/gamecode/rabbids/bunny/bunny_puppet.cpp
                             src/gamecode/rabbids/bunny/compass_rose.cpp src/gamecode/rabbids/bunny/obstacle_avoidance.cpp src/gamecode/rabbids/puppet/soft_col.cpp
                             src/gamecode/rabbids/managers/enemy_manager.cpp src/gamecode/rabbids/entity/actor.cpp src/gamecode/rabbids/entity/actor_detector.cpp
@@ -726,6 +744,7 @@ add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
+target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)

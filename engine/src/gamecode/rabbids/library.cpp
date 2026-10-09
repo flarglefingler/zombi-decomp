@@ -10,10 +10,12 @@
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
+#include "rabbids/bunny/horde/ai_horde.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
 #include "rabbids/gpe/crouch_area.h"
+#include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/interest_manager.h"
@@ -44,6 +46,9 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/dialog/dialog.h"
+#include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/managers/tutorial_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -83,6 +88,7 @@ FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
 K3D_TextureProjectorManager* g_Interface = nullptr;
 loading::Interface* g_loading_Interface = nullptr;
 lynutils::DisplayInterface* g_lynutils_DisplayInterface = nullptr;
+savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -113,6 +119,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
     g_lynutils_DisplayInterface =
         static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
+    g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
@@ -133,6 +140,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AIManager>();                 // 0x102850A0
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<CrouchArea>();                // 0x10179DC0
+    registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<ObstacleLow>();               // 0x1016B360
     registerClass<SlideArea>();                 // 0x1017C0F0
     registerClass<Ladder>();                    // 0x101757B0
@@ -152,6 +160,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    AI_Spawner_Template::methodsRegister();
+    registerClass<AI_Horde>();                  // 0x10173320
+    AI_Horde::methodsRegister();
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70
@@ -180,6 +191,12 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MapOverwriter>();             // 0x10244230
     registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
     registerClass<MissionManager>();            // 0x102E9D50
+    registerClass<Dialog>();                    // 0x1017AF00
+    Dialog::methodsRegister();
+    registerClass<DialogManager>();             // 0x10299A40
+    DialogManager::methodsRegister();
+    registerClass<TutorialManager>();           // 0x102F1CD0
+    TutorialManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<DynLoading>();                // 0x101B1520

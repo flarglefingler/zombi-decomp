@@ -2,6 +2,8 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -61,9 +63,16 @@ bool APPQuestItems::ready() {
     if (!hudDrc_) return false;
     // (0x10211450: initQuestItemEvent on FIRe's player 2: [I] the screen's)
     entriesClear();
-    // (0x101BE550: the save's quest items (0x102111E0: the entries emptied, the 15 quest items and
-    // the 3 documents, the backpack's entry) and 0x102119D0, the dropped items' bags: [I] the save
-    // manager isn't mirrored, nothing restored; +0x17C cleared)
+    // 0x101BE550 -> 0x102111E0: restore the 15 ordinary entries, three documents and backpack.
+    // The dropped bags' world objects (0x102119D0) await that class.
+    if (Universe* universe = Universe::instance()) {
+        const auto& saved = universe->saves().questState();
+        for (const auto& q : saved.items)
+            if (taken_ < 15) entries_[size_t(taken_++)] = {q.type, q.count};
+        for (const auto& q : saved.missionItems)
+            if (documents_ < 3) entries_[size_t(15 + documents_++)] = {q.type, q.count};
+        entries_[kBackpack] = {saved.backpack.type, saved.backpack.count};
+    }
     slotsApply();
     // (each element's vt+0x14, its movie element made: [I] the screen's)
     return true;
@@ -85,12 +94,13 @@ bool APPQuestItems::add(i32 type, i32 count) {
             if (backpack() < backpackSize(type)) {
                 entries_[kBackpack] = {type, 1};
                 slotsApply();
+                if (Universe* universe = Universe::instance()) universe->saves().questCapture();
                 // (0x10211450: initQuestItemEvent, [I] the screen's)
             }
             return false;
         default:
             if (entryAdd(type, count)) {
-                // (0x101C00E0: the save state's quest items, 0x10211320: [I] no save)
+                if (Universe* universe = Universe::instance()) universe->saves().questCapture();
                 return true;
             }
             return false;
@@ -164,6 +174,7 @@ void APPQuestItems::remove(i32 type) {
         }
         break;
     }
+    if (Universe* universe = Universe::instance()) universe->saves().questCapture();
 }
 
 void APPQuestItems::entriesClear() {

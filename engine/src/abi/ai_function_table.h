@@ -143,7 +143,9 @@ struct AIFunctionTable {
     i64 (*MTH_FloatNullEpsilon)(f32 value);  // 761, exe 0x6503D0: 1 when |value| <= 0.0001 (0xC94B14), else 0
     void* zd_unused_762_763[2];
     f32 (*MTH_FloatRand)(f32 min, f32 max);  // 764, exe 0x650800: min + (max - min) × the engine's random table's next value (core::randomTable)
-    void* zd_unused_765_788[24];
+    void* zd_unused_765_781[17];
+    i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
+    void* zd_unused_783_788[6];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
     void* zd_unused_790_811[22];
     void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
@@ -452,6 +454,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(v
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));

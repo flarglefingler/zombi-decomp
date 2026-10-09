@@ -94,6 +94,10 @@ struct zd_Player {
     zd_View* view = nullptr;
     PlayableActor* actor = nullptr;             // +0x44
     i32 localIndex = 0;                         // +0x48
+    // +0x3E8: the save's player character record's +0x18 (0x101BE800 copies the record into +0x3D0..),
+    // which a dialogue reads as the text file to take, the second for a woman's survivor (0x1017ACD0,
+    // [I] what the value is). No saves: 0
+    u32 characterWoman = 0;
     // +0x45C: the Prepper pad's level (0..5; 0 until the pad is given: the DRC manager opens no
     // application without it, 0x102AA510), which the save's player state restores (0x1019A420) and
     // the scripts' ExecDRCUpgrade sets (docs/gameplay/inventory.md 13)

@@ -19,12 +19,16 @@ public:
     System* system() const { return system_; }
 
     // --- slib::ai ---
+    f32 zd_SoundDurationGet(const zd_SLIB_Sound* sound) override;                        // 0xC323A0
     void zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) override;                  // 0xC32510
     i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) override;          // 0xC33040
+    void zd_InstanceStop(i32 instance) override { stop(instance); }                      // 0xC32D60
+    void zd_InstancePause(i32 instance) override;                                        // 0xC32950
+    void zd_InstanceResume(i32 instance) override;                                       // 0xC32A10
     void zd_InstanceParamSet(i32 instance, u32 id, f32 value) override;                  // 0xC32B90
     void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
+    void zd_InstancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
     const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
-    void zd_InstanceStop(i32 instance) override { stop(instance); }                      // 0xC32D60
     // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
     // host's listener is view 0's camera (docs/deviations.md T82)
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0

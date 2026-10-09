@@ -18,6 +18,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     commodeSide_ = t.i("m_CommodeSide");
     commodeDistance_ = t.f("m_CommodeDistance");
     synchroOffset_ = t.f("m_CommodeSynchroOffset");
+    digicodeUnlockNumber_ = t.i("m_Digicode_UnlockNumber");
     // m_Visual (rabbids::DoorBlocker::BlockerStruct), stored as a one-element array
     reflx::View visual = values.structField("m_Visual");
     if (!visual.valid() && values.arraySize("m_Visual") > 0) visual = values.element("m_Visual", 0);
@@ -61,6 +62,28 @@ bool DoorBlocker::active() const {
     if (lockType_ == 0) return false;
     if (lockType_ == 5) return enable_ != 0 && !restoredMoved_;
     return enable_ != 0;
+}
+
+bool DoorBlocker::saveUnlocked() const {
+    // 0x1016DE20: the saved bit is derived from the blocker type and its current state.
+    if (lockType_ != 5) return lockType_ == 0 || enable_ == 0 || !on_;
+    if ((enable_ == 0 || restoredMoved_) && !restoredMoved_) return false;
+    return initialOn_ != on_;
+}
+
+void DoorBlocker::saveUnlockedRestore(bool unlocked) {
+    // 0x1016D600: zero is a no-op; one releases a blocker, with the commode's moved state.
+    if (!unlocked) return;
+    if (lockType_ != 4) {
+        if (lockType_ == 5) {
+            enable_ = 1;
+            onSet(!initialOn_);
+            restoredMoved_ = !initialOn_;
+            return;
+        }
+        enable_ = 0;
+    }
+    onSet(false);
 }
 
 zd_OBJ* DoorBlocker::blocker() const {
@@ -111,10 +134,39 @@ bool DoorBlocker::beginCheck(zd_Player*) {
     return true;
 }
 
+void DoorBlocker::barricadeShow() {
+    // 0x1016CE60
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* b = blocker();
+    if (!b) return;
+    ai.OBJ_ControlApplySet(b, 1);
+    ai.OBJ_ControlRenderSet(b, 1);
+    for (i64 i = 0; i < 4; i++)
+        if (zd_MDF* m = ai.OBJ_MDFGet(b, 3, i)) ai.MDF_ControlRenderSet(m, i == 1 ? 1 : 0);
+}
+
 void DoorBlocker::useEnd(bool succeeded) {
-    // 0x1016E110 for a commode
+    // 0x1016E110
     if (!succeeded) return;
-    onSet(!on_);
+    onSet(!on_);  // 0x1016DE80
+    switch (lockType_) {
+    case 3: case 7: case 8: case 9: case 10: {
+        Door* d = door_ ? instanceOf<Door>(door_) : nullptr;  // 0x100A6800 on +0x3D8
+        if (!d) return;
+        d->padlocksSet(on_);  // 0x1016E020
+        if (!on_) {
+            d->lockOpen(user_);  // 0x10156000(+0x3DC, 0, 1, 0)
+            user_ = nullptr;
+        }
+        if (lockType_ == 7 || lockType_ == 9) d->locksOff();  // 0x10155F40
+        return;
+    }
+    case 4:
+        if (Door* d = door_ ? instanceOf<Door>(door_) : nullptr) d->barricadesSet(on_);  // 0x1016DF50
+        return;
+    default:
+        return;
+    }
 }
 
 void DoorBlocker::update(f32 dt) {

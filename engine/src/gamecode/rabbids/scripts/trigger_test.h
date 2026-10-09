@@ -39,6 +39,8 @@ i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams*);              // 
 // (rabbids/scripts/trigger_test_inventory.cpp)
 i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
+// (rabbids/scripts/trigger_test_dialog.cpp)
+i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 }  // namespace test
 
 }  // namespace sharedLib

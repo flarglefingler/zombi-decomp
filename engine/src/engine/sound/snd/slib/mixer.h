@@ -57,6 +57,9 @@ public:
     void setReverb(const ReverbSettings& settings);
     // Stops with a short ramp to silence (no click).
     void stop(VoiceId id);
+    // A paused voice reads and outputs nothing (its delay waits too) until it's resumed (SLib's
+    // instance flag 0x800, the gamecode's SND_InstancePause / Resume: the dialogues' voices)
+    void setPaused(VoiceId id, bool paused);
     // False once the voice has played out, was stopped, or never existed.
     bool playing(VoiceId id) const;
     size_t voiceCount() const;

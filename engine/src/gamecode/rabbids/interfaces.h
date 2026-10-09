@@ -6,6 +6,7 @@
 #include "abi/io.h"
 #include "abi/fire.h"
 #include "abi/loading.h"
+#include "abi/savegame.h"
 #include "abi/lyn_user_manager.h"
 #include "abi/navigation.h"
 #include "abi/physics.h"
@@ -37,5 +38,6 @@ extern FIRe::FIRe_Interface* g_FIRe_FIRe_Interface;                          // 
 extern K3D_TextureProjectorManager* g_Interface;                             // 0x1039A0B4 ("Interface")
 extern loading::Interface* g_loading_Interface;                              // 0x1039A0E4
 extern lynutils::DisplayInterface* g_lynutils_DisplayInterface;              // 0x10397C8C
+extern savegame::SaveInterface* g_savegame_SaveInterface;                   // 0x1039A114
 
 }  // namespace rabbids

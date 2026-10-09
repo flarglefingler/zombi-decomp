@@ -9,7 +9,6 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
-#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
@@ -24,6 +23,9 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -235,13 +237,19 @@ public:
         const core::Vec3 at = m->puppet()->position();
         const BunnyActor* best = nullptr;
         f32 bestD = 0.0f;
-        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
-            const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr;
-            if (!a || !a->puppet() || !a->alive()) continue;
+        auto consider = [&](const BunnyActor* a) {
+            if (!a || !a->puppet() || !a->alive()) return;
             const core::Vec3 p = a->puppet()->position();
             const f32 d = (p.x - at.x) * (p.x - at.x) + (p.y - at.y) * (p.y - at.y) + (p.z - at.z) * (p.z - at.z);
             if (!best || d < bestD) best = a, bestD = d;
-        }
+        };
+        for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All())
+            consider(sp->zombieObject() ? sp->zombie() : nullptr);
+        // The enemy manager's live zombies too: a spawner a horde uses keeps only its last
+        // (rabbids::AI_Horde)
+        if (const EnemyManager* em = EnemyManager::instance())
+            for (const EnemyManager::Enemy& e : em->alive())
+                if (e.ref && g_AIFunctionTable->SCR_ObjRefResolve(e.ref)) consider(instanceOf<BunnyActor>(e.object));
         return best ? best->puppet() : nullptr;
     }
     bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) override {
@@ -337,6 +345,20 @@ public:
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
     }
+    bool zd_SaveContinue(u32 slot) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().continueLoad(slot);
+    }
+    bool zd_BedUse(u32 objectKey) override {
+        zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
+        InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
+        PlayerManager* pm = PlayerManager::instance();
+        return bed && pm && bed->zd_UseForCheck(pm->slot(0));
+    }
+    void zd_TorchFull() override {
+        if (PlayerManager* pm = PlayerManager::instance())
+            if (PlayableActor* actor = pm->actor()) actor->flashLightLoad(true, 99.0f);
+    }
     i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) override {
         i32 n = 0;
         for (const zd_FlowEvent& e : zd_FlowLogTake()) {
@@ -358,6 +380,12 @@ public:
             default: return false;
         }
     }
+    bool zd_SubtitlesShow(bool show) override {
+        Universe* u = Universe::instance();
+        if (!u) return false;
+        u->subtitlesOffSet(!show);
+        return true;
+    }
     void zd_InventoryStateSet(const zd_InventoryStateInfo* state) override {
         PlayerManager* m = PlayerManager::instance();
         if (!m) return;
@@ -373,6 +401,10 @@ public:
             l.items.push_back({state->items[i].type, state->items[i].count, state->items[i].countMax});
         l.currentItem = state->currentItem;
         m->zd_InventoryStateSet(&l);
+    }
+    bool zd_ProfileSelect(bool rebirth) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().zd_TestProfileSelect(rebirth);
     }
     bool zd_InventoryItemGive(i32 type, i32 count) override {
         // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)

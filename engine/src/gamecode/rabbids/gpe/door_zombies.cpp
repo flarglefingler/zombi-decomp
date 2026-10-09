@@ -5,6 +5,7 @@
 
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/random.h"
 
 namespace rabbids {
 
@@ -55,6 +56,21 @@ void Door::zombieHit(f32 amount, bool hit) {
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
     // Each lock's damage (0x1016D1D0, the barricades' boards: [I] not mirrored)
+}
+
+void Door::scriptBreak(bool hasTime, f32 timeToBreak) {
+    // 0x101537C0 (Exec_Break): the hitter a metre in front of the door (its object's position plus its
+    // sight, vt+0x18 and vt+0x2C), the frame's shake and hit scaled by the damage the door takes over
+    // the time given (none or not positive: the frame's, and no damage)
+    const f32 needed = damageExtra_ + breaking1_ + breaking2_;
+    const f32 t = hasTime ? timeToBreak : needed;
+    const core::Vec3 p = object->zd_PosGet(), y = object->zd_SightGet();
+    storedOpener_ = core::Vec3{y.x + p.x, y.y + p.y, y.z + p.z};  // +0x64C
+    const f32 scale = t <= 0.0f ? 1.0f : needed / t;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    shake(ai.TIME_GetDT() * scale);  // 0x101563C0
+    const f32 amount = 0.0f < t ? ai.TIME_GetDT() * scale : 0.0f;
+    zombieHit(amount, g_zd_RandomTable.next() * 100.0f < 20.0f);  // 0x101524B0
 }
 
 void Door::shake(f32 dt) {

@@ -299,6 +299,7 @@ struct Play {
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
+    bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
 };
 
@@ -353,6 +354,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         loadProfile(player, *play.library, play.profile);
         applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
         player.runToPlay(1.0f / 60.0f);
+        if (play.torchFull) player.torchFull();
     } catch (const std::exception& e) {
         LOG_ERROR("play: %s", e.what());
         return false;
@@ -603,6 +605,7 @@ int main(int argc, char** argv) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
+    bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
@@ -658,6 +661,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-profile") playProfile = value();
+        else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
@@ -848,6 +852,7 @@ int main(int argc, char** argv) {
     playState.worlds = worlds;
     playState.give = playGive;
     playState.profile = playProfile;
+    playState.torchFull = playTorchFull;
     playState.zplace = playZplace;
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;

@@ -138,6 +138,7 @@ public:
     i32 equipped() const { return equipped_; }       // +0x8EC
     i32 currentType() const { return currentType_; } // +0x8F0
     i32 currentSlot() const { return currentSlot_; } // +0x8F4
+    i32 hotkey(i32 index) const { return index >= 0 && index < 4 ? hotkeys_[size_t(index)] : -1; }
     i32 emptySlots() const { return emptySlots_; }   // +0x138
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C

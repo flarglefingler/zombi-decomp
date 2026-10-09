@@ -8,6 +8,8 @@
 #include <cmath>
 
 #include "rabbids/curves.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_crosshair.h"
@@ -130,10 +132,14 @@ void Weapon_Entity::crosshairUpdate(f32 dt) {
         c->visibleSet(true);
         c->positionSet(crosshairX_, crosshairY_);
     }
-    // (The GamePad's aim application 7 (the managers' +0x5C, 0x102AABF0(7)): hidden while its +0xD0
-    // bit 4 and +0xD8 = 1; without bit 4, a ray along the aim for the entity under the crosshair
-    // (+0x604), whose hostility sets the second set of frames (vt+0x140 -> 0x10052C60, the
-    // crosshair's vt+0x1C). [I] The GamePad's applications aren't mirrored: none.)
+    // 0x10052220 -> 0x102AABF0(7): while the sniper application is in its shown phase
+    // (+0xD0 bit 4) and m_currentType (+0xD8) is 1, hide the ordinary crosshair. The
+    // scope movie remains visible; the rest of the HUD is unaffected.
+    if (const DRCManager* drc = DRCManager::instance())
+        if (const auto* sniper = dynamic_cast<const APPAim*>(drc->applicationAt(DRCManager::kSniper)))
+            if (sniper->hidesWeaponCrosshair()) c->visibleSet(false);
+    // Without bit 4, the original rays along aim for the entity under the crosshair (+0x604)
+    // and changes the frames for a hostile target (vt+0x140 -> 0x10052C60); still unmirrored.
 
     // The frame (+0x5F0) by the owner's speed ratio (its vt+0x6C / vt+0x64)
     const f32 ratio = owner_->speed() / owner_->maxSpeed();

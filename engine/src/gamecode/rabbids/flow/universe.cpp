@@ -14,7 +14,7 @@ Universe::Universe(const reflx::View& values) {
     // 0x1018F370
     g_universe = this;
     loading_ = std::make_unique<LoadingManager>(values.structField("m_LoadingManager"));  // +0x58, 0x101B1C70
-    saves_ = std::make_unique<SaveManager>();                                            // +0xA4, 0x101B9030
+    saves_ = std::make_unique<SaveManager>(values.element("m_SaveManager", 0));          // +0xA4, 0x101B9030
     loadingCine_ = values.keyField("m_LoadingCine").value_or(0);
     introCine_ = values.keyField("m_IntroCine").value_or(0);
     minimumSavingDisplayDuration_ = values.f32Field("m_MinimumSavingDisplayDuration").value_or(0.0f);

@@ -51,6 +51,27 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref()});
 }
 
+f32 SlibAi::zd_SoundDurationGet(const zd_SLIB_Sound* sound) {
+    // 0xC323A0: the sound's wave's frames over its rate, 0 without a sound or a wave
+    const auto* item = reinterpret_cast<const Bank::Item*>(sound);
+    return system_ && item ? system_->duration(item->key, item->type) : 0.0f;
+}
+
+void SlibAi::zd_InstancePause(i32 instance) {
+    // 0xC32950: the instance (0x5C4C70) flagged 0x800 (0x5D5470)
+    if (system_) system_->pause(System::InstanceId(instance));
+}
+
+void SlibAi::zd_InstanceResume(i32 instance) {
+    // 0xC32A10: the flag cleared (0x5D5930)
+    if (system_) system_->resume(System::InstanceId(instance));
+}
+
+void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
+    // 0xC32C10: the instance's position (its vt+0x1C)
+    if (system_ && position) system_->setPosition(System::InstanceId(instance), *position);
+}
+
 const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
     // 0xC33180: item `item` of the bank, none past its end or for an empty slot
     const auto* b = reinterpret_cast<const Bank*>(bank);

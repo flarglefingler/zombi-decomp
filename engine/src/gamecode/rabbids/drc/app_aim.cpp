@@ -117,6 +117,11 @@ void APPAim::openingPhase(f32 dt) {
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
         if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
+        if (player_->actor) {
+            zd_SoundInstanceList list{{0}, 0};
+            player_->actor->playSound(0x12, list, -1, -1, 1);
+        }
         // [I] Of 0x101D6CF0's mode 1 part these aren't mirrored: the player camera's third person
         // (0x10193630(0), with the puppets' swap), the game flags' 0xA5 (0x101A0850) and the
         // controller's action set 1 (0x10196A90)
@@ -171,6 +176,11 @@ void APPAim::closingPhase(f32 dt) {
     // (0x10196A90) and the worlds' volumes 0xCB..0xCD off (WOR_MDFGetByID, MDF_ControlApplySet)
     (void)dt;
     if (currentType_ == 1) {
+        // 0x101D74B0: the paired voice-kit item 0x13 on closing.
+        if (player_ && player_->actor) {
+            zd_SoundInstanceList list{{0}, 0};
+            player_->actor->playSound(0x13, list, -1, -1, 1);
+        }
         scopeEnd();
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();

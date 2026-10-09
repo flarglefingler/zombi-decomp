@@ -4,11 +4,23 @@
 #include <utility>
 
 #include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/scripts/methods.h"
 
 namespace rabbids {
 
 namespace {
+void bypassRead(Sequencer_LD::Sequence::Bypass& b, const reflx::View& v) {
+    for (size_t i = 0, n = v.arraySize("m_ToActivate"); i < n; i++)
+        if (auto key = v.keyElement("m_ToActivate", i)) b.activate.push_back(*key);
+    for (size_t i = 0, n = v.arraySize("m_ToDeactivate"); i < n; i++)
+        if (auto key = v.keyElement("m_ToDeactivate", i)) b.deactivate.push_back(*key);
+    for (size_t i = 0, n = v.arraySize("m_ExecTriggers"); i < n; i++)
+        b.exec.emplace_back(v.element("m_ExecTriggers", i));
+}
+
 void sequenceLog(const Sequencer_LD& s, i32 index, bool reinit) {
     zd_FlowEvent e{zd_FlowEvent::kSequence, index, reinit ? 1 : 0};
     e.object = s.object;
@@ -38,11 +50,20 @@ Sequencer_LD::Sequencer_LD(const reflx::View& values) {
         s.complete = v.boolField("m_SequenceComplete").value_or(false);
         s.validated = v.boolField("m_ConditionsValidated").value_or(false);
         s.save = v.boolField("m_Save").value_or(false);
+        bypassRead(s.skip, v.structField("m_Skip"));
         sequences_.push_back(std::move(s));
     }
     reinit_ = values.boolField("m_Reinit").value_or(false);
     deactivateObject_ = values.boolField("m_DeactivateObjectWhenComplete").value_or(false);
     save_ = values.boolField("m_Save").value_or(false);
+    bypassRead(skip_, values);
+    // The whole-sequencer bypass has three direct fields, not m_Skip's wrapper.
+    for (size_t i = 0, n = values.arraySize("m_SkipActivate"); i < n; i++)
+        if (auto key = values.keyElement("m_SkipActivate", i)) skip_.activate.push_back(*key);
+    for (size_t i = 0, n = values.arraySize("m_SkipDeactivate"); i < n; i++)
+        if (auto key = values.keyElement("m_SkipDeactivate", i)) skip_.deactivate.push_back(*key);
+    for (size_t i = 0, n = values.arraySize("m_SkipTriggers"); i < n; i++)
+        skip_.exec.emplace_back(values.element("m_SkipTriggers", i));
 }
 
 void Sequencer_LD::zd_Reset() {
@@ -62,11 +83,56 @@ void Sequencer_LD::zd_Reset() {
 }
 
 void Sequencer_LD::zd_Init() {
-    // 0x10248F40: (with +0x78, the save's record: 0x101BE640 -> 0x10248CA0, [I] no saves). [I] The
+    // 0x10248F40: with +0x78, the save's record: 0x101BE640 -> 0x10248CA0. [I] The
     // triggers bound now (the original binds them as the sequencer's values load)
     for (Sequence& s : sequences_) {
         for (ai::Trigger& t : s.activation) t.bind(modifier);
         for (ai::Trigger& t : s.execution) t.bind(modifier);
+        for (ai::Trigger& t : s.skip.exec) t.bind(modifier);
+    }
+    for (ai::Trigger& t : skip_.exec) t.bind(modifier);
+    if (saveOnChange_ && object) {
+        if (Universe* u = Universe::instance()) {
+            const auto record = u->saves().sequencerRead(object->zd_SaveKeyGet());
+            if (record) {
+                if (record->complete) {
+                    completeAll(false);  // 0x10248CA0: no save while restoring
+                    bypassRun(skip_);
+                } else {
+                    for (size_t i = 0; i < sequences_.size() && i < record->details.size(); i++)
+                        if (record->details[i] & 1) {
+                            sequences_[i].complete = true;
+                            bypassRun(sequences_[i].skip);
+                        }
+                }
+            }
+        }
+    }
+}
+
+void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
+    // 0x1024E330: every object reference's apply and render controls, then the exec triggers.
+    for (const auto& [keys, on] : {std::pair{&b.activate, true}, std::pair{&b.deactivate, false}})
+        for (u32 key : *keys)
+            if (zd_OBJ* o = g_ai_EngineInterface->zd_ObjectGet(key)) {
+                g_AIFunctionTable->OBJ_ControlApplySet(o, on ? 1 : 0);
+                g_AIFunctionTable->OBJ_ControlRenderSet(o, on ? 1 : 0);
+            }
+    for (const ai::Trigger& t : b.exec)
+        if (t.hasMethod()) t.run();
+}
+
+void Sequencer_LD::saveRecord() {
+    if (!saveOnChange_ || !object) return;
+    if (Universe* u = Universe::instance()) {
+        SaveManager::SequencerRecord r;
+        r.complete = allComplete_;
+        if (!r.complete) {
+            r.details.resize(sequences_.size());
+            for (size_t i = 0; i < sequences_.size(); i++)
+                if (sequences_[i].save && sequences_[i].complete && sequences_[i].validated) r.details[i] |= 1;
+        }
+        u->saves().sequencerWrite(object->zd_SaveKeyGet(), r);
     }
 }
 
@@ -87,7 +153,7 @@ void Sequencer_LD::rearm(bool random, bool apply) {
             g_AIFunctionTable->OBJ_ControlApplySet(object, 1);
         else
             g_AIFunctionTable->MDF_ControlApplySet(modifier, 1);
-        // (with +0x78, the save's 0x101C0190: [I] no saves)
+        saveRecord();
     }
 }
 
@@ -95,7 +161,7 @@ void Sequencer_LD::completeAll(bool save) {
     // 0x10248A70
     for (Sequence& s : sequences_) s.complete = true;
     allComplete_ = true;
-    (void)save;  // (with +0x78 and m_Save, the save's 0x101C0190: [I] no saves)
+    if (save) saveRecord();
     sequenceLog(*this, -1, false);
     if (deactivateObject_)
         g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
@@ -118,7 +184,7 @@ void Sequencer_LD::execute(Sequence& s, bool run) {
         for (const ai::Trigger& t : s.execution)
             if (t.hasMethod()) t.run();
     s.complete = true;
-    // (with `run`, +0x78 and the sequence's m_Save: the save's 0x101C0190, [I] no saves)
+    if (run && s.save) saveRecord();
     sequenceLog(*this, i32(&s - sequences_.data()), false);
 }
 

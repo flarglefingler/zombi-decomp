@@ -64,6 +64,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The damage (the constructor 0x100D92A0 sets +0x2F8: the Entity's update dispatches its pafs)
     damageable_ = true;
     healthMaxStory_ = t.f("m_HealthMax_Story");
+    sleepTime_ = t.f("m_SleepTime");
     fallDamageCurve_ = curveGet(t.key("m_Fall_DamageFromHeight"));
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
     firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");

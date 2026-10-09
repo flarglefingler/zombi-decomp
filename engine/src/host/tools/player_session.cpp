@@ -10,7 +10,6 @@
 #include "cob/cob.h"
 #include "core/log.h"
 #include "ai/instance.h"
-#include "ai/reflection_files.h"
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
 #include "fire/player.h"
@@ -65,6 +64,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
     registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
+    registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
@@ -97,6 +97,13 @@ void PlayerSession::startSession(const core::Mat4* start) {
         universe_ = std::make_unique<ai::Universe>(library, objects_);
         objects_.setUniverse(&universe_->modifier());
         universe_->init();
+    }
+    // The menu reads the slot before the level's object init. Its records must be present when
+    // saved doors, sequencers, spawners and pickups initialise below.
+    if (pendingContinue_) {
+        continueOk_ = tools_->zd_SaveContinue(*pendingContinue_);
+        pendingContinue_.reset();
+        if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
     }
     loading_.setBootState(state_);
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
@@ -146,6 +153,12 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The mission manager (Mng_Mission.obj, in _kit_interne, [I] by name), after the game manager
         // whose HUD its reset and init send the recap's reset to
         if (!objects_.load(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");
+        // The dialogue manager (Mng_Dialog.obj, in _kit_fixe, [I] by name), whose voice the levels'
+        // dialogues play (docs/gameplay/flow/dialogues.md)
+        if (!objects_.load(requireKey(library, "Mng_Dialog.obj"))) LOG_WARN("player: no dialogue manager");
+        // The tutorials' manager (Mng_Tutorial.obj, in _kit_fixe, [I] by name), whose window the scripts
+        // show (docs/gameplay/flow/tutorials.md)
+        if (!objects_.load(requireKey(library, "Mng_Tutorial.obj"))) LOG_WARN("player: no tutorial manager");
         // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
         // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
         // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
@@ -472,36 +485,10 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
 }
 
 bool PlayerSession::inventoryProfile(const big::Library& library, const std::string& name) {
-    // rabbids_Universe.reflx's m_SaveManager (rabbids::SaveManager): m_RebirthState (a
-    // rabbids_save::PlayerState) or m_DefaultProfile's player's state, its inventoryLayout and
-    // inventoryState.currentItem (docs/gameplay/inventory.md 3.3)
+    // A direct-start test override, applied to the universe's SaveManager before restore.
+    (void)library;
     if (name != "rebirth" && name != "new") return false;
-    const u32 key = library.keyByName("rabbids_Universe.reflx");
-    if (!key) return false;
-    zd_InventoryStateInfo state;
-    try {
-        const ai::ReflectionFiles files(library, key, "rabbids::Universe");
-        const reflx::Reflected r(files.instance(), files.defaults());
-        const reflx::View save = r.view().element("m_SaveManager", 0);
-        const reflx::View s = name == "rebirth" ? save.structField("m_RebirthState")
-                                                : save.structField("m_DefaultProfile").structField("player").structField("state");
-        const reflx::View layout = s.structField("inventoryLayout");
-        state.nbSlot = layout.i32Field("nb_slot").value_or(0);
-        state.nbHolster = layout.i32Field("nb_holster").value_or(0);
-        state.hotkeys = layout.u32Field("hotkeyAssignments").value_or(0xFFFFFFFF);
-        const size_t n = layout.arraySize("items");
-        for (size_t i = 0; i < n && i < 30; i++) {
-            const reflx::View it = layout.element("items", i);
-            state.items[i] = {it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0), it.i32Field("countMax").value_or(0)};
-        }
-        state.itemCount = i32(n < 30 ? n : 30);
-        state.currentItem = s.structField("inventoryState").i32Field("currentItem").value_or(-1);
-    } catch (const std::exception& e) {
-        LOG_WARN("profile %s: %s", name.c_str(), e.what());
-        return false;
-    }
-    tools_->zd_InventoryStateSet(&state);
-    return true;
+    return tools_->zd_ProfileSelect(name == "rebirth");
 }
 
 void PlayerSession::setSound(snd::System* system) {
