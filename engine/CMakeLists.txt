@@ -502,6 +502,12 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
+  src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/dialog/dialog.cpp
+  src/gamecode/rabbids/dialog/dialog_manager.cpp
+  src/gamecode/rabbids/dialog/dialog_manager_line.cpp
+  src/gamecode/rabbids/dialog/dialog_manager_subtitles.cpp
+  src/gamecode/rabbids/hud/hud_subtitle.cpp
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp

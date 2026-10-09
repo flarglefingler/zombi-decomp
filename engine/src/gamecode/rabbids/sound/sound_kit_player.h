@@ -27,6 +27,11 @@ bool soundListPlaying(const zd_SoundInstanceList& list);
 void soundListStop(zd_SoundInstanceList& list);
 // 0x10039E00: an instance or global parameter (slib::ai vt+0x88) set on every instance of the list.
 void soundListParamSet(const zd_SoundInstanceList& list, u32 id, f32 value);
+// 0x1003A4C0: item `item` of the kit's bank `bank` (snk::Interface vt+0x10, slib::ai vt+0xEC) played
+// with the kit as the switch owner (slib::ai vt+0x64) and following `follow` (vt+0x90) when there's one;
+// the instance, 0 when nothing plays. The play flags are 2, with 1 for `flag1`, and a stale value's bits 7
+// and 1 (known-bugs.md #29: slib::ai reads neither)
+i32 soundKitItemPlay(zd_MDF* kit, u32 bank, i32 item, zd_OBJ* follow, bool flag1);
 
 class zd_SoundKitPlayer {
 public:

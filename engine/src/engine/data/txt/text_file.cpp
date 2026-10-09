@@ -34,8 +34,8 @@ TextFile parseTextFile(const res::Resource& resource) {
         r.readU8();                 // mu_Category
         const u32 enabled = r.readU8(), disabled = r.readU8(), linked = r.readU8(), variants = r.readU8();
         r.readF32();  // mf_Period
-        e.lineKey = r.readU32();  // mat_TextEntries[0..3].h_Key
-        r.skip(12);
+        for (u32& l : e.lines) l = r.readU32();  // mat_TextEntries[0..3].h_Key
+        e.lineKey = e.lines[0];
         r.skip(4 * size_t(enabled + disabled + linked));  // their u_RefIds
         for (u32 v = 0; v < variants; v++) e.variants.push_back(r.readU32());  // mat_VariantsItems
         r.skip(0x40);  // the stream's skip of 0x40 bytes (the OASIS label)
@@ -88,22 +88,39 @@ std::string utf8(const u8* p, size_t bytes) {
 
 }  // namespace
 
-std::vector<std::string> parseLine(const res::Resource& resource) {
-    // 13 bytes, the label (u32 byte length + UTF-16), 2 bytes, then per language a u32 byte length
-    // and the UTF-16 string, each followed by 12 bytes [I]
+Line parseLine(const res::Resource& resource) {
     resource.expectTag("OLI_");
     const auto data = resource.data();
-    std::vector<std::string> out;
+    const u8* d = data.data();
+    Line out;
     size_t p = 13;
-    if (p + 4 > data.size()) throw core::LoadError(".oli: too short");
-    p += 4 + core::readU32(data.data() + p) + 2;
+    auto string = [&](std::string& to) {
+        if (p + 4 > data.size()) return false;
+        const u32 n = core::readU32(d + p);
+        if (p + 4 + n > data.size()) return false;
+        to = utf8(d + p + 4, n);
+        p += 4 + n;
+        return true;
+    };
+    std::string label;
+    if (!string(label) || p + 2 > data.size()) throw core::LoadError(".oli: too short");
+    const u32 attributes = d[p + 1];
+    p += 2;
+    for (u32 a = 0; a < attributes; a++) {
+        Line::Attribute at;
+        if (!string(at.name) || !string(at.value)) throw core::LoadError(".oli: short attribute");
+        out.attributes.push_back(std::move(at));
+    }
     while (p + 4 <= data.size()) {
-        const u32 n = core::readU32(data.data() + p);
-        if (n == 0 || p + 4 + n > data.size()) break;
-        out.push_back(utf8(data.data() + p + 4, n));
+        const u32 n = core::readU32(d + p);
+        if (n == 0 || p + 4 + n + 12 > data.size()) break;
+        Line::Language l;
+        l.text = utf8(d + p + 4, n);
+        l.voice = core::readU32(d + p + 4 + n);
+        out.languages.push_back(std::move(l));
         p += 4 + n + 12;
     }
-    if (out.empty()) throw core::LoadError(".oli: no string");
+    if (out.languages.empty()) throw core::LoadError(".oli: no string");
     return out;
 }
 

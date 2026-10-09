@@ -403,6 +403,9 @@ The gamecode reaches SLib through the `slib::ai` interface (`DAT_00DF81FC`, vtab
 | `SND_SwitchSetValue` (1896) | +0x4C (`0xC32510` → `0x5CAD00`) | (owner, variable, value); the player's helper calls +0x4C directly | `System::setSwitch` |
 | `SND_SwitchGetValue` (1897) | +0x50 (`0xC32570` → `0x5CAEC0`) | | `System::switchValue` |
 | `SND_i_SwitchVariableIsValid` (2425) | +0x48 (`0xC32540` → `0x5CAD80`) | the variable exists | `switchVariables().find` |
+| (the dialogues' duration) | +0x34 (`0xC323A0`) | a sound's wave's frames over its rate (the sound's vt+0x14: a set's `0x5E4E80`, in play mode 7 its audio language's file, else its first file with a wave) | `System::duration` |
+| (`SND_InstancePause` / `Resume`, the dialogues') | +0x6C / +0x70 (`0xC32950` / `0xC32A10`) | the instance's flag `0x800` set (`0x5D5470`) or cleared (`0x5D5930`) | `System::pause` / `resume`: the instance's voices paused in the mixer [I] |
+| (`SND_InstancePosSet`, the dialogues') | +0x9C (`0xC32C10`) | the instance's position (its vt+0x1C) | `System::setPosition` |
 
 **The player's helper** (`HumanPuppetFPS` +0x148; its init `0x10039B30` takes the object's sound kits, type `0x16`, with the IDs 0 to count − 1 through `OBJ_MdfCountGetByType` and `OBJ_MDFGetByID`, in that order: a kit's rank is its place among them): `FUN_10039F00` / `FUN_1003A1C0` play a kit's item into an **instance list** (`{data, count, capacity, item}`):
 - if the list holds that item and anything in it still plays (`FUN_10039C30`, `SND_InstanceIsPlaying`), nothing starts;

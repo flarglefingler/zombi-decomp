@@ -43,6 +43,8 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/dialog/dialog.h"
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -173,6 +175,10 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MapOverwriter>();             // 0x10244230
     registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
     registerClass<MissionManager>();            // 0x102E9D50
+    registerClass<Dialog>();                    // 0x1017AF00
+    Dialog::methodsRegister();
+    registerClass<DialogManager>();             // 0x10299A40
+    DialogManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<DynLoading>();                // 0x101B1520

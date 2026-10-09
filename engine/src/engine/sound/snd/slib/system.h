@@ -108,6 +108,14 @@ public:
     InstanceId playKitItem(const SoundKit& kit, u32 item, const PlayParams& params, u32 bankIndex = 0);
 
     void stop(InstanceId id);  // with the set's fade-out insert when it has one
+    // SND_InstancePause / Resume (0x5D5470 / 0x5D5930 with flag 0x800): the instance's voices paused
+    // and resumed. [I] What else the flag holds (its sequences' delays) isn't traced: they run on
+    void pause(InstanceId id);
+    void resume(InstanceId id);
+    // slib::ai vt+0x34 (0xC323A0): a resource's duration in seconds, its wave's frames over its rate
+    // (the resource's vt+0x14: a wave itself; a set in play mode 7 its language slot, English assumed
+    // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
+    f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
     Owner owner(InstanceId id) const;   // whose switch values it reads (+0x14C), 0 for none (tools)
     void setPosition(InstanceId id, core::Vec3 position);

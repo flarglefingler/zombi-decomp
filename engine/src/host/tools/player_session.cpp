@@ -142,6 +142,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The mission manager (Mng_Mission.obj, in _kit_interne, [I] by name), after the game manager
         // whose HUD its reset and init send the recap's reset to
         if (!objects_.load(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");
+        // The dialogue manager (Mng_Dialog.obj, in _kit_fixe, [I] by name), whose voice the levels'
+        // dialogues play (docs/gameplay/flow/dialogues.md)
+        if (!objects_.load(requireKey(library, "Mng_Dialog.obj"))) LOG_WARN("player: no dialogue manager");
         // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
         // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
         // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
