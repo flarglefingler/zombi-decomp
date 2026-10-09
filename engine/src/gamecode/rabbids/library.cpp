@@ -46,6 +46,7 @@
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/dialog/dialog.h"
 #include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/managers/tutorial_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -181,6 +182,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     Dialog::methodsRegister();
     registerClass<DialogManager>();             // 0x10299A40
     DialogManager::methodsRegister();
+    registerClass<TutorialManager>();           // 0x102F1CD0
+    TutorialManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<DynLoading>();                // 0x101B1520

@@ -508,6 +508,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
+  src/gamecode/rabbids/managers/tutorial_manager.cpp
   src/gamecode/rabbids/dialog/dialog_manager.cpp
   src/gamecode/rabbids/dialog/dialog_manager_line.cpp
   src/gamecode/rabbids/dialog/dialog_manager_subtitles.cpp
