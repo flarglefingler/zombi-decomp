@@ -380,6 +380,8 @@ TEXTS=(
   # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
   # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)
   "m01_run|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --input 2700~. --every 900 --seq --missions --flow"
+  "m02_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --teleport 50,-36.65,-0.78,60.91,270 --teleport 52,-33.6,-15.5,60.94,180 --give-item 523,1,3500 --teleport 62,-34.17,-50.4,60.9,270 --input 3130~.;2~E;498~.;2~E;140~.;2~E;300~.;2~Enter;300~. --every 900 --seq --missions --flow --doors"
+  "m02_supermarket|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 300 --scanner --missions --dialogs"
   # package 6, the scanner (docs/gameplay/scanner.md 8): after the kit (the pad's level 2), C held and the
   # view turned down onto a Safe House ammunition box (detected in 0.5 s, the HUD's scanner and tags); M02's
   # supermarket Prepper door scanned from SAS1, the view turned up onto it (analysed, the hack armed with the
