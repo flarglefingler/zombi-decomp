@@ -67,6 +67,10 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     blueLightKey_ = tu.key("m_BlueLight_Object");
     drcLevel_ = tu.i("m_DRCUpgradeLevel");
     maxVerticalAngle_ = tu.f("m_MaxVerticalAngle");
+    maxHorizontalAngle_ = tu.f("m_MaxHorizontalAngle");
+    padCoefScanner_ = tu.f("m_Pad_CoefRotationFromAimView_Scanner");
+    padCoefZoom2_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom2");
+    padCoefZoom4_ = tu.f("m_Pad_CoefRotationFromAimView_SniperInZoom4");
     distanceDetection_ = tu.f("m_scannerDistanceDetection");
     scannerEnabled_ = tu.b("m_ScannerEnabled");
     rangeShort_ = tu.f("m_ScannerRangeShort");
@@ -179,6 +183,7 @@ void APPAim::openingPhase(f32 dt) {
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
         if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        viewOpen();  // the common part
         // 0x101D6CF0: the actor's vt+0x98, voice kit 1 item 0x12 on opening.
         if (player_->actor) {
             zd_SoundInstanceList list{{0}, 0};
@@ -196,7 +201,6 @@ void APPAim::openingPhase(f32 dt) {
         if (camera_) camera_->CAM_BaseCamera::contextSet(6);  // 0x10190A00
         scopeOpened_ = true;
     }
-    scopeViewUpdate();
     shownStart(dt);  // 0x101D6CF0 -> vt+0x98
 }
 
@@ -209,8 +213,8 @@ void APPAim::shownPhase(f32 dt) {
     // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
     DRCApplication::shownPhase(dt);
     if (currentType_ == 3) {
-        sightViews();       // 0x101D8090
-        scopeViewUpdate();  // 0x101D6100
+        sightViews();  // 0x101D8090
+        viewUpdate();  // 0x101D6100
         // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
         openingZoom_ = scannerFocal_;
         if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
@@ -218,7 +222,7 @@ void APPAim::shownPhase(f32 dt) {
     }
     if (currentType_ != 1) return;
     sightViews();  // 0x101D8090
-    scopeViewUpdate();
+    viewUpdate();  // 0x101D6100
     scopeZoomUpdate();
     if (!scopeShown_) scopeEvent(true);
 }
@@ -292,34 +296,6 @@ void APPAim::sightViews() {
     main->depthRangeSet(true, true);  // vt+0x14C(1, 1)
     wp->depthRangeSet(true, true);
     thirdDepth_ = true;
-}
-
-void APPAim::scopeViewUpdate() {
-    if (!player_ || !player_->camera() || !object) return;
-    // 0x101D6100: the sniper's camera starts from the player camera's matrix (its view object,
-    // vt+0x54); the views manager's view takes it at the frame's end (0x102E0C10). Its further
-    // mouse/pad and optional gyro rotation is not mirrored yet (deviations.md T81); the static
-    // scoped render checks hold the input still.
-    if (currentType_ == 3) {
-        scannerViewUpdate();
-        return;
-    }
-    core::Mat4 m;
-    player_->camera()->viewObject()->zd_MatrixGetM44(&m);
-    object->zd_MatrixSetM44(&m);
-    if (ironSight_) {
-        // 0x101D6100: its copied view matrix is offset along its Y axis by +0x280, interpolated
-        // from m_Model_OffsetY_MinZoom / MaxZoom by 0x101D7A80's zoom fraction.
-        const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
-        const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
-        const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
-        m.m[12] += m.m[4] * offset;
-        m.m[13] += m.m[5] * offset;
-        m.m[14] += m.m[6] * offset;
-        ironSight_->zd_MatrixSetM44(&m);
-        g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
-        g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
-    }
 }
 
 void APPAim::scopeEvent(bool shown) {

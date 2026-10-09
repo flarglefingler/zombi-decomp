@@ -158,12 +158,14 @@ public:
     // --- The controller (playable_actor_behaviours.cpp; docs/player.md, Behaviours) ---
     // The controller's leaf state (tools)
     i32 controllerState() const { return controller_.machine().leaf(); }
+    const zd_PlayerController& controller() const { return controller_; }
 
     // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
     void moveInput(f32 dt, const ControlInput& in);
-    // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch)
-    void lookInput(const ControlInput& in);
+    // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch); returns the controller's look
+    // (its +0x198 / +0x19C)
+    core::Vec2 lookInput(const ControlInput& in);
     // +0xC24: the pad's look as the controller last read it (its +0x180, copied at the end of the
     // explore's and the locked state's updates, 0x100ED5D1 / 0x100EE523): the stick (the game
     // player's controller vt+0x18 in 0x100EFA70) times 0x100E33B0's calibration curve (the view
