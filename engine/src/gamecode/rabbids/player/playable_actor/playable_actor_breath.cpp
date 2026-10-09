@@ -2,7 +2,8 @@
 // the Entity's update 0x10253210 and so before this frame's controller): the recovery breath while
 // the stamina is low, the run breath while the puppet runs, either one left to finish while the
 // stamina refills, with the stamina as their instance parameter 5; and, while running, the voice of
-// running into a wall. docs/player.md, Stamina and breathing.
+// running into a wall; and the anxious voice a chasing zombie asks for. docs/player.md, Stamina and
+// breathing.
 
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -18,6 +19,7 @@ constexpr i32 kVoiceKit = 1;
 constexpr i32 kRunBreath = 0;       // ONO_RUN_BREATH_M*.smp
 constexpr i32 kRunCollision = 1;    // ONO_RUN_COLLISION_SRVM*.smp
 constexpr i32 kRecoveryBreath = 2;  // ONO_RUN_BREATREC_SRVM*.smp
+constexpr i32 kAnxious = 4;         // ONO_ISANXIOUS
 constexpr u32 kStaminaParam = 0x73;  // instance parameter 5 (0x6E + 5): the run breath's Vol_Stamina.crv
 constexpr i64 kWallReport = 1;       // DYN report type mask: wall
 constexpr i64 kReportNormal = 0, kReportPoint = 3;  // DYN_ReportGetV's fields
@@ -80,6 +82,30 @@ void PlayableActor::runCollision() {
     zd_SoundInstanceList list{{0}, 0};
     playSound(kRunCollision, list, -1, -1, kVoiceKit);
     wallBumped_ = true;
+}
+
+void PlayableActor::zd_EnemyAttackFeedback(const Entity& enemy) {
+    // 0x100B2DA0 (this: the target's actor's vt+0x12C, the playable actor), on every frame of a
+    // zombie's engage decision (0x100B3160) with the player as its target: once asked for this
+    // frame, nothing more; else asked for when the enemy's object is closer than
+    // m_Stimuli_EnemyAttackFeedbackDistance (+0x8D4) to the actor's (3D, squared)
+#pragma clang fp contract(off)
+    if (anxious_) return;
+    const core::Vec3 e = enemy.object->zd_PosGet();  // its object's vt+0x18
+    const core::Vec3 a = object->zd_PosGet();
+    const f32 dx = a.x - e.x, dy = a.y - e.y, dz = a.z - e.z;
+    if (dy * dy + dx * dx + dz * dz < enemyAttackFeedbackDistance_ * enemyAttackFeedbackDistance_) anxious_ = true;
+}
+
+void PlayableActor::anxiousVoice() {
+    // 0x100DB340, after the noise (0x100DC590) and before the running zoom (vt+0x204): while asked
+    // for (+0xCC4), vt+0x98(4, +0xCB0, no switch, kit 1): voice item 4, not restarted while it
+    // plays; else the list stopped (0x1025C080). The request cleared for the next frame
+    if (anxious_)
+        playSound(kAnxious, anxiousSounds_, -1, -1, kVoiceKit);
+    else if (puppet_)
+        soundListStop(anxiousSounds_);
+    anxious_ = false;
 }
 
 }  // namespace rabbids

@@ -14,6 +14,7 @@ void PlayableActor::stimuliLoad(const reflx::View& actor) {
     smellDistance_ = t.f("m_Stimuli_SmellDistance");
     smellNemesisDistance_ = t.f("m_Stimuli_SmellNemesisDistance");
     audioDistanceOnRun_ = t.f("m_Stimuli_AudioDistanceOnRun");
+    enemyAttackFeedbackDistance_ = t.f("m_Stimuli_EnemyAttackFeedbackDistance");  // the anxious voice's
 }
 
 void PlayableActor::activated() {

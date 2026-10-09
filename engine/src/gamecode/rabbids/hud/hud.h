@@ -16,6 +16,7 @@
 namespace rabbids {
 
 class zd_Crosshair;
+class zd_HudDrc;
 class zd_HudElement;
 class zd_HudHitScreen;
 
@@ -95,6 +96,8 @@ public:
 
     // +0xDD, which the game flow's set-up (0x1019E370) writes from the game player's +0x25
     void zd_DrcHudSet(bool on) { drcHud_ = on; }
+    // +0xD8: the GamePad's part (hud_drc.h), which the init makes with +0xDD; null without
+    zd_HudDrc* drcPart() const { return drcPart_.get(); }
 
     // The missions' recap (rabbids/hud/hud_recap.cpp; the mission manager's banners)
     // 0x1012ECC0: displayRecapEvent(a, "1", "MAIN MISSION", b), a and b as "%d"
@@ -158,10 +161,11 @@ private:
     bool lootFirst_ = false;  // +0xCE: DisplayLogLootEvent("2") to send (at y 34, which no line reaches)
     f32 lootAlpha_ = 0;       // +0xD0: the container's alpha
     f32 infoTimer_ = -1;      // +0xC8 (the info log's)
-    // +0xDC, +0xDD: the GamePad's HUD: +0xDD set from the game players by the game flow's set-up
-    // (0x1019E370: their +0x25, 1 for the single player), +0xDC a mode (0x1010F980, [I] taken as clear).
-    // [I] The GamePad's part (+0xD8, 0x10128A30), which the init makes with +0xDD, isn't made yet
-    // (docs/gameplay/inventory.md 9.1)
+    // +0xD8: the GamePad's part (0x10128A30), made by the init with +0xDD (docs/gameplay/inventory.md
+    // 9.1); +0xDC, +0xDD: the GamePad's HUD: +0xDD set from the game players by the game flow's
+    // set-up (0x1019E370: their +0x25, 1 for the single player), +0xDC a mode (0x1010F980, [I] taken
+    // as clear)
+    std::unique_ptr<zd_HudDrc> drcPart_;
     bool drcMode_ = false;    // +0xDC
     bool drcHud_ = false;     // +0xDD
     f32 queueTimer_ = 0;      // +0xE0

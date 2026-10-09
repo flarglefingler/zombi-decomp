@@ -1,0 +1,141 @@
+#pragma once
+
+#include <string>
+
+#include "abi/ai_model.h"
+#include "core/types.h"
+#include "reflx/reflection.h"
+
+// rabbids::DRCApplication (hash 0xFB2A1704, size 0xD8, registration 0x101CF8C0 over 0xE244E7DD,
+// constructor 0x101CE120, vtable 0x10339450): the base of the GamePad's ("DRC") applications (the
+// inventory, the quest items, the scanner, the sniper's pad, the maps, …), the objects the DRC
+// manager lists (m_AvailableApplications) and drives: their objects aren't applied (control flags
+// 0xC51), so the manager's switch runs their update (vt+0x1C) for the present ones every frame
+// (0x102AD010) and turns them on and off (vt+0x70). docs/gameplay/inventory.md 9.2.
+//
+// Reflected: m_status (+0x60, 0 off, 1 on, 2 closing, 3 opening), m_nameID (+0x64). The vtable's
+// own slots are mirrored below, each with its base body; the GamePad's touch zones, cursor and
+// debug drawing aren't (each [I] where it would be). An application overrides what the DLL's
+// overrides (rabbids::AppInventory's vtable 0x1033C6A8, rabbids::APPQuestItems' 0x1033E0A8).
+//
+// The base's screen runs in phases (+0xD0): 8 opening (vt+0x8C), 0x10 shown (vt+0x90), 0x20
+// closing (vt+0x94), 1 done (set by the closing phase), 2 ready (vt+0x80 said so).
+namespace rabbids {
+
+class DRCManager;
+struct zd_Player;
+
+class DRCApplication : public ai::Model {
+public:
+    // 0x101CE120 with the reflected m_status and m_nameID
+    explicit DRCApplication(const reflx::View& values);
+
+    // vt+0x10 (0x101CF890): not ready, +0xC4 cleared, no game player or controller
+    void zd_Reset() override;
+    // vt+0x14 (0x101CF6D0): off
+    void zd_Init() override { on_ = false; }
+    // vt+0x1C (0x101CF6E0): ready once vt+0x80 says so (+0xD0's 2); while ready and on, the
+    // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
+    void zd_Update(f32 dt) override;
+
+    // vt+0x64 (0x101CF600): while on, the touch zones' input (+0x70..+0x88: 1, 1, and 11 / 12
+    // with the manager's 0x102ABD30) and the icons (0x101CF510: displayIconsEvent on FIRe's player
+    // 2). [I] The GamePad's touch isn't mirrored: nothing
+    virtual void touchInput() {}
+    // vt+0x68 (0x101CED20): its name, m_nameID's entry of the players list's menu bank (file 7),
+    // "Unamed Application" without one
+    virtual std::string name() const;
+    // vt+0x6C (0x1000E5E0): 1. [I] What reads it isn't traced
+    virtual bool zd_Vt6C() const { return true; }
+    // vt+0x70 (0x101CF350): on or off. The base: the AI director's notice (0x102E10C0(type) and
+    // 0x102E1280(0x24, …): [I] not mirrored); unless the inventory (type 12, which keeps its own):
+    // the game player found (+0x98, +0xA0) when none, on (+0xA4); on: the opening phase (+0xD0 8),
+    // m_status 1, +0xB4 0, the time 0, vt+0x9C(0); off: m_status 0, the time on (+0xA8) −1; then,
+    // but for 11, 19, 7 and 18, the GamePad's cursor (0x10001BA0, 0x100044E0) and touch
+    // (0x10196A90): [I] not mirrored
+    virtual void activeSet(bool on);
+    // vt+0x74 (0x1000B910 in the base: false): asked by the manager's update before it closes the
+    // current application ([I] taken as "busy")
+    virtual bool busy() const { return false; }
+    // vt+0x78 (0x10254C80 in the base: true): asked by the manager's update before it opens one
+    // by the GamePad's touch ([I] taken as "may open")
+    virtual bool mayOpen() const { return true; }
+    // vt+0x7C (0x101CF330): +0xAC
+    virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
+    // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
+    // controller (+0x34) found (+0x98, +0xA0), the opening phase; false without them. [I] The views'
+    // flags (+0x8C's 2), the touch's set-up (0x102DF440, +0x9C = 0x1000E540()) and +0x68 (the
+    // manager's +0x410) aren't mirrored
+    virtual bool ready();
+    // vt+0x84 (0x1000B910 in the base: false). [I] What reads it isn't traced
+    virtual bool zd_Vt84() const { return false; }
+    // vt+0x88 (0x101CF4C0 in the base: the base's vt+0x70 body, 0x101CF350)
+    virtual void activeSetBase(bool on) { DRCApplication::activeSet(on); }
+    // vt+0x8C (0x101CE340): the opening phase. The base's debug screen ("PRESS BUTTON" / "START"
+    // and a rectangle, STR_DisplayViewport_W, 0x101CE680: [I] not drawn); its touch zone pressed
+    // (+0x6C, the controller's +0x2A1): vt+0x98
+    virtual void openingPhase(f32 dt) { (void)dt; }
+    // vt+0x90 (0x101CE470): the shown phase: past +0x90 seconds (when > 0), vt+0xA0; the time
+    // (+0x8C) counted; with +0xAD, the debug rectangle ([I] not drawn)
+    virtual void shownPhase(f32 dt);
+    // vt+0x94 (0x101CE500): the closing phase. The base's debug screen ([I] not drawn); its touch
+    // zone or the pad's button 0x200 just pressed: done (+0xD0's 1) ([I] the GamePad's: never)
+    virtual void closingPhase(f32 dt) { (void)dt; }
+    // vt+0x98 (0x101CF050): the shown phase (+0xD0: 0x10, 8 and 0x20 cleared)
+    virtual void shownStart(f32 dt) {
+        (void)dt;
+        flags_ = (flags_ & ~0x28u) | 0x10;
+    }
+    // vt+0x9C (0x101CF030): the opening phase (+0xD0: 8, 0x10 and 0x20 cleared), m_status 3
+    virtual void openingStart(f32 dt) {
+        (void)dt;
+        flags_ = (flags_ & ~0x30u) | 8;
+        status_ = 3;
+    }
+    // vt+0xA0 (0x101CF070): once, the closing phase (+0xD0: 0x20, 8 and 0x10 cleared), m_status 2,
+    // vt+0x94
+    virtual void closingStart(f32 dt);
+    // vt+0xA4 (0x1000B910 in the base: false): asked by the manager's update on the current
+    // application before its touch's own handling ([I] taken as "handles the touch itself")
+    virtual bool zd_Vt_A4() const { return false; }
+    // vt+0xA8 (0x101CF500): +0xC0
+    virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
+
+    // 0x101CF790 (the manager's switch, before vt+0x1C): +0xCC the AI manager's +0x34; on, the
+    // time on (+0xA8) counted. [I] The game player's GamePad display switch (0x1019A8E0, 0x10196A90)
+    // by the manager's state isn't mirrored
+    void managerUpdate(f32 dt);
+
+    // 0x102AB360 / 0x102AA660: the manager that lists it (+0x94) and its type there (+0xC8)
+    void managerSet(DRCManager* manager, i32 type) {
+        manager_ = manager;
+        type_ = type;
+    }
+    DRCManager* manager() const { return manager_; }  // +0x94
+    i32 type() const { return type_; }                // +0xC8
+    bool on() const { return on_; }                   // +0xA4
+    bool isReady() const { return (flags_ & 2) != 0; }
+    bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
+    i32 status() const { return status_; }            // m_status (+0x60)
+    zd_Player* player() const { return player_; }     // +0x98
+    f32 onTime() const { return onTime_; }            // +0xA8
+
+protected:
+    i32 status_ = 0;                 // m_status (+0x60)
+    i32 nameId_ = -1;                // m_nameID (+0x64)
+    f32 time_ = 0;                   // +0x8C: the time on (the phases')
+    f32 duration_ = 10;              // +0x90 (the constructor's 10)
+    DRCManager* manager_ = nullptr;  // +0x94
+    zd_Player* player_ = nullptr;    // +0x98
+    void* controller_ = nullptr;     // +0xA0: the game player's controller (+0x34)
+    bool on_ = false;                // +0xA4
+    f32 onTime_ = -1;                // +0xA8
+    bool flagAC_ = false;            // +0xAC
+    bool flagAD_ = true;             // +0xAD (the constructor's 1)
+    i32 fieldC0_ = 0;                // +0xC0
+    i32 type_ = 0x21;                // +0xC8 (the constructor's 0x21)
+    u32 updates_ = 0;                // +0xCC
+    u32 flags_ = 0;                  // +0xD0
+};
+
+}  // namespace rabbids
