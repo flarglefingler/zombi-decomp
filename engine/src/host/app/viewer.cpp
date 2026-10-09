@@ -8,6 +8,7 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
 //              [--play-paf type,damage,period]
+//              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
@@ -24,7 +25,8 @@
 //   --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
 //   player as a script's omniscience would; --play-matanim: zd_player's --matanim, a material
 //   animation channel switched on the nearest zombie or the weapon in use: test switches,
-//   docs/deviations.md 7)
+//   docs/deviations.md 7; --play-drc-level: zd_player's --drc-level, the Prepper pad's level set at
+//   play, a test switch for the scanner without the kit's script)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -302,6 +304,7 @@ struct Play {
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
+    i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
@@ -366,6 +369,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     giveWeapon(player, *play.library, play.give);
     for (const auto& [type, count] : play.giveItems)
         if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
+    if (0 <= play.drcLevel && !player.drcLevelSet(play.drcLevel)) LOG_ERROR("--play-drc-level: no game player");
     return true;
 }
 
@@ -622,6 +626,7 @@ int main(int argc, char** argv) {
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
+    i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
@@ -683,6 +688,7 @@ int main(int argc, char** argv) {
             if (std::sscanf(value().c_str(), "%d,%d", &type, &count) < 1) LOG_ERROR("--play-give-item needs type,count");
             playGiveItems.emplace_back(type, count);
         }
+        else if (a == "--play-drc-level") playDrcLevel = std::atoi(value().c_str());
         else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-omniscient") playOmniscient = value();
@@ -875,6 +881,7 @@ int main(int argc, char** argv) {
     playState.worlds = worlds;
     playState.give = playGive;
     playState.giveItems = playGiveItems;
+    playState.drcLevel = playDrcLevel;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.zplace = playZplace;

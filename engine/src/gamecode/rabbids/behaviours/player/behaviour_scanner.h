@@ -32,6 +32,10 @@ public:
     static bool keyHeld(const PlayableActor& a);
 
 private:
+    // The scanner's model taken off the third-person puppet's bone (0x102722D0 on the puppet of +0x10,
+    // when it's still there) and hidden (vt+0x74(0))
+    void modelUnlink();
+
     i32 state_ = 0;               // +8: 0 waiting for the weapon down, 1 raised, 2 released, 3 lowered
     i32 link_ = -1;               // +0xC: the scanner model's link to the third-person puppet's bone
     zd_OBJRef* linked_ = nullptr; // +0x10: that model's reference

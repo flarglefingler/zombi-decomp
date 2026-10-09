@@ -693,11 +693,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_aim_scan.cpp
   src/gamecode/rabbids/drc/app_aim_scan_target.cpp
   src/gamecode/rabbids/drc/app_aim_view.cpp
+  src/gamecode/rabbids/drc/app_inventory_remove.cpp
+  src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
   src/gamecode/rabbids/drc/app_macro_map_methods.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/managers/drc_manager_methods.cpp
+  src/gamecode/rabbids/managers/drc_manager_minimap.cpp
   src/gamecode/rabbids/managers/drc_manager_scanner.cpp
   src/gamecode/rabbids/gpe/cctv_office.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp

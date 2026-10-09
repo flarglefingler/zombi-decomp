@@ -16,14 +16,6 @@ namespace {
 
 f32 bits(u32 b) { return std::bit_cast<f32>(b); }
 
-// 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16)
-bool cardCode(i32 item) {
-    switch (item) {
-        case 0x1FA: case 0x205: case 0x20B: case 0x20C: case 0x20D: case 0x20E: return true;
-        default: return false;
-    }
-}
-
 // 0x101E08D0's table of a pickup's item type (m_Pickable_InventoryType) to the scanner's type; 0 for
 // one it doesn't name (then 2, the default)
 i32 itemType(i32 item) {
@@ -91,6 +83,14 @@ i32 itemType(i32 item) {
 
 }  // namespace
 
+bool ScannerPickable::cardCode(i32 item) {
+    // 0x101E0520
+    switch (item) {
+        case 0x1FA: case 0x205: case 0x20B: case 0x20C: case 0x20D: case 0x20E: return true;
+        default: return false;
+    }
+}
+
 void ScannerPickable::classify() {
     // 0x101E08D0
     if (classified_) return;
@@ -121,7 +121,7 @@ void ScannerPickable::classify() {
                 case 7:
                     if (l.inventoryItem() == 0x203) {
                         type_ = 0x14;
-                    } else if (cardCode(l.inventoryItem())) {
+                    } else if (ScannerPickable::cardCode(l.inventoryItem())) {
                         type_ = 0x16;
                         horizontalOffset_ = bits(0x3F933333);  // 1.15
                         verticalOffset_ = bits(0x3FA66666);    // 1.3

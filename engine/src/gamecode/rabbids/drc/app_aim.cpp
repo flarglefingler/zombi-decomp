@@ -65,6 +65,7 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     scanDecreaseDuration_ = tu.f("m_targetScanDecreaseDuration");
     doorHackingDuration_ = tu.f("m_DoorHacking_Duration");
     blueLightKey_ = tu.key("m_BlueLight_Object");
+    scannerObjectKey_ = tu.key("m_scannerObject");
     drcLevel_ = tu.i("m_DRCUpgradeLevel");
     maxVerticalAngle_ = tu.f("m_MaxVerticalAngle");
     maxHorizontalAngle_ = tu.f("m_MaxHorizontalAngle");
@@ -100,10 +101,12 @@ void APPAim::zd_Reset() {
     sounds_.init(object);
     oneShots_ = {{-1}, -1};
     if (currentType_ == 3) {
-        // The texts to load again (+0x4AC), the blue light's lists emptied (+0x3A8, +0x3B4), +0x3C4 −1.
-        // ([I] The blue light's flares, VFX_BlueLight_Third(_Flare).obj 5800B3D0 / 5800B3D6, resolved
-        // and hidden: not loaded here, docs/deviations.md T90)
+        // The texts to load again (+0x4AC), the blue light's lists emptied (+0x3A8, +0x3B4), +0x3C4 −1;
+        // the blue light's flares (VFX_BlueLight_Third(_Flare).obj 5800B3D0 / 5800B3D6) resolved and
+        // hidden
         texts_.clear();
+        for (u32 key : {kBlueFlare, kBlueFlare2})
+            if (zd_OBJ* f = blueFlare(key)) g_AIFunctionTable->OBJ_ControlRenderSet(f, 0);
     }
     zoom_ = 1.0f;
     zoomAtMin_ = true;
@@ -313,6 +316,11 @@ void APPAim::scopeEnd() {
         ironSight_ = nullptr;
     }
     scopeOpened_ = false;
+}
+
+zd_OBJ* APPAim::scannerObject() const {
+    // (the reference's object, 0x1001E210; the kit's object the world runs)
+    return scannerObjectKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(scannerObjectKey_) : nullptr;
 }
 
 std::string APPAim::text(i32 bank, i32 rank) {

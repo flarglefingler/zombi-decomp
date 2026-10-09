@@ -15,6 +15,7 @@
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
 #include "fire/player.h"
+#include "mth/matrix.h"
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
@@ -170,6 +171,22 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
         // lines (docs/gameplay/inventory.md 8)
         if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
+        // Its m_scannerObject, the pad's model in the survivor's hand while scanning (behaviour 0x47),
+        // with its children in the kit, the blue light's flares (VFX_BlueLight_Third(_Flare).obj, which
+        // the scanner's look shows), and its m_BlueLight_Object (ScannerBlueLight.obj, a blue spot and
+        // omni; docs/gameplay/scanner.md 3). [I] The kit world's hierarchy isn't made by the load by name:
+        // the flares are put under the pad here, their files' transforms their locals
+        obj::GameObject* pad = objects_.load(requireKey(library, "GPE_DRC.obj"));
+        if (!pad) LOG_WARN("player: no scanner model");
+        for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
+            obj::GameObject* flare = objects_.load(requireKey(library, name));
+            if (!flare || !pad) continue;
+            flare->zd_FatherSet(pad);
+            flare->hierarchyLocal = flare->matrix;
+            const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
+            flare->zd_MatrixSetM44(&m);
+        }
+        if (!objects_.load(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
         // DRC_AppSniper.obj (33004E28) holds APPAim in mode 1 and its display-1 CAM_BaseCamera;
         // the DRC manager lists it as application 7 (0x102AB360).
         if (!objects_.load(requireKey(library, "DRC_AppSniper.obj"))) LOG_WARN("player: no sniper application");
@@ -187,6 +204,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // and the macro map's (DRC_APPMacromap.obj, in _kit_PC_weapons, application 24), whose methods
         // the scripts call (the new area's banner: docs/gameplay/flow/macro_map.md)
         if (!objects_.load(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
+        // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
+        // card's use needs (docs/gpe/doors.md 11.1)
+        if (!objects_.load(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");

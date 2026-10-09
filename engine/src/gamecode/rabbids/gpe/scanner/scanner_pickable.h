@@ -100,6 +100,9 @@ public:
     bool result(zd_OBJ* target);
     // 0x101E05D0: every active lock of the door armed for the Prepper's hack (0x1016D120)
     static void doorHackArm(Door& door);
+    // 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16;
+    // a failed card's text the hacking device's, the lock's update 0x1016C0C0)
+    static bool cardCode(i32 item);
 
 protected:
     // 0x101E08D0 (rabbids/gpe/scanner/scanner_pickable_type.cpp): the type, once (+0xCC)

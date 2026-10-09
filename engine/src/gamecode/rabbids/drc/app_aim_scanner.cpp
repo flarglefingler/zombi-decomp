@@ -165,9 +165,22 @@ void APPAim::scannerLook(bool on) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCB)) ai.MDF_ControlApplySet(m, on ? 0 : 1);
     if (zd_MDF* m = ai.WOR_MDFGetByID(0x28, 0xCC)) ai.MDF_ControlApplySet(m, on ? 1 : 0);
-    // (The blue light (m_BlueLight_Object, ScannerBlueLight.obj, placed 3 cm along its sight, 0x101D8520)
-    // and its third-person flares (VFX_BlueLight_Third(_Flare).obj) shown or hidden: [I] not loaded
-    // here, docs/deviations.md T90)
+    // The blue light (m_BlueLight_Object, ScannerBlueLight.obj: a blue spot and omni) rendered and placed
+    // (0x101D8520), or hidden and its matrix the identity (DAT_1035C090); its flares on the pad
+    // (VFX_BlueLight_Third(_Flare).obj, resolved by their keys when not held, ai::EngineInterface vt+0x18)
+    // rendered or hidden
+    if (zd_OBJ* light = blueLight()) {
+        ai.OBJ_ControlRenderSet(light, on ? 1 : 0);
+        if (on) {
+            blueLightPlace();
+        } else {
+            const core::Mat4 identity;
+            light->zd_MatrixSetM44(&identity);  // (vt+0x40)
+        }
+    }
+    for (u32 key : {kBlueFlare, kBlueFlare2})
+        if (zd_OBJ* f = blueFlare(key)) ai.OBJ_ControlRenderSet(f, on ? 1 : 0);
+    // (+0x320 cleared)
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (on) {
         // The torch's state kept (+0x950 into +0x3C1) and the torch off (0x100E2470(0, 0, 1))
@@ -177,6 +190,31 @@ void APPAim::scannerLook(bool on) {
         actor->flashLightSetOn(torchWasOn_, false);  // 0x100E2470(+0x3C1, 0, 0)
     }
     if (manager_) manager_->eventSet(on ? 0x400000u : 0x800000u);
+}
+
+zd_OBJ* APPAim::blueLight() const {
+    // (+0x168's object, the kit's the world runs)
+    return blueLightKey_ && g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(blueLightKey_) : nullptr;
+}
+
+zd_OBJ* APPAim::blueFlare(u32 key) {
+    return g_ai_EngineInterface ? g_ai_EngineInterface->zd_KitObjectGet(key) : nullptr;
+}
+
+void APPAim::blueLightPlace() {
+    // 0x101D8520
+#pragma clang fp contract(off)
+    zd_OBJ* light = blueLight();
+    zd_OBJ* model = scannerObject();  // (+0x140, which the DLL takes as there)
+    if (!light || !model || !object) return;
+    core::Mat4 pad, view;
+    model->zd_MatrixGetM44(&pad);  // vt+0x3C
+    object->zd_MatrixGetM44(&view);
+    const core::Vec3 z = model->zd_BankingGet();  // vt+0x34
+    view.m[12] = pad.m[12] + z.x * 0.03f;
+    view.m[13] = pad.m[13] + z.y * 0.03f;
+    view.m[14] = pad.m[14] + z.z * 0.03f;
+    light->zd_MatrixSetM44(&view);  // (OBJ_MatrixSetM44, the object's vt+0x40)
 }
 
 void APPAim::scannerOpening() {

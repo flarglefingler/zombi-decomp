@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "rabbids/camera/cam_playable_actor_camera.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/interfaces.h"
@@ -31,6 +32,20 @@ APPAim* scanner() {
 }  // namespace
 
 std::unique_ptr<zd_Behaviour> zd_BehaviourScannerMake() { return std::make_unique<zd_BehaviourScanner>(); }
+
+void zd_BehaviourScanner::modelUnlink() {
+    // (+0xC, its puppet's object +0x10 resolved and that object's puppet, 0x10140E70)
+    if (link_ == -1) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* o = linked_ ? ai.SCR_ObjRefResolve(linked_) : nullptr;
+    Puppet* p = o ? instanceOf<Puppet>(o) : nullptr;
+    if (!p) return;
+    // 0x102722D0: the link undone when it exists (TBL_LinkExists, TBL_LinkDestroy), −1
+    if (zd_MDF* table = p->table(); table && ai.TBL_LinkExists(table, link_) != 0) ai.TBL_LinkDestroy(table, link_);
+    link_ = -1;
+    if (APPAim* s = scanner())
+        if (zd_OBJ* model = s->scannerObject()) model->zd_ControlRenderSet(false);
+}
 
 bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
     // 0x100E2350
@@ -86,9 +101,23 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             state_ = 1;
             break;
         case 1: {
-            // (The scanner's model (m_scannerObject, GPE_DRC.obj) linked to the third-person puppet's
-            // bone 0x9820BF06 (0x10272150) and rendered (vt+0x74(1)): [I] no third-person puppet here,
-            // docs/deviations.md T24 (7))
+            // Once, with the third-person puppet (+0xBC's vt+0x94(2)): the scanner's model
+            // (m_scannerObject, GPE_DRC.obj) linked to its table on the bone 0x9820BF06 at no offset
+            // (0x10272150: TBL_LinkCreate, TBL_LinkOffsetSet with the identity, DAT_1035C090), the
+            // puppet's object kept (+0x10, OBJ_ObjRefGet) and the model rendered (vt+0x74(1))
+            if (link_ == -1)
+                if (Puppet* third = puppet ? puppet->puppetOfKind(2) : nullptr)
+                    if (APPAim* s = scanner()) {
+                        zd_OBJ* model = s->scannerObject();
+                        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+                        if (zd_MDF* table = third->table()) {
+                            link_ = i32(ai.TBL_LinkCreate(table, i64(0x9820BF06u), model));
+                            const core::Mat4 identity;
+                            ai.TBL_LinkOffsetSet(table, link_, &identity);
+                        }
+                        linked_ = third->object ? ai.OBJ_ObjRefGet(third->object) : nullptr;
+                        if (model) model->zd_ControlRenderSet(true);
+                    }
             // The scanner's sight (0x101D7F00: its view's +0x1FC) kept (+0x14)
             if (APPAim* s = scanner(); s && s->object) aim_ = s->object->zd_SightGet();
             Puppet* first = puppet ? puppet->puppetOfKind(0) : nullptr;  // (+0xBC vt+0x94(0))
@@ -155,9 +184,10 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
             break;
         }
         case 3: {
-            // Lowered: the scanner's model unlinked and hidden ([I] none linked), the body turned to
-            // the scanner's horizontal sight (0x1025C8C0 with it, look and cut) and the command along
-            // it (exact); done
+            // Lowered: the scanner's model unlinked from the puppet it was linked to (+0x10 resolved,
+            // its AI 0x10140E70; 0x102722D0) and hidden (vt+0x74(0)); the body turned to the scanner's
+            // horizontal sight (0x1025C8C0 with it, look and cut) and the command along it (exact); done
+            modelUnlink();
             core::Vec3 h{aim_.x, aim_.y, 0.0f};
             if (1e-07f < std::fabs(h.x) || 1e-07f < std::fabs(h.y)) {
                 const f32 inv = 1.0f / std::sqrt(h.x * h.x + h.y * h.y);
@@ -192,8 +222,8 @@ void zd_BehaviourScanner::exit(bool) {
             if (Puppet* k = p->puppetOfKind(kind); k && k->category(5)) k->categorySet(0);
         if (p->gait() == 2) a.setGait(0);  // (vt+0x90 -> vt+0x1A4; 0x100E0780(0))
     }
-    // (The scanner's model unlinked (0x102722D0) and its render off (m_scannerObject vt+0x74(0)): [I]
-    // none linked)
+    // The scanner's model unlinked (0x102722D0) and its render off (m_scannerObject vt+0x74(0))
+    modelUnlink();
     a.raiseWeapon(true);  // 0x100E5870(1)
     if (CAM_PlayableActorCamera* c = a.camera()) c->firstPersonRequest(false);  // 0x101935F0(0)
 }

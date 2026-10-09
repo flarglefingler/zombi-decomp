@@ -66,8 +66,16 @@ public:
     // (+0x178: none, m_ScannerRangeShort, Medium, High)
     void levelsUpdate();
     bool scannerEnabled() const { return scannerEnabled_; }  // +0x17C m_ScannerEnabled
+    // +0x140 m_scannerObject: the pad's model in the survivor's hand while scanning (GPE_DRC.obj, the
+    // kit's object; behaviour 0x47 links it, 0x10102830), null without one
+    zd_OBJ* scannerObject() const;
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* p) const;
+    // 0x101D8200: the levels asked again (0x101DCFF0), then the door hacking device (+0x196)
+    bool hackingDevice() {
+        levelsUpdate();
+        return doorHackingDevice_;
+    }
     // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
     // 0x52, 0x53)
     static bool blockerType(i32 type);
@@ -87,6 +95,15 @@ private:
     // class 0x28, the blue light and its flares, the torch) and the DRC manager's +0x6E0 0x400000 /
     // 0x800000
     void scannerLook(bool on);
+    // 0x101D8520: the blue light (m_BlueLight_Object) at the pad's model's position 3 cm along its Z
+    // (vt+0x34), turned as the scanner's view (this object's matrix with that translation,
+    // MTH_M44TranslationGet / Set, OBJ_MatrixSetM44)
+    void blueLightPlace();
+    // The blue light's object (+0x168) and its flares on the pad (+0x290 VFX_BlueLight_Third.obj
+    // 5800B3D0, +0x298 VFX_BlueLight_Third_Flare.obj 5800B3D6; the kit's objects), null without them
+    zd_OBJ* blueLight() const;
+    static zd_OBJ* blueFlare(u32 key);
+    static constexpr u32 kBlueFlare = 0x5800B3D0, kBlueFlare2 = 0x5800B3D6;
     // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
     // view's base (viewOpen); the camera in the game player's slot 1; the pickups' scanner highlight
     // on (0x10169C50)
@@ -194,6 +211,7 @@ private:
     f32 scanDecreaseDuration_ = 1;    // +0x158 m_targetScanDecreaseDuration
     f32 doorHackingDuration_ = 0;     // +0x164 m_DoorHacking_Duration
     u32 blueLightKey_ = 0;            // +0x168 m_BlueLight_Object
+    u32 scannerObjectKey_ = 0;        // +0x140 m_scannerObject
     i32 drcLevel_ = 0;                // +0x174 m_DRCUpgradeLevel
     f32 distanceDetection_ = 0;       // +0x178 m_scannerDistanceDetection
     bool scannerEnabled_ = false;     // +0x17C m_ScannerEnabled
