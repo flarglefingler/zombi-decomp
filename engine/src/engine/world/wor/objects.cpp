@@ -544,7 +544,7 @@ void Objects::pass(f32 dt) {
             // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
             if (o->father) {
                 if (o->father->destroyed) {
-                    o->father = nullptr;
+                    o->zd_FatherSet(nullptr);
                 } else {
                     const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
                     o->zd_MatrixSetM44(&m);
@@ -658,6 +658,9 @@ void Objects::flush() {
     }
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),
                  level_.end());
+    // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
+    for (const auto& o : objects_)
+        if (o->destroyed) o->zd_HierarchyLeave();
     objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
 }
 
