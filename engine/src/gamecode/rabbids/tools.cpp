@@ -23,6 +23,7 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/player_zombie_spawner.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
@@ -343,11 +344,19 @@ public:
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
     }
+    void zd_TestSurvivalSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);
+    }
     bool zd_BedUse(u32 objectKey) override {
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
         PlayerManager* pm = PlayerManager::instance();
         return bed && pm && bed->zd_UseForCheck(pm->slot(0));
+    }
+    i32 zd_PlayerZombieLootTake() override {
+        for (PlayerZombieSpawner* spawner : PlayerZombieSpawner::zd_All())
+            if (BunnyActor* body = spawner->zombie()) return body->playerZombieLootTake();
+        return 0;
     }
     void zd_TorchFull() override {
         if (PlayerManager* pm = PlayerManager::instance())

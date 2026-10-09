@@ -2,6 +2,20 @@
 
 Part 5 of [../flow.md](../flow.md) (conventions there). The death sequence, waking as a new survivor in the Safe House, the previous survivor becoming a zombie, the survivor's name and profession, and Survival mode. The death itself (behaviour 2, the death actions and the view) is [../../player.md](../../player.md), The death's view; the HUD's part [../../formats/fire.md](../../formats/fire.md) 7.
 
+## Implementation check (package 7, Codex)
+
+| Path | Evidence | Result |
+|---|---|---|
+| Death start and screen | `0x100DD790` posts `0x15`; `0x1019EB40` enters state `0x1B`; `0x1019E870` waits more than 3 s, sends `0x101A3D30` once and accepts confirm; `0x1019EE40` exits | Mirrored in the actor and `game_flow_death.cpp`. The focused run enters at B123, recaps at frame 304 and confirms at 501. The menu movie and fade are [I] (T88). |
+| Rule and save order | `0x101A03E0`, `0x101BFE90`, `0x101C0020`, `0x101BB790`, `0x101BFB60`; default rule `0x6F`, scripts' rules 1–4 in §2 | Old DNA and inventory recorded before snapshot and state replacement; rule bits select record, rebirth or game over, and save request. Survival (`0x44`) saves game over and enters credits. |
+| New survivor | `0x102D8FB0`, `0x1026E3A0`; `Mng_Player.obj`'s 29 entries, first three not reusable; `m_RebirthState` data | Name index advances 0→1; the saved body is casual female family 12, template 2, shape 19, with torch 503, bat 6 and Browning 1×6. `0x101A0C70` loads the progression's Safe House state. |
+| Previous survivor | `0x101BFE90`, `0x101BCD00`, `0x10237C10`, `0x10236ED0`, `0x102DB3C0`, `0x102BD420`, `0x102BD4A0`, `0x102373B0` | The `_kit_PC_Puppet_Casual` zombie outfit manager is family+3 for an infected record. World reinit rearms the spawner. The body appears at the saved death position, with the old male DNA and items. |
+| Loot | `0x10177B70` → `0x10097C80`, and the default profile's fake John Doe record | John Doe hands over item 532 and his three items. A real corpse keeps its item/count records and can hand them over; the GamePad loot screen is [I] (T88). A melee weapon's `-1` count is retained. |
+
+`tools/check_death.py` runs a no-prior-save subway death into the Safe House, checks the STMF profile and loadout, continues in a fresh process, checks the recorded zombie and handover, checks John Doe, and checks Survival game over. `--loot-zombie T` is a tool switch invoking the corpse's handover; it bypasses the still-unmirrored real loot screen. `--survival` is the menu's choice as a tool switch.
+
+**Retail checks remaining:** record a death in a `ProhibitedPlayerZombie` zone and compare the corrected spawn point (`0x10288EA0`); die with a score on both sides of the enemy manager's evolved/super thresholds and inspect the old zombie (`0x10237C10`); compare the death movie's recap, fade and the real loot screen with this run; check the generated first/last name and age. The third-person death view and puppet wait for the inventory agent's puppet swap. `REBIRTH_Total.wog`'s Bink remains package 10's start/stop stand-in.
+
 ## 1. The death sequence [V]
 
 1. **Health 0** starts the player's behaviour 2; its start (the actor's vt+`0x1A8`, `0x100DD790`) clears the HUD (the crosshair, the loot log, the hit screen, the player manager's HUD flags `+0x11E8` `& ~2 | 4`), empties the mission banners (`0x102E8FC0`), sets the death's flag (`0x10191E10`: the loading sound bank's item 10 and music `0x29`) and, in single player, **posts the game flow's event `0x15`** (`0x1019F8B0`, the same as `Exec_GameOver`). The death action plays on ([../../player.md](../../player.md)).

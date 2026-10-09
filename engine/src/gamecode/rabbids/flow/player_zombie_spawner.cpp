@@ -1,0 +1,138 @@
+#include "rabbids/flow/player_zombie_spawner.h"
+
+#include <algorithm>
+#include <cstdio>
+
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/bunny/zombi_tunning.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/entity/entity.h"
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/managers/entity_manager.h"
+#include "rabbids/tuning.h"
+
+namespace rabbids {
+
+namespace {
+std::vector<PlayerZombieSpawner*>& all() {
+    static std::vector<PlayerZombieSpawner*> result;
+    return result;
+}
+void note(const char* message) {
+    zd_FlowEvent event{zd_FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "%s", message);
+    zd_FlowLogAdd(event);
+}
+}  // namespace
+
+const std::vector<PlayerZombieSpawner*>& PlayerZombieSpawner::zd_All() { return all(); }
+
+PlayerZombieSpawner::PlayerZombieSpawner(const reflx::View& values) {
+    // PlayerZombieSpawner.obj's m_ZombiActor and m_Model are both Zombie_Actor; the former is
+    // passed to 0x102BD4A0. Its m_FamilySet [2] is a fallback when no DNA family resolves.
+    Tuning t(values, kClassName);
+    actorModel_ = t.key("m_ZombiActor");
+    bodyModel_ = t.key("m_Model");
+    for (size_t i = 0, n = values.arraySize("m_FamilySet"); i < n; i++)
+        familySet_.push_back(values.element("m_FamilySet", i).i32Field("m_value").value_or(0));
+    all().push_back(this);
+    note("death: player zombie spawner made");
+}
+
+PlayerZombieSpawner::~PlayerZombieSpawner() { std::erase(all(), this); }
+
+void PlayerZombieSpawner::zd_Reset() {
+    // 0x601BC0 drops the old area's duplicated actor before the kit object's reinit. Its
+    // general sweep is not mirrored; retire this spawner's copy before another life is loaded.
+    if (zombieRef_)
+        if (zd_OBJ* old = g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_))
+            g_AIFunctionTable->OBJ_DestroyRequest(old);
+    pending_ = true;  // +0x120: first update after the state is loaded
+    zombie_ = nullptr;
+    zombieRef_ = nullptr;
+}
+
+BunnyActor* PlayerZombieSpawner::zombie() const {
+    return zombieRef_ && g_AIFunctionTable->SCR_ObjRefResolve(zombieRef_) ? zombie_ : nullptr;
+}
+
+void PlayerZombieSpawner::zd_Update(f32) {
+    // 0x10237C10: once, outside network play, if no dead survivor belongs in this map the
+    // spawner destroys itself. The entity manager's lock keeps creation to one entity a frame.
+    if (!pending_) return;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!flow || (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    Universe* universe = Universe::instance();
+    const SaveManager::LastZombie* record = universe ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
+    if (!record) {
+        note("death: no previous survivor in this map");
+        pending_ = false;
+        if (object) g_AIFunctionTable->OBJ_DestroyRequest(object);
+        return;
+    }
+    EntityManager* entities = EntityManager::instance();
+    CharactersCyclingManager* characters = CharactersCyclingManager::instance();
+    zd_OBJ* actorTemplate = g_ai_EngineInterface->zd_ObjectGet(actorModel_ ? actorModel_ : bodyModel_);
+    if (!entities || entities->locked() || !characters || !actorTemplate) return;
+    const reflx::View dna({}, &record->dna, {}, nullptr);
+    const reflx::View spawn = dna.structField("m_SpawnData");
+    i32 family = spawn.structField("m_Family").i32Field("m_value").value_or(0);
+    const i32 outfit = spawn.structField("m_Template").i32Field("m_value").value_or(0);
+    const i32 shape = spawn.i32Field("m_ShapeIdx").value_or(-1);
+    const i32 head = spawn.structField("m_HeadId").i32Field("m_value").value_or(0);
+    const i32 skinSet = spawn.structField("m_SkinSet").i32Field("m_value").value_or(0);
+    const i32 skinColor = spawn.structField("m_SkinColor").i32Field("m_value").value_or(0);
+    if (!family && !familySet_.empty()) family = familySet_.front();
+    zd_OBJ* made = characters->playerZombieMake(actorTemplate, family, outfit, shape, head,
+                                                 skinSet, skinColor, record->infected);
+    if (!made) return;
+    Entity* entity = instanceOf<Entity>(made);
+    if (!entity) return;
+    entities->request(entity, false, 1, this, &readyCallback, 0, false);  // 0x10237D60
+    entities->lock();
+    pending_ = false;
+}
+
+void PlayerZombieSpawner::readyCallback(ai::Model* owner, Entity*, Entity* ready, i32) {
+    static_cast<PlayerZombieSpawner*>(owner)->ready(ready);
+}
+
+void PlayerZombieSpawner::ready(Entity* entity) {
+    // 0x102373B0: spawn in the dead survivor's position, then build callback type 9 with every
+    // saved item/count. The fake John Doe takes 0x10098870's stuck type 1 and 100 health.
+    Universe* universe = Universe::instance();
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const SaveManager::LastZombie* record = universe && flow ? universe->saves().lastZombieForMap(flow->mapId()) : nullptr;
+    if (!entity || !record) return;
+    const core::Vec3 sight = object ? object->zd_SightGet() : core::Vec3{1, 0, 0};
+    entity->spawn(record->position, sight, true, true);
+    zombie_ = dynamic_cast<BunnyActor*>(entity);
+    if (!zombie_) return;
+    zombieRef_ = g_AIFunctionTable->OBJ_ObjRefGet(entity->object);
+    if (!record->infected) {
+        // 0x10236ED0 applies this stationary tuning only in mode 2 (the fake/uninfected
+        // former survivor). An infected survivor takes mode 3 and keeps a walking zombie's
+        // normal tuning.
+        zd_ZombiTunning tuning;
+        tuning.stance = 0x12;  // local +0x2C
+        tuning.ragdoll = true; // +0x34
+        tuning.keepCadaver = true; // +0xB1
+        zombie_->tuningTake(tuning);
+    }
+    std::vector<BunnyActor::PlayerZombieLootItem> loot;
+    for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
+    zombie_->playerZombieRecordSet(record->fake, loot);
+    // 0x102373B0 selects evolved/super from score against an unmirrored manager's +0x54/+0x58
+    // thresholds [I]. The opening's zero-score survivor remains ordinary.
+    zd_FlowEvent log{zd_FlowEvent::kNote};
+    std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
+                  record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());
+    zd_FlowLogAdd(log);
+}
+
+}  // namespace rabbids

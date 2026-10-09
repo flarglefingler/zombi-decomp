@@ -159,6 +159,11 @@ public:
     bool stuck() const { return stuck_; }
     i32 stuckType() const { return stuckType_; }
     bool fakePlayerZombie() const { return fakePlayerZombie_; }
+    // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
+    struct PlayerZombieLootItem { i32 type = -1, count = 0; };
+    void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items);
+    const std::vector<PlayerZombieLootItem>& playerZombieLoot() const { return playerZombieLoot_; }
+    i32 playerZombieLootTake();  // 0x10097C80 for fake; real body's handover for the loot UI
     // 0x10099340 (the take's): the flag and the type; on, walking, no rage, no ragdoll and its
     // puppet's map for the type
     void stuckSet(bool on, i32 type);
@@ -545,6 +550,7 @@ private:
     i32 stuckType_ = 0;              // +0xE74
     bool stuck_ = false;             // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
+    std::vector<PlayerZombieLootItem> playerZombieLoot_;
     i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
     f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife

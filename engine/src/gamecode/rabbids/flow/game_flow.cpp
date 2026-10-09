@@ -103,7 +103,8 @@ zd_GameFlow::zd_GameFlow() {
     state(kLifeEnd, kInSession, {}, {}, {});  // [I] the exit 0x1019E860
     m.transitionAdd(kLifeEnd, kFrontEndLoad, 0x14);
     m.transitionAdd(kLifeEnd, kRoundEnd, 0x1A);
-    state(kDeathScreen, kLifeEnd, {}, {}, {});  // [I] 0x1019EB40 / 0x1019EE40 / 0x1019E870 (package 7)
+    state(kDeathScreen, kLifeEnd, [this](f32) { deathEnter(); }, [this](f32) { deathExit(); },
+          [this](f32 dt) { deathUpdate(dt); });
     state(kCredits, kLifeEnd, {}, {}, {});      // [I] 0x1019E6B0 / 0x1019E7F0 / 0x1019E560 (package 13)
     state(kRoundEnd, kInSession, {}, {}, {});   // [I] 0x1019E500 / 0x1019E4B0
     m.transitionAdd(kRoundEnd, kFrontEndLoad, 0x14);

@@ -7,8 +7,13 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/random.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/shape_manager.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/weapons/weapon_entity.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -29,14 +34,11 @@ constexpr i32 kSlotKeys[128] = {
     0,   0,   0,   0,   0,   0,   146, 151, 148, 0,   0,   0,   0,   0,   0,   0,   //
 };
 
-// The survivor whose copy becomes the first-person puppet. [I] The save picks it; the Casual
-// template stands in (docs/deviations.md T3).
-constexpr const char* kSurvivorTemplate = "Casual_First_H_M_Reg_Test.obj";
-// The survivor's shape (the actor's spawn data, +0xFB4, from the save). [I] The M01a save's
-// outfit stands in: the arms 01 and the lower body 00 (Casual_First_H_M_Reg.grp ids 1 and 10),
-// which only shape 18 (First_Casual_H_M_Reg_18) of Casual_First_H_M_Reg_Test.shp has
-// (docs/deviations.md T19).
-constexpr i32 kSurvivorShape = 18;
+// The first two database survivors' first-person bodies, verified in the shipped character
+// kit (the first man and the casual woman). The later families need their outfit manager's
+// key selection; until that is mirrored the first man's template is the fallback [I].
+constexpr const char* kCasualMan = "Casual_First_H_M_Reg_Test.obj";
+constexpr const char* kCasualWoman = "Casual_First_F_M_Reg.obj";
 
 PlayerManager* g_instance = nullptr;
 
@@ -81,6 +83,15 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         const reflx::View w = mng.element("m_WogList", i);
         wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
     }
+    for (size_t i = 0, n = mng.arraySize("m_NameDatabase"); i < n; i++) {
+        const reflx::View entry = mng.element("m_NameDatabase", i);
+        nameDatabase_.push_back({entry.structField("m_SpawnData"),
+                                 entry.boolField("m_CanBeReUsed").value_or(false),
+                                 entry.boolField("m_HasBeenUsed").value_or(false),
+                                 false});
+        // The shipped first three alternate M/F/M; later entries' gender is selected by the
+        // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
+    }
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
@@ -123,6 +134,54 @@ u32 PlayerManager::wogOf(i32 family) const {
     for (const WogData& w : wogList_)
         if (w.family == family) return w.wog;
     return 0;  // DAT_10397C98
+}
+
+std::vector<u8> PlayerManager::survivorUsed() const {
+    std::vector<u8> result;
+    result.reserve(nameDatabase_.size());
+    for (const NameEntry& e : nameDatabase_) result.push_back(e.used);
+    return result;
+}
+
+void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
+    for (size_t i = 0; i < nameDatabase_.size() && i < used.size(); i++) nameDatabase_[i].used = used[i] != 0;
+}
+
+PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used) {
+    // 0x102D8FB0: starting after the old DNA's name index, skip only an entry that is
+    // non-reusable and has already been used. The first three are non-reusable in the data.
+    Survivor result;
+    if (nameDatabase_.empty()) return result;
+    if (used.size() == nameDatabase_.size()) survivorUsedSet(used);
+    size_t index = size_t(current < 0 ? 0 : current) % nameDatabase_.size();
+    for (size_t i = 0; i < nameDatabase_.size(); i++) {
+        index = (index + 1) % nameDatabase_.size();
+        const NameEntry& e = nameDatabase_[index];
+        if (e.reusable || !e.used) break;
+    }
+    NameEntry& entry = nameDatabase_[index];
+    result.index = u32(index);
+    const reflx::View& data = entry.spawn;
+    // 0x1026E3A0: for each nonempty table, a single choice consumes no random number;
+    // multiple choices consume one DAT_1035C010 step. Empty tables keep the zero default,
+    // except shape, whose default is -1. One final step chooses the voice modulo three.
+    const char* tables[] = {"m_FamilyTab", "m_TemplateTab", "m_ShapeIdxTab", "m_HeadIdTab", "m_SkinSetTab",
+                            "m_SkinColorTab", "m_UpBodyMatTab", "m_UpBodyColorTab", "m_LowBodyMatTab",
+                            "m_LowBodyColorTab"};
+    result.spawn[2] = -1;
+    for (size_t fieldIndex = 0; fieldIndex < std::size(tables); fieldIndex++) {
+        const size_t count = data.arraySize(tables[fieldIndex]);
+        if (!count) continue;
+        const size_t choice = count == 1 ? 0 : size_t(g_zd_Random.step()) % count;
+        const reflx::View element = data.element(tables[fieldIndex], choice);
+        result.spawn[fieldIndex] = element.valid() ? element.i32Field("m_value").value_or(0)
+                                                    : i32(data.keyElement(tables[fieldIndex], choice).value_or(0));
+    }
+    result.spawn[10] = i32(g_zd_Random.step() % 3);
+    result.woman = result.spawn[1] == 2 || result.spawn[1] == 4;
+    entry.used = true;
+    used = survivorUsed();
+    return result;
 }
 
 bool zd_KeySlotJustPressed(i32 slot, bool force) {
@@ -181,6 +240,30 @@ void PlayerManager::playerSpawn(u32 index) {
     // commander's model, +0x10C0) or m_ForceUseNetworkPlayer (the playable model, +0x10BC): the entity
     // manager's request of a copy, its callback 0x102DC1D0 making the player
     if (index >= 4 || index != 0 || !active_) return;
+    // 0x601BC0 deletes the previous area's duplicated player and inventory before the next
+    // set-up's 0x102D93A0 request. The host has no general duplicate sweep yet; retire this
+    // player's copies here so rebirth gets the new DNA, inventory and puppet.
+    if (actor_) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (Inventory* inventory = actor_->inventory()) {
+            for (i32 i = 0; i < inventory->itemCount(); i++) {
+                if (Weapon_Entity* weapon = inventory->weaponOf(i)) ai.OBJ_DestroyRequest(weapon->object);
+                if (zd_OBJ* item = inventory->itemObject(i)) ai.OBJ_DestroyRequest(item);
+            }
+            ai.OBJ_DestroyRequest(inventory->object);
+        }
+        if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
+        if (zd_OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
+        if (puppet_) ai.OBJ_DestroyRequest(puppet_->object);
+        if (camera_) ai.OBJ_DestroyRequest(camera_->object);
+        ai.OBJ_DestroyRequest(actor_->object);
+        actor_ = nullptr;
+        puppet_ = nullptr;
+        camera_ = nullptr;
+        player_.actor = nullptr;
+        player_.camera = nullptr;
+        spawned_ = false;
+    }
     // (the tools' start override makes the player in a state without a MapOverwriter too: a test
     // switch, abi/tools.h)
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
@@ -219,7 +302,9 @@ bool PlayerManager::createPlayer() {
     // 0x102BC930): the survivor with the characters manager's fixed part
     const CharactersCyclingManager* cycling = CharactersCyclingManager::instance();
     zd_OBJ* fixedPart = cycling ? engine.zd_ObjectGet(cycling->playerPuppetFixedPartFirst()) : nullptr;
-    zd_OBJ* survivor = engine.zd_ObjectGetByName(kSurvivorTemplate);
+    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+    const bool casualWoman = saves && saves->family() == 12 && saves->kind() == 2;
+    zd_OBJ* survivor = engine.zd_ObjectGetByName(casualWoman ? kCasualWoman : kCasualMan);
     if (!fixedPart || !survivor) {
         LOG_ERROR("rabbids::PlayerManager: no puppet fixed part or survivor template");
         return false;
@@ -244,11 +329,11 @@ bool PlayerManager::createPlayer() {
     // The puppet's outfit (SetupPuppets' end, 0x100E4CE8..0x100E4D4C): the survivor's
     // Shape_Manager on the puppet (0x100717C0) takes the actor's spawn data (+0xFB4, 0x1027B0D0)
     // and sets the puppet up (0x10278FD0) as the first-person kind (puppet +0x288 = 1 gives 1).
-    // [I] The spawn data comes from the save: its shape stands in (docs/deviations.md T19).
+    // The save's chosen shape comes from 0x1026E3A0 on rebirth.
     // (0x10278FD0's other puppet, [I] none, and its accessories flag, the game flags' bit 6, [I] 0:
     // docs/deviations.md T12)
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) {
-        shapes->shapeIndexSet(kSurvivorShape);
+        shapes->shapeIndexSet(saves && saves->shape() >= 0 ? saves->shape() : 18);
         shapes->zd_PuppetSetup(nullptr, puppet->object, 1, false);
     }
     // 0x100E2BD0, after SetupPuppets: the front kick's weapon (the push's boots)

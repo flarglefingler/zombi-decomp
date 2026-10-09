@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "core/types.h"
+#include "core/math.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/missions/mission_manager.h"
 #include "reflx/reflection.h"
@@ -32,6 +33,7 @@ public:
     bool continuedRebirth() const { return continued_ && newCharacter_; }
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
+    void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
     bool casual() const { return casual_; }              // 0x101BD080
@@ -47,10 +49,27 @@ public:
     void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
     void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
     void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
+    // 0x101BFE90, 0x101BB790 and 0x101BFB60: one dead survivor's inventory and identity,
+    // replacement from the universe's rebirth template, or Survival's finished profile.
+    struct ZombieItem { i32 type = -1, count = 0; };
+    struct LastZombie {
+        i32 map = 0, backpackLevel = 0;
+        core::Vec3 position{};
+        u32 score = 0;
+        bool fake = false, infected = false;
+        std::vector<ZombieItem> inventory;
+        reflx::Node dna;
+    };
+    void lastZombieRecord(i32 map, core::Vec3 position);
+    const LastZombie* lastZombieForMap(i32 map) const;
+    void rebirth(bool useRebirthState);
+    void gameOver();
+    void deathRecap();
     u32 resumeWog() const { return resumeWog_; }
     i32 resumeMapId() const { return resumeMapId_; }
 
     i32 family() const { return family_; }
+    i32 shape() const { return shape_; }
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
@@ -96,6 +115,9 @@ private:
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
     QuestState quest_;
+    LastZombie lastZombie_;
+    std::vector<u8> usedCharacters_;
+    u32 lastDeathScore_ = 0;
     zd_InventoryLayout inventory_;
     f32 health_ = 0;
     u32 resumeWog_ = 0;
@@ -104,7 +126,7 @@ private:
     i32 state_ = 9;                       // +0xE88's idle state
     u32 slot_ = 0;                        // +0xEB4
     u32 progressionMasks_[3] = {};       // +0x314..+0x31C
-    i32 family_ = 0, kind_ = 0, voice_ = -1;
+    i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;
     bool hasProfile_ = false;            // +0xAF4
     bool continued_ = false, newCharacter_ = false;
     bool hasHealth_ = false;

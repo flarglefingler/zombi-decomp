@@ -68,6 +68,13 @@ void setU32(Node& parent, const char* name, u32 value) { put32(field(parent, nam
 void setF32(Node& parent, const char* name, f32 value) { putF32(field(parent, name, 0x10), value); }
 void setBool(Node& parent, const char* name, bool value) { field(parent, name, 0).value = {u8(value)}; }
 
+void setVec3(Node& parent, const char* name, core::Vec3 v) {
+    Node& n = field(parent, name, 0x30);
+    n.value.resize(12);
+    const f32 values[] = {v.x, v.y, v.z};
+    std::memcpy(n.value.data(), values, sizeof(values));
+}
+
 Node& array(Node& parent, const char* name) {
     Node& a = field(parent, name, 0x20, 0x14);
     a.flags |= 0x10;
@@ -173,6 +180,12 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
     return true;
 }
 
+void SaveManager::zd_TestSurvivalSet(bool on) {
+    if (!hasProfile_) newGame(0);
+    survivorMode_ = on;
+    setBool(profile_, "survivorMode", on);
+}
+
 bool SaveManager::continueLoad(u32 slot) {
     if (slot >= 2 || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);
@@ -247,6 +260,8 @@ void SaveManager::restore() {
     // the actor. Its inventory and health are applied when that new actor is made.
     if (!hasProfile_) return;
     if (PlayerManager* pm = PlayerManager::instance()) pm->zd_InventoryStateSet(&inventory_);
+    if (PlayerManager* pm = PlayerManager::instance(); pm && !usedCharacters_.empty())
+        pm->survivorUsedSet(usedCharacters_);
     if (MissionManager* mm = MissionManager::instance()) mm->saveRestore(missions_);
 }
 
@@ -295,6 +310,139 @@ void SaveManager::sleepComplete(PlayableActor& actor, u32 resumeWog) {
     resumeSet(resumeWog, currentMap());
     requestProfileSave();
     note("save: slept at a bed");
+}
+
+void SaveManager::lastZombieRecord(i32 map, core::Vec3 position) {
+    // 0x101BFE90: the dead survivor's DNA, position and carried items are copied before the
+    // snapshot and before 0x101BB790 replaces the player state. The live backpack is authoritative.
+    if (!hasProfile_ || !map) return;
+    LastZombie record;
+    record.map = map;
+    record.position = position;
+    record.infected = true;
+    const PlayerManager* pm = PlayerManager::instance();
+    if (const zd_Player* player = pm ? pm->player(0) : nullptr) record.backpackLevel = player->drcLevel;
+    const reflx::View state = viewOf(profile_).structField("player").structField("state");
+    record.score = state.structField("score").u32Field("currentScore").value_or(0);
+    if (const Node* dna = state.structField("character").rawNode()) record.dna = *dna;
+    const DRCManager* drc = DRCManager::instance();
+    if (const AppInventory* inv = drc ? drc->inventory() : nullptr) {
+        for (i32 i = 0; i < inv->slotCount(); i++) {
+            const auto& item = inv->slot(i);
+            if (item.type >= 0 && item.count != 0) record.inventory.push_back({item.type, item.count});
+        }
+        for (i32 i = 0; i < inv->holsterCount(); i++) {
+            const auto& item = inv->holster(i);
+            if (item.type >= 0 && item.count != 0) record.inventory.push_back({item.type, item.count});
+        }
+    }
+    lastZombie_ = std::move(record);
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& zombie = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
+    setBool(zombie, "fakePlayerZombie", false);
+    setBool(zombie, "m_IsInfected", true);
+    setI32(zombie, "backpackLevel", lastZombie_.backpackLevel);
+    setU32(zombie, "ScoreWhenDead", lastZombie_.score);
+    setVec3(zombie, "position", position);
+    setI32(objectField(zombie, "world", "data::EnumRef"), "m_value", map);
+    if (lastZombie_.dna.hash) {
+        Node& character = field(zombie, "CharacterDNA", 0x20);
+        character.children = {lastZombie_.dna};
+    }
+    Node& content = objectField(zombie, "inventory", "rabbids_save::InventoryContent");
+    Node& items = array(content, "items");
+    for (const ZombieItem& item : lastZombie_.inventory) {
+        Node n = makeNode("rabbids_save::InventoryItem", 0x20, 4);
+        setI32(n, "type", item.type);
+        setI32(n, "count", item.count);
+        items.children.push_back(std::move(n));
+    }
+    setI32(objectField(player, "zombifiedMapId", "data::EnumRef"), "m_value", map);
+    note("death: the previous survivor's zombie recorded");
+}
+
+const SaveManager::LastZombie* SaveManager::lastZombieForMap(i32 map) const {
+    // 0x101BCD00: a record is offered only in the map where the survivor died.
+    return map && lastZombie_.map == map ? &lastZombie_ : nullptr;
+}
+
+void SaveManager::rebirth(bool useRebirthState) {
+    // 0x101BB790: one replacement per survivor. Preserve the dead survivor's score and time,
+    // then replace only the player state; missions, worlds and the zombie record survive.
+    if (!hasProfile_ || newCharacter_) return;
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& old = objectField(player, "state", "rabbids_save::PlayerState");
+    const reflx::View before = viewOf(old);
+    lastDeathScore_ = before.structField("score").u32Field("currentScore").value_or(0);
+    const f32 playTime = before.f32Field("playTime").value_or(0);
+    const i32 current = before.structField("character").u32Field("name").value_or(0);
+    Node& stats = objectField(player, "stats", "rabbids_save::PlayerStats");
+    const reflx::View previous = viewOf(stats);
+    setU32(stats, "deaths", previous.u32Field("deaths").value_or(0) + 1);
+    setU32(stats, "highScore", std::max(previous.u32Field("highScore").value_or(0), lastDeathScore_));
+    setF32(stats, "combinedPlayTime", previous.f32Field("combinedPlayTime").value_or(0) + playTime);
+    const Node* replacement = useRebirthState ? &rebirthState_
+                                              : viewOf(defaultProfile_).structField("player").structField("state").rawNode();
+    if (!replacement || !replacement->hash) return;
+    field(player, "state", 0x20).children = {*replacement};
+    Node& state = objectField(player, "state", "rabbids_save::PlayerState");
+    setBool(state, "newCharacter", true);
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        const PlayerManager::Survivor selected = pm->survivorNext(current, usedCharacters_);
+        Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+        setU32(dna, "name", selected.index);
+        Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
+        static constexpr const char* fields[] = {"m_Family", "m_Template", "m_ShapeIdx", "m_HeadId", "m_SkinSet",
+                                                 "m_SkinColor", "m_UpBodyMat", "m_UpBodyColor", "m_LowBodyMat",
+                                                 "m_LowBodyColor", "m_BankSoundIndex"};
+        for (size_t i = 0; i < std::size(fields); i++) {
+            if (i == 2 || i == 10)
+                setI32(spawn, fields[i], selected.spawn[i]);
+            else
+                setI32(objectField(spawn, fields[i], "data::EnumRef"), "m_value", selected.spawn[i]);
+        }
+        setBool(objectField(dna, "idInfos", "rabbids::CharacterIdInfos"), "m_IsWoman", selected.woman);
+        Node& characters = field(objectField(profile_, "playerManager", "rabbids_save::PlayerManagerSave"),
+                                 "characters", 2, 0x14);
+        characters.flags |= 0x10;
+        characters.children.clear();
+        characters.elements.resize(usedCharacters_.size());
+        characters.value = usedCharacters_;
+    }
+    treeRead();
+    note("rebirth: player state replaced from the universe's template");
+}
+
+void SaveManager::gameOver() {
+    // 0x101BFB60(1): mark the profile finished, count the death, zero this survivor's score.
+    if (!hasProfile_) return;
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& state = objectField(player, "state", "rabbids_save::PlayerState");
+    lastDeathScore_ = viewOf(state).structField("score").u32Field("currentScore").value_or(0);
+    Node& stats = objectField(player, "stats", "rabbids_save::PlayerStats");
+    setU32(stats, "deaths", viewOf(stats).u32Field("deaths").value_or(0) + 1);
+    setBool(profile_, "gameover", true);
+    setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", 0);
+    note("death: profile marked game over");
+}
+
+void SaveManager::deathRecap() {
+    // 0x101A3D30, sent after the death screen's three seconds. FIRe's movie is not mirrored [I];
+    // keep the exact survivor and best-score numbers for the flow log and Survival high score.
+    const reflx::View stats = viewOf(profile_).structField("player").structField("stats");
+    u32 best = stats.u32Field("highScore").value_or(0);
+    if (survivorMode_) {
+        best = viewOf(global_).u32Field("survivorHighScore").value_or(0);
+        if (lastDeathScore_ > best) {
+            best = lastDeathScore_;
+            setU32(global_, "survivorHighScore", best);
+            changed();  // 0x101BCDE0
+        }
+    }
+    zd_FlowEvent event{zd_FlowEvent::kNote};
+    std::snprintf(event.text, sizeof(event.text), "death: recap score %u best %u deaths %u", lastDeathScore_, best,
+                  stats.u32Field("deaths").value_or(0));
+    zd_FlowLogAdd(event);
 }
 
 i32 SaveManager::currentMap() const {
@@ -388,6 +536,15 @@ void SaveManager::treeUpdate() {
     }
     setI32(objectField(state, "inventoryState", "rabbids_save::PlayerInventoryState"), "currentItem",
            inventory_.currentItem);
+    if (const PlayerManager* pm = PlayerManager::instance()) usedCharacters_ = pm->survivorUsed();
+    if (!usedCharacters_.empty()) {
+        Node& characters = field(objectField(profile_, "playerManager", "rabbids_save::PlayerManagerSave"),
+                                 "characters", 2, 0x14);
+        characters.flags |= 0x10;
+        characters.children.clear();
+        characters.elements.resize(usedCharacters_.size());
+        characters.value = usedCharacters_;
+    }
     // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
     // Retain any loaded lostItems until the dropped-bag class is mirrored.
     Node& quest = objectField(player, "questItemsState", "rabbids_save::QuestItemsState");
@@ -449,6 +606,11 @@ void SaveManager::treeRead() {
     survivorMode_ = p.boolField("survivorMode").value_or(false);
     const reflx::View state = p.structField("player").structField("state");
     newCharacter_ = state.boolField("newCharacter").value_or(false);
+    const reflx::View spawn = state.structField("character").structField("m_SpawnData");
+    family_ = spawn.structField("m_Family").i32Field("m_value").value_or(0);
+    kind_ = spawn.structField("m_Template").i32Field("m_value").value_or(0);
+    shape_ = spawn.i32Field("m_ShapeIdx").value_or(-1);
+    voice_ = spawn.i32Field("m_BankSoundIndex").value_or(-1);
     if (auto value = state.f32Field("health")) { health_ = *value; hasHealth_ = true; }
     else hasHealth_ = false;
     resumeWog_ = state.keyField("loadedWog").value_or(0);
@@ -464,6 +626,24 @@ void SaveManager::treeRead() {
                                     it.i32Field("countMax").value_or(0)});
     }
     inventory_.currentItem = state.structField("inventoryState").i32Field("currentItem").value_or(-1);
+    usedCharacters_.clear();
+    const reflx::View savedCharacters = p.structField("playerManager");
+    for (size_t i = 0, n = savedCharacters.arraySize("characters"); i < n; i++)
+        usedCharacters_.push_back(savedCharacters.byteElement("characters", i).value_or(0));
+    lastZombie_ = {};
+    const reflx::View zombie = p.structField("player").structField("lastZombie");
+    lastZombie_.map = zombie.structField("world").i32Field("m_value").value_or(0);
+    lastZombie_.position = zombie.vec3Field("position").value_or(core::Vec3{});
+    lastZombie_.fake = zombie.boolField("fakePlayerZombie").value_or(false);
+    lastZombie_.infected = zombie.boolField("m_IsInfected").value_or(false);
+    lastZombie_.backpackLevel = zombie.i32Field("backpackLevel").value_or(0);
+    lastZombie_.score = zombie.u32Field("ScoreWhenDead").value_or(0);
+    if (const Node* dna = zombie.structField("CharacterDNA").rawNode()) lastZombie_.dna = *dna;
+    const reflx::View zombieItems = zombie.structField("inventory");
+    for (size_t i = 0, n = zombieItems.arraySize("items"); i < n; i++) {
+        const reflx::View item = zombieItems.element("items", i);
+        lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
+    }
     const reflx::View quest = p.structField("player").structField("questItemsState");
     auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
         out.clear();
