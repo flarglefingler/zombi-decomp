@@ -71,6 +71,14 @@ public:
     void endSet(std::function<void(bool)> f) { end_ = std::move(f); }
     // vt+0xF8: the generic action the use plays (m_AnimToPlay; a lock puts its own back after a use)
     void genericActionSet(i32 a) { animToPlay_ = a; }
+    // vt+0xFC: the saved generic action (+0x24C) the next use takes (a body's container in water)
+    void savedActionSet(i32 a) { animSaved_ = a; }
+    // +0x100 m_Angle (a body's container's refused use writes 0)
+    void angleSet(f32 deg) { angle_ = deg; }
+    // 0x1015E130: with a user (+0xA8) or a timed text's user (+0x250) and the HUD, the prompt hidden
+    // (0x1012E530(0, "", its icon) when a timed text's user has the HUD's text empty, or when shown,
+    // +0x158 / +0x159), then the users forgotten and the displays off
+    void promptOff();
     // +0x13C: the prompt's text (0x10098A10 copies the struct in)
     void textSet(const StringStruct& s) { text_ = s; }
     const StringStruct& text() const { return text_; }

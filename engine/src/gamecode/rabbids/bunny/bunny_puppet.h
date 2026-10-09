@@ -120,6 +120,12 @@ public:
             soundListStop(gasLeak_);
     }
 
+    // 0x1008D8E0 / 0x1008DA10 (its loot's open and close, docs/gameplay/loot.md 4): the search's
+    // sound, item 0x38 in water deeper than 0.1 (0x10273F90) else 0x34, played into +0xA70
+    // (0x10274DE0) / that list stopped (0x10274FF0)
+    void lootSoundStart() { playSound(waterDepthOver(0.1f) ? 0x38 : 0x34, lootSounds_, -1, -1, 0); }
+    void lootSoundStop() { soundListStop(lootSounds_); }
+
     // 0x1008D940: the hung zombie's rope (its actor's m_Constraint object, +0xA68) and the rope's
     // skeleton (OBJ_MDFGet(rope, 6, 0), +0xA6C); null for none
     void ropeSet(zd_OBJ* rope);
@@ -158,6 +164,7 @@ private:
     zd_OBJ* rope_ = nullptr;          // +0xA68
     zd_MDF* ropeSkeleton_ = nullptr;  // +0xA6C
     i32 forcedCategory_ = -1;  // +0xACC
+    zd_SoundInstanceList lootSounds_{{0}, 0};  // +0xA70 (one slot, 0, as the constructor's)
     zd_SoundInstanceList gasLeak_{{0}, 0};  // +0xA98 (one slot, 0, as the constructor's)
     bool hatEjected_ = false;  // +0xACA
     f32 hatEjectionFactor_ = 0;  // +0xA4C m_HatEjection_ImpulsionFactor

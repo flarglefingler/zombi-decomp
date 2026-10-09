@@ -47,6 +47,10 @@ public:
     // block at +0x74; the original returns pointers to them, after bringing the block up to date
     // when its flag 0x8000000 is set, 0x62F340).
     virtual core::Vec3 zd_XAxisGet() const = 0;
+    // vt+0x28 (0x710EC0): the object's axes from an X axis and a banking (0xB62F00: X and Z
+    // normalised, Y = Z × X normalised (Z.y + 1 first when that's zero), Z = X × Y), set with
+    // 0x62FA40(1, 1); the position stays.
+    virtual void zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) = 0;
     virtual core::Vec3 zd_SightGet() const = 0;
     virtual core::Vec3 zd_BankingGet() const = 0;
     // vt+0x30 (0x710F90): the object's axes from a sight and a banking (0xB63050: Y the sight and

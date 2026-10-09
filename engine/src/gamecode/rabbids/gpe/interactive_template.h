@@ -115,6 +115,10 @@ public:
     void cancelledClear() { cancelled_ = false; }
     bool needToUseThirdPersonView() const { return needThirdPerson_; }  // +0x34
     bool canUseInteractiveTemp() const { return canUseTemp_; }           // +0x36
+    // +0x4C m_CameraActionDefault: the custom camera's action set of a third-person use (a body's
+    // container in water writes 0x2C0). [I] The third-person use itself isn't mirrored (T93)
+    i32 cameraActionDefault() const { return cameraActionDefault_; }
+    void cameraActionDefaultSet(i32 a) { cameraActionDefault_ = a; }
 
 protected:
     // The ControlApplyOn / Off callbacks (0x1017B580 / 0x1017B570 through 0x10179720 / 0x101796F0,
@@ -128,6 +132,7 @@ private:
 
     bool needThirdPerson_ = false;   // +0x34 m_needToUseThirdPersonView
     bool canUseTemp_ = false;        // +0x36 m_CanUseInteractiveTemp
+    i32 cameraActionDefault_ = 0;    // +0x4C m_CameraActionDefault
     std::vector<u32> exclusionKeys_; // +0x38 m_CollisionExclusionObject (object references)
     std::vector<zd_OBJ*> exclusions_;  // +0xC4: their objects (null for one that isn't there)
     bool inUse_ = false;             // +0xA0

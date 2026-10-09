@@ -18,6 +18,7 @@
 // the GamePad's touch (the drag and drop, the touch zones) and the looting.
 namespace rabbids {
 
+class AI_InteractiveObjectCallback;
 class Inventory;
 class PlayableActor;
 class zd_HudBagItem;
@@ -54,8 +55,8 @@ public:
     void zd_Init() override;
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
-    // 0; the screen's layout (0x101FCC40), keys (0x101FA990) and state (0x101F4790). [I] Not the
-    // touch's parts (vt+0x64, 0x101FD700, 0x101F39A0: never on PC), the loot list (0x101FD4B0), the
+    // 0; the screen's layout (0x101FCC40), keys (0x101FA990), the loot list (0x101FD4B0) and state
+    // (0x101F4790). [I] Not the touch's parts (vt+0x64, 0x101FD700, 0x101F39A0: never on PC), the
     // DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine slots (0x101FF6A0)
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
@@ -71,13 +72,33 @@ public:
     // screen's (+0x970, +0x978.., +0x8C4, +0x9A0, the elements 0x102AF880) and the alert's behaviour
     // 0x3E (the enemy manager's +0x274, the handle +0x9E8) aren't mirrored
     void activeSet(bool on) override;
-    // +0x9C4: looting a container (0x101FA320 with one: [I] the containers aren't mirrored, never)
+    // +0x9C4: looting a container (0x101FA320 with one)
     bool looting() const { return looting_; }
     // +0x878: the slot the screen's selection is on
     i32 selection() const { return selection_; }
-    // 0x101FA320(0): the looting ended (+0x9C8 the container's reference and +0x9C4 cleared; with
-    // one and on, its items back 0x101F4690, 0x10093150, 0x10177710: [I] none)
-    void lootEnd() { looting_ = false; }
+
+    // --- The looting (app_inventory_loot.cpp; docs/gameplay/loot.md 4) ---
+    // 0x101FA320 with a container (the DRC manager's 0x102AC8C0): the loot's side (+0x9C5), its
+    // selection 0 and columns 0 to 6 (+0x868, +0x864, +0x860), the container's reference (+0x9C8,
+    // OBJ_ObjRefGet), looting (+0x9C4); the 32 loot entries emptied (−1, 0, 0)
+    void lootStart(AI_InteractiveObjectCallback* container);
+    // 0x101FA320(0) (the DRC manager's close, 0x102AA5F0): with a container's reference and on
+    // (+0xA4), 0x101F4690 (the slots' bag items' +0x9C6: [I] not mirrored), then the container
+    // (resolved, 0x10093150) closed by the game player (+0x98, 0x10177710); the reference and
+    // +0x9C4 cleared
+    void lootEnd();
+    // 0x101FD4B0 (the update's, while looting): the container gone (its reference resolves to no
+    // object or no container) or the game player's actor grabbed or punched (+0xE50 / +0xE54): the
+    // close (the DRC manager's 0x102ACC70(0, 0)); else the loot's entries (+0x130 the container's
+    // vt+0x60, +0x134 its vt+0x58) copied into +0x490: each held entry's type and count, its
+    // countMax a weapon's (0..0x55, 0x12E, 0x12F) clip capacity or another's
+    // m_Pickable_CapacityMax from its template (1 without), the rest {−1, −1, −1}
+    void lootList();
+    // The container the looting's reference names (SCR_ObjRefResolve, 0x10093150), null without
+    AI_InteractiveObjectCallback* lootContainer() const;
+    // +0x130 / +0x490's: the loot entries (tools)
+    i32 lootCount() const { return lootCount_; }
+    const Slot& lootEntry(i32 i) const { return loot_[size_t(i)]; }
 
     // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
@@ -145,6 +166,7 @@ public:
     i32 emptySlots() const { return emptySlots_; }   // +0x138
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
+    Inventory* inventory() const { return inventory_; }
     i32 holsterCount() const { return nbHolster_; }  // m_NbHolster (+0xDC)
     const Slot& holster(i32 i) const { return holsters_[size_t(i)]; }  // +0x48C's
     // +0x9FC: a letter of Dee just picked (the add of 0x218 sets 1; the update counts it down)
@@ -320,6 +342,11 @@ private:
     bool ready_ = false;                     // +0x910
     bool looting_ = false;                   // +0x9C4
     bool lootRight_ = false;                 // +0x9C5: the loot's side (looting)
+    zd_OBJRef* lootRef_ = nullptr;           // +0x9C8: the container's object
+    i32 lootEntries_ = 0;                    // +0x134: the container's entries (vt+0x58)
+    // +0x490's 32 loot entries {type, count, countMax} (0x1C each with their screen parts,
+    // lootScreen_; the DLL's holsters share the place, which m_NbHolster 0 never uses)
+    std::array<Slot, 32> loot_{};
     void* hudDrc_ = nullptr;                 // +0x9E0: the HUD's GamePad part
     f32 letterTimer_ = 0;                    // +0x9FC
 };

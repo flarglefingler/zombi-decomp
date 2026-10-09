@@ -27,6 +27,7 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     type_ = t.u("m_InteractiveTemplateType");
     needThirdPerson_ = t.b("m_needToUseThirdPersonView");
     canUseTemp_ = t.b("m_CanUseInteractiveTemp");
+    cameraActionDefault_ = values.i32Field("m_CameraActionDefault").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
         exclusionKeys_.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }

@@ -5,6 +5,7 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/drc_application.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
@@ -285,6 +286,24 @@ void DRCManager::close(i32 type) {
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
     // (0x18 with the macro map's +0x8B4: 0x102ACCF0, [I] not mirrored)
     if (player_) player_->drcDisplaySet(false);
+}
+
+void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
+    // 0x102AC8C0
+    if (!entries_[kInventory].present) return;
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
+        fire->movieElementSetVisible(2, elements_[kBackpack], true);
+        fire->movieElementSetVisible(2, elements_[kAllItems], true);
+    }
+    if (AppInventory* inv = inventory()) inv->lootStart(container);  // (+0x1A4) 0x101FA320
+    asked_ = kInventory;  // +0x650 (and +0x654: [I] its reader isn't traced)
+    open_ = true;
+}
+
+void DRCManager::lootClose(AI_InteractiveObjectCallback* container, bool fromExit) {
+    // 0x102ACC70
+    close_ = true;
+    if (!fromExit && container) container->closeByApp(player_);
 }
 
 void DRCManager::sniperOpen() {

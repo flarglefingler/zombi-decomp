@@ -27,6 +27,7 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -677,6 +678,42 @@ public:
                 s.headObject = m->headObject();
                 m->zd_LookGet(&s.skinSet, &s.skinColor, &s.upBodyMat, &s.upBodyColor, &s.lowBodyMat, &s.lowBodyColor,
                               &s.hat);
+            }
+        }
+        return n;
+    }
+
+    i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override {
+        const DRCManager* drc = DRCManager::instance();
+        const AppInventory* app = drc ? drc->inventory() : nullptr;
+        const AI_InteractiveObjectCallback* looted = app && app->looting() ? app->lootContainer() : nullptr;
+        if (looting) *looting = app && app->looting();
+        if (lootCount) *lootCount = app ? app->lootCount() : 0;
+        if (entries)
+            for (i32 i = 0; i < 8; i++) {
+                const AppInventory::Slot s = app ? app->lootEntry(i) : AppInventory::Slot{};
+                entries[i][0] = s.type;
+                entries[i][1] = s.count;
+                entries[i][2] = s.countMax;
+            }
+        i32 n = 0;
+        for (const AI_InteractiveObjectCallback* c : AI_InteractiveObjectCallback::zd_All()) {
+            if (n >= max) break;
+            zd_LootState& s = out[n++];
+            s.object = c->object;
+            s.type = c->lootType();
+            s.applied = c->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(c->modifier) != 0;
+            s.enterOn = c->enterCallback().enabled();
+            s.enterUse = c->enterCallback().inUse();
+            s.exitOn = c->exitCallback().enabled();
+            s.exitUse = c->exitCallback().inUse();
+            s.parts = c->partsState();
+            s.open = c->open();
+            s.looted = c == looted;
+            s.count = c->entryCount();
+            for (i32 i = 0; i < 8 && i < s.count; i++) {
+                s.items[i][0] = c->item(i).type;
+                s.items[i][1] = c->item(i).count;
             }
         }
         return n;

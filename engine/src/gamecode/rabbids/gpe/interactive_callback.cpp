@@ -125,6 +125,21 @@ void InteractiveCallback::timedTextShow(const StringStruct& s, f32 seconds) {
     timedUser_ = user();
 }
 
+void InteractiveCallback::promptOff() {
+    // 0x1015E130 (the icon of the user's device, 0x1012F200, as promptShow's; the players list's
+    // +0x10E4 and the AI manager's +0x44 asked first)
+    zd_Player* u = user() ? user() : timedUser_;
+    zd_Hud* hud = zd_GameHud();
+    if (!u || !hud) return;
+    const i32 type = u->controller ? u->controller->inputType() : 0;
+    const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
+    const bool hide = (timedUser_ && hud->activeTextEmpty()) || displayed_ || displayed2_;
+    if (hide) hud->activeTextSet(false, "", icon);
+    userSet(nullptr);  // +0xA8
+    timedUser_ = nullptr;
+    displayed_ = displayed2_ = false;
+}
+
 bool InteractiveCallback::aimBox(core::Vec3* lo, core::Vec3* hi) const {
     // 0x1015E0B0: none when both corners are zero (the bits of the six floats but the signs)
     auto zero = [](core::Vec3 v) { return v.x == 0.0f && v.y == 0.0f && v.z == 0.0f; };

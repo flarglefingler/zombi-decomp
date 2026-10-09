@@ -82,7 +82,7 @@ void AppInventory::zd_Update(f32 dt) {
         screenKeys();  // 0x101FA990
         if (scrollbar_) scrollbar_->update(g_AIFunctionTable->TIME_GetDT());
     }
-    // (0x101FD4B0: the loot's entries while looting; 0x101F39A0: the touch zones: never on PC)
+    lootList();  // 0x101FD4B0 (0x101F39A0 after it: the touch zones, never on PC)
     screenUpdate(dt);  // 0x101F4790
     letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
     // (0x101FF6A0: naked, the medicine slots' use: [I] the containers' package, never naked here)
