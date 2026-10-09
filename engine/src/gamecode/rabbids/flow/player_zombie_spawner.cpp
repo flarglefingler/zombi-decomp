@@ -134,8 +134,9 @@ void PlayerZombieSpawner::ready(Entity* entity) {
         else if (record->score >= 500) zombie_->evolvedSet(true);
         if (zombie_->evolved() || zombie_->superZombie()) {
             char variant[96];
-            std::snprintf(variant, sizeof(variant), "death: player zombie score %u, variant %s, hp %.0f",
-                          record->score, zombie_->superZombie() ? "super" : "evolved", zombie_->maxHealth());
+            std::snprintf(variant, sizeof(variant), "death: player zombie score %u, variant %s, hp %.0f, door %.1f",
+                          record->score, zombie_->superZombie() ? "super" : "evolved", zombie_->maxHealth(),
+                          zombie_->doorBreakRate());
             note(variant);
         }
     }

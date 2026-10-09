@@ -85,8 +85,9 @@ bool BunnyActor::linkActionDone() {
 }
 
 f32 BunnyActor::doorBreakRate() const {
-    // 0x100967B0: +0xD25, the tuning's m_Evolved (0x10099B93)
-    return tuning_.evolved ? evolveDoorBreakCoeff_ : 1.0f;
+    // 0x100967B0 reads the live +0xD25 flag. 0x102373B0 can turn it on for a
+    // previous survivor after the original tuning has already been taken.
+    return evolved_ ? evolveDoorBreakCoeff_ : 1.0f;
 }
 
 }  // namespace rabbids

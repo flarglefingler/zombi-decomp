@@ -67,8 +67,8 @@ def main():
         # Mng_Score.reflx's 500/2000 boundaries drive 0x102373B0. Change only the
         # dead survivor's saved score, then let each fresh process spawn that corpse.
         score_field = child(zombie, "ScoreWhenDead")
-        for score, expected, hp in ((499, None, None), (500, "evolved", 700),
-                                    (1999, "evolved", 700), (2000, "super", 950)):
+        for score, expected, hp, door in ((499, None, None, None), (500, "evolved", 700, 2.0),
+                                          (1999, "evolved", 700, 2.0), (2000, "super", 950, 1.0)):
             scored = folder / f"score-{score}"
             scored.mkdir()
             for original in folder.glob("ZombiU_*"):
@@ -81,10 +81,11 @@ def main():
             (scored / "ZombiU_data_0").write_bytes(raw)
             output = run(scored, "--continue", "0", "--input", "30 .", "--flow")
             assert "player zombie spawned" in output
-            variant = re.search(r"death: player zombie score \d+, variant (\w+), hp (\d+)", output)
+            variant = re.search(r"death: player zombie score \d+, variant (\w+), hp (\d+), door ([\d.]+)", output)
             assert (variant[1] if variant else None) == expected, (score, variant)
             if variant:
                 assert int(variant[2]) == hp, (score, variant[2])
+                assert float(variant[3]) == door, (score, variant[3])
         print("ok  previous survivor evolves at score 500 and becomes super at 2000")
 
         john = folder / "john"
