@@ -420,6 +420,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/player/player_manager.cpp
   src/gamecode/rabbids/player/player_manager_pad.cpp
+  src/gamecode/rabbids/player/player_drc_level.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
@@ -446,6 +447,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_run.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_backpack.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_interaction.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouched.cpp
@@ -499,7 +501,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test_objects.cpp
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
+  src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
   src/gamecode/rabbids/missions/mission.cpp
   src/gamecode/rabbids/missions/mission_manager.cpp
   src/gamecode/rabbids/missions/mission_display.cpp

@@ -351,6 +351,19 @@ struct zd_InventoryInfo {
     } items[64];
 };
 
+// The GamePad applications' manager's state (zd_player --drc): its readiness, the current
+// application, the game player's Prepper pad level, the controller's action set, the GamePad's
+// screen shown, the backpack and the Prepper pad, the player's behaviour 0x43 running, the
+// inventory's events (+0x6E0) and the quest items' entries
+struct zd_DrcInfo {
+    bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
+    i32 current = -1, level = 0, actionSet = 0;
+    u32 events = 0;
+    struct Entry {
+        i32 type = -1, count = 0;
+    } quest[19];
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -457,6 +470,8 @@ public:
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
+    // The GamePad applications' manager's state (zd_player --drc)
+    virtual zd_DrcInfo zd_DrcGet() = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

@@ -23,6 +23,7 @@
 namespace rabbids {
 
 class DRCManager;
+class PlayerManager;
 struct zd_Player;
 
 class DRCApplication : public ai::Model {
@@ -51,8 +52,8 @@ public:
     // 0x102E1280(0x24, …): [I] not mirrored); unless the inventory (type 12, which keeps its own):
     // the game player found (+0x98, +0xA0) when none, on (+0xA4); on: the opening phase (+0xD0 8),
     // m_status 1, +0xB4 0, the time 0, vt+0x9C(0); off: m_status 0, the time on (+0xA8) −1; then,
-    // but for 11, 19, 7 and 18, the GamePad's cursor (0x10001BA0, 0x100044E0) and touch
-    // (0x10196A90): [I] not mirrored
+    // but for 11, 19, 7 and 18: the cursor's flag (0x1035C184's +0x428 toggled, 0x10001BA0 /
+    // 0x100044E0: [I] not mirrored) and, with a controller, its action set (0x10196A90) 3 on, 0 off
     virtual void activeSet(bool on);
     // vt+0x74 (0x1000B910 in the base: false): asked by the manager's update before it closes the
     // current application ([I] taken as "busy")
@@ -102,8 +103,10 @@ public:
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
 
     // 0x101CF790 (the manager's switch, before vt+0x1C): +0xCC the AI manager's +0x34; on, the
-    // time on (+0xA8) counted. [I] The game player's GamePad display switch (0x1019A8E0, 0x10196A90)
-    // by the manager's state isn't mirrored
+    // time on (+0xA8) counted, then the GamePad's screen: off (the game player's 0x1019A8E0(0))
+    // during a group-1 application's first second (unless the manager's +0x6C0), for 11, 19, 7 and
+    // 18, with the game flags' 0x200 ([I] 0) or the VIP manager's vt+0x18(0) ([I] false); else the
+    // controller's action set 1 (the menus') and the screen on (0x1019A8E0(1))
     void managerUpdate(f32 dt);
 
     // 0x102AB360 / 0x102AA660: the manager that lists it (+0x94) and its type there (+0xC8)
@@ -127,7 +130,8 @@ protected:
     f32 duration_ = 10;              // +0x90 (the constructor's 10)
     DRCManager* manager_ = nullptr;  // +0x94
     zd_Player* player_ = nullptr;    // +0x98
-    void* controller_ = nullptr;     // +0xA0: the game player's controller (+0x34)
+    PlayerManager* controller_ = nullptr;  // +0xA0: the game player's controller (+0x34; [I] the
+                                           // player manager stands in, T10)
     bool on_ = false;                // +0xA4
     f32 onTime_ = -1;                // +0xA8
     bool flagAC_ = false;            // +0xAC
