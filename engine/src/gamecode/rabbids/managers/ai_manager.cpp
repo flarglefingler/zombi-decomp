@@ -1,6 +1,7 @@
 #include "rabbids/managers/ai_manager.h"
 
 #include "rabbids/flow/universe.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -30,6 +31,11 @@ void AIManager::zd_Reset() {
     if (Universe* u = Universe::instance()) u->managerReset();
 }
 
+void AIManager::zd_Init() {
+    // 0x10284DB0's DRC part
+    if (drc_) drc_->appsInit();
+}
+
 void AIManager::zd_Update(f32 dt) {
     // 0x10284E80
     updates_++;
@@ -38,6 +44,7 @@ void AIManager::zd_Update(f32 dt) {
     if (enemies_) enemies_->update(dt);    // +0x54 (0x10292D70)
     if (interest_) interest_->update(dt);  // +0x50 (0x10296070)
     if (sound_) sound_->update(dt);  // +0x40 (after 0x1029FF80)
+    if (drc_) drc_->update(dt);      // +0x5C (0x102ACE00)
     if (interactiveObjects_) interactiveObjects_->update(dt);
 }
 

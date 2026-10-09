@@ -5,7 +5,13 @@
 
 #include <algorithm>
 
+#include "rabbids/drc/app_quest_items.h"
+#include "rabbids/hud/hud.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
@@ -15,7 +21,7 @@ bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
 bool weaponSlot(i32 t) { return (-1 < t && t < 0x57) || t == 0x12E || t == 0x12F; }
 }  // namespace
 
-AppInventory::AppInventory(const reflx::View& values) {
+AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     // The registration's backpack sizes (m_NbSlotLittleBackpack +0xE0 14, Medium +0xE4 16, Big +0xE8
     // 20: 0x101F9E80 reads them). (m_NbSlot and m_NbHolster are reflected too, 0 in the data, and the
     // reset overwrites them; m_OasisItemInfos and the touch fields are the screen's)
@@ -39,11 +45,50 @@ void AppInventory::zd_Init() {
     currentSlot_ = -1;
     forward_ = true;
     naked_ = false;
+    on_ = false;     // (+0xA4)
+    ready_ = false;  // (+0x910)
     emptySlots_ = -1;  // (+0x138)
     for (i32 i = 0; i < 4; i++) {
         hotkeys_[i] = hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
     }
+}
+
+void AppInventory::zd_Update(f32 dt) {
+    // 0x101FFB30
+    if (!ready_) {
+        ready_ = ready();
+        if (!ready_) return;
+    }
+    // (vt+0x64, 0x101FD160: the screen's touch input while on: [I] the screens' package)
+    if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
+    // (On, the DRC manager's screen states +0x6C8 / +0x6D4 (2 / 4) and the screen's parts
+    // 0x101FCC40, 0x101FD700, 0x101FA990, 0x101FD4B0, 0x101F39A0, 0x101F4790: [I] the screens'
+    // package)
+    letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
+    // (0x101FF6A0: [I] the screens' package)
+}
+
+bool AppInventory::ready() {
+    // 0x101F7F80
+    if (!DRCApplication::ready()) return false;
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
+    if (!actor || !actor->puppet() || !actor->inventory()) return false;  // (+0xBC's vt+0x94(0))
+    zd_Hud* hud = zd_GameHud();
+    if (!hud) return false;
+    // (0x102DB5C0: the first game player of state 1 with an actor, unused)
+    hudDrc_ = hud->drcPart();
+    if (!hudDrc_) return false;
+    inventory_ = actor->inventory();
+    // (The screen's elements, once (+0x8E0): [I] the screens' package)
+    return true;
+}
+
+void AppInventory::slotsInUseSet(i32 type) {
+    // 0x101F9E80
+    if (type == 0x214) nbSlot_ = nbSlotBackpack_[0];
+    else if (type == 0x215) nbSlot_ = nbSlotBackpack_[1];
+    else if (type == 0x216) nbSlot_ = nbSlotBackpack_[2];
 }
 
 bool AppInventory::backpack() {
@@ -85,15 +130,21 @@ i32 AppInventory::ammunitionTotal(i32 type) const {
 }
 
 i32 AppInventory::countOf(i32 type) const {
-    // 0x101F6E30: the map pieces (0x260..0x266) and the quest items (0x101F8530) are the quest items'
-    // application's (0x1021A260, 0x10210B30): [I] not mirrored, 0
+    // 0x101F6E30: a map piece (0x260..0x266, the campaign's) is the macro map's (0x102AAF10 →
+    // 0x1021A260: [I] not mirrored, 0); a quest item (0x101F8530) the quest items' application's
+    // when not naked (0x102AAF70 → 0x10210B30), else 0
     if (u32(type - 0x260) < 7) return 0;
     switch (type) {
         case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
         case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
         case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
         case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: return 0;
+        case 0x217: case 0x218: {
+            if (naked_) return 0;
+            const DRCManager* drc = DRCManager::instance();
+            const APPQuestItems* q = drc ? drc->questItems() : nullptr;
+            return q ? q->count(type) : 0;
+        }
         default: break;
     }
     if (type == -1) return 0;

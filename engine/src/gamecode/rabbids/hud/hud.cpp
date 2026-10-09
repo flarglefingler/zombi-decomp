@@ -2,6 +2,7 @@
 
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/hud/hud_crosshair.h"
+#include "rabbids/hud/hud_drc.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/hud/hud_hit_screen.h"
 #include "rabbids/interfaces.h"
@@ -33,10 +34,12 @@ zd_Hud::zd_Hud(u32 player, u32 firePlayer) : player_(player), firePlayer_(firePl
 zd_Hud::~zd_Hud() { partsDelete(); }
 
 void zd_Hud::partsDelete() {
-    // 0x1012E190: the hit screen, the HUD elements, the crosshairs (and the GamePad's part)
+    // 0x1012E190: the hit screen, the HUD elements, the crosshairs and the GamePad's part (its
+    // 0x10128F90)
     hitScreen_.reset();
     for (auto& e : elements_) e.reset();
     for (auto& c : crosshairs_) c.reset();
+    drcPart_.reset();
 }
 
 void zd_Hud::infoLogClear() {
@@ -57,7 +60,8 @@ void zd_Hud::init() {
     crosshairs_[3] = std::make_unique<zd_ViseurDouble>("viseur3", "viseur3Sub", firePlayer_);
     crosshairs_[4] = std::make_unique<zd_Crosshair>(firePlayer_);
     crosshairs_[5] = std::make_unique<zd_Viseur>("viseur2", firePlayer_);
-    // (+0xD8, the GamePad's HUD 0x10128A30, only with +0xDD)
+    // +0xD8, the GamePad's part (0x10128A30 with FIRe's player), only with +0xDD
+    if (drcHud_) drcPart_ = std::make_unique<zd_HudDrc>(firePlayer_);
     hitScreen_ = std::make_unique<zd_HudHitScreen>("hitScreen", 2, firePlayer_);
     const char* const kElements[10] = {"dps_healthBar",         "dps_rebirth_message",        "dps_logloot_container",
                                        "dps_logInfoMessage_container", "dps_gamertag_message", "dps_XP_Bar",
