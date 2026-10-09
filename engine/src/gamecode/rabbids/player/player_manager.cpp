@@ -430,8 +430,10 @@ ControlInput PlayerManager::controlInput() {
     initializeEventSend();
     readActions();
     ControlInput c;
-    // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win).
-    if (g_io_Interface) g_io_Interface->zd_PadStick(&c.stick, player_.pad, 0);
+    // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
+    // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
+    // reads no move)
+    if (g_io_Interface && actionSet_ == 0) g_io_Interface->zd_PadStick(&c.stick, player_.pad, 0);
     if (held(action::Forward))
         c.stick.y = 1;
     else if (held(action::Back))

@@ -201,14 +201,16 @@ void APPAim::openingPhase(f32 dt) {
         }
         // The player camera's third person (the actor's vt+0x12C's camera, 0x10193630(0): its
         // context 1, which the puppets' set-up turns into the third-person puppet; docs/player.md,
-        // The swap). [I] Not mirrored: the game flags' 0xA5 (0x101A0850) and the controller's
-        // action set 1 (0x10196A90)
+        // The swap). [I] Not mirrored: the game flags' 0xA5 (0x101A0850)
         if (player_->actor && player_->actor->camera()) player_->actor->camera()->thirdPersonRequest(0);
         camera_ = instanceOf<CAM_BaseCamera>(object);  // 0x1001AE70
         player_->cameraSet(1, camera_);
         if (camera_) camera_->zoom = openingZoom_;
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
         if (camera_) camera_->CAM_BaseCamera::contextSet(6);  // 0x10190A00
+        // The controller's action set 1 (0x10196A90(1), not for the scanner's mode 3): the scope's
+        // keys (RMB 0x10A the aim, LMB 0x10B the shot, R 0x10C the reload, T 0x10D), the move none
+        if (controller_) controller_->actionSetSet(1);
         scopeOpened_ = true;
     }
     shownStart(dt);  // 0x101D6CF0 -> vt+0x98
@@ -259,7 +261,7 @@ void APPAim::closingPhase(f32 dt) {
     // puppet's and the weapon's depth ranges off (vt+0x14C(0, 1)); the player camera's first person
     // (0x101935F0(1), the sniper's and the scanner's); the camera out of the game player's slot 1
     // (0x1019A7C0(1, 0)) and the views laid out again; the worlds' post-process modifiers
-    // 0xCB..0xCD off. [I] Not mirrored: the controller's action set 0 (0x10196A90)
+    // 0xCB..0xCD off; the controller's action set 0 (0x10196A90(0), every mode)
     (void)dt;
     if (currentType_ == 3) {
         PlayableActor* a = player_ ? player_->actor : nullptr;
@@ -285,6 +287,7 @@ void APPAim::closingPhase(f32 dt) {
         if (player_) player_->cameraSet(1, nullptr);
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
+    if (controller_) controller_->actionSetSet(0);  // 0x10196A90(0)
     flags_ |= 1;  // base phase done
     // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
     for (i64 id : {0xCB, 0xCC, 0xCD})
