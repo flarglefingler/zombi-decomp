@@ -288,13 +288,12 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // of the object pass (PC_Actor.obj 0x820CD1, the survivor 0x400C43, CineCAM_mesh.obj 0xC20C43:
     // no control bit 4) and the survivor out of the render (no bit 0x10): the actor's spawn is its
     // vt+0x58 (0x100E2BD0: the weapons, then 0x1025C850), which ends in vt+0x54 (0x1025B820:
-    // the actor's apply and render, then the puppet's vt+0x84, the first-person puppet's
-    // 0x10071BF0: its object's apply and render). The survivor's table's shape objects, the
+    // the actor's apply and render, then the puppet's vt+0x84, HumanPuppet's 0x10071BF0: its
+    // object's apply and render, its copies'). The survivor's table's shape objects, the
     // first-person arms, render only while the puppet does (0x632D10, 0x63DB30). [I] Who calls
     // vt+0x58 for the player and with what (the entity manager's duplicate, 0x102DC1D0) isn't
     // traced (docs/deviations.md T10): apply and render are taken as 1, and the actor's placement
-    // above stands in for the rest of 0x1025C850; 0x10071BF0's slave puppet and Shape_Manager's
-    // 0x10278EB0 (the head and accessory, none in first person) aren't mirrored
+    // above stands in for the rest of 0x1025C850
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     actor_->controlSet(true, true);  // vt+0x54 (0x1025B820)
     ai.OBJ_ControlApplySet(camera_->object, 1);

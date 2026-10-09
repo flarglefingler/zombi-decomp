@@ -40,6 +40,10 @@ public:
     // awake ragdoll (+0x280 without +0x281) taken off the enemy manager's count; +0x280 off, +0x281
     // on; its own list off (+0x1C8), stopped and item 0x52 asked for (0x10274E90), as 0x10274FB0
     void stop();
+    // vt+0x84 (0x1005CD60; the survivors' 0x10071BF0, rabbids/puppet/human_puppet.h): its object
+    // applied and rendered, or not (its actor's vt+0x54, 0x1025B820). [I] The weapons' puppets'
+    // 0x1005CDA0 (their parts' objects with them) isn't mirrored: this one
+    virtual void controlSet(bool apply, bool render);
     // vt+0x94 (0x1006DF50): the puppet of a kind (0 any, 1 first person, 2 third person): this one
     // (the first-person puppet's and the weapons' answer for their own kind only)
     virtual Puppet* puppetOfKind(int kind) { return (void)kind, this; }
@@ -50,8 +54,8 @@ public:
     // vt+0x128 (Puppet::PlayAction 0x10273710; the first-person puppet's 0x100762D0 arms its idle
     // variations after it)
     virtual void playAction(i32 action, bool b1, bool b2, i32 flags) { actions_.play(action, b1, b2, flags); }
-    // vt+0x12C (Puppet::StopAction 0x10273800)
-    void stopAction(i32 action) { actions_.stop(action); }
+    // vt+0x12C (Puppet::StopAction 0x10273800; the survivors' 0x10072350 hands it on)
+    virtual void stopAction(i32 action) { actions_.stop(action); }
     // 0x10273850: the generic action asked for (+0x21C) forgotten and its action stopped, when
     // it's `generic`
     void stopGenericAction(i32 generic) {
@@ -105,7 +109,7 @@ public:
     // --- The target (+0x68) ---
     // vt+0x110 (0x10072770 / 0x1005ED30): the target the actor resolved from its command this frame
     // (0x1025B300, rabbids/entity/entity_command.h)
-    void targetSet(const SteeringTarget& t) { target_ = t; }
+    virtual void targetSet(const SteeringTarget& t) { target_ = t; }
     const SteeringTarget& target() const { return target_; }
     // The block the steering points at (+0x1C4 -> +0x68), which its wobble and Bezier write
     SteeringTarget& targetMutable() { return target_; }

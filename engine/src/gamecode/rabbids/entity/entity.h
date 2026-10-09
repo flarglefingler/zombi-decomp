@@ -61,7 +61,7 @@ public:
 
     // --- Placement ---
     // vt+0x54 (0x1025B820): the object's apply and render (OBJ_ControlApplySet / RenderSet), then
-    // the puppet's vt+0x84 (its object's, 0x1005CD60) with them. The first argument isn't read.
+    // the puppet's vt+0x84 (Puppet::controlSet) with them. The first argument isn't read.
     void controlSet(bool apply, bool render);
     // vt+0x58 (0x1025C850): spawned at a position with a sight (the banking kept: vt+0x34, vt+0x1C,
     // vt+0x30), the puppet placed at it (vt+0xB0(1, 0, 1)), vt+0x60(1), then its apply and render
