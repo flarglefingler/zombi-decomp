@@ -123,6 +123,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
   - checkpoints and saves;
   - death and rebirth as a new survivor.
 - [ ] **The Prepper pad** (the Wii U GamePad's DRC screens, overlays on PC): scanner, map and minimap, the backpack screen.
+  - [ ] **PC DRC display composition** (Owner: Codex): trace `RenderTargetID_DRCBuffer` (`0x4772B0`), the views manager layouts (`0x102DF440` / `0x102DFBE0`), and the PC selection of displays 1 and 2; make the Remington and crossbow scopes and the backpack screen use the retail PC presentation. Check why the x2/x4 controls are absent on PC. Targeted scope renders and texts only.
 - [ ] **The main menu, options, localisation.**
 - [ ] **Weather.**
 - [ ] **Play it through and fix** until it can be beaten start to finish with no weird bugs.

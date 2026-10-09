@@ -83,6 +83,8 @@ public:
     // VIS_DrawMaskSet (0x7DA740 -> 0x4C2E50) sets and clears bits; it starts as the file's.
     u32 drawMask() const { return drawMask_; }
     void drawMaskSet(u32 set, u32 clear) { drawMask_ = (drawMask_ | set) & ~clear; }
+    // Render command 0x45 (0x4C2F50 -> 0x4C2C00): set and clear viewport bits.
+    void viewportVisibilitySet(u32 set, u32 clear) { viewportVisibility_ = (viewportVisibility_ | set) & ~clear; }
     bool registered() const { return registered_; }
     // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
     bool skinned() const { return skin_ != nullptr; }
@@ -137,6 +139,7 @@ private:
     u8 dynamicState_ = 0;              // vi +0x70 (flag 8)
     std::shared_ptr<VisualShData> shData_ = std::make_shared<VisualShData>();  // 0x5ADC90 -> 0x5AE200
     u32 drawMask_ = 0;                 // vi +0x18
+    u32 viewportVisibility_ = 0xFFFF; // vi +0x1C (the file's +0x88)
     bool registered_ = false;          // registered with the visibility manager
     bool sceneDrawn_ = false;          // a level object's: the scene draws it (zd_SceneDrawnSet)
     bool skinPosed_ = false;           // a level visual drawn as an item with its skeleton's pose

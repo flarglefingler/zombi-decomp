@@ -285,6 +285,12 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
     for (const auto& m : o->modifiers()) m->init();
+    // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
+    // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
+    // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
+    // so OBJ_ControlRenderSet(1) later produces the transition that registers its visual.
+    o->zd_RenderedUpdate();
+    o->stateChange(1);
     return o;
 }
 
