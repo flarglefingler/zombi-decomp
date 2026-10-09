@@ -65,6 +65,10 @@ public:
     MtnConstraint& constraint(size_t i) { return *constraints_[i]; }
     // 0x7A8990: the first of its constraints whose attached body (0x7C3AF0) is `body`
     MtnConstraint* constraintOfAttached(const MotionBody& body) const;
+    // +0x70: the constraints (its own or another modifier's) whose attached body is one of its
+    // (0x7C48C0 adds and takes out), whose joints its entry into the world tries again (0x750780)
+    void attachedAdd(MtnConstraint* c) { attached_.push_back(c); }
+    void attachedRemove(MtnConstraint* c);
 
     // 0x7521D0: each body's drive (0x741220) with the frame dt
     void prePhysics(f32 dt);
@@ -107,6 +111,7 @@ private:
     std::unique_ptr<PhysicsEntity> entity_;
     std::vector<std::unique_ptr<MotionBody>> bodies_;
     std::vector<std::unique_ptr<MtnConstraint>> constraints_;
+    std::vector<MtnConstraint*> attached_;  // +0x70
     std::vector<std::unique_ptr<MtnEffector>> effectors_;
     snd::Bank::Item contactSounds_[2];
     skl::Modifier* skeleton_ = nullptr;
