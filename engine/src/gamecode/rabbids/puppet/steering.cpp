@@ -680,8 +680,8 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
         rates_[1] = invDt * pitch;
         out = l;
     }
-    // The magic box's turn (custom flag 0x1000; the puppet's +0x282 is 0 for the player [I])
-    if (kit && (bits & 0x1000u)) {
+    // The magic box's turn (custom flag 0x1000), unless the puppet is fully ragdolled (+0x282)
+    if (kit && !(puppet_ && puppet_->ragdollFull()) && (bits & 0x1000u)) {
         core::Vec3 rv;
         g_AIFunctionTable->ACT_CurMBRotGet(kit, &rv);
         out = mbTurnBlend_ == 1.0f ? rv : vecSlerp(core::Vec3{0, 1, 0}, rv, mbTurnBlend_, false);
@@ -756,18 +756,20 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // FUN_1027FB50. Two "special" states: the first (category 3, wall climbing; custom flag
     // 0x8000; the puppet's +0x282; +0x23D) drops the ground snap, the vertical speed kept and the
     // gravity; the second (+0x282; flag 0x800 or category 3, unless the puppet's signal list 1008
-    // is live, +0x145: a zombie's fall landing; +0x1B4) turns gravity and the feet sphere off. [I]
-    // The puppet's +0x282 is taken as 0 (its writer isn't traced).
+    // is live, +0x145: a zombie's fall landing; +0x1B4) turns gravity and the feet sphere off. The
+    // puppet's +0x282: fully ragdolled (0x10275F30, every body of its ragdoll in mode 0 or 2)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const bool climbing = puppet_ && puppet_->category(3);  // FUN_102720B0(3) on +0x1B0
-    const bool special1 = climbing || (bits & 0x8000u) != 0 || noGravityFrame;
+    const bool ragdolled = puppet_ && puppet_->ragdollFull();  // +0x1B0's +0x282
+    const bool special1 = climbing || (bits & 0x8000u) != 0 || ragdolled || noGravityFrame;
     const bool signal1008 = puppet_ && puppet_->signal1008();
-    const bool special2 = (((bits & 0x800u) != 0 || climbing) && !signal1008) || noGravityHold_;
+    const bool special2 = ragdolled || (((bits & 0x800u) != 0 || climbing) && !signal1008) || noGravityHold_;
     // The ground snap, once the puppet has been off the ground for its grace time
     if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;
-    // (With a dead actor, pup +0xBC vt+0xAC -> vt+0x130 false, the wanted speed is 0 and the DYN's
-    // apply is switched off: the player is alive)
+    // (When the actor may not think, pup +0xBC vt+0xAC -> vt+0x130 false, the wanted speed is 0 and
+    // the DYN's apply is switched off: the zombie's vt+0x130, 0x10095790, is the game's global gates
+    // (0x10288E70, 0x10288DA0), not its life; [I] taken as true, as in BunnyActor::zd_Update2)
     // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC): then the object
     // moves by the velocity over TIME's dt itself (its vt+0x1C), without collision or gravity
     const bool dynOn = !forceNoDyn_ && controlBits == 0;

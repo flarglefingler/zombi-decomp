@@ -121,6 +121,7 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     computePafOnShoot_ = t.b("m_ComputePafOnShoot");
     haveReloadAfterShoot_ = t.b("m_HaveReload_AfterShoot");
     haveShootSignal_ = t.b("m_SignalAnimation_HaveShootSignal");
+    drcHaveAimApplication_ = t.b("m_DRC_HaveAimApplication");  // +0x286, 0x1005AD70
     aimRotationCoef_ = t.f("m_AimRotationCoef");
     aimMoveCoef_ = t.f("m_AimMoveCoef");
     footkickSpeedCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));
@@ -206,6 +207,19 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
         {kReloadWait, kDisarming, 8}, {kDisarming, kHolstered, 6},
     };
     for (const auto& tr : transitions) machine_.transitionAdd(tr[0], tr[1], tr[2]);
+}
+
+void Weapon_Entity::scopeSet(bool on) {
+    // 0x100552C0: +0x5D8 and +0x5DC hold the pre-scope moving and idle cone angles.
+    if (on) {
+        openingAngleMoveBeforeScope_ = openingAngleMove_;
+        openingAngleIdleBeforeScope_ = openingAngleIdle_;
+        openingAngleMove_ = 0;
+        openingAngleIdle_ = 0;
+    } else {
+        openingAngleMove_ = openingAngleMoveBeforeScope_;
+        openingAngleIdle_ = openingAngleIdleBeforeScope_;
+    }
 }
 
 void Weapon_Entity::zd_Init() {

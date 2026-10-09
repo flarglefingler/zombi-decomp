@@ -67,9 +67,11 @@ public:
     // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:
     // a pickup's highlight) draws the instance's layers as the run-time items do, in place of its
     // scene draw (wor::Objects::visualItems, placements): the scene's static draws have no instance
-    // or a skinned one whose object's skeleton the gamecode poses (zd_SkinPosedSet,
-    // wor::Objects::renderUpdate: the hung zombie's rope), drawn with that pose
+    // or a skinned one whose object's skeleton is posed (zd_SkinPosedSet, wor::Objects::
+    // renderUpdate: by the gamecode, the hung zombie's rope, or by its MOTION bodies), drawn with
+    // that pose
     bool zd_DrawnAsItem() const { return !sceneDrawn_ || !matAnims_.empty() || skinPosed_; }
+    bool zd_SkinPosed() const { return skinPosed_; }
     void zd_SkinPosedSet() { skinPosed_ = true; }
     // Shown as an item: registered, or a level visual drawn as one (its object's changes aren't
     // flushed, so it never registers) while the scene's rule shows it (its render flag and its

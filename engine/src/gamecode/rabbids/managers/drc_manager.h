@@ -31,7 +31,7 @@ public:
     static constexpr const char* kClassName = "rabbids::DRCManager";
 
     // The types of m_AvailableApplications' entries the inventory reaches
-    enum Application : i32 { kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20, kMacroMap = 24 };
+    enum Application : i32 { kSniper = 7, kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20, kMacroMap = 24 };
     static constexpr i32 kTypes = 0x21;
     // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
     // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
@@ -88,6 +88,9 @@ public:
     bool hasPrepperPad() const { return hasPrepperPad_; }
     // +0x658: the current application (−1 none), +0x650 the one asked (12)
     i32 current() const { return current_; }
+    // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
+    void sniperOpen();
+    void sniperClose();
     bool ready() const { return ready_; }  // +0x5B8
     // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1
     bool groupOneOff() const { return groupOneOff_; }

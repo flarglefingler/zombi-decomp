@@ -125,9 +125,12 @@ public:
     bool legCut() const { return boneCut(0x060DF401u) || boneCut(0x863D09FCu); }
     // 0x10266D50: a bone holding a projectile (+0x2D4)
     bool boneStuck(u32 bone) const { return stuck_.count(bone) != 0; }
-    // 0x102668B0: the bone noted as holding a projectile. [I] The projectile's link (0x10269250, a
-    // crossbow bolt) isn't mirrored: no such weapon
+    // 0x102668B0: the bone noted as holding a projectile.
     void boneStick(u32 bone) { stuck_.insert(bone); }
+    // 0x10269250: retain a crossbow projectile on the hit bone and follow its skeleton/table.
+    bool projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
+    size_t stuckProjectileCount() const { return stuckProjectiles_.size(); }
+    zd_OBJ* stuckProjectileObject(size_t i) const;
 
     bool canDismember() const { return canDismember_; }  // +0x2D
     u32 headBone() const { return boneHead_; }           // +0x28
@@ -238,6 +241,8 @@ private:
     std::vector<zd_OBJRef*> splashFx_;   // +0x2B0
     std::set<u32> cut_;                  // +0x2CC
     std::set<u32> stuck_;                // +0x2D4
+    struct StuckProjectile { zd_OBJRef* object; i64 link; u32 bone; };
+    std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
     std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C
 };

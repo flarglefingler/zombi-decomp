@@ -148,6 +148,12 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
         // lines (docs/gameplay/inventory.md 8)
         if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
+        // DRC_AppSniper.obj (33004E28) holds APPAim in mode 1 and its display-1 CAM_BaseCamera;
+        // the DRC manager lists it as application 7 (0x102AB360).
+        if (!objects_.load(requireKey(library, "DRC_AppSniper.obj"))) LOG_WARN("player: no sniper application");
+        // Its m_Model_IronSight points to this rendered kit object (0x101D6100 / 0x101D74B0).
+        if (!objects_.load(requireKey(library, "WPN_Crossbow_IronSight_DRC.obj")))
+            LOG_WARN("player: no sniper iron sight");
         // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
         // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
         if (!objects_.load(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");

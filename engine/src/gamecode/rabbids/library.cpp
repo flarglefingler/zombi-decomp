@@ -54,6 +54,7 @@
 #include "rabbids/sound/sound_bank_object.h"
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/projectiles/projectile_bullet.h"
+#include "rabbids/projectiles/projectile_arrow.h"
 #include "rabbids/projectiles/effect_bullet_impact.h"
 #include "rabbids/projectiles/effect_explosion.h"
 #include "rabbids/projectiles/projectile_sent_from_hand.h"
@@ -146,6 +147,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<Projectile_Bullet>();         // 0x1004C250
+    registerClass<Projectile_Arrow>();          // 0x1004C020
     registerClass<Effect_BulletImpact>();       // 0x1003CBA0
     registerClass<Projectile_Throwing>();       // 0x1004B300
     registerClass<Projectile_SentFromHand>();   // 0x1004AAC0

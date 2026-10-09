@@ -284,6 +284,19 @@ void DRCManager::close(i32 type) {
     if (player_) player_->drcDisplaySet(false);
 }
 
+void DRCManager::sniperOpen() {
+    // 0x102AC480: entry 7's group at +0x120; the current entry's group at +0x5C + 0x1C*current.
+    if (entries_[kSniper].group || current_ == -1 ||
+        (0 <= current_ && current_ < kTypes && entries_[size_t(current_)].group))
+        current_ = kSniper;
+}
+
+void DRCManager::sniperClose() {
+    // 0x102ACBB0: the sniper entry's present byte at +0x11C gates the exit; current 7 -> -1.
+    if (!entries_[kSniper].present) return;
+    if (current_ == kSniper) current_ = -1;
+}
+
 bool DRCManager::appsUsable() const {
     // 0x102AA510
     if (!player_ || player_->drcLevel == 0) return false;
