@@ -33,6 +33,9 @@ public:
     bool continuedRebirth() const { return continued_ && newCharacter_; }
     // 0x101BD1A0: the player state's newCharacter (+0xB00), set by the rebirth
     bool newCharacter() const { return newCharacter_; }
+    // 0x102DD1E0 -> 0x102D9470 -> 0x10278FD0 -> 0x1027B930 -> 0x101BFCC0:
+    // the new survivor's preview chooses an accessory and copies it back into the saved DNA.
+    void newCharacterAccessorySet(i32 accessory);
     // 0x101BFCC0's flag (the player manager's start, 0x102DD1E0): newCharacter cleared
     void newCharacterClear();
     void newGame(u32 slot);                // 0x101BB750

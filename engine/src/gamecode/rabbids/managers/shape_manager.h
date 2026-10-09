@@ -92,7 +92,9 @@ public:
     // table on Neck (TBL_LinkCreate, +0xBC) and rendered unless in first person. Last, in first
     // person the lower body's parts hidden (0x1027B7F0(2, 0)).
     void zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories);
-    bool puppetSetupDone() const { return setUp_; }  // +0xF0
+    // +0xAC is assigned by 0x10278FD0. +0xF0 is only a two-update channel-map latch
+    // (0x10278D90 clears it), so it cannot answer whether this outfit has been set up.
+    bool puppetAssigned() const { return puppet_ != nullptr; }
     // 0x1027B7F0: the first of m_Objects whose body part has a bit of `bodyParts` and whose puppet
     // kind is the puppet's (+0xB0): its object on the puppet's table (TBL_ObjGetById with its
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither

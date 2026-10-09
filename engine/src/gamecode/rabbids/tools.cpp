@@ -92,9 +92,11 @@ public:
                 s.arms = shapes->partObjectGet(4);
             if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
                 s.head = shapes->headObject();
+                s.accessory = shapes->accessoryObject();
                 s.upper = shapes->partObjectGet(4);
                 s.lower = shapes->partObjectGet(2);
                 s.headId = shapes->headId();
+                s.accessoryId = shapes->accessoryId();
                 i32 upMat, upColor, lowMat, lowColor;
                 bool hat;
                 shapes->zd_LookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
@@ -111,6 +113,7 @@ public:
                         s.corpse = body->object;
                         if (const Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
                             s.corpseHead = shapes->headObject();
+                            s.corpseAccessory = shapes->accessoryObject();
                             s.corpseBag = shapes->partObjectGet(8);
                             s.corpseTorch = shapes->torchObjectGet();
                             s.corpseBagVisible = s.corpseBag && s.corpseBag->zd_ControlRenderGet();

@@ -635,6 +635,8 @@ int main(int argc, char** argv) {
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
+    struct PlayTeleport { f32 time, x, y, z, yaw; };
+    std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (zd_player's --teleport)
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
     i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
@@ -694,6 +696,14 @@ int main(int argc, char** argv) {
         else if (a == "--play-input") playInput = value();
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
+        else if (a == "--play-teleport") {
+            PlayTeleport t{};
+            if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.time, &t.x, &t.y, &t.z, &t.yaw) != 5) {
+                LOG_ERROR("--play-teleport needs T,x,y,z,yawDeg");
+                return 2;
+            }
+            playTeleports.push_back(t);
+        }
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-give-item") {
             i32 type = 0, count = 1;
@@ -1041,6 +1051,21 @@ int main(int argc, char** argv) {
             }
             // One frame of the player, the renderer's clocks keeping pace
             auto playFrame = [&]() {
+                for (const PlayTeleport& t : playTeleports)
+                    if (played == size_t(std::lround(t.time / dt))) {
+                        const f32 c = std::cos(t.yaw * kDegToRad), sn = std::sin(t.yaw * kDegToRad);
+                        core::Mat4 m = core::Mat4::identity();
+                        const core::Vec3 axes[3] = {{sn, -c, 0}, {c, sn, 0}, {0, 0, 1}};
+                        for (int col = 0; col < 3; col++) {
+                            m.at(0, col) = axes[col].x;
+                            m.at(1, col) = axes[col].y;
+                            m.at(2, col) = axes[col].z;
+                        }
+                        m.at(0, 3) = t.x;
+                        m.at(1, 3) = t.y;
+                        m.at(2, 3) = t.z;
+                        player.teleport(m);
+                    }
                 if (pafEvery && played > 0 && played % pafEvery == 0) player.playerPaf(pafType, pafDamage);
                 for (const ZPaf& z : zpafs)
                     for (i32 k = 0; k < z.count; k++)

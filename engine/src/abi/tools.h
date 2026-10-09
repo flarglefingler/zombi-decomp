@@ -406,16 +406,18 @@ struct zd_PlayerObjects {
 // Tools-only resolved identity across the player's two puppets and the last survivor's body.
 struct zd_SurvivorLook {
     u32 index = 0, voiceBank = 0;
-    i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, skinSet = 0, skinColor = 0;
+    i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, accessoryId = 0, skinSet = 0, skinColor = 0;
     zd_OBJ* first = nullptr;
     zd_OBJ* arms = nullptr;
     zd_OBJ* third = nullptr;
     zd_OBJ* head = nullptr;
+    zd_OBJ* accessory = nullptr;
     zd_OBJ* upper = nullptr;
     zd_OBJ* lower = nullptr;
     bool corpseInfected = false;
     zd_OBJ* corpse = nullptr;
     zd_OBJ* corpseHead = nullptr;
+    zd_OBJ* corpseAccessory = nullptr;
     zd_OBJ* corpseBag = nullptr;
     zd_OBJ* corpseTorch = nullptr;
     bool corpseBagVisible = false;

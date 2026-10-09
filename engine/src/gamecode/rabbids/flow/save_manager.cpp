@@ -451,6 +451,16 @@ void SaveManager::newCharacterClear() {
     note("rebirth: the new character's flag cleared at the player manager's start");
 }
 
+void SaveManager::newCharacterAccessorySet(i32 accessory) {
+    // 0x101BFCC0 copies the player manager's preview result (+0x1058) into the current DNA.
+    if (!hasProfile_ || !newCharacter_) return;
+    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
+                              "state", "rabbids_save::PlayerState");
+    Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+    Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
+    setI32(spawn, "m_AccessoryIdx", accessory);
+}
+
 void SaveManager::gameOver() {
     // 0x101BFB60(1): mark the profile finished, count the death, zero this survivor's score.
     if (!hasProfile_) return;

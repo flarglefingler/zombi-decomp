@@ -285,6 +285,7 @@ int main(int argc, char** argv) {
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
     bool flowLog = false;  // --flow: the game flow's states and events
     bool survivorLook = false;
+    bool survivorVisuals = false;
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
@@ -345,6 +346,8 @@ int main(int argc, char** argv) {
             flowLog = true;
         } else if (a == "--survivor-look") {
             survivorLook = true;
+        } else if (a == "--survivor-visuals") {
+            survivorVisuals = true;
         } else if (a == "--seq") {
             seqLog = true;
         } else if (a == "--missions") {
@@ -1218,18 +1221,49 @@ int main(int argc, char** argv) {
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
         char line[800];
         std::snprintf(line, sizeof line,
-                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
+                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s accessory %s bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
                       s.index, s.family, s.outfit, objName(s.first).c_str(), objName(s.arms).c_str(),
-                      objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.skinSet, s.skinColor,
+                      objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.accessoryId,
+                      objName(s.accessory).c_str(), s.skinSet, s.skinColor,
                       headMaterial.first, upperMaterial.first, lowerMaterial.first,
                       headMaterial.second, upperMaterial.second, lowerMaterial.second,
                       s.voiceIndex, s.voiceBank, s.corpse ? (s.corpseInfected ? "zombie" : "human") : "-",
-                      objName(s.corpse).c_str(), objName(s.corpseHead).c_str(), objName(s.corpseBag).c_str(),
+                      objName(s.corpse).c_str(), objName(s.corpseHead).c_str(), objName(s.corpseAccessory).c_str(),
+                      objName(s.corpseBag).c_str(),
                       s.corpseBagVisible ? 1 : 0, s.corpseBagLevel,
                       objName(s.corpseTorch).c_str(), s.corpseTorchVisible ? 1 : 0,
                       corpsePos.x, corpsePos.y, corpsePos.z);
         if (line != lastSurvivorLook) std::printf("%6u %7.3f look %s\n", f, f * dt, line);
         lastSurvivorLook = line;
+    };
+    auto survivorVisualsCheck = [&](u32 f) {
+        if (!survivorVisuals || f % u32(every) != 0) return;
+        const zd_SurvivorLook s = player.survivorLook();
+        auto state = [&](const char* label, zd_OBJ* object) {
+            if (!object) return;
+            const obj::GameObject* o = obj::GameObject::from(object);
+            const core::Vec3 p = object->zd_PosGet();
+            std::printf("%6u %7.3f visual %s %s serial %u control %08X at %.3f,%.3f,%.3f owner %s\n",
+                        f, f * dt, label, objName(object).c_str(), o->zd_serial, o->control, p.x, p.y, p.z,
+                        o->zd_tableLink && o->zd_tableLink->owner ? lib.nameOf(o->zd_tableLink->owner->key()).c_str() : "-");
+        };
+        state("first", s.first);
+        state("arms", s.arms);
+        state("third", s.third);
+        state("head", s.head);
+        state("accessory", s.accessory);
+        state("upper", s.upper);
+        state("lower", s.lower);
+        state("corpse", s.corpse);
+        state("corpseHead", s.corpseHead);
+        state("corpseAccessory", s.corpseAccessory);
+        for (const auto& object : player.objects().all()) {
+            const obj::GameObject* o = object.get();
+            if (!o->duplicated || o->destroyed) continue;
+            const std::string name = lib.nameOf(o->key());
+            if (name.find("_FirstPlayer.obj") != std::string::npos ||
+                name.find("_SecondPlayer.obj") != std::string::npos) state("liveHead", object.get());
+        }
     };
     auto zombieShown = [&](const zd_ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
@@ -1702,6 +1736,7 @@ int main(int argc, char** argv) {
         if (soundWorld) fieldsCheck(frame);
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
+        survivorVisualsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
             if (motionRows) {
@@ -1735,6 +1770,7 @@ int main(int argc, char** argv) {
     lastFeet = feetOf();
     print(frame);
     survivorLookCheck(frame);
+    survivorVisualsCheck(frame);
     if (zombies) zombiesCheck(frame);
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {

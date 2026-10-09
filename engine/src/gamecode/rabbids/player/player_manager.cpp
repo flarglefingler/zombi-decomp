@@ -5,7 +5,9 @@
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/flow/key_by_mission.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager.h"
@@ -106,7 +108,22 @@ void PlayerManager::zd_Start() {
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != 3) return;
     SaveManager& saves = universe->saves();
-    if (saves.newCharacter()) saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
+    if (saves.newCharacter()) {
+        // 0x102DD1E0 first loads the DNA into +0x1058 (0x102DBC80), then sets up the
+        // third-person preview with newCharacter as 0x10278FD0's accessory-pick argument
+        // (0x102D9470). The chosen look is copied back into +0x1058 (0x1027B930) and the
+        // profile (0x101BFCC0) before the flag is cleared. Our preview puppet is not mirrored;
+        // its data-driven head-accessory pick is needed by the playable puppet as well.
+        const zd_GameFlow* flow = zd_GameFlow::instance();
+        const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
+        const Shape_Manager::SpawnData look = survivorSpawnData();
+        if ((!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)) && ccm && look.head && !look.accessory)
+            if (const EnumObjectManager* heads = ccm->heads()) {
+                const i32 list = heads->headAccessoryList(look.head);  // 0x102BCE20
+                if (list) saves.newCharacterAccessorySet(ccm->listPick(6, list));  // 0x102BD180(6, list)
+            }
+        saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
+    }
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
@@ -237,7 +254,15 @@ void PlayerManager::playerSpawn(u32 index) {
         if (Weapon_Entity* kick = actor_->frontKick()) ai.OBJ_DestroyRequest(kick->object);
         if (zd_OBJ* torch = actor_->flashLightObject()) ai.OBJ_DestroyRequest(torch);
         for (int i = 0; i < 2; i++)
-            if (zd_OBJ* p = actor_->puppetContextObject(i)) ai.OBJ_DestroyRequest(p);
+            if (zd_OBJ* p = actor_->puppetContextObject(i)) {
+                // 0x1025C270 releases the active puppet's Shape_Manager before destroying its
+                // object. Our player replacement also retires the cached inactive puppet, whose
+                // copied head is a separate world object linked through TBL_LinkCreate
+                // (0x10278FD0). Give it the same 0x1027AF40 release path or that head remains
+                // after the old puppet goes, detached from its table.
+                if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p)) shapes->release();
+                ai.OBJ_DestroyRequest(p);
+            }
         if (camera_) ai.OBJ_DestroyRequest(camera_->object);
         ai.OBJ_DestroyRequest(actor_->object);
         actor_ = nullptr;
