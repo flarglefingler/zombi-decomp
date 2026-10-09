@@ -159,6 +159,20 @@ void SaveManager::newGame(u32 slot) {
     treeRead();
 }
 
+bool SaveManager::zd_TestProfileSelect(bool rebirth) {
+    // The tools' --profile override must change the SaveManager's state before 0x101BE4F0
+    // restores it. Setting only PlayerManager's inventory was overwritten at loading-end.
+    newGame(0);
+    if (rebirth) {
+        if (rebirthState_.hash != reflx::hashName("rabbids_save::PlayerState")) return false;
+        Node& player = objectField(profile_, "player", "rabbids_save::Player");
+        Node& state = field(player, "state", 0x20);
+        state.children = {rebirthState_};
+        treeRead();
+    }
+    return true;
+}
+
 bool SaveManager::continueLoad(u32 slot) {
     if (slot >= 2 || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);

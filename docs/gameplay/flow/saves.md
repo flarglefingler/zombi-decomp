@@ -59,7 +59,8 @@ The serialised classes (the engine's reflection writer, `reflx::IdentifiableServ
 
 The Mac save directory is `~/Library/Application Support/zdecomp/saves` (or `ZD_SAVE_DIR` for an isolated run). The header matches the exe's 16-byte envelope. **The payload's node stream remains [I]**: its exact PC reflection-writer framing needs a retail `ZombiU_data_0` header and payload sample (plan.md retail check 7); the current writer uses the engine's reflection-node encoding. The host serves file jobs synchronously while the manager presents the exe's counter/state transitions for a frame. See deviations T86.
 
-Applying the shipped `m_DefaultProfile` on a direct start also changes earlier tool captures: its torch slot is type 503 (on) with battery count 0, so the beam switches off during the flow's startup frames unless M01's script refills it. The scope cases start directly in the subway and therefore show the dark default-profile view; the old tool stand-in started with a full torch. The scope reticle, chevron, vignette and HUD gauge are unaffected.
+Applying the shipped `m_DefaultProfile` on a direct start also changes earlier tool captures: its torch slot is type 503 (on) with battery count 0, so the beam switches off during the flow's startup frames unless M01's script refills it. A direct subway scope test without a battery fixture is therefore darker than the old tool stand-in, which started with a full torch. The scope reticle, chevron, vignette and HUD gauge are unaffected.
+Torch-specific and scope render regression cases use the tools-only `--torch-full` / `--play-torch-full` fixture after the flow reaches play. This restores their intended lit, full-battery starting condition without changing the new-game profile. The tools' `--profile rebirth|new` chooses the SaveManager's template before loading-end restore, so the override's inventory and torch survive it.
 
 ## 4. The files on PC [V code; I where marked]
 

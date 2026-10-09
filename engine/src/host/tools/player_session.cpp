@@ -10,7 +10,6 @@
 #include "cob/cob.h"
 #include "core/log.h"
 #include "ai/instance.h"
-#include "ai/reflection_files.h"
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
 #include "fire/player.h"
@@ -478,36 +477,10 @@ bool PlayerSession::weaponGive(const big::Library& library, const std::string& s
 }
 
 bool PlayerSession::inventoryProfile(const big::Library& library, const std::string& name) {
-    // rabbids_Universe.reflx's m_SaveManager (rabbids::SaveManager): m_RebirthState (a
-    // rabbids_save::PlayerState) or m_DefaultProfile's player's state, its inventoryLayout and
-    // inventoryState.currentItem (docs/gameplay/inventory.md 3.3)
+    // A direct-start test override, applied to the universe's SaveManager before restore.
+    (void)library;
     if (name != "rebirth" && name != "new") return false;
-    const u32 key = library.keyByName("rabbids_Universe.reflx");
-    if (!key) return false;
-    zd_InventoryStateInfo state;
-    try {
-        const ai::ReflectionFiles files(library, key, "rabbids::Universe");
-        const reflx::Reflected r(files.instance(), files.defaults());
-        const reflx::View save = r.view().element("m_SaveManager", 0);
-        const reflx::View s = name == "rebirth" ? save.structField("m_RebirthState")
-                                                : save.structField("m_DefaultProfile").structField("player").structField("state");
-        const reflx::View layout = s.structField("inventoryLayout");
-        state.nbSlot = layout.i32Field("nb_slot").value_or(0);
-        state.nbHolster = layout.i32Field("nb_holster").value_or(0);
-        state.hotkeys = layout.u32Field("hotkeyAssignments").value_or(0xFFFFFFFF);
-        const size_t n = layout.arraySize("items");
-        for (size_t i = 0; i < n && i < 30; i++) {
-            const reflx::View it = layout.element("items", i);
-            state.items[i] = {it.i32Field("type").value_or(-1), it.i32Field("count").value_or(0), it.i32Field("countMax").value_or(0)};
-        }
-        state.itemCount = i32(n < 30 ? n : 30);
-        state.currentItem = s.structField("inventoryState").i32Field("currentItem").value_or(-1);
-    } catch (const std::exception& e) {
-        LOG_WARN("profile %s: %s", name.c_str(), e.what());
-        return false;
-    }
-    tools_->zd_InventoryStateSet(&state);
-    return true;
+    return tools_->zd_ProfileSelect(name == "rebirth");
 }
 
 void PlayerSession::setSound(snd::System* system) {

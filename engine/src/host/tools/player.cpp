@@ -4,7 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
-//           [--continue SLOT] [--bed-use NAME,T]
+//           [--continue SLOT] [--bed-use NAME,T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -183,6 +183,7 @@ int main(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
     bool soundFilters = false;  // --sound-filters
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
@@ -519,6 +520,8 @@ int main(int argc, char** argv) {
             rumble = true;
         } else if (a == "--torch") {
             torch = true;
+        } else if (a == "--torch-full") {
+            torchFull = true;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-filters") {
@@ -1574,6 +1577,7 @@ int main(int argc, char** argv) {
         printBoot(f);
         if (f > 0) afterFrame(0, false);
     });
+    if (torchFull) player.torchFull();
     if (flowLog) std::printf("%6d flow in state %#x after %u frames\n", 0, u32(player.flowState()), player.startFrames());
     // --give: a weapon given to the player at the play's start (a tools' stand-in for the pickup)
     if (!give.empty()) {

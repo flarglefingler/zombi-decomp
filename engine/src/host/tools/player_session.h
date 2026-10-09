@@ -109,6 +109,7 @@ public:
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
+    void torchFull() { tools_->zd_TorchFull(); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);
         out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
@@ -262,7 +263,7 @@ public:
     // zd_player --profile / zd_viewer --play-profile: the save's player state the actor's first spawn
     // loads into the inventory (docs/gameplay/inventory.md 3.3), read from rabbids_Universe.reflx's
     // save manager: "rebirth" its m_RebirthState, "new" its m_DefaultProfile's player's state. Before
-    // the spawn. False for another name or unreadable data (docs/deviations.md T71)
+    // the spawn. False for another name or missing template.
     bool inventoryProfile(const big::Library& library, const std::string& name);
     // The console's give_item, zd_player --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (abi/tools.h)

@@ -330,9 +330,8 @@ struct zd_FlowEvent {
     char text[96] = {};
 };
 
-// The save's inventory state (rabbids_save::InventoryLayout and PlayerInventoryState's currentItem),
-// which the tools hand the actor's spawn as the save manager's current player state would
-// (docs/gameplay/inventory.md 3, docs/deviations.md T71).
+// A tools-only raw inventory fixture, retained for isolated inventory checks. A direct-start
+// profile now goes through zd_ProfileSelect and the mirrored SaveManager.
 struct zd_InventoryStateInfo {
     i32 nbSlot = 0, nbHolster = 0;
     u32 hotkeys = 0xFFFFFFFF;
@@ -396,6 +395,9 @@ public:
     // interactive-object manager.
     virtual bool zd_SaveContinue(u32 slot) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
+    // Test fixture for torch-dependent regressions: the shipped new-game profile begins with
+    // battery 0, while these cases need the lit, full-battery state reached later in M01.
+    virtual void zd_TorchFull() = 0;
     // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
@@ -477,9 +479,11 @@ public:
     virtual void zd_CriticalRollForce(bool on) = 0;
     // The save manager's current player state's inventory part, which the actor's first spawn applies
     // (0x100E2BD0 → 0x101BE380 → the load 0x101F9610); null: none (the inventory as its reset left it).
-    // Before the spawn. [I] The save manager isn't mirrored: the tools read the profile's state
-    // (docs/deviations.md T71)
+    // Before the spawn; a later SaveManager restore can replace this raw fixture.
     virtual void zd_InventoryStateSet(const zd_InventoryStateInfo* state) = 0;
+    // Tools-only direct-start profile choice. Install it in the SaveManager before the
+    // loading-end restore, so its inventory, torch and actor state agree.
+    virtual bool zd_ProfileSelect(bool rebirth) = 0;
     // An item given as a script's Exec_InventoryAddItem gives it (0x10020C60: the fit, 0x1024A290,
     // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
     // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's

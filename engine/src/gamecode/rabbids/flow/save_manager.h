@@ -31,6 +31,7 @@ public:
     bool continued() const { return continued_; }
     bool continuedRebirth() const { return continued_ && newCharacter_; }
     void newGame(u32 slot);                // 0x101BB750
+    bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
     bool casual() const { return casual_; }              // 0x101BD080
