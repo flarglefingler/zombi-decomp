@@ -117,6 +117,17 @@ public:
     // managers; the mission worlds' rabbids::MapOverwriter) and, with `init`, initialised. The object
     // pass applies them before the objects (0x601010 -> 0x6A21D0). Returns how many it took.
     size_t loadWorldModifiers(u32 worldKey, bool init = true);
+    // An area change's unload of the worlds (0x610FD0) the new state doesn't name: the level objects
+    // taken in from them destroyed (obj::GameObject::zd_worldKey) and their own modifiers destroyed;
+    // how many objects. [I] With them the copies they made, and those copies' copies
+    // (obj::GameObject::zd_maker), for the copies the loading's end deletes (0x601BC0); the session's
+    // (the player's) stay (docs/deviations.md T79)
+    size_t worldsDrop(const std::unordered_set<u32>& worlds);
+    // How many copies the area changes' unloads destroyed with their makers (tools' logs)
+    size_t copiesDropped() const { return copiesDropped_; }
+    // [I] An area change's level built again (docs/deviations.md T79): its collision, sectors and placed
+    // objects, the kept objects' COBs linked again and every object placed again
+    void levelSet(cob::World* collision, const k3d::SectorSystem* sectors, const std::vector<k3d::SceneAiObject>* placed);
     // The world modifiers loaded without their init, initialised now in the order they came in.
     // [I] The boot's load (0x610FA0) initialises the worlds' modifiers after the kits' and level's
     // objects are made: the AI manager's reset starts the game flow's session, which reaches the kit's
@@ -245,6 +256,9 @@ private:
     i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
     i32 unpauseDeferred_ = 0;    // +0x760C
     bool reinit_ = false;        // +0x7600
+    u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
+    u32 applying_ = 0;           // the object being applied in the pass (its serial), 0 none
+    size_t copiesDropped_ = 0;
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C
     std::unordered_set<u32> failedComponents_;  // logged once
     std::vector<std::unique_ptr<obj::ObjectRef>> refs_;

@@ -53,8 +53,9 @@ i32 mdfFlagSet(const reflx::zd_MethodParams* p, bool render) {
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_object");
     if (!o) return 0;
-    const i64 type = i16(v->i32Field("m_mdfType").value_or(0));
-    const i64 rank = i16(v->i32Field("m_mdfRank").value_or(0));
+    // (two-byte fields: read at their width)
+    const i64 type = i16(v->u32Field("m_mdfType").value_or(0));
+    const i64 rank = i16(v->u32Field("m_mdfRank").value_or(0));
     zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, type, rank);
     if (!m) return 0;
     const i64 on = v->boolField("m_active").value_or(false) ? 1 : 0;
@@ -184,7 +185,7 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
             const bool on = v->i32Field("m_how").value_or(0) != 0;
             g_AIFunctionTable->OBJ_ControlRenderSet(made, on ? 1 : 0);
             g_AIFunctionTable->OBJ_ControlApplySet(made, on ? 1 : 0);
-            if (v->boolField("m_hierarchyWithWhere").value_or(false)) g_AIFunctionTable->OBJ_HieSetFather(made, where);
+            if (v->i32Field("m_hierarchyWithWhere").value_or(0) != 0) g_AIFunctionTable->OBJ_HieSetFather(made, where);  // (an int)
         }
     }
     return made ? 1 : 0;

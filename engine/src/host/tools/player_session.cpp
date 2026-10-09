@@ -7,6 +7,7 @@
 #include <string>
 
 #include "cam/view.h"
+#include "cob/cob.h"
 #include "core/log.h"
 #include "ai/instance.h"
 #include "ai/reflection_files.h"
@@ -51,6 +52,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     objects_.setUserManager(&users_);
     objects_.setWorldCallbacks(&callbacks_);
     physics_.setObjects(&objects_);
+    loading_.setSwap([this](u32 state) { return levelSwap(state); });  // the loader's commit
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
@@ -291,7 +293,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 bool kept = false;
                 for (const k3d::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
                 if (kept) continue;
-                k3d::SceneAiObject b{o.objectKey, o.transform, {}};
+                k3d::SceneAiObject b{o.objectKey, o.transform, {}, o.worldKey};
                 if (levelPlaced_)
                     for (const k3d::SceneAiObject& p : *levelPlaced_)
                         if (p.objectKey == o.objectKey) {
@@ -302,6 +304,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 continue;
             }
             levelMotion_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+            levelMotionWorlds_.push_back(o.worldKey);
         } catch (const core::LoadError& e) {
             LOG_WARN("motion: %08X of %s: %s", o.mtnKey, library.nameOf(o.objectKey).c_str(), e.what());
         }
@@ -311,7 +314,10 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
     const big::Library& library = objects_.library();
     for (u32 w : worldKeys)
-        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) navModifiers_.push_back(std::move(m));
+        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) {
+            navModifiers_.push_back(std::move(m));
+            navWorlds_.push_back(w);
+        }
 }
 
 std::optional<core::Mat4> PlayerSession::findStart(const big::Library& library, const std::vector<u32>& worldKeys,
@@ -421,6 +427,15 @@ bool PlayerSession::customBitsSet(const big::Library& library, const std::string
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
     o->customBits = (o->customBits | set) & ~clear;
+    return true;
+}
+
+bool PlayerSession::mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    obj::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
+    if (!m) return false;
+    m->appliedSet(on);  // MDF_ControlApplySet (0x752A30)
     return true;
 }
 

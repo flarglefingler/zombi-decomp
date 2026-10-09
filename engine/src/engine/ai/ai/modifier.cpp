@@ -9,7 +9,11 @@
 namespace ai {
 
 Modifier::Modifier(Component component, u32 fileKey, u32 objectKey)
-    : obj::Modifier(kComponent, fileKey, objectKey), component_(std::move(component)) {}
+    : obj::Modifier(kComponent, fileKey, objectKey), component_(std::move(component)) {
+    // The apply flag from the file's (0x63EBC0: +0xC bit 2 from the header's bit 0): a modifier the
+    // level switches on later (MDF_ControlApplySet: Exec_MdfActive, a cinematic's stop) starts off
+    appliedSet((component_.headerFlags & 1) != 0);
+}
 
 Modifier::~Modifier() = default;
 

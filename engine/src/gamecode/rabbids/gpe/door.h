@@ -50,6 +50,10 @@ public:
     // 0x10151840 with the reflected fields (0x10158460)
     explicit Door(const reflx::View& values);
     ~Door() override;
+    // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the state tests.
+    // [I] The others (Exec_OpenDoor, Exec_CloseDoor, the locks', Test_PlayerTryToOpen, Exec_Break...)
+    // aren't registered: a trigger naming one stays unbound (docs/deviations.md T79)
+    static void methodsRegister();
 
     void zd_Reset() override;  // vt+0x10 (0x10157F80)
     void zd_Init() override;   // vt+0x14 (0x101574C0)

@@ -46,6 +46,10 @@ public:
     // (0x102BC930); set by its init (0x102BD710). Null until one is loaded.
     void setSoundBankObject(ai::Model* bank) { soundBankObject_ = bank; }
     ai::Model* soundBankObject() const { return soundBankObject_; }
+    // 0x102BD260(kind, voice): the survivor's voice kit (a .wog) of a character kind (the DNA's: 1 and
+    // 3 m_CharacterMaleSoundBankWogs, 2 and 4 m_CharacterFemaleSoundBankWogs) and voice index; the null
+    // key for another kind. [I] The DLL doesn't check the index (0..2 from the draw)
+    u32 soundBankWog(i32 kind, i32 voice) const;
 
     // --- The managers' registrations ---
     // 0x102BC8B0: an EnumObjectManager by its m_MngType: 1 into +0xC8 by its m_MngId (the first of
@@ -104,6 +108,8 @@ private:
     std::vector<u32> soundBanks_;          // +0x30 m_SoundBanks
     std::vector<u32> femaleSoundBanks_;    // +0x40 m_FemaleSoundBanks
     std::vector<u32> armoredSoundBanks_;   // +0x50 m_ArmoredSoundBanks
+    std::vector<u32> maleSoundBankWogs_;   // +0xA8 m_CharacterMaleSoundBankWogs (+0xAC data)
+    std::vector<u32> femaleSoundBankWogs_; // +0xB8 m_CharacterFemaleSoundBankWogs (+0xBC data)
     // +0x98 m_SpecialsZombies (rabbids::CharacterInfos {m_Family, m_ZombiePuppet}), in file order
     // (0x102BD340 takes the first of a family)
     std::vector<std::pair<i32, u32>> specials_;

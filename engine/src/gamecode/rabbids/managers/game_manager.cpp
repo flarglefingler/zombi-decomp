@@ -7,7 +7,11 @@
 
 namespace rabbids {
 
-GameManager::GameManager(const reflx::View& values) { weaponsRead(values); }
+GameManager::GameManager(const reflx::View& values) {
+    weaponsRead(values);
+    for (size_t i = 0, n = values.arraySize("m_EllipseList"); i < n; i++)
+        ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
+}
 
 GameManager::~GameManager() {
     if (AIManager* m = AIManager::instance(); m && m->game() == this) m->gameSet(nullptr);

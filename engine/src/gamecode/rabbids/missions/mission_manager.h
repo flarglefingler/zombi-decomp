@@ -97,6 +97,10 @@ public:
         f32 delay = 0;           // +0x20: before it starts
     };
 
+    // 0x102E8FC0(hide) (also 0x102E7340's end, with 1): the HUD's recap reset (0x1012ECC0(0, 1),
+    // 0x1012F530(hide)) and both queues emptied; rabbids::SynchroLoading's trigger passes 0
+    void recapReset(u8 hide = 1);
+
 private:
     void missionStart(s_mission& m, i32 objective);       // 0x102E5FC0
     void objectiveStart(s_objective& o, f32 delay);       // 0x102E60A0
@@ -120,8 +124,6 @@ private:
     // 0x102E6FF0: an activation's banner stays up past its time (no backpack yet: the DRC manager
     // and neither the multiplayer bit nor its backpack, 0x102AC010)
     static bool bannerHeld();
-    // The HUD's recap reset (0x1012ECC0(0, 1), 0x1012F530(1)) and both queues emptied
-    void recapReset();
 
     // --- the banners (rabbids/missions/mission_display.cpp) ---
     // 0x102E7A60: a banner queued: an objective's (kind 1) on the objectives' queue unless its mission

@@ -271,6 +271,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         core::Mat4 world;  // the object's transform composed with its father's
         bool placed = false;
         int rendered = -1;  // -1 not worked out yet
+        u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
     };
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
@@ -303,7 +304,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     }
                 }
                 byKey[objectKey] = objects.size();
-                objects.push_back({objectKey, std::move(o), {}, false});
+                objects.push_back({objectKey, std::move(o), {}, false, -1, world.key});
             } catch (const std::exception& e) {
                 scene.objectsFailed++;
                 LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());
@@ -411,15 +412,15 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
-                scene.motionObjects.push_back({objectKey, mtn->key, world});
+                scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey});
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
             const ObjectVolume volume = objectVolume(assets, o);
             if (o.component(obj::kComponentAi))
-                scene.aiObjects.push_back({objectKey, world, volume});
+                scene.aiObjects.push_back({objectKey, world, volume, l.worldKey});
             else if (o.component(obj::kComponentZone))
-                scene.zoneObjects.push_back({objectKey, world, volume});
-            scene.placedObjects.push_back({objectKey, world, volume});
+                scene.zoneObjects.push_back({objectKey, world, volume, l.worldKey});
+            scene.placedObjects.push_back({objectKey, world, volume, l.worldKey});
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its
             // visuals, particles, flares and lights don't show. Its visuals are kept apart, not

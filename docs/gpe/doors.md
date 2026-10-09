@@ -500,8 +500,8 @@ Gamecode:
 5. A minimal `rabbids::Universe` with its loading manager (`0x101B2310` request, `0x101B23C0` preload, `0x101B2100` update, `0x101B24D0` / `0x101B2500` loaded / loading, `0x101B1FD0` late busy, `0x101B2040` issue, `0x101B1F90` cancel); at start its current state is the loaded one [deviation: the game flow requests it in the game].
 6. `rabbids::DynLoading` (update, load, `Test_IsLoaded`, `Test_IsLoading`, `Exec_Load`), the entry by mission falling back to the first without a mission manager (the code's own fallback).
 7. The door's gates: `0x10151430`, `0x10153CD0` (`0x10153700`, `0x101B1FD0`), `0x101547C0`, `0x10154910` (`0x10153780`), WaitLoading's flag (`0x10155500` / `0x101555D0`, the game flow's `+0x19`; its HUD text), the open's `0x10156820` (known-bugs #38).
-8. `rabbids::Sequencer_LD` and `sharedLib::TriggerExec` (`Exec_GaoControlFlagSet`, `Exec_MdfActive`, `Exec_StartFade`) with the door's `Exec_*` / `Test_*`.
-9. `rabbids::SynchroLoading` and the game flow's level change (event 9, `0x1019DB90`, `0x1019E040`, the save's snapshot `0x101C0020`): airlock exits and lifts.
+8. `rabbids::Sequencer_LD` and `sharedLib::TriggerExec` (`Exec_GaoControlFlagSet`, `Exec_MdfActive`, `Exec_StartFade`) with the door's `Exec_*` / `Test_*`. **Done** but the door's methods: the game flow's packages 2 and 4 ([../gameplay/flow/plan.md](../gameplay/flow/plan.md) 2); of the door's sixteen (`0x10158460`) the state tests `Test_DoorIsOpened` (`0x10156BF0`: open, `+0x690 & 4`, or `m_displayVisual` off), `Test_DoorIsOpening` (`& 1`), `Test_DoorIsClosed` (`& 8`), `Test_DoorIsClosing` (`& 2`) are registered (`rabbids/gpe/door_methods.cpp`).
+9. `rabbids::SynchroLoading` and the game flow's level change (event 9, `0x1019DB90`, `0x1019E040`, the save's snapshot `0x101C0020`): airlock exits and lifts. **Done**: the game flow's package 4 ([../gameplay/flow/streaming.md](../gameplay/flow/streaming.md) 4, 6).
 10. Missions (`DAT_1039602C`), which pick each DynLoading object's entry and switch the dormant ones on; the save.
 
 ### Stage 6: zombies
