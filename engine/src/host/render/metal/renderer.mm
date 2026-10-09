@@ -10,6 +10,7 @@
 #include <utility>
 #include <fstream>
 #include <sstream>
+#include <unordered_set>
 
 #include "core/perf.h"
 
@@ -151,6 +152,68 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
              sfxForwardDraws, litBasic, sfxOpaque.size(), skies.size(), refractionItems.size(), shadowSolid.size(),
              size_t(std::count_if(shadowSolid.begin(), shadowSolid.end(), [](const DrawItem& d) { return d.spotShadow == 1; })),
              shadowMasked.size(), shadowSfx.size(), lodGroups.size());
+}
+
+// The loader has the next scene ready before it commits its objects. Build only cache entries
+// here: no draw list, sector, light or view state may change until setScene at the commit.
+bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets) {
+    if (warmScene != &scene) {
+        warmScene = &scene;
+        warmMeshes.clear();
+        warmLightmaps.clear();
+        warmMaterials.clear();
+        warmMeshAt = warmLightmapAt = warmMaterialAt = 0;
+        warmSteps = 0;
+        warmMaxStepMs = 0;
+        std::unordered_set<u32> seenMeshes, seenLightmaps, seenMaterials;
+        auto gather = [&](u32 meshKey, const std::vector<u32>& materials,
+                          const std::vector<u8>& noMaterial) {
+            if (meshKey && seenMeshes.insert(meshKey).second) warmMeshes.push_back(meshKey);
+            for (size_t i = 0; i < materials.size(); ++i)
+                if ((i >= noMaterial.size() || !noMaterial[i]) && materials[i] &&
+                    seenMaterials.insert(materials[i]).second)
+                    warmMaterials.push_back(materials[i]);
+        };
+        auto instance = [&](const k3d::DrawInstance& inst) {
+            if (inst.lightmapKey && seenLightmaps.insert(inst.lightmapKey).second)
+                warmLightmaps.push_back(inst.lightmapKey);
+            if (inst.lodLevels.empty())
+                gather(inst.meshKey, inst.partMaterials, inst.partNoMaterial);
+            else
+                for (const auto& level : inst.lodLevels)
+                    gather(level.meshKey, level.partMaterials, level.partNoMaterial);
+        };
+        for (const auto& inst : scene.instances) instance(inst);
+        for (const auto& inst : scene.hiddenInstances) instance(inst);
+    }
+    const auto started = std::chrono::steady_clock::now();
+    auto withinBudget = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count() < 5.0;
+    };
+    do {
+        if (warmMeshAt < warmMeshes.size()) {
+            const u32 key = warmMeshes[warmMeshAt++];
+            if (auto mesh = assets.mesh(key); mesh && !mesh->render.vertices.empty()) uploadMesh(key, *mesh);
+        } else if (warmLightmapAt < warmLightmaps.size()) {
+            texture(warmLightmaps[warmLightmapAt++], assets);
+        } else if (warmMaterialAt < warmMaterials.size()) {
+            const u32 key = warmMaterials[warmMaterialAt++];
+            for (int layer : drawnLayers(key, assets)) gpuMaterial(key, layer, assets);
+            refractionLayers(key, assets);
+        } else {
+            if (std::getenv("ZD_LOAD_PROFILE"))
+                LOG_INFO("ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
+                         "%zu slices, max %.1f ms", warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(),
+                         warmSteps + 1, std::max(warmMaxStepMs,
+                             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
+            warmScene = nullptr;
+            return true;
+        }
+    } while (withinBudget());
+    ++warmSteps;
+    warmMaxStepMs = std::max(warmMaxStepMs,
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    return false;
 }
 
 // One frame of the engine clocks: TIME's dt is clamped to 1/6 s (0x469930, DAT_00D30204),
@@ -947,6 +1010,9 @@ Renderer::Renderer(void* device, const std::string& shaderDir)
 Renderer::~Renderer() = default;
 
 void Renderer::setScene(const k3d::Scene& scene, k3d::Assets& assets) { impl_->setScene(scene, assets); }
+bool Renderer::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets) {
+    return impl_->prepareSceneResources(scene, assets);
+}
 
 void Renderer::setLightItems(const std::vector<k3d::LightItem>& items) { impl_->lightItems = items; }
 void Renderer::setVisualItems(const std::vector<k3d::VisualItem>& items) { impl_->visualItems = items; }

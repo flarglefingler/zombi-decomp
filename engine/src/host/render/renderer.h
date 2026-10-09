@@ -85,6 +85,9 @@ public:
 
     // Uploads the meshes, materials and textures the scene uses.
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+    // Fill the next scene's mesh, texture and material caches over loading frames, without
+    // replacing the current draw lists. Returns true once all entries are ready.
+    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets);
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);

@@ -55,18 +55,22 @@ bool PlayerSession::levelPrepReady(u32 state) {
         else
             ++i;
     }
-    if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
-    try {
-        preparedLevel_ = levelPrep_.get();
-    } catch (const std::exception& e) {
-        LOG_ERROR("loading: %08X: background prepare failed: %s", state, e.what());
-        preparedLevel_ = PreparedLevel{};
-        preparedLevel_->state = state;
+    if (!preparedLevel_) {
+        if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+        try {
+            preparedLevel_ = levelPrep_.get();
+        } catch (const std::exception& e) {
+            LOG_ERROR("loading: %08X: background prepare failed: %s", state, e.what());
+            preparedLevel_ = PreparedLevel{};
+            preparedLevel_->state = state;
+        }
+        if (std::getenv("ZD_LOAD_PROFILE"))
+            LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d",
+                     objects_.library().nameOf(state).c_str(), preparedLevel_->elapsedMs,
+                     int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
     }
-    if (std::getenv("ZD_LOAD_PROFILE"))
-        LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms", objects_.library().nameOf(state).c_str(),
-                 preparedLevel_->elapsedMs);
-    return preparedLevel_->state == state;
+    if (preparedLevel_->state != state) return false;
+    return !preparedLevel_->scene || !levelPrepared_ || levelPrepared_(*preparedLevel_->scene);
 }
 
 bool PlayerSession::levelSwap(u32 state) {
