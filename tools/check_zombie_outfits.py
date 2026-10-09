@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Compare spawned outfit material instances with the shipped reflection tables.
+
+Runs nine fixed-second level states. Saves and diagnostic output stay outside the repo.
+ZD_PLAYER and ZD_DUMP can select an isolated build.
+"""
+
+from collections import defaultdict
+from pathlib import Path
+import os
+import re
+import subprocess
+import tempfile
+
+from check_saves import DATA, ROOT
+
+
+PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+DUMP = Path(os.environ.get("ZD_DUMP", ROOT / "engine/build/zd_dump"))
+
+WOGS = {
+    "safehouse": "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+    "front": "M04M05_FrontGatestoFrontGatesSASshelter",
+    "palace": "M06_PalacetoPalaceSAS1",
+    "bunker": "M05_BunkerHUBtoBunkerRQ",
+    "tower": "M10_TowerBeachtoTowerSAS1",
+    "church": "M13_ChurchCatacombstoChurchCircus",
+    "palace_revisit": "M15_PalacetoPalaceSAS1",
+    "spitalfields": "WOG_To_Bin_SpitaFieldsGreen",
+    "ravens": "M08_RavensFlatSASStoRavensFlat",
+}
+
+OUTFIT = re.compile(
+    r"outfit (\S+) family (\d+) .*?skin (\d+)/(\d+) up (\d+)/(\d+) low (\d+)/(\d+) "
+    r"accessory \d+ hat \d+ skinDraw ([0-9A-F]{8})/([0-9A-F]{8}) "
+    r"([0-9A-F]{8})/([0-9A-F]{8}) ([0-9A-F]{8})/([0-9A-F]{8}) "
+    r"clothDraw ([0-9A-F]{8}) ([0-9A-F]{8}) clothTint ([0-9A-F]{6}) ([0-9A-F]{6})"
+)
+FIELD = re.compile(r"\[(\d+)\]/(\S+)\s+f32 .*? u32 (\d+)")
+
+
+def command(*args, save_dir=None):
+    env = os.environ.copy()
+    if save_dir is not None:
+        env["ZD_SAVE_DIR"] = str(save_dir)
+    result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True,
+                            text=True, errors="replace")
+    assert result.returncode == 0, f"{args[0]} failed: {result.stderr[-1500:]}\n{result.stdout[-1500:]}"
+    return result.stdout
+
+
+def table(resource, klass, array, fields, count):
+    paths = [f"{array}[{i}]/{field}" for i in range(count) for field in fields]
+    output = command(str(DUMP), str(DATA), "--reflx", resource, klass, *paths)
+    rows = defaultdict(dict)
+    for line in output.splitlines():
+        if match := FIELD.search(line):
+            rows[int(match[1])][match[2]] = int(match[3])
+    assert len(rows) == count and all(len(r) == len(fields) for r in rows.values()), resource
+    return rows.values()
+
+
+def main():
+    assert DATA.is_dir() and PLAYER.is_file() and DUMP.is_file(), "set ZD_DATA, ZD_PLAYER and ZD_DUMP"
+    skins = {}
+    for row in table("MNG_SkinSet_List.reflx", "rabbids::EnumSkinSetManager", "m_SkinSetList",
+                     ("m_SetId/m_value", "m_HeadId/m_value", "m_UpBodyId/m_value", "m_LowBodyId/m_value"), 24):
+        skins.setdefault(row["m_SetId/m_value"],
+                         tuple(row[f"m_{part}Id/m_value"] for part in ("Head", "UpBody", "LowBody")))
+    materials = {}
+    for row in table("MNG_Material_Definition.reflx", "rabbids::EnumMtaManager", "m_MtasList",
+                     ("m_Id/m_value", "m_Mta/m_key"), 157):
+        materials.setdefault(row["m_Id/m_value"], row["m_Mta/m_key"])
+    colors = {}
+    for row in table("MNG_Color_Definition.reflx", "rabbids::EnumColorManager", "m_ColorsList",
+                     ("m_Id/m_value", "m_Color"), 172):
+        colors.setdefault(row["m_Id/m_value"], row["m_Color"])
+    seen = set()
+    valid = unknown = lower_without_skin = cloth = colour_checks = 0
+    undefined_colours = set()
+    with tempfile.TemporaryDirectory(prefix="zd-zombie-outfits-") as tmp:
+        for name, wog in WOGS.items():
+            output = command(str(PLAYER), str(DATA), "--wog", wog, "--outfits", "--zapply", ".obj",
+                             "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
+            rows = [OUTFIT.search(line) for line in output.splitlines()]
+            rows = [row.groups() for row in rows if row]
+            assert rows, f"no outfits in {name}"
+            print(f"ok  {name}: {len(rows)} spawned outfits")
+            for row in rows:
+                outfit, family, skin, colour, up_id, up_colour, low_id, low_colour, *draw = row
+                seen.add(outfit)
+                skin, colour, up_id, up_colour, low_id, low_colour = (
+                    int(v) for v in (skin, colour, up_id, up_colour, low_id, low_colour))
+                (head_key, head_tint, up_key, up_tint, low_key, low_tint,
+                 up_cloth, low_cloth, up_cloth_tint, low_cloth_tint) = (int(key, 16) for key in draw)
+                if skin in skins:
+                    expected = tuple(materials[ident] for ident in skins[skin])
+                    assert (head_key, up_key) == expected[:2], (name, outfit, skin, draw, expected)
+                    tint = colors[colour]
+                    assert (head_tint, up_tint, low_tint) == (tint, tint, tint), (name, outfit, skin, colour, draw)
+                    colour_checks += 3
+                    if low_key == 0:
+                        # These covered lower meshes do not use material entry 0. The original
+                        # 0x4D0C90 also leaves an unused entry without an instance.
+                        assert outfit.startswith(("Ch_Gen_Armo_Z_", "BeefEater_Z_")), (name, outfit, skin)
+                        lower_without_skin += 1
+                    else:
+                        assert low_key == expected[2], (name, outfit, skin, draw, expected)
+                    valid += 1
+                elif skin:
+                    # 557 is picked by shipped head lists, but has no SkinSet definition.
+                    assert skin == 557 and (head_key, up_key, low_key) == (0, 0, 0), (name, outfit, skin)
+                    unknown += 1
+                for ident, actual, colour_id, actual_tint in (
+                    (up_id, up_cloth, up_colour, up_cloth_tint),
+                    (low_id, low_cloth, low_colour, low_cloth_tint),
+                ):
+                    if ident:
+                        assert actual == materials[ident], (name, outfit, ident, actual)
+                        cloth += 1
+                    if colour_id:
+                        if colour_id not in colors:
+                            undefined_colours.add(colour_id)
+                        # 0x102C60A0 returns 0x7F000000 for a missing colour ID.
+                        assert actual_tint == colors.get(colour_id, 0x7F000000) & 0xFFFFFF, (
+                            name, outfit, colour_id, actual_tint)
+                        colour_checks += 1
+    required = ("ScotGuard_Third_Z_Test.obj", "Ch_Gen_Mil_Z_M_Reg_Third.obj",
+                "Ch_Gen_Ome_Z_M_Reg_Third.obj", "Trader_Third_Z_F_Reg.obj",
+                "Casual_Third_Z_F_Reg($38D).obj", "BeefEater_Z_Blue.obj",
+                "BeefEater_Z_Red.obj", "Chav_Third_Z_M_Reg_Test.obj",
+                "ChGen_Cook_Third_Z.obj", "Z_M_Father_Generic.obj",
+                "Ch_Gen_Rav_Z_M_Reg_Third.obj", "Ch_Gen_Rav_Z_F_Reg_Third.obj")
+    assert all(name in seen for name in required), "a representative family did not spawn"
+    print(f"ok  {valid} defined skin sets match head/upper materials; "
+          f"{lower_without_skin} covered lower meshes have no skin entry; "
+          f"{cloth} picked garment materials and {colour_checks} tint applications match; "
+          f"{unknown} references to undefined shipped skin set 557; "
+          f"undefined garment colours {sorted(undefined_colours)}")
+
+
+if __name__ == "__main__":
+    main()

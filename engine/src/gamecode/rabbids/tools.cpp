@@ -738,6 +738,8 @@ public:
                 s.head = m->headId();
                 s.accessory = m->accessoryId();
                 s.headObject = m->headObject();
+                s.upperObject = m->partObjectGet(4);
+                s.lowerObject = m->partObjectGet(2);
                 m->zd_LookGet(&s.skinSet, &s.skinColor, &s.upBodyMat, &s.upBodyColor, &s.lowBodyMat, &s.lowBodyColor,
                               &s.hat);
             }

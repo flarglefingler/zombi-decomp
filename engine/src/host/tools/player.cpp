@@ -1204,20 +1204,31 @@ int main(int argc, char** argv) {
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    auto visibleMaterial = [](zd_OBJ* o, u32 sub) {
+        if (!o) return std::pair<u32, u32>{0, 0};
+        auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        if (!v) return std::pair<u32, u32>{0, 0};
+        const k3d::VisualItem it = v->item();
+        u32 key = 0;
+        for (const auto& anim : it.matAnims)
+            if (anim.sub == sub && !anim.layers.empty()) { key = anim.layers[0].mtaKey; break; }
+        return std::pair<u32, u32>{key, it.instanceColor};
+    };
+    auto visibleExtra = [](zd_OBJ* o) -> u32 {
+        if (!o) return 0;
+        auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+        if (!v) return 0;
+        const k3d::VisualItem it = v->item();
+        return u32(std::lround(it.extra[0] * 255)) | (u32(std::lround(it.extra[1] * 255)) << 8) |
+               (u32(std::lround(it.extra[2] * 255)) << 16);
+    };
     std::string lastSurvivorLook;
     auto survivorLookCheck = [&](u32 f) {
         if (!survivorLook) return;
         const zd_SurvivorLook s = player.survivorLook();
         if (!s.first && !s.third) return;
-        auto material = [&](zd_OBJ* o) {
-            if (!o) return std::pair<u32, u32>{0, 0};
-            auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
-            if (!v) return std::pair<u32, u32>{0, 0};
-            const k3d::VisualItem it = v->item();
-            const u32 key = !it.matAnims.empty() && !it.matAnims[0].layers.empty() ? it.matAnims[0].layers[0].mtaKey : 0;
-            return std::pair<u32, u32>{key, it.instanceColor};
-        };
-        const auto headMaterial = material(s.head), upperMaterial = material(s.upper), lowerMaterial = material(s.lower);
+        const auto headMaterial = visibleMaterial(s.head, 0), upperMaterial = visibleMaterial(s.upper, 0),
+                   lowerMaterial = visibleMaterial(s.lower, 0);
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
         char line[1200];
         std::snprintf(line, sizeof line,
@@ -1355,12 +1366,20 @@ int main(int argc, char** argv) {
                         z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
                         z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
                         z.speedCategory, z.registered ? 1 : 0);
-            if (outfits && z.status == 0 && z.puppet)
+            if (outfits && z.status == 0 && z.puppet) {
+                const auto head = visibleMaterial(z.headObject, 0), upper = visibleMaterial(z.upperObject, 0),
+                           lower = visibleMaterial(z.lowerObject, 0),
+                           upperCloth = visibleMaterial(z.upperObject, 1), lowerCloth = visibleMaterial(z.lowerObject, 1);
                 std::printf("%6u %7.3f spawner %s outfit %s family %d outfit %d shape %d variant %d head %d skin %d/%d up %d/%d "
-                            "low %d/%d accessory %d hat %d\n",
+                            "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s\n",
                             f, f * dt, objName(z.spawner).c_str(), objName(z.puppet).c_str(), z.family, z.outfit, z.shape,
                             z.variant, z.head, z.skinSet, z.skinColor, z.upBodyMat, z.upBodyColor, z.lowBodyMat,
-                            z.lowBodyColor, z.accessory, z.hat ? 1 : 0);
+                            z.lowBodyColor, z.accessory, z.hat ? 1 : 0,
+                            head.first, head.second, upper.first, upper.second, lower.first, lower.second,
+                            upperCloth.first, lowerCloth.first,
+                            visibleExtra(z.upperObject), visibleExtra(z.lowerObject),
+                            objName(z.upperObject).c_str(), objName(z.lowerObject).c_str());
+            }
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)
                 std::string mdf;
