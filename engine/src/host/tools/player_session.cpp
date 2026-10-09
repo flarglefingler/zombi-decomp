@@ -3,6 +3,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <set>
 #include <string>
 
@@ -53,6 +54,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     objects_.setWorldCallbacks(&callbacks_);
     physics_.setObjects(&objects_);
     loading_.setSwap([this](u32 state) { return levelSwap(state); });  // the loader's commit
+    if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();  // headless loader check; live viewer enables it directly
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
@@ -276,6 +278,10 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 }
 
 PlayerSession::~PlayerSession() {
+    // The worker reads the library while preparing a level. Finish it before the session tears
+    // down the objects that own that library reference.
+    if (levelPrep_.valid()) levelPrep_.wait();
+    for (auto& f : staleLevelPreps_) f.wait();
     // The objects (and the gamecode's instances on them) go first: their destructors release what
     // they hold of the interfaces declared after them (the paths, the rays); the universe's instance
     // before the library that made it

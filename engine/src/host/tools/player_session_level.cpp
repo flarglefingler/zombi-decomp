@@ -13,6 +13,60 @@
 
 namespace tools {
 
+void PlayerSession::enableAsyncLoading() {
+    loading_.setPrepare([this](u32 state) { levelPrepBegin(state); },
+                        [this](u32 state) { return levelPrepReady(state); });
+}
+
+void PlayerSession::levelPrepBegin(u32 state) {
+    if (levelPrep_.valid()) staleLevelPreps_.push_back(std::move(levelPrep_));
+    preparedLevel_.reset();
+    const big::Library* library = &objects_.library();
+    const std::vector<u32> currentWorlds = levelWorlds_;
+    levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
+        const auto start = std::chrono::steady_clock::now();
+        PreparedLevel out;
+        out.state = state;
+        const auto load = wor::worldsToLoad(*library, state);
+        const auto named = wor::worldsToLoad(*library, state, true);
+        const std::unordered_set<u32> keep(named.begin(), named.end());
+        for (u32 w : currentWorlds)
+            if (keep.count(w)) out.worlds.push_back(w);
+        for (u32 w : load)
+            if (std::find(out.worlds.begin(), out.worlds.end(), w) == out.worlds.end()) out.worlds.push_back(w);
+        if (!load.empty() && out.worlds != currentWorlds) {
+            // A private cache keeps the worker's long mesh/material parses from holding the
+            // renderer's Assets mutex during a visible loading frame.
+            k3d::Assets assets(*library);
+            out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds));
+            out.collision = std::make_unique<cob::World>(cob::buildWorld(*library, out.scene->collisionObjects));
+        }
+        out.elapsedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        return out;
+    });
+}
+
+bool PlayerSession::levelPrepReady(u32 state) {
+    for (size_t i = 0; i < staleLevelPreps_.size();) {
+        if (staleLevelPreps_[i].wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+            staleLevelPreps_.erase(staleLevelPreps_.begin() + std::ptrdiff_t(i));
+        else
+            ++i;
+    }
+    if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+    try {
+        preparedLevel_ = levelPrep_.get();
+    } catch (const std::exception& e) {
+        LOG_ERROR("loading: %08X: background prepare failed: %s", state, e.what());
+        preparedLevel_ = PreparedLevel{};
+        preparedLevel_->state = state;
+    }
+    if (std::getenv("ZD_LOAD_PROFILE"))
+        LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms", objects_.library().nameOf(state).c_str(),
+                 preparedLevel_->elapsedMs);
+    return preparedLevel_->state == state;
+}
+
 bool PlayerSession::levelSwap(u32 state) {
     using Clock = std::chrono::steady_clock;
     const auto begun = Clock::now();
@@ -77,9 +131,14 @@ bool PlayerSession::levelSwap(u32 state) {
 
     // [I] The level built again for the kept and new worlds (the exe adds the new worlds with their
     // sectors, 0x60E420): the scene, the collision, the sectors; the kept objects linked and placed again
-    auto scene = std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
+    const bool prebuilt = preparedLevel_ && preparedLevel_->state == state && preparedLevel_->worlds == worlds &&
+                          preparedLevel_->scene && preparedLevel_->collision;
+    auto scene = prebuilt ? std::move(preparedLevel_->scene)
+                          : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
     const double sceneMs = mark();
-    auto collision = std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+    auto collision = prebuilt ? std::move(preparedLevel_->collision)
+                              : std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+    preparedLevel_.reset();
     const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
     projectors_.setSectors(&scene->sectors);

@@ -28,6 +28,12 @@ public:
     void setBootState(u32 key) { states_ = {key}; }
     // The commit to another state (0x60DE30): true when it's swapped in
     void setSwap(std::function<bool(u32 state)> swap) { swap_ = std::move(swap); }
+    // A host with a live frame loop may prepare a requested state off-thread. The loader keeps
+    // status 1 until ready says its scene and collision are built; headless tools leave this unset.
+    void setPrepare(std::function<void(u32)> begin, std::function<bool(u32)> ready) {
+        begin_ = std::move(begin);
+        ready_ = std::move(ready);
+    }
 
     // vt+0xC (0x6E4200): the loaded state committed (+0x407C = 1; here at once)
     void zd_CommitAllow() override;
@@ -44,6 +50,8 @@ private:
     std::vector<u32> states_;
     u32 pending_ = 0;  // the state loaded, waiting for the commit (+0x4034)
     std::function<bool(u32)> swap_;
+    std::function<void(u32)> begin_;
+    std::function<bool(u32)> ready_;
     loading::zd_Status status_ = loading::kIdle;
     u32 committedFrames_ = 0;  // the world frames' ends seen since the commit
 };

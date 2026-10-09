@@ -21,7 +21,12 @@ void Loading::zd_Request(const u32* keys, u32 count) {
         return;
     }
     pending_ = state;
-    status_ = loading::kLoaded;
+    if (begin_) {
+        begin_(state);
+        status_ = loading::kLoading;
+    } else {
+        status_ = loading::kLoaded;
+    }
 }
 
 void Loading::zd_CommitAllow() {
@@ -48,6 +53,10 @@ void Loading::zd_Cancel(bool) {
 }
 
 void Loading::frameEnd() {
+    if (status_ == loading::kLoading && ready_ && ready_(pending_)) {
+        status_ = loading::kLoaded;
+        return;
+    }
     // [I] Committed for the rest of the request's frame and the next one, which the loading manager's
     // update sees it in; idle after that
     if (status_ != loading::kCommitted) return;

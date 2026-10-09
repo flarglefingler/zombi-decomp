@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <future>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -85,6 +86,9 @@ public:
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)
     void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) { levelChanged_ = std::move(changed); }
+    // The live viewer's loader worker prepares scene/collision while the old world and loading
+    // screen keep updating. Deterministic headless tools use the original synchronous host path.
+    void enableAsyncLoading();
     // The level state loaded now (the boot's, then an area change's)
     u32 levelState() const { return state_; }
     const std::vector<u32>& levelWorlds() const { return levelWorlds_; }
@@ -355,6 +359,18 @@ private:
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
     bool levelSwap(u32 state);
+    struct PreparedLevel {
+        u32 state = 0;
+        std::vector<u32> worlds;
+        std::unique_ptr<k3d::Scene> scene;
+        std::unique_ptr<cob::World> collision;
+        double elapsedMs = 0;
+    };
+    void levelPrepBegin(u32 state);
+    bool levelPrepReady(u32 state);
+    std::future<PreparedLevel> levelPrep_;
+    std::vector<std::future<PreparedLevel>> staleLevelPreps_;
+    std::optional<PreparedLevel> preparedLevel_;
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
     bool continueOk_ = false;

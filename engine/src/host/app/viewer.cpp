@@ -505,6 +505,7 @@ private:
             return;
         }
         play_.player->setPadRumbleOutput(platform::rumble);
+        play_.player->enableAsyncLoading();
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
