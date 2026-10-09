@@ -194,6 +194,7 @@ public:
     bool slotActive(u32 i) const { return i == 0 && active_; }
     // +0x10C8 + i * 8: an active slot's game player (whether its actor is made or not)
     const zd_Player* player(u32 i) const { return slotActive(i) ? &player_ : nullptr; }
+    zd_Player* player(u32 i) { return slotActive(i) ? &player_ : nullptr; }
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
     u32 wogOf(i32 family) const;

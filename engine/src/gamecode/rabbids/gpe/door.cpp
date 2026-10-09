@@ -6,7 +6,12 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/crossable_gen.h"
+#include "rabbids/gpe/scanner_pickable.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/loading/dyn_loading.h"
+#include "rabbids/flow/loading/synchro_loading.h"
+#include "rabbids/flow/loading_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -276,12 +281,17 @@ void Door::zd_Init() {
             if (free) l.useOneTimeSet(false);
         }
     }
-    // The gates: a rabbids::SynchroLoading AI (0x101514D0, flag 0x4000), the streaming objects
-    // (m_DynLoadingObject's rabbids::DynLoading, 0x10151430), the special doors 1 and 2. [I] Neither
-    // class is implemented: a door that names a DynLoading object counts as streaming, whose gate
-    // refuses (docs/deviations.md T27).
-    for (u32 key : dynLoading_)
-        if (key) streaming_ = true;
+    // The gates: a rabbids::SynchroLoading AI on the door (0x101514D0: flag 0x4000); the streaming
+    // objects, each m_DynLoadingObject's object's rabbids::DynLoading (0x10151430: +0x670 / +0x674),
+    // any of which makes a streaming door (+0x66C); the special doors 1 and 2 (+0x678)
+    flags_ = aiOf<SynchroLoading>(object) ? (flags_ | kFlagSynchro) : (flags_ & ~kFlagSynchro);
+    for (size_t i = 0; i < 2; i++) {
+        // (the reference's object: +8 > 0, +4)
+        zd_OBJ* o = dynLoading_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(dynLoading_[i]) : nullptr;
+        if (!o) continue;
+        dynLoadingObjects_[i] = aiOf<DynLoading>(o);
+        if (dynLoadingObjects_[i]) streaming_ = true;
+    }
     if (specialDoor_[0] || specialDoor_[1]) {
         special_ = true;
         specialId_ = 0;
@@ -528,10 +538,64 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         machine_.dispatch(kOpen);
         return;
     }
-    // With an opener: 0x10156820 (the streaming objects' side: none here), and a SynchroLoading
-    // door's opener's puppet (not mirrored)
+    // With an opener: the streaming objects' request (0x10156820), and a SynchroLoading door's
+    // opener's puppet (vt+0x94(0), then 0x102713F0(1): [I] not mirrored)
+    streamingRequest(opener);
     machine_.dispatch(kOpen);
 }
+
+void Door::scriptOpen(i32 playerId, bool force, i32 direction) {
+    // 0x10153B50: the opener the player manager's slot's player (0x102DBCF0, +0x10C8), else none
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* opener = pm && 0 <= playerId ? pm->player(u32(playerId)) : nullptr;
+    open(opener, force, true, direction);
+}
+
+void Door::scriptUnlockAll() {
+    // 0x10153CA0
+    locksOff();  // 0x10155F40
+    if (ScannerPickable* s = aiOf<ScannerPickable>(object)) s->zd_ClearCC();  // 0x101E0620
+}
+
+bool Door::streamingLoaded() const {
+    // 0x10153700: one of the streaming objects' states loaded (0x101B11F0)
+    for (const DynLoading* d : dynLoadingObjects_)
+        if (d && d->loaded()) return true;
+    return false;
+}
+
+bool Door::streamingLoading() const {
+    // 0x10153740: one of them loading (0x101B1230)
+    for (const DynLoading* d : dynLoadingObjects_)
+        if (d && d->loading()) return true;
+    return false;
+}
+
+bool Door::streamingIdle() const {
+    // 0x10153780: none loaded nor loading
+    for (const DynLoading* d : dynLoadingObjects_)
+        if (d && (d->loaded() || d->loading())) return false;
+    return true;
+}
+
+void Door::streamingRequest(zd_Player* opener) {
+    // 0x10156820: with nothing loading, the first streaming object the opener is on the side of (the
+    // opener's position from the door against the object's sight from the door, above 0.0001: the
+    // sight read as a position, known-bugs #38) is asked for its state (0x101B1270) unless it has it
+    if (!opener || streamingLoading()) return;
+    for (DynLoading* d : dynLoadingObjects_) {
+        if (!d) continue;
+        const core::Vec3 p = object->zd_PosGet();       // vt+0x18
+        const core::Vec3 s = d->object->zd_SightGet();  // vt+0x2C
+        const core::Vec3 o = playerPosition(opener);     // 0x1019A150
+        const f32 dot = (o.y - p.y) * (s.y - p.y) + (o.x - p.x) * (s.x - p.x) + (o.z - p.z) * (s.z - p.z);
+        if (0.0001f < dot) {
+            if (!d->loaded()) d->execLoad();
+            return;
+        }
+    }
+}
+
 
 void Door::smash(bool stimulus, bool hit) {
     // 0x10156930: the smash motion (0x80, not 0x100), item 3 (4 with a hit), and with `stimulus`
@@ -685,13 +749,19 @@ bool Door::specialGameState() const {
 }
 
 bool Door::gateOk() {
-    // 0x10153CD0: the streaming objects ready (0x10153700) and nothing objecting (0x101B1FD0); a
-    // special door's engine state (ai::EngineInterface vt+0x80). Refused: the prompt hidden.
-    // [I] Neither is implemented: a streaming or special door refuses.
-    if (streaming_ || special_) {
+    // 0x10153CD0: a streaming door's objects, one of them loaded (0x10153700), and the loader not
+    // committing (the loading manager's 0x101B1FD0); a special door's engine state (ai::EngineInterface
+    // vt+0x80 with +0x67C + 1: [I] not mirrored, it refuses). Refused: the prompt hidden (cb vt+0x58(0))
+    auto refuse = [this] {
         callback_->promptShow(false);
         return false;
+    };
+    if (streaming_) {
+        if (!streamingLoaded()) return refuse();
+        Universe* u = Universe::instance();
+        if (u && u->loading().committing()) return refuse();
     }
+    if (special_) return refuse();
     return true;
 }
 

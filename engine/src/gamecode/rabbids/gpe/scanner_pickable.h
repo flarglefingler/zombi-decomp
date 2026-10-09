@@ -25,11 +25,14 @@ public:
     // 0x101E05B0: its scan's state (+0xC8) is 2 or 5, which a pickup that must be scanned waits for
     // (0x10169BB0). [I] The scanner isn't implemented: the state stays 0
     bool scanDone() const { return scanState_ == 2 || scanState_ == 5; }
+    // 0x101E0620: +0xCC cleared (a door's Exec_UnlockAll; [I] what it is isn't traced)
+    void zd_ClearCC() { cc_ = false; }
 
 private:
     bool scanned_ = false;     // +0xC1
     bool doorOpened_ = false;  // +0xC3
     i32 scanState_ = 0;        // +0xC8
+    bool cc_ = false;          // +0xCC
 };
 
 }  // namespace rabbids

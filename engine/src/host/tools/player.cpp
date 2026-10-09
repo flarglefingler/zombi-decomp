@@ -603,6 +603,13 @@ int main(int argc, char** argv) {
                 return core::format("mission %d objective %d %s", e.a, e.b, what);
             }
             case zd_FlowEvent::kBanner: return missionLog ? core::format("banner %s", e.text) : "";
+            case zd_FlowEvent::kLoading: {
+                if (!flowLog) return "";
+                const std::string state = lib.nameOf(u32(e.c));
+                if (e.a == 2) return core::format("loading %s loaded", state.c_str());
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                return core::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");

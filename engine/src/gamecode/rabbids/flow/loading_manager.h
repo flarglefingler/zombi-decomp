@@ -51,6 +51,13 @@ public:
     const KeyByMission& rebirthWogByMission() const { return rebirthWogByMission_; }
     u32 outgameWog() const { return outgameWog_; }
     u32 loaded() const { return loaded_; }  // +0x24
+    u32 wanted() const { return wanted_; }  // +0x1C
+    // +0x29: the wanted state's commit followed by WOR_Reinit (a whole-session load: the request without
+    // `keep`), which rabbids::DynLoading waits out (the universe's +0x81)
+    bool reinitAfter() const { return reinit_; }
+    // 0x101B1FD0: the loader has a load (+0x20 or its status) and it's committing (3) or committed (4):
+    // a door's streaming gate waits (0x10153CD0)
+    bool committing() const;
 
 private:
     // 0x101B2100: the wanted state handed to the loader when it's free, the commit allowed, the
@@ -65,8 +72,6 @@ private:
     // 0x101B2040: the loader asked for the state and the kits (vt+0x10), +0x20 = the state, +0x30
     // the mode, the kits loading (+0x49 = +0x48, +0x48 = 0)
     void hand(u32 state, i32 mode);
-    // 0x101B1FD0: the loader has a load (+0x20 or its status) and it's committing (3) or committed (4)
-    bool committing() const;
 
     u32 wanted_ = 0;      // +0x1C
     u32 handed_ = 0;      // +0x20

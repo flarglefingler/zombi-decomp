@@ -318,6 +318,8 @@ struct zd_FlowEvent {
         kBanner = 5,    // the HUD's recap event: mission index a, objective index b, c its state (1 on, 2 off, 3
                         // validate, 4 offToutNu); text the event, the state and the line
         kNote = 6,      // something worth a line (text)
+        kLoading = 7,   // the streaming: object's rabbids::DynLoading asked for state c (a 1) or dropped it (a 0);
+                        // the loading manager took state c as loaded (a 2, no object)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;

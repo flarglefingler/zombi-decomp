@@ -495,6 +495,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/key_by_mission.cpp
   src/gamecode/rabbids/flow/map_overwriter.cpp
   src/gamecode/rabbids/flow/loading/synchro_loading.cpp
+  src/gamecode/rabbids/flow/loading/dyn_loading.cpp
   src/gamecode/rabbids/managers/level_manager.cpp
   src/gamecode/rabbids/scripts/trigger.cpp
   src/gamecode/rabbids/scripts/methods.cpp
