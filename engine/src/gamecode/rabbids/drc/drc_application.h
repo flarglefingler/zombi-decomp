@@ -102,6 +102,10 @@ public:
     // vt+0xA8 (0x101CF500): +0xC0
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
 
+    // 0x101CF150: the application's notice, its manager's sound helper's (+0x68, the manager's
+    // +0x410, set by the readiness) item at the game player's camera
+    void notice(i32 item) const;
+
     // 0x101CF790 (the manager's switch, before vt+0x1C): +0xCC the AI manager's +0x34; on, the
     // time on (+0xA8) counted, then the GamePad's screen: off (the game player's 0x1019A8E0(0))
     // during a group-1 application's first second (unless the manager's +0x6C0), for 11, 19, 7 and
@@ -140,6 +144,7 @@ protected:
     i32 type_ = 0x21;                // +0xC8 (the constructor's 0x21)
     u32 updates_ = 0;                // +0xCC
     u32 flags_ = 0;                  // +0xD0
+    bool sounds_ = false;            // +0x68: the manager's sound helper, set by the readiness
 };
 
 }  // namespace rabbids

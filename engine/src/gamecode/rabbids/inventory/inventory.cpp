@@ -9,10 +9,8 @@
 
 namespace rabbids {
 
-namespace {
-
-// 0x10053670: a weapon type's ammunition (−1 none)
-i32 ammunitionType(i32 weaponType) {
+i32 Inventory::ammunitionTypeOf(i32 weaponType) {
+    // 0x10053670
     switch (weaponType) {
         case 1: case 0xE: return 0x65;
         case 2: case 0xF: case 0x10: return 0x66;
@@ -32,6 +30,8 @@ i32 ammunitionType(i32 weaponType) {
         default: return -1;
     }
 }
+
+namespace {
 
 // A model object's PickableObject's values (the original reads the model's instance, 0x100D9000; a
 // model has no instance here: ai::EngineInterface::zd_ModelValuesRead, docs/deviations.md T71)
@@ -250,7 +250,7 @@ i32 Inventory::currentCount() const {
 
 i32 Inventory::ammunitionOf(i32 weaponType) const {
     // 0x1024A590 (the application isn't tested: [I] always there with the player)
-    return app_ ? app_->ammunition(ammunitionType(weaponType)) : 0;
+    return app_ ? app_->ammunition(ammunitionTypeOf(weaponType)) : 0;
 }
 
 i32 Inventory::ammunitionCount(i32 type) const {

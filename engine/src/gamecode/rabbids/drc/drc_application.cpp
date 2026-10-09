@@ -2,6 +2,7 @@
 
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
 
@@ -76,7 +77,15 @@ bool DRCApplication::ready() {
     controller_ = player_->controller;
     if (!controller_) return false;
     flags_ = (flags_ & ~0x30u) | 8;
+    sounds_ = manager_ != nullptr;  // (+0x68 = the manager's +0x410)
     return true;
+}
+
+void DRCApplication::notice(i32 item) const {
+    // 0x101CF150: the game player's camera (the actor's 0x100DF330(4)) and the item at its object
+    if (!sounds_ || !manager_ || !player_) return;
+    const CAM_PlayableActorCamera* cam = player_->camera;
+    manager_->sounds().playItem(item, false, cam ? cam->object : nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
 }
 
 void DRCApplication::shownPhase(f32 dt) {
