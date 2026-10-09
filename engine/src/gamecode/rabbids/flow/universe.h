@@ -48,6 +48,13 @@ public:
     u32 loadingCine() const { return loadingCine_; }    // m_LoadingCine (CineEVT_BK_Loading.obj)
     u32 introCine() const { return introCine_; }        // m_IntroCine (CineEVT_INTRO.obj)
     f32 minimumSavingDisplayDuration() const { return minimumSavingDisplayDuration_; }  // +0x4C
+    // +0x10D5, an option of the block at +0x10D0 (its constructor 0x1018E0D0 sets it; the options'
+    // reset 0x1018E490, category 4, to "the audio language is the text one's", 0 for the Japanese
+    // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
+    // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
+    // texts; the tools' --subtitles clears it as the menu would
+    bool subtitlesOff() const { return subtitlesOff_; }
+    void subtitlesOffSet(bool off) { subtitlesOff_ = off; }
 
 private:
     std::unique_ptr<LoadingManager> loading_;
@@ -55,6 +62,7 @@ private:
     std::unique_ptr<zd_GameFlow> gameFlow_;
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
+    bool subtitlesOff_ = true;  // +0x10D5
 };
 
 }  // namespace rabbids

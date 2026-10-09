@@ -40,10 +40,13 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/dialog/dialog.h"
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/scripts/trigger_exec.h"
@@ -120,6 +123,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
 
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20
+    registerClass<HumanPuppetThird>();          // 0x10084230
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
     registerClass<PlayerManager>();             // 0x102DE340
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
@@ -177,6 +181,10 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MapOverwriter>();             // 0x10244230
     registerClass<MapOverwriter_PlayerStart>(); // 0x102448E0
     registerClass<MissionManager>();            // 0x102E9D50
+    registerClass<Dialog>();                    // 0x1017AF00
+    Dialog::methodsRegister();
+    registerClass<DialogManager>();             // 0x10299A40
+    DialogManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
     registerClass<DynLoading>();                // 0x101B1520

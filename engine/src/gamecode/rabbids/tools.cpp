@@ -34,6 +34,7 @@
 #include "rabbids/local_time.h"
 #include "rabbids/mat_anim_group.h"
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -370,6 +371,12 @@ public:
             case 4: return mm->reset(mission);
             default: return false;
         }
+    }
+    bool zd_SubtitlesShow(bool show) override {
+        Universe* u = Universe::instance();
+        if (!u) return false;
+        u->subtitlesOffSet(!show);
+        return true;
     }
     void zd_InventoryStateSet(const zd_InventoryStateInfo* state) override {
         PlayerManager* m = PlayerManager::instance();

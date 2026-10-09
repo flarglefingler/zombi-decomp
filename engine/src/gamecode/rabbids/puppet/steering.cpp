@@ -603,11 +603,11 @@ f32 Steering::sightSpeedMaxGet(const SteeringTarget& target) const {
     return sightScale_ * m;
 }
 
-void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit) {
-    // FUN_1027E6E0
+void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit, f32 rates[2]) {
+    // FUN_1027E6E0 (its third argument the rates, the steering's +0x204 from 0x1027F1E0)
     const f32* r = m.m;
     const core::Vec3 sight0{r[4], r[5], r[6]}, up0{r[8], r[9], r[10]};
-    f32 w[2] = {rates_[0], rates_[1]};
+    f32 w[2] = {rates[0], rates[1]};
     core::Vec3 d = target.dir;
     // +0x14D: category 3 (wall climbing) keeps the sight's own height and rebuilds the body from
     // it; categories 4, 2 and 6 slerp the up toward the ground's (FUN_10272740): not the player's
@@ -668,16 +668,16 @@ void Steering::sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bi
                 turned[i] = angle[i];
             }
         }
-        rates_[0] = w[0];
-        rates_[1] = w[1];
+        rates[0] = w[0];
+        rates[1] = w[1];
         const f32 sy = std::sin(turned[0]), cy = std::cos(turned[0]), sp = std::sin(turned[1]);
         const f32 cp = std::sqrt(1.0f - sp * sp);
         out = {cp * -sy, cp * cy, sp};
     } else {
         // At once: the rates the turn takes
         const f32 invDt = 1.0f / dt;
-        rates_[0] = yaw * invDt;
-        rates_[1] = invDt * pitch;
+        rates[0] = yaw * invDt;
+        rates[1] = invDt * pitch;
         out = l;
     }
     // The magic box's turn (custom flag 0x1000), unless the puppet is fully ragdolled (+0x282)

@@ -320,6 +320,9 @@ struct zd_FlowEvent {
         kNote = 6,      // something worth a line (text)
         kLoading = 7,   // the streaming: object's rabbids::DynLoading asked for state c (a 1) or dropped it (a 0);
                         // the loading manager took state c as loaded (a 2, no object)
+        kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
+                        // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
+                        // c the line), a subtitle shown (a 3, text) or hidden (a 4)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -401,6 +404,9 @@ public:
     // 0x1001E570), 1 validates it (0x10023F50), 2 validates the mission in silence (0x10023EE0), 3 the
     // objective in silence (0x10023FF0), 4 resets the mission (0x10021EC0); the method's result.
     virtual bool zd_MissionAct(i32 action, i32 mission, i32 objective) = 0;
+    // A test switch (docs/deviations.md 7): the universe's subtitles option (+0x10D5) as the options
+    // menu's item 7 toggles it (zd_player --subtitles: shown); false without the universe
+    virtual bool zd_SubtitlesShow(bool show) = 0;
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;

@@ -25,6 +25,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_MissionObjectiveIsValidated", 0, 0, &test::missionObjectiveIsValidated},  // 0x1002E640
     {"Test_MissionIsValidated", 0, 0, &test::missionIsValidated},                    // 0x1002E5E0
     {"Test_MissionIsActive", 0, 0, &test::missionIsActive},                          // 0x1002E5B0
+    {"Test_IsDialogFinished", 0, 0, &test::isDialogFinished},                        // 0x1002E3A0
 };
 }  // namespace
 

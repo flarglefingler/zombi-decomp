@@ -71,6 +71,7 @@ struct Mixer::Voice {
     f64 delayFrames = 0;       // output frames still to wait
     bool stopping = false;
     bool done = false;
+    bool paused = false;
 
     // Makes sure buf holds frames [floor(pos) - 7, floor(pos) + 8]. False when a stream is
     // starved (the block continues with silence).
@@ -232,6 +233,12 @@ void Mixer::stop(VoiceId id) {
     }
 }
 
+void Mixer::setPaused(VoiceId id, bool paused) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& v : voices_)
+        if (v->id == id) v->paused = paused;
+}
+
 bool Mixer::playing(VoiceId id) const {
     std::lock_guard<std::mutex> lock(mutex_);
     for (const auto& v : voices_) {
@@ -253,10 +260,11 @@ void Mixer::render(f32* out, u32 frames) {
     for (auto& vp : voices_) {
         Voice& v = *vp;
         if (v.done) continue;
-        if (v.stopping && !v.started) {
+        if (v.stopping && (!v.started || v.paused)) {
             v.done = true;
             continue;
         }
+        if (v.paused) continue;
         if (!v.source->ready()) continue;
         u32 first = 0;
         if (!v.started) {

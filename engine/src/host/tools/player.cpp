@@ -5,7 +5,7 @@
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T]
-//           [--teleport T,x,y,z,yawDeg]
+//           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -269,6 +269,8 @@ int main(int argc, char** argv) {
     bool flowLog = false;  // --flow: the game flow's states and events
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
+    bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
+    bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
         i32 action = 0, mission = 0, objective = 0;
@@ -325,6 +327,10 @@ int main(int argc, char** argv) {
             seqLog = true;
         } else if (a == "--missions") {
             missionLog = true;
+        } else if (a == "--dialogs") {
+            dialogLog = true;
+        } else if (a == "--subtitles") {
+            subtitles = true;
         } else if (a == "--mission") {
             static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
             char action[16] = {};
@@ -667,6 +673,18 @@ int main(int argc, char** argv) {
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
                 return core::format("loading %s %s %s", name.c_str(), e.a ? "asks for" : "drops", state.c_str());
             }
+            case zd_FlowEvent::kDialog: {
+                if (!dialogLog) return "";
+                const std::string line = lib.nameOf(u32(e.c));
+                switch (e.a) {
+                    case 1: return core::format("dialog %s plays (priority %d): %s", line.c_str(), e.b, e.text);
+                    case 2: return core::format("dialog rank %d refused (priority %d)", e.c, e.b);
+                    case 0: return core::format("dialog %s over", line.c_str());
+                    case 3: return core::format("subtitle shown: %s", e.text);
+                    case 4: return "subtitle hidden";
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -678,7 +696,7 @@ int main(int argc, char** argv) {
     };
     // (the play's frames numbered from 0)
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
@@ -707,7 +725,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
@@ -718,6 +736,8 @@ int main(int argc, char** argv) {
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
         std::printf("save: continued slot %d\n", continueSlot);
     }
+    // --subtitles: the option as the options menu's item 7 sets it (a test switch)
+    if (subtitles && !player.subtitlesShow(true)) std::fprintf(stderr, "--subtitles: no universe\n");
     // --profile: the save's state the spawn loads into the inventory
     if (!profile.empty() && !player.inventoryProfile(lib, profile)) {
         std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());

@@ -201,7 +201,7 @@ static int checkTexts(const big::Library& lib) {
                     std::string line = "?";
                     if (auto bytes = lib.read(t.lineKey)) {
                         try {
-                            line = txt::parseLine(res::Resource(std::move(*bytes))).front();
+                            line = txt::parseLine(res::Resource(std::move(*bytes))).languages.front().text;
                         } catch (const core::LoadError&) {
                         }
                     }

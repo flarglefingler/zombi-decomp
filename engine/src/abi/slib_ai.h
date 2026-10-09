@@ -12,6 +12,10 @@ namespace slib {
 
 class ai {
 public:
+    // vt+0x34 (0xC323A0): a sound's duration (s): its wave's (the sound's vt+0x14: a .set in play mode 7
+    // its audio language's file, 0x5E4E80, else its first file that has one) frames (+0x64) over its rate
+    // (+0x30); 0 without one
+    virtual f32 zd_SoundDurationGet(const zd_SLIB_Sound* sound) = 0;
     // vt+0x4C (0xC32510 -> 0x5CAD00): a switch variable's value for an owner (the kit whose
     // instances read it; 0 for a global variable), when there's a switch manager and variable < 0xFF.
     virtual void zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) = 0;
@@ -19,12 +23,20 @@ public:
     // 0x20, 8 -> 4, 4 -> 1, 0x20 -> 0x10, and 2 when bit 1 is clear; 0x20 always), `owner` the
     // kit its switch values come from, and returns the instance's handle (0 when nothing plays).
     virtual i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) = 0;
+    // vt+0x68 (0xC32D60, "SND_InstanceStop"): a stop request (SLib 0x5D5560(2): the fade-out inserts
+    // run); vt+0x6C (0xC32950, "SND_InstancePause") / vt+0x70 (0xC32A10, "SND_InstanceResume"): the
+    // instance's flag 0x800 set (0x5D5470) or cleared (0x5D5930)
+    virtual void zd_InstanceStop(i32 instance) = 0;
+    virtual void zd_InstancePause(i32 instance) = 0;
+    virtual void zd_InstanceResume(i32 instance) = 0;
     // vt+0x88 (0xC32B90): ids 0x6E..0x7D set the instance's parameter id - 0x6E, ids 0x96..0xB5
     // the global parameter id - 0x96 (the instance ignored).
     virtual void zd_InstanceParamSet(i32 instance, u32 id, f32 value) = 0;
     // vt+0x90 (0xC32AF0): the instance follows the object: its position when `position`, its
     // orientation when `orientation`, with `mode` (0xFF: all).
     virtual void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) = 0;
+    // vt+0x9C (0xC32C10, "SND_InstancePosSet"): the instance's position (its vt+0x1C)
+    virtual void zd_InstancePosSet(i32 instance, const core::Vec3* position) = 0;
     // vt+0xEC (0xC33180): a bank's item, null past its end.
     virtual const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) = 0;
 

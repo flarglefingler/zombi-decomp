@@ -6,11 +6,13 @@
 
 #include "abi/texts.h"
 #include "big/archive.h"
+#include "snd/slib/smp.h"
 #include "txt/text_file.h"
 
 // The engine's TeXTs::DialogSDK (abi/texts.h): a TXT modifier's text files, their entries by rank
-// and their lines, loaded once, in the current language. [I] The language index (DAT_00DA7658)
-// isn't traced: English, the lines' first string. docs/deviations.md T36.
+// and their lines, loaded once, in the current language. [I] The languages (DAT_00DA7650,
+// DAT_00DA7658) aren't traced: English, the lines' first block, for the texts and the voices.
+// docs/deviations.md T36.
 namespace txt {
 
 class DialogSdk final : public TeXTs::DialogSDK {
@@ -19,16 +21,34 @@ public:
     const char* zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
     u32 zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
 
+    i32 zd_AudioLanguageGet() override { return kEnglish; }  // vt+0x10 (0x6E22B0)
+    i32 zd_TextLanguageGet() override { return kEnglish; }   // vt+0x18 (0x6E22C0)
+    bool zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) override;
+    u32 zd_FileCountGet(zd_MDF* txt) override;
+    bool zd_EntrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) override;
+    u32 zd_EntryLinesGet(const TeXTs::zd_TextCursor* cursor, u32* lines) override;
+    const char* zd_LineTextGet(u32 line) override;
+    const char* zd_LineOutputGet(u32 line) override;
+    const zd_SLIB_Sound* zd_LineVoiceGet(u32 line) override;
+
 private:
+    // [I] LyN's language index for English: the lines' first block
+    static constexpr i32 kEnglish = 0;
+
     const TextFile* file(u32 key);
     // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field,
     // or its variant `sub` when it has that many (vt+0x2C; vt+0x30 passes −1, past any count)
     const TextFile::Entry* entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub);
-    const std::string* line(u32 key);
+    // 0x6E2950 on a cursor: its entry, null without one
+    static const TextFile::Entry* resolve(TeXTs::zd_TextCursor& cursor);
+    const Line* line(u32 key);
 
     const big::Library& library_;
     std::unordered_map<u32, std::unique_ptr<TextFile>> files_;  // null: failed
-    std::unordered_map<u32, std::unique_ptr<std::string>> lines_;
+    std::unordered_map<u32, std::unique_ptr<Line>> lines_;
+    // The voices handed out (zd_LineVoiceGet): the sound slib::ai plays stands for its resource as a
+    // bank's item does (snd/slib/smp.h: its key and SLib type), [I] where the exe hands the loaded .set
+    std::unordered_map<u32, snd::Bank::Item> voices_;
 };
 
 }  // namespace txt
