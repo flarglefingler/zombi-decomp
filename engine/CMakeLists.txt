@@ -499,10 +499,12 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
+  src/gamecode/rabbids/flow/game_flow_death.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
   src/gamecode/rabbids/flow/loading_manager.cpp
   src/gamecode/rabbids/flow/save_manager.cpp
+  src/gamecode/rabbids/flow/player_zombie_spawner.cpp
   src/gamecode/rabbids/flow/key_by_mission.cpp
   src/gamecode/rabbids/flow/map_overwriter.cpp
   src/gamecode/rabbids/flow/loading/synchro_loading.cpp
@@ -608,6 +610,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/enemy_manager.cpp
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_player_zombie.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template_methods.cpp
   src/gamecode/rabbids/bunny/horde/ai_horde.cpp
   src/gamecode/rabbids/bunny/horde/ai_horde_methods.cpp

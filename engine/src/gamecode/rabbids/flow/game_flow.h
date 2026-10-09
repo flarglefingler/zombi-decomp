@@ -57,7 +57,7 @@ public:
     // `post`, dispatched now). rabbids::SynchroLoading's (modes 5, 6), the GamePad map's travel (3),
     // Exec_ReloadWorldBeforeDying's (4)
     void levelChange(u32 state, i32 mapId, i32 mode, bool post);
-    // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0: [I] package 7)
+    // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0)
     bool lifeEnded() const { return lifeEnded_; }
     // 0x101A1490: the loading text's flag (+0x19; +0x1F set when it changes), which a door waiting for
     // its room's load sets (0x10155500, 0x101555D0). [I] Kept, not shown (the main menu's movie)
@@ -125,6 +125,12 @@ private:
     void loadingCineEnter();        // 0x1019D7B0
     void loadingCineExit();         // 0x1019D7F0
     void loadingCineUpdate();       // 0x1019D710
+    // The end of a life (rabbids/flow/game_flow_death.cpp).
+    void deathEnter();              // 0x1019EB40
+    void deathExit();               // 0x1019EE40
+    void deathUpdate(f32 dt);       // 0x1019E870
+    void deathBookkeeping();        // 0x101A03E0
+    void rebirthLoad();             // 0x101A0C70
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();
@@ -166,6 +172,7 @@ private:
     u32 flags_ = 0;               // +0x84
     i32 mapType_ = 4;             // +0x88
     f32 clock_ = 0;               // +0x94: the flow's clock since the session began
+    f32 deathTime_ = 0;           // +0x98: the death screen's timer
     i32 mapId_ = 0;               // +0xA8 (an EnumRef: its value)
     u32 stateToLoad_ = 0;         // +0xB0: the level state to load
     u32 rebirthState_ = 0;        // +0xB4

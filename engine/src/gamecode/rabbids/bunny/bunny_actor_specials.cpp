@@ -169,32 +169,8 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             p->effects().spitterSmokeStart();
         }
     }
-    evolved_ = t.evolved;  // +0xD25
-    if (evolved_) {
-        // The evolved zombie: the stats, running (speed category 3, full rage), and the health at
-        // once (vt+0xE0 with the difficulty's coefficient: [I] Normal, 1)
-        maxHealth_ = evolveStats_.health;
-        punchDamage_ = evolveStats_.punch;
-        speedCategory_ = 3;
-        rage_ = 1.0f;
-        headshotMultiplierSet(evolveStats_.headshot);
-        healthSet(1.0f * maxHealth_, false, true);
-    }
-    // 0x100993E0: the super zombie (+0xD24): the stats, running, its body's rush map (0x10087170)
-    // and look (CharacterVFX 0x1026AA30), the health at once (0x100967E0, [I] Normal)
-    superZombie_ = t.superZombie;
-    if (superZombie_) {
-        maxHealth_ = superStats_.health;
-        punchDamage_ = superStats_.punch;
-        headshotMultiplierSet(superStats_.headshot);
-        speedCategory_ = 3;
-        rage_ = 1.0f;
-        if (BaseEnemy_Puppet* p = body()) {  // vt+0xA4
-            if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
-            p->effects().superLookStart();
-        }
-        healthSet(1.0f * maxHealth_, false, true);
-    }
+    evolvedSet(t.evolved);
+    superZombieSet(t.superZombie);
     stuckSet(t.stuckZombie, t.stuckType);  // 0x10099340, the stuck zombie
     screamer_ = t.screamer;  // +0xCEC
     if (screamer_) {
@@ -224,6 +200,36 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
     // the serum callback's generics (+0x8D0 vt+0xFC / 0xF8 with 0x1000032): [I] the serum callback
     // isn't mirrored (the auto-injector, the inventory), nor the extraction (the GamePad)
     doctor_ = t.doctor;
+}
+
+void BunnyActor::evolvedSet(bool on) {
+    // 0x100960D0: +0xD25 and, when enabled, the evolved stats, speed, rage and full health.
+    evolved_ = on;
+    if (!on) return;
+    maxHealth_ = evolveStats_.health;
+    punchDamage_ = evolveStats_.punch;
+    speedCategory_ = 3;
+    rage_ = 1.0f;
+    headshotMultiplierSet(evolveStats_.headshot);
+    healthSet(1.0f * maxHealth_, false, true);  // 0x100967E0, Normal difficulty
+    linkTypesSet();  // our cached 0x100975C0 result now includes the climbing links
+}
+
+void BunnyActor::superZombieSet(bool on) {
+    // 0x100993E0: +0xD24, the super stats, rush map, look and full health.
+    superZombie_ = on;
+    if (!on) return;
+    maxHealth_ = superStats_.health;
+    punchDamage_ = superStats_.punch;
+    headshotMultiplierSet(superStats_.headshot);
+    speedCategory_ = 3;
+    rage_ = 1.0f;
+    if (BaseEnemy_Puppet* p = body()) {  // vt+0xA4
+        if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
+        p->effects().superLookStart();
+    }
+    healthSet(1.0f * maxHealth_, false, true);  // 0x100967E0, Normal difficulty
+    linkTypesSet();
 }
 
 void BunnyActor::linkTypesSet() {

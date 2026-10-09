@@ -153,6 +153,7 @@ public:
     void zd_StartOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
         hasStartOverride_ = m != nullptr;
+        startOverrideUsed_ = false;
     }
     const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
@@ -218,6 +219,15 @@ public:
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
     u32 wogOf(i32 family) const;
+    // 0x102D8FB0 / 0x1026E3A0: the next survivor in m_NameDatabase and its body table picks.
+    struct Survivor {
+        u32 index = 0;
+        bool woman = false;
+        std::array<i32, 11> spawn{}; // family, template, shape, head, skin set/color, materials/colors, voice
+    };
+    Survivor survivorNext(i32 current, std::vector<u8>& used);
+    std::vector<u8> survivorUsed() const;
+    void survivorUsedSet(const std::vector<u8>& used);
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -305,11 +315,18 @@ private:
     bool forceUseNetworkPlayer_ = false;  // +0x44
     core::Mat4 startOverride_ = core::Mat4::identity();
     bool hasStartOverride_ = false;
+    bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
+    struct NameEntry {
+        reflx::View spawn;
+        bool reusable = false, used = false;
+        bool woman = false;
+    };
+    std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)
     struct WogData {
         i32 family = 0;

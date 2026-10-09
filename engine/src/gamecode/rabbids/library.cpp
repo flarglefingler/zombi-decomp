@@ -6,6 +6,7 @@
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/flow/player_zombie_spawner.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
@@ -160,6 +161,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
     AI_Spawner_Template::methodsRegister();
     registerClass<AI_Horde>();                  // 0x10173320
     AI_Horde::methodsRegister();

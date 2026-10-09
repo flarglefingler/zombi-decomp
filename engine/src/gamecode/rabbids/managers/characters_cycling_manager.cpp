@@ -158,6 +158,37 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
     return actorObject;
 }
 
+zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, i32 shape,
+                                                     i32 head, i32 skinSet, i32 skinColor, bool infected) {
+    // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
+    // have zero keys, so 0x102BD420 selects from the character kit's outfit manager at
+    // family + mode (mode 3 for the infected former survivor, 2 for the uninfected fake).
+    auto it = outfits_.find(family + (infected ? 3 : 2));
+    if (it == outfits_.end()) return nullptr;
+    zd_OBJ* model = outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
+    if (!model) return nullptr;
+    zd_OBJ* body = model->zd_Duplicate(false);
+    if (!body) return nullptr;
+    zd_OBJ* fixed = zombieFixedPart_ ? g_ai_EngineInterface->zd_ObjectGet(zombieFixedPart_) : nullptr;
+    fixedPartInsert(fixed, body);  // 0x102BD4A0 -> 0x102BD620
+    zd_OBJ* actorObject = g_AIFunctionTable->OBJ_Duplicate(actorTemplate);
+    Actor* actor = actorObject ? instanceOf<Actor>(actorObject) : nullptr;
+    if (!actor) {
+        g_AIFunctionTable->OBJ_DestroyRequest(body);
+        if (actorObject) g_AIFunctionTable->OBJ_DestroyRequest(actorObject);
+        return nullptr;
+    }
+    if (Puppet* puppet = instanceOf<Puppet>(body)) actor->puppetSet(puppet);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body)) {
+        shapes->familyManagerSet(family);  // 0x102BD4A0, Shape_Manager +0xB4
+        shapes->picksMake(shape, -1, head, skinSet, skinColor, 0);
+        shapes->zd_PuppetSetup(nullptr, body, infected ? 0 : 2, true);
+    }
+    if (AIManager::instance() && instanceOf<BunnyPuppet>(body))
+        voiceMerge(body, fixed, outfit != 2 || family == 0x1B, false);  // 0x102BD4A0
+    return actorObject;
+}
+
 zd_OBJ* CharactersCyclingManager::specialMake(zd_OBJ* actorTemplate, i32 special) {
     // 0x102BCC80
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

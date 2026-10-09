@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Focused game-flow package 7 death, rebirth and previous-survivor checks.
+
+Uses the installed game Data and temporary save folders. No audio or game files enter the repo.
+"""
+
+from pathlib import Path
+import os
+import re
+import shutil
+import struct
+import sys
+import tempfile
+
+from check_saves import DATA, PLAYER, child, read_save, run, value
+
+
+def character(node):
+    spawn = child(node, "m_SpawnData")
+    return (value(child(spawn, "m_Family"), "m_value"),
+            value(child(spawn, "m_Template"), "m_value"),
+            value(spawn, "m_ShapeIdx"))
+
+
+def main():
+    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
+    with tempfile.TemporaryDirectory(prefix="zd-death-check-") as tmp:
+        folder = Path(tmp)
+        assert not list(folder.iterdir()), "death fixture must start without a save"
+        result = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                     "--start", "-11,-14.278,60.92,180",
+                     "--give", "WPN_HandGunBrowningMP_Entity,6,9",
+                     "--input", "500 .;2 Enter;75 .", "--every", "60",
+                     "--paf", "0x1008001,1000,2", "--flow", "--inventory",
+                     "--loot-zombie", "9.3")
+        assert "flow event 0x15 posted" in result and "flow enter 0x1b" in result
+        recap = re.search(r"(?:B)?(\d+) flow death: recap score (\d+) best (\d+) deaths (\d+)", result)
+        assert recap and int(recap[1]) >= 300 and recap[4] == "1", "3-second recap failed"
+        assert "flow level change: ADD190F0, map 1, mode 2" in result
+        assert result.count("flow enter 0x14") == 2, "did not wake in the Safe House"
+        assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 2", result)
+        assert "player zombie loot handed over" in result
+        assert re.search(r"inventory .*3:1 6/.*4:101 9/20", result), "old gun and ammo not handed over"
+        assert re.search(r"inventory .*0:503 1/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
+
+        profile = read_save(folder, "ZombiU_data_0", 2)
+        read_save(folder, "ZombiU_info_0", 2)
+        player = child(profile, "player")
+        assert character(child(child(player, "state"), "character")) == (12, 2, 19), "next survivor not casual woman"
+        assert value(child(child(player, "state"), "character"), "name") == 1
+        zombie = child(player, "lastZombie")
+        assert character(child(zombie, "CharacterDNA")) == (12, 1, 18), "old survivor's body not retained"
+        assert value(child(zombie, "world"), "m_value") == 1 and not value(zombie, "fakePlayerZombie")
+        pos = value(zombie, "position")
+        assert abs(pos[0] + 11) < .01 and abs(pos[1] + 14.278) < .01
+        items = [(value(i, "type"), value(i, "count")) for i in child(child(zombie, "inventory"), "items").children]
+        assert items == [(1, 6), (101, 9)], items
+        assert value(child(player, "stats"), "deaths") == 1
+        print("ok  no prior save: death, 3-second recap, casual-woman rebirth, loadout, old zombie and loot")
+
+        continued = run(folder, "--continue", "0", "--input", "30 .", "--flow", "--inventory")
+        assert "save: continued slot 0" in continued
+        assert "player zombie spawned at -11.000 -14.278" in continued
+        assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
+        print("ok  fresh-process continue restores the new survivor and the old zombie")
+
+        # Mng_Score.reflx's 500/2000 boundaries drive 0x102373B0. Change only the
+        # dead survivor's saved score, then let each fresh process spawn that corpse.
+        score_field = child(zombie, "ScoreWhenDead")
+        for score, expected, hp, door in ((499, None, None, None), (500, "evolved", 700, 2.0),
+                                          (1999, "evolved", 700, 2.0), (2000, "super", 950, 1.0)):
+            scored = folder / f"score-{score}"
+            scored.mkdir()
+            for original in folder.glob("ZombiU_*"):
+                shutil.copy(original, scored / original.name)
+            raw = bytearray((scored / "ZombiU_data_0").read_bytes())
+            struct.pack_into("<I", raw, score_field.off, score)
+            size = len(raw) - 16
+            words = struct.unpack_from(f"<{size // 4}I", raw, 16)
+            struct.pack_into("<I", raw, 4, sum(words) & 0xFFFFFFFF)
+            (scored / "ZombiU_data_0").write_bytes(raw)
+            output = run(scored, "--continue", "0", "--input", "30 .", "--flow")
+            assert "player zombie spawned" in output
+            variant = re.search(r"death: player zombie score \d+, variant (\w+), hp (\d+), door ([\d.]+)", output)
+            assert (variant[1] if variant else None) == expected, (score, variant)
+            if variant:
+                assert int(variant[2]) == hp, (score, variant[2])
+                assert float(variant[3]) == door, (score, variant[3])
+        print("ok  previous survivor evolves at score 500 and becomes super at 2000")
+
+        john = folder / "john"
+        john.mkdir()
+        fake = run(john, "--wog", "M01M02_SafeHouseRoomSASS", "--input", "60 .",
+                   "--flow", "--inventory", "--loot-zombie", "0.3")
+        assert "fake 1, loot 3" in fake and "backpack 1" in fake
+        assert re.search(r"inventory .*1:1 8/-1 2:101 9/20 3:202 1/-1", fake)
+        print("ok  John Doe hands over the bug-out bag and his three items")
+
+        survival = folder / "survival"
+        survival.mkdir()
+        over = run(survival, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                   "--start", "-11,-14.278,60.92,180", "--survival",
+                   "--input", "500 .;2 Enter;30 .", "--every", "200",
+                   "--paf", "0x1008001,1000,2", "--flow")
+        assert "death: profile marked game over" in over and "flow enter 0x1c" in over
+        assert "death: the previous survivor's zombie recorded" not in over
+        assert "rebirth: player state replaced" not in over
+        assert value(read_save(survival, "ZombiU_data_0", 2), "gameover") == 1
+        print("ok  Survival death saves game-over and goes to credits")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (AssertionError, OSError) as error:
+        print(f"FAIL {error}", file=sys.stderr)
+        sys.exit(1)
