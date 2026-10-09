@@ -135,7 +135,8 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
     if (!v) return 0;
     const std::vector<zd_OBJ*> objects = paramObjects(*v, "m_objects");
     bool r = false;
-    if (v->i32Field("m_type").value_or(0) == 0) {
+    // (m_type and m_invertResult are bools: the decoded struct's bytes, 0x10031AA2)
+    if (!v->boolField("m_type").value_or(false)) {
         size_t i = 0;
         while (i < objects.size() && objects[i] && test(objects[i]) != 0) i++;
         r = i == objects.size();
@@ -146,7 +147,7 @@ i32 multiGao(const reflx::zd_MethodParams* p, i64 (*test)(zd_OBJ*)) {
                 break;
             }
     }
-    if (v->i32Field("m_invertResult").value_or(0) != 0) r = !r;
+    if (v->boolField("m_invertResult").value_or(false)) r = !r;
     return r ? 1 : 0;
 }
 }  // namespace

@@ -4,6 +4,7 @@
 #include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/key_by_mission.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -76,6 +77,10 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
+        const reflx::View w = mng.element("m_WogList", i);
+        wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
+    }
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
@@ -112,6 +117,26 @@ void PlayerManager::zd_Init() {
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }
+
+u32 PlayerManager::wogOf(i32 family) const {
+    // 0x102DB6C0: the first entry of that family's value
+    for (const WogData& w : wogList_)
+        if (w.family == family) return w.wog;
+    return 0;  // DAT_10397C98
+}
+
+bool zd_KeySlotJustPressed(i32 slot, bool force) {
+    // 0x100015C0
+    if (!force && g_io_Interface && !g_io_Interface->zd_WindowActive()) return false;
+    if (slot < 0 || slot >= 128) return false;
+    const i32 key = kSlotKeys[slot];
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (key < 0) {
+        // (a mouse button: -key, the wheel's included)
+        return ai.IO_MouseButtonJustPressed(-key) != 0;
+    }
+    return ai.IO_KeyboardKeyJustPressed(key) != 0;
+}
 
 zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
@@ -165,7 +190,8 @@ void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
     if (index != 0 || !active_ || !actor_) return;
-    spawn(hasStartOverride_ ? startOverride_ : m);
+    // (the tools' start places the session's first spawn only: an area change's start is the level's)
+    spawn(hasStartOverride_ && !spawned_ ? startOverride_ : m);
 }
 
 bool PlayerManager::createPlayer() {

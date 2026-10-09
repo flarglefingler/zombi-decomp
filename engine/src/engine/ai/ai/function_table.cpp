@@ -108,6 +108,7 @@ AIFunctionTable build() {
     t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
     t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
+    t.MTH_FloatBlend = mth::MTH_FloatBlend;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;

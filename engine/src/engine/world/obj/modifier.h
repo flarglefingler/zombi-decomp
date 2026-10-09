@@ -45,7 +45,7 @@ public:
     virtual void apply(f32 dt) {}
     // The modifier's apply flag (+0xC bit 2; MDF_ControlApplySet, 0x752A30): the object pass
     // (0x63D530) applies only the modifiers that have it. [I] The files' own (the header's bit 0,
-    // 0x63EBC0) isn't read for every class: a modifier starts applied.
+    // 0x63EBC0) is read by the AI, COB and ANI modifiers; the other classes' start applied.
     bool applied() const { return applied_; }
     // (virtual: the COB modifier's is its instance's, which the DYN's candidates test, cob/modifier.h)
     virtual void appliedSet(bool on) { applied_ = on; }

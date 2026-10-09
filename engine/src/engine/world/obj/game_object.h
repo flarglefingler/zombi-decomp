@@ -77,6 +77,16 @@ public:
     // [I] A level object the world runs (wor::Objects::loadLevel): its visuals and lights are the
     // scene's draws and lights, which follow it (k3d::ObjectPlacement), not run-time items.
     bool zd_level = false;
+    // [I] The level world it was taken in from (k3d::SceneAiObject::worldKey), which an area change's
+    // unload drops it with (wor::Objects::worldsDrop; the exe's objects belong to their world's lists)
+    u32 zd_worldKey = 0;
+    bool zd_unloaded = false;  // destroyed with its world (its scene draws went with the scene)
+    // [I] The world's order of the objects it took in (wor::Objects::add, from 1), and the one being
+    // applied in the object pass when this one came in (0 none: the universe, the worlds' modifiers,
+    // the callbacks, a load), which an area change's unload follows to the copies a dropped object
+    // made (wor::Objects::worldsDrop; docs/deviations.md T80)
+    u32 zd_serial = 0;
+    u32 zd_maker = 0;
     u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)
     u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 

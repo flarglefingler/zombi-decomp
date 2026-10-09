@@ -441,6 +441,10 @@ public:
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
+    // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
+    // screen's torch counts, 0x101FCFD0)
+    f32 batteryMinToBlink() const { return minToBlink_; }
+    f32 batteryMinToOrange() const { return minToOrange_; }
     f32 flashLightFactor() const { return flashLightFactor_; }  // the last update's intensity factor
 
     // Exec_SwitchPlayerFlashLightMode (0x10022F90), the scripts' way to drive the torch: 0 clears
@@ -684,6 +688,7 @@ private:
     f32 fillinSpeed_ = 0;                        // +0xA68 m_flashLight_BatterieFillinSpeed
     f32 batteryTimeout_ = 0;                     // +0xA6C m_flashLight_BatterieTimeout
     f32 minToBlink_ = 0;                         // +0xA70 m_flashLight_BatterieMinToBlink
+    f32 minToOrange_ = 0;                        // +0xA74 m_flashLight_BatterieMinToOrange
     zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
     zd_OBJ* flashLight_ = nullptr;               // +0xE68: the torch, a copy of the template

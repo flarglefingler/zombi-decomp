@@ -76,7 +76,7 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
     if (!questPath) {
         if (!mapPiece) {
             placed = place(type, count, countMax, false, true, matrix);
-            // (something placed: the GamePad's notice, 0x101CF150(1): the screen's)
+            if (0 < placed) notice(1);  // 0x101CF150 (the campaign's)
             // A weapon with nothing equipped: behaviour 0x25 (mode 2, the type) started resumably,
             // unless the puppet's signal list 0x177C is live (0x100D8920, 0x10253DA0)
             if (((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F) && equipped_ == -1) {  // 0x100E0630
@@ -105,7 +105,8 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
                 }
             }
             q->add(t, n);
-            // (The campaign's GamePad notice 0x101CF150(1): the screen's; added and one of
+            notice(1);  // 0x101CF150 (the campaign's)
+            // (Added and one of
             // 0x101FFDE0's types: the actor's object's score notices 0x10024280 / 0x102A80E0(…, 6),
             // the objectives', not mirrored; on (+0xA4): FIRe vt+0x84(2, +0x938, 1, 1), the
             // screen's)
@@ -246,8 +247,12 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
 
 bool AppInventory::fits(i32 type, i32 count) const {
     // 0x101F8620 (the campaign's: a map piece is refused by its first test, which only the versus
-    // modes pass). Full: the GamePad's message 0x1A (0x101CF150, the screen's) and false
+    // modes pass). Full: the application's notice 0x1A (0x101CF150) and false
     (void)count;
+    auto full = [this] {
+        notice(0x1A);  // 0x101CF150
+        return false;
+    };
     if (type == 0x218 || (0x258 < type && type < 0x267)) return true;
     if (questItem(type)) {
         // Not naked, or not a little or medium backpack: the quest items' application's fit
@@ -276,7 +281,7 @@ bool AppInventory::fits(i32 type, i32 count) const {
                 if (s.type == -1) return true;
                 if (s.type == type && stackRoom(s)) return true;
             }
-            return false;
+            return full();
         }
         if (nbHolster_ < 1) {
             for (i32 i = 0; i < 12; i++) {
@@ -284,30 +289,30 @@ bool AppInventory::fits(i32 type, i32 count) const {
                 if (s.type == -1) return true;
                 if (s.type == type && stackRoom(s)) return true;
             }
-            return false;
+            return full();
         }
         for (i32 i = 0; i < nbHolster_; i++) {
             const Slot& s = holsters_[size_t(i)];
             if (s.type == -1) return true;
             if (s.type == type && stackRoom(s)) return true;
         }
-        return false;
+        return full();
     }
     // Anything else: a free entry (dressed: among the slots in use and the holsters; naked: the
     // first 12 slots, or the holsters)
     if (!naked_) {
         for (i32 i = 0; i < nbSlot_ + nbHolster_; i++)
             if (entry(i).type == -1) return true;
-        return false;
+        return full();
     }
     if (nbHolster_ < 1) {
         for (i32 i = 0; i < 12; i++)
             if (slots_[size_t(i)].type == -1) return true;
-        return false;
+        return full();
     }
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == -1) return true;
-    return false;
+    return full();
 }
 
 }  // namespace rabbids

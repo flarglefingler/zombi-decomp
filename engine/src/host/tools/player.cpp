@@ -92,6 +92,7 @@
 // start, the HUD's active text, the gauges' events (docs/formats/fire.md 7); and every change of a
 // movie element's property the gamecode sets ("frame time hud player element.property = value",
 // "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
+// An event to a GamePad's movie (players 1, 2, 5, 7) repeating its player's last isn't printed again.
 // --rumble prints each motor pulse that would be sent to the XInput pad (16-bit force, milliseconds).
 // --gore (docs/gameplay/gore.md 13) prints the effects as the gamecode makes them: a line per effect
 // object spawned ("gore spawn fxN template by object bone pos X Y Z": its template, the object of
@@ -275,6 +276,16 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<CustomBitsSet> customBits;
+    // --mdf-active OBJECT,CLASS,RANK,ON,T (any number): a level object's modifier of that component class
+    // and rank switched on or off at T seconds, before the frame, as Exec_MdfActive switches one (a test
+    // switch: a cinematic's stop exec, rabbids::ActivatorEvent's, which isn't mirrored); OBJECT a name
+    // or a hex key (several objects share a name)
+    struct MdfActive {
+        std::string object;
+        i32 type = 0, rank = 0, on = 0;
+        f32 start = 0;
+    };
+    std::vector<MdfActive> mdfActives;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -324,6 +335,17 @@ int main(int argc, char** argv) {
             }
             c.name = v.substr(0, comma);
             customBits.push_back(c);
+        } else if (a == "--mdf-active") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            MdfActive m;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%i,%i,%i,%f", &m.type, &m.rank, &m.on, &m.start) != 4) {
+                std::fprintf(stderr, "--mdf-active needs OBJECT,CLASS,RANK,ON,T (e.g. 0xADD19835,0x45,1,1,2)\n");
+                return 2;
+            }
+            m.object = v.substr(0, comma);
+            mdfActives.push_back(m);
         } else if (a == "--input") {
             script = value();
         } else if (a == "--fps") {
@@ -515,6 +537,15 @@ int main(int argc, char** argv) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
+    // An area change's level (docs/gameplay/flow/streaming.md 4): the sound world built again (the
+    // previous one kept: the doors' binds point into it)
+    std::vector<std::unique_ptr<snd::SoundWorld>> soundWorldsGone;
+    player.setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+        if (!soundWorld) return;
+        soundWorldsGone.push_back(std::move(soundWorld));
+        soundWorld = std::make_unique<snd::SoundWorld>(*sound, s);
+        player.setSoundWorld(soundWorld.get());
+    });
     player.setLocalSecond(localSecond);
     if (critRoll) player.criticalRollForce(true);
     // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
@@ -525,10 +556,20 @@ int main(int argc, char** argv) {
         player.setPadRumbleOutput([&](i32 pad, u16 low, u16 high, u32 ms) {
             std::printf("%6u %7.3f rumble pad %d low %u high %u duration_ms %u\n", hudFrame, hudFrame * dt, pad, low, high, ms);
         });
+    // The GamePad's movies (FIRe's players 1, 2, 5 and 7: the applications' screens, docs/formats/
+    // fire.md 3): an event repeated as it was last sent to the same player isn't printed again (the
+    // inventory's screen sends setSlotPositionEvent every frame)
+    auto gamePadMovie = [](u32 fp) { return fp == 1 || fp == 2 || fp == 5 || fp == 7; };
+    std::map<u32, std::string> gamePadLast;
     if (hud)
         player.setFireEventLog([&](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
             std::string list;
             for (const std::string& x : args) list += (list.empty() ? "\"" : ", \"") + x + "\"";
+            if (gamePadMovie(fp)) {
+                const std::string line = name + "(" + list + ")";
+                if (gamePadLast[fp] == line) return;
+                gamePadLast[fp] = line;
+            }
             std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
                         sent ? "" : " no movie");
         });
@@ -1505,6 +1546,12 @@ int main(int argc, char** argv) {
                     const bool done = player.customBitsSet(lib, c.name, c.set, c.clear);
                     std::printf("%6u %7.3f custom bits %s +0x%X -0x%X%s\n", frame, frame * dt, c.name.c_str(), c.set, c.clear,
                                 done ? "" : " (no object)");
+                }
+            for (const MdfActive& m : mdfActives)
+                if (frame == u32(std::lround(m.start / dt))) {
+                    const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
+                    std::printf("%6u %7.3f mdf active %s class 0x%X rank %d %s%s\n", frame, frame * dt, m.object.c_str(), m.type,
+                                m.rank, m.on ? "on" : "off", done ? "" : " (no modifier)");
                 }
             player.frame(dt, step.input);
             frame++;

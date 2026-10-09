@@ -67,7 +67,25 @@ public:
     void setLevelState(u32 state, const std::vector<u32>& worlds) {
         state_ = state;
         stateWorlds_ = worlds;
+        if (levelWorlds_.empty()) levelWorlds_ = worlds;
     }
+    // The worlds the host built the level from (the scene, the collision, the navigation: the state's
+    // slot 0, or more with zd_viewer --all-slots or a world list), which an area change keeps or drops;
+    // the state's worlds by default
+    void setLevelWorlds(const std::vector<u32>& worlds) { levelWorlds_ = worlds; }
+    // The area change (docs/gameplay/flow/streaming.md 4): the loader's commit of another level state
+    // (wor::Loading, abi/loading.h) swaps the level here (player_session_level.cpp): the worlds the new
+    // state doesn't name in any slot dropped with their objects, own modifiers and navigation, the
+    // scene, collision and sectors built again for the kept and the new slot-0 worlds, the new worlds'
+    // objects, own modifiers and navigation loaded. [I] A whole rebuild of the host's level and no
+    // loading thread (docs/deviations.md T80). `changed`: the host's views of the new scene (its
+    // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
+    // session's life (the host's views and the destroyed objects' links point into them until the
+    // frame's end)
+    void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) { levelChanged_ = std::move(changed); }
+    // The level state loaded now (the boot's, then an area change's)
+    u32 levelState() const { return state_; }
+    const std::vector<u32>& levelWorlds() const { return levelWorlds_; }
     // The session's start, once, in two steps: the load (the universe, the kit's managers, the level's
     // objects, the worlds' modifiers' instances; `start`: zd_PlayerStartSet's test switch,
     // abi/tools.h, null the game's), then the run to play (the worlds' modifiers' init, then frames of
@@ -221,6 +239,11 @@ public:
     // OBJ_CustomBitsSet does (a test switch for what its interaction does, docs/deviations.md 7);
     // false without the object
     bool customBitsSet(const big::Library& library, const std::string& name, u32 set, u32 clear);
+    // zd_player --mdf-active: the level object `object`'s (a name, or a hex key: several objects share a
+    // name) modifier of component class `type` and rank `rank` (OBJ_MDFGet's) switched on or off, as
+    // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
+    // docs/deviations.md 7); false without the object or the modifier
+    bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     int spawnerEvolved(const big::Library& library, const std::string& name);
@@ -304,6 +327,7 @@ private:
     // are in its worlds
     motion::Physics motion_;
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
+    std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
     wor::Objects objects_;
@@ -311,6 +335,14 @@ private:
     std::unique_ptr<ai::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;
+    std::vector<u32> levelWorlds_;
+    std::function<void(const k3d::Scene&, cob::World&)> levelChanged_;
+    // The area changes' scenes and collisions, the last one current (levelSwap)
+    std::vector<std::unique_ptr<k3d::Scene>> levelScenes_;
+    std::vector<std::unique_ptr<cob::World>> levelCollisions_;
+    // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
+    // world to load
+    bool levelSwap(u32 state);
     u32 startFrames_ = 0;
     physics::Queries physics_;
     snd::SlibAi slibAi_;
@@ -321,6 +353,7 @@ private:
     k3d::TextureProjectorManager projectors_;
     navigation::EditorImplementation navEditor_{navigation_};
     std::vector<std::unique_ptr<nav::Modifier>> navModifiers_;
+    std::vector<u32> navWorlds_;  // each navigation modifier's world
     wor::WorldCallbacks callbacks_;
     ai::Engine engine_;
     io::PadInterface pads_;

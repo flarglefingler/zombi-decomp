@@ -355,6 +355,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
     obj::GameObject* o = enter(std::move(read), &so.transform, [&](obj::GameObject& g) {
         g.volume = so.volume;
         g.zd_level = true;
+        g.zd_worldKey = so.worldKey;
         for (const auto& m : g.modifiers()) {
             if (auto* c = dynamic_cast<cob::Modifier*>(m.get()); c && collision_) {
                 for (cob::Instance& i : collision_->instances)
@@ -415,6 +416,15 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
 }
 
 obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
+    // The object's init (0x632250, unless its control bit 0x4000000: [I] never set here): its pause
+    // flags (+0x18 & 0x300000, and 0xC000) cleared, then set from the world's pauses for a pausable
+    // object, so an object made while the world is paused (an area change's, during the loading) waits
+    // for the unpause
+    o->flags &= ~0x30C000u;
+    if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
+    if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
+    o->zd_serial = ++serial_;
+    o->zd_maker = applying_;
     objects_.push_back(std::move(o));
     return objects_.back().get();
 }
@@ -453,6 +463,68 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
         LOG_WARN("world %08X (%s): %s", worldKey, library_.nameOf(worldKey).c_str(), e.what());
     }
     return n;
+}
+
+size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
+    // 0x610FD0's part for the objects: the dropped worlds' objects destroyed (their gamecode instances'
+    // destructors run at the flush, 0x632A60), their own modifiers destroyed now ([I] after the object
+    // pass's universe apply, which commits: the pass applies the worlds' modifiers after it)
+    size_t n = 0;
+    std::unordered_set<u32> gone;
+    for (obj::GameObject* o : level_)
+        if (!o->destroyed && worlds.count(o->zd_worldKey)) {
+            o->zd_unloaded = true;
+            destroy(*o);
+            gone.insert(o->zd_serial);
+            n++;
+        }
+    // [I] The copies those objects made, and the copies those made (a spawner's zombie, its outfit, its
+    // effects), destroyed with them: the exe deletes every copy at the loading's end (WOR_Reinit,
+    // 0x601BC0) and makes the player again, which isn't mirrored (docs/deviations.md T80); the copies
+    // the session made (the player's) stay. They go as OBJ_DestroyRequest destroys (control 0x1000000:
+    // an entity's BeforeDestroy_CB, its teardown out of the managers' lists, runs), [I] for the
+    // managers' reset at the loading's end
+    for (const auto& o : objects_)
+        if (o->duplicated && !o->destroyed && o->zd_maker && gone.count(o->zd_maker)) {
+            o->control |= obj::GameObject::kControlDestroyRequested;
+            destroy(*o);
+            gone.insert(o->zd_serial);
+            copiesDropped_++;
+        }
+    std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
+    std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) { return worlds.count(m->objectKey()) != 0; });
+    return n;
+}
+
+void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
+                       const std::vector<k3d::SceneAiObject>* placed) {
+    // [I] The level's collision, sectors and placed objects built again for the worlds an area change
+    // keeps and adds (docs/deviations.md T80): the kept level objects' COBs linked to the new
+    // instances (by their object and .coi, as takeIn links them), every object placed again in the
+    // new sectors, the placed objects' index rebuilt
+    collision_ = collision;
+    sectors_ = sectors;
+    setPlaced(placed);
+    for (obj::GameObject* o : level_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers()) {
+            auto* c = dynamic_cast<cob::Modifier*>(m.get());
+            if (!c) continue;
+            const bool on = c->applied();
+            c->link(nullptr);
+            if (!collision_) continue;
+            for (cob::Instance& i : collision_->instances)
+                if (i.objectKey == o->key() && i.coiKey == c->fileKey()) {
+                    // (its apply flag and its matrix kept: the object's)
+                    c->link(&i);
+                    c->appliedSet(on);
+                    c->stateChange(2);
+                    break;
+                }
+        }
+    }
+    for (const auto& o : objects_)
+        if (!o->destroyed && !(o->flags & obj::GameObject::kFlagTableShape)) place(*o);
 }
 
 void Objects::worldModifiersInit() {
@@ -556,7 +628,9 @@ void Objects::pass(f32 dt) {
                     o->zd_MatrixSetM44(&m);
                 }
             }
+            applying_ = o->zd_serial;
             o->apply(dt);
+            applying_ = 0;
             for (; seen < objects_.size(); seen++) {
                 obj::GameObject& made = *objects_[seen];
                 if (applies(made) && rank <= made.applyRank) lists[made.applyRank].push_back(&made);
@@ -652,7 +726,7 @@ void Objects::flush() {
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its
     // scene draws hidden from then on (the world drops the object and its visuals with it)
     for (const obj::GameObject* o : level_) {
-        if (!o->destroyed) continue;
+        if (!o->destroyed || o->zd_unloaded) continue;
         k3d::ObjectPlacement g;
         g.objectKey = o->key();
         g.transform = o->matrix;

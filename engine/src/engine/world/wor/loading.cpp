@@ -14,19 +14,37 @@ void Loading::zd_Request(const u32* keys, u32 count) {
         committedFrames_ = 0;
         return;
     }
-    if (swap_ && swap_(state)) {
-        states_ = {state};
-        status_ = loading::kCommitted;
-        committedFrames_ = 0;
+    // [I] Another state: loaded at once, the current worlds kept until the commit
+    if (!swap_) {
+        LOG_ERROR("loading: %08X: another level state can't be loaded (no swap)", state);
+        status_ = loading::kLoading;
         return;
     }
-    LOG_ERROR("loading: %08X: another level state can't be loaded yet (the session's swap)", state);
-    status_ = loading::kLoading;
+    pending_ = state;
+    status_ = loading::kLoaded;
+}
+
+void Loading::zd_CommitAllow() {
+    // 0x6E4200 -> the commit (0x60DE30): the swap
+    if (status_ != loading::kLoaded) return;
+    const u32 state = pending_;
+    pending_ = 0;
+    if (!swap_(state)) {
+        LOG_ERROR("loading: %08X: the swap failed", state);
+        status_ = loading::kLoading;
+        return;
+    }
+    states_ = {state};
+    status_ = loading::kCommitted;
+    committedFrames_ = 0;
 }
 
 void Loading::zd_Cancel(bool) {
     // 0x6E41D0 (0x60E7A0 / 0x60E7D0)
-    if (status_ != loading::kCommitted) status_ = loading::kIdle;
+    if (status_ != loading::kCommitted) {
+        status_ = loading::kIdle;
+        pending_ = 0;
+    }
 }
 
 void Loading::frameEnd() {

@@ -48,6 +48,9 @@ public:
 
     // +0x508
     zd_Hud* hud() const { return hud_.get(); }
+    // +0xE0 m_EllipseList (+0xE4 data, +0xE8 count): the loading cinematics of an area change
+    // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
+    const std::vector<u32>& ellipseList() const { return ellipseList_; }
 
     // What the objects registered with the manager allow (its +0x518, set by 0x10289660, and the
     // list +0x520 / +0x524, 0x102896C0 / 0x102897D0, both from 0x1014DA20's class): true unless
@@ -88,6 +91,7 @@ private:
     void weaponsRead(const reflx::View& values);
 
     std::unique_ptr<zd_Hud> hud_;  // +0x508
+    std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
         std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
