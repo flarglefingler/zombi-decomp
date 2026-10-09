@@ -220,6 +220,7 @@ TEXTS=(
   "zombie_roam|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,-90 --local-second 34 --input 1000~. --every 30 --zombie Roaming_00"
   "zombie_chase|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 600~. --every 20 --zombie Roaming_00"
   "zombie_lose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 45~.;50~A;300~. --every 15 --zombie Roaming_00 --breath"
+  "zombie_chase_breath|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 420~. --every 20 --zombie Roaming_00 --breath"
   "zombie_lose_corner|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3,-10,55.5,180 --zplace Roaming_00,2,-8,55.5,190 --input 170~.;160~W;10~W~-46,0;140~W;900~. --every 15 --zombie Roaming_00"
   "zombie_hearing|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,-90 --input 45~.;45~W+LShift;150~. --every 10 --zombie Roaming_00"
   "zombie_torch|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,120.4 --input 30~F;150~. --every 10 --zombie Roaming_00"
