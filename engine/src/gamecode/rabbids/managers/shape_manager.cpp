@@ -188,6 +188,16 @@ void Shape_Manager::release() {
     if (zd_OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
 }
 
+void Shape_Manager::zd_PartsControlSet(bool apply, bool render) {
+    // 0x10278EB0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (zd_OBJ* o : {headObject(), accessoryObject()}) {
+        if (!o) continue;
+        ai.OBJ_ControlApplySet(o, apply ? 1 : 0);
+        ai.OBJ_ControlRenderSet(o, render ? 1 : 0);
+    }
+}
+
 zd_OBJ* Shape_Manager::headObject() const { return head_ ? g_AIFunctionTable->SCR_ObjRefResolve(head_) : nullptr; }
 zd_OBJ* Shape_Manager::accessoryObject() const {
     return accessory_ ? g_AIFunctionTable->SCR_ObjRefResolve(accessory_) : nullptr;
