@@ -58,11 +58,12 @@ def main():
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-save-check-") as tmp:
         folder = Path(tmp)
-        first = run(folder, "--wog", WOG, "--start", "12.23,-12.30,55.5,0",
-                    "--profile", "rebirth", "--input", "20 . 0,26;30 .;40 E;420 .",
-                    "--give-item", "532,1,80", "--drc",
-                    "--teleport", "2.5,-83.3,-6.8,57.913,-90",
-                    "--bed-use", "WP_LD_Trigg_REST,3", "--flow", "--interact", "--inventory")
+        first = run(folder, "--wog", WOG, "--start", "-77.5,11.156,57.922,0",
+                    "--profile", "rebirth", "--input", "90 .;2 E;64 .;20 . 0,26;30 .;40 E;420 .",
+                    "--give-item", "532,1,228", "--drc",
+                    "--teleport", "2.6,12.23,-12.30,55.5,0",
+                    "--teleport", "4.5,-83.3,-6.8,57.913,-90",
+                    "--bed-use", "WP_LD_Trigg_REST,5", "--flow", "--interact", "--inventory", "--doors")
         assert "bed use WP_LD_Trigg_REST: done" in first
         assert "save: snapshot in memory" in first and "save: slept at a bed" in first
         assert re.search(r"inventory .*101 5/20", first), "ammunition pickup did not change inventory"
@@ -85,18 +86,21 @@ def main():
         assert child(world, "sequencerLDComplete").count >= 1
         pickups = child(world, "pickableObjects")
         assert any(value(p, "taken") for p in pickups.children), "taken pickup not saved"
+        doors = child(world, "doors")
+        assert any(value(d, "state") == 2 for d in doors.children), "open door not saved"
         missions = child(child(profile, "missionProgression"), "missions")
         assert missions.count >= 1, "mission progression not saved"
         backpack = child(child(child(profile, "player"), "questItemsState"), "backPackItem")
         assert value(backpack, "type") == 532 and value(backpack, "count") == 1
 
         resumed = run(folder, "--continue", "0", "--start", "12.23,-12.30,55.5,0",
-                      "--input", "20 . 0,26;30 .;40 E;30 .", "--interact", "--inventory", "--drc", "--flow")
+                      "--input", "20 . 0,26;30 .;40 E;30 .", "--interact", "--inventory", "--drc", "--flow", "--doors")
         assert "save: continued slot 0" in resumed
         assert re.search(r"inventory .*101 5/20", resumed), "inventory not restored"
         assert "PICK UP" not in resumed, "taken pickup returned after continue"
         assert "18:532/1" in resumed, "backpack not restored"
-        print("ok  bed, STMF headers, inventory, pickup, sequence records and continue")
+        assert re.search(r"GPE_Door_MetalClassicBlue.*state 12", resumed), "open door not restored"
+        print("ok  bed, STMF headers, door, inventory, pickup, sequence records and continue")
 
         # A completed sequence loaded from a profile must take 0x10248CA0's restore path
         # at init, before the normal script updates. This fixture changes only its saved
@@ -105,7 +109,10 @@ def main():
         sequence_folder.mkdir()
         for original in folder.glob("ZombiU_*"):
             shutil.copy(original, sequence_folder / original.name)
-        record = child(world, "sequencerLDComplete").children[0]
+        # Safe House M01's walkthrough sequencer, keyed by its level object. The door-first
+        # route records other sequencers ahead of it, so select by ownerKey rather than order.
+        record = next(r for r in child(world, "sequencerLDComplete").children
+                      if value(child(r, "aiRef"), "ownerKey") == 0x51114874)
         completion = child(record, "complete")
         raw = bytearray((sequence_folder / "ZombiU_data_0").read_bytes())
         assert raw[completion.off] == 0
@@ -117,20 +124,6 @@ def main():
         replay = run(sequence_folder, "--continue", "0", "--input", "3 .", "--seq")
         assert "B0 seq SEQ_Walkthrough_Mission_01.obj all complete" in replay, "sequence did not restore at init"
         print("ok  saved sequencer completion replayed at init")
-
-        door_folder = folder / "door"
-        door = run(door_folder, "--wog", WOG, "--start", "-77.5,11.156,57.922,0",
-                   "--input", "30 .;2 E;580 .", "--teleport", "4,-83.3,-6.8,57.913,-90",
-                   "--bed-use", "WP_LD_Trigg_REST,5", "--flow", "--doors", "--interact")
-        assert "bed use WP_LD_Trigg_REST: done" in door
-        saved_door = read_save(door_folder, "ZombiU_data_0", 2)
-        saved_world = child(saved_door, "worlds").children[0]
-        doors = child(saved_world, "doors")
-        assert any(value(d, "state") == 2 for d in doors.children), "open door not saved"
-        restored = run(door_folder, "--continue", "0", "--input", "2 .", "--doors")
-        assert "save: continued slot 0" in restored
-        assert re.search(r"GPE_Door_MetalClassicBlue.*state 12", restored), "open door not restored"
-        print("ok  door state restored in a fresh process")
 
         # A late area change starts after the initial eight-second health gauge has faded.
         hud = run(folder / "hud", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",

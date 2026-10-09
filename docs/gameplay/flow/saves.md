@@ -52,8 +52,8 @@ The serialised classes (the engine's reflection writer, `reflx::IdentifiableServ
 | Path | Evidence | Current check |
 |---|---|---|
 | Default profile, bed snapshot, resume state | `0x101BB750`, `0x101C0020`, `0x101BFC20`, `0x100F5150` | `tools/check_saves.py`: health and torch refill, state and inventory in the file and after a fresh-process continue |
-| Sequence records and bypasses | `0x101C0190`, `0x101BE640`, `0x10248CA0`, `0x1024E330` | The Safe House file holds four records; a fixture with one completed record confirms the sequence restore path runs at boot (`B0`). The bypass lists run from that path; their individual world changes still need a targeted case. |
-| Doors, spawners, pickups, ladder | `0x101BFB20`/`0x101BDFA0`, `0x101C01E0`, `0x101BFCA0`/`0x101BE310`, `0x101BFBB0`/`0x101BE130` | Open door and taken pickup survive a new process; ladder's type-3 `unfold` and spawner's `dontRespawn` are wired, live restore checks still needed |
+| Sequence records and bypasses | `0x101C0190`, `0x101BE640`, `0x10248CA0`, `0x1024E330` | The combined Safe House run holds seven records; a fixture marking the walkthrough sequencer complete confirms the restore path runs at boot (`B0`). The bypass lists run from that path; their individual world changes still need a targeted case. |
+| Doors, spawners, pickups, ladder | `0x101BFB20`/`0x101BDFA0`, `0x101C01E0`, `0x101BFCA0`/`0x101BE310`, `0x101BFBB0`/`0x101BE130` | The same bed save restores the open door and taken pickup in a new process; ladder's type-3 `unfold` and spawner's `dontRespawn` are wired, live restore checks still needed |
 | Quest items and backpack | `0x101C00E0` → `0x10211320`, `0x101BE550` → `0x102111E0`; `rabbids_save::QuestItemsState` registration `0x101B6F20` | The two item arrays and `backPackItem` are captured and restored; a fresh-process backpack check is in `tools/check_saves.py` |
 | Files and operation counters | `0xBC3470`/`0xBC3420`, `0x101BBC70`, `0x101C0280` | The three named files, their STMF versions and checksums round-trip; a corrupted checksum is rejected |
 
