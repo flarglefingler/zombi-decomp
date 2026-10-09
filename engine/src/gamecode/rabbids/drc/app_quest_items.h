@@ -63,6 +63,8 @@ public:
     // 0x10210AD0: the backpack held, 0 little, 1 medium, 2 big; −1 none
     i32 backpack() const;
     const Entry& entry(i32 i) const { return entries_[size_t(i)]; }
+    i32 savedItemsCount() const { return taken_; }
+    i32 savedDocumentsCount() const { return documents_; }
     bool isReady() const { return ready_; }  // +0x1A4
 
 private:

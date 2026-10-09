@@ -25,6 +25,14 @@ void InteractiveBed::zd_Init() {
 
 void InteractiveBed::zd_Update(f32 dt) { callback_->update(dt); }
 
+bool InteractiveBed::zd_UseForCheck(zd_Player* player) {
+    if (!player || !callback_->canInteract(player)) return false;
+    // The test injects the use at the callback, after the same eligibility check; an input-driven
+    // interaction reaches this call after its approach animation (0x101049C0).
+    callback_->use(player);
+    return true;
+}
+
 bool InteractiveBed::beginCheck(zd_Player*) {
     // 0x1017C8D0: zero from m_TriggerTest refuses rest (a living enemy in the zone).
     return !triggerTest_.hasMethod() || triggerTest_.run() != 0;

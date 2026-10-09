@@ -136,6 +136,9 @@ public:
     f32 hitScreenTimer() const { return hitScreenTimer_; }
     f32 healthBarHealth() const { return healthShown_; }
     f32 healthBarTimer() const { return healthBarTimer_; }
+    // The exe's area load discards the actor copy (WOR_Reinit 0x601BC0) and makes a fresh one
+    // (0x102D93A0). Until the host mirrors that whole copy lifecycle, reset its fresh-HUD cache.
+    void zd_HudNewActor() { healthShown_ = 0; healthBarTimer_ = 0; healthBarHeld_ = false; }
     f32 batteryGaugeTimer() const { return batteryTimer_; }
     bool batteryGaugeHeld() const { return batteryHeld_; }
     // The heartbeat's list (+0xD2C, its item +0xD3C), for the tools

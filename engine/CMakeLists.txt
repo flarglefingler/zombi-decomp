@@ -719,6 +719,7 @@ add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
+target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)

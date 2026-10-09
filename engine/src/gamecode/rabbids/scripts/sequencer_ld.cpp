@@ -83,7 +83,7 @@ void Sequencer_LD::zd_Reset() {
 }
 
 void Sequencer_LD::zd_Init() {
-    // 0x10248F40: (with +0x78, the save's record: 0x101BE640 -> 0x10248CA0, [I] no saves). [I] The
+    // 0x10248F40: with +0x78, the save's record: 0x101BE640 -> 0x10248CA0. [I] The
     // triggers bound now (the original binds them as the sequencer's values load)
     for (Sequence& s : sequences_) {
         for (ai::Trigger& t : s.activation) t.bind(modifier);

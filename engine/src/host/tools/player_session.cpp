@@ -98,6 +98,13 @@ void PlayerSession::startSession(const core::Mat4* start) {
         objects_.setUniverse(&universe_->modifier());
         universe_->init();
     }
+    // The menu reads the slot before the level's object init. Its records must be present when
+    // saved doors, sequencers, spawners and pickups initialise below.
+    if (pendingContinue_) {
+        continueOk_ = tools_->zd_SaveContinue(*pendingContinue_);
+        pendingContinue_.reset();
+        if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
+    }
     loading_.setBootState(state_);
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
     // asks for the puppet's fixed part; then the survivor's sound bank object (the kit world

@@ -126,7 +126,7 @@ void MissionManager::zd_Init() {
     recapReset();
     sounds_.init(object);                    // 0x10039B30 (+0xD0)
     soundList_ = zd_SoundInstanceList{{-1}, -1};  // 0x10039B10 (+0x114)
-    // (0x101BE270: the missions restored from the profile, [I] no saves)
+    // 0x101BE270: the save manager applies the profile's mission flags at the loading end.
 }
 
 s_mission* MissionManager::mission(i32 enumID) {

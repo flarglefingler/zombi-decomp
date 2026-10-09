@@ -24,6 +24,9 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -336,6 +339,16 @@ public:
     i32 zd_FlowStateGet() override {
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
+    }
+    bool zd_SaveContinue(u32 slot) override {
+        Universe* u = Universe::instance();
+        return u && u->saves().continueLoad(slot);
+    }
+    bool zd_BedUse(u32 objectKey) override {
+        zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
+        InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
+        PlayerManager* pm = PlayerManager::instance();
+        return bed && pm && bed->zd_UseForCheck(pm->slot(0));
     }
     i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) override {
         i32 n = 0;

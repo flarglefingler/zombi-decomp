@@ -7,6 +7,8 @@
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 
 namespace rabbids {
 
@@ -44,6 +46,9 @@ void AI_Spawner_Template::zd_Reset() {
 void AI_Spawner_Template::zd_Init() {
     // 0x1023DC60
     self_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
+    if (save_ && object)
+        if (Universe* u = Universe::instance(); u && u->saves().spawnerDontRespawn(object->zd_SaveKeyGet()))
+            status_ = 2;  // saved `dontRespawn`: this template must not spawn again
 }
 
 zd_OBJ* AI_Spawner_Template::zombieObject() const {
@@ -163,7 +168,12 @@ void AI_Spawner_Template::post() {
     // 0x1023DBF0
     if (status_ < 0) return;
     if (!zombieObject()) {
+        const bool goneNow = status_ != 2;
         status_ = 2;
+        // 0x1023D7B0 -> 0x101C01E0 writes `dontRespawn` from the spawned object's destroy
+        // callback. [I] The callback is not mirrored; the first observed gone state writes it.
+        if (goneNow && save_ && object)
+            if (Universe* u = Universe::instance()) u->saves().spawnerWrite(object->zd_SaveKeyGet(), true);
         return;
     }
     if (zombie_ && zombie_->health() <= 0.0f) status_ = 1;  // (vt+0x180, reviving: never here)

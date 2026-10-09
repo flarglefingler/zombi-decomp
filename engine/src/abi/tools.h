@@ -388,6 +388,11 @@ public:
     // The game flow's current (leaf) state (rabbids/flow/game_flow.h: 0x14 in play), -1 without the
     // universe.
     virtual i32 zd_FlowStateGet() = 0;
+    // Headless save checks: a slot read before the session's first frame, and the bed's normal
+    // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
+    // interactive-object manager.
+    virtual bool zd_SaveContinue(u32 slot) = 0;
+    virtual bool zd_BedUse(u32 objectKey) = 0;
     // The game flow's and the level scripts' events since the last call, at most `max` into `out`;
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;

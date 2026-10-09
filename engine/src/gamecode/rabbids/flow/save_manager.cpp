@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <string>
 
 #include "core/bytes.h"
@@ -10,6 +11,7 @@
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -80,7 +82,7 @@ reflx::View viewOf(const Node& n) { return reflx::View({}, &n, {}, nullptr); }
 
 Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
     Node n = makeNode("rabbids_save::SequencerLD", 0x20, 4);
-    setU32(n, "ownerKey", key);
+    setU32(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
     setBool(n, "complete", r.complete);
     Node& details = field(n, "details", 2, 0x14);
     details.elements.resize(r.details.size());
@@ -90,16 +92,16 @@ Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
 
 Node doorNode(u32 key, const SaveManager::DoorRecord& r) {
     Node n = makeNode("rabbids_save::Door", 0x20, 4);
-    setU32(n, "ownerKey", key);
-    setI32(n, "state", r.state);
+    setU32(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
+    field(n, "state", 2).value = {u8(r.state)};
     setU32(n, "unlockedBlockers", r.unlockedBlockers);
-    setI32(n, "digicodeUnlockNumber", r.digicodeUnlockNumber);
+    setI32(n, "code", r.digicodeUnlockNumber);
     return n;
 }
 
 Node flagNode(const char* className, u32 key, const char* name, bool value) {
     Node n = makeNode(className, 0x20, 4);
-    setU32(n, "ownerKey", key);
+    setU32(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
     setBool(n, name, value);
     return n;
 }
@@ -124,6 +126,21 @@ void SaveManager::init() {
     // 0x101BCE60: the two slot names and the operation machine (idle 9).
     requests_.fill(0);
     state_ = 9;
+    if (g_savegame_SaveInterface) {
+        std::vector<u8> payload;
+        if (g_savegame_SaveInterface->zd_Read("ZombiU_global", payload, 8)) {
+            try {
+                Node loaded = reflx::decodeNode(payload);
+                if (loaded.hash == reflx::hashName("rabbids_save::Global")) global_ = std::move(loaded);
+            } catch (const std::exception& e) {
+                LOG_WARN("save: global file: %s", e.what());
+            }
+        }
+    }
+    const reflx::View g = viewOf(global_);
+    progressionMasks_[0] = g.u32Field("progressionMaskChicken").value_or(0);
+    progressionMasks_[1] = g.u32Field("progressionMaskNormal").value_or(0);
+    progressionMasks_[2] = g.u32Field("progressionMaskSurvival").value_or(0);
 }
 
 bool SaveManager::busy() const {
@@ -138,6 +155,7 @@ void SaveManager::newGame(u32 slot) {
     worlds_.clear();
     worldNodes_.clear();
     hasProfile_ = true;
+    continued_ = false;
     treeRead();
 }
 
@@ -156,12 +174,18 @@ bool SaveManager::continueLoad(u32 slot) {
     }
     slot_ = slot;
     hasProfile_ = true;
+    continued_ = true;
     treeRead();
     return true;
 }
 
 void SaveManager::progressionMaskSet(u32 mode, u32 mask) {
-    if (mode < 3) progressionMasks_[mode] = mask;
+    if (mode < 3) {
+        progressionMasks_[mode] = mask;
+        static constexpr const char* names[] = {"progressionMaskChicken", "progressionMaskNormal",
+                                                "progressionMaskSurvival"};
+        setU32(global_, names[mode], mask);
+    }
 }
 
 void SaveManager::changed() { ++requests_[1]; }
@@ -199,6 +223,7 @@ void SaveManager::snapshot() {
         }
     }
     if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
+    questCapture();
     treeUpdate();
     note("save: snapshot in memory");
 }
@@ -215,6 +240,26 @@ void SaveManager::playerApply() {
     if (!hasProfile_ || !hasHealth_) return;
     if (PlayerManager* pm = PlayerManager::instance())
         if (PlayableActor* actor = pm->actor()) actor->healthSet(health_, false, false);
+}
+
+void SaveManager::questCapture() {
+    // 0x101C00E0 -> 0x10211320: the first 15 regular entries, three document entries,
+    // then the backpack, without the UI's empty slots.
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* app = drc ? drc->questItems() : nullptr;
+    if (!app || !app->isReady()) return;
+    quest_.items.clear();
+    quest_.missionItems.clear();
+    for (i32 i = 0; i < app->savedItemsCount(); i++) {
+        const auto& e = app->entry(i);
+        if (e.type != -1) quest_.items.push_back({e.type, e.count});
+    }
+    for (i32 i = 0; i < app->savedDocumentsCount(); i++) {
+        const auto& e = app->entry(15 + i);
+        if (e.type != -1) quest_.missionItems.push_back({e.type, e.count});
+    }
+    const auto& backpack = app->entry(APPQuestItems::kBackpack);
+    quest_.backpack = {backpack.type, backpack.count};
 }
 
 void SaveManager::requestProfileSave() {
@@ -240,7 +285,10 @@ void SaveManager::sleepComplete(PlayableActor& actor, u32 resumeWog) {
 
 i32 SaveManager::currentMap() const {
     const Universe* u = Universe::instance();
-    return u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+    const i32 active = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+    // The menu loads the slot before the state/world initialises and MapOverwriter publishes its
+    // map id. A saved object's init already needs the resume map's records at that point.
+    return active ? active : resumeMapId_;
 }
 
 SaveManager::World* SaveManager::currentWorld() {
@@ -284,6 +332,16 @@ bool SaveManager::spawnerDontRespawn(u32 key) const {
     return false;
 }
 
+void SaveManager::ladderWrite(u32 key, bool unfold) {
+    if (World* w = currentWorld()) w->ladders[key] = unfold;
+}
+
+bool SaveManager::ladderUnfolded(u32 key) const {
+    if (const World* w = currentWorld())
+        if (auto it = w->ladders.find(key); it != w->ladders.end()) return it->second;
+    return false;
+}
+
 void SaveManager::pickupWrite(u32 key, bool taken) {
     if (World* w = currentWorld()) w->pickups[key] = taken;
 }
@@ -316,11 +374,28 @@ void SaveManager::treeUpdate() {
     }
     setI32(objectField(state, "inventoryState", "rabbids_save::PlayerInventoryState"), "currentItem",
            inventory_.currentItem);
+    // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
+    // Retain any loaded lostItems until the dropped-bag class is mirrored.
+    Node& quest = objectField(player, "questItemsState", "rabbids_save::QuestItemsState");
+    auto putQuestArray = [&](const char* name, const std::vector<QuestItem>& values) {
+        Node& a = array(quest, name);
+        for (const QuestItem& item : values) {
+            Node n = makeNode("rabbids_save::QuestItem", 0x20, 4);
+            setI32(n, "type", item.type);
+            setI32(n, "count", item.count);
+            a.children.push_back(std::move(n));
+        }
+    };
+    putQuestArray("items", quest_.items);
+    putQuestArray("missionItems", quest_.missionItems);
+    Node& backpack = objectField(quest, "backPackItem", "rabbids_save::QuestItem");
+    setI32(backpack, "type", quest_.backpack.type);
+    setI32(backpack, "count", quest_.backpack.count);
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
                                              : makeNode("rabbids_save::World", 0x20, 4);
-        setI32(n, "mapId", mapId);
+        setI32(objectField(n, "mapId", "data::EnumRef"), "m_value", mapId);
         Node& sequences = array(n, "sequencerLDComplete");
         for (const auto& [key, value] : record.sequencers) sequences.children.push_back(sequenceNode(key, value));
         Node& doors = array(n, "doors");
@@ -328,6 +403,9 @@ void SaveManager::treeUpdate() {
         Node& spawners = array(n, "spawnerTemplates");
         for (const auto& [key, value] : record.spawners)
             spawners.children.push_back(flagNode("rabbids_save::SpawnerTemplate", key, "dontRespawn", value));
+        Node& ladders = array(n, "ladders");
+        for (const auto& [key, value] : record.ladders)
+            ladders.children.push_back(flagNode("rabbids_save::Ladder", key, "unfold", value));
         Node& pickups = array(n, "pickableObjects");
         for (const auto& [key, value] : record.pickups)
             pickups.children.push_back(flagNode("rabbids_save::PickableObject", key, "taken", value));
@@ -335,14 +413,14 @@ void SaveManager::treeUpdate() {
     }
     Node& missions = array(objectField(profile_, "missionProgression", "rabbids_save::MissionProgression"), "missions");
     for (const auto& m : missions_) {
-        Node n = makeNode("rabbids_save::MissionProgression", 0x20, 4);
-        setI32(n, "missionId", m.id);
+        Node n = makeNode("rabbids_save::Mission", 0x20, 4);
+        setI32(objectField(n, "missionId", "data::EnumRef"), "m_value", m.id);
         setBool(n, "active", m.active);
         setBool(n, "validated", m.validated);
         Node& objectives = array(n, "objectives");
         for (const auto& o : m.objectives) {
-            Node child = makeNode("rabbids_save::ObjectiveProgression", 0x20, 4);
-            setI32(child, "objectiveId", o.id);
+            Node child = makeNode("rabbids_save::Objective", 0x20, 4);
+            setI32(objectField(child, "objectiveId", "data::EnumRef"), "m_value", o.id);
             setBool(child, "active", o.active);
             setBool(child, "validated", o.validated);
             objectives.children.push_back(std::move(child));
@@ -356,6 +434,7 @@ void SaveManager::treeRead() {
     casual_ = p.boolField("easyMode").value_or(false);
     survivorMode_ = p.boolField("survivorMode").value_or(false);
     const reflx::View state = p.structField("player").structField("state");
+    newCharacter_ = state.boolField("newCharacter").value_or(false);
     if (auto value = state.f32Field("health")) { health_ = *value; hasHealth_ = true; }
     else hasHealth_ = false;
     resumeWog_ = state.keyField("loadedWog").value_or(0);
@@ -371,17 +450,29 @@ void SaveManager::treeRead() {
                                     it.i32Field("countMax").value_or(0)});
     }
     inventory_.currentItem = state.structField("inventoryState").i32Field("currentItem").value_or(-1);
+    const reflx::View quest = p.structField("player").structField("questItemsState");
+    auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
+        out.clear();
+        for (size_t i = 0, n = quest.arraySize(name); i < n; i++) {
+            const reflx::View q = quest.element(name, i);
+            out.push_back({q.i32Field("type").value_or(-1), q.i32Field("count").value_or(0)});
+        }
+    };
+    readQuestArray("items", quest_.items);
+    readQuestArray("missionItems", quest_.missionItems);
+    const reflx::View backpack = quest.structField("backPackItem");
+    quest_.backpack = {backpack.i32Field("type").value_or(-1), backpack.i32Field("count").value_or(0)};
     worlds_.clear();
     worldNodes_.clear();
     for (size_t i = 0, count = p.arraySize("worlds"); i < count; i++) {
         const reflx::View world = p.element("worlds", i);
-        const i32 map = world.i32Field("mapId").value_or(0);
+        const i32 map = world.structField("mapId").i32Field("m_value").value_or(0);
         if (!map) continue;
         if (const Node* raw = world.rawNode()) worldNodes_[map] = *raw;
         World& w = worlds_[map];
         for (size_t k = 0, n = world.arraySize("sequencerLDComplete"); k < n; k++) {
             const reflx::View v = world.element("sequencerLDComplete", k);
-            const u32 key = v.u32Field("ownerKey").value_or(0);
+            const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
             if (!key) continue;
             SequencerRecord r;
             r.complete = v.boolField("complete").value_or(false);
@@ -391,17 +482,24 @@ void SaveManager::treeRead() {
         }
         for (size_t k = 0, n = world.arraySize("doors"); k < n; k++) {
             const reflx::View v = world.element("doors", k);
-            const u32 key = v.u32Field("ownerKey").value_or(0);
-            if (key) w.doors[key] = {v.i32Field("state").value_or(0), v.u32Field("unlockedBlockers").value_or(0),
-                                     v.i32Field("digicodeUnlockNumber").value_or(-1)};
+            const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
+            if (key) w.doors[key] = {i32(v.u32Field("state").value_or(0)), v.u32Field("unlockedBlockers").value_or(0),
+                                     v.i32Field("code").value_or(-1)};
         }
         for (size_t k = 0, n = world.arraySize("spawnerTemplates"); k < n; k++) {
             const reflx::View v = world.element("spawnerTemplates", k);
-            if (const u32 key = v.u32Field("ownerKey").value_or(0)) w.spawners[key] = v.boolField("dontRespawn").value_or(false);
+            if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
+                w.spawners[key] = v.boolField("dontRespawn").value_or(false);
+        }
+        for (size_t k = 0, n = world.arraySize("ladders"); k < n; k++) {
+            const reflx::View v = world.element("ladders", k);
+            if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
+                w.ladders[key] = v.boolField("unfold").value_or(false);
         }
         for (size_t k = 0, n = world.arraySize("pickableObjects"); k < n; k++) {
             const reflx::View v = world.element("pickableObjects", k);
-            if (const u32 key = v.u32Field("ownerKey").value_or(0)) w.pickups[key] = v.boolField("taken").value_or(false);
+            if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
+                w.pickups[key] = v.boolField("taken").value_or(false);
         }
     }
     missions_.clear();
@@ -409,12 +507,12 @@ void SaveManager::treeRead() {
     for (size_t i = 0, n = savedMissions.arraySize("missions"); i < n; i++) {
         const reflx::View v = savedMissions.element("missions", i);
         MissionManager::SaveMission m;
-        m.id = v.i32Field("missionId").value_or(0);
+        m.id = v.structField("missionId").i32Field("m_value").value_or(0);
         m.active = v.boolField("active").value_or(false);
         m.validated = v.boolField("validated").value_or(false);
         for (size_t k = 0, on = v.arraySize("objectives"); k < on; k++) {
             const reflx::View o = v.element("objectives", k);
-            m.objectives.push_back({o.i32Field("objectiveId").value_or(0),
+            m.objectives.push_back({o.structField("objectiveId").i32Field("m_value").value_or(0),
                                     o.boolField("active").value_or(false),
                                     o.boolField("validated").value_or(false)});
         }
@@ -428,10 +526,32 @@ bool SaveManager::writeProfileFiles() {
     const std::string suffix = std::to_string(slot_);
     const std::vector<u8> data = reflx::encodeNode(profile_);
     Node info = makeNode("rabbids_save::ProfileInfo", 0x20, 8);
-    setBool(info, "gameover", viewOf(profile_).boolField("gameover").value_or(false));
+    const reflx::View p = viewOf(profile_);
+    const reflx::View player = p.structField("player");
+    const reflx::View state = player.structField("state");
+    const reflx::View stats = player.structField("stats");
+    setU32(info, "version", p.u32Field("version").value_or(0));
+    setBool(info, "gameover", p.boolField("gameover").value_or(false));
+    setBool(info, "dead", hasHealth_ && health_ == 0.0f);
     setBool(info, "easyMode", casual_);
     setBool(info, "survivorMode", survivorMode_);
-    setI32(info, "loadedMapId", resumeMapId_);
+    // 0x101BF100: current play time plus the survivor stats' combined time, score and deaths.
+    setF32(info, "playTime", state.f32Field("playTime").value_or(0) +
+                                  stats.f32Field("combinedPlayTime").value_or(0));
+    setU32(info, "score", state.u32Field("score").value_or(0));
+    setU32(info, "deaths", stats.u32Field("deaths").value_or(0));
+    // 0x103019D0 provides local time; 0x101BF100 retains year, month, day, hour, min, sec.
+    const std::time_t now = std::time(nullptr);
+    std::tm local{};
+    localtime_r(&now, &local);
+    Node& date = objectField(info, "dateAndTime", "rabbids_save::DateAndTime");
+    setI32(date, "year", local.tm_year + 1900);
+    setI32(date, "month", local.tm_mon + 1);
+    setI32(date, "day", local.tm_mday);
+    setI32(date, "hour", local.tm_hour);
+    setI32(date, "min", local.tm_min);
+    setI32(date, "sec", local.tm_sec);
+    // The `head` and visited-level mask come from SaveManager lists that are not mirrored.
     const std::vector<u8> summary = reflx::encodeNode(info);
     const bool a = g_savegame_SaveInterface->zd_Write(("ZombiU_data_" + suffix).c_str(), data.data(), u32(data.size()), 2);
     const bool b = g_savegame_SaveInterface->zd_Write(("ZombiU_info_" + suffix).c_str(), summary.data(), u32(summary.size()), 2);

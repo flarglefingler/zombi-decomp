@@ -106,6 +106,9 @@ public:
     // The game flow's current state (-1 without the universe) and its events since the last call
     // (abi/tools.h)
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
+    void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
+    bool saveContinueSucceeded() const { return continueOk_; }
+    bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);
         out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
@@ -346,6 +349,8 @@ private:
     // world to load
     bool levelSwap(u32 state);
     u32 startFrames_ = 0;
+    std::optional<u32> pendingContinue_;
+    bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;

@@ -17,12 +17,19 @@ namespace rabbids {
 
 class SaveManager {
 public:
+    struct QuestItem { i32 type = -1, count = 0; };
+    struct QuestState {
+        std::vector<QuestItem> items, missionItems;
+        QuestItem backpack;
+    };
     explicit SaveManager(const reflx::View& values);
 
     void init();                          // 0x101BCE60
     void update();                        // 0x101C0280
     bool busy() const;                     // 0x101BD0E0
     bool hasProfile() const { return hasProfile_; }  // 0x101BCE10
+    bool continued() const { return continued_; }
+    bool continuedRebirth() const { return continued_ && newCharacter_; }
     void newGame(u32 slot);                // 0x101BB750
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
@@ -34,6 +41,8 @@ public:
     void snapshot();                      // 0x101C0020
     void restore();                       // 0x101BE4F0
     void playerApply();                   // the player made at set-up after restore
+    void questCapture();                  // 0x101C00E0 -> 0x10211320
+    const QuestState& questState() const { return quest_; }  // 0x101BE550 -> 0x102111E0
     void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
     void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
     void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
@@ -61,6 +70,8 @@ public:
     std::optional<DoorRecord> doorRead(u32 key) const;           // 0x101BDFA0
     void spawnerWrite(u32 key, bool dontRespawn);
     bool spawnerDontRespawn(u32 key) const;
+    void ladderWrite(u32 key, bool unfold);                    // 0x101BFBB0
+    bool ladderUnfolded(u32 key) const;                        // 0x101BE130
     void pickupWrite(u32 key, bool taken);                       // 0x101BFCA0
     bool pickupTaken(u32 key) const;                             // 0x101BE310
 
@@ -69,6 +80,7 @@ private:
         std::map<u32, SequencerRecord> sequencers;
         std::map<u32, DoorRecord> doors;
         std::map<u32, bool> spawners;
+        std::map<u32, bool> ladders;
         std::map<u32, bool> pickups;
     };
     i32 currentMap() const;              // 0x101BCC80, GF+0xA8
@@ -82,6 +94,7 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    QuestState quest_;
     zd_InventoryLayout inventory_;
     f32 health_ = 0;
     u32 resumeWog_ = 0;
@@ -92,6 +105,7 @@ private:
     u32 progressionMasks_[3] = {};       // +0x314..+0x31C
     i32 family_ = 0, kind_ = 0, voice_ = -1;
     bool hasProfile_ = false;            // +0xAF4
+    bool continued_ = false, newCharacter_ = false;
     bool hasHealth_ = false;
     bool casual_ = false, survivorMode_ = false;
 };

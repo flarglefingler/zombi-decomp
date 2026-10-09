@@ -17,6 +17,7 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -83,7 +84,10 @@ void zd_GameFlow::directStartUpdate() {
     const bool d8 = loadFlagD8_;
     stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
     loadFlagD8_ = loadFlagD9_ = false;
-    mode_ = 0;
+    // The tools' no-menu boot enters the direct-start state even for a saved slot. A real
+    // continue arrives here through the menu with mode 1, or 2 for a new reborn character.
+    const SaveManager* sm = saveManager();
+    mode_ = sm && sm->continued() ? (sm->continuedRebirth() ? 2 : 1) : 0;
     mapId_ = 0;  // (0x102FE270 with the null EnumRef)
     dispatch(9);
     loadFlagD8_ = d8;
@@ -232,6 +236,7 @@ void zd_GameFlow::setUpEnter() {
         if (pm->playersReady()) {
             pm->playerSpawn(0);
             if (SaveManager* sm = saveManager()) sm->playerApply();  // 0x101BE380 after the actor's creation
+            if (PlayableActor* actor = pm->actor()) actor->zd_HudNewActor(); // T80(3): fresh actor's gauge cache
             if (const zd_Player* p = pm->slot(0))
                 if (zd_Hud* hud = zd_GameHud()) hud->zd_DrcHudSet(p->drc);
         }

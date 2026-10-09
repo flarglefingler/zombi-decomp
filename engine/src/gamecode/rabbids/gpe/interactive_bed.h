@@ -22,6 +22,7 @@ public:
     u32 resumeWog() const { return resume_.key(); }  // 0x1017C... -> 0x101B1F40
     bool cineReady() const;                  // 0x1017C880
     const InteractiveCallback& callback() const { return *callback_; }
+    bool zd_UseForCheck(zd_Player* player); // tools: run the real callback's eligibility and use
 
 private:
     bool beginCheck(zd_Player* player);      // 0x1017C8D0
