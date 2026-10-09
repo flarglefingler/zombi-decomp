@@ -11,7 +11,10 @@ std::vector<zd_GoreEvent>& events() {
 
 void zd_GoreLogAdd(const zd_GoreEvent& event) {
     // (bounded: a session without zd_player --gore never takes them)
-    if (events().size() < 4096) events().push_back(event);
+    if (events().size() >= 4096) return;
+    zd_GoreEvent captured = event;
+    if (captured.object) captured.objectSerial = captured.object->zd_DebugSerialGet();
+    events().push_back(captured);
 }
 
 std::vector<zd_GoreEvent> zd_GoreLogTake() {

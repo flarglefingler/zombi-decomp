@@ -80,6 +80,8 @@ public:
     virtual void zd_Reinit() = 0;
     // vt+0x60: the stable owner key used by rabbids_save::AIModelRef (0x101B7600).
     virtual u32 zd_SaveKeyGet() const = 0;
+    // Tool-only identity: the host assigns a new serial when an object enters wor::Objects.
+    virtual u32 zd_DebugSerialGet() const = 0;
 
 protected:
     ~zd_OBJ() = default;

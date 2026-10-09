@@ -1,6 +1,8 @@
 #pragma once
 
 #include <memory>
+#include <future>
+#include <set>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -79,12 +81,18 @@ public:
     // (wor::Loading, abi/loading.h) swaps the level here (player_session_level.cpp): the worlds the new
     // state doesn't name in any slot dropped with their objects, own modifiers and navigation, the
     // scene, collision and sectors built again for the kept and the new slot-0 worlds, the new worlds'
-    // objects, own modifiers and navigation loaded. [I] A whole rebuild of the host's level and no
-    // loading thread (docs/deviations.md T80). `changed`: the host's views of the new scene (its
+    // objects, own modifiers and navigation loaded. [I] A whole rebuild of the host's level
+    // (docs/deviations.md T80). `changed`: the host's views of the new scene (its
     // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)
     void setLevelChanged(std::function<void(const k3d::Scene&, cob::World&)> changed) { levelChanged_ = std::move(changed); }
+    // Live renderer cache preparation while the loading screen is still active. Return true when
+    // all assets are ready; headless tools leave this unset.
+    void setLevelPrepared(std::function<bool(const k3d::Scene&, u64)> prepare) { levelPrepared_ = std::move(prepare); }
+    // The live viewer's loader worker prepares scene/collision while the old world and loading
+    // screen keep updating. Deterministic headless tools use the original synchronous host path.
+    void enableAsyncLoading();
     // The level state loaded now (the boot's, then an area change's)
     u32 levelState() const { return state_; }
     const std::vector<u32>& levelWorlds() const { return levelWorlds_; }
@@ -197,7 +205,8 @@ public:
     // instance (the props, a body of theirs moving or keyframed) are kept for startSession, which
     // takes their objects into the world after the zones (wor::Objects::loadLevelBodies), so their
     // write-back moves them and the scene's draws follow
-    void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects);
+    void setLevelMotion(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
+                        const std::set<u32>* runOverride = nullptr);
     // The sound system the gamecode's sounds play in (slib::ai, snk::Interface and the SND_*
     // natives); null: none play. The caller updates it (with the listener) after each frame.
     void setSound(snd::System* system);
@@ -356,6 +365,38 @@ private:
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
     bool levelSwap(u32 state);
+    bool levelSwapStep();
+    bool asyncLoading_ = false;
+    struct PendingSwap {
+        u32 state = 0;
+        std::vector<u32> load;
+        std::vector<u32> worlds;
+        std::unordered_set<u32> added;
+        std::unique_ptr<k3d::Scene> scene;
+        std::unique_ptr<cob::World> collision;
+        std::vector<k3d::SceneAiObject> ai, zones;
+        std::vector<k3d::SceneMotionObject> motion;
+        std::set<u32> motionRun;
+        size_t aiAt = 0, zoneAt = 0, motionAt = 0, propAt = 0, modifierAt = 0;
+        size_t gone = 0, copies = 0, taken = 0, modifiers = 0;
+        u32 steps = 0;
+        double maxStepMs = 0;
+    };
+    std::optional<PendingSwap> pendingSwap_;
+    struct PreparedLevel {
+        u32 state = 0;
+        std::vector<u32> worlds;
+        std::unique_ptr<k3d::Scene> scene;
+        std::unique_ptr<cob::World> collision;
+        double elapsedMs = 0;
+    };
+    void levelPrepBegin(u32 state);
+    bool levelPrepReady(u32 state);
+    std::future<PreparedLevel> levelPrep_;
+    std::vector<std::future<PreparedLevel>> staleLevelPreps_;
+    std::optional<PreparedLevel> preparedLevel_;
+    std::function<bool(const k3d::Scene&, u64)> levelPrepared_;
+    u64 levelPrepGeneration_ = 0;
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
     bool continueOk_ = false;

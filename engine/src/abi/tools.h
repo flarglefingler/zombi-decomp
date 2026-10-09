@@ -169,6 +169,7 @@ struct zd_GoreEvent {
     };
     i32 kind = kSpawn;
     zd_OBJ* object = nullptr;   // the effect object (an impact's: its copy, or its template moved there)
+    u32 objectSerial = 0;       // tool-only identity captured when this event is emitted
     zd_OBJ* owner = nullptr;    // spawn: the puppet's object that spawned it; cut: the puppet's object
     u32 templateKey = 0;        // spawn, impact: its template (.obj; 0 none)
     u32 bone = 0;               // spawn: the bone it's linked to (0 none); cut: the part

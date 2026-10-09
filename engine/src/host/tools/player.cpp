@@ -1386,17 +1386,18 @@ int main(int argc, char** argv) {
         }
     };
     // --gore: the effects' events of this frame, one line each
-    std::unordered_map<const zd_OBJ*, u32> effectIds;
+    std::unordered_map<u32, u32> effectIds;  // world object serial, not an address reused by a later effect
     u32 effectCount = 0;
     auto goreCheck = [&](u32 f) {
         for (const zd_GoreEvent& e : player.goreEvents()) {
             auto id = [&]() -> u32 {
-                auto it = effectIds.find(e.object);
+                auto it = effectIds.find(e.objectSerial);
                 return it == effectIds.end() ? 0 : it->second;
             };
             switch (e.kind) {
                 case zd_GoreEvent::kSpawn:
-                    effectIds[e.object] = ++effectCount;
+                    ++effectCount;
+                    if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                     std::printf("%6u %7.3f gore spawn fx%u %s by %s bone %08X pos %.4f,%.4f,%.4f X %.4f,%.4f,%.4f "
                                 "Y %.4f,%.4f,%.4f Z %.4f,%.4f,%.4f\n",
                                 f, f * dt, effectCount, lib.nameOf(e.templateKey).c_str(), objName(e.owner).c_str(), e.bone,
@@ -1408,7 +1409,7 @@ int main(int argc, char** argv) {
                     break;
                 case zd_GoreEvent::kDestroy:
                     std::printf("%6u %7.3f gore fx%u destroyed\n", f, f * dt, id());
-                    effectIds.erase(e.object);
+                    effectIds.erase(e.objectSerial);
                     break;
                 case zd_GoreEvent::kProjector:
                     std::printf("%6u %7.3f gore fx%u projector %d %s size %.4f roll %.4f near %.3f far %.3f alpha %.3f origin "
@@ -1426,7 +1427,10 @@ int main(int argc, char** argv) {
                 case zd_GoreEvent::kImpact:
                     // (an impact's copy is spawned before the impact's line: name it now; a new number
                     // even when the address is an earlier object's, which needn't have said it went)
-                    if (e.object && e.templateKey) effectIds[e.object] = ++effectCount;
+                    if (e.object && e.templateKey) {
+                        ++effectCount;
+                        if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
+                    }
                     std::printf("%6u %7.3f gore impact %s fx%u material %d weapon %d at %.4f,%.4f,%.4f normal %.4f,%.4f,%.4f "
                                 "count %d\n",
                                 f, f * dt, e.templateKey ? lib.nameOf(e.templateKey).c_str() : "-", id(), e.material,
@@ -1443,7 +1447,8 @@ int main(int argc, char** argv) {
                     // blood switched on
                     std::string cam = "no camera blood";
                     if (e.object) {
-                        effectIds[e.object] = ++effectCount;
+                        ++effectCount;
+                        if (e.objectSerial) effectIds[e.objectSerial] = effectCount;
                         cam = core::format("fx%u %s", effectCount, lib.nameOf(e.templateKey).c_str());
                     }
                     std::printf("%6u %7.3f gore blood %s, arms %s, weapon %s, reads left %d\n", f, f * dt, cam.c_str(),

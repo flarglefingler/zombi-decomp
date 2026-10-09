@@ -62,6 +62,7 @@
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
@@ -412,9 +413,10 @@ public:
         captureHeld_ = in.key('p');
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
-        renderer_.advance(dt);
+        { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
-        if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
+        { core::perf::Scope scope(core::perf::Sound);
+          if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}}); }
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }
@@ -503,10 +505,12 @@ private:
             return;
         }
         play_.player->setPadRumbleOutput(platform::rumble);
+        play_.player->enableAsyncLoading();
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
-        if (!play_.player->sessionStarted()) {
+        const bool firstStart = !play_.player->sessionStarted();
+        if (firstStart) {
             if (!startSession(play_, camera_)) return;
         } else {
             placePlayerAtCamera(*play_.player, camera_);
@@ -514,6 +518,14 @@ private:
         playing_ = true;
         firstPlayFrame_ = true;
         camera_ = playerCamera(*play_.player);
+        // The session has finished its initial load, but the renderer otherwise decodes the
+        // run-time visuals' meshes and materials on the first presented frame (hundreds of ms).
+        // Collect once here to populate only the renderer caches; encode collects again after
+        // the first update with that frame's current transforms, SH and animations.
+        if (firstStart) {
+            renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
+            renderer_.prepareVisualItems();
+        }
         LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc flies, Enter drops the player at the camera");
     }
 
@@ -892,6 +904,10 @@ int main(int argc, char** argv) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
         });
+        if (!std::getenv("ZD_NO_SCENE_PREWARM") && (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING")))
+            playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
+                return renderer.prepareSceneResources(s, assets, generation);
+            });
     } catch (const std::exception& e) {
         LOG_ERROR("play mode unavailable: %s", e.what());
     }
@@ -1192,7 +1208,6 @@ int main(int argc, char** argv) {
                 if (viewerOf) viewerOf->setSound(soundWorld.get());
             }
         });
-
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
     viewerOf = &viewer;
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
