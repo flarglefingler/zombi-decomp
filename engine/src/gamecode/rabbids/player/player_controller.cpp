@@ -115,7 +115,7 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     } else {
         uturnLatch_ = false;
     }
-    actor_.lookInput(*in_);  // 0x100EFA70
+    look_ = actor_.lookInput(*in_);  // 0x100EFA70
     const bool run = !actor_.staminaLow() && actor_.runRequested() && actor_.canDo(0x2D, true);
     // No run while a reload (0x22) runs, unless the run action changed since the run last started
     // (+0x1F0, read before this frame's): then the run, forced, displaces the reload (equal
@@ -208,10 +208,10 @@ void zd_PlayerController::ladderUpdate(f32) {
             *c = t * t * t * 0.2f;
         }
     auto clamp1 = [](f32 v) { return v < -1.0f ? -1.0f : (1.0f < v ? 1.0f : v); };
-    ladderMouseX_ = clamp1(ladderMouseX_ + in_->mouse.x / 6000.0f);
-    ladderMouseY_ = clamp1(ladderMouseY_ + in_->mouse.y / 6000.0f);
-    lk.x = lk.x + ladderMouseX_;
-    lk.y = lk.y + ladderMouseY_;
+    look_.x = clamp1(look_.x + in_->mouse.x / 6000.0f);
+    look_.y = clamp1(look_.y + in_->mouse.y / 6000.0f);
+    lk.x = lk.x + look_.x;
+    lk.y = lk.y + look_.y;
     const f32 l = std::sqrt(lk.x * lk.x + lk.y * lk.y + lk.z * lk.z);
     if (1.0f < l) lk = {lk.x / l, lk.y / l, lk.z / l};
     // Up or down: down while the ladder's behaviour plays a downward action (0x100F6840: 313, 314,
@@ -236,7 +236,7 @@ void zd_PlayerController::lockedUpdate(f32 dt) {
     HumanPuppet* p = actor_.puppet();
     if (p && p->hasCommand()) {
         actor_.moveInput(dt, *in_);
-        actor_.lookInput(*in_);
+        look_ = actor_.lookInput(*in_);
     }
 }
 

@@ -88,12 +88,18 @@ private:
     // 0x800000
     void scannerLook(bool on);
     // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
-    // view's base (the player camera's matrix levelled, its pitch kept); the camera in the game
-    // player's slot 1; the pickups' scanner highlight on (0x10169C50)
+    // view's base (viewOpen); the camera in the game player's slot 1; the pickups' scanner highlight
+    // on (0x10169C50)
     void scannerOpening();
-    // 0x101D6100's mode-3 part: the view's turn (the yaw unlimited, the pitch within
-    // m_MaxVerticalAngle) on its base, placed at the actor's puppet's head 0.17 m along its sight
-    void scannerViewUpdate();
+    // --- The view (rabbids/drc/app_aim_view.cpp), the sniper's and the scanner's ---
+    // 0x101D6CF0's common part, once an activation: the view's base (the player camera's matrix,
+    // levelled), its yaw 0 and its pitch the actor's puppet's, its offset from the player's position
+    void viewOpen();
+    // 0x101D6100, each shown frame: the controller's look by the mode's m_Pad_CoefRotationFromAimView
+    // turns the base at the player's position (the yaw within m_MaxHorizontalAngle, the scanner's
+    // unlimited; the pitch within m_MaxVerticalAngle); the scanner's at the actor's head, the
+    // sniper's iron sight along its sight
+    void viewUpdate();
     static void viewTurnYaw(core::Mat4& m, f32 angle);
     static void viewTurnPitch(core::Mat4& m, f32 angle);
     // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
@@ -136,7 +142,6 @@ private:
     i32 iconOf(const Target& t, i32 count);
 
     i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
-    void scopeViewUpdate();
     // 0x101D8090 (the activation's, the opening's and each shown frame's; the sniper's, and the
     // scanner's while its time on is 0, +0x3A0): the actor's views without view 0 (vt+0xA0(its
     // puppet's vt+0x154 & ~1, 0xF)); for the sniper, once (+0x1E0), with a third-person puppet and a
@@ -227,8 +232,14 @@ private:
     i32 levelClass_ = 0;              // +0x39C
     f32 scanTime_ = 0;                // +0x3A0: the time on
     bool scannerShown_ = false;       // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
+    // The view (0x101D6CF0, 0x101D6100)
+    f32 padCoefScanner_ = 0;          // +0xE0 m_Pad_CoefRotationFromAimView_Scanner
+    f32 padCoefZoom2_ = 0;            // +0xE4 m_Pad_CoefRotationFromAimView_SniperInZoom2
+    f32 padCoefZoom4_ = 0;            // +0xE8 m_Pad_CoefRotationFromAimView_SniperInZoom4
     f32 maxVerticalAngle_ = 0;        // +0x134 m_MaxVerticalAngle (degrees)
+    f32 maxHorizontalAngle_ = 0;      // +0x138 m_MaxHorizontalAngle (degrees)
     core::Mat4 viewBase_;             // +0x2BC: the view's base, the player camera's at the opening
+    core::Vec3 viewOffset_;           // +0x2FC: the base's position from the player's at the opening
     f32 viewPitch_ = 0;               // +0x2B0: the view's pitch
     f32 viewYaw_ = 0;                 // +0x2B4: the view's yaw
     bool torchWasOn_ = false;         // +0x3C1: the torch before the scanner (+0x950)

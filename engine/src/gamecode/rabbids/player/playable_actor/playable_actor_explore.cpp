@@ -207,7 +207,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     moveVelocity_ = dir * f;
 }
 
-void PlayableActor::lookInput(const ControlInput& in) {
+core::Vec2 PlayableActor::lookInput(const ControlInput& in) {
     // 0x100EFA70, the PC pad path (controller type 1, tweak index 0). 0x100F3CA0 first maps the
     // stick's length through rotationSpeedMaxFromToggle_Hor. 0x100EE740 remaps its acute angle
     // through rotationPadValueFromAngle; 0x100F3C20 gives its angular speed. The horizontal and
@@ -241,6 +241,11 @@ void PlayableActor::lookInput(const ControlInput& in) {
     const f32 padS = in.padSensitivity;
     yaw_ = (padYaw - in.mouse.x * 3.3333334e-05f) * padS;
     pitch_ = (in.mouse.y * 3.3333334e-05f + padPitch) * padS;
+    // The controller's look (0x100F173F..0x100F1856, before the sensitivity): the pad's turn fmod
+    // 2π (_CIfmod, in double, by 0x1032AF88) with the mouse's (1/30000 a count, 0x1032AF50)
+    const f32 lookYaw = f32(std::fmod(double(padYaw), 6.2831854820251465));
+    const f32 lookPitch = f32(std::fmod(double(padPitch), 6.2831854820251465));
+    return {lookYaw - in.mouse.x * 3.3333334e-05f, in.mouse.y * 3.3333334e-05f + lookPitch};
 }
 
 

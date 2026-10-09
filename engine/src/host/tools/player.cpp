@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
-//           [--drc-level level,frame] [--scanner]
+//           [--drc-level level,frame] [--scanner] [--view]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
@@ -30,6 +30,8 @@
 // and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
 // axis, after the IK's pitch) and the job's leaves (track list:time) and branches
 // (left:right:α), for comparing with the Python reader.
+// --view adds a line with view 0's sight (what the TV shows: the player camera's, or the GamePad
+// application's camera that took its place): its yaw and pitch, degrees.
 // --doors also prints, at each door's stop, how many objects its zone held and how many stuck actors
 // it placed beside it (0x10152730).
 // --fields (implies --sound) runs the level's sound world (its sound fields and emitters, heard at
@@ -279,6 +281,7 @@ int main(int argc, char** argv) {
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool viewLog = false;     // --view: view 0's sight on each row
     bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
@@ -340,6 +343,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--view") {
+            viewLog = true;
         } else if (a == "--subtitles") {
             subtitles = true;
         } else if (a == "--mission") {
@@ -884,6 +889,11 @@ int main(int argc, char** argv) {
                     eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
                     player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
                     d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
+        if (viewLog) {
+            const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
+            std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,
+                        std::asin(std::fmax(-1.0f, std::fmin(1.0f, sz))) * 57.29578f);
+        }
         if (anim) {
             obj::GameObject* o = player.puppetObject();
             auto* kit = o ? static_cast<act::Modifier*>(o->modifier(act::kComponent, 0)) : nullptr;
