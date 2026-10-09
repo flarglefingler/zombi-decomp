@@ -364,7 +364,7 @@ Doorways have sector portals (the Safe House: `PTL_RoomShopsToExitDoor`, `PTL_Ro
 | 7 key card | – / 43 "USE KEYCARD" / 44 "Keycard Required" (55 "Need Security Clearance", 56 "USE RETINAL SCANNER" on the bunker's eye door) | – | 10 / 10 | the card in the inventory (`m_InventoryItem` 506, 517, 523–526, 535) |
 | 8 card lock | same | – | 7 / 7 | the same, through the DRC [I] |
 | 9 digicode | 64 "ENTER CODE" / 65 "Code Required" | `0x100003D` | 16 / 16 | `APPDigicode` on the DRC, `m_Digicode_UnlockNumber` |
-| 10 DRC hack | – / "Scan for remote hack." | – | 5 / 5 | the scanner's hack (`APPDoorHacking`, prepper doors, the Safe House shutters) |
+| 10 DRC hack | – / "Scan for remote hack." | – | 5 / 5 | the scanner's hack: the door scanned (its pickable's type 0x52) arms it, the Prepper's line, 5 s, his test or the door's gate, the end line and the door opened ([../gameplay/scanner.md](../gameplay/scanner.md) 5; M02's supermarket `GPE_Door_PrepperDoor($EFD)`, the nursery's, the palace's); the Safe House shutters' are opened by the scripts |
 
 The key-card objective placeholders (`LD_Place_Holder_KeyCard_Objective`, `rabbids::InteractiveObjects`) execute trigger lists when used (`0x1015FF90`), which include `Exec_OpenDoor` / `Exec_CloseDoor` on doors and `Exec_ActivatorEventDRCUnlockDoorPlaceholder` [V]; which doors they name isn't traced.
 
@@ -425,7 +425,7 @@ Gamecode (`engine/src/gamecode/rabbids`; the stand-ins: [../deviations.md](../de
 9. `rabbids::InteractiveCallback`: the setters the door's init uses, the initial frame (`0x1015E270`, `0x102FF6F0`) and the `m_Position` through it without `m_InteractivePositionUpdate`, the begin check (`+0x188`) and the use (`+0x198`), the use that ends the interaction (`+0x160` → behaviour `0x35`: prio 5, channel `0x01`, blocks nothing; the actor's `StartInteraction`), the prompt's refresh (`0x1015E020`) and a timed text (`0x1015DF70`).
 10. `rabbids::DoorBlocker` (`door_blocker.h/.cpp`): the fields, active, on, the sides, the switch-off (section 11.1); no interaction [I].
 11. `rabbids::Door` (`door.h/.cpp`: the fields, reset, init, update, late update, the use, open, the locks' tests, the navigation links; `door_states.cpp`: the delegates of section 5.3's states, the opening and closing motions): sections 4–6 and 9.1, rotation and translation; the special and streaming gates refuse.
-12. `rabbids::Crossable_Gen` and `rabbids::ScannerPickable` with the fields the door sets (`crossable_gen.h`, `scanner_pickable.h`).
+12. `rabbids::Crossable_Gen` and `rabbids::ScannerPickable` with the fields the door sets (`crossable_gen.h`, `scanner/scanner_pickable.h`; the scanner itself since game flow package 6, [../gameplay/scanner.md](../gameplay/scanner.md)).
 13. The players list's doors (`PlayerManager`, `+0x1118`).
 
 Checks (`zd_player --doors`, which prints each door's state, angle, progress, direction, enable and flags whenever they change; `tools/regress.sh`'s `player_door`, `player_door_back`, `player_door_push`, `player_door_locked` and the render `palace_door`):

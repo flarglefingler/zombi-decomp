@@ -192,6 +192,16 @@ void DialogManager::scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool ra
     play(txt, &cursor, random, txdRank, sub, priority);
 }
 
+void DialogManager::ownerPlay(zd_OBJ* owner, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority) {
+    // 0x10298830
+    if (!owner) return;
+    zd_MDF* txt = g_AIFunctionTable->OBJ_MDFGet(owner, 8, 0);
+    if (!txt) return;
+    TeXTs::zd_TextCursor cursor;
+    g_TeXTs_DialogSDK_Interface->zd_FileGet(txt, rank, &cursor);  // vt+0x20
+    play(txt, &cursor, random, txdRank, sub, priority);
+}
+
 namespace {
 i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_PlayDialog (0x10297E90 -> 0x10298490) {m_TextOwner, m_Random, m_Rank, m_TxdRank, m_TxdSubRank,

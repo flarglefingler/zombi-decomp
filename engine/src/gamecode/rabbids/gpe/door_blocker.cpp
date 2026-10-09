@@ -1,6 +1,10 @@
 #include "rabbids/gpe/door_blocker.h"
 
+#include <algorithm>
+
 #include "rabbids/class_registration.h"
+#include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -14,6 +18,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     enable_ = t.i("m_IsEnable");
     on_ = t.b("m_IsOn");
     lockType_ = t.i("m_LockType");
+    inventoryItem_ = t.i("m_InventoryItem");
     useOneTime_ = t.b("m_UseOneTime");
     commodeSide_ = t.i("m_CommodeSide");
     commodeDistance_ = t.f("m_CommodeDistance");
@@ -28,10 +33,14 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     callback_ = std::make_unique<InteractiveCallback>(values.structField("m_LockUnlockCallback"));
     textLock_ = StringStruct(values, "m_Text_Lock");
     textUnlock_ = StringStruct(values, "m_Text_Unlock");
+    prepperHackTrigTest_ = ai::Trigger(values.structField("m_PrepperHack_trigTest"));
+    prepperHackDialogInit_ = t.i("m_PrepperHack_dialogInit");
+    prepperHackDialogEnd_ = t.i("m_PrepperHack_dialogEnd");
 }
 
-void DoorBlocker::init() {
+void DoorBlocker::init(zd_MDF* owner) {
     // 0x1016E250
+    prepperHackTrigTest_.bind(owner);
     InteractiveCallback& cb = *callback_;
     // The callback on the door's object: its AI modifier none (+0x128), its object and initial
     // frame the door's (0x1015E270), its reset (vt+0x10); the begin and activation delegates
@@ -54,7 +63,8 @@ void DoorBlocker::init() {
     animToPlay_ = cb.genericAction();  // vt+0xB0
     // ([I] types 4 and 6: the barricade's planks hidden, its m_Position's offsets and its camera
     // (+0x150, +0x174), the bar's; not mirrored, stage 4)
-    hackArmed_ = hackDone_ = false;  // +0x438 = −1, +0x43C (u16)
+    hackWait_ = -1.0f;               // +0x438
+    hackArmed_ = hackDone_ = false;  // +0x43C (u16)
 }
 
 bool DoorBlocker::active() const {
@@ -170,7 +180,8 @@ void DoorBlocker::useEnd(bool succeeded) {
 }
 
 void DoorBlocker::update(f32 dt) {
-    // 0x1016C0C0 (vt+0x48), a commode's parts
+    // 0x1016C0C0 (vt+0x48), a commode's parts and, at its end, a hack's wait
+    if (lockType_ == 10) hackUpdate(dt);
     if (lockType_ != 5) return;
     tries_ = tries_ < 2 ? 0 : tries_ - 1;
     callback_->update(dt);  // cb vt+0x48 (0x1015D790)
@@ -248,6 +259,56 @@ void DoorBlocker::lateUpdate() {
     if (!b) return;
     callback_->baseSet(b->zd_PosGet(), b->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
     callback_->enable(offered_);                           // +0x1A9 (cb+0xA1)
+}
+
+void DoorBlocker::hackArm() {
+    // 0x1016D120
+    if (lockType_ != 10) return;
+    hackTime_ = 0.0f;  // +0x440
+    hackWait_ = 5.0f;  // +0x438
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(door_, 0, false, prepperHackDialogInit_, 0, 3);  // 0x10298830
+    hackArmed_ = true;  // +0x43C
+    zd_ScannerLog(5, door_);  // (tools)
+    // The lock written off for the door's save record (0x101BFB20 through 0x100A6800), then on again
+    enable_ = 0;
+    on_ = false;
+    if (Door* d = door()) d->saveRecord();
+    enable_ = 1;
+    on_ = true;
+}
+
+void DoorBlocker::hackEnd() {
+    // 0x1016D080
+    if (lockType_ != 10) return;
+    hackWait_ = -1.0f;
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(door_, 0, false, prepperHackDialogEnd_, 0, 3);  // 0x10298830
+    hackDone_ = true;  // +0x43D
+    zd_ScannerLog(6, door_);  // (tools)
+    useEnd(true);      // 0x1016E110(1)
+    // The door's sound 0x1A (0x1003A180(0x1A, 0, 0, 0, 0, -1, 0) on its helper)
+    if (Door* d = door()) d->sounds().playItem(0x1A, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+}
+
+void DoorBlocker::hackUpdate(f32 dt) {
+    // 0x1016C0C0's end (0x1016CD65)
+    if (!hackArmed_ || hackDone_) return;
+    // The Prepper's test: m_PrepperHack_trigTest's run (0x102FE8D0) when it has a method (+0x98, the
+    // trigger's +0x28), else the door's gate (0x10152680)
+    bool ok = false;
+    if (!prepperHackTrigTest_.hasMethod()) {
+        Door* d = door();
+        ok = d && d->hackGateOk();
+    } else {
+        ok = prepperHackTrigTest_.run() != 0;
+    }
+    if (hackWait_ <= 0.0f) {
+        if (ok) hackEnd();
+    } else {
+        hackWait_ = hackWait_ - std::min(hackWait_, dt);  // MTH_FloatMin(wait, dt)
+    }
+    hackTime_ = hackTime_ + dt;  // +0x440
 }
 
 }  // namespace rabbids

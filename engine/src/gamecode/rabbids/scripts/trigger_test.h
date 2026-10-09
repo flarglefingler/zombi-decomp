@@ -45,6 +45,11 @@ i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
 i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*);  // 0x10031080
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
+// (rabbids/scripts/trigger_test_scanner.cpp)
+i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*);             // 0x10030AD0
+i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*);              // 0x10030BE0
+i32 scanObject(ai::Model*, const reflx::zd_MethodParams*);               // 0x10034140
+i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10032A90
 }  // namespace test
 
 }  // namespace sharedLib

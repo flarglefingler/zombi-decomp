@@ -51,7 +51,7 @@ struct AIFunctionTable {
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
-    void* zd_unused_209_209[1];
+    void (*CAM_ViewPosGet)(i64 viewport, core::Vec3* out);  // 209, exe 0x64A5A0: the viewport's view position (+0x60..+0x68: its camera's)
     void (*CAM_ViewRectSet)(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 210, exe 0x64A8C0: the viewport's rectangle on its display (+0x154..+0x160: x, y, width, height)
     void* zd_unused_211_403[193];
     void (*DYN_CrossableSet)(zd_MDF* dyn, i64 set, i64 clear);  // 404, exe 0x7B2460: the DYN's crossable mask (+0x2BC) |= set, &= ~clear
@@ -397,6 +397,7 @@ static_assert(offsetof(AIFunctionTable, CAM_View3Dto2D) == 199 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFlagsSet) == 202 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_ViewPosGet) == 209 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewRectSet) == 210 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_CrossableSet) == 404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FlagsGet) == 405 * sizeof(void*));

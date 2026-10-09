@@ -350,6 +350,9 @@ public:
     // template is gone, and reads it only behind its interaction's handle)
     bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
+    // +0xCAE: the scanner raised (behaviour 0x47's enter and exit, docs/gameplay/scanner.md 3)
+    bool scannerRaised() const { return scannerRaised_; }
+    void scannerRaisedSet(bool on) { scannerRaised_ = on; }
     // +0xC70: the landing's reactions (shake, sound, the puppet's landing IK); the vault and the
     // ladder turn them off, the next landing turns them back on
     bool landingReactions() const { return landingReactions_; }
@@ -603,6 +606,7 @@ private:
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
     bool interactionsAllowed_ = true;      // +0xF60
+    bool scannerRaised_ = false;           // +0xCAE
     // +0xDE8: the reasons the weapon can't be used (docs/gameplay/firearms.md 6.5: 1 no reserve, 4
     // crouched, 8 deep water, 0x10 reloading, 0x40 the clip full, 0x100 no weapon, 0x200 a ladder)
     u32 weaponDisabled_ = 0;               // +0xDE8

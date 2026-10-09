@@ -424,6 +424,13 @@ public:
         inv->add(type, count, -1, true);                      // 0x1024A1C0
         return true;
     }
+    bool zd_DrcLevelSet(i32 level) override {
+        PlayerManager* m = PlayerManager::instance();
+        zd_Player* gp = m ? m->slot(0) : nullptr;
+        if (!gp) return false;
+        gp->drcLevelSet(level);  // 0x1019A820
+        return true;
+    }
     zd_DrcInfo zd_DrcGet() override {
         zd_DrcInfo out;
         const DRCManager* d = DRCManager::instance();

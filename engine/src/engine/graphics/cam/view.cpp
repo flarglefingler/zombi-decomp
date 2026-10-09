@@ -27,6 +27,13 @@ void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera) {
     }
 }
 
+void CAM_ViewPosGet(i64 viewport, core::Vec3* out) {
+    // 0x64A5A0 (0x615560 for the view, no check)
+    if (!out) return;
+    const View* v = at(viewport);
+    *out = v ? core::Vec3{v->matrix.at(0, 3), v->matrix.at(1, 3), v->matrix.at(2, 3)} : core::Vec3{};
+}
+
 void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear) {
     // 0x64A020 -> 0x6155A0
     if (View* v = at(viewport)) v->flags = (v->flags & ~u32(clear)) | u32(set);

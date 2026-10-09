@@ -29,7 +29,8 @@
 #include "rabbids/managers/enum_textile_set_manager.h"
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/managers/game_manager.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/minimap_objective.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/obstacle_low.h"
@@ -152,6 +153,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     Door::methodsRegister();
     registerClass<Crossable_Gen>();             // 0x1014CA40
     registerClass<ScannerPickable>();           // 0x101E1900
+    registerClass<MiniMap_Objective>();         // 0x101F03C0
+    MiniMap_Objective::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
     registerClass<EnumObjectManager>();         // 0x102C7B80

@@ -1,18 +1,23 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 #include <memory>
 
+#include "core/math.h"
 #include "rabbids/drc/drc_application.h"
+#include "rabbids/sound/sound_kit_player.h"
 #include "reflx/reflection.h"
 
 // rabbids::APPAim (hash 0x7462D5A0, size 0x560, registration 0x101DD630, vtable 0x1033A360):
-// the GamePad's scanner (type 18) and sniper scope (type 7, DRC_AppSniper.obj). The scanner's
-// inventory names and the sniper mode (m_currentType 1) use the same class. The scanner's own
-// world scan is still outside this implementation (docs/deviations.md T71).
+// the GamePad's scanner (type 18, DRC_AppScanner.obj, m_currentType 3) and sniper scope (type 7,
+// DRC_AppSniper.obj, m_currentType 1). The scanner's inventory names, its mode (rabbids/drc/
+// app_aim_scanner*.cpp: the view, the candidates, the focus, the scan and the analysis;
+// docs/gameplay/scanner.md 3, 4) and the sniper's use the same class.
 namespace rabbids {
 class CAM_BaseCamera;
+class ScannerPickable;
 class zd_HudElement;
 
 class APPAim final : public DRCApplication {
@@ -20,6 +25,7 @@ public:
     static constexpr const char* kClassName = "rabbids::APPAim";
 
     explicit APPAim(const reflx::View& values);
+    ~APPAim() override;
 
     // The APPAim vtable's overrides of the DRCApplication base (0x10339450): +0x10, +0x1C,
     // +0x68, +0x70, +0x80, +0x84, +0x8C, +0x90, +0x94 and +0x98. Other exposed slots retain
@@ -51,13 +57,84 @@ public:
     // 0x10052220: a shown sniper application hides the weapon's ordinary HUD crosshair.
     bool hidesWeaponCrosshair() const { return currentType_ == 1 && (flags_ & 0x10u) != 0; }
 
+    // --- The scanner (mode 3; rabbids/drc/app_aim_scanner*.cpp; docs/gameplay/scanner.md 3, 4) ---
+    // 0x101DCFF0: the game player 0's Prepper pad level (0x102DBCF0(0), 0x1019A070) into
+    // m_DRCUpgradeLevel (+0x174) and what it allows: above 1 the scanner (+0x17C), the CCTV's
+    // detection and analysis, the blockers', the pickups' detection, the messages' and zombies'
+    // detection; above 2 the pickups' and zombies' analysis; above 3 the messages'; above 4 the door
+    // hacking device; the range class (+0x39C: 0 up to 1, 1 at 2, 2 at 3 and 4, 3 above) and its range
+    // (+0x178: none, m_ScannerRangeShort, Medium, High)
+    void levelsUpdate();
+    bool scannerEnabled() const { return scannerEnabled_; }  // +0x17C m_ScannerEnabled
+    // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
+    bool doorHackingDevice(const ScannerPickable* p) const;
+    // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
+    // 0x52, 0x53)
+    static bool blockerType(i32 type);
+
 private:
+    // A pickable the scanner keeps (8 bytes: the object's reference, OBJ_ObjRefGet, and the instance)
+    struct Target {
+        zd_OBJRef* ref = nullptr;
+        ScannerPickable* pickable = nullptr;
+        zd_OBJ* object() const;  // SCR_ObjRefResolve, null once it's gone
+        void clear() { *this = {}; }
+    };
+    // 0x101DB490's mode-3 parts (on: the ambient sound, the scanner shown, the focus cleared;
+    // off: the sounds stopped, the scanner hidden)
+    void scannerActiveSet(bool on);
+    // 0x101D8640 / 0x101D88C0: the scanner's look on or off (the worlds' modifiers 0xCB / 0xCC of
+    // class 0x28, the blue light and its flares, the torch) and the DRC manager's +0x6E0 0x400000 /
+    // 0x800000
+    void scannerLook(bool on);
+    // 0x101D6CF0's mode-3 part: the candidates and the focus cleared, the zoom m_ScannerFocal; the
+    // camera in the game player's slot 1; the pickups' scanner highlight on (0x10169C50)
+    void scannerOpening();
+    // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
+    // released, the scanned non-persistent pickables retired (+0xC3)
+    void scannerClosing();
+    // 0x101DBA40 (rabbids/drc/app_aim_scan.cpp): once a frame, the candidates (the game manager's
+    // list within reach), their tests and the focus (0x101D8B20), the scan, its progress, its
+    // analysis and result, the HUD and the sounds
+    void scanUpdate(f32 dt);
+    // 0x101D8B20 (rabbids/drc/app_aim_scan_target.cpp): a candidate's test: rendered (or its custom
+    // bit 2), in range, on screen, in sight (a ray through the look-through materials); its tag on the
+    // HUD; within the validation circle the nearest to the centre focused (0x101DB380)
+    bool targetTest(f32 dt, const Target& c, const core::Vec3& camera, const core::Vec3& player, u32* inCircle);
+    // 0x101DB380: the focus (+0x370 / +0x374) set, the previous one released (0x101E0890)
+    void focusSet(const Target& t);
+    // 0x101DB310(0) / 0x101DB380's release: the info lines cleared (0x101DB180(4)), the focused one
+    // released (0x101E0890), the focus and the loot's state cleared
+    void focusClear();
+    // 0x101DAFF0: a pickable's scan time: the door hacking device's m_DoorHacking_Duration, else 1
+    // with an m_ScanDuration of 0 or more ([I] the DLL's: 1, not the duration), else
+    // m_targetScanDurationDefault
+    f32 scanDuration(const ScannerPickable* p) const;
+    // 0x101D8A10: whether the pickable's type is analysed at this level (0x101DCFF0's flags)
+    bool analysable(i32 type);
+    // 0x101D82E0: nothing left to scan (a minimap objective; known and analysed, or known and not
+    // analysable)
+    bool scanOver(const ScannerPickable* p);
+    // 0x101D9960 (rabbids/drc/app_aim_scanner_hud.cpp): the HUD's scanner (the GamePad part's
+    // displayScannerEvent, 0x1012A650): shown, the progress, the target's name, lines and icon, and the
+    // caller's last argument. (Its fourth, the target's count, isn't read)
+    void display(bool shown, i32 progress, const Target* t, i32 last);
+    // 0x101DB180: the scanner's info lines from `count` back hidden (displayLootEvent(0, i, "", 1, 0))
+    void linesClear(i32 count);
+    // 0x101DA140: the first info line (displayLootEvent(1, 0, text, icon, flag)), the others hidden
+    void lineShow(const std::string& text, i32 icon, bool flag);
+    // 0x101DB200: the texts loaded once (+0x3F0: the menus' bank's file 1, entries 0..46), then the
+    // HUD's scannerInitEvent (+0x4AC: 0, 1, 2)
+    void textsLoad();
+    // 0x101DAB00 -> 0x101D5F30: the HUD's icon of a target (its type and variant)
+    i32 iconOf(const Target& t, i32 count);
+
+    i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
     void scopeViewUpdate();
     void scopeZoomUpdate();
     void scopeEvent(bool shown);
     void scopeEnd();
 
-    i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
     i32 zoomMin_ = 0, zoomMax_ = 0;  // +0x114 / +0x11C: powers of two
     f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
     u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
@@ -83,6 +160,76 @@ private:
     std::vector<Entry> entities_;     // +0x198 m_scannedEntities
     std::vector<Entry> items_;        // +0x1A8 m_scannedItems
     std::vector<Matchup> matchups_;   // +0x1C8 m_matchupScannerInventory
+    struct Blocker {
+        i32 type = -1;        // m_blockerType
+        i32 unblocker = -1;   // m_unblockerType
+        i32 helpRank = -1;    // m_helpOasisRank
+    };
+    std::vector<Blocker> blockers_;   // +0x1B8 m_scannedBlockers
+
+    // The scanner's reflected fields (0x101DD630)
+    f32 scannerFocal_ = 1;            // +0xEC m_ScannerFocal
+    f32 distanceHysteresis_ = 0;      // +0x148 m_scannerDistanceHysteresis
+    f32 validation2D_ = 0;            // +0x14C m_targetValidationDistanceMin2D
+    f32 validation2DHysteresis_ = 0;  // +0x150 m_targetValidationDistanceMin2DHysteresis
+    f32 scanDurationDefault_ = 0;     // +0x154 m_targetScanDurationDefault
+    f32 scanDecreaseDuration_ = 1;    // +0x158 m_targetScanDecreaseDuration
+    f32 doorHackingDuration_ = 0;     // +0x164 m_DoorHacking_Duration
+    u32 blueLightKey_ = 0;            // +0x168 m_BlueLight_Object
+    i32 drcLevel_ = 0;                // +0x174 m_DRCUpgradeLevel
+    f32 distanceDetection_ = 0;       // +0x178 m_scannerDistanceDetection
+    bool scannerEnabled_ = false;     // +0x17C m_ScannerEnabled
+    f32 rangeShort_ = 0, rangeMedium_ = 0, rangeHigh_ = 0;  // +0x180..+0x188 m_ScannerRange*
+    bool detectCctv_ = false;         // +0x18C m_detectCCTV
+    bool analyseCctv_ = false;        // +0x18D m_analyseCCTV
+    bool detectBlockers_ = false;     // +0x18E m_detectBlockers
+    bool analyseBlockers_ = false;    // +0x18F m_analyseBlockers
+    bool detectPickUps_ = false;      // +0x190 m_detectPickUpAndContainers
+    bool analysePickUps_ = false;     // +0x191 m_analysePickUpAndContainers
+    bool detectMessages_ = false;     // +0x192 m_detectMessages
+    bool analyseMessages_ = false;    // +0x193 m_analyseMessages
+    bool detectZombies_ = false;      // +0x194 m_detectZombies
+    bool analyseZombies_ = false;     // +0x195 m_analyseZombies
+    bool doorHackingDevice_ = false;  // +0x196 m_DoorHackingDevice
+    bool displayCctvArrow_ = false;   // +0x1D8 m_Display_CCTV_Camera_Arrow
+
+    // The scanner's run time
+    std::vector<Target> candidates_;  // +0x31C (+0x320 count)
+    Target scanning_;                 // +0x328: being scanned
+    Target decreasing_;               // +0x330: dropped while scanned, its progress going down
+    f32 progress_ = 0;                // +0x338: the scan's time
+    f32 progressDuration_ = 0;        // +0x288: the scan's duration
+    std::array<bool, 4> linesShown_{};  // +0x340..+0x343
+    bool scanningSound_ = false;      // +0x344
+    bool decreasingShown_ = false;    // +0x345
+    Target focus_;                    // +0x370 / +0x374: the focused pickable
+    Target previousFocus_;            // +0x378: last frame's
+    bool focusOver_ = false;          // +0x380: the focused one's reveal over
+    f32 revealTime_ = 0;              // +0x384: its reveal's time (0x101D8360)
+    f32 bestDistance_ = 0;            // +0x388: the focus's distance², 1e6 when none
+    f32 bestScreen_ = 0;              // +0x38C: the focus's distance from the screen's centre, 99.9 when none
+    u32 focusTested_ = 0;             // +0x390: the focus passed its test this frame
+    u32 rays_ = 0;                    // +0x394: the sight rays cast this frame
+    bool analysing_ = false;          // +0x398: the focus's type analysed at this level
+    i32 levelClass_ = 0;              // +0x39C
+    f32 scanTime_ = 0;                // +0x3A0: the time on
+    bool scannerShown_ = false;       // +0x3B9 (0x101D8640 on, 0x101D88C0 off)
+    bool torchWasOn_ = false;         // +0x3C1: the torch before the scanner (+0x950)
+    i32 lootState_ = 0;               // +0x3CC: the loot's sequence (type 0xB)
+    bool deviceScan_ = false;         // +0x3D0: the door hacking device's scan
+    std::vector<std::string> texts_;  // +0x3F0: 47 texts (+0x4AC loaded)
+    bool scannerInitSent_ = false;    // +0x4AC's 2
+    std::vector<std::unique_ptr<zd_HudElement>> tags_;  // +0x34C: scanTag_%d on player 4
+    u32 tagsUsed_ = 0;                // +0x358
+    u32 inCircle_ = 0;                // +0x550
+    f32 stillTime_ = 0;               // +0x554
+    u32 lastUpdate_ = 0xFFFFFFFFu;    // +0x558: the AI manager's update count of the last scan
+    bool ambientPlaying_ = false;     // +0x55C bit 8
+    bool scanPlaying_ = false;        // +0x55C bit 0x10
+    // +0x4D0: the object's sound helper, with its lists +0x514 (the scan's sounds), +0x528 (the
+    // ambient, item 1) and +0x53C (the scan's loop, item 10)
+    zd_SoundKitPlayer sounds_;
+    zd_SoundInstanceList oneShots_, ambient_, scanLoop_;
 };
 
 }  // namespace rabbids

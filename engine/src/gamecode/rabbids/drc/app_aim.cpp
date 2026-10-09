@@ -10,6 +10,7 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
+#include "rabbids/tuning.h"
 
 namespace rabbids {
 
@@ -48,12 +49,56 @@ APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
     for (auto [t, r] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank")) items_.push_back({t, r});
     for (auto [s, t] : pairs(values, "m_matchupScannerInventory", "m_scannerPickableType", "m_InventoryItemType"))
         matchups_.push_back({s, t});
+    for (size_t i = 0, n = values.arraySize("m_scannedBlockers"); i < n; i++) {
+        const reflx::View e = values.element("m_scannedBlockers", i);
+        blockers_.push_back({e.i32Field("m_blockerType").value_or(-1), e.i32Field("m_unblockerType").value_or(-1),
+                             e.i32Field("m_helpOasisRank").value_or(-1)});
+    }
+    // The scanner's fields (mode 3; docs/gameplay/scanner.md 3)
+    Tuning tu(values, kClassName);
+    scannerFocal_ = tu.f("m_ScannerFocal");
+    distanceHysteresis_ = tu.f("m_scannerDistanceHysteresis");
+    validation2D_ = tu.f("m_targetValidationDistanceMin2D");
+    validation2DHysteresis_ = tu.f("m_targetValidationDistanceMin2DHysteresis");
+    scanDurationDefault_ = tu.f("m_targetScanDurationDefault");
+    scanDecreaseDuration_ = tu.f("m_targetScanDecreaseDuration");
+    doorHackingDuration_ = tu.f("m_DoorHacking_Duration");
+    blueLightKey_ = tu.key("m_BlueLight_Object");
+    drcLevel_ = tu.i("m_DRCUpgradeLevel");
+    distanceDetection_ = tu.f("m_scannerDistanceDetection");
+    scannerEnabled_ = tu.b("m_ScannerEnabled");
+    rangeShort_ = tu.f("m_ScannerRangeShort");
+    rangeMedium_ = tu.f("m_ScannerRangeMedium");
+    rangeHigh_ = tu.f("m_ScannerRangeHigh");
+    detectCctv_ = tu.b("m_detectCCTV");
+    analyseCctv_ = tu.b("m_analyseCCTV");
+    detectBlockers_ = tu.b("m_detectBlockers");
+    analyseBlockers_ = tu.b("m_analyseBlockers");
+    detectPickUps_ = tu.b("m_detectPickUpAndContainers");
+    analysePickUps_ = tu.b("m_analysePickUpAndContainers");
+    detectMessages_ = tu.b("m_detectMessages");
+    analyseMessages_ = tu.b("m_analyseMessages");
+    detectZombies_ = tu.b("m_detectZombies");
+    analyseZombies_ = tu.b("m_analyseZombies");
+    doorHackingDevice_ = tu.b("m_DoorHackingDevice");
+    displayCctvArrow_ = tu.b("m_Display_CCTV_Camera_Arrow");
 }
+
+APPAim::~APPAim() = default;
 
 void APPAim::zd_Reset() {
     // 0x101DD3D0: base reset, the scope's state and elements reset.
     scopeEnd();
     DRCApplication::zd_Reset();
+    // Its sound helper on its object (0x10039B30), the scan's list untracked (0x10039B10, +0x514)
+    sounds_.init(object);
+    oneShots_ = {{-1}, -1};
+    if (currentType_ == 3) {
+        // The texts to load again (+0x4AC), the blue light's lists emptied (+0x3A8, +0x3B4), +0x3C4 −1.
+        // ([I] The blue light's flares, VFX_BlueLight_Third(_Flare).obj 5800B3D0 / 5800B3D6, resolved
+        // and hidden: not loaded here, docs/deviations.md T90)
+        texts_.clear();
+    }
     zoom_ = 1.0f;
     zoomAtMin_ = true;
 }
@@ -62,6 +107,11 @@ void APPAim::zd_Update(f32 dt) {
     // 0x101DD0F0 first runs the base phase update, then tests actions 0x104 / 0x105. The shipped
     // Mng_Player keyboard map binds those to slots 106 / 107: mouse wheel masks 8 / 16.
     DRCApplication::zd_Update(dt);
+    // Ready (+0xD0's 2) and on: the time on (+0x3A0) counted and, the scanner's, its scan (0x101DBA40)
+    if (isReady() && on_) {
+        scanTime_ = scanTime_ + dt;
+        if (currentType_ == 3) scanUpdate(dt);
+    }
     if (currentType_ == 1 && on_ && g_AIFunctionTable) {
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(8)) zoomAtMin_ = false;
         if (g_AIFunctionTable->IO_MouseButtonJustPressed(16)) zoomAtMin_ = true;
@@ -80,6 +130,13 @@ std::string APPAim::name() const {
 void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
+    scanTime_ = 0.0f;  // +0x3A0
+    if (currentType_ == 3) {
+        scannerActiveSet(on);
+        // Off: the closing phase at once (vt+0xA0(0) -> vt+0x94, 0x101D74B0)
+        if (!on) closingStart(0.0f);
+        return;
+    }
     if (currentType_ != 1) return;
     // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
     // camera out of the game player's slot 1)
@@ -110,6 +167,11 @@ void APPAim::openingPhase(f32 dt) {
     // (0x1019A7C0) with the zoom +0x2B8 and context 6, which the views manager puts in the TV's view
     // 0 in place of the player's camera (0x102DFD80, its m_DisplayTarget 1 forced to 0; docs/
     // player.md, Camera, The views); the starting zoom is 2^-m_Zoom_MinZoom.
+    if (currentType_ == 3) {
+        scannerOpening();
+        shownStart(dt);  // vt+0x98
+        return;
+    }
     if (currentType_ != 1 || !player_ || !player_->camera()) return;
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
@@ -144,6 +206,17 @@ void APPAim::shownStart(f32 dt) {
 void APPAim::shownPhase(f32 dt) {
     // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
     DRCApplication::shownPhase(dt);
+    if (currentType_ == 3) {
+        // 0x101D8090: at the opening's frame (+0x3A0 not counted yet) the first-person puppet out of
+        // viewport 0 (the actor's vt+0xA0 with the puppet's mask, bit 0 cleared)
+        if (scanTime_ <= 0.0f && player_ && player_->actor && player_->actor->puppet())
+            g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
+        scopeViewUpdate();  // 0x101D6100
+        // 0x101D7A80: the zoom m_ScannerFocal (+0x2B8), the game player's camera slot 1's +0x34
+        openingZoom_ = scannerFocal_;
+        if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = scannerFocal_;
+        return;
+    }
     if (currentType_ != 1) return;
     if (player_ && player_->actor && player_->actor->puppet())
         g_AIFunctionTable->OBJ_SetViewportVisibility(player_->actor->puppet()->object, 0, 1);
@@ -171,10 +244,17 @@ void APPAim::scopeZoomUpdate() {
 
 void APPAim::closingPhase(f32 dt) {
     // 0x101D74B0: the scope model hidden and its HUD overlay; the camera out of the game player's
-    // slot 1 (0x1019A7C0(1, 0)) and the views laid out again. [I] Not mirrored: the player camera's
-    // first person (0x101935F0(1), with the puppets' swap), the controller's action set 0
-    // (0x10196A90) and the worlds' volumes 0xCB..0xCD off (WOR_MDFGetByID, MDF_ControlApplySet)
+    // slot 1 (0x1019A7C0(1, 0)) and the views laid out again; the worlds' post-process modifiers
+    // 0xCB..0xCD off. [I] Not mirrored: the player camera's first person (0x101935F0(1), with the
+    // puppets' swap) and the controller's action set 0 (0x10196A90)
     (void)dt;
+    if (currentType_ == 3) {
+        // The player camera's first person (0x101935F0(1): [I] as the sniper's, not mirrored), the camera
+        // out of slot 1 and the views laid out again
+        if (player_) player_->cameraSet(1, nullptr);
+        if (ViewportManager* views = ViewportManager::instance()) views->layout();
+        // (the controller's action set 0, 0x10196A90: [I] as the sniper's)
+    }
     if (currentType_ == 1) {
         // 0x101D74B0: the paired voice-kit item 0x13 on closing.
         if (player_ && player_->actor) {
@@ -186,6 +266,10 @@ void APPAim::closingPhase(f32 dt) {
         if (ViewportManager* views = ViewportManager::instance()) views->layout();
     }
     flags_ |= 1;  // base phase done
+    // The worlds' modifiers 0xCB..0xCD of class 0x28 off (WOR_MDFGetByID, MDF_ControlApplySet)
+    for (i64 id : {0xCB, 0xCC, 0xCD})
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    if (currentType_ == 3) scannerClosing();
 }
 
 void APPAim::scopeViewUpdate() {

@@ -1,0 +1,52 @@
+// sharedLib::TriggerTest's tests on the scanner: its enter and exit, an object's scan state and its
+// analysis (docs/gameplay/flow/scripts.md 2; docs/gameplay/scanner.md 7).
+#include "rabbids/class_registration.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/scripts/methods.h"
+#include "rabbids/scripts/trigger_test.h"
+
+namespace sharedLib {
+
+using namespace rabbids;
+
+namespace test {
+
+i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x10030AD0: the DRC manager's (the AI manager's +0x5C, no null check) +0x6E0 bit 7 (0x80: the
+    // scanner opened the frame before); m_Invert isn't read
+    const DRCManager* drc = DRCManager::instance();
+    return drc && (drc->events() & DRCManager::kScannerEntered) ? 1 : 0;
+}
+
+i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x10030BE0: bit 8 (0x100: the scanner closed the frame before)
+    const DRCManager* drc = DRCManager::instance();
+    return drc && (drc->events() & DRCManager::kScannerExited) ? 1 : 0;
+}
+
+i32 scanObject(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x10034140 {m_ScanType +0, m_ObjectToScan +0x28} (0xA423B612): the object's ScannerPickable's
+    // state (+0xC8, 0 without one) is m_ScanType
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    const i32 type = v->i32Field("m_ScanType").value_or(0);
+    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    i32 state = 0;
+    if (const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr) state = s->state();  // 0x1001B0F0
+    return state == type ? 1 : 0;
+}
+
+i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x10032A90 {m_ObjectToScan}: the object's ScannerPickable analysed (0x101E0570: 4 or 5); false
+    // without one
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+    return s && s->analysed() ? 1 : 0;
+}
+
+}  // namespace test
+
+}  // namespace sharedLib

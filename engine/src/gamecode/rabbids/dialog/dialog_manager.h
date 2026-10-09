@@ -46,6 +46,10 @@ public:
     // Exec_PlayDialog's body (0x10298490): the text owner kept (+0xD0), the speaker when there's one
     // (+0xE8), the owner's TXT modifier's file `rank` (TeXTs vt+0x20) and its line played (0x10298AC0)
     void scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
+    // 0x10298830: with `owner` and its TXT modifier (OBJ_MDFGet class 8), its file `rank` (TeXTs vt+0x20)
+    // and that file's line played (0x10298AC0); the text owner and the speaker as they were (a door's
+    // Prepper hack, docs/gameplay/scanner.md 5)
+    void ownerPlay(zd_OBJ* owner, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
     // What Exec_Dialog_Play (0x1017A800) and Test_IsDialogFinished (0x10030CC0) test first: the missions
     // at the mission manager's list's indices 0x13 and 0x12 (0x102E6B80 then 0x102E6E90; in the data
     // Load out, M16, and Retrieve Panacea, M15) either active; then the game flow's flag 0x200 or its

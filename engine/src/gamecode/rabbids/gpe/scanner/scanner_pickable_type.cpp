@@ -1,0 +1,177 @@
+// rabbids::ScannerPickable's type, from the object's other AI instances (0x101E08D0;
+// docs/gameplay/scanner.md 2).
+#include <bit>
+
+#include "rabbids/class_registration.h"
+#include "rabbids/gpe/door.h"
+#include "rabbids/gpe/door_blocker.h"
+#include "rabbids/gpe/pickable_object.h"
+#include "rabbids/gpe/scanner/minimap_objective.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/interfaces.h"
+
+namespace rabbids {
+
+namespace {
+
+f32 bits(u32 b) { return std::bit_cast<f32>(b); }
+
+// 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16)
+bool cardCode(i32 item) {
+    switch (item) {
+        case 0x1FA: case 0x205: case 0x20B: case 0x20C: case 0x20D: case 0x20E: return true;
+        default: return false;
+    }
+}
+
+// 0x101E08D0's table of a pickup's item type (m_Pickable_InventoryType) to the scanner's type; 0 for
+// one it doesn't name (then 2, the default)
+i32 itemType(i32 item) {
+    if (item < 0x12F) {
+        if (item == 0x12E) return 0x33;
+        switch (item) {
+            case 1: case 0xE: return 0x22;
+            case 2: case 0xF: case 0x10: return 0x24;
+            case 4: return 0x26;
+            case 0xB: case 0xC: return 0x27;
+            case 0xD: return 0x23;
+            case 0x11: case 0x12: return 0x25;
+            case 0x13: case 0x14: return 0x28;
+            case 0x51: return 0x30;
+            case 0x52: return 0x31;
+            case 0x55: return 0x32;
+            case 0x65: return 0x29;
+            case 0x66: return 0x2B;
+            case 0x68: return 0x2D;
+            case 0x6A: return 0x2E;
+            case 0x6B: case 0x6E: return 0x2F;
+            case 0x6C: return 0x2A;
+            case 0x6D: return 0x2C;
+            case 0xC9: case 0xCA: case 0xCB: return 0x20;
+            case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0: return 0x1F;
+            case 0xD3: case 0xD4: case 0xD5: return ScannerPickable::kDestructible;
+            default: return 0;
+        }
+    }
+    if (item < 0x25A) {
+        if (item == 0x259) return 0x54;
+        switch (item) {
+            case 0x12F: return 0x34;
+            // (2 written, then the 0x65 case's 0x29)
+            case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: return 0x29;
+            case 0x1F8: return 0x19;
+            case 0x1FA: return 0x17;
+            case 0x200: return 0xF;
+            case 0x201: return 0x11;
+            case 0x202: return 0x13;
+            case 0x203: return 0x15;
+            case 0x204: return 0x21;
+            case 0x208: return 0x38;
+            case 0x209: return 0x3A;
+            case 0x20A: return 0x3B;
+            case 0x20B: return 0x3C;
+            case 0x20C: return 0x3D;
+            case 0x20D: return 0x3E;
+            case 0x20E: return 0x3F;
+            case 0x20F: return 0x40;
+            case 0x210: return 0x41;
+            case 0x211: return 0x42;
+            case 0x212: return 0x43;
+            case 0x213: return 0x48;
+            case 0x214: return 0x45;
+            case 0x215: return 0x46;
+            case 0x216: return 0x47;
+            case 0x217: return 0x44;
+            case 0x218: return 0x4A;
+            default: return 0;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+void ScannerPickable::classify() {
+    // 0x101E08D0
+    if (classified_) return;
+    // A minimap objective (0x1001AFB0): 0x56, analysed, every update (the type isn't kept as classified)
+    if (instanceOf<MiniMap_Objective>(object)) {
+        type_ = kMiniMapObjective;
+        state_ = kAnalysed;
+        return;
+    }
+    // A destructible's AI (0x1004EA90, class 0xE6D23CD1, +0xE0; its +0xDC): [I] the class isn't
+    // mirrored (rabbids::GPE_Destructible_Gen), so never (docs/deviations.md T90)
+    if (destructible_ || destructibleAlt_) {
+        if (type_ != kDestructible && type_ != kDestructibleAlt) type_ = kDestructible;
+    } else if ((door_ = instanceOf<Door>(object))) {
+        // A door (0x100A6800, +0xD0): its offsets and 0x1A; the last of its active locks that's on
+        // decides
+        horizontalOffset_ = bits(0x3F19999A);  // 0.6
+        verticalOffset_ = bits(0x3F99999A);    // 1.2
+        tvMarkerLocalOffset_ = {bits(0x3F19999A), 0.0f, bits(0x3F99999A)};
+        type_ = kDoor;
+        for (const DoorBlocker& l : door_->locks()) {
+            if (!l.active() || !l.on()) continue;  // 0x1016CFE0, +0x34
+            switch (l.type()) {
+                case 3: type_ = 0x18; break;
+                case 4: type_ = 0x37; break;
+                case 5: type_ = 0x35; break;
+                case 6: type_ = 0x36; break;
+                case 7:
+                    if (l.inventoryItem() == 0x203) {
+                        type_ = 0x14;
+                    } else if (cardCode(l.inventoryItem())) {
+                        type_ = 0x16;
+                        horizontalOffset_ = bits(0x3F933333);  // 1.15
+                        verticalOffset_ = bits(0x3FA66666);    // 1.3
+                    } else if (l.inventoryItem() == 0x217) {
+                        type_ = 0x53;
+                    }
+                    break;
+                case 8:
+                    type_ = 0x12;
+                    horizontalOffset_ = bits(0x3F933333);
+                    verticalOffset_ = bits(0x3FA66666);
+                    break;
+                case 9:
+                    type_ = 0x10;
+                    horizontalOffset_ = bits(0x3F947AE1);  // 1.16
+                    verticalOffset_ = bits(0x3F8CCCCD);    // 1.1
+                    yOffset_ = bits(0xBDCCCCCD);           // −0.1
+                    break;
+                case 10:
+                    type_ = kDoorHack;
+                    horizontalOffset_ = bits(0x3F8F5C29);  // 1.12
+                    verticalOffset_ = bits(0x3FF33333);    // 1.9
+                    break;
+                default: break;
+            }
+        }
+    } else {
+        // A loot callback (0x10093150, rabbids::AI_InteractiveObjectCallback, class 0x3788BB4A: its
+        // container type +0x58, 1 → 0x1C, 2 / 9 → 1, 3 → 8, 4 → 6, 5 → 5, 6 → 0x1D, 7 → 7, 8 → 0x1B,
+        // 10 → 0x21, 11 → 0x39, 12 → 0x55, 13 → 9): [I] not an AI instance here (docs/deviations.md
+        // T90). A pickup (0x100D9000): its item's type, 0 for one the table doesn't name
+        if (const PickableObject* p = instanceOf<PickableObject>(object)) type_ = itemType(p->inventoryType());
+    }
+    if (type_ == 0) type_ = kDefault;
+    if (type_ == 0x4B) {
+        // A message: persistent; an m_messageLdType 2 one takes m_Code from m_CodeDoor's door's
+        // digicode (its type-9 locks' m_Digicode_UnlockNumber, +0x68)
+        persistant_ = true;
+        if (messageLdType_ == 2 && codeDoor_)
+            if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(codeDoor_))
+                if (const Door* d = instanceOf<Door>(o))
+                    for (const DoorBlocker& l : d->locks())
+                        if (l.type() == 9) code_ = l.digicodeUnlockNumber();
+    }
+    if (type_ == kCctvHub && cctvCameraHub_) {
+        // A CCTV camera adds itself to its hub's m_CCTVHubRelatedCameras (0x101E02C0)
+        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_))
+            if (ScannerPickable* hub = instanceOf<ScannerPickable>(o)) hub->cctvHubRelatedCameras_.push_back(object->zd_SaveKeyGet());
+    }
+    classified_ = true;
+}
+
+}  // namespace rabbids

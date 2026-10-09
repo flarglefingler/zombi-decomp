@@ -271,6 +271,7 @@ public:
     // The console's give_item, zd_player --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (abi/tools.h)
     bool inventoryItemGive(i32 type, i32 count) { return tools_->zd_InventoryItemGive(type, count); }
+    bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a

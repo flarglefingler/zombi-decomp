@@ -35,10 +35,14 @@ public:
     // 0x102A9020: a game material's m_PenetratingCoef (m_ListPenetratingCoefByGMat, +0x30 + id × 8),
     // 100 for an id past the list's 24
     f32 penetratingCoef(u32 gameMaterial) const;
+    // 0x102A9000: a game material's m_LookThrough (+0x34 + id × 8), false for an id past the list's 24
+    // (the scanner's sight through a hit, 0x101D8B20)
+    bool lookThrough(u32 gameMaterial) const { return gameMaterial < lookThrough_.size() && lookThrough_[gameMaterial]; }
 
 private:
     f32 directionCoefAdd_ = 0;  // m_Direction_CoefAdd (+0x100)
     std::array<f32, 0x18> penetratingCoef_{};  // +0x30
+    std::array<bool, 0x18> lookThrough_{};      // +0x34
 };
 
 }  // namespace rabbids

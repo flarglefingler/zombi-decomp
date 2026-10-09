@@ -29,7 +29,10 @@ struct s_objective {
     i32 scoreReward = 0;           // +0x34 m_ScoreReward
     bool active = false;           // +0x38 m_active
     bool validated = false;        // +0x39 m_validated
-    u32 miniMapObjective = 0;      // +0x3C m_MiniMapObjective: the map's marker object
+    u32 miniMapObjective = 0;      // +0x3C m_MiniMapObjective: the map's marker object (the data's)
+    // +0x3C at run time: the marker's object's reference, which its rabbids::MiniMap_Objective's start
+    // writes (0x101F01E0)
+    zd_OBJRef* marker = nullptr;
     i32 missionIndex = 0;          // +0x48: its mission's place in m_missions (the init's)
     i32 index = 0;                 // +0x4C: its place in its mission's (the init's)
 };

@@ -58,6 +58,24 @@ void zd_HudElement::alphaSetIfChanged(f32 alpha) {
     alpha_ = alpha;
 }
 
+void zd_HudElement::positionSetRatio(f32 x, f32 y, i32 layout, bool ratio) {
+    // 0x10125570
+    f32 w = 1280.0f;
+    if (!ratio) {
+        y = y * 720.0f;
+    } else if (layout == 0) {
+        y = y * 384.0f;
+        w = 684.0f;
+    } else if (layout == 1) {
+        y = y * 480.0f;
+        w = 854.0f;
+    } else {
+        y = y * 720.0f;
+    }
+    positionSet(w * x, y);
+    changed_ = true;  // +0x34
+}
+
 void zd_HudElement::update(f32) {
     // 0x10125740: while the element is valid (vt+0x8C) and its player active (vt+0x24)
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;

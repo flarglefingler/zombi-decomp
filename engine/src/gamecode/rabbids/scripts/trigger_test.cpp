@@ -27,6 +27,10 @@ reflx::zd_Method g_methods[] = {
     {"Test_MissionObjectiveIsValidated", 0, 0, &test::missionObjectiveIsValidated},  // 0x1002E640
     {"Test_MissionIsValidated", 0, 0, &test::missionIsValidated},                    // 0x1002E5E0
     {"Test_MissionIsActive", 0, 0, &test::missionIsActive},                          // 0x1002E5B0
+    {"Test_EnterScanner", 0, 0, &test::enterScanner},                                // 0x1002E220
+    {"Test_ExitScanner", 0, 0, &test::exitScanner},                                  // 0x1002E2E0
+    {"Test_ScanObject", 0, 0, &test::scanObject},                                    // 0x1002EA60
+    {"Test_ObjectIsScannerAnalyzed", 0, 0, &test::objectIsScannerAnalyzed},          // 0x1002E790
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
     {"Test_IsDialogFinished", 0, 0, &test::isDialogFinished},                        // 0x1002E3A0
 };

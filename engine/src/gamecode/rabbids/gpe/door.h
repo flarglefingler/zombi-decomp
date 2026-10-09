@@ -121,6 +121,15 @@ public:
                                    // off, then switched
     void lockOpen(zd_Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
     void locksOff();               // 0x10155F40
+    // 0x101E05D0 (the scanner's analysis of a door with a hack lock, docs/gameplay/scanner.md 5): each
+    // active lock (0x1016CFE0) armed for the Prepper's hack (0x1016D120)
+    void locksHackArm();
+    // 0x10152680: the gate's test without the prompt (a DRC hack's end waits for it, 0x1016C0C0): a
+    // streaming door's objects, one loaded, the loader not committing; a special door's engine state
+    // ([I] as gateOk: it refuses)
+    bool hackGateOk() const;
+    // +0x1B8 m_InitialState
+    i32 initialState() const { return initialState_; }
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
     void closeFast(bool fast) {
         fastClose_ = fast;

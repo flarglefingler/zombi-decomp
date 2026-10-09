@@ -16,6 +16,9 @@ GMatManager::GMatManager(const reflx::View& manager) {
     for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < penetratingCoef_.size(); i++)
         penetratingCoef_[i] =
             Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").f("m_PenetratingCoef");
+    for (size_t i = 0, n = manager.arraySize("m_ListPenetratingCoefByGMat"); i < n && i < lookThrough_.size(); i++)
+        lookThrough_[i] =
+            Tuning(manager.element("m_ListPenetratingCoefByGMat", i), "rabbids::GMat_Paramaters").b("m_LookThrough");
 }
 
 f32 GMatManager::penetratingCoef(u32 gameMaterial) const {

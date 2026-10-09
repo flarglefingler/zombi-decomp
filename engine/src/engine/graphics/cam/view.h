@@ -36,6 +36,8 @@ View* viewMutable(size_t index);
 // The natives (abi/ai_function_table.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0.05..2.8
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
+// 0x64A5A0: the view's position (+0x60..+0x68), the translation of the matrix CAM_ViewMatrixSet took
+void CAM_ViewPosGet(i64 viewport, core::Vec3* out);
 void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear);  // 0x64A020 -> 0x6155A0: +0x164 = (flags & ~clear) | set
 void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0x154..+0x160
 // 0x649DF0 -> 0x48C7A0(out, position, 1, 0, 0): the point in the viewport's view space (0x4B5B40:

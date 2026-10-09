@@ -100,6 +100,21 @@ public:
     // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
     void tenOpen();
     void sniperClose();
+    // --- The scanner (rabbids/managers/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
+    // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
+    // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's
+    // group isn't 0; turned on (vt+0x70(1)) and the scanner's enter (+0x6E0's 0x20, seen as 0x80 the
+    // next frame: Test_EnterScanner)
+    void scannerOpen();
+    // 0x102ACDC0 (behaviour 0x47's exit, 0x100F9FB0): when current, none current (−1) and the
+    // scanner's exit (0x40, seen as 0x100: Test_ExitScanner)
+    void scannerClose();
+    // +0x660: the pad jammed by a jammer (the jamming 0x102AE7A0). [I] Not mirrored: never
+    bool jammed() const { return false; }
+    // +0x69C: dps_application_scanner on FIRe's player 4, which the scanner shows while it runs
+    i32 scannerElement() const { return elements_[kScanner]; }
+    static constexpr u32 kScannerEntering = 0x20, kScannerExiting = 0x40;
+    static constexpr u32 kScannerEntered = 0x80, kScannerExited = 0x100;
     bool ready() const { return ready_; }  // +0x5B8
     // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1
     bool groupOneOff() const { return groupOneOff_; }
@@ -135,6 +150,8 @@ public:
     // +0x6E0
     u32 events() const { return events_; }
     void eventSet(u32 bits) { events_ |= bits; }
+    // A bit of +0x6E0 set or cleared (the scanner's 0x1000000 as its look's flag, 0x101DBA40)
+    void zd_EventBitSet(u32 bit, bool on) { events_ = on ? events_ | bit : events_ & ~bit; }
     // +0x66C: the player's behaviour 0x43 (the switch's, 0x102AC4F0)
     const zd_BehaviourHandle& backpackBehaviour() const { return backpack_; }
 

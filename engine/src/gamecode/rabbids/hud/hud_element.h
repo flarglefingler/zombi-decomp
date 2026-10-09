@@ -33,6 +33,9 @@ public:
     virtual void elementCreate();
     // vt+0x18 (0x101256B0): the size (flag 0x10)
     virtual void sizeSet(f32 width, f32 height);
+    // 0x10125570: the position from a ratio of the screen: without `ratio` 1280 × 720, else by the
+    // layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720); the position set (vt+4) and +0x34
+    void positionSetRatio(f32 x, f32 y, i32 layout, bool ratio);
 
     // 0x10098A80: shown or hidden (flag 1), the visibility to send (flag 2), when FIRe's _visible
     // (the interface's vt+0x90) or the flag differs, or one is to send already

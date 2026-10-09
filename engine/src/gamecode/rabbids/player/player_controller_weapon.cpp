@@ -24,6 +24,10 @@
 #include "rabbids/gpe/interactive_template.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/behaviours/player/behaviour_refire.h"
+#include "rabbids/behaviours/player/behaviour_scanner.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_controller.h"
 #include "rabbids/player/player_manager.h"
@@ -288,8 +292,28 @@ void zd_PlayerController::weaponControl(f32 dt) {
         a.startResumable(h, std::make_unique<zd_BehaviourAimEnd>());  // 0x100EB660
     }
 
-    // (0x100F33D9..0x100F3507, unless 0x43 or 0x46 runs: the GamePad's part, behaviour 0x47 through
-    // 0x100EB7D0 and 0x100EB8F0: [I] not mirrored, docs/deviations.md T37 (13))
+    // 0x100F33D9..0x100F3507: the scanner (docs/gameplay/scanner.md 3), unless the backpack (0x43) or
+    // the crouch (0x46) runs, the puppet is in deep water (0x10273F60) or the inventory is naked (the
+    // DRC manager's 0x102ABDB0): its key held (0x100E2350) and the pad not jammed (+0x660), the
+    // scanner's application (18, the controller's +0x34; its levels, 0x101DCFF0) enabled (+0x17C),
+    // behaviour 0x47 may start (CanDo(0x47, 1)) and isn't running: started resumable (0x100EB7D0,
+    // 0x10253DA0) into a handle let go. (With the game flags' bit 6, or jammed, a running 0x47 stopped
+    // (0x100EB8F0, 0x10097990): [I] the game flags are 0 and the jamming isn't mirrored)
+    if (!a.isRunning(0x43) && !a.isRunning(0x46)) {
+        const HumanPuppet* pp = a.puppet();
+        DRCManager* drc = DRCManager::instance();
+        const AppInventory* inv = drc ? drc->inventory() : nullptr;
+        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
+            !(drc && drc->jammed())) {
+            if (APPAim* s = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr) {
+                s->levelsUpdate();
+                if (s->scannerEnabled() && a.canDo(0x47, true) && !a.isRunning(0x47)) {
+                    zd_BehaviourHandle h;
+                    a.startResumable(h, zd_BehaviourScannerMake());
+                }
+            }
+        }
+    }
     reloadControl();
 }
 

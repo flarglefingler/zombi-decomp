@@ -4,13 +4,13 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/door.h"
-#include "rabbids/gpe/scanner_pickable.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 
 namespace rabbids {
 
 void Door::scannerClear() {
     // 0x1001B0F0 (the object's rabbids::ScannerPickable), 0x101E0620
-    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->zd_ClearCC();
+    if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->typeRefresh();
 }
 
 void Door::scriptUnlockAll() {

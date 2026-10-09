@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <string>
 
 #include "core/types.h"
 
@@ -27,7 +28,36 @@ public:
 
     u32 firePlayer() const { return firePlayer_; }  // +0x90
 
+    // The scanner's (rabbids/hud/hud_drc_scanner.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
+    // player 4):
+    // 0x1012A650: displayScannerEvent when one of its values changed (+0xB8..+0xD4)
+    void scannerDisplay(bool shown, i32 progress, const std::string& name, const std::string& line1,
+                        const std::string& line2, i32 icon, i32 level, i32 last);
+    // 0x1012A790: its info line `index`, displayLootEvent when one of its values changed (+0xD8..+0xE8)
+    void scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag);
+    // 0x1012B170: scannerInitEvent with its four texts
+    static void scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d);
+
 private:
+    struct ScannerShown {
+        bool shown = false;
+        i32 progress = 0;
+        std::string name, line1, line2;
+        i32 icon = 0, level = 0, last = 0;
+        bool operator==(const ScannerShown&) const = default;
+    };
+    struct ScannerLine {
+        bool shown = false;
+        i32 index = 0;
+        std::string text;
+        i32 icon = 0;
+        bool flag = false;
+        bool operator==(const ScannerLine&) const = default;
+    };
+    ScannerShown scanner_;   // +0xB8 (the strings copied, where the DLL keeps their pointers)
+    bool scannerSent_ = false;
+    ScannerLine line_;       // +0xD8
+    bool lineSent_ = false;
     // +0x08...+0x50 (param 2..0x14 as words): dps_sonarWave, dps_playerArrow, dps_player,
     // dps_healthBar, dps_missionRecap, dps_totoLockpick, dps_button_sonar, dps_button_sonar_jauge,
     // dps_logInfoMessage_container, dps_PowerUp_Activate, dps_SelectionScreen, dps_ConfirmButton,

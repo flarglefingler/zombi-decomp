@@ -5,6 +5,7 @@
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/gpe/interactive_callback.h"
+#include "rabbids/scripts/trigger.h"
 #include "rabbids/string_struct.h"
 #include "reflx/reflection.h"
 
@@ -33,12 +34,14 @@ public:
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
     void objectSet(zd_OBJ* door) { door_ = door; }
     // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
-    // delegates and text; the run-time flags cleared, the commode's placement asked for (+0x3E4).
-    // [I] A barricade's or bar's visual set-up (types 4, 6) and the DRC hack's timer aren't.
-    void init();
+    // delegates and text; the run-time flags cleared, the commode's placement asked for (+0x3E4), the
+    // hack not armed (+0x438 −1, +0x43C / +0x43D). [I] A barricade's or bar's visual set-up (types 4,
+    // 6) isn't. m_PrepperHack_trigTest is bound to the door's AI modifier `owner` here (the engine's
+    // load binds a reflected trigger to the modifier being loaded, ai::Trigger)
+    void init(zd_MDF* owner);
     // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
-    // commode placed when asked (+0x3E4), and the switch once its use is over. [I] Only a commode's
-    // (type 5); the others return at once (stage 4).
+    // commode placed when asked (+0x3E4), and the switch once its use is over; at its end a DRC hack's
+    // wait (hackUpdate). [I] Of the other types' parts only the hack's (stage 4).
     void update(f32 dt);
     // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
     // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] Only a
@@ -66,6 +69,18 @@ public:
     bool offered() const { return offered_; }
     // +0x43C / +0x43D: a DRC hack armed and not done (the door's 0x10155DD0)
     bool hackArmed() const { return hackArmed_ && !hackDone_; }
+    // --- The Prepper's hack (type 10; docs/gameplay/scanner.md 5) ---
+    // 0x1016D120 (the scanner's analysis of the door, 0x101E05D0): a hack lock's 5 s wait (+0x438, the
+    // time +0x440 0), the Prepper's m_PrepperHack_dialogInit line on the door's object (0x10298830(the
+    // door, 0, 0, the line, 0, 3)), armed (+0x43C); then, the lock written off (m_IsEnable 0, m_IsOn
+    // false), the door's save record (0x101BFB20) and the lock back on (1, true)
+    void hackArm();
+    // 0x1016D080: a hack lock's end: the wait −1, the Prepper's m_PrepperHack_dialogEnd line, done
+    // (+0x43D), the switch of a use that succeeded (0x1016E110(1): off, the door opened) and the door's
+    // sound 0x1A (0x1003A180)
+    void hackEnd();
+    // m_InventoryItem (+0x58): a card lock's card (type 7)
+    i32 inventoryItem() const { return inventoryItem_; }
 
     // 0x1016D5A0: its visual's object (m_Visual.m_Blocker) no longer applied nor rendered
     void visualOff();
@@ -128,6 +143,7 @@ private:
     core::Vec3 visualPosition_; // +0x40 m_Visual.m_Position
     u32 destroyedKey_ = 0;      // +0x4C m_Visual.m_DestroyedBlocker
     i32 lockType_ = 0;          // +0x54 m_LockType
+    i32 inventoryItem_ = 0;     // +0x58 m_InventoryItem
     i32 commodeSide_ = 0;       // +0x5C m_CommodeSide
     f32 commodeDistance_ = 0;   // +0x60 m_CommodeDistance
     f32 synchroOffset_ = 0;     // +0x64 m_CommodeSynchroOffset
@@ -156,6 +172,16 @@ private:
     bool restoredMoved_ = false;
     Door* door() const;         // +0x434: the door's AI (0x100A6800 on +0x3D8)
     u32 tries_ = 0;             // +0x444: 2 at a begin, counting down by the updates
+    // 0x1016C0C0's end: an armed hack not done counts its wait down (by dt, at most what's left); at
+    // its end the Prepper's test (m_PrepperHack_trigTest's run when it has a method, else the door's
+    // gate 0x10152680) ends it (0x1016D080); the hack's time (+0x440) counted
+    void hackUpdate(f32 dt);
+
+    ai::Trigger prepperHackTrigTest_;   // +0x70 m_PrepperHack_trigTest
+    i32 prepperHackDialogInit_ = -1;    // +0xF0 m_PrepperHack_dialogInit
+    i32 prepperHackDialogEnd_ = -1;     // +0xF4 m_PrepperHack_dialogEnd
+    f32 hackWait_ = -1.0f;              // +0x438
+    f32 hackTime_ = 0.0f;               // +0x440
     bool hackArmed_ = false, hackDone_ = false;  // +0x43C, +0x43D
     mutable zd_OBJ* blocker_ = nullptr;    // m_Visual.m_Blocker's object, once resolved
     mutable zd_OBJ* destroyed_ = nullptr;  // m_Visual.m_DestroyedBlocker's

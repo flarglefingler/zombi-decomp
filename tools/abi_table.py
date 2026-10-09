@@ -56,6 +56,7 @@ ENTRIES = [
      "the viewport's flags (+0x164, 0x6155A0) = (flags & ~clear) | set, the integers' low words", None),
     (204, 'void', 'i64 viewport, f32 focal', "the viewport's vertical field of view (rad), clamped to 0.05..2.8", None),
     (208, 'void', 'i64 viewport, zd_OBJ* camera', "the viewport's view from the camera object's matrix", None),
+    (209, 'void', 'i64 viewport, core::Vec3* out', "the viewport's view position (+0x60..+0x68: its camera's)", None),
     (210, 'void', 'i64 viewport, f32 x, f32 y, f32 w, f32 h',
      "the viewport's rectangle on its display (+0x154..+0x160: x, y, width, height)", None),
     (404, 'void', 'zd_MDF* dyn, i64 set, i64 clear', "the DYN's crossable mask (+0x2BC) |= set, &= ~clear", '0x7B2460'),

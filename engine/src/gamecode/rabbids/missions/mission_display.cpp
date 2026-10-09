@@ -39,6 +39,8 @@ void bannerLog(const MissionManager::zd_DisplayEntry& e, const char* event, i32 
 }
 }  // namespace
 
+std::string MissionManager::text(i32 rank) { return missionText(rank); }
+
 void MissionManager::entryAdd(i32 kind, i32 phase, i32 missionIndex, i32 objectiveIndex, f32 delay) {
     // 0x102E7A60 (0x102E7B90: the kind, the phase and the duration: an objective's activation +0x74,
     // validation +0x78; a mission's +0x68, +0x6C)
