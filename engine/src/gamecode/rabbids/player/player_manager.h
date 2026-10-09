@@ -136,6 +136,13 @@ public:
     // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)
     void zd_Reset() override;
     void zd_Init() override;
+    // vt+0x18 (0x102DD1E0), the first apply after each load: with the loaded state's mode 3 (the
+    // universe's +0x8C, the loading manager's +0x34) and a new character in the save (0x101BD1A0,
+    // +0xB00), its DNA from the name database (0x1007EE30, 0x102DA4C0) into the save's player state
+    // and the flag cleared (0x101BFCC0), so the next death's rebirth replaces the state again. [I]
+    // The DNA is picked by the rebirth here (SaveManager::rebirth, T88): only the flag is cleared;
+    // the network players' part (0x102DBC80, 0x102D9470) isn't mirrored
+    void zd_Start() override;
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();

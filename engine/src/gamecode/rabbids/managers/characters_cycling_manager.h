@@ -106,6 +106,10 @@ public:
     zd_OBJ* specialMake(zd_OBJ* actorTemplate, i32 special);
     // 0x102BCEA0: a family's outfit manager id (m_MngId)
     static i32 familyManagerId(i32 family);
+    // 0x102BD420(key, …, &outfit): the outfit manager of `key` (+0xC8: the family plus the kind, 1
+    // a survivor's first person, 2 its third person or an uninfected former survivor, 3 an infected
+    // one), its outfit `outfit` (0x102C7850) or, for 0, a weighted pick (0x102C78A0); null without
+    zd_OBJ* outfitTemplate(i32 key, i32 outfit) const;
 
 private:
     // 0x102BD620: the fixed part's modifiers copied into the body (vt+0xA0) by class and id at their

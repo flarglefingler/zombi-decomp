@@ -52,6 +52,7 @@ public:
     i32 rebirthMapId() const { return rebirthMapId_; }  // 0x101B22C0, LM+4
     u32 outgameWog() const { return outgameWog_; }
     u32 loaded() const { return loaded_; }  // +0x24
+    i32 loadedMode() const { return loadedMode_; }  // +0x34 (the universe's +0x8C)
     u32 wanted() const { return wanted_; }  // +0x1C
     // +0x29: the wanted state's commit followed by WOR_Reinit (a whole-session load: the request without
     // `keep`), which rabbids::DynLoading waits out (the universe's +0x81)

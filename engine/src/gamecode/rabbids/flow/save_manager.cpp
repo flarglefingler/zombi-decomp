@@ -419,6 +419,16 @@ void SaveManager::rebirth(bool useRebirthState) {
     note("rebirth: player state replaced from the universe's template");
 }
 
+void SaveManager::newCharacterClear() {
+    // 0x101BFCC0: +0xB00 = 0 (its DNA's name, id infos and spawn data are the rebirth's here, T88)
+    if (!hasProfile_) return;
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& state = objectField(player, "state", "rabbids_save::PlayerState");
+    setBool(state, "newCharacter", false);
+    newCharacter_ = false;
+    note("rebirth: the new character's flag cleared at the player manager's start");
+}
+
 void SaveManager::gameOver() {
     // 0x101BFB60(1): mark the profile finished, count the death, zero this survivor's score.
     if (!hasProfile_) return;

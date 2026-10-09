@@ -124,6 +124,12 @@ void Puppet::actionTakeOver(const Puppet& old) {
             playAction(a.action(), a.b1(), a.b2(), 4);  // vt+0x128
         else
             playGenericAction(a.generic(), a.b1(), a.b2(), 4);  // vt+0x140
+        // The node's ratio, so the action goes on where the old puppet's was (+0x100: 0 while the
+        // old one's request is still pending, +0xF4), the end callback (+0x208..+0x214), the
+        // generic action asked for (+0x21C), and the update's delegate (+0x220..+0x22C)
+        actions_.takeOver(a);
+        delegateObject_ = old.delegateObject_;
+        delegateFn_ = old.delegateFn_;
         return;
     }
     if (actions_.action() != -1) stopAction(actions_.action());  // vt+0x12C

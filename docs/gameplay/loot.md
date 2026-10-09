@@ -155,6 +155,12 @@ puppet in category 2 or 1, not a jammer whose death isn't handled, `+0xE8B` clea
 callback's timed text over. A fully ragdolled body's point rises to its bone `0x1630ABF4`'s height.
 The finishing blow isn't offered while the body's loot is in use.
 
+The previous survivor's zombie (`rabbids::PlayerZombieSpawner`, `0x102373B0`) makes its body's loot
+type 9 with the saved inventory (`0x10178170(items, player 0, the fake, the identity's flag)`: the
+entries replaced, 100% each, `m_isRandomGenerated` cleared; with the flag a weapon becomes its
+ammunition, `0x10053670`, kept only with a count). John Doe (the fake) hands everything over at the
+begin (`0x10097C80`: the bag `0x214`, then each entry given and taken out), and the use is refused.
+
 ## 7. Checks
 
 `zd_player --loot NAME` prints each container's state and the inventory's looting. The badge

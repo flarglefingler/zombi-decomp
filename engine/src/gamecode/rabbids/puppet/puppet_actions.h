@@ -75,6 +75,10 @@ public:
     f32 speed() const { return speed_; }  // +0xFC
     // 0x10273610: a ratio for the node to take at the next request (+0x100)
     void ratioSet(f32 ratio) { ratio_ = ratio; }
+    // 0x10272E80's part, after the play: the old node's ratio (ACT_NodeRatioGet on its kit and node;
+    // 0 while its request is pending, +0xF4), its end callback (+0x208, +0x210..+0x214) and its
+    // generic action asked for (+0x21C)
+    void takeOver(const PuppetActions& old);
     // (0x10273850's part) the generic action asked for forgotten (+0x21C = -1)
     void genericForget() { generic_ = -1; }
     // vt+0x148 (0x10076290 -> 0x10272CB0): the kit action `action` resolves to (a random pick among

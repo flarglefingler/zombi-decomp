@@ -158,6 +158,13 @@ zd_OBJ* CharactersCyclingManager::zombieMake(zd_OBJ* actorTemplate, const std::v
     return actorObject;
 }
 
+zd_OBJ* CharactersCyclingManager::outfitTemplate(i32 key, i32 outfit) const {
+    // 0x102BD420
+    auto it = outfits_.find(key);
+    if (it == outfits_.end() || !it->second) return nullptr;
+    return outfit ? it->second->objectById(outfit) : it->second->pick(&outfit);
+}
+
 zd_OBJ* CharactersCyclingManager::playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, i32 shape,
                                                      i32 head, i32 skinSet, i32 skinColor, bool infected) {
     // 0x102DB3C0 first checks the selected name's m_ZombieKey. The shipped Mng_Player entries
