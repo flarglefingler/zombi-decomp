@@ -8,6 +8,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -105,11 +106,14 @@ std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {
 }
 
 void PlayableActor::deathStart() {
-    // 0x100DD790. (The game flow's part, 0x10254C90, the respawn: not mirrored.) The camera's
+    // 0x100DD790. The camera's
     // death flag (0x10191E10(1) on +0xBC4: the death's sound); the player manager's HUD flags and
     // the HUD's part (hudDeath); +0xCA0 cleared; the death action by what the puppet plays (+0xE8),
     // the camera to its mode 2 for the crunches, the falls into water and the crouch deaths
     // (0x10193630(0), before the action)
+    // 0x100DD790 -> 0x1019F8B0: single-player death is posted before the death action.
+    if (zd_GameFlow* flow = zd_GameFlow::instance(); flow && !(flow->flags() & zd_GameFlow::kFlagMultiplayer))
+        flow->post(0x15);
     if (camera_) camera_->deadSet(true);
     hudDeath();
     HumanPuppet* p = puppet();

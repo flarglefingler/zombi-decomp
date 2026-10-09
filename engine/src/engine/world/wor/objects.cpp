@@ -578,10 +578,10 @@ void Objects::worldFrameEnd() {
         // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
         // pause flags (+0x18 & 0x300000, and 0xC000) cleared and set again from the world's (unless its
         // +0x14 & 0x4000000, [I] never set here), none since they were just cleared. [I] Of the
-        // re-init, only the pause flags: the modifiers' vt+0x1C (the AI instances' values re-applied
-        // and their resets, vt+0x10), the matrix, the sectors and the change flags aren't mirrored;
-        // nor 0x601BC0's deletion of the copies OBJ_Duplicate made (+0x18 & 0x10000000) before it
-        // (docs/deviations.md T74)
+        // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
+        // then init (vt+0xCC). This rearms _kit_interne's PlayerZombieSpawner +0x120 for the
+        // newly loaded map. The matrix, sectors and change flags aren't mirrored; neither is
+        // 0x601BC0's deletion of all OBJ_Duplicate copies (docs/deviations.md T74).
         for (const auto& o : objects_) {
             if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
             o->flags &= ~0x30C000u;
@@ -589,6 +589,12 @@ void Objects::worldFrameEnd() {
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
         pauseDeferred_ = unpauseDeferred_ = 0;
+        for (const auto& o : objects_)
+            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
+                for (const auto& m : o->modifiers()) m->zd_Reinit();
+        for (const auto& o : objects_)
+            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
+                for (const auto& m : o->modifiers()) m->zd_ReinitInit();
         for (const auto& m : worldModifiers_) m->zd_Reinit();
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
     }

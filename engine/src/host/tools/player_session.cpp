@@ -179,6 +179,10 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
+        // _kit_interne's first-update dead-survivor spawner (0x10237C10). The host loads
+        // individual kit objects here, so it must include this one as well.
+        if (!objects_.load(requireKey(library, "PlayerZombieSpawner.obj")))
+            LOG_WARN("player: no previous-survivor spawner");
         // The script methods' objects (docs/gameplay/flow/scripts.md 2, [I] by name): Triggers.obj (in
         // _kit_fixe) and _kit_interne's Dominapse_TrigTest.obj and Dominapse_TrigExec.obj, whose AI
         // instances (sharedLib::TriggerTest, sharedLib::TriggerExec) the level scripts' triggers name
@@ -201,6 +205,15 @@ void PlayerSession::startSession(const core::Mat4* start) {
                                            "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager",
                                            "rabbids::EnumTextileSetManager"});
         LOG_INFO("player: %zu of the zombies' kit managers", managers);
+        // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,
+        // the previous survivor's kit. The offline host loads kit objects individually. Their
+        // three EnumObjectManagers include the zombie body at family+3 (0x102DB3C0).
+        const char* playerKits[] = {"_kit_PC_Puppet_Casual.wor", "_kit_PC_Puppet_BeefEater.wor",
+                                    "_kit_PC_Puppet_Butler.wor", "_kit_PC_Puppet_Chav.wor",
+                                    "_kit_PC_Puppet_Cook.wor", "_kit_PC_Puppet_Cop.wor",
+                                    "_kit_PC_Puppet_Military.wor", "_kit_PC_Puppet_Rotten.wor",
+                                    "_kit_PC_Puppet_ScotGuard.wor", "_kit_PC_Puppet_Trader.wor"};
+        for (const char* kit : playerKits) loadKitObjects(kit, {"rabbids::EnumObjectManager"});
         // The effects' template worlds (docs/gameplay/gore.md 2): their objects the models the
         // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
         // (A template that can't be read is logged.)

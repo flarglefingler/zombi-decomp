@@ -12,6 +12,7 @@ loading::zd_Status status() { return g_loading_Interface ? g_loading_Interface->
 LoadingManager::LoadingManager(const reflx::View& values) {
     // 0x101B1C70 (the fields), the universe's m_LoadingManager
     rebirthWogByMission_ = KeyByMission(values.structField("m_RebirthWogByMission"));
+    rebirthMapId_ = zd_EnumValue(values, "m_RebirthMapId");
     outgameWog_ = values.keyField("m_OutgameWog").value_or(0);
 }
 

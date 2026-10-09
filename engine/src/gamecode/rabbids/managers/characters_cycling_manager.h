@@ -80,6 +80,10 @@ public:
     // set-up (0x10278FD0(0, body, 0, 1)); the actor's object, null when something is missing
     zd_OBJ* zombieMake(zd_OBJ* actorTemplate, const std::vector<i32>& familySet, i32 outfit, i32 shape, i32 variant,
                        i32 head);
+    // 0x10236ED0 -> 0x102DB3C0 / 0x102BD420 / 0x102BD4A0: a dead player's
+    // character kit uses manager family+2 (human) or family+3 (infected).
+    zd_OBJ* playerZombieMake(zd_OBJ* actorTemplate, i32 family, i32 outfit, i32 shape, i32 head,
+                             i32 skinSet, i32 skinColor, bool infected);
     // 0x102BCAB0: a family of the set (the generator's next value modulo its size), its outfit
     // manager (+0xC8 by 0x102BCEA0's id), the outfit `outfit` of it (0x102C7850) or a weighted one
     // (0x102C78B0), copied (its vt+0x80(0)), the zombie fixed part's modifiers put in (0x102BD620),

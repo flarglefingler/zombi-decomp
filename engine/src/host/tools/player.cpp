@@ -4,7 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
-//           [--continue SLOT] [--bed-use NAME,T] [--torch-full]
+//           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
@@ -81,6 +81,9 @@
 // --profile rebirth|new loads the save's player state into the inventory at the spawn, as the actor's
 // spawn applies the save manager's (docs/gameplay/inventory.md 3.3; a tools stand-in, docs/deviations.md
 // T71): the rebirth's m_RebirthState (the bat out, the Browning with 6), the new game's m_DefaultProfile.
+// --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
+// selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
+// a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
@@ -255,8 +258,10 @@ int main(int argc, char** argv) {
     bool critRoll = false;  // --crit-roll
     std::string profile;    // --profile
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
+    bool survival = false;   // --survival: the menu's Survival profile choice
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
+    std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
     struct ItemGive {
@@ -494,6 +499,8 @@ int main(int argc, char** argv) {
             profile = value();
         } else if (a == "--continue") {
             continueSlot = std::atoi(value().c_str());
+        } else if (a == "--survival") {
+            survival = true;
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -504,6 +511,8 @@ int main(int argc, char** argv) {
             }
             b.name = spec.substr(0, comma);
             bedUses.push_back(std::move(b));
+        } else if (a == "--loot-zombie") {
+            zombieLootTimes.push_back(std::strtof(value().c_str(), nullptr));
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--drc") {
@@ -760,6 +769,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "--profile: %s isn't rebirth or new\n", profile.c_str());
         return 2;
     }
+    if (survival) player.testSurvivalSet(true);
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
@@ -1660,6 +1670,10 @@ int main(int argc, char** argv) {
                     const bool used = key && player.bedUse(key);
                     std::printf("%6u %7.3f bed use %s: %s\n", frame, frame * dt, b.name.c_str(), used ? "done" : "refused");
                 }
+            for (f32 time : zombieLootTimes)
+                if (frame == u32(std::lround(time / dt)))
+                    std::printf("%6u %7.3f player zombie loot handed over %d\n", frame, frame * dt,
+                                player.playerZombieLootTake());
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);

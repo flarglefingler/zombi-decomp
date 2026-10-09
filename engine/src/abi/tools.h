@@ -397,7 +397,11 @@ public:
     // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
     // interactive-object manager.
     virtual bool zd_SaveContinue(u32 slot) = 0;
+    virtual void zd_TestSurvivalSet(bool on) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
+    // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
+    // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).
+    virtual i32 zd_PlayerZombieLootTake() = 0;
     // Test fixture for torch-dependent regressions: the shipped new-game profile begins with
     // battery 0, while these cases need the lit, full-battery state reached later in M01.
     virtual void zd_TorchFull() = 0;

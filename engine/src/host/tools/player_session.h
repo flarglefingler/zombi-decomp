@@ -108,8 +108,10 @@ public:
     // (abi/tools.h)
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
+    void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
+    i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
     void torchFull() { tools_->zd_TorchFull(); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);
