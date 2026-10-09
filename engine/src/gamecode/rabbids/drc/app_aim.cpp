@@ -143,8 +143,9 @@ void APPAim::closingPhase(f32 dt) {
 
 void APPAim::scopeViewUpdate() {
     if (!player_ || !player_->camera || !object) return;
-    // 0x101D6100: the sniper's camera starts from the player camera's matrix. With the PC mouse
-    // held still, the gyro and DRC aim deltas are zero, so this is the entire camera matrix.
+    // 0x101D6100: the sniper's camera starts from the player camera's matrix. [I] Its further
+    // mouse/pad and optional gyro rotation is not mirrored yet (deviations.md T78); the static
+    // scoped render checks hold the input still.
     core::Mat4 m;
     player_->camera->object->zd_MatrixGetM44(&m);
     object->zd_MatrixSetM44(&m);
