@@ -31,7 +31,6 @@ void setColumn(core::Mat4& m, int c, core::Vec3 v) {
 
 HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     Tuning t(puppet, kClassName);
-    kind_ = 1;  // +0x288: first person [I] (SetupPuppets' camera mode, 0x100E47B0, isn't traced)
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));  // the templates (0x10072FF0)
@@ -124,15 +123,8 @@ void HumanPuppetFPS::effectSignal(i32 id) {
 }
 
 void HumanPuppetFPS::setMatrix(const core::Mat4& m) {
-    object->zd_MatrixSetM44(&m);
-    const core::Vec3 pos{m.at(0, 3), m.at(1, 3), m.at(2, 3)};
-    g_AIFunctionTable->OBJ_PosSetCut(object, &pos);  // placed, not moved: the DYN sweeps from here next time
+    HumanPuppet::setMatrix(m);
     lookDirty_ = true;
-}
-
-void HumanPuppetFPS::stopDyn() {
-    const core::Vec3 zero{};
-    g_AIFunctionTable->DYN_SpeedSet(dyn_, &zero);
 }
 
 core::Mat4 HumanPuppetFPS::headFrame() const {
@@ -151,9 +143,8 @@ void HumanPuppetFPS::place(const SteeringTarget& cmd) {
 }
 
 void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
-    // vt+0x14C (0x1007B210): every visual (class 3) of the table's shape objects, or of the
-    // object itself without a table (0x10275430; [I] what it does with `shapes` isn't traced)
-    (void)shapes;
+    // vt+0x14C (0x1007B210): every visual (class 3) of the table's shape objects, or, without a
+    // table, Puppet's (0x10275430, the object's own)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 set = on ? 0x100 : 0, clear = on ? 0 : 0x100;
     auto visuals = [&](zd_OBJ* o) {
@@ -162,7 +153,7 @@ void HumanPuppetFPS::depthRangeSet(bool on, bool shapes) {
             if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, set, clear);
     };
     if (!table_) {
-        visuals(object);
+        Puppet::depthRangeSet(on, shapes);
         return;
     }
     const i64 count = ai.TBL_NumShapeObjsGet(table_);
@@ -195,6 +186,13 @@ core::Vec3 HumanPuppetFPS::look() {
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
     return look_;
+}
+
+core::Vec3 HumanPuppetFPS::lookUp() {
+    // vt+0x100 (0x10076660): +0x6B4, which 0x1007A630 rebuilds with the look. [I] Not kept apart:
+    // rebuilt here as look() does
+    const core::Mat4 m = matrix();
+    return rotateCW(column(m, 2), pitch_ * -1.0f, column(m, 0));
 }
 
 void HumanPuppetFPS::updateLook(f32 dt) {

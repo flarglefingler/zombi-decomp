@@ -75,6 +75,7 @@ ENTRIES = [
      "a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none", None),
     (429, 'void', 'zd_MDF* dyn, core::Vec3* speed', '', None),
     (430, 'void', 'zd_MDF* dyn, const core::Vec3* speed', '', None),
+    (431, 'void', 'zd_MDF* dyn, core::Vec3* traction', "the DYN's traction (+0x2F0)", '0x7B4E20'),
     (432, 'void', 'zd_MDF* dyn, const core::Vec3* traction', '', None),
     (433, 'void', 'zd_MDF* dyn, zd_OBJ* object',
      "the DYN stops colliding with the object's COBs, and the object's DYN with the DYN's owner (lists +0x2AC)", None),

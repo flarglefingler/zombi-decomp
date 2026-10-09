@@ -80,8 +80,9 @@ void Entity::puppetFromTemplate() {
     if (old) old->setActor(nullptr);  // 0x10274B00(0)
     puppet_ = p;
     if (p) p->setActor(this);
-    // (vt+0xC8 with the old one: 0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150; the actors'
-    // 0x10255460 moves Callback_Paf to the new puppet. [I] Not mirrored: no entity here had one)
+    // vt+0xC8 with the old one (0x1025C2D0 -> vt+0xA0, the puppet's vt+0x150; the actors'
+    // 0x10255460, Callback_Paf)
+    puppetChanged(old);
 }
 
 zd_EntityHandle Entity::handle() {
@@ -142,11 +143,18 @@ void Entity::activeUpdate() {
 }
 
 void Entity::puppetSet(Puppet* puppet) {
-    // 0x1025C7C0 (vt+0xC8 with the old puppet: 0x10255460, not mirrored)
+    // 0x1025C7C0 / 0x1025C780: the old one's actor cleared, the new one's set, vt+0xC8 with the old
     if (!puppet) return;
-    if (puppet_) puppet_->setActor(nullptr);
+    Puppet* old = puppet_;
+    if (old) old->setActor(nullptr);
     puppet_ = puppet;
     puppet_->setActor(this);
+    puppetChanged(old);
+}
+
+void Entity::viewportSet(u32 value, u32 mask) {
+    // 0x100574D0
+    if (puppet_) puppet_->viewportSet(value, mask);
 }
 
 void Entity::controlSet(bool apply, bool render) {

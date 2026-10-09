@@ -178,9 +178,7 @@ void HumanPuppetThird::animationStep(f32 dt) {
     }
     if (!hammer_->zd_ControlRenderGet()) return;
     hammer_->zd_ControlRenderSet(false);
-    // 0x102722D0
-    if (table_ && hammerLink_ != -1 && ai.TBL_LinkExists(table_, hammerLink_)) ai.TBL_LinkDestroy(table_, hammerLink_);
-    hammerLink_ = -1;
+    hammerUnlink();  // 0x102722D0
 }
 
 void HumanPuppetThird::lookRebuild() {
@@ -258,6 +256,12 @@ void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
     for (i64 r = 0; r < n; r++)
         if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3)
             ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
+}
+
+void HumanPuppetThird::stateFrom(Puppet& old) {
+    // 0x1007F260
+    HumanPuppet::stateFrom(old);
+    aimingBlend_ = 0.0f;  // +0x5DC
 }
 
 }  // namespace rabbids

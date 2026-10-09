@@ -37,7 +37,7 @@ Research for the first fire-arm, the Browning HP pistol: the objects and values,
 |---|---|---|---|
 | `WPN_HandGunBrowningMP_Entity.obj` | `A8D00485` | **`rabbids::Weapon_Entity`** itself (`A8D00486`; the base class, no fire-arm subclass) | ACI `_FPS` ID 5 → **`HumanFPSActionKit_WP01_Pistol.ack`** (`5AD048DF`); `_TPS` ID 6 → `HumanThirdActionKit_Pistol.ack`; `_MP` ID 7 → `HumanFPSActionKit_WP01_Pistol_MP.ack` (the Wii Remote's, game flag bit 12) |
 | `WPN_HandGunBrowningHP_PuppetFirst.obj` | `5AD0431C` | `rabbids::Weapon_Puppet` (`5AD04321`) | visual `m_weaponBrowningHP.PC.geo`; skeleton `weapon_BrowningHP.skn` (`C5D00171`); ACI → **`WEAPON_01_HandGun.ack`** (`5AD02B7C`); sound kit `Wea_HandGun.snk` (`94D0157C`); particles `.par` `06D10E67` (`BrowningHighPower_{Light,Heavy}_{Weapon,Hand}_1.pam`); apply rank 13, control `0x400C43` |
-| `WPN_HandGunBrowningHP_PuppetThird.obj` | `5AD0431F` | `rabbids::Weapon_Puppet` | the third-person copy (the entity's `m_PuppetsContext.puppets[1]`; no third-person player puppet in the campaign) |
+| `WPN_HandGunBrowningHP_PuppetThird.obj` | `5AD0431F` | `rabbids::Weapon_Puppet` | the third-person copy (the entity's `m_PuppetsContext.puppets[1]`, taken while its holder's puppet is the third person's: [player.md](../player.md), The swap) |
 | `Projectile_Bullet.obj` (`_kit_projectiles_effects.wor`, `5AD02962`) | `5AD02985` | `rabbids::Projectile_Bullet` (`5AD02986`) | visual `m_weaponHandGunBullet.PC.geo`; a trail (`.trg`, `VFX_Trail.mat`); rank 32 |
 | `Effect_BulletImpact.obj` | `5AD02966` | `rabbids::Effect_BulletImpact` (`5AD02967`) | |
 

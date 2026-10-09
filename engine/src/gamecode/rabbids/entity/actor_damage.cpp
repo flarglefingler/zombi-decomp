@@ -33,6 +33,16 @@ void Actor::deactivated() {
     if (zd_MDF* m = g_AIFunctionTable->OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
 }
 
+void Actor::puppetChanged(Puppet* old) {
+    // 0x10255460 (puppetSet, 0x1025C780, has set +0xBC before vt+0xC8)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (old && puppet_)
+        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerRemove(m, this, &callbackPaf);
+    if (puppet_ && active())
+        if (zd_MDF* m = ai.OBJ_MdfByRankGet(puppet_->object, 0)) zd_PafListenerAdd(m, this, &callbackPaf);
+    Entity::puppetChanged(old);  // 0x1025C2D0
+}
+
 void Actor::callbackPaf(ai::Model* instance, const zd_Paf& paf) {
     // 0x102529E0 -> 0x102542A0: +0x32D, the paf queued (vt+0x110). [I] With +0x2C8 (the frozen
     // flag) its vt+0x1A0(0) unfreezes it: not mirrored, nothing freezes an actor here.

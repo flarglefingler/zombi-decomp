@@ -43,10 +43,25 @@ public:
     core::Vec3 look() override { return sight(); }
 
     // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
-    // slave's (none)
-    Puppet* puppetOfKind(int kind) override { return kind == 0 || kind == kind_ ? this : nullptr; }
-    // +0x288: a copy's kind, 1 (the weapon's init, 0x10059B80)
-    void kindSet(int kind) { kind_ = kind; }
+    // other puppet's answer, none without one
+    Puppet* puppetOfKind(int kind) override {
+        if (kind == 0 || kind == kind_) return this;
+        return other_ ? other_->puppetOfKind(kind) : nullptr;
+    }
+    // vt+0x98 (0x1005E8E0): the other puppet (+0x35C), the weapon's for its holder's other kind
+    Weapon_Puppet* other() const { return other_; }
+    // vt+0x9C (0x1005EB80): the other puppet: its object kept (+0x358), applied right after this
+    // one's (OBJ_ApplyRankSet), its rabbids::Weapon_Puppet (0x1004EB30) the other (+0x35C); none:
+    // both cleared
+    void otherSet(Weapon_Puppet* other);
+    // vt+0x150 (0x1005ECC0): Puppet::viewportSet's, and the other puppet the others (value ^ 0xF)
+    void viewportSet(u32 value, u32 mask) override;
+    // vt+0xA0 (0x1005EE50): the recorded sound's items (Puppet's), then `old`'s action taken over
+    // (0x10272E80)
+    void stateFrom(Puppet& old) override {
+        Puppet::stateFrom(old);
+        actionTakeOver(old);
+    }
     // +0x330 m_Weapon_AttachType: −1, or the attach that replaces the weapon's (0x10053460)
     i32 attachType() const { return attachType_; }
     // +0x32C m_HaveLastShootAnimation: a clip's last round plays 6 LastShoot (the weapon's shooting
@@ -99,6 +114,8 @@ public:
     bool zd_RightShown() const { return rightShown_; }
 
 private:
+    zd_OBJ* otherObject_ = nullptr;  // +0x358
+    Weapon_Puppet* other_ = nullptr;  // +0x35C
     i32 attachType_ = -1;          // +0x330
     bool haveLastShootAnimation_ = false;  // +0x32C
     u32 muzzleFlashTemplate_ = 0;   // +0x314 m_VFX_MuzzleFlash

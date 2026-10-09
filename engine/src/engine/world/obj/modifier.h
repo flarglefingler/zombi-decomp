@@ -57,6 +57,13 @@ public:
     // vt+0xA0: MDF_ControlRenderSet changed the render flag while the object renders (+0x14 & 0x40):
     // a visual registers its item or takes it out (k3d/visual/visual_modifier.h); the others ignore it.
     virtual void zd_RenderChanged(bool render) { (void)render; }
+    // vt+0x5C (from the object's 0x632B40, OBJ_SetViewportVisibility): the viewport bits set and
+    // cleared. A visual's sends them to its instance (k3d/visual/visual_modifier.h, 0x756450), a
+    // table's to its links' objects (tbl/modifier.h, 0x69EE80); the others do nothing.
+    virtual void viewportVisibilitySet(u32 set, u32 clear) {
+        (void)set;
+        (void)clear;
+    }
     // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
     // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50). [I] The
     // others' (the COB's 0x6B9830) aren't mirrored.

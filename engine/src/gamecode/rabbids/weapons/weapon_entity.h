@@ -54,6 +54,16 @@ public:
 
     // --- The holder (+0x56C) ---
     Entity* owner() const { return owner_; }
+    // 0x10059200 (SetupPuppets', 0x100E47B0, and the arming's, 0x10052CC0): its puppets follow its
+    // holder's (+0x56C, the holder's puppet's vt+0x94(0)): the puppet of the holder's main puppet's
+    // kind its own (the m_PuppetsContext puppet of that kind, copied the first time and kept in its
+    // place, 0x10057440; its rabbids::Weapon_Puppet, 0x1004EB30, the entity's, 0x1025C780, of that
+    // kind, with no other), the old one off (vt+0x84(0, 0)); the holder's other puppet's kind the
+    // other one's (vt+0x9C), or none (the old other off); after a change, the puppet's actor this
+    // (0x10274B00), on (vt+0x84(1, 1)), the holder's puppet's views (vt+0x150(vt+0x154(), −1)) and,
+    // replacing one, what it takes over (vt+0xA0). [I] The type's attach entry (0x1005F110, the
+    // puppets' +0x360) stays the init's
+    void puppetsSetup();
     // vt+0x14C (0x10051170): armed by `owner` (+0x56C), event 7 at once
     virtual void armedBy(Entity* owner);
     // vt+0x150 (0x10051480): event 8 at once, no owner
@@ -416,6 +426,11 @@ protected:
     core::Mat4 aim_ = core::Mat4::identity();     // +0x514: rows X, Y +0x524, Z, T +0x544
     core::Vec3 shotPos_, shotDir_;     // +0x554, +0x560
     Entity* owner_ = nullptr;          // +0x56C
+    // +0x2F0 m_PuppetsContext (rabbids::PuppetsContextData): the puppets' objects, first person and
+    // third person (the templates, then their copies)
+    zd_OBJ* puppetsContext_[2] = {};
+    u32 puppetsContextKeys_[2] = {};
+    zd_OBJ* puppetOfContext(int kind);  // 0x10053960 (with the copy, 0x10057440)
     const AttackType* attack_ = nullptr;  // +0x570
     i32 attackIndex_ = 0;              // +0x574
     std::vector<zd_WeaponPafRecord> pafRecords_;  // +0x580 (count +0x584)

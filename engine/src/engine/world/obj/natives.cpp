@@ -42,12 +42,8 @@ zd_OBJ* OBJ_HieGetFather(zd_OBJ* object) {
 }
 
 void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1) {
-    // 2409, 0x6D2F10 -> 0x632B40: each modifier's vt+0x5C(set, clear); the visual's
-    // 0x756450 sends command 0x45, applied at 0x4C2C00 as (mask | set) & ~clear.
-    if (!object) return;
-    for (const auto& m : GameObject::from(object)->modifiers())
-        if (auto* visual = dynamic_cast<k3d::VisualModifier*>(m.get()))
-            visual->viewportVisibilitySet(u32(v0), u32(v1));
+    // 2409, 0x6D2F10 -> 0x632B40
+    if (object) GameObject::from(object)->viewportVisibilitySet(u32(v0), u32(v1));
 }
 
 void OBJ_HieResetFather(zd_OBJ* object) {

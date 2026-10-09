@@ -640,8 +640,8 @@ void Door::unstick() {
     zd_unstick_.placed = 0;
     for (i64 i = 0; i < n; i++) {
         // 0x10140E70: the object's first rabbids::Puppet (class hash 0x83535F61). [I] The player's
-        // first-person puppet is the gamecode's only Puppet here
-        HumanPuppetFPS* puppet = aiOf<HumanPuppetFPS>(found[i]);
+        // survivor puppets are the gamecode's only Puppets here
+        HumanPuppet* puppet = aiOf<HumanPuppet>(found[i]);
         if (!puppet) continue;
         zd_MDF* dyn = ai.OBJ_MDFGet(puppet->object, 0x15, 0);
         if (!dyn || !(ai.DYN_FlagsGet(dyn) & 0x10000000)) continue;
@@ -656,7 +656,7 @@ void Door::unstick() {
         const core::Vec3 to{p.x + a.x + s.x, p.y + a.y + s.y, p.z + a.z + s.z};
         // The puppet's actor (+0xBC), placed facing the puppet's sight, Z up (0x1035C0E8), with
         // its puppet (0x1025C8C0(to, sight, up, 1, 0, 1, 1))
-        if (PlayableActor* actor = puppet->actor()) {
+        if (PlayableActor* actor = puppet->playableActor()) {
             const core::Vec3 sight = puppet->object->zd_SightGet();
             actor->placeAt(to, sight, {0.0f, 0.0f, 1.0f}, true, false, true, true);
             zd_unstick_.placed++;
