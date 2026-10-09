@@ -49,6 +49,7 @@ public:
 
     // m_RebirthWogByMission, m_OutgameWog
     const KeyByMission& rebirthWogByMission() const { return rebirthWogByMission_; }
+    i32 rebirthMapId() const { return rebirthMapId_; }  // 0x101B22C0, LM+4
     u32 outgameWog() const { return outgameWog_; }
     u32 loaded() const { return loaded_; }  // +0x24
     u32 wanted() const { return wanted_; }  // +0x1C
@@ -85,6 +86,7 @@ private:
     bool kitsPending_ = false;  // +0x48
     bool kitsLoading_ = false;  // +0x49
     KeyByMission rebirthWogByMission_;
+    i32 rebirthMapId_ = 0;
     u32 outgameWog_ = 0;
 };
 
