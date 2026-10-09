@@ -43,6 +43,12 @@ The text is the manager's object's TXT modifier's file 0, entry `m_oasisId`, sub
 
 The DLL's other users of the manager, not mirrored [I] (docs/deviations.md T87): `0x102AE110` (the display), `0x100DD790` (the death's start), `0x1012DAD0`, `0x1012E9F0` (the HUD) and `0x102AB000` read the global.
 
-## 3. In the engine
+## 3. The GamePad's tutorials [V]
 
-`zd_player --flow` prints the window's events (`flow tutorial shown: TEXT`, `flow tutorial hidden: TEXT`; the tools' log, not the original's). The Nightmare's route (`flow_nightmare_run`): hidden at the init (B0), tutorial 0 shown at 52 and hidden at 182, tutorial 1 shown at 363 and hidden at 664.
+The DRC manager keeps five GamePad tutorials' states (`+0x6C4..+0x6D4`, 0 at its reset `0x102AFD30`). `Exec_DisplayDRCTutorial` (`0x102A9E50` → `0x102AA9C0`) {`m_Type` +0, `m_visible` +4} (`0x4671AA86`) sets slot `m_Type`'s state to 2 when visible, 5 when not, and returns 1. The manager's update (`0x102ACE00`, between the jamming and Tab: `0x102AE110`) moves each slot on: 2 → 3 unless the current application is the aim (18), 3 → 2 when it is, 4 → 1, and 5 shows the slot's tutorial **on the TV** (`0x102AAF90`: slots 0 to 4 are tutorials 10 to 14) through the tutorial manager (`0x102F1410(1, id, −1)`: no time), then 6. So on PC a script "hiding" a GamePad tutorial shows its TV tutorial: M01's objective 4 (`LD_MissionObj_SEQ_M01` 9, `m_visible` 0, `m_Type` 2) shows tutorial 12, the radar's ping. (With no current application the DLL reads the table's entry −1, the manager's `+0x4C`; [I] here no type.)
+
+`Exec_DisplayInteractMessageWithDRC` (`0x102A9E80` → `0x102AAA30`) {`m_Type`, `m_visible`}: `m_Type` 1 with the game player (`+0x5BC`) shows or hides the players list's menu bank's file 7, entry 1 as the HUD's GamePad message (`0x1012E9F0`); every call of the data has `m_Type` 0: nothing. Returns 1.
+
+## 4. In the engine
+
+`zd_player --flow` prints the window's events (`flow tutorial shown: TEXT`, `flow tutorial hidden: TEXT`; the tools' log, not the original's). The Nightmare's route (`flow_nightmare_run`): hidden at the init (B0), tutorial 0 shown at 52 and hidden at 182, tutorial 1 shown at 363 and hidden at 664. The M01 run (`m01_run`): tutorial 12 (the radar) at objective 4 (1803), 2 (the bat) 1.5 s after the bat's pickup (2013), hidden 8 s after objective 5's validation (`SEQ_Default_TUTO_BASEBALL` 1, 2402).

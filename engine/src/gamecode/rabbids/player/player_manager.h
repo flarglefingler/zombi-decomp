@@ -63,6 +63,21 @@ struct zd_Player {
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
+    // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot
+    // (0x1019A2E0: the types' ranges packed). The save's restore (0x1019A460) clears them to {−1, 0}
+    // before taking its list: [I] a new game's, cleared (rabbids/player/player_items_seen.cpp)
+    struct zd_SeenItem {
+        i32 item = -1;
+        bool seen = false;
+    };
+    std::array<zd_SeenItem, 0x70> seenItems{};
+    // 0x1019A2E0: an item type's slot in the table, −1 past 0x267
+    static i32 seenSlot(i32 item);
+    // 0x10199D90: the item seen (its slot's item and seen set); with `notice` and the first time,
+    // the notice; an item 1..0x16 (a weapon) its ammunition's too (0x10053670), without the notice
+    void itemSeen(i32 item, bool notice);
+    // 0x1019A210: the item's slot seen
+    bool itemIsSeen(i32 item) const;
     // +0x25: the request's flag (0x102DC630's last argument, 1 for the single player's), which the
     // game player takes with its pad and type when it's made (0x102D92C0); the game flow's set-up
     // gives the HUD its +0xDD from it (0x1019E370)

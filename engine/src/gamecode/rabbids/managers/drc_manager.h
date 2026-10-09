@@ -51,6 +51,12 @@ public:
 
     // DAT_1038D7B4 +0x5C, null without either
     static DRCManager* instance();
+    // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
+    // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0), Exec_DisplayInteractMessageWithDRC
+    // (0x102A9E80 -> 0x102AAA30)
+    static void methodsRegister();
+    // 0x102AA9C0's: the GamePad tutorial `slot`'s state (+0x6C4 + slot × 4) 2 (shown) or 5 (hidden)
+    void tutorialSet(i32 slot, bool visible) { tutorials_[size_t(slot)] = visible ? 2 : 5; }
 
     // vt+0x48 (0x102AB360), from the AI manager's init (0x10284DB0): every listed application's
     // manager (+0x94, 0x102A9DB0), then the table's entries (0x102AA660) for the types in its order
@@ -64,9 +70,9 @@ public:
     void appsInit();
     // vt+0x4C (0x102ACE00), from the AI manager's update: in the campaign, once ready (0x102AB000):
     // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the switch
-    // (0x102AD010), the close by the keys (0x102AD320), Tab (0x102AE1D0); then +0x6E0's events moved
-    // on. [I] The call buttons (0x102AE350), the jamming (0x102AE7A0) and the tutorials' states
-    // (0x102AE110) aren't mirrored
+    // (0x102AD010), the close by the keys (0x102AD320), the tutorials' states (0x102AE110), Tab
+    // (0x102AE1D0); then +0x6E0's events moved on. [I] The call buttons (0x102AE350) and the jamming
+    // (0x102AE7A0) aren't mirrored
     void update(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
@@ -185,6 +191,11 @@ private:
     // falling (its fall reference 5 cm or more above its object): close (0x102AA5F0). [I] Its
     // GamePad parts (the touch's +0x5E8, the screen fade +0x5E0, the carousel) aren't mirrored
     void closeInput();
+    // 0x102AE110 (rabbids/managers/drc_manager_methods.cpp): the five GamePad tutorials' states
+    // (+0x6C4..+0x6D4): 2 → 3 unless the current application is the aim (18), 3 → 2 when it is, 4 → 1,
+    // 5: the TV's tutorial of the slot (0x102AAF90: tutorials 10 to 14) shown by the tutorial manager
+    // (0x102F1410(1, id, −1)), then 6
+    void tutorialsUpdate();
     // 0x102AE1D0: with a backpack, player 0's actor on the ground (vt+0xCC: its puppet's vt+0x164),
     // the game player's controller with a pad, the game manager's 0x10288D60 ([I] true): unless the
     // scope (action 5) is held, Tab (action 25) held and changed asks to open (+0x62B)
@@ -225,6 +236,7 @@ private:
     zd_SoundKitPlayer sounds_;                  // +0x410: its object's sound kits
     bool ready_ = false;                        // +0x5B8
     zd_Player* player_ = nullptr;               // +0x5BC: the game player 0
+    std::array<i32, 5> tutorials_{};            // +0x6C4: the GamePad tutorials' states (0 at the reset)
     PlayerManager* controller_ = nullptr;       // +0x620: its controller (+0x34; [I] the player manager)
     bool close_ = false;                        // +0x62A
     bool open_ = false;                         // +0x62B

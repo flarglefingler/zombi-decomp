@@ -41,6 +41,10 @@ i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
 // (rabbids/scripts/trigger_test_dialog.cpp)
 i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
+// (rabbids/scripts/trigger_test_actors.cpp)
+i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
+i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*);  // 0x10031080
+i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
 }  // namespace test
 
 }  // namespace sharedLib

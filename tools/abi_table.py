@@ -146,6 +146,9 @@ ENTRIES = [
     (1053, 'void', 'zd_OBJ* object, i64 rank', '', None),
     (1055, 'void', 'zd_OBJ* object, core::Vec3* out',
      "the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')", None),
+    (1059, 'i64', 'zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max',
+     "the object's bounding box (0x631930) projected into the viewport's view (0x48AEA0): the 2D box around its eight "
+     "corners (x, y from 0 to 1, z the depth); 1 when a corner is on screen, else 0", None),
     (1061, 'void', 'zd_OBJ* object, core::Vec3* out',
      "the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)", None),
     (1062, 'void', 'zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight',
@@ -275,6 +278,9 @@ ENTRIES = [
     (2376, 'zd_OBJ*', 'zd_OBJ* object', "the object's owner (+0x58's first word: a table link's owner), null for none", None),
     (2386, 'void', 'zd_MDF* kit, i64 tree, i64 node, core::Vec3* out',
      "the node's magic-box move over its last goForward (its +0x50's T row, +0x80)", None),
+    (2401, 'i64', 'zd_MDF* zde, zd_OBJ** out, i64 max',
+     "the objects the zone's body overlaps in the sweep-and-prune pairs whose position is inside the zone (through the "
+     "queued filters), at most max; how many", None),
     (2402, 'i64', 'zd_MDF* zde, zd_OBJ** out, i64 max',
      "the objects the zone's body overlaps in the sweep-and-prune pairs (through the queued filters), at most max; how many",
      None),

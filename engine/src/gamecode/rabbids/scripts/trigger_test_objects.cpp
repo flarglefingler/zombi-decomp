@@ -4,8 +4,12 @@
 // without parameters it returns 0.
 
 #include <cmath>
+#include <cstring>
+#include <vector>
 
+#include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/entity/actor.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -164,8 +168,9 @@ namespace {
 // Test_PivotInBV's decoded struct (PivotInBVParam), kept in the trigger (+0x78): its last state
 struct PivotInBV {
     i32 mode = 0, keyObject = 0, keyType = 0, lifeType = 0, state = 0;
-    u32 bv = 0;
+    u32 bv = 0, pivot = 0;
     bool invert = false, oldValue = false, isExit = false, isEnter = false, isInside = false, isOutside = false;
+    bool includeZombiePlayer = false;
 };
 
 // 0x10033AC0: one of the zone object's first five ZDE modifiers (OBJ_MDFGet 0x13) applies (MDF_IsApply)
@@ -183,6 +188,75 @@ bool inZone(zd_OBJ* bv, core::Vec3 at) {
 bool lifeOk(i32 lifeType, f32 health) {
     if (lifeType == 0) return true;
     return (0.0f < health) == (lifeType == 2);
+}
+
+// 0x10031540 on an AI instance: the life type 0, or the instance not a rabbids::Puppet (0x83535F61)
+// with an actor (+0xBC, vt+0xAC), or its actor's health (+0x1B4) above 0 for 2, at most 0 for 1
+bool instanceLifeOk(ai::Model* instance, i32 lifeType) {
+    if (lifeType == 0) return true;
+    const auto* puppet = dynamic_cast<const Puppet*>(instance);
+    const Entity* e = puppet ? puppet->entity() : nullptr;
+    const Actor* a = e ? dynamic_cast<const Actor*>(const_cast<Entity*>(e)->zd_ActorGet()) : nullptr;
+    if (!a) return true;
+    return (0.0f < a->health()) == (lifeType == 2);
+}
+
+// The objects whose positions the zone object's first ZDE modifier (OBJ_MDFGet 0x13) holds, at most 30
+// (ZDE_OverlapSnPBvPosGetAllObj); none without one
+std::vector<zd_OBJ*> zoneObjects(zd_OBJ* bv) {
+    zd_MDF* z = bv ? g_AIFunctionTable->OBJ_MDFGet(bv, 0x13, 0) : nullptr;
+    if (!z) return {};
+    zd_OBJ* found[30] = {};
+    const i64 n = g_AIFunctionTable->ZDE_OverlapSnPBvPosGetAllObj(z, found, 30);
+    return std::vector<zd_OBJ*>(found, found + (n < 0 ? 0 : n));
+}
+
+// An object's AI instances of rank 0 and 1 (OBJ_MDFGet 0x45, ai::EngineInterface vt+0x2C)
+ai::Model* aiAt(zd_OBJ* o, i64 rank) {
+    zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, rank) : nullptr;
+    return m ? g_ai_EngineInterface->zd_ModelGet(m) : nullptr;
+}
+const char* classOf(ai::Model* m) { return m ? g_ai_EngineInterface->zd_ModelClassNameGet(m->modifier) : nullptr; }
+bool sameClass(ai::Model* a, const char* name) { return a && name && classOf(a) && std::strcmp(classOf(a), name) == 0; }
+
+// 0x10031250 (mode 1, key type 2): an object in the zone whose rank-0 or rank-1 AI instance is of the
+// class of the pivot's rank-0 or rank-1 instance (vt+0x20), with the life type
+bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
+    const std::vector<zd_OBJ*> found = zoneObjects(bv);
+    const char* c0 = classOf(aiAt(pivot, 0));
+    const char* c1 = classOf(aiAt(pivot, 1));
+    bool r = false;
+    for (zd_OBJ* o : found) {
+        if (r) return r;
+        if (ai::Model* m = aiAt(o, 0)) r = (sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType);
+        if (ai::Model* m = aiAt(o, 1)) r = r | ((sameClass(m, c0) || sameClass(m, c1)) && instanceLifeOk(m, lifeType));
+    }
+    return r;
+}
+
+// 0x10031440 (mode 1, key types 0 and 1): an object in the zone with, for 0, a rabbids::HumanPuppetFPS
+// (0x1002DD80) with the life type; for 1, a rabbids::BunnyPuppet (0x1002DCE0) with the life type, a
+// player's zombie (its actor's +0xE7A) only with m_IncludeZombiePlayer. [I] No zombie is a player's
+// (death and rebirth's package): +0xE7A is 0
+bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlayer) {
+    (void)includeZombiePlayer;
+    bool r = false;
+    for (zd_OBJ* o : zoneObjects(bv)) {
+        if (r) return r;
+        if (!o) continue;
+        if (keyType == 0) {
+            HumanPuppetFPS* p = instanceOf<HumanPuppetFPS>(o);
+            r = p && instanceLifeOk(p, lifeType);
+        } else if (keyType == 1) {
+            BunnyPuppet* p = instanceOf<BunnyPuppet>(o);
+            if (!p) {
+                r = false;
+                continue;
+            }
+            r = instanceLifeOk(p, lifeType);
+        }
+    }
+    return r;
 }
 }  // namespace
 
@@ -208,6 +282,8 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
         s.isEnter = v->boolField("m_IsEnter").value_or(false);
         s.isInside = v->boolField("m_IsInside").value_or(false);
         s.isOutside = v->boolField("m_IsOutside").value_or(false);
+        s.pivot = v->keyField("m_pivot").value_or(0);
+        s.includeZombiePlayer = v->boolField("m_IncludeZombiePlayer").value_or(false);
         return s;
     });
     // The zone: m_bv, else the instance's own object (+0x1C: a loading object's zone)
@@ -228,10 +304,23 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
                     }
         if (!pivot) return 0;
         inside = bv && inZone(bv, pivot->zd_PosGet()) && lifeOk(s.lifeType, health);
+    } else if (s.mode == 1) {
+        // Mode 1: the key type's pivot, the player's first-person puppet's object (0xA8D00496,
+        // Puppet_HM_First.obj) for 0, the zombies' (0x8AD01CA0, Zombie_puppet.obj) for 1, m_pivot for 2
+        // (ai::EngineInterface vt+0x18, kept in a static); without one, false. Then the zone's objects:
+        // the pivot's classes (2), else the puppets of the key type
+        zd_OBJ* pivot = nullptr;
+        if (s.keyType == 0)
+            pivot = g_ai_EngineInterface->zd_ObjectGet(0xA8D00496u);
+        else if (s.keyType == 1)
+            pivot = g_ai_EngineInterface->zd_ObjectGet(0x8AD01CA0u);
+        else if (s.pivot)
+            pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
+        if (!pivot) return 0;
+        inside = s.keyType == 2 ? zoneHasPivotClass(pivot, bv, s.lifeType)
+                                : zoneHasPuppet(s.keyType, bv, s.lifeType, s.includeZombiePlayer);
     } else {
-        // [I] Mode 1, the actors of a class in the zone (0x10031250, 0x10031440: the zombies, alive or
-        // dead), isn't mirrored: never inside (docs/deviations.md)
-        inside = false;
+        return 0;
     }
     s.isEnter = inside && !s.oldValue;
     s.isExit = !inside && s.oldValue;

@@ -10,14 +10,26 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/random.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
 namespace {
-// 0x101A4950: the loading screen's skip button (FIRe's player 9, "DisplaySkipButtonEvent" with the
-// shown or hidden texts and the menus' bank's prompt). [I] The event isn't sent: the loading movie
-// isn't loaded in the session (docs/deviations.md T80); the flow's log notes it
+// 0x101A4950: the loading screen's skip button: FIRe's player 9 (HUD_VIDEO) DisplaySkipButtonEvent
+// with "1" and "4" (shown) or "0" and "10" (hidden), and the prompt, the players list's menu bank's
+// (+0x1000) file 7, entry 0x25 (0x10010D10); the flow's log notes it too (tools)
 void skipButtonShow(bool on) {
+    if (g_FIRe_FIRe_Interface) {
+        const PlayerManager* pm = PlayerManager::instance();
+        StringStruct s;
+        s.owner = pm ? pm->localizationMenuBank() : 0;
+        s.txtRank = 7;
+        s.txdRank = 0x25;
+        s.subRank = 0;
+        const std::string text = s.text();
+        const char* argv[3] = {on ? "1" : "0", on ? "4" : "10", text.c_str()};
+        g_FIRe_FIRe_Interface->zd_EventCall(9, "DisplaySkipButtonEvent", 3, argv);
+    }
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");
     zd_FlowLogAdd(e);

@@ -46,6 +46,7 @@ DRCManager::~DRCManager() {
 }
 
 void DRCManager::zd_Reset() {
+    tutorials_ = {};  // +0x6C4..+0x6D4
     // 0x102AFD30's mirrored part
     sounds_.init(object);  // 0x10039B30 (its list +0x454 untracked, 0x10039B10)
     ready_ = false;
@@ -215,6 +216,8 @@ void DRCManager::update(f32 dt) {
         requests();
         switchUpdate(dt);
         closeInput();
+        // (the jamming, 0x102AE7A0: [I] not mirrored)
+        tutorialsUpdate();  // 0x102AE110
         tabInput();
     }
     // (else, in the versus modes, the switch alone: [I] not mirrored.) The events moved on: each
