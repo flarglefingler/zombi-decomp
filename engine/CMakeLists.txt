@@ -580,6 +580,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/crossable_gen.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
   src/gamecode/rabbids/gpe/door_methods.cpp
+  src/gamecode/rabbids/gpe/door_locks.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
@@ -588,6 +589,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/enemy_manager.cpp
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
+  src/gamecode/rabbids/bunny/ai_spawner_template_methods.cpp
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp

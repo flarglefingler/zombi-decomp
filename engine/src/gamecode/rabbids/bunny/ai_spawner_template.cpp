@@ -37,6 +37,7 @@ void AI_Spawner_Template::zd_Reset() {
     zombie_ = nullptr;
     timer_ = 0;
     screamer_ = false;
+    perceptionPending_ = false;  // +0x178
     if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;  // its object's vt+0x84
 }
 
@@ -147,8 +148,15 @@ void AI_Spawner_Template::ready(Entity* entity) {
         zombie_->tuningTake(tuning_);                   // 0x100994A0
     }
     // (a spawner's own sound kit's bank handed to the zombie's voice kit, slib::ai vt+0xF0: four
-    // spawners in the data, none in the subway; a pending perception change, +0x178; the zombie's
-    // death hook, 0x1023D7F0 into the actor's +0x2E0, and CB_SpawnedObjDestroyed: [I] not mirrored)
+    // spawners in the data, none in the subway: [I] not mirrored)
+    // The perception change a script asked for before the zombie was there (+0x178:
+    // Exec_ChangeZombiPerception), given to it now (vt+0x150)
+    if (perceptionPending_) {
+        perceptionPending_ = false;
+        if (BunnyActor* z = liveZombie()) z->omniscientSet(perceptionMode_, perceptionDuration_);
+    }
+    // (the zombie's death hook, 0x1023D7F0 into the actor's +0x2E0, unless a horde's (+0x154), and
+    // CB_SpawnedObjDestroyed: [I] not mirrored)
 }
 
 void AI_Spawner_Template::post() {

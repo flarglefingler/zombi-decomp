@@ -13,8 +13,9 @@
 // (key-card readers, barricades, bars, padlocks, commodes, digicodes, DRC hacks). What the door's
 // ordinary use reads is mirrored: whether a lock is active (0x1016CFE0) and on (m_IsOn), so blocks
 // the door (0x10155680), the barricade rule the door's init applies, the side tests against its
-// visual (the door's 0x101529D0 / 0x10155760) and the switch-off of an opening door (0x1016D5A0,
-// 0x1016DE80). The commode (type 5, docs/gpe/commodes.md) runs whole: its callback (Q, "PUSH"),
+// visual (the door's 0x101529D0 / 0x10155760), the switch-off of an opening door (0x1016D5A0,
+// 0x1016DE80) and the switch after a use (0x1016E110), which the door's Exec_Lock and Exec_RealLock
+// run too. The commode (type 5, docs/gpe/commodes.md) runs whole: its callback (Q, "PUSH"),
 // the shelf it places in front of the door or aside (its update 0x1016C0C0, its late update
 // 0x1016E060) and the switch once the player's push (behaviour 0x4C) is over. [I] The other types'
 // own interactions (their callbacks, their parts of the update, texts and trigger lists) aren't:
@@ -63,6 +64,18 @@ public:
 
     // 0x1016D5A0: its visual's object (m_Visual.m_Blocker) no longer applied nor rendered
     void visualOff();
+    // 0x1016CE60: a barricade's visual applied and rendered, of its object's visual modifiers
+    // (class 3) only the second (index 1) rendered
+    void barricadeShow();
+    // 0x1016E110: the switch after a use that succeeded: m_IsOn flipped (0x1016DE80); then a
+    // padlock, card, digicode or hack lock (types 3, 7, 8, 9, 10) sets its door's padlocks the same
+    // (0x1016E020) and, switched off, opens the door for its user (+0x3DC, 0x10156000(user, 0, 1,
+    // 0)), a card or digicode (7, 9) switching every lock off (0x10155F40); a barricade (4) sets its
+    // door's barricades the same (0x1016DF50). The commode's use and the door's Exec_Lock and
+    // Exec_RealLock (a lock that's off switched on) call it.
+    void useEnd(bool succeeded);
+    // +0x444: 2 at a begin, counting down by the updates (the door's Test_PlayerTryToOpen)
+    u32 tries() const { return tries_; }
     // 0x1016DE80: m_IsOn; switched on, the callback's text m_Text_Unlock (and trig_exec_lock run),
     // switched off, +0x3E5 and m_Text_Lock (and trig_exec_unlock run); the visual placed again at
     // the next update (+0x3E4). [I] The trigger lists aren't run (the trigger system isn't there).
@@ -100,9 +113,6 @@ private:
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
     bool beginCheck(zd_Player* player);
-    // 0x1016E110: the switch after a use that succeeded (a commode's: onSet(!on)). [I] The other
-    // types' consequences (the door opened, the barricade's planks, the card locks) aren't.
-    void useEnd(bool succeeded);
     // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
     void commodePlace();
 
@@ -122,6 +132,9 @@ private:
     StringStruct textLock_;     // +0x378 m_Text_Lock
     StringStruct textUnlock_;   // +0x3A0 m_Text_Unlock
     zd_OBJ* door_ = nullptr;    // +0x3D8
+    // +0x3DC: the user its activation keeps (0x1016D960, the callback's +0xA8). [I] The activation
+    // isn't hooked (init): null, so a switch-off's open (useEnd) is the door's own opener's
+    zd_Player* user_ = nullptr;
     bool offered_ = false;      // +0x3D4
     bool succeeded_ = false;    // +0x3D5: the last use succeeded
     bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)

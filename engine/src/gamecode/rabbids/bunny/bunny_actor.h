@@ -147,6 +147,12 @@ public:
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
     bool screamer() const { return screamer_; }        // +0xCEC
+    // Exec_Screamer_ForceScream's part (0x1023CD30): his attacker (+0x410) and the scream forced
+    // (+0xCED), which his scream's test takes at once (0x100B29B0)
+    void screamForcedSet(zd_OBJRef* attacker) {
+        attacker_ = attacker;
+        screamForced_ = true;
+    }
     // The stuck zombie (bunny_actor_stuck.cpp; docs/gameplay/zombie_types.md 10): +0xE78, its type
     // (+0xE74: 1 and 3 under a counter, 2 under a shutter) and +0xE79, the fake player zombie's
     // (0x10098870, the PlayerZombieSpawner's: not mirrored, never set)

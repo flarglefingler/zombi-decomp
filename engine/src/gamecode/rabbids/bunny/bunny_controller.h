@@ -59,6 +59,8 @@ public:
     const zd_BehaviourHandle& handle() const { return handle_; }
     // 0x100B0480: the target's entity (+0x5C); with `alive`, none for a dead playable one
     Entity* target(bool alive) const;
+    // +0x5C: the target's object reference (the actor's 0x10096700 hands out a new reference to it)
+    zd_OBJRef* targetRef() const { return target_; }
     bool pointValid() const { return pointValid_; }
     core::Vec3 point() const { return point_; }
     u32 pointStimulus() const { return pointStimulus_; }

@@ -51,10 +51,9 @@ public:
     // 0x10151840 with the reflected fields (0x10158460)
     explicit Door(const reflx::View& values);
     ~Door() override;
-    // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the state tests,
-    // Exec_OpenDoor, Exec_CloseDoor and Exec_UnlockAll. [I] The others (the locks', Test_PlayerTryToOpen,
-    // Exec_Break, CallbackPaf...) aren't registered: a trigger naming one stays unbound
-    // (docs/deviations.md T83)
+    // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the fourteen the
+    // scripts call. [I] CallbackPaf (0x10212D40, the hits' paf callback) and
+    // BeforeDestroy_InteractiveTemplate_CB (0x10151570) aren't registered (docs/deviations.md T84)
     static void methodsRegister();
 
     void zd_Reset() override;  // vt+0x10 (0x10157F80)
@@ -96,6 +95,31 @@ public:
     // Exec_UnlockAll's body (0x10153CA0): every lock off (0x10155F40), the scanner pickable's +0xCC
     // cleared (0x1001B0F0, 0x101E0620)
     void scriptUnlockAll();
+    // --- The other script methods' bodies (door_locks.cpp, door_zombies.cpp) ---
+    bool locked() const;  // 0x10155680 (Test_DoorIsLocked; Test_DoorIsUnlocked its negation): an active lock that's on
+    // Exec_Lock's body (0x101539F0, LockDoorParam m_LockMode): mode 0 locks 2 and 3, 1 locks 4 and 5,
+    // 2 lock 0, each one there enabled (m_IsEnable 1) and, when off, switched on (0x1016E110(1));
+    // then the scanner pickable's +0xCC cleared
+    void scriptLock(i32 mode);
+    // Exec_RealLock's body (0x10153C20, m_LockId): that lock enabled and switched on as above, the
+    // scanner's +0xCC cleared; false (and nothing) for a lock it doesn't have
+    bool scriptRealLock(u32 id);
+    // Test_DoorUnlockFailed's body (0x10156C50): an active lock's callback showing its timed text
+    // (vt+0xE0 > −1)
+    bool unlockFailed() const;
+    // Test_PlayerTryToOpen's body (0x10155EF0): the player tried it lately (D+0x6A8) or one of its
+    // locks (their +0x444)
+    bool triedToOpen() const;
+    // Exec_Break's body (0x101537C0, m_TimeToBreak; none: the time the damage takes): a zombie's hit
+    // standing a metre in front of it (+0x64C), the shake and the damage of a frame scaled so it
+    // breaks in that time
+    void scriptBreak(bool hasTime, f32 timeToBreak);
+    // What a lock's switch (DoorBlocker::useEnd, 0x1016E110) asks of its door:
+    void padlocksSet(bool on);     // 0x1016E020: every padlock (type 3) switched (0x1016DE80)
+    void barricadesSet(bool on);   // 0x1016DF50: every barricade (4) shown (0x1016CE60) or its visual
+                                   // off, then switched
+    void lockOpen(zd_Player* user) { open(user, false, true, 0); }  // 0x10156000(user, 0, 1, 0)
+    void locksOff();               // 0x10155F40
     // 0x10155FE0(opener, fast): the fast close (D+0x6A5) and event 7 (close); the opener isn't read
     void closeFast(bool fast) {
         fastClose_ = fast;
@@ -161,14 +185,13 @@ private:
     void unstick();
 
     // The locks (D+0x538, count D+0x53C)
-    bool locked() const;                            // 0x10155680: an active lock that's on
+    void scannerClear();                            // 0x1001B0F0 + 0x101E0620: the scanner pickable's +0xCC
     bool lockActiveOfType(i32 type) const;          // 0x101526E0
     i32 locksOnMask() const;                        // 0x10155610
     bool lockedOtherSide() const;                   // 0x10155760
     bool lockPromptHere() const;                    // 0x101556F0
     bool lockSideHere(const DoorBlocker& l) const;  // 0x101529D0
     bool hackArmed() const;                         // 0x10155DD0
-    void locksOff();                                // 0x10155F40
     bool triggersOk() const;                        // 0x10152E60
     bool specialGameState() const;                  // 0x10155C90
     bool gateOk();                                  // 0x10153CD0

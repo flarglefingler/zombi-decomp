@@ -6,7 +6,6 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/crossable_gen.h"
-#include "rabbids/gpe/scanner_pickable.h"
 #include "rabbids/curves.h"
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
@@ -549,12 +548,6 @@ void Door::scriptOpen(i32 playerId, bool force, i32 direction) {
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* opener = pm && 0 <= playerId ? pm->player(u32(playerId)) : nullptr;
     open(opener, force, true, direction);
-}
-
-void Door::scriptUnlockAll() {
-    // 0x10153CA0
-    locksOff();  // 0x10155F40
-    if (ScannerPickable* s = aiOf<ScannerPickable>(object)) s->zd_ClearCC();  // 0x101E0620
 }
 
 bool Door::streamingLoaded() const {
