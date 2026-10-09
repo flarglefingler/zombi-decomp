@@ -39,8 +39,8 @@ void Weapon_Puppet::zd_Init() {
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     visual_ = ai.OBJ_MDFGet(object, kVisual, 0);    // +0x354
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);  // +0x1FC
-    // (The slave puppet and the alternate visual: [I] not mirrored.) Its actor a weapon of type
-    // 0xF, and a copy: the shells made
+    // (The slave puppet: [I] not mirrored. The second visual's swap needs the game flags' bit 6,
+    // [I] 0.) Its actor a weapon of type 0xF, and a copy: the shells made
     const auto* w = dynamic_cast<const Weapon_Entity*>(entity());
     if (w && w->weaponType() == 0xF && ai.OBJ_IsDuplicated(object) != 0) cartridges(2);
 }

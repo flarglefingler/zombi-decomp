@@ -2,7 +2,7 @@
 // zombie_types.md 5.3; the blood screen's pattern, playable_actor_blood.cpp).
 
 #include "rabbids/interfaces.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
@@ -26,7 +26,7 @@ void PlayableActor::spitScreenUpdate() {
     zd_OBJ* fx = ai.SCR_ObjRefResolve(spitScreenFx_);
     if (!fx) return;
     // The view object (0x100DF330(4)'s vt+0x54; [I] as the blood's: the player's camera's object)
-    const CAM_PlayableActorCamera* cam = player_ ? player_->camera : nullptr;
+    const CAM_PlayableActorCamera* cam = player_ ? player_->camera() : nullptr;
     zd_OBJ* view = cam ? cam->object : nullptr;
     if (view && ai.OBJ_HieGetFather(fx) != view) {
         const core::Vec3 sight = view->zd_SightGet();

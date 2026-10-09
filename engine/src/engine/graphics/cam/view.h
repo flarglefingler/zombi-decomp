@@ -16,14 +16,28 @@ struct View {
     // X, Y, -Z, T); the renderer does that here.
     core::Mat4 matrix;
     f32 focal = 0;  // the vertical field of view, rad (+0xB4)
+    // The rectangle on its display, CAM_ViewRectSet's x, y, width, height (+0x154..+0x160)
+    f32 rect[4] = {0, 0, 1, 1};
+    u32 flags = 0;          // +0x164: CAM_ViewFlagsSet's
+    // lynutils::DisplayInterface's (cam/display_interface.h): the displays it renders to (+0x16C:
+    // 0x100 the TV, 0x200 the GamePad, 1 << its index), +0x170, and on (+0x174)
+    u32 displayFlags = 0;
+    u32 displayFlags2 = 0;
+    bool displayOn = false;
+    // [I] Whether CAM_ViewMatrixSet has given it a camera's matrix: the exe's view keeps its camera
+    // object; which views render where is the renderer's (docs/deviations.md T82)
+    bool hasCamera = false;
 };
 
 // Viewport `index` (0..3), or null.
 const View* view(size_t index);
+View* viewMutable(size_t index);
 
 // The natives (abi/ai_function_table.h).
 void CAM_ViewFocalSet(i64 viewport, f32 focal);        // 0x64A190: clamped to 0.05..2.8
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera);  // 0x64A4C0
+void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear);  // 0x64A020 -> 0x6155A0: +0x164 = (flags & ~clear) | set
+void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 0x64A8C0: +0x154..+0x160
 // 0x649DF0 -> 0x48C7A0(out, position, 1, 0, 0): the point in the viewport's view space (0x4B5B40:
 // x along the camera's X, y along its −Z, the depth along its Y, the sight); in front (depth > 0)
 // x and y from 0 to 1 across the viewport (the centre plus the projection's scale × x / depth,

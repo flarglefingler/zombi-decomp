@@ -6,9 +6,10 @@
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/flow/player_zombie_spawner.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/level_manager.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/horde/ai_horde.h"
 #include "rabbids/gpe/cctv_office.h"
@@ -64,6 +65,7 @@
 #include "rabbids/sound/sound_bank_object.h"
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/projectiles/projectile_bullet.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/projectiles/projectile_arrow.h"
 #include "rabbids/projectiles/effect_bullet_impact.h"
 #include "rabbids/projectiles/effect_explosion.h"
@@ -88,6 +90,7 @@ navigation::Interface* g_navigation_Interface = nullptr;
 FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
 K3D_TextureProjectorManager* g_Interface = nullptr;
 loading::Interface* g_loading_Interface = nullptr;
+lynutils::DisplayInterface* g_lynutils_DisplayInterface = nullptr;
 savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
@@ -117,6 +120,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // 0x1000C601: the texture projectors' manager (the exe's K3D_TextureProjectorManager)
     g_Interface = static_cast<K3D_TextureProjectorManager*>(registry.zd_InterfaceGet("Interface"));
     g_loading_Interface = static_cast<loading::Interface*>(registry.zd_InterfaceGet("loading::Interface"));
+    g_lynutils_DisplayInterface =
+        static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
     g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
@@ -128,7 +133,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<PlayableActor>();             // 0x100E88A0
     registerClass<HumanPuppetFPS>();            // 0x1007BC20
     registerClass<HumanPuppetThird>();          // 0x10084230
+    registerClass<CAM_BaseCamera>();            // 0x10190EF0
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
+    registerClass<ViewportManager>();           // 0x102E0D80
     registerClass<PlayerManager>();             // 0x102DE340
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
@@ -156,6 +163,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
+    registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
     AI_Spawner_Template::methodsRegister();
     registerClass<AI_Horde>();                  // 0x10173320
     AI_Horde::methodsRegister();

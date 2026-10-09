@@ -10,6 +10,7 @@ namespace io {
 // LyN's pad view over XInputGetState, 0x54F850 -> 0x5677A0/0x567340 -> 0xBB6F60/0xBB7940.
 class PadInterface final : public Interface {
 public:
+    i32 zd_DrcPadIndex() const override { return -1; }  // 0xBA0A00
     i32 zd_XboxPadIndex() const override;
     bool zd_PadExists(i32 pad) const override;
     void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const override;

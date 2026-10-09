@@ -17,6 +17,9 @@ struct XInputPad {
 
 class Interface {
 public:
+    // vt+0x18 (0xBA0A00 on PC: -1): the GamePad's (DRC's) pad index; the PC build has none. The
+    // views manager (0x102DF840, 0x102E0040) and the rumble (0x102BE490) test it.
+    virtual i32 zd_DrcPadIndex() const = 0;
     // 0x10196F80 asks vt+0x20 for the Xbox pad's index (0xBA09D0: 0 if pad 0 exists, -1 if not).
     virtual i32 zd_XboxPadIndex() const = 0;
     // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.

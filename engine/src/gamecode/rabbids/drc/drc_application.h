@@ -64,9 +64,9 @@ public:
     // vt+0x7C (0x101CF330): +0xAC
     virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
     // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
-    // controller (+0x34) found (+0x98, +0xA0), the opening phase; false without them. [I] The views'
-    // flags (+0x8C's 2), the touch's set-up (0x102DF440, +0x9C = 0x1000E540()) and +0x68 (the
-    // manager's +0x410) aren't mirrored
+    // controller (+0x34) found (+0x98, +0xA0): the views manager's +0x8C 2 (its 4 cleared) and its
+    // layout (0x102DF440), the opening phase; false without them. [I] The touch's set-up (+0x9C =
+    // 0x1000E540()) and +0x68 (the manager's +0x410) aren't mirrored
     virtual bool ready();
     // vt+0x84 (0x1000B910 in the base: false). [I] What reads it isn't traced
     virtual bool zd_Vt84() const { return false; }

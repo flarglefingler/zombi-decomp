@@ -19,6 +19,7 @@
 #include "io/pad.h"
 #include "k3d/scene.h"
 #include "k3d/texture_projector_manager.h"
+#include "cam/display_interface.h"
 #include "lyn/user_manager.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics.h"
@@ -107,8 +108,10 @@ public:
     // (abi/tools.h)
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
+    void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
+    i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
     void torchFull() { tools_->zd_TorchFull(); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);
@@ -337,6 +340,7 @@ private:
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
+    cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     savegame::Files saves_;  // savegame::SaveInterface, outside the repository

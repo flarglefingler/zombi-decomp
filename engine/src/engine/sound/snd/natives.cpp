@@ -28,6 +28,8 @@ i64 SND_Play(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags) {
     return instance;
 }
 
+i64 SND_InstanceRqPlay(zd_MDF* kit, i64 item) { return SND_Play(kit, item, nullptr, 0); }
+
 i64 SND_InstanceIsPlaying(i64 instance) { return g_ai ? g_ai->state(i32(instance)) : 0; }
 
 void SND_InstanceStop(i64 instance) {

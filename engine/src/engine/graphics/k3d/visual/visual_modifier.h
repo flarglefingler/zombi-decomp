@@ -61,7 +61,8 @@ public:
     // [I] A level object's visual (wor::Objects::loadLevel): its instance is the scene's static draw
     // (k3d/scene.h), which follows the object (k3d::ObjectPlacement, Renderer::setObjectPlacements),
     // so its item isn't handed to the renderer; its render flag starts as its header's bit 2
-    // (0x63EBC0), which the scene's draws follow (scene.cpp: not rendered at start, not drawn).
+    // (0x63EBC0, as every object's visual, the constructor), which the scene's draws follow
+    // (scene.cpp: not rendered at start, not drawn).
     void zd_SceneDrawnSet();
     bool zd_SceneDrawn() const { return sceneDrawn_; }
     // [I] A level visual with a material animation instance registered (MATANIM_CreateInstanceAnim:

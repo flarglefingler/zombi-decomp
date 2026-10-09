@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/interfaces.h"
@@ -82,11 +82,12 @@ void PlayableActor::headshotBloodUpdate() {
             continue;
         }
         // The player's cameras (+0x328's +0x38 and +0x3C), the first there is; its view object
-        // (vt+0x54, 0x10192140: m_EmptyObject's copy, which the player's camera hasn't, else its
-        // own object). [I] The second camera (+0x3C) isn't modelled; without any the DLL asks the
-        // camera manager something and calls through a null pointer: unreachable once spawned
-        const CAM_PlayableActorCamera* cam = player_ ? player_->camera : nullptr;
-        zd_OBJ* view = cam ? cam->object : nullptr;
+        // (vt+0x54: the player camera's 0x10192140, m_EmptyObject's copy, which it hasn't, else its
+        // own object). Without any the DLL asks the camera manager something and calls through a
+        // null pointer: unreachable once spawned
+        const CAM_BaseCamera* cam = nullptr;
+        if (player_) cam = player_->cameras[0] ? player_->cameras[0] : player_->cameras[1];
+        zd_OBJ* view = cam ? cam->viewObject() : nullptr;
         if (view && ai.OBJ_HieGetFather(fx) != view) {
             // Placed 0.15 m along the view's sight, turned as the view, then its child
             const core::Vec3 sight = view->zd_SightGet(), banking = view->zd_BankingGet();

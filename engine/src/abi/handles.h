@@ -61,6 +61,9 @@ public:
     // the translation is the position.
     virtual void zd_MatrixGetM44(core::Mat4* out) const = 0;
     virtual void zd_MatrixSetM44(const core::Mat4* m) = 0;
+    // vt+0x6C (0x710E20): the object applies or not, its run-time control bit 8 (0x632BA0 on a
+    // change), as OBJ_ControlApplySet (1066) sets it
+    virtual void zd_ControlApplySet(bool apply) = 0;
     // vt+0x70 (0x710B90): whether the object is asked to render, its run-time control bit 0x20
     virtual bool zd_ControlRenderGet() const = 0;
     // vt+0x74 (0x710F60 -> 0x63E620): whether the object renders, its run-time control bit 0x20,

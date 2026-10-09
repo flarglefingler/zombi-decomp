@@ -31,7 +31,7 @@ void zd_Player::itemSeen(i32 item, bool notice) {
             seenItems[slot].item = item;
             // The first time with the notice, outside the game flow's flag 0x40 (GF+0x84): the player
             // manager's line for the item (0x102DC330: its {item, rank} table +0x100C, the line through
-            // the dialogue manager's 0x10298830). [I] Not mirrored (docs/deviations.md T88)
+            // the dialogue manager's 0x10298830). [I] Not mirrored (docs/deviations.md T89)
             (void)first;
             (void)notice;
         }

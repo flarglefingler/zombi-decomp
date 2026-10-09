@@ -1,6 +1,6 @@
 // CAM_PlayableActorCamera's modes: the requests, the switches the view makes from them, the view
 // relative to the puppet and the death's flag. docs/player.md, Camera, The modes.
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
@@ -86,7 +86,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
             m = mulRows(relFirst_, pm);
             lastView_ = m;
             camMode_ = 0;
-            thirdFlagSet(0);
+            CAM_BaseCamera::contextSet(0);  // 0x10190A00
             flag1EC_ = false;
         }
         prevMode_ = mode_;
@@ -106,7 +106,7 @@ void CAM_PlayableActorCamera::view(core::Mat4& m, f32) {
         }
         lastView_ = m;
         if (flag1EC_) {
-            thirdFlagSet(0);
+            CAM_BaseCamera::contextSet(0);  // 0x10190A00
             flag1EC_ = false;
         }
     }
@@ -148,7 +148,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(i32 camMode) {
     flag1EC_ = false;
     flag1ED_ = false;
     collide_ = true;
-    thirdFlagSet(1);
+    CAM_BaseCamera::contextSet(1);  // 0x10190A00
     camMode_ = camMode;
     thirdPersonEnd();
 }
@@ -192,7 +192,7 @@ void CAM_PlayableActorCamera::thirdPersonSet(const zd_CamModeParams& q) {
     flag1EC_ = !q.flag2C;
     flag1ED_ = q.flag2D;
     collide_ = q.collide;
-    thirdFlagSet(1);
+    CAM_BaseCamera::contextSet(1);  // 0x10190A00
     thirdPersonEnd();
 }
 

@@ -133,6 +133,10 @@ public:
     // objects are made: the AI manager's reset starts the game flow's session, which reaches the kit's
     // managers (docs/gameplay/flow/campaign.md 2)
     void worldModifiersInit();
+    // 0x6CC350: the worlds' own modifier of that class and ID, the worlds from the last one (each
+    // world's 0x6A2900); null for none. [I] Only their AI modifiers are loaded (loadWorldModifiers)
+    // and in one list: the last loaded first
+    obj::Modifier* worldModifierById(u32 type, i32 id) const;
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
@@ -171,7 +175,8 @@ public:
     // the next DYN apply sweeps from.
     void endFrame();
     // Before the frame renders (0x63BC00 -> 0x63B910 -> 0x63B9C0), before the flush: the visible
-    // objects' modifiers get their vt+0x3C (obj::Modifier::prepare).
+    // objects' modifiers get their vt+0x3C (obj::Modifier::prepare); then the listeners of event
+    // 0x1000000 (0x463950: the views manager's views).
     void prepare();
 
     // An object's change (+0x6C: 2 its matrix, 1 its render state, 4 its volume), queued for the

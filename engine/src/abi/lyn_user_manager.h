@@ -12,6 +12,9 @@
 //   0x2000  vt+0x40, at the end of the object pass (0x601010 -> 0x4632E0), after every object
 //           applied: rabbids::PlayableActor's torch (its +0x378 listener, 0x100E7C30 ->
 //           0x100E36F0) and rabbids::HumanPuppet's water ray (+0x300, 0x1007B6D0)
+//   0x1000000  vt+0x6C, at the end of the frame's preparation before it renders (0x63B910 ->
+//           0x463950, the listeners' count as its argument): rabbids::ViewportManager's views
+//           (its +0x30 listener, 0x102E0C10)
 // The others (0x10 vt+0x14, 0x4000 vt+0x44, 0x20000 vt+0x50, 0x40000 vt+0x54, 0x200000 vt+0x60,
 // 0x400000 vt+0x64, called at other points of the world's frame, 0x603290) aren't mirrored.
 
@@ -20,6 +23,8 @@ class zd_LyNUser {
 public:
     // vt+0x40: event 0x2000.
     virtual void zd_ObjectPassEnd() {}
+    // vt+0x6C: event 0x1000000.
+    virtual void zd_PrepareEnd() {}
 
 protected:
     ~zd_LyNUser() = default;
@@ -28,6 +33,7 @@ protected:
 class LyNUserManagerInterface {
 public:
     static constexpr u32 kObjectPassEnd = 0x2000;
+    static constexpr u32 kPrepareEnd = 0x1000000;
 
     // vt+0xC (0x464180): adds the listener with its events, or sets the events of one already in.
     virtual void zd_UserAdd(zd_LyNUser* user, u32 events) = 0;

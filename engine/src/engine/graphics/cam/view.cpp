@@ -13,6 +13,7 @@ View* at(i64 index) { return index >= 0 && size_t(index) < kViewCount ? &g_views
 }  // namespace
 
 const View* view(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
+View* viewMutable(size_t index) { return index < kViewCount ? &g_views[index] : nullptr; }
 
 void CAM_ViewFocalSet(i64 viewport, f32 focal) {
     // 0x64A190: below 0.05 gives 0.05, above 2.8 gives 2.8
@@ -20,7 +21,25 @@ void CAM_ViewFocalSet(i64 viewport, f32 focal) {
 }
 
 void CAM_ViewMatrixSet(i64 viewport, zd_OBJ* camera) {
-    if (View* v = at(viewport); v && camera) camera->zd_MatrixGetM44(&v->matrix);
+    if (View* v = at(viewport); v && camera) {
+        camera->zd_MatrixGetM44(&v->matrix);
+        v->hasCamera = true;
+    }
+}
+
+void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear) {
+    // 0x64A020 -> 0x6155A0
+    if (View* v = at(viewport)) v->flags = (v->flags & ~u32(clear)) | u32(set);
+}
+
+void CAM_ViewRectSet(i64 viewport, f32 x, f32 y, f32 w, f32 h) {
+    // 0x64A8C0
+    if (View* v = at(viewport)) {
+        v->rect[0] = x;
+        v->rect[1] = y;
+        v->rect[2] = w;
+        v->rect[3] = h;
+    }
 }
 
 void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {

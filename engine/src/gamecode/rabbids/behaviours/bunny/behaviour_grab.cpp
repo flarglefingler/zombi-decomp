@@ -6,7 +6,7 @@
 #include "rabbids/behaviours/bunny/behaviour_play_generic.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/bunny/bunny_actor.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"

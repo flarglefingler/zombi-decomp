@@ -56,6 +56,7 @@
 #include <vector>
 
 #include "cob/cob.h"
+#include "cam/display_interface.h"
 #include "cam/view.h"
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
@@ -202,20 +203,32 @@ render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0)
     return c;
 }
 
-// The PC views manager makes both the main and secondary camera rectangles full screen
-// (Rabbids.win32.f.dll 0x102DF440 -> 0x102DF840 / 0x102DF7A0). The sniper application
-// installs its camera in display 1 (0x101D6CF0, 0x102E0C10); the PC presents that camera
-// under display 0's FIRe HUD. --display 1 still inspects the uncomposited secondary view.
+// The PC window shows the view the gamecode's views manager sends to the TV (cam::windowView: [I]
+// the renderer's composition stands in, docs/deviations.md T82): the player's camera's, or the
+// sniper application's camera put in view 0 in its place (0x101D6CF0 -> 0x102DFD80). --display N
+// inspects the engine's view N as it is; one the manager gave no camera (the GamePad's on PC) shows
+// the window's view instead.
+u32 pcPlayerView(u32 captureDisplay) {
+    if (captureDisplay == 0) return u32(cam::windowView());
+    const cam::View* v = cam::view(captureDisplay);
+    if (v && v->hasCamera) return captureDisplay;
+    static bool warned = false;
+    if (!warned) LOG_WARN("--display %u: the views manager gave view %u no camera; the window's view instead", captureDisplay, captureDisplay);
+    warned = true;
+    return u32(cam::windowView());
+}
+
 render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDisplay = 0) {
-    return playerCamera(player, captureDisplay == 0 && player.drc().current == 7 ? 1 : captureDisplay);
+    return playerCamera(player, pcPlayerView(captureDisplay));
 }
 
 std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
     if (captureDisplay != 0) return player.fireDrawn(i16(captureDisplay));
     std::vector<fire::Player*> drawn = player.fireDrawn(0);
-    // HUD_COMMANDER is assigned to display 2 by FireGlobalMng.fir. The PC views manager
-    // gives the backpack view a full-screen rectangle (0x102DF440, view 3), over the
-    // ordinary view; FIRe draws its screen after the scene (ZOMBI.exe 0x4C1050).
+    // HUD_COMMANDER is assigned to display 2 by FireGlobalMng.fir. [I] Drawn over the view while
+    // the inventory's application (12) is open: the views manager doesn't move the views for it on
+    // PC, so how the exe layers the GamePad's display there is the renderer's trace (docs/
+    // deviations.md T81); FIRe draws its screen after the scene (ZOMBI.exe 0x4C1050).
     if (player.drc().current == 12) {
         auto commander = player.fireDrawn(2);
         drawn.insert(drawn.end(), commander.begin(), commander.end());
@@ -225,11 +238,11 @@ std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captur
 
 std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
     auto items = player.visualItems();
-    // 0x47D820 / 0x47F5E0 collect only instances whose viewport mask includes the
-    // active view's bit. Sniper activation (0x101D8090) clears bit 0 on the first-person
-    // puppet, while 0x101D6100 sets it on the iron-sight model for display 1.
-    if (captureDisplay == 1 || (captureDisplay == 0 && player.drc().current == 7))
-        std::erase_if(items, [](const k3d::VisualItem& item) { return (item.viewportVisibility & 1u) == 0; });
+    // 0x47D820 / 0x47F5E0 collect only instances whose viewport mask includes the rendered
+    // view's bit. The sniper's activation (0x101D8090) clears bit 0 on the first-person puppet,
+    // while 0x101D6100 sets it on the iron-sight model, for view 0 where its camera is.
+    const u32 bit = 1u << pcPlayerView(captureDisplay);
+    std::erase_if(items, [bit](const k3d::VisualItem& item) { return (item.viewportVisibility & bit) == 0; });
     return items;
 }
 

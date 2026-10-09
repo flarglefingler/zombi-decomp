@@ -1,0 +1,87 @@
+#include "rabbids/camera/cam_playable_actor_camera.h"
+
+#include <cmath>
+
+#include "rabbids/curves.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/matrix.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/tuning.h"
+
+namespace rabbids {
+
+CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
+    // The registration 0x10195CD0's fields (the base's, m_DisplayTarget, m_Focale_Current and
+    // m_cameraContext, read by CAM_BaseCamera)
+    Tuning t(camera, kClassName);
+    firstToThirdTime_ = t.f("m_FirstToThirdBlendTime");
+    firstToThirdCurve_ = curveGet(t.key("m_FirstToThirdBlendFactor"));
+    thirdToFirstTime_ = t.f("m_ThirdToFirstBlendTime");
+    thirdToFirstCurve_ = curveGet(t.key("m_ThirdToFirstBlendFactor"));
+    camMode_ = t.i("m_CamMode");
+    boneOffset_ = t.v("m_Attached_To_Bone_Offset");
+    boneFocal_ = t.f("m_Attached_To_Bone_Focale");
+    lookToAimOffset_ = t.v("m_Look_To_Aim_Offset");
+    lookToAimFocal_ = t.f("m_Look_To_Aim_Focale");
+    localOffset_ = t.v("m_Local_Offset");
+    localAngle_ = t.v("m_Local_Angle");
+    localFocal_ = t.f("m_Local_Offset_Focale");
+    globalOffset_ = t.v("m_Global_Offset");
+    globalAngle_ = t.v("m_Global_Angle");
+    globalFocal_ = t.f("m_Global_Offset_Focale");
+    objectFocal_ = t.f("m_Attached_To_Object_Focale");
+    customFocal_ = t.f("m_CustomCam_Focale");
+    // (The constructor 0x10192890: +0x164 and +0x1A4 the identity, +0x1F8 too, +0x238 set.)
+    // m_EmptyObject is null in the instance, so the view object is the camera itself (0x10195860)
+}
+
+void CAM_PlayableActorCamera::zd_Reset() {
+    // 0x10192170: the base's (0x10190E80); the object's action kit (MDF 0xF, the shakes'
+    // Cam_Shk.ack); +0xB8 cleared; not dead (without the death's sound)
+    CAM_BaseCamera::zd_Reset();
+    kit_ = g_AIFunctionTable->OBJ_MDFGet(object, 0xF, 0);
+    if (dead_) dead_ = false;
+}
+
+void CAM_PlayableActorCamera::zd_Init() {
+    // 0x10195860: first person; (0x10192030: the m_EmptyObject's bone link, none); the data's
+    // blend times kept for the requests that don't give theirs; no request; the view limits
+    // (+0x154: −1, 1, −1, 1) and the last view the identity. [I] The custom camera's object
+    // (m_CustomCam_Object, GPE_Camera.obj: its apply rank below the camera's and its action kit
+    // and skeleton, +0x258 / +0x25C) is for mode 5 in the third person: not mirrored
+    mode_ = 1;
+    firstToThirdTime0_ = firstToThirdTime_;
+    thirdToFirstTime0_ = thirdToFirstTime_;
+    request_ = 0;
+    flag1ED_ = false;
+    lag_[0] = lag_[1] = 0;
+    lastView_ = core::Mat4{};
+    collide_ = true;
+}
+
+void CAM_PlayableActorCamera::zd_Update(f32 dt) {
+    // 0x10195AC0: the base's update (0x10190C40). [I] Then, not mirrored: the screen's water effect
+    // while the camera is below the puppet's water level (+0x294) or the actor's +0x310 (vt+0x12C,
+    // 0x100E5130 / 0x100E5270, the camera's +0x300)
+    if (target_ && target_->puppet()) update(dt);
+}
+
+void CAM_PlayableActorCamera::contextSet(i32 context) {
+    // 0x101944A0
+    CAM_BaseCamera::contextSet(context);
+    if (context == 0) {
+        mode_ = 1;
+        prevMode_ = 1;
+        return;
+    }
+    blend_ = 0;
+    if (context == 1) {
+        mode_ = 2;
+        prevMode_ = 2;
+    }
+    flag1EC_ = true;
+}
+
+}  // namespace rabbids

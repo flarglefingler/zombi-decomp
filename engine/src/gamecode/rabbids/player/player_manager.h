@@ -19,8 +19,10 @@
 namespace rabbids {
 
 class HumanPuppetFPS;
+class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
+struct zd_View;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
 namespace action {
@@ -63,6 +65,8 @@ struct zd_Player {
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
+    // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
+    i32 index = 0;
     // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot
     // (0x1019A2E0: the types' ranges packed). The save's restore (0x1019A460) clears them to {−1, 0}
     // before taking its list: [I] a new game's, cleared (rabbids/player/player_items_seen.cpp)
@@ -82,15 +86,27 @@ struct zd_Player {
     // game player takes with its pad and type when it's made (0x102D92C0); the game flow's set-up
     // gives the HUD its +0xDD from it (0x1019E370)
     bool drc = false;
-    // +0x26: the GamePad's screen shown (0x1019A8E0, which the DRC applications' manager part sets
-    // after a group-1 application's first second; the views' 0x102DF440 then: [I] the screens'
-    // package, docs/gameplay/inventory.md 11, 4d)
+    // +0x26: the GamePad's screen shown (0x1019A370), which the DRC applications' manager part sets
+    // after a group-1 application's first second (0x1019A8E0: on a change, the views manager's
+    // layout, 0x102DF440)
     bool drcDisplay = false;
-    void drcDisplaySet(bool on) { drcDisplay = on; }
+    void drcDisplaySet(bool on);
+    // +0x27 (0x1019A380): the views manager gives the GamePad's picture in picture (view 1) display
+    // mode 5 with it and the game manager's HUD gauges (0x102DFBE0). [I] What sets it isn't traced
+    bool zd_Flag27 = false;
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
-    CAM_PlayableActorCamera* camera = nullptr;  // +0x38
+    // +0x38, +0x3C: the camera slots (0x1019A7C0): 0 the player's camera (the spawn's, 0x102DC1D0),
+    // 1 an application's (the sniper's, 0x101D6CF0), which the views manager lays out (0x102DFD80)
+    std::array<CAM_BaseCamera*, 2> cameras{};
+    // 0x1019A7C0: the slot's camera; the one it held has its object's apply and render off (vt+0x6C,
+    // vt+0x74), the new one on; then the views manager's layout (0x102DF440)
+    void cameraSet(u32 slot, CAM_BaseCamera* camera);
+    // Slot 0's, the player's camera (a CAM_PlayableActorCamera from the spawn), null without one
+    CAM_PlayableActorCamera* camera() const;
+    // +0x40: its main view among the views manager's (the one of the highest +0x10, 0x102DFF90)
+    zd_View* view = nullptr;
     PlayableActor* actor = nullptr;             // +0x44
     i32 localIndex = 0;                         // +0x48
     // +0x3E8: the save's player character record's +0x18 (0x101BE800 copies the record into +0x3D0..),
@@ -152,6 +168,7 @@ public:
     void zd_StartOverrideSet(const core::Mat4* m) {
         startOverride_ = m ? *m : core::Mat4::identity();
         hasStartOverride_ = m != nullptr;
+        startOverrideUsed_ = false;
     }
     const core::Mat4* zd_StartOverride() const { return hasStartOverride_ ? &startOverride_ : nullptr; }
 
@@ -217,6 +234,15 @@ public:
     // 0x102DB6C0: the character kit (m_WogList's m_WogKey, a .wog) of a family (the m_Family enum's
     // value, 38D018F8), the null key for a family the list doesn't name
     u32 wogOf(i32 family) const;
+    // 0x102D8FB0 / 0x1026E3A0: the next survivor in m_NameDatabase and its body table picks.
+    struct Survivor {
+        u32 index = 0;
+        bool woman = false;
+        std::array<i32, 11> spawn{}; // family, template, shape, head, skin set/color, materials/colors, voice
+    };
+    Survivor survivorNext(i32 current, std::vector<u8>& used);
+    std::vector<u8> survivorUsed() const;
+    void survivorUsedSet(const std::vector<u8>& used);
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -304,11 +330,18 @@ private:
     bool forceUseNetworkPlayer_ = false;  // +0x44
     core::Mat4 startOverride_ = core::Mat4::identity();
     bool hasStartOverride_ = false;
+    bool startOverrideUsed_ = false;  // tools: one override per session, across player replacements
     u32 hudFlags_ = 2;  // +0x11E8 (0x102D75F0: 0, then | 2)
     bool spawned_ = false;
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
+    struct NameEntry {
+        reflx::View spawn;
+        bool reusable = false, used = false;
+        bool woman = false;
+    };
+    std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)
     struct WogData {
         i32 family = 0;

@@ -5,7 +5,7 @@
 // (vt+0x1D8), the aim's state (0x100DC1F0) and the aim matrix's update (0x100E6DF0).
 
 #include "rabbids/behaviours/player/behaviour_after_raise.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"

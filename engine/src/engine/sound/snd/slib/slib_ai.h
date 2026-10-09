@@ -29,6 +29,11 @@ public:
     void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
     void zd_InstancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
     const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
+    // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
+    // host's listener is view 0's camera (docs/deviations.md T82)
+    void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
+    void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
+    void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
 
     // vt+0x38 (0xC32400): the switch variable a sound plays by (a multi-player's, SLib type 7;
     // 0x5EB9D0), −1 for another sound. MOTION's contact sounds set it to the surface (0x72ED60)
@@ -48,6 +53,13 @@ public:
 
 private:
     System* system_ = nullptr;
+    struct zd_Listener {
+        zd_OBJ* object = nullptr;
+        core::Vec3 position{};
+        bool positionFixed = false;
+    };
+    zd_Listener listeners_[16];
+    zd_OBJ* environmentListener_ = nullptr;
     // The instances following an object, by the object's reference: [I] one destroyed (an
     // explosion's zone, a zombie taken away) leaves its sounds where it last was
     std::vector<std::pair<System::InstanceId, zd_OBJRef*>> following_;

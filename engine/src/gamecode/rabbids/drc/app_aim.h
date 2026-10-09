@@ -12,6 +12,7 @@
 // inventory names and the sniper mode (m_currentType 1) use the same class. The scanner's own
 // world scan is still outside this implementation (docs/deviations.md T71).
 namespace rabbids {
+class CAM_BaseCamera;
 class zd_HudElement;
 
 class APPAim final : public DRCApplication {
@@ -61,8 +62,11 @@ private:
     f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
     u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
     zd_OBJ* ironSight_ = nullptr;    // the referenced kit object, 0x101D6100 / 0x101D74B0
-    f32 zoom_ = 1;                   // +0x27C, camera's +0x34
-    f32 cameraFocal_ = 1;            // CAM_BaseCamera +0x28, m_Focale_Current
+    f32 zoom_ = 1;                   // +0x27C: the zoom, the camera's +0x34 (0x101D7A80)
+    f32 openingZoom_ = 1;            // +0x2B8 (1 from the constructor 0x101D4900): the camera's +0x34 at the opening
+    // The object's CAM_BaseCamera (DRC_AppSniper_Camera, 0x1001AE70), which the opening puts in its
+    // game player's camera slot 1 with context 6 (0x101D6CF0) and the close takes out (0x101D74B0)
+    CAM_BaseCamera* camera_ = nullptr;
     bool zoomAtMin_ = true;           // +0x55C bit 0; wheel actions 0x104 / 0x105
     bool scopeOpened_ = false;
     bool scopeShown_ = false;        // +0x26C / +0x26D

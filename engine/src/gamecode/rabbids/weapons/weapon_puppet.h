@@ -27,9 +27,12 @@ public:
     // vt+0x14 (0x1005F1C0): the Puppet's init (0x10275DC0), the first visual (+0x354, class 3),
     // action 0 set on the node at once (ACT_NodeActionSet with the flags +0x104), the skeleton
     // (+0x1FC); a copy's whose actor (+0xBC) is a weapon (class 0x43C9E1AA) of type 0xF: its shells
-    // made (cartridges(2)). [I] A copy's slave puppet (m_SlavePuppetTemplate: none for the bat and
-    // the boots), the alternate visual (a game flag: off) and the AI modifier's callbacks on events
-    // 1, 2, 0xE, 0xF (0x10010E20, 0x1005C470) aren't mirrored.
+    // made (cartridges(2)). A copy's second visual (the crossbow's WPN_Crossbow_Puppet_First_MP,
+    // the multiplayer skin) replaces the first (their render flags swapped, MDF_ControlRenderSet)
+    // with +0x33C and the game flags' bit 6: [I] the flags are 0 (docs/deviations.md T18), so it
+    // stays off, as its header (0x21, no render bit) loads it. [I] A copy's slave puppet
+    // (m_SlavePuppetTemplate: none for the bat and the boots) and the AI modifier's callbacks on
+    // events 1, 2, 0xE, 0xF (0x10010E20, 0x1005C470) aren't mirrored.
     void zd_Init() override;
     // vt+0x1C (0x10251910): vt+0x48 (nothing), vt+0x4C (0x10271390: the kit merge when asked, the
     // ground timer vt+0x160, the movement step vt+0x6C, the animation step vt+0x78 = the request

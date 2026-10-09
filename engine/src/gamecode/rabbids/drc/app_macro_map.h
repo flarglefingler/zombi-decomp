@@ -13,7 +13,7 @@
 // new area's banner on the TV. What's mirrored: the reflected tables, the scripts' state (the reset
 // 0x10218230 and the methods) and the banner; the screen (its elements dps_macromap_*, the
 // positions, the shortcuts' travel through the game manager's shortcut list, the quick view
-// m_QuickViewModeDuration) isn't (docs/deviations.md T88). docs/gameplay/flow/macro_map.md.
+// m_QuickViewModeDuration) isn't (docs/deviations.md T89). docs/gameplay/flow/macro_map.md.
 namespace rabbids {
 
 class APPMacroMap final : public DRCApplication {

@@ -26,4 +26,4 @@ The opening's calls: `LD_Seq_COmmon` 2 ("MAP NAMES", `SafeHouse_Common`): in any
 
 ## 3. In the engine
 
-`rabbids/drc/app_macro_map.cpp` (the reflected tables, the reset's state, the setters, the banner) and `app_macro_map_methods.cpp`; the tools load `DRC_APPMacromap.obj` with the other applications. Not mirrored: the screen and the shortcut list (`Test_IsManholeOpened` false), [../../deviations.md](../../deviations.md) T88. `zd_player --hud` prints the banner: `newAreaDisplayEvent("Safe House", "Safe House")` at the Safe House's start.
+`rabbids/drc/app_macro_map.cpp` (the reflected tables, the reset's state, the setters, the banner) and `app_macro_map_methods.cpp`; the tools load `DRC_APPMacromap.obj` with the other applications. Not mirrored: the screen and the shortcut list (`Test_IsManholeOpened` false), [../../deviations.md](../../deviations.md) T89. `zd_player --hud` prints the banner: `newAreaDisplayEvent("Safe House", "Safe House")` at the Safe House's start.

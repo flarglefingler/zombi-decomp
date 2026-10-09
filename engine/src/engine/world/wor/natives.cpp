@@ -45,6 +45,11 @@ zd_OBJ* OBJ_IsLoaded(i64 key) {
     return o;  // (a GameObject is its zd_OBJ)
 }
 
+zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
+    obj::Modifier* m = g_world ? g_world->worldModifierById(u32(u16(type)), i32(id)) : nullptr;
+    return m ? m->handle() : nullptr;
+}
+
 i64 WOR_PauseIsActive(i64 level, i64 second) {
     // 0x6B3160: the world's flags +8 & 0x1000 for (0, 0), & 0x2000 for (1, 0), else false
     if (!g_world || second != 0 || (level != 0 && level != 1)) return 0;

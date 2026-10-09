@@ -10,7 +10,7 @@
 // through which the player watches the CCTV hubs on the GamePad's CCTV application (27). The scripts
 // switch it on and off (Exec_CCTV_Apply). [I] The callback (init 0x101834A0 with its begin, use and
 // end hooks 0x10183410, 0x10183430, 0x10183470; update 0x10183320 with the CCTV application's +0x155)
-// isn't mirrored: no prompt, no use (docs/deviations.md T88). docs/gameplay/flow/scripts.md 2.
+// isn't mirrored: no prompt, no use (docs/deviations.md T89). docs/gameplay/flow/scripts.md 2.
 namespace rabbids {
 
 class CCTV_Office final : public ai::Model {

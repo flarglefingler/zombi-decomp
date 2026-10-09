@@ -4,7 +4,7 @@
 #include <cmath>
 
 #include "rabbids/managers/ai_manager.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_template.h"
@@ -111,10 +111,10 @@ void InteractiveObjectsManager::update(f32) {
             core::Vec3 P{};
             core::Mat4 am;
             actor->object->zd_MatrixGetM44(&am);
-            if (!player->camera) {
+            if (!player->camera()) {
                 P = actor->object->zd_PosGet();  // FUN_1019A150
             } else {
-                const core::Vec3 E = player->camera->object->zd_PosGet();
+                const core::Vec3 E = player->camera()->object->zd_PosGet();
                 const core::Vec3 A = actor->object->zd_PosGet();
                 const core::Vec3 Z = column(am, 2);
                 P = projectOnLine(E, A, A + Z);
@@ -138,9 +138,9 @@ void InteractiveObjectsManager::update(f32) {
                 const f32 ang = vecAngleUnsigned(a, b) * kRadToDeg;
                 if (!(t->angle() * 0.5f >= ang) && !force) continue;
                 core::Vec3 D{T.x - P.x, T.y - P.y, T.z - P.z};
-                if (!player->camera) continue;
+                if (!player->camera()) continue;
                 core::Mat4 vm;
-                player->camera->object->zd_MatrixGetM44(&vm);
+                player->camera()->object->zd_MatrixGetM44(&vm);
                 const core::Vec3 S = column(vm, 1);  // the view object's sight
                 // The aim box (vt+0x74): the target moves to the box's point nearest half a metre
                 // along the sight
