@@ -557,18 +557,19 @@ int main(int argc, char** argv) {
             std::printf("%6u %7.3f rumble pad %d low %u high %u duration_ms %u\n", hudFrame, hudFrame * dt, pad, low, high, ms);
         });
     // The GamePad's movies (FIRe's players 1, 2, 5 and 7: the applications' screens, docs/formats/
-    // fire.md 3): an event repeated as it was last sent to the same player isn't printed again (the
-    // inventory's screen sends setSlotPositionEvent every frame)
+    // fire.md 3): an event repeated as that event was last sent to the same player isn't printed
+    // again (the inventory's screen sends setSlotPositionEvent and displayItemInfoEvent every frame)
     auto gamePadMovie = [](u32 fp) { return fp == 1 || fp == 2 || fp == 5 || fp == 7; };
-    std::map<u32, std::string> gamePadLast;
+    std::map<std::string, std::string> gamePadLast;
     if (hud)
         player.setFireEventLog([&](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
             std::string list;
             for (const std::string& x : args) list += (list.empty() ? "\"" : ", \"") + x + "\"";
             if (gamePadMovie(fp)) {
-                const std::string line = name + "(" + list + ")";
-                if (gamePadLast[fp] == line) return;
-                gamePadLast[fp] = line;
+                const std::string key = std::to_string(fp) + " " + name;
+                auto it = gamePadLast.find(key);
+                if (it != gamePadLast.end() && it->second == list) return;
+                gamePadLast[key] = list;
             }
             std::printf("%6u %7.3f hud %u %s(%s)%s\n", hudFrame, hudFrame * dt, fp, name.c_str(), list.c_str(),
                         sent ? "" : " no movie");

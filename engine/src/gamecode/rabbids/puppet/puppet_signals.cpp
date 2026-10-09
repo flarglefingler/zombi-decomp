@@ -127,8 +127,16 @@ void Puppet::signalsPlay() {
 }
 
 void Puppet::signalSoundsForget() {
-    // 0x10275000: 0x10274D00 (the recorded item's replay while +0x1E0 and +0x1E4 are set: never
-    // here, +0x1E4 is −1), then each signal sound's list that stopped playing is stopped and dropped
+    // 0x10275000: 0x10274D00, then each signal sound's list that stopped playing is stopped and
+    // dropped. 0x10274D00: with a next item (+0x1E0) and a recorded one (+0x1E4) whose instance
+    // (+0x1EC) no longer plays, the next item of its kit rank (+0x1E8) played into the helper's own
+    // untracked list (0x1003A180), the four −1, and the follow (+0x1CC) set on the tracked list
+    if (-1 < nextItem_ && -1 < recordedItem_ && recordedInstance_ != -1 &&
+        g_AIFunctionTable->SND_InstanceIsPlaying(recordedInstance_) == 0) {
+        sounds_.playItem(nextItem_, false, nullptr, nextKitRank_, false, i64(0xFFFFFFFFu));
+        nextItem_ = nextKitRank_ = recordedItem_ = recordedInstance_ = -1;
+        if (followMode_ != 0) sounds_.listOwnerSet(false, object, 1, 1, followMode_);  // 0x10039D40(0, ...)
+    }
     for (size_t k = 0; k < signalSounds_.size();) {
         if (!soundListPlaying(signalSounds_[k])) {
             soundListStop(signalSounds_[k]);

@@ -28,10 +28,16 @@ bool weaponSlot(i32 t) { return (-1 < t && t < 0x57) || t == 0x12E || t == 0x12F
 AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     // The registration's backpack sizes (m_NbSlotLittleBackpack +0xE0 14, Medium +0xE4 16, Big +0xE8
     // 20: 0x101F9E80 reads them). (m_NbSlot and m_NbHolster are reflected too, 0 in the data, and the
-    // reset overwrites them; m_OasisItemInfos and the touch fields are the screen's)
+    // reset overwrites them; the touch fields are the GamePad's)
     nbSlotBackpack_[0] = values.i32Field("m_NbSlotLittleBackpack").value_or(0);
     nbSlotBackpack_[1] = values.i32Field("m_NbSlotMediumBackpack").value_or(0);
     nbSlotBackpack_[2] = values.i32Field("m_NbSlotBigBackpack").value_or(0);
+    // m_OasisItemInfos (+0x11C): the items' texts for the screen's information (84 in the data)
+    for (size_t i = 0, n = values.arraySize("m_OasisItemInfos"); i < n; i++) {
+        const reflx::View e = values.element("m_OasisItemInfos", i);
+        oasis_.push_back({e.i32Field("m_Item").value_or(-1), e.i32Field("m_Title").value_or(-1),
+                          e.i32Field("m_Description").value_or(-1)});
+    }
 }
 
 void AppInventory::zd_Init() {
@@ -56,6 +62,8 @@ void AppInventory::zd_Init() {
         hotkeys_[i] = hotkeyTypes_[i] = -1;
         hotkeyCounts_[i] = 0;
     }
+    quickBlink_ = -1;                       // (+0x8C4)
+    scrollRatio_ = lootScrollRatio_ = 0;    // (+0x978, +0x97C)
 }
 
 void AppInventory::zd_Update(f32 dt) {
@@ -71,7 +79,7 @@ void AppInventory::zd_Update(f32 dt) {
     screenLayout(dt);  // 0x101FCC40
     if (controller_) {
         // (0x101FD700: the drag and drop by the touch: never on PC)
-        // (0x101FA990: the keys: package 4d's next part)
+        screenKeys();  // 0x101FA990
         if (scrollbar_) scrollbar_->update(g_AIFunctionTable->TIME_GetDT());
     }
     // (0x101FD4B0: the loot's entries while looting; 0x101F39A0: the touch zones: never on PC)

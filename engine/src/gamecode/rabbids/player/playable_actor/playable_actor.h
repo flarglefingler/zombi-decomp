@@ -310,6 +310,9 @@ public:
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     void flashLightLoad(bool on, f32 battery);
+    // 0x100E2470: the torch on or off (its sound), the drain while off (+0xECD), the battery shown
+    // (the inventory's use of a torch slot, 0x101F8B30, too)
+    void flashLightSetOn(bool on, bool drain);
     // Tools only (docs/deviations.md 7): a weapon given through the inventory, as a save's layout
     // loaded would hold it (zd_player / zd_viewer --give): its type's slot with `clip` rounds (−1:
     // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
@@ -506,7 +509,6 @@ private:
 
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0
-    void flashLightSetOn(bool on, bool drain);              // 0x100E2470
     void flashLightSetBeam(bool high);                      // 0x100E2550
     bool thirdPerson() const;                               // 0x100E0700
     core::Mat4 flashLightFrame() const;                     // the frame the torch follows

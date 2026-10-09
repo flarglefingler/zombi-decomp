@@ -71,6 +71,10 @@ public:
     // has no instance here (ai::EngineInterface::zd_ModelValuesRead), and the template's item instance
     // the original makes and keeps isn't made (docs/deviations.md T71)
     bool templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const;
+    // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
+    // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
+    // model's values, as above
+    bool templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const;
     // 0x1024A530: the type's pickup prefab (m_InventoryItemsTemplate), null without
     zd_OBJ* itemTemplate(i32 type) const;
 

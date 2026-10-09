@@ -352,7 +352,7 @@ The default table is `Mng_Player.reflx` `m_PadMapping_KeyboardMouse` (128 slots 
 | Use, crouch-in, vault, ladder (10) | E | Scanner (24) | C |
 | Secondary interact (8): a commode's PUSH | Q | Torch (31) | F |
 | Inventory (25) | Tab | U-turn (32) | V |
-| Holsters 1–4 (11–14) | 1–4 | Scope (5) | Space |
+| Quick slots 1–4 (11–14; the inventory's, [gameplay/inventory.md](gameplay/inventory.md) 9.4) | 1–4 | Scope (5) | Space |
 | Cycle weapon (23 / 30) | wheel up / down | Attack (6, 9, 22, 4) | left mouse (fixed) |
 | Aim (7) | right mouse (fixed) | Look (17) | mouse (fixed) |
 
