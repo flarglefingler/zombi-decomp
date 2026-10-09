@@ -34,6 +34,7 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     kind_ = 1;  // +0x288: first person [I] (SetupPuppets' camera mode, 0x100E47B0, isn't traced)
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
+    humanFieldsRead(puppet.base("rabbids::HumanPuppet"));  // the templates (0x10072FF0)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     softCol_.load(puppet.structField("m_SoftCol"));
@@ -72,6 +73,8 @@ void HumanPuppetFPS::zd_Init() {
     // 0x1007B560 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the object's action
     // kit (+0xE4), the generic-action map (vt+0x144) and the action tree
     actions_.init(object, &genericActionsGet);
+    // 0x10072C50's own part (HumanPuppet): the control flag 0x40000, the templates' copies
+    humanInit();
     // 0x1007B560: the object's skeleton and DYN
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(object, kSkeleton, 0);
@@ -139,9 +142,9 @@ core::Mat4 HumanPuppetFPS::headFrame() const {
 }
 
 void HumanPuppetFPS::place(const SteeringTarget& cmd) {
-    // vt+0xD8 (0x1007A850) -> 0x10072BF0 -> 0x10275080 (then the other puppet's, +0x2DC: none)
+    // vt+0xD8 (0x1007A850) -> 0x10072BF0 (HumanPuppet::place: 0x10275080, then the other puppet's)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    placeObject(cmd);
+    HumanPuppet::place(cmd);
     lookDirty_ = true;
     steering_.reset(cmd, dyn_, ai.TIME_GetDT(), object, groundTimer_, actions_.customFlags());  // 0x10282410
     if (skeleton_) ai.SKL_GlobalGet(skeleton_, headJoint_, &headCache_);  // +0x6D8
@@ -191,36 +194,6 @@ core::Vec3 HumanPuppetFPS::look() {
         look_ = {u.y * x.z - u.z * x.y, u.z * x.x - u.x * x.z, u.x * x.y - u.y * x.x};
     }
     return look_;
-}
-
-void HumanPuppetFPS::autoRefireSignals() {
-    // 0x10071D10's part
-    PlayableActor* pa = actor();
-    Weapon_Entity* w = pa ? pa->weaponInHand() : nullptr;
-    if (!w || !pa->attackActionPlaying()) return;
-    if (w->autoRefireReady()) w->autoRefireSignal(signalNow(0x177D));  // vt+0x64
-}
-
-void HumanPuppetFPS::cameraSignals() {
-    // 0x10071D10: list 4001's count on the action kit (+0xE4), then with the actor's playable actor
-    // (vt+0xAC -> vt+0x12C) and its player's camera (0x100723A0: the player's +0x38 slots, the
-    // camera's class; the actor's +0xBC4 here, the same camera), each signal with flag 1
-    zd_MDF* kit = actions_.kit();
-    if (!kit) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0xFA1);
-    PlayableActor* pa = actor();
-    CAM_PlayableActorCamera* cam = pa ? pa->camera() : nullptr;
-    if (!cam) return;
-    for (i64 i = 0; i < n; i++)
-        if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
-}
-
-bool HumanPuppetFPS::signalNow(i64 list) const {
-    // 0x10071CC0. [I] Its first test, the puppet's +0x2F4 against the AI manager's +0x34, is
-    // taken as passing (neither is traced)
-    if (!actions_.kit()) return false;
-    return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
 }
 
 void HumanPuppetFPS::updateLook(f32 dt) {
@@ -314,10 +287,11 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
 }
 
 void HumanPuppetFPS::playAction(i32 action, bool b1, bool b2, i32 flags) {
-    // vt+0x128 (0x100762D0): 0x10072320 -> Puppet::PlayAction (0x10273710; no other puppet,
-    // +0x2DC); then the action's idle variations are armed from m_GenericActionVariations
-    // (+0x828 = 0, +0x82C = +0x830 = −1 and the list's delays: not mirrored, docs/deviations.md T15)
-    actions_.play(action, b1, b2, flags);
+    // vt+0x128 (0x100762D0): 0x10072320 (HumanPuppet::playAction: Puppet::PlayAction 0x10273710,
+    // then the other puppet's); then the action's idle variations are armed from
+    // m_GenericActionVariations (+0x828 = 0, +0x82C = +0x830 = −1 and the list's delays: not
+    // mirrored, docs/deviations.md T15)
+    HumanPuppet::playAction(action, b1, b2, flags);
 }
 
 void HumanPuppetFPS::viewModeSet(i32 mode, f32 time) {

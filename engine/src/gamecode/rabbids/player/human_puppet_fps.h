@@ -86,9 +86,6 @@ public:
     // (0x1007A630: up pitched about the body's X, crossed with X).
     core::Vec3 look() override;
 
-    // vt+0x64 (0x10071CC0): the current action's animations crossed signals of `list` this frame
-    // (ACT_CurNumSignalsGet > 0).
-    bool signalNow(i64 list) const override;
     // vt+0x1A0 (0x1007A5F0): the gait (HumanPuppet +0x2B0), 1 running; the steering's maximum speed
     // follows it.
     void setGait(int gait);
@@ -127,12 +124,12 @@ public:
     // vt+0xF4 (0x10076690): the same matrix as the end of the after-apply callback cached it
     // (+0x6D8), which the torch follows.
     const core::Mat4& headFrameCached() const { return headCache_; }
-    // vt+0x94 (0x10072400): the puppet of a kind (0: this one; 1 first person, 2 third person):
-    // this one when it's its kind (+0x288), else its other puppet's (+0x2DC), none without one.
-    // [I] This puppet is the first-person one (+0x288 = 1, from SetupPuppets' camera mode,
-    // 0x100E47B0, not traced) and has no other.
-    const HumanPuppetFPS* puppetOfType(int type) const { return type == 0 || type == kind_ ? this : nullptr; }
-    Puppet* puppetOfKind(int kind) override { return kind == 0 || kind == kind_ ? this : nullptr; }
+    // vt+0x94 (HumanPuppet's 0x10072400) as the first-person puppet it gives, none for another
+    // kind's. [I] This puppet's kind (+0x288) is 1 from its constructor here, SetupPuppets'
+    // (0x100E47B0) in the original
+    const HumanPuppetFPS* puppetOfType(int type) const {
+        return dynamic_cast<const HumanPuppetFPS*>(const_cast<HumanPuppetFPS*>(this)->puppetOfKind(type));
+    }
     // vt+0x184 (0x1007A840): a shot was fired (+0x75C), which the IK's recoil reads
     void shotFeedbackSet() { shotFeedback_ = true; }
     // vt+0x188 (0x1007B350): SetWeapon, then the weapon's recoil curves (human_puppet_fps_recoil.cpp)
@@ -195,20 +192,9 @@ private:
     // vt+0x54 (0x10074860 -> 0x10071D10 -> Puppet 0x10271420: the animation's sound signals,
     // puppet_signals.cpp), then the lower body's
     void signals() override {
-        signalsPlay();
-        autoRefireSignals();
-        cameraSignals();
+        humanSignals();
         lowerBodyUpdate();
     }
-    // 0x10071D10's lists 0x177D (6013), after the base's signals (and 0x1772 / 0x3F5, the actor's
-    // +0xE4F / +0xE58: [I] not mirrored): with the actor's weapon in hand armed for the
-    // re-fire (+0x4B8, +0x4B9) and its attack action playing (0x100E0690), signal list 6013 live
-    // (the end of the shot action's chambering: the pump's, the bolt's) disarms it
-    void autoRefireSignals();
-    // 0x10071D10's list 4001, after the base's signals: each of its signals that begins (flag 1)
-    // sets the player's camera's death flag to its id being non-zero (0x10191E10). [I] The list's
-    // neighbours there (0x1772, 0x3F5, 0x3F4, 0x177B, 0x1774) aren't mirrored (0x177D is autoRefireSignals')
-    void cameraSignals();
     // vt+0x54's own part (0x10074860, after the base's signals; human_puppet_fps_lower_body.cpp):
     // the outfit's lower body shown or hidden by the animation (signal list 6000) or the action's
     // custom flag 0x10

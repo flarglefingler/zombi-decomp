@@ -570,6 +570,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_controller_weapon.cpp
   src/gamecode/rabbids/entity/actor_detector.cpp
   src/gamecode/rabbids/puppet/puppet.cpp
+  src/gamecode/rabbids/puppet/human_puppet.cpp
   src/gamecode/rabbids/local_time.cpp
   src/gamecode/rabbids/managers/enum_object_manager.cpp
   src/gamecode/rabbids/managers/enum_list_enum_manager.cpp

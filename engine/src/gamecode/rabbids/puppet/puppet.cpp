@@ -87,6 +87,12 @@ void Puppet::playGenericAction(i32 generic, bool b1, bool b2, i32 flags) {
     actions_.genericEnd(generic);
 }
 
+void Puppet::controlSet(bool apply, bool render) {
+    // 0x1005CD60
+    g_AIFunctionTable->OBJ_ControlApplySet(object, apply ? 1 : 0);
+    g_AIFunctionTable->OBJ_ControlRenderSet(object, render ? 1 : 0);
+}
+
 bool Puppet::signalNow(i64 list) const {
     // 0x1005D260
     if (!actions_.kit()) return false;
