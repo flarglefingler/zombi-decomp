@@ -89,7 +89,7 @@ f32 PlayableActor::maxSpeed() const { return puppet_ ? puppet()->maxSpeed() : 0.
 void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // 0x100EEBC0 (its first argument, 1 from the explore state and state 8: may run). The stick is in
     // the body's frame: x right, y forward.
-    HumanPuppetFPS& puppet = *this->puppet();
+    HumanPuppet& puppet = *this->puppet();
     const bool canRun = true;
     const MoveTweakData& tw = tweak_;
     const bool canMove = true;   // FUN_100F38C0
@@ -151,7 +151,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     for (f32 m : speedModifiers_) mods *= m;
     mods *= k;
     // The body's velocity (vt+0x70) and whether it's on the ground (vt+0xCC)
-    core::Vec3 vel = puppet.velocity();
+    core::Vec3 vel = puppet.steeringVelocity();
     vel.z = 0;
     const f32 hSpeed = std::sqrt(vel.x * vel.x + vel.y * vel.y);
     const bool inAir = !puppet.onGround();
@@ -202,7 +202,7 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     if (1e-7f < std::fabs(diff)) {
         f32 step = std::fabs(diff);
         if (dt * 4.0f - step < 0.0f) step = dt * 4.0f;
-        puppet.setAccelScale(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
+        puppet.accelScaleSet(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
     }
     moveVelocity_ = dir * f;
 }

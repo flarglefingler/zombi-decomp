@@ -66,7 +66,7 @@ core::Vec3 translation(const core::Mat4& m) { return {m.at(0, 3), m.at(1, 3), m.
 core::Mat4 zd_BehaviourLadder::snapBox() const {
     // 0x10273E90 (the bone's owner matrix, identity without it) through the puppet's object's
     // matrix (vt+0x3C)
-    const HumanPuppetFPS* p = actor_->puppet();
+    const HumanPuppet* p = actor_->puppet();
     return p->matrix() * p->boneOrIdentity(kSnapBox1);
 }
 
@@ -84,7 +84,7 @@ void zd_BehaviourLadder::place(const core::Mat4& m) {
 void zd_BehaviourLadder::enter(bool) {
     // 0x100F6D30. (With the ladder's +0x681, never set, it would start on a rung: dead code.)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     a.lowerWeapon(1.3f);  // 0x100E5A40
     state_ = 0;
     if (p) p->unColAdd(ladder_->object);  // 0x10272350: DYN_UnColAdd
@@ -114,7 +114,7 @@ i32 zd_BehaviourLadder::update(f32 dt, bool abort) {
 i32 zd_BehaviourLadder::approach(f32 dt) {
     // State 0 (0x100FBDF4)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS& p = *a.puppet();
+    HumanPuppet& p = *a.puppet();
     timer_ = timer_ + dt;
     const bool noReach = !callback_->reachPosition();  // vt+0xA0 (1 in every shipped ladder)
     const i32 act = p.actions().action();              // +0xE8
@@ -183,7 +183,7 @@ i32 zd_BehaviourLadder::approach(f32 dt) {
 void zd_BehaviourLadder::enterAlign(i32 act) {
     // 0x100FC5C0: the enter pulls SnapBox1 onto the first rung (the bottom's 1, the top's count − 7)
     // over the first half of its action
-    HumanPuppetFPS& p = *actor_->puppet();
+    HumanPuppet& p = *actor_->puppet();
     core::Mat4 ml;
     ladder_->object->zd_MatrixGetM44(&ml);
     const i32 k = callback_ == &ladder_->up() ? ladder_->barCount() - 7 : 1;
@@ -219,7 +219,7 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
 i32 zd_BehaviourLadder::climb() {
     // State 1 (0x100FB5B5)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS& p = *a.puppet();
+    HumanPuppet& p = *a.puppet();
     core::Vec3 look = a.ladderLook();  // +0xC80
     const i32 act = p.actions().action();
     if (p.actions().zd_NotPlaying(act) && isStep(act)) {
@@ -283,7 +283,7 @@ i32 zd_BehaviourLadder::climb() {
 
 i32 zd_BehaviourLadder::leave() {
     // State 2 (0x100FB4DA): the facing held until the exit's action has played
-    HumanPuppetFPS& p = *actor_->puppet();
+    HumanPuppet& p = *actor_->puppet();
     const i32 act = p.actions().action();
     const bool done = p.actions().zd_NotPlaying(act);  // 0x1025BE80
     const core::Mat4 m = p.matrix();
@@ -297,7 +297,7 @@ i32 zd_BehaviourLadder::leave() {
 void zd_BehaviourLadder::exit(bool aborted) {
     // 0x100F8FA0
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     a.followModeSet(0);
     if (raiseAtStop_) a.raiseWeapon(true);  // 0x100E5870(1)
     if (p) {

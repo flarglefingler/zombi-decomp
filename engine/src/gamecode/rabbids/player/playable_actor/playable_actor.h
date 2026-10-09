@@ -145,7 +145,7 @@ public:
     const zd_SoundInstanceList& heartbeatSounds() const { return heartbeat_; }
     // The first-person puppet (+0xBC, rabbids::Entity's), the camera (+0xBC4) and the manager
     // whose bindings the controller reads, set when the player is made (PlayerManager).
-    HumanPuppetFPS* puppet() const { return static_cast<HumanPuppetFPS*>(puppet_); }
+    HumanPuppet* puppet() const { return static_cast<HumanPuppet*>(puppet_); }
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }

@@ -39,7 +39,7 @@ void PlayableActor::noiseUpdate() {
     // 0x102A8F70: [I] the material under the actor, +0x2B8 by 0x10255B50, isn't mirrored: 0, as on
     // every material but broken glass); the noise stimulus's radii eased to it and 0.3 of it
     // (0x10296360, a fifth of the way a frame)
-    HumanPuppetFPS* p = puppet();
+    HumanPuppet* p = puppet();
     if (!p || !p->onGround()) return;
     if (p->gait() == 1)
         noise_ = audioDistanceOnRun_;

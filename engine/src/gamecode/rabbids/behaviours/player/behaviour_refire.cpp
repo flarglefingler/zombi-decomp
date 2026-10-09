@@ -18,7 +18,7 @@ i32 zd_BehaviourRefire::update(f32 dt, bool abort) {
     PlayableActor* pa = actor_;
     if (!abort && pa && !pa->chainReady()) {
         const i32 a = pa->attackAction();
-        const HumanPuppetFPS* p = pa->puppet();
+        const HumanPuppet* p = pa->puppet();
         return !p || p->actions().zd_NotPlaying(a) ? kDone : kRunning;
     }
     return kAborted;

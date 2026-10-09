@@ -93,7 +93,7 @@ void ObstacleLow::frame() {
     const f32 feetZ = player_->actor->object->zd_PosGet().z;
     // The eye: the head joint's world position the puppet cached at the end of its last after-apply
     // (PA vt+0x5C -> the puppet's +0x708)
-    const HumanPuppetFPS* puppet = player_->actor->puppet();
+    const HumanPuppet* puppet = player_->actor->puppet();
     const f32 eyeZ = puppet ? puppet->headFrameCached().at(2, 3) : feetZ;
     frameX_ = Xp;
     frameY_ = Yp;
@@ -108,7 +108,7 @@ bool ObstacleLow::canInteract(zd_Player* player) {
     const bool r = InteractiveTemplate::canInteract(player);
     if (!r || !player) return r;
     if (!onlyInZde_ || !zoneF_) {
-        const HumanPuppetFPS* fp = player->actor->puppet();
+        const HumanPuppet* fp = player->actor->puppet();
         if (!fp) return r;
         const core::Vec3 Pp = fp->object->zd_PosGet(), To = object->zd_PosGet();
         if (animation_ == kClimbOver && Pp.z - To.z > 0.5f) return false;

@@ -12,7 +12,7 @@ constexpr i32 kTakeIn = 0x31, kTakeInFromAim = 0x36, kTakeOut = 0x1E;
 i32 zd_BehaviourAfterRaise::update(f32, bool) {
     // 0x100FB390 (dt and abort ignored)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (!p) return kDone;
     // 0x100E6AC0: done unless the action is a lowering (49, 54) or the TakeOut still asked or
     // playing

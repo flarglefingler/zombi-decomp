@@ -44,7 +44,7 @@ void CAM_BaseCamera::update(f32 dt) {
     if (target_) {
         // The target's vt+0 (0x10051070): its puppet's vt+0x15C (the first-person puppet's head
         // frame, 0x10074C50), else the actor object's matrix
-        if (const HumanPuppetFPS* p = target_->puppet())
+        if (const HumanPuppet* p = target_->puppet())
             m = p->headFrame();
         else
             target_->object->zd_MatrixGetM44(&m);

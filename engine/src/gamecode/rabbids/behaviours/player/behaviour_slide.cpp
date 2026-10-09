@@ -26,9 +26,9 @@ void zd_BehaviourSlide::enter(bool) {
     // the walk-in
     PlayableActor& a = *actor_;
     a.lowerWeapon(1.5f);
-    if (HumanPuppetFPS* p = a.puppet()) {
+    if (HumanPuppet* p = a.puppet()) {
         lookStart_ = p->look();
-        p->softCol().excludedSet(6, 0);
+        p->softColGet()->excludedSet(6, 0);
     } else {
         core::Mat4 m;
         a.object->zd_MatrixGetM44(&m);
@@ -51,7 +51,7 @@ i32 zd_BehaviourSlide::update(f32 dt, bool abort) {
 
 i32 zd_BehaviourSlide::walkIn() {
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     // The point brought down by 0.6 (vt+0x70 − vt+0x60); f, through the area (−Y), and its frame
     core::Vec3 t = area_->point();
     t.z = t.z - area_->pointHeight();
@@ -137,7 +137,7 @@ i32 zd_BehaviourSlide::walkIn() {
 
 i32 zd_BehaviourSlide::slide(f32 dt) {
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (!p) return kRunning;
     // The look's pitch back to the body's sight's at most π/2 rad/s, about the actor's X
     core::Mat4 m;
@@ -163,9 +163,9 @@ void zd_BehaviourSlide::exit(bool aborted) {
     // raised (0x100E5870(1): with 0x48), the soft collision's bits 6 back (vt+0xE0(0, 6))
     PlayableActor& a = *actor_;
     area_->endUse(aborted);
-    if (HumanPuppetFPS* p = a.puppet()) p->zdmOn(1);
+    if (HumanPuppet* p = a.puppet()) p->zdmOn(1);
     a.raiseWeapon(true);
-    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(0, 6);
+    if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(0, 6);
 }
 
 }  // namespace rabbids

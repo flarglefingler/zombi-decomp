@@ -47,7 +47,7 @@ void zd_BehaviourCrouched::areaFind() {
 i32 zd_BehaviourCrouched::update(f32, bool abort) {
     // 0x100FDAA0
     if (!area_) return kFailed;
-    HumanPuppetFPS* p = actor_->puppet();
+    HumanPuppet* p = actor_->puppet();
     if (state_ == 0) {
         areaFind();
         if (p && p->canStand()) state_ = 1;  // vt+0x174: the headroom test passed

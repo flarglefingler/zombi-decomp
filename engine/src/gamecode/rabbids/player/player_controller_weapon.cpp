@@ -54,7 +54,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
             interaction = t->primaryAction() == kInteractionButton || t->secondaryAction() == kInteractionButton;
         }
     }
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
 
     // --- The swing's press (action 6 with action 7 held), only while the aim is held ---
     bool attacking = false;  // local_7
@@ -318,7 +318,7 @@ void zd_PlayerController::cycleControl() {
     // into a handle let go (0x10253DA0, 0x1001D5A0): mode 0 the next melee weapon while the first
     // timer runs (then cleared), else mode 1 the previous gun (that timer cleared)
     if (a.inCrouchArea()) return;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (p && p->zd_InDeepWater()) return;
     if (!(0.0f < next.timer || 0.0f < previous.timer)) return;
     if (!a.canDo(0x25, false)) return;
@@ -347,7 +347,7 @@ void zd_PlayerController::reloadControl() {
     PlayableActor& a = actor_;
     const PlayerManager* in = a.manager();
     if (!in) return;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     u32 set = 0, clear = 0;
     if (p && p->zd_InDeepWater())
         set |= 8;

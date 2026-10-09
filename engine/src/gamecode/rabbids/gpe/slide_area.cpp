@@ -112,7 +112,7 @@ void SlideArea::frame() {
     // The point: 0.25 m out along Y, at the offset, raised by 0.6 × (the eye − the feet) (the eye
     // the head joint the puppet cached, PA vt+0x5C)
     const f32 feetZ = P.z;
-    const HumanPuppetFPS* puppet = player_->actor->puppet();
+    const HumanPuppet* puppet = player_->actor->puppet();
     const f32 eyeZ = puppet ? puppet->headFrameCached().at(2, 3) : feetZ;
     const f32 z0 = X.z * lat + T.z;
     frameX_ = X;
@@ -126,7 +126,7 @@ bool SlideArea::canInteract(zd_Player* player) {
     const bool r = InteractiveTemplate::canInteract(player);
     if (!r || !player) return r;
     if (!onlyInZde_ || !zoneF_) {
-        const HumanPuppetFPS* fp = player->actor->puppet();  // +0xBC, vt+0x94(0)
+        const HumanPuppet* fp = player->actor->puppet();  // +0xBC, vt+0x94(0)
         if (!fp) return r;
         const core::Vec3 O = object->zd_PosGet(), Pp = fp->object->zd_PosGet();
         if (width_ + 0.1f < std::fabs((Pp.y - O.y) * frameX_.y + (Pp.x - O.x) * frameX_.x + (Pp.z - O.z) * frameX_.z))

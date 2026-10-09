@@ -46,7 +46,7 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
         result = kAborted;
     }
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* puppet = a.puppet();  // +0xBC
+    HumanPuppet* puppet = a.puppet();  // +0xBC
     CAM_PlayableActorCamera* cam = a.camera();  // +0xBC4
     switch (state_) {
         case 0:

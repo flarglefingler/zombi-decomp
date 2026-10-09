@@ -58,7 +58,7 @@ void zd_BehaviourCommode::enter(bool) {
     kit_ = nullptr;
     loopSound_ = 0;
     if (zd_OBJ* c = commode()) kit_ = g_AIFunctionTable->OBJ_MDFGet(c, 0x16, 0);
-    if (HumanPuppetFPS* p = a.puppet()) p->softCol().excludedSet(6, 0);
+    if (HumanPuppet* p = a.puppet()) p->softColGet()->excludedSet(6, 0);
 }
 
 i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
@@ -79,7 +79,7 @@ i32 zd_BehaviourCommode::update(f32 dt, bool abort) {
 i32 zd_BehaviourCommode::approach(f32 dt) {
     // State 0 (0x10101D76)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS& p = *a.puppet();
+    HumanPuppet& p = *a.puppet();
     zd_OBJ* c = commode();
     const bool noReach = !callback_->reachPosition();  // vt+0xA0 (1 on every commode)
     const i32 act = p.actions().action();               // the puppet's +0xE8
@@ -163,7 +163,7 @@ void zd_BehaviourCommode::begin() {
     // the commode is to go in front of an open one, the Move_Lp sound (item 2), the follow hooked
     // on the puppet's update, the commode out of the puppet's collision, state 1.
     PlayableActor& a = *actor_;
-    HumanPuppetFPS& p = *a.puppet();
+    HumanPuppet& p = *a.puppet();
     zd_OBJ* c = commode();
     const core::Mat4 mp = p.matrix();  // vt+0x3C
     core::Mat4 ms;
@@ -216,7 +216,7 @@ void zd_BehaviourCommode::follow() {
     // commode's own height kept; its sight stays. The original reuses the point's world z for its
     // local z when it computes x and y (a register reused): reproduced (docs/known-bugs.md #39;
     // nothing with the body upright).
-    HumanPuppetFPS& p = *actor_->puppet();
+    HumanPuppet& p = *actor_->puppet();
     const i32 act = p.actions().action();
     if (act != kRightLoop && act != kLeftLoop) return;
     zd_OBJ* c = commode();
@@ -239,7 +239,7 @@ i32 zd_BehaviourCommode::pull() {
     // docs/known-bugs.md #40); done when the actor's object passed it across its own X the way the
     // loop goes (the right loop, 361, moves to its left)
     PlayableActor& a = *actor_;
-    HumanPuppetFPS& p = *a.puppet();
+    HumanPuppet& p = *a.puppet();
     Door* door = doorOf(lock_);
     if (!door) {
         state_ = 2;
@@ -283,7 +283,7 @@ void zd_BehaviourCommode::exit(bool aborted) {
     // the commode in the puppet's collision again (0x102724B0); the weapon raised (0x100E5870(1));
     // the use over (vt+0xCC); the soft collision's bits back (vt+0xE0(0, 6))
     PlayableActor& a = *actor_;
-    HumanPuppetFPS* p = a.puppet();
+    HumanPuppet* p = a.puppet();
     if (aborted && loopSound_) {
         g_AIFunctionTable->SND_InstanceStop(loopSound_);
         loopSound_ = 0;
@@ -294,7 +294,7 @@ void zd_BehaviourCommode::exit(bool aborted) {
     }
     a.raiseWeapon(true);
     if (callback_) callback_->endUse(aborted);
-    if (p) p->softCol().excludedSet(0, 6);
+    if (p) p->softColGet()->excludedSet(0, 6);
 }
 
 }  // namespace rabbids

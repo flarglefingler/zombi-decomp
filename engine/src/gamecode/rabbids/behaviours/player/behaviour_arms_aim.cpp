@@ -16,7 +16,7 @@ bool kept(i32 a) { return a == 0x2F || a == 0x3E || a == 0x5D || a == 0x5E || a 
 i32 zd_BehaviourArmsAim::update(f32, bool abort) {
     // 0x1000E7D0
     if (abort) return kAborted;
-    HumanPuppetFPS* p = actor_->puppet();
+    HumanPuppet* p = actor_->puppet();
     const i32 a = 0.05f < actor_->speed() && p && p->onGround() ? kIronSightMove : kIronSightWait;  // vt+0x6C, vt+0xCC
     if (!p) return kRunning;
     const PuppetActions& acts = p->actions();
