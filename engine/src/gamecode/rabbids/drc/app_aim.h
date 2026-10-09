@@ -56,6 +56,14 @@ public:
 
     // 0x10052220: a shown sniper application hides the weapon's ordinary HUD crosshair.
     bool hidesWeaponCrosshair() const { return currentType_ == 1 && (flags_ & 0x10u) != 0; }
+    // 0x101D7F00: the view's matrix (+0x1EC, 0x101D6100's), which a shot takes its aim from while the
+    // sniper is the GamePad's current application (the actor's 0x100E5BC0)
+    const core::Mat4& viewMatrix() const { return view_; }
+    // The weapon's shot (0x10055620, a Remington, m_WeaponType 0x12 with m_DRC_HaveAimApplication):
+    // the kick started while the sniper is shown (+0xD0 bit 4, mode 1): +0x1DA
+    void recoilStart() {
+        if (currentType_ == 1 && (flags_ & 0x10u) != 0) recoilOn_ = true;
+    }
 
     // --- The scanner (mode 3; rabbids/drc/app_aim_scanner*.cpp; docs/gameplay/scanner.md 3, 4) ---
     // 0x101DCFF0: the game player 0's Prepper pad level (0x102DBCF0(0), 0x1019A070) into
@@ -116,7 +124,12 @@ private:
     // turns the base at the player's position (the yaw within m_MaxHorizontalAngle, the scanner's
     // unlimited; the pitch within m_MaxVerticalAngle); the scanner's at the actor's head, the
     // sniper's iron sight along its sight
-    void viewUpdate();
+    void viewUpdate(f32 dt);
+    // 0x101DCDE0 (in 0x101D6100, after the turn): the shot's kick, while started (+0x1DA) and within
+    // m_AimSniper_RecoilShoot (+0x12C): the curve's value at its time (+0x1DC; halved at the second
+    // zoom) lifts the view's sight toward up (DAT_1035C0E8), its Y and Z turned about X by that angle;
+    // past the curve the kick over (the time 0)
+    void recoilKick(f32 dt, core::Mat4& m);
     static void viewTurnYaw(core::Mat4& m, f32 angle);
     static void viewTurnPitch(core::Mat4& m, f32 angle);
     // 0x101D74B0's mode-3 part: the HUD's scanner hidden, the pickups' highlight off, the focus
@@ -258,6 +271,10 @@ private:
     f32 maxHorizontalAngle_ = 0;      // +0x138 m_MaxHorizontalAngle (degrees)
     core::Mat4 viewBase_;             // +0x2BC: the view's base, the player camera's at the opening
     core::Vec3 viewOffset_;           // +0x2FC: the base's position from the player's at the opening
+    core::Mat4 view_;                 // +0x1EC: the view's matrix (0x101D6100)
+    zd_MTH_tt_Curve* recoilCurve_ = nullptr;  // +0x12C m_AimSniper_RecoilShoot
+    bool recoilOn_ = false;           // +0x1DA: the shot's kick running
+    f32 recoilTime_ = 0;              // +0x1DC: its time
     f32 viewPitch_ = 0;               // +0x2B0: the view's pitch
     f32 viewYaw_ = 0;                 // +0x2B4: the view's yaw
     bool torchWasOn_ = false;         // +0x3C1: the torch before the scanner (+0x950)

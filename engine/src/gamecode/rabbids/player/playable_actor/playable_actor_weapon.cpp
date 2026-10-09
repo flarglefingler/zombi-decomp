@@ -7,6 +7,8 @@
 #include "rabbids/behaviours/player/behaviour_after_raise.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_crosshair.h"
@@ -300,7 +302,16 @@ void PlayableActor::weaponAimUpdate(f32 dt) {
     // request after a dry shot: playable_actor_reload.cpp)
     if (!weaponInUse_) return;
     core::Mat4 m = core::Mat4::identity();
-    if (camera_) camera_->object->zd_MatrixGetM44(&m);
+    // The sniper the GamePad's current application (0x102ABD10(7)): its view's matrix (0x101D7F00,
+    // copied by 0x10044650)
+    const DRCManager* drc = DRCManager::instance();
+    const APPAim* sniper = drc && drc->current() == DRCManager::kSniper
+                               ? dynamic_cast<const APPAim*>(drc->applicationAt(DRCManager::kSniper))
+                               : nullptr;
+    if (sniper)
+        m = sniper->viewMatrix();
+    else if (camera_)
+        camera_->object->zd_MatrixGetM44(&m);
     weaponInUse_->aimMatrixSet(m);
     reloadRequestUpdate(dt);
 }

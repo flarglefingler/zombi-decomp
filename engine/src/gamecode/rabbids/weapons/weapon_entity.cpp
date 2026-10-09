@@ -8,6 +8,8 @@
 #include "abi/physics.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/curves.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/interest_manager.h"
@@ -509,6 +511,11 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // (+0x47C), played when it has it (0x10272F90, vt+0x128; the firing perk's speed, +0x3F8 /
     // +0x3FC / +0x3D4: [I] no perks), the cartridge's timers (+0x4BC, +0x4C0) reset
     shotDone_ = false;
+    // The DRC's part: a gun with the sniper's application of type 0x12 (the Remington) starts the
+    // view's kick when the sniper is shown (application 7, 0x102AABF0; its +0xD0 bit 4, mode 1)
+    if (drcHaveAimApplication_ && weaponType_ == 0x12)
+        if (const DRCManager* drc = DRCManager::instance())
+            if (APPAim* sniper = dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kSniper))) sniper->recoilStart();
     // ([I] _CIfmod's operands: the timer left, by the skip timer)
     shotTimer_ = std::fmod(shotTimer_, attack_->shootAnimTimerBeforeSkip) + dt;
     if (!attackPrimary_.shootIsContinue) {
