@@ -205,6 +205,23 @@ struct zd_DoorState {
     i32 unstickFound = 0, unstickPlaced = 0;
 };
 
+// A loot container (rabbids::AI_InteractiveObjectCallback, docs/gameplay/loot.md), for zd_player
+// --loot: its type, callbacks, parts, items, and whether the inventory application loots it.
+struct zd_LootState {
+    zd_OBJ* object = nullptr;
+    i32 type = 0;              // m_lootType
+    bool applied = false;      // its AI modifier applies (a body's: when it may be searched)
+    bool enterOn = false;      // the enter callback's +0xA1
+    bool enterUse = false;     // its +0xA0
+    bool exitOn = false;       // the exit callback's +0xA1
+    bool exitUse = false;
+    i32 parts = 0;             // +0x5A4: 0 still, 1 opening, 2 closing
+    bool open = false;         // +0x5A8
+    bool looted = false;       // the inventory application's looting names it (+0x9C8)
+    i32 count = 0;             // its entries
+    i32 items[8][2] = {};      // the first eight entries' type and count
+};
+
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
 // --commodes.
 struct zd_CommodeState {
@@ -430,6 +447,10 @@ public:
     virtual i32 zd_DoorsGet(zd_DoorState* out, i32 max) = 0;
     // The commodes of those doors, at most `max` into `out`; how many.
     virtual i32 zd_CommodesGet(zd_CommodeState* out, i32 max) = 0;
+    // The loot containers whose objects' names the caller filters, at most `max` into `out`; how
+    // many. With `looting`, the inventory application's looting (+0x9C4) and its loot entries' count
+    // (+0x130) and first eight {type, count, countMax} (+0x490's)
+    virtual i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) = 0;
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
     // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.

@@ -11,7 +11,9 @@
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/gpe/interactive_callback.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -29,8 +31,9 @@ bool BunnyActor::finishHimOffered() const { return finishHim_ && finishHim_->ena
 void BunnyActor::finishHimReset() {
     // 0x1009B940's part: the callback's modifier the actor's (+0x680 = +0x20), its object
     // (0x1015E270), its reset (vt+0x10), then its delegates (+0x168..+0x1A8: this and the method).
-    // [I] The second callback (+0x8D0, its delegates 0x10098B50 and 0x10097AE0) and the loot's
-    // (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback) aren't mirrored.
+    // The loot's (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback). [I] The
+    // second callback (+0x8D0, its delegates 0x10098B50 and 0x10097AE0) isn't mirrored.
+    loot_ = instanceOf<AI_InteractiveObjectCallback>(object);
     InteractiveCallback& cb = *finishHim_;
     cb.objectSet(object, modifier);
     cb.zd_Reset();
@@ -96,6 +99,7 @@ void BunnyActor::finishHimRefresh() {
             phys.zd_RayRelease(ray);
         }
     }
+    lootRefresh(point, on);  // (bunny_actor_loot.cpp)
     cb.enable(on);
 }
 

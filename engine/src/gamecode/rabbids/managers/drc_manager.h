@@ -20,6 +20,7 @@
 // the FIRe elements aren't mirrored.
 namespace rabbids {
 
+class AI_InteractiveObjectCallback;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
@@ -121,6 +122,14 @@ public:
     bool askedIs(i32 type) const { return (open_ || close_) && asked_ == type; }
     // 0x102ACC00: the close asked (+0x62A)
     void closeAsk() { close_ = true; }
+    // 0x102AC8C0 (a container's open, docs/gameplay/loot.md 4): with the inventory present (+0x1A8),
+    // dps_application_backpack and dps_application_backpack_all_items shown on player 2 (FIRe
+    // vt+0x74), the inventory looting it (0x101FA320), the inventory asked (+0x650, +0x654 12) and
+    // the open asked (+0x62B)
+    void lootOpen(AI_InteractiveObjectCallback* container);
+    // 0x102ACC70: the close asked (+0x62A); unless from the exit callback's use, the container
+    // closed by the game player (+0x5BC, 0x10177710)
+    void lootClose(AI_InteractiveObjectCallback* container, bool fromExit);
     // 0x102AAB50: no current application when the current one is of group 1 (and its entry's type
     // is its own)
     void groupOneCurrentClear() {

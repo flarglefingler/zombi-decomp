@@ -36,6 +36,7 @@ public:
     core::Vec3 zd_PosGet() const override { return {matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3)}; }
     // (zd_OBJ_SetPosition's flags 1, 1: the change noted as a matrix change, as zd_MatrixSetM44)
     void zd_PosSet(const core::Vec3* position) override;
+    void zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) override;
     void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
     void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation

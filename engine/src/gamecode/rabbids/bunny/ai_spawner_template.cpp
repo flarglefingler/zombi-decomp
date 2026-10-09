@@ -97,9 +97,12 @@ zd_OBJ* AI_Spawner_Template::spawn() {
     }
     if (!actorObject) return nullptr;
     if (BunnyActor* bunny = instanceOf<BunnyActor>(actorObject)) {  // 0x10049490
-        // +0xEDC = m_ItemPolicy; with 1 or 2, each item but −1 and 0x219 given (0x10095380):
-        // [I] the items aren't mirrored (the loot)
+        // +0xEDC = m_ItemPolicy; with 1 or 2, each item but −1 and 0x219 given to its loot
+        // (0x10095380; docs/gameplay/loot.md 6)
         bunny->itemPolicySet(tuning_.itemPolicy);
+        if (tuning_.itemPolicy == 2 || tuning_.itemPolicy == 1)
+            for (const zd_ZombiTunning::Item& it : tuning_.items)
+                if (it.type != -1 && it.type != 0x219) bunny->lootAdd(it.type, it.quantity);
     }
     Entity* entity = instanceOf<Entity>(actorObject);  // 0x1001AF10
     if (!entity) return actorObject;

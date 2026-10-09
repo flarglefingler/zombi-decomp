@@ -5,7 +5,7 @@
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
-//           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles]
+//           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -84,6 +84,11 @@
 // --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
 // selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
 // a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
+// --loot NAME prints, when it changes, each loot container (rabbids::AI_InteractiveObjectCallback)
+// whose object's name contains NAME ("-" every one): its position, type, whether its AI modifier
+// applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
+// inventory loots it and its items (type:count); and the inventory application's looting with its
+// loot entries (type:count/countMax) (docs/gameplay/loot.md).
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
@@ -199,6 +204,8 @@ int main(int argc, char** argv) {
     bool hud = false;
     bool doors = false;
     bool commodes = false;
+    std::string lootFilter;  // --loot NAME
+    bool loot = false;
     bool fields = false;
     bool zombies = false;
     bool outfits = false;  // --outfits
@@ -391,6 +398,9 @@ int main(int argc, char** argv) {
             doors = true;
         } else if (a == "--commodes") {
             commodes = true;
+        } else if (a == "--loot" && i + 1 < argc) {
+            loot = true;
+            lootFilter = argv[++i];
         } else if (a == "--fields") {
             fields = withSound = true;
         } else if (a == "--zombies") {
@@ -1112,6 +1122,37 @@ int main(int argc, char** argv) {
             lastCommodes.push_back(seen);
         }
     };
+    // --loot: the containers' and the looting's lines as last printed
+    std::map<zd_OBJ*, std::string> lastLoot;
+    std::string lastLooting;
+    auto lootCheck = [&](u32 f) {
+        const auto rows = player.loots();
+        for (const zd_LootState& c : rows.loots) {
+            const std::string name = c.object ? lib.nameOf(obj::GameObject::from(c.object)->key()) : std::string("-");
+            if (lootFilter != "-" && name.find(lootFilter) == std::string::npos) continue;
+            core::Vec3 pos, sight;
+            if (c.object) {
+                const core::Mat4& m = obj::GameObject::from(c.object)->matrix;
+                pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+                sight = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
+            }
+            char line[512];
+            std::snprintf(line, sizeof line,
+                          "%s at %.3f,%.3f,%.3f sight %.3f,%.3f type %d applied %d enter %d/%d exit %d/%d parts %d open %d looted %d items",
+                          name.c_str(), pos.x, pos.y, pos.z, sight.x, sight.y, c.type, c.applied ? 1 : 0, c.enterOn ? 1 : 0, c.enterUse ? 1 : 0,
+                          c.exitOn ? 1 : 0, c.exitUse ? 1 : 0, c.parts, c.open ? 1 : 0, c.looted ? 1 : 0);
+            std::string text = line;
+            for (i32 i = 0; i < c.count && i < 8; i++) text += " " + std::to_string(c.items[i][0]) + ":" + std::to_string(c.items[i][1]);
+            if (lastLoot[c.object] != text) std::printf("%6u %7.3f loot %s\n", f, f * dt, text.c_str());
+            lastLoot[c.object] = text;
+        }
+        std::string looting = "looting " + std::to_string(rows.looting ? 1 : 0) + " count " + std::to_string(rows.count) + " entries";
+        for (i32 i = 0; i < 8 && i < rows.count; i++)
+            looting += " " + std::to_string(rows.entries[i][0]) + ":" + std::to_string(rows.entries[i][1]) + "/" +
+                       std::to_string(rows.entries[i][2]);
+        if (looting != lastLooting) std::printf("%6u %7.3f loot inventory %s\n", f, f * dt, looting.c_str());
+        lastLooting = looting;
+    };
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
@@ -1578,6 +1619,7 @@ int main(int argc, char** argv) {
         }
         if (doors) doorsCheck(frame);
         if (commodes) commodesCheck(frame);
+        if (loot) lootCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (zombies) zombiesCheck(frame);
         if (rows && frame % u32(every) == 0) {

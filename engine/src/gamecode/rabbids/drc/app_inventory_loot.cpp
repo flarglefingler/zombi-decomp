@@ -1,0 +1,92 @@
+// rabbids::AppInventory: the looting of a container, its start and end and its entries
+// (docs/gameplay/loot.md 4). The screen's loot parts (the keys' take, the side's switch, the loot
+// entries' bag items) come with the loot screen.
+#include "rabbids/drc/app_inventory.h"
+
+#include <algorithm>
+
+#include "rabbids/class_registration.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+
+namespace rabbids {
+
+namespace {
+// 0x100E0630's range: a weapon
+bool weaponType(i32 t) { return (0 <= t && t <= 0x55) || t == 0x12E || t == 0x12F; }
+}  // namespace
+
+void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
+    // 0x101FA320 (with one)
+    if (!container) {
+        lootEnd();
+        return;
+    }
+    lootRight_ = true;       // +0x9C5
+    lootSelection_ = 0;      // +0x868
+    lootColumnLast_ = 6;     // +0x864
+    lootColumnFirst_ = 0;    // +0x860
+    lootRef_ = container->object ? g_AIFunctionTable->OBJ_ObjRefGet(container->object) : nullptr;
+    looting_ = true;         // +0x9C4
+    for (Slot& s : loot_) s = Slot{-1, 0, 0};
+}
+
+void AppInventory::lootEnd() {
+    // 0x101FA320(0)
+    if (lootRef_ && on_) {
+        // (0x101F4690: with +0x9C6, each slot's bag item's 0x10125D20, +0x9C6 cleared: [I] the
+        // screen's, with the loot screen)
+        if (AI_InteractiveObjectCallback* c = lootContainer()) c->closeByApp(player_);  // 0x10177710
+    }
+    lootRef_ = nullptr;
+    looting_ = false;
+}
+
+AI_InteractiveObjectCallback* AppInventory::lootContainer() const {
+    zd_OBJ* o = lootRef_ ? g_AIFunctionTable->SCR_ObjRefResolve(lootRef_) : nullptr;
+    return o ? instanceOf<AI_InteractiveObjectCallback>(o) : nullptr;  // 0x10093150
+}
+
+void AppInventory::lootList() {
+    // 0x101FD4B0
+    if (!looting_) return;
+    DRCManager* drc = DRCManager::instance();
+    AI_InteractiveObjectCallback* c = lootContainer();
+    if (!c) {
+        if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
+        return;
+    }
+    if (player_ && player_->actor && (player_->actor->grabber() || player_->actor->puncher())) {
+        if (drc) drc->lootClose(nullptr, false);
+        return;
+    }
+    lootCount_ = c->slotCount();     // vt+0x60
+    lootEntries_ = c->entryCount();  // vt+0x58
+    // ([I] past 32 the DLL writes on past +0x490's entries; a chest has at most 30 typed: kept to 32)
+    const i32 n = std::min(lootCount_, 32);
+    for (i32 i = 0; i < n; i++) {
+        Slot& s = loot_[size_t(i)];
+        if (i >= lootEntries_ || c->item(i).type == -1) {
+            s = Slot{-1, -1, -1};
+            continue;
+        }
+        const AI_InteractiveObjectCallback::Item& it = c->item(i);
+        s.type = it.type;
+        s.count = it.count;
+        s.countMax = 1;
+        // The type's template's pickup (0x1024A530, 0x100D9000): a weapon its item instance's clip
+        // capacity (0x10169600, 0x100D9140, +0x4B0), another its m_Pickable_CapacityMax (+0x438)
+        i32 max = 0, capacity = -1;
+        bool hasWeapon = false;
+        if (inventory_ && inventory_->templatePickable(s.type, nullptr, &max, &hasWeapon, &capacity)) {
+            if (!weaponType(s.type)) s.countMax = max;
+            else if (hasWeapon) s.countMax = capacity;
+        }
+    }
+}
+
+}  // namespace rabbids

@@ -214,6 +214,19 @@ public:
         out.resize(size_t(tools_->zd_DoorsGet(out.data(), i32(out.size()))));
         return out;
     }
+    // The loot containers and the inventory's looting, for zd_player --loot.
+    struct LootRows {
+        std::vector<zd_LootState> loots;
+        bool looting = false;
+        i32 count = 0;
+        i32 entries[8][3] = {};
+    };
+    LootRows loots() const {
+        LootRows r;
+        r.loots.resize(4096);
+        r.loots.resize(size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
+        return r;
+    }
     // The doors' commodes, for zd_player --commodes.
     std::vector<zd_CommodeState> commodes() const {
         std::vector<zd_CommodeState> out(64);

@@ -555,6 +555,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_finish_him.cpp
   src/gamecode/rabbids/bunny/bunny_controller_finish_him.cpp
   src/gamecode/rabbids/bunny/bunny_actor_finish_him.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_loot.cpp
   src/gamecode/rabbids/bunny/bunny_actor_push.cpp
   src/gamecode/rabbids/bunny/bunny_actor_specials.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_player_hit.cpp
@@ -676,6 +677,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory.cpp
   src/gamecode/rabbids/drc/app_inventory_add.cpp
   src/gamecode/rabbids/drc/app_inventory_load.cpp
+  src/gamecode/rabbids/drc/app_inventory_loot.cpp
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
@@ -688,6 +690,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
   src/gamecode/rabbids/gpe/interactive_bed.cpp
+  src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback.cpp
+  src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp
+  src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp
+  src/gamecode/rabbids/gpe/ressource_spawner.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_puppets.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp

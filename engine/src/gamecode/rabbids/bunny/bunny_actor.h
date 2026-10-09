@@ -29,6 +29,7 @@ class zd_BunnyController;
 class BaseEnemy_Puppet;
 class zd_BehaviourHitReaction;
 class InteractiveCallback;
+class AI_InteractiveObjectCallback;
 class PlayableActor;
 struct zd_Player;
 
@@ -70,18 +71,14 @@ public:
     // +0xEDC m_ItemPolicy (0x1023CF20)
     void itemPolicySet(i32 policy) { itemPolicy_ = policy; }
     // 0x10260BAF: one recoverable crossbow round (inventory type 104) added to the corpse's
-    // AI_InteractiveObjectCallback per successfully attached bolt; +0xE90 counts them.
-    void boltLootAdd() {
-        // 0x10260BAF -> AI_InteractiveObjectCallback vt+0x54 (0x10177000): the callback
-        // adds to the existing type-104 entry, capped by its 100-round capacity.
-        ++boltLootCount_;
-        if (boltLootRecord_.count < boltLootRecord_.capacity) ++boltLootRecord_.count;
-    }
+    // AI_InteractiveObjectCallback (+0xE5C's vt+0x54, 0x10177000) per successfully attached bolt;
+    // +0xE90 counts them
+    void boltLootAdd();
     i32 boltLootCount() const { return boltLootCount_; }
-    struct BoltLootRecord {
-        i32 type = 104, count = 0, capacity = 100;
-    };
-    const BoltLootRecord& boltLootRecord() const { return boltLootRecord_; }
+    // 0x10095380: `count` of `type` added to its loot (+0xE5C's vt+0x54), the spawner's items
+    void lootAdd(i32 type, i32 count);
+    // +0xE5C: the object's rabbids::AI_InteractiveObjectCallback (0x10093150 at the reset)
+    AI_InteractiveObjectCallback* loot() const { return loot_; }
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -312,6 +309,7 @@ public:
     bool jammerSearched() const { return jammerSearched_; }
     bool jammerDeathHandled() const { return jammerDeathHandled_; }
     void jammerFinishedSet() { cc1_ = true; }
+    void jammerSearchedSet() { jammerSearched_ = true; }  // (the loot's begin check, 0x10177B70)
     void jammerDeathHandledSet() { jammerDeathHandled_ = true; }
     bool jammerNeedBooh() const { return jammerNeedBooh_; }
     // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
@@ -413,6 +411,14 @@ private:
     // use (+0x198, 0x10099080) and the end (+0x1A8, 0x100991A0: the kill)
     void finishHimReset();
     void finishHimRefresh();
+    // 0x1009A930's loot part (bunny_actor_loot.cpp; docs/gameplay/loot.md 6): its container's
+    // callbacks' bases (0x10098800: the object's position, or the finishing blow's point for the
+    // fake player zombie; the sight), its AI modifier applied only on a corpse that may be searched
+    // (dead, its puppet in category 2 or 1, not a jammer whose death isn't handled, +0xE8B clear),
+    // unless the doctor's (+0xD2E); a corpse's point at its bone 0x1630ABF4's height once fully
+    // ragdolled (0x100986E0). The finishing blow's enable (`finishOn`) also needs the loot's enter
+    // callback not in use
+    void lootRefresh(const core::Vec3& finishPoint, bool& finishOn);
     bool finishHimTest(zd_Player* player) const;
     bool finishHimLastTest(zd_Player* player) const;
     bool finishHimBegin();
@@ -481,8 +487,8 @@ private:
     bool jammerTeleporting_ = false;  // +0xCA8
     f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
-    i32 boltLootCount_ = 0;      // +0xE90; the type-104 entries await the inventory's loot callback
-    BoltLootRecord boltLootRecord_{};  // the callback's +0x570 entry; the loot UI is the inventory's
+    i32 boltLootCount_ = 0;      // +0xE90: the bolts its loot holds
+    AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;
     std::vector<zd_ScriptPhase> phases_;  // +0x5C4
