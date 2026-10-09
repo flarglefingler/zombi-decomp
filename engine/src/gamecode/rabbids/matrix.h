@@ -101,6 +101,57 @@ struct Quat {
     f32 x = 0, y = 0, z = 0, w = 1;
 };
 
+// 0x102FFCF0: a frame whose Z is the unit of `z` (zero for a zero one), its X the unit of a
+// perpendicular made from z's smallest (signed) component's axis ((0, −z.z, z.y) for x, (−z.z, 0,
+// z.x) for y, (−z.y, z.x, 0) for z; zero when null), its Y = Z × X; no translation
+inline core::Mat4 frameFromZ(core::Vec3 z0) {
+    core::Mat4 m;
+    f32* p = m.m;
+    const f32 zl = std::sqrt(z0.x * z0.x + z0.y * z0.y + z0.z * z0.z);
+    if (zl == 0.0f) {
+        p[10] = p[9] = p[8] = 0.0f;
+    } else {
+        const f32 k = 1.0f / zl;
+        p[8] = z0.x * k;
+        p[9] = z0.y * k;
+        p[10] = z0.z * k;
+    }
+    const f32 zz = p[10], zy = p[9], zx = p[8];
+    f32 mn = zz;
+    if (0.0f <= zz - zy) mn = zy;
+    if (0.0f <= mn - zx) mn = zx;
+    f32 a, b, c;  // the perpendicular (b, a, c) as the decompile names it: (f8, f4, f9)
+    if (mn == zx) {
+        a = -zz;
+        b = 0.0f;
+        c = zy;
+    } else if (mn == zy) {
+        a = 0.0f;
+        b = -zz;
+        c = zx;
+    } else {
+        a = zx;
+        b = -zy;
+        c = 0.0f;
+    }
+    const f32 l = std::sqrt(a * a + b * b + c * c);
+    if (l == 0.0f) {
+        p[2] = p[1] = p[0] = 0.0f;
+    } else {
+        const f32 k = 1.0f / l;
+        p[0] = b * k;
+        p[1] = a * k;
+        p[2] = c * k;
+    }
+    p[5] = p[0] * p[10] - zx * p[2];
+    p[4] = p[9] * p[2] - p[1] * p[10];
+    p[6] = p[1] * zx - p[9] * p[0];
+    p[11] = p[7] = p[3] = 0.0f;
+    p[15] = 1.0f;
+    p[14] = p[13] = p[12] = 0.0f;
+    return m;
+}
+
 // 0x10301A50: the rotation of a matrix as a unit quaternion.
 inline Quat quatFromMatrix(const core::Mat4& matrix) {
     const f32* m = matrix.m;

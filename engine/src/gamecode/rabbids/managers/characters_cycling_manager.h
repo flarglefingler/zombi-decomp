@@ -41,6 +41,8 @@ public:
 
     // m_PlayerPuppetFixedPartFirst's key (0x102BC930 reads the fixed parts at +0x88 and +0x90).
     u32 playerPuppetFixedPartFirst() const { return fixedPartFirst_; }
+    // m_PlayerPuppetFixedPartThird's key (+0x88): the third-person puppet's (0x102BC930(…, 2))
+    u32 playerPuppetFixedPartThird() const { return fixedPartThird_; }
 
     // +0xF4: the survivor's sound bank object, whose object's sound kits the puppet gets
     // (0x102BC930); set by its init (0x102BD710). Null until one is loaded.
@@ -103,6 +105,7 @@ private:
     // 0x10 (vt+0xA0)
     void voiceMerge(zd_OBJ* body, zd_OBJ* fixedPart, bool male, bool armored);
 
+    u32 fixedPartThird_ = 0;               // +0x88 m_PlayerPuppetFixedPartThird
     u32 fixedPartFirst_ = 0;               // +0x90 m_PlayerPuppetFixedPartFirst
     u32 zombieFixedPart_ = 0;              // +0x80 m_ZombiePuppetFixedPart
     std::vector<u32> soundBanks_;          // +0x30 m_SoundBanks
