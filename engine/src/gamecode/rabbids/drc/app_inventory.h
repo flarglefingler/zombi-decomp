@@ -217,6 +217,10 @@ private:
     // 0x101FA990's information: displayItemInfoEvent on player 2 (0x101F5F60) with the item's
     // m_OasisItemInfos texts (0x101F6FC0, 0x10010D10)
     void itemInfoSend();
+    // 0x101FA990's loot side (app_inventory_keys.cpp): the loot list's selection and E's take
+    void lootKeys(core::Vec3& stick);
+    // 0x101FA990's E while looting a chest from the slots' side: the put-in (0x10177100)
+    void chestPut();
 
     // --- The use (app_inventory_use.cpp; docs/gameplay/inventory.md 9.4) ---
     // 0x101F8B30: the slot's item used: a weapon or a throwable taken out (behaviour 0x25, mode 2;

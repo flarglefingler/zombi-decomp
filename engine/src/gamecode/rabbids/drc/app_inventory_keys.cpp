@@ -5,14 +5,15 @@
 // vt+0x20) are the player manager's (menuPressed, held, changed, menuStick); [I] the pad's slot and
 // the sequence check pass, as for the other keys. On PC the keys' and the pad's bindings of
 // 0x115..0x118 answer false at vt+0x8 / vt+0x10 (0x100051A0, 0x1006DA10), so each quick slot key's
-// first test never passes and its second (held and changed) is the one that runs. The looting
-// (+0x9C4) never starts here (the containers aren't mirrored): its branches are noted, not mirrored.
+// first test never passes and its second (held and changed) is the one that runs. While looting
+// (+0x9C4) the loot side takes from the container and T switches the sides (docs/gameplay/loot.md 4).
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <string>
 
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/hud/hud_bag_item.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
@@ -160,13 +161,19 @@ void AppInventory::screenKeys() {
                 } else {
                     use(selection_, true);
                 }
+            } else if (looting_) {
+                chestPut();  // E into a chest (type 6)
             }
-            // (Looting a container of type 6: E puts the selection into it, 0x10177100: never here)
+        } else {
+            lootKeys(stick);  // the loot list's side
         }
-        // (Else, the loot list's side: its selection (+0x868, +0x86C) and E's take (0x101F8620,
-        // 0x101F3720, 0x10249EC0, 0x10178060): never here)
         itemInfoSend();
-        // (Looting: T (0x106) switches the side (+0x9C5), the notice 3: never here)
+        // Looting: T (0x106) switches the side (+0x9C5), the drag ended (0x101F9400), the notice 3
+        if (looting_ && in && in->menuPressed(0x106)) {
+            dragCancel();
+            lootRight_ = !lootRight_;
+            notice(3);  // 0x101CF150
+        }
         // The scrolling, with the stick past 0.8: the columns shown follow the selection's (7 of
         // them), the scroll bar's ratio past 14 slots (its frame 1..100), the slots' offset
         if (0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z)) {
@@ -268,11 +275,93 @@ void AppInventory::drop() {
     }
 }
 
+void AppInventory::lootKeys(core::Vec3& stick) {
+    // 0x101FA990's loot side (looting, +0x9C5): with entries (+0x130), the stick (0x110) moves the
+    // selection (+0x868) as the slots' does with the loot's timer (+0x86C), within the entries, onto
+    // a held entry (any in a chest, 0x101F89A0); E (0x103) takes the selected entry: refused (the
+    // notice 6) unless it fits (0x101F8620), else added (0x101F3720: 0x101F31E0 at the identity),
+    // its instance made (0x10249EC0(type, 1)), the drag ended, the container's entry taken out
+    // (0x10178060) with what didn't fit put back (vt+0x54), the notice 0x2A; the loot entry cleared
+    // (0x101F6450), the last column back by one when the entries are odd and it was the last, the
+    // selection back by one
+    PlayerManager* in = controller_;
+    if (lootCount_ <= 0) return;
+    AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
+    const bool chest = c && c->lootType() == 6;          // 0x101F89A0
+    if (in && in->menuStick(&stick) &&
+        0.8f < std::sqrt(stick.y * stick.y + stick.x * stick.x + stick.z * stick.z) && 20.0f < lootSelectTimer_) {
+        i32 to = lootSelection_;
+        if (0.7f < stick.x) {
+            to = lootSelection_ + 2;
+        } else if (stick.x < -0.7f) {
+            to = lootSelection_ - 2;
+        } else if (0.7f < stick.y && lootSelection_ % 2 == 1) {
+            to = lootSelection_ - 1;
+        } else if (stick.y < -0.7f && lootSelection_ % 2 == 0) {
+            to = lootSelection_ + 1;
+        }
+        if (lootCount_ <= to) to -= 2;
+        if (to < 0) to += 2;
+        if (0 <= to && to < 32 && (chest || loot_[size_t(to)].type != -1) && to != lootSelection_) {
+            lootSelectTimer_ = 0;
+            lootSelection_ = to;
+        }
+    }
+    if (lootSelection_ < 0 || 32 <= lootSelection_) return;
+    const Slot e = loot_[size_t(lootSelection_)];
+    if (e.type == -1 || !in || !in->menuPressed(0x103)) return;
+    if (!fits(e.type, e.count)) {
+        notice(6);
+        return;
+    }
+    const i32 placed = add(e.type, core::Mat4::identity(), e.count, e.countMax);  // 0x101F3720
+    if (inventory_) inventory_->itemInstance(e.type, true);                      // 0x10249EC0(type, 1)
+    dragCancel();
+    if (c) {
+        c->remove(lootSelection_);                            // 0x10178060
+        if (placed < e.count) c->add(e.type, e.count - placed);  // vt+0x54
+        notice(0x2A);
+    }
+    loot_[size_t(lootSelection_)] = Slot{-1, 0, 0};  // 0x101F6450
+    if (lootCount_ / 2 == lootColumnLast_ && lootCount_ % 2 == 1) {
+        lootColumnLast_--;
+        if (0 < lootColumnFirst_) lootColumnFirst_--;
+    }
+    if (--lootSelection_ < 0) lootSelection_ = 0;
+}
+
+void AppInventory::chestPut() {
+    // 0x101FA990's E while looting from the slots' side: into a chest (type 6, 0x101F6CA0) the
+    // selected slot's item (not the bat, the pistol or a torch): the drag ended, the chest's put-in
+    // (0x10177100); all placed: the slot cleared (0x101F6450), the notice 0x2B; else the slot's count
+    // what's left and the notice 6 (nothing placed) or 0x2B; its hotkey cleared (0x101F9470)
+    PlayerManager* in = controller_;
+    AI_InteractiveObjectCallback* c = lootContainer();
+    if (!c || c->lootType() != 6) return;
+    Slot& s = slots_[size_t(selection_)];
+    const i32 t = s.type;
+    if (t == -1) return;
+    if (t < 7 ? (t == 6 || t == 1) : u32(t - 0x1F6) <= 1) return;
+    if (!in || !in->menuPressed(0x103)) return;
+    dragCancel();
+    bool placed = false;
+    const i32 rest = c->putIn(t, s.count, s.countMax, &placed);
+    if (!placed) {
+        notice(s.count == rest ? 6 : 0x2B);
+        s.count = rest;
+    } else {
+        s = Slot{};
+        notice(0x2B);
+    }
+    hotkeyClear(selection_);
+}
+
 void AppInventory::itemInfoSend() {
     // 0x101FA990's end: the selected entry's (the loot's while looting on its side) title and
     // description (0x101F6FC0: the first m_OasisItemInfos of its type, -1 / -1 without), its icon
     // (0x10125D40), the texts of the application's own object (0x10010D10 with file 1, sub-entry 0)
-    const i32 type = slots_[size_t(selection_)].type;
+    const bool loot = looting_ && lootRight_ && 0 <= lootSelection_ && lootSelection_ < 32;
+    const i32 type = loot ? loot_[size_t(lootSelection_)].type : slots_[size_t(selection_)].type;
     i32 title = -1, description = -1;
     for (const zd_Oasis& o : oasis_) {
         if (o.item != type) continue;

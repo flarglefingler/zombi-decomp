@@ -360,7 +360,7 @@ exit: the bag hidden and unlinked; aborted: the DRC manager's close (0x102ACC00)
 - **E** (`0x103`, not looting): a weapon taken out (`0x101F8B30(selection, 1)`, below); another item: a medicine below full health (`0x101F8B30(selection, 0)`).
 - **The information**: every update, `displayItemInfoEvent("1", icon, title, description, a, b, "PLACEHOLDER EXTRA")` on player 2 (`0x101F5F60`): the selected type's first `m_OasisItemInfos` entry (`+0x11C`, `rabbids::AppInventory::Oasis` {`m_Item`, `m_Title`, `m_Description`}, 84 in the data; `0x101F6FC0`), its texts from the application's own object's text file 1, sub-entry 0 (`0x10010D10`), its icon rank (`0x10125D40`); a weapon (its template's pickup's item has one) with its description formatted with the template weapon's four statistics (`0x10054750`, `0x10054950`, `0x10054E40`, `0x10054630`), 4 and `0x4D`; another item 11 and 33; no entry: icon 0, "PLACEHOLDER TITLE", "PLACEHOLDER DESCRIPTION", 0, 0.
 - **The scrolling**, with the stick past 0.8: the columns shown (`+0x870` .. `+0x874`, seven) follow the selection's; past 14 slots in use the scroll bar's frame is 1 + 99 × (last − 6) / (columns − 7) (`+0x978`), and the slots' offset (`+0x984`) 68 × 0.92 × the first column / 684.
-- (Looting, never here: the loot list's side, its selection `+0x868`, E's take `0x101F8620`, T `0x106` switching the side `+0x9C5`.)
+- Looting (a container, [loot.md](loot.md) 4): the loot list's side, its selection `+0x868`, E's take `0x101F8620`, T `0x106` switching the side `+0x9C5`, and on the slots' side of a chest E's put-in.
 
 Whatever the state, the game's quick-slot keys (11..14: 1..4 in set 0, held and changed, the first one pressed) use their quick slot's slot (`0x101F8B30(slot, 1)`).
 

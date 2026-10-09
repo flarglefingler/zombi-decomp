@@ -109,7 +109,11 @@ public:
     i32 pressMode() const override { return press_; }                       // +0x94 (0x100F6690)
     i32 primaryAction() const override { return actionOf(button_); }         // +0x98 (0x1015E080)
     i32 secondaryAction() const override { return actionOf(additionalButton_); }  // +0x9C (0x1015E050)
-    bool reachPosition() const { return reachPosition_; }                    // +0xA0 (0x100F69A0)
+    bool reachPosition() const override { return reachPosition_; }           // +0xA0 (0x100F69A0)
+    bool reachOrientation() const override { return reachOrientation_; }     // +0xA4 (0x100F6990)
+    zd_OBJ* reachWaypoint() const override;                                  // +0xD8 (0x100F66B0)
+    bool reachTeleport() const override { return reachTeleport_; }           // +0xDC (0x100F69B0)
+    i32 renderParamId() const override { return renderParamId_; }            // +0xE4 (0x100F69C0)
     i32 genericAction() const override { return animToPlay_; }               // +0xB0 (0x100F6670)
     // +0xC0 (0x1015DB00): the base's (0x10161400), and with a test delegate (+0x168) its answer too
     // (both asked)
@@ -135,6 +139,10 @@ private:
     i32 press_ = 0;                 // +0xD8 m_Press
     f32 duration_ = 0;              // +0xDC m_InteractionDuration
     bool reachPosition_ = false;    // +0xE0 m_Reach_Position (the ladder's top: "unfolded")
+    bool reachOrientation_ = false; // +0xE1 m_Reach_Orientation
+    u32 reachWaypointKey_ = 0;      // +0xE4 m_Reach_Waypoint (an object reference)
+    bool reachTeleport_ = false;    // +0xEC m_Reach_Teleport
+    i32 renderParamId_ = -1;        // +0x154 m_RenderParamId
     f32 speedAtPosition_ = 0;       // +0xF0 m_SpeedAtInteractionPosition
     f32 allowedAngle_ = 0;          // +0xF8 m_AllowedAngle
     f32 range_ = 0;                 // +0xFC m_Range
