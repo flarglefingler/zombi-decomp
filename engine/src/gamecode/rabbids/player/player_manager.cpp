@@ -320,6 +320,25 @@ void PlayerManager::readActions() {
     readPadActions(ai.TIME_GetDT());
 }
 
+bool PlayerManager::menuStick(core::Vec3* out) const {
+    // 0x10004EA0 → 0x10004860 in the menus' set: stick 0 (1 with the sticks swapped, [DAT_10379E8C]
+    // +0x10D1: [I] not mirrored, as for the move stick), z 0
+    *out = {};
+    if (actionSet_ != 1) return false;
+    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, 0);
+    auto held = [&](u32 a) { return menuHeld_[a - 0x100]; };
+    if (held(0x111))
+        out->y = 1;
+    else if (held(0x112))
+        out->y = -1;
+    if (held(0x114))
+        out->x = 1;
+    else if (held(0x113))
+        out->x = -1;
+    out->z = 0;
+    return true;
+}
+
 ControlInput PlayerManager::controlInput() {
     // [I] Step the AI rumble manager once per player frame (docs/deviations.md T64); its exact
     // position in the original AI manager's update has not been recovered.

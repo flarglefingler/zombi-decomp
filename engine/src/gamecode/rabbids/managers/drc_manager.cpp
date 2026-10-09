@@ -291,6 +291,14 @@ void DRCManager::sniperOpen() {
         current_ = kSniper;
 }
 
+void DRCManager::tenOpen() {
+    // 0x102AC5F0
+    zd_Entry& e = entries_[10];
+    if (!e.present) return;
+    if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = 10;
+    e.activeSet(true);  // (+0x16C's vt+0x70(1), with an instance)
+}
+
 void DRCManager::sniperClose() {
     // 0x102ACBB0: the sniper entry's present byte at +0x11C gates the exit; current 7 -> -1.
     if (!entries_[kSniper].present) return;

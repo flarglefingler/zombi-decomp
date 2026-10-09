@@ -90,6 +90,9 @@ public:
     i32 current() const { return current_; }
     // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
     void sniperOpen();
+    // 0x102AC5F0: application 10's, when listed (+0x170; none in the PC data): current when its group
+    // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
+    void tenOpen();
     void sniperClose();
     bool ready() const { return ready_; }  // +0x5B8
     // +0x6C0 (0x102AFCB0): the application the switch last turned off was of group 1

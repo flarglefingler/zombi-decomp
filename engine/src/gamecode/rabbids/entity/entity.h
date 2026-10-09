@@ -103,6 +103,9 @@ public:
     // vt+0x90 (0x1025C040): an item played by its puppet into its sound helper's own list (the
     // puppet's 0x10274F20); nothing without one
     void playItem(i32 item, i32 kitRank);
+    // vt+0x9C (0x1025C060): its puppet's next item after `item` (the puppet's 0x10274DB0); nothing
+    // without one
+    void playAfter(i32 next, i32 nextKitRank, i32 item);
     // vt+0x94 (0x1025C020): the same on another object (the puppet's 0x10274E90)
     void playSoundAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue, i32 kitRank);
 

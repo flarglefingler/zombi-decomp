@@ -90,7 +90,8 @@ bool AppInventory::screenElementsMake() {
         dragged_ = -1;
         selection_ = 0;
         lootSelection_ = 0;
-        // (+0x864 / +0x874 6, +0x860 / +0x870 0: the GamePad's scrolling)
+        lootColumnLast_ = columnLast_ = 6;   // +0x864, +0x874
+        lootColumnFirst_ = columnFirst_ = 0; // +0x860, +0x870
         drag_ = std::make_unique<zd_HudBagItem>("dps_dragNdrop", "dps_dragNdrop_Icon", "dps_dragNdrop_Count", "dps_dragNdrop_Max",
                                                 "dps_dragNdrop_Selection", kPlayer);
         drag_->elementCreate();
