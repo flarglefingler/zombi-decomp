@@ -1,11 +1,21 @@
 #include "rabbids/drc/app_aim.h"
 
+#include <cmath>
+
+#include "rabbids/interfaces.h"
+#include "rabbids/player/cam_playable_actor_camera.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
 
 namespace rabbids {
 
 namespace {
+void readCameraFocal(void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+    if (!instance) return;
+    const reflx::Reflected values(*instance, defaults);
+    *static_cast<f32*>(context) = values.view().f32Field("m_Focale_Current").value_or(1.0f);
+}
+
 std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* list, const char* first,
                                        const char* second) {
     std::vector<std::pair<i32, i32>> out;
@@ -17,7 +27,18 @@ std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* li
 }
 }  // namespace
 
-APPAim::APPAim(const reflx::View& values) {
+APPAim::APPAim(const reflx::View& values) : DRCApplication(values) {
+    // 0x101DD630; DRC_AppSniper.reflx 33004E2B over the class defaults: mode 1, 2/4 zoom
+    // steps, 0.135/0.49 m iron-sight offsets and WPN_Crossbow_IronSight_DRC.obj 5AD042D1.
+    // The same class also reads
+    // the scanner's lists below (the sniper's are empty).
+    currentType_ = values.i32Field("m_currentType").value_or(0);
+    zoomMin_ = values.i32Field("m_Zoom_MinZoom").value_or(0);
+    zoomMax_ = values.i32Field("m_Zoom_MaxZoom").value_or(0);
+    modelOffsetMin_ = values.f32Field("m_Model_OffsetY_MinZoom").value_or(0);
+    modelOffsetMax_ = values.f32Field("m_Model_OffsetY_MaxZoom").value_or(0);
+    ironSightKey_ = values.keyField("m_Model_IronSight").value_or(0);
+    duration_ = -1.0f;  // 0x101D4900 (+0x90): the aim application has no timed close
     // 0x101DD630's lists (s_scannedEntity {m_scannerPickableType, m_oasisRank}, s_scannedItem
     // {m_InventoryItemType, m_oasisRank}, s_matchup_ScannerPickable_InventoryItem
     // {m_scannerPickableType, m_InventoryItemType}); the scanner's own fields aren't read
@@ -26,6 +47,126 @@ APPAim::APPAim(const reflx::View& values) {
     for (auto [t, r] : pairs(values, "m_scannedItems", "m_InventoryItemType", "m_oasisRank")) items_.push_back({t, r});
     for (auto [s, t] : pairs(values, "m_matchupScannerInventory", "m_scannerPickableType", "m_InventoryItemType"))
         matchups_.push_back({s, t});
+}
+
+void APPAim::zd_Reset() {
+    // 0x101DD3D0: base reset, the scope's state and elements reset.
+    scopeEnd();
+    DRCApplication::zd_Reset();
+    zoom_ = 1.0f;
+}
+
+void APPAim::zd_Update(f32 dt) {
+    // 0x101DD0F0 first runs the base phase update. Modes 2/3 additionally operate the scanner;
+    // the sniper's x2/x4 FIRe elements are driven by actions 0x104/0x105 on the DRC (not PC keys).
+    DRCApplication::zd_Update(dt);
+}
+
+std::string APPAim::name() const {
+    // APPAim vt+0x68 (0x101D7F10): the mode's DRC title.
+    if (currentType_ == 1) return "AIM";
+    if (currentType_ == 2) return "BINOCULAR";
+    return DRCApplication::name();
+}
+
+void APPAim::activeSet(bool on) {
+    // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
+    DRCApplication::activeSet(on);
+    if (currentType_ != 1) return;
+    if (!on) scopeEnd();
+}
+
+bool APPAim::ready() {
+    // 0x101D81C0: the base's player/controller test is shared by the sniper and scanner.
+    return DRCApplication::ready();
+}
+
+bool APPAim::zd_Vt84() const {
+    // 0x101D82D0: true only for the binocular mode.
+    return currentType_ == 2;
+}
+
+void APPAim::openingPhase(f32 dt) {
+    // 0x101D6CF0: mode 1 installs this object's CAM_BaseCamera on camera slot 1. The camera's
+    // m_DisplayTarget is 1 (DRC_AppSniper_Camera.reflx 33004E2D); the starting focal is 2^-2.
+    if (currentType_ != 1 || !player_ || !player_->camera) return;
+    if (!scopeOpened_) {
+        zoom_ = std::ldexp(1.0f, -zoomMin_);
+        // 0x102E0A60 multiplies the camera's +0x34 by +0x28. The second AI modifier of
+        // DRC_AppSniper.obj is CAM_BaseCamera; its shipped m_Focale_Current is 0.885.
+        if (zd_MDF* camera = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 1))
+            g_ai_EngineInterface->zd_ModelValuesRead(camera, readCameraFocal, &cameraFocal_);
+        if (ironSightKey_ && g_ai_EngineInterface) {
+            zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(ironSightKey_);
+            if (model) ironSight_ = g_AIFunctionTable->OBJ_Duplicate(model);
+        }
+        scopeOpened_ = true;
+    }
+    scopeViewUpdate();
+    shownStart(dt);  // 0x101D6CF0 -> vt+0x98
+}
+
+void APPAim::shownStart(f32 dt) {
+    // 0x101D7F40: the base's shown phase, and the sniper's scope render enabled.
+    DRCApplication::shownStart(dt);
+}
+
+void APPAim::shownPhase(f32 dt) {
+    // 0x101D7460: the base, the camera matrix (0x101D6100), then its zoom (0x101D7A80).
+    DRCApplication::shownPhase(dt);
+    if (currentType_ != 1) return;
+    scopeViewUpdate();
+    if (!scopeShown_) scopeEvent(true);
+}
+
+void APPAim::closingPhase(f32 dt) {
+    // 0x101D74B0: the scope model and camera are taken out of display 1 and its HUD overlay
+    // hidden. The manager's switch owns the next display-1 camera.
+    (void)dt;
+    if (currentType_ == 1) scopeEnd();
+    flags_ |= 1;  // base phase done
+}
+
+void APPAim::scopeViewUpdate() {
+    if (!player_ || !player_->camera || !object) return;
+    // 0x101D6100: the sniper's camera starts from the player camera's matrix. With the PC mouse
+    // held still, the gyro and DRC aim deltas are zero, so this is the entire camera matrix.
+    core::Mat4 m;
+    player_->camera->object->zd_MatrixGetM44(&m);
+    object->zd_MatrixSetM44(&m);
+    g_AIFunctionTable->CAM_ViewFocalSet(1, zoom_ * cameraFocal_);  // 0x102E0A60, display target 1
+    g_AIFunctionTable->CAM_ViewMatrixSet(1, object);  // 0x102E0C10 for display target 1
+    if (ironSight_) {
+        // 0x101D6100: its copied view matrix is offset along its Y axis by +0x280, interpolated
+        // from m_Model_OffsetY_MinZoom / MaxZoom by 0x101D7A80's zoom fraction.
+        const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
+        const f32 fraction = min != max ? (min - zoom_) / (min - max) : 0.0f;
+        const f32 offset = modelOffsetMin_ + (modelOffsetMax_ - modelOffsetMin_) * fraction;
+        m.m[12] += m.m[4] * offset;
+        m.m[13] += m.m[5] * offset;
+        m.m[14] += m.m[6] * offset;
+        ironSight_->zd_MatrixSetM44(&m);
+        g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 1);
+        g_AIFunctionTable->OBJ_SetViewportVisibility(ironSight_, 1, 0);
+    }
+}
+
+void APPAim::scopeEvent(bool shown) {
+    // 0x101D6100 / 0x101DD0F0: player 4's HUD.fir gets displayScopeEvent("1"/"0").
+    scopeShown_ = shown;
+    if (!g_FIRe_FIRe_Interface) return;
+    const char* arg = shown ? "1" : "0";
+    g_FIRe_FIRe_Interface->zd_EventCall(4, "displayScopeEvent", 1, &arg);
+}
+
+void APPAim::scopeEnd() {
+    if (scopeShown_) scopeEvent(false);
+    if (ironSight_) {
+        g_AIFunctionTable->OBJ_ControlRenderSet(ironSight_, 0);
+        g_AIFunctionTable->OBJ_DestroyRequest(ironSight_);
+        ironSight_ = nullptr;
+    }
+    scopeOpened_ = false;
 }
 
 std::string APPAim::text(i32 bank, i32 rank) {

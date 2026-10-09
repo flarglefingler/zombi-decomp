@@ -3,22 +3,35 @@
 #include <string>
 #include <vector>
 
-#include "abi/ai_model.h"
+#include "rabbids/drc/drc_application.h"
 #include "reflx/reflection.h"
 
-// rabbids::APPAim (hash 0x7462D5A0, size 0x560, registration 0x101DD630; a
-// rabbids::DRCApplication): the GamePad's scanner and aim application, the DRC manager's
-// application 18 (DRC_AppScanner.obj, DRC_AppScanner.reflx 2CD00C78). What's mirrored: its lists
-// of the names the scanner gives (m_scannedEntities, m_scannedItems, m_matchupScannerInventory),
-// which the HUD's loot log names its lines with (docs/gameplay/inventory.md 8). The scanner itself
-// (its aim, its zoom, the scanning) isn't: the GamePad's (docs/deviations.md T71).
+// rabbids::APPAim (hash 0x7462D5A0, size 0x560, registration 0x101DD630, vtable 0x1033A360):
+// the GamePad's scanner (type 18) and sniper scope (type 7, DRC_AppSniper.obj). The scanner's
+// inventory names and the sniper mode (m_currentType 1) use the same class. The scanner's own
+// world scan is still outside this implementation (docs/deviations.md T71).
 namespace rabbids {
 
-class APPAim final : public ai::Model {
+class APPAim final : public DRCApplication {
 public:
     static constexpr const char* kClassName = "rabbids::APPAim";
 
     explicit APPAim(const reflx::View& values);
+
+    // The APPAim vtable's overrides of the DRCApplication base (0x10339450): +0x10, +0x1C,
+    // +0x68, +0x70, +0x80, +0x84, +0x8C, +0x90, +0x94 and +0x98. Other exposed slots retain
+    // the base body. The mode-1 branches are 0x101DD3D0, 0x101DD0F0, 0x101D7F10, 0x101DB490,
+    // 0x101D81C0, 0x101D82D0, 0x101D6CF0, 0x101D7460, 0x101D74B0 and 0x101D7F40.
+    void zd_Reset() override;
+    void zd_Update(f32 dt) override;
+    std::string name() const override;
+    void activeSet(bool on) override;
+    bool ready() override;
+    bool zd_Vt84() const override;
+    void openingPhase(f32 dt) override;
+    void shownPhase(f32 dt) override;
+    void closingPhase(f32 dt) override;
+    void shownStart(f32 dt) override;
 
     // 0x101DACA0: an item type's name: its m_scannedItems entry's rank in the menus' text bank
     // (0x101DB0E0(0, rank)); else, when asked, the scanner pickable type its
@@ -33,6 +46,19 @@ public:
     static std::string text(i32 bank, i32 rank);
 
 private:
+    void scopeViewUpdate();
+    void scopeEvent(bool shown);
+    void scopeEnd();
+
+    i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
+    i32 zoomMin_ = 0, zoomMax_ = 0;  // +0x114 / +0x11C: powers of two
+    f32 modelOffsetMin_ = 0, modelOffsetMax_ = 0;  // +0x118 / +0x120
+    u32 ironSightKey_ = 0;           // +0x124: m_Model_IronSight
+    zd_OBJ* ironSight_ = nullptr;    // its duplicate for the scope
+    f32 zoom_ = 1;                   // +0x27C, camera's +0x34
+    f32 cameraFocal_ = 1;            // CAM_BaseCamera +0x28, m_Focale_Current
+    bool scopeOpened_ = false;
+    bool scopeShown_ = false;        // +0x26C / +0x26D
     struct Entry {
         i32 type = -1;  // +0: m_InventoryItemType / m_scannerPickableType
         i32 rank = -1;  // +4: m_oasisRank
