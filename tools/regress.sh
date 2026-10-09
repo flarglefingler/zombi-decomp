@@ -350,6 +350,7 @@ TEXTS=(
   "inventory_pickup_full|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
   "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
+  "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
   "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~. --every 30 --flow"

@@ -60,6 +60,20 @@ public:
     // taken. [I] The screen's elements it makes once (+0x8E0: the 30 slots' bag_<n>, the 32
     // Loot<n>, …) are the screens' package
     bool ready() override;
+    // vt+0x70 (0x101F9ED0): on or off: the base's (0x101CF350: for the inventory the controller's
+    // action set only), the game player found; on: the DRC manager's "entering" event (+0x6E0's
+    // 0x800, Test_EnterInventory's a frame later), off: its "exiting" (0x1000); changed: off with
+    // nothing equipped (or its slot empty), unless the puppet's signal list 0x177C is live, behaviour
+    // 0x25 (0x100D8920: the table's, mode 0) started resumably and the looting ended; the actor's
+    // weapon flag 2 set on, cleared off (0x100594B0 / 0x100594F0 with the RELOAD prompt). [I] The
+    // screen's (+0x970, +0x978.., +0x8C4, +0x9A0, the elements 0x102AF880) and the alert's behaviour
+    // 0x3E (the enemy manager's +0x274, the handle +0x9E8) aren't mirrored
+    void activeSet(bool on) override;
+    // +0x9C4: looting a container (0x101FA320 with one: [I] the containers aren't mirrored, never)
+    bool looting() const { return looting_; }
+    // 0x101FA320(0): the looting ended (+0x9C8 the container's reference and +0x9C4 cleared; with
+    // one and on, its items back 0x101F4690, 0x10093150, 0x10177710: [I] none)
+    void lootEnd() { looting_ = false; }
 
     // --- The load (app_inventory_load.cpp; inventory.md 3.2) ---
     // 0x101F9610: the save's layout into the slots (slotsLoad), the current item taken out
@@ -179,6 +193,7 @@ private:
     Inventory* inventory_ = nullptr;         // +0x90C
     bool naked_ = false;                     // +0x9DC
     bool ready_ = false;                     // +0x910
+    bool looting_ = false;                   // +0x9C4
     void* hudDrc_ = nullptr;                 // +0x9E0: the HUD's GamePad part
     f32 letterTimer_ = 0;                    // +0x9FC
 };

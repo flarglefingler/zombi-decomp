@@ -36,6 +36,9 @@ i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams*);     // 
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams*);  // 0x100317C0
 i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams*);           // 0x100316F0
 i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams*);              // 0x10031690
+// (rabbids/scripts/trigger_test_inventory.cpp)
+i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
+i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
 }  // namespace test
 
 }  // namespace sharedLib

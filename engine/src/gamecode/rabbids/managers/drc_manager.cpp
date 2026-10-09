@@ -1,16 +1,29 @@
 #include "rabbids/managers/drc_manager.h"
 
+#include "rabbids/behaviours/player/behaviour_backpack.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
+
+bool DRCManager::zd_Entry::on() const { return app ? app->on() : zd_on; }
+
+void DRCManager::zd_Entry::activeSet(bool on) {
+    if (app)
+        app->activeSet(on);  // vt+0x70
+    else
+        zd_on = on;
+}
 
 DRCManager::DRCManager(const reflx::View& values) {
     // 0x102AFF70's m_AvailableApplications (rabbids::DRCManager::s_application, 0x102B0330:
@@ -34,10 +47,13 @@ DRCManager::~DRCManager() {
 
 void DRCManager::zd_Reset() {
     // 0x102AFD30's mirrored part
+    sounds_.init(object);  // 0x10039B30 (its list +0x454 untracked, 0x10039B10)
     ready_ = false;
     hasBackpack_ = false;
     hasPrepperPad_ = false;
     current_ = -1;
+    close_ = open_ = false;
+    groupOneOff_ = false;
     for (zd_Entry& e : entries_) {
         e.app = nullptr;
         e.present = false;
@@ -76,6 +92,8 @@ APPQuestItems* DRCManager::questItems() const {
     return dynamic_cast<APPQuestItems*>(entries_[kQuestItems].app);
 }
 
+AppInventory* DRCManager::inventory() const { return dynamic_cast<AppInventory*>(entries_[kInventory].app); }
+
 void DRCManager::appsInit() {
     // 0x102AB360: the listed applications' manager (+0x94: the object's first AI instance that is a
     // DRC application, 0x102A9DB0)
@@ -101,15 +119,7 @@ void DRCManager::entryFill(i32 type) {
             break;
         }
     if (!listed || !listed->object) return;
-    zd_OBJ* o = g_ai_EngineInterface->zd_KitObjectGet(listed->object);
-    if (!o) return;  // [I] the DLL's handle test (+8 > 0, +4): not loaded
-    zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
-    // [I] An instance that isn't a mirrored DRC application (the scanner's, the minimap's, …)
-    // leaves the entry absent
-    auto* app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
-    if (!app) return;
     zd_Entry& e = entries_[size_t(type)];
-    e.app = app;
     e.group = listed->group;
     if (e.group == 1) {
         switch (type) {
@@ -126,15 +136,35 @@ void DRCManager::entryFill(i32 type) {
     }
     e.present = true;
     e.type = listed->type;
-    app->managerSet(this, listed->type);
+    // Its AI instance (OBJ_MDFGet(object, 0x45, 0)). [I] One the world doesn't have, or that isn't a
+    // mirrored DRC application (the minimap's, the scanner's, …), leaves no instance (zd_Entry)
+    zd_OBJ* o = g_ai_EngineInterface->zd_KitObjectGet(listed->object);
+    zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
+    e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+    if (e.app) e.app->managerSet(this, listed->type);
 }
 
 void DRCManager::update(f32 dt) {
     // 0x102ACE00 (the game flags' bits 4 and 8 clear: [I] the campaign's)
-    if (!readyTest()) return;  // (the versus modes' switch alone: [I] not mirrored)
-    backpackUpdate();
-    prepperPadUpdate();
-    switchUpdate(dt);
+    events_ &= 0xFE3FFFFFu;
+    if (readyTest()) {
+        backpackUpdate();
+        prepperPadUpdate();
+        requests();
+        switchUpdate(dt);
+        closeInput();
+        tabInput();
+    }
+    // (else, in the versus modes, the switch alone: [I] not mirrored.) The events moved on: each
+    // pair set during the frame seen the next (0x20 / 0x40 → 0x80 / 0x100, the inventory's 0x800 /
+    // 0x1000 → 0x200 / 0x400, 0x2000 / 0x4000 → 0x8000 / 0x10000, 0x20000 / 0x40000 → 0x80000 /
+    // 0x100000), the last frame's cleared
+    for (u32 set : {0x20u, 0x800u, 0x2000u, 0x20000u}) {
+        const u32 seen = set == 0x20u ? 0x80u : set == 0x800u ? 0x200u : set << 2;
+        events_ &= ~(seen | (seen << 1));
+        if (events_ & set) events_ = (events_ & ~set) | seen;
+        if (events_ & (set << 1)) events_ = (events_ & ~(set << 1)) | (seen << 1);
+    }
 }
 
 bool DRCManager::readyTest() {
@@ -168,35 +198,140 @@ void DRCManager::prepperPadUpdate() {
     if (const APPQuestItems* q = questItems()) hasPrepperPad_ = q->has(0x208) || q->has(0x209);
 }
 
+bool DRCManager::currentGroupOne() const {
+    // 0x102ABD30 (−1 reads the table's entry −1, the manager's +0x40..+0x54: [I] taken as not)
+    return 0 <= current_ && current_ < kTypes && entries_[size_t(current_)].group == 1;
+}
+
+bool DRCManager::inventoryShown() const {
+    // 0x102ABDD0
+    if (current_ == -1) return false;
+    const AppInventory* inv = inventory();
+    if (current_ == kInventory) return !(inv && inv->looting());
+    if (entries_[size_t(current_)].group == 1) return true;
+    if ((open_ || close_) && asked_ == kInventory) return !(inv && inv->looting());
+    return (open_ || close_) && 0 <= asked_ && asked_ < kTypes && entries_[size_t(asked_)].group == 1;
+}
+
+void DRCManager::close(i32 type) {
+    // 0x102AA5F0
+    close_ = true;
+    if (type == kInventory)
+        if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
+    // (0x18 with the macro map's +0x8B4: 0x102ACCF0, [I] not mirrored)
+    if (player_) player_->drcDisplaySet(false);
+}
+
+bool DRCManager::appsUsable() const {
+    // 0x102AA510
+    if (!player_ || player_->drcLevel == 0) return false;
+    PlayableActor* actor = player_->actor;
+    if (!actor || actor->isRunning(0x46)) return false;
+    if (const HumanPuppetFPS* puppet = actor->puppet(); puppet && puppet->waterDepthOver(1.0f)) return false;
+    return true;  // (the game manager's 0x10288D60: [I] true, docs/deviations.md T41)
+}
+
+bool DRCManager::groupOneMayOpen() const {
+    // 0x102AA490
+    if (currentGroupOne()) return true;
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
+    if (!appsUsable() || !actor || !actor->canDo(0x43, false)) return false;
+    if (!entries_[kInventory].present) return true;
+    const AppInventory* inv = inventory();
+    return !(inv && inv->naked());
+}
+
+void DRCManager::requests() {
+    // 0x102AEA00
+    if (g_AIFunctionTable->WOR_PauseIsActive(0, 0) != 0) return;
+    const bool mayOpen = groupOneMayOpen();  // local_5
+    // local_6: the current application of group 1 ([I] the macro map's +0x8B4 not tested)
+    const bool shown = current_ != -1 && entries_[size_t(current_)].group == 1;
+    const AppInventory* inv = inventory();
+    const bool held = shown || (inv && inv->looting());
+    if (!mayOpen && !held) {
+        // (A four-byte write: the close set, the open and the carousel's two cleared)
+        close_ = true;
+        open_ = false;
+    }
+    if (open_) {
+        current_ = asked_;
+        close_ = open_ = false;
+        // (+0x6C4, the tutorials' state, 5 unless 5, 6 or 0 or +0x6D8: [I])
+    } else if (close_) {
+        if (current_ != -1 && held) current_ = kMiniMap;
+        close_ = open_ = false;
+        // (0x102AF880: the screen's elements for the current application, [I] the screens' package)
+    }
+    // (Neither: the carousel's +0x62C / +0x62D and the touch zones' requests +0x628 / +0x629, and
+    // the rest of the touch: [I] the GamePad's)
+}
+
 void DRCManager::switchUpdate(f32 dt) {
     // 0x102AD010
     i32 next = -1;
     if (current_ == -1) {
-        // The minimap on (+0x188's vt+0x70(1)): [I] it isn't mirrored, so its entry is absent
-        if (DRCApplication* minimap = entries_[kMiniMap].app) minimap->activeSet(true);
+        entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
-        if (e.present && i != current_ && e.app->on()) {
-            e.app->activeSet(false);
+        if (e.present && i != current_ && e.on()) {
+            e.activeSet(false);
             groupOneOff_ = e.group == 1;
         }
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
-        if (e.present && i == current_ && !e.app->on()) {
-            e.app->activeSet(true);
+        if (e.present && i == current_ && !e.on()) {
+            e.activeSet(true);
             next = i;
-            // (Of group 1 with +0x6C0 clear: 0x102AC4F0, the player's behaviour 0x43: 4b)
+            if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
     }
     for (zd_Entry& e : entries_) {
-        if (!e.present) continue;
+        if (!e.present || !e.app) continue;
         e.app->managerUpdate(dt);  // 0x101CF790
         e.app->zd_Update(dt);      // vt+0x1C
     }
-    if (next != -1) current_ = next;  // (then 0x102AD320: 4b)
+    if (next != -1) current_ = next;  // (then 0x102AD320, the carousel's: [I])
+    // (The close by the GamePad's touch, +0x62A and 0x101FA320(0): [I] the GamePad's)
+}
+
+void DRCManager::groupOneStart(i32 type) {
+    // 0x102AC4F0
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
+    if (!actor) return;
+    const CAM_PlayableActorCamera* cam = player_->camera;  // (0x100DF330(4): the game player's camera)
+    sounds_.playItem(9, false, cam ? cam->object : nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
+    (void)type;  // (0x18 with +0x6C1, the macro map's: no behaviour; [I] +0x6C1 is never set here)
+    if (actor->isRunning(0x43) && !backpack_.null()) {
+        // (Its vt+0x20 and 0x10105E30: [I] not mirrored)
+        return;
+    }
+    if (actor->canDo(0x43, true)) actor->startDirect(backpack_, zd_BehaviourBackpackMake());  // 0x102A9C40
+}
+
+void DRCManager::closeInput() {
+    // 0x102AD320's close
+    if (!currentGroupOne() || !player_ || !controller_) return;
+    bool still = false;
+    if (const PlayableActor* actor = player_->actor; actor && actor->object)
+        still = actor->fallReference() - actor->object->zd_PosGet().z < 0.05f;
+    const bool escape = g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0;
+    if (controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still)
+        close(entries_[size_t(current_)].type);  // (the macro map's 0x10214850 / 0x10217C20: [I])
+}
+
+void DRCManager::tabInput() {
+    // 0x102AE1D0
+    if (!hasBackpack_ || !player_ || !controller_) return;
+    const PlayableActor* actor = player_->actor;
+    const HumanPuppetFPS* puppet = actor ? actor->puppet() : nullptr;
+    if (!puppet || !puppet->onGround()) return;  // (vt+0xCC)
+    if (player_->pad == -1) return;
+    if (controller_->held(5)) return;  // the scope
+    if (controller_->held(25) && controller_->changed(25)) open_ = true;
 }
 
 }  // namespace rabbids
