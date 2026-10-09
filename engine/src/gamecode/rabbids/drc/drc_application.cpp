@@ -2,8 +2,14 @@
 
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
+
+DRCApplication::DRCApplication(const reflx::View& values) {
+    status_ = values.i32Field("m_status").value_or(0);
+    nameId_ = values.i32Field("m_nameID").value_or(-1);
+}
 
 void DRCApplication::zd_Reset() {
     // 0x101CF890
@@ -15,7 +21,26 @@ void DRCApplication::zd_Reset() {
 void DRCApplication::zd_Update(f32 dt) {
     // 0x101CF6E0
     if (!(flags_ & 2)) flags_ = (flags_ & ~2u) | (ready() ? 2u : 0u);
-    if ((flags_ & 2) && on_) time_ += dt;
+    if (!(flags_ & 2) || !on_) return;
+    if (flags_ & 8)
+        openingPhase(dt);
+    else if (flags_ & 0x10)
+        shownPhase(dt);
+    else if (flags_ & 0x20)
+        closingPhase(dt);
+    time_ += dt;
+}
+
+std::string DRCApplication::name() const {
+    // 0x101CED20: m_nameID's entry in the players list's menu bank (+0x1000), file 7
+    if (nameId_ == -1) return "Unamed Application";
+    const PlayerManager* pm = PlayerManager::instance();
+    StringStruct s;
+    s.owner = pm ? pm->localizationMenuBank() : 0;
+    s.txtRank = 7;
+    s.txdRank = nameId_;
+    s.subRank = 0;
+    return s.text();
 }
 
 void DRCApplication::activeSet(bool on) {
@@ -34,7 +59,8 @@ void DRCApplication::activeSet(bool on) {
         } else {
             flags_ = (flags_ & ~0x31u) | 8;
             status_ = 1;
-            time_ = 0;
+            time_ = 0;  // (+0xB4 0 too)
+            openingStart(0);
         }
     }
 }
@@ -48,6 +74,20 @@ bool DRCApplication::ready() {
     if (!controller_) return false;
     flags_ = (flags_ & ~0x30u) | 8;
     return true;
+}
+
+void DRCApplication::shownPhase(f32 dt) {
+    // 0x101CE470 (the time counted here and again by the update)
+    if (0.0f < duration_ && duration_ < time_) closingStart(dt);
+    time_ += dt;
+}
+
+void DRCApplication::closingStart(f32 dt) {
+    // 0x101CF070
+    if (flags_ & 0x20) return;
+    flags_ = (flags_ & ~0x18u) | 0x20;
+    status_ = 2;
+    closingPhase(dt);
 }
 
 void DRCApplication::managerUpdate(f32 dt) {

@@ -24,7 +24,7 @@ i32 backpackSize(i32 type) {
 
 }  // namespace
 
-APPQuestItems::APPQuestItems(const reflx::View&) {
+APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values) {
     // 0x102105A0: the 0x13 entries {−1, 0} (+0xDC); the screen's elements dps_quest_slot_0..18
     // (+0x194, 0x101252B0 on FIRe's player 2 with the touch zone 0x80 each: [I] the screen's) and
     // its zones (+0x188, +0x1A0 0x80). (Nothing of its own is reflected: the base's m_status and

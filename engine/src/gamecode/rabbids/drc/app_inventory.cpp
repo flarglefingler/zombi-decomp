@@ -21,7 +21,7 @@ bool melee(i32 t) { return t == 6 || t == 0x16 || t == 0x15; }
 bool weaponSlot(i32 t) { return (-1 < t && t < 0x57) || t == 0x12E || t == 0x12F; }
 }  // namespace
 
-AppInventory::AppInventory(const reflx::View& values) {
+AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     // The registration's backpack sizes (m_NbSlotLittleBackpack +0xE0 14, Medium +0xE4 16, Big +0xE8
     // 20: 0x101F9E80 reads them). (m_NbSlot and m_NbHolster are reflected too, 0 in the data, and the
     // reset overwrites them; m_OasisItemInfos and the touch fields are the screen's)
