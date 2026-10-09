@@ -231,6 +231,7 @@ void zd_GameFlow::setUpEnter() {
     if (PlayerManager* pm = PlayerManager::instance())
         if (pm->playersReady()) {
             pm->playerSpawn(0);
+            if (SaveManager* sm = saveManager()) sm->playerApply();  // 0x101BE380 after the actor's creation
             if (const zd_Player* p = pm->slot(0))
                 if (zd_Hud* hud = zd_GameHud()) hud->zd_DrcHudSet(p->drc);
         }

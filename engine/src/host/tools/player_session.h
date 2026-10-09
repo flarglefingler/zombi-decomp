@@ -32,6 +32,7 @@
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
 #include "wor/loading.h"
+#include "savegame/files.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -332,6 +333,7 @@ private:
     lyn::UserManager users_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
+    savegame::Files saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<ai::Universe> universe_;
     u32 state_ = 0;
     std::vector<u32> stateWorlds_;

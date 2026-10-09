@@ -52,6 +52,7 @@ public:
     zd_OBJ* zd_Duplicate(bool flag) override;
     void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) override;
     void zd_Reinit() override;
+    u32 zd_SaveKeyGet() const override { return key_; }
 
     u32 key() const { return key_; }  // the .obj it was loaded from (its model's, for a copy)
     bool inWorld() const { return inWorld_; }

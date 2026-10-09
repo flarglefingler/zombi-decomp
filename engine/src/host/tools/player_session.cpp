@@ -64,6 +64,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
+    registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));

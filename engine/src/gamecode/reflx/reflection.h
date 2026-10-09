@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <array>
 #include <optional>
 #include <string_view>
 #include <vector>
@@ -29,6 +30,7 @@ struct Node {
     std::vector<Node> children;    // a struct's fields and base classes, or an array's struct elements
     std::vector<size_t> elements;  // an array's packed elements: their offsets in section 1
     size_t elementSize = 0;
+    std::array<u8, 13> arrayHeader{};  // preserve the shipped array's writer header
 
     bool isStruct() const { return type == 0x20 && !(flags & 0x10); }
     bool isArray() const { return (flags & 0x10) != 0; }
@@ -87,6 +89,7 @@ public:
     View element(std::string_view name, size_t index) const;
     // One packed element of a value array, as a key (keys) or raw u32.
     std::optional<u32> keyElement(std::string_view name, size_t index) const;
+    std::optional<u8> byteElement(std::string_view name, size_t index) const;
     // One packed element of an array of vectors (12-byte elements).
     std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
     // A node tree held in a byte array field (an ai::Trigger's m_fileBuffer: the same format without
@@ -95,6 +98,9 @@ public:
     // at their offsets as any key does. An invalid view when the field is missing, empty or can't be
     // parsed.
     View buffer(std::string_view name) const;
+    // A copy of the stored node, for the save manager's sparse reflected profile. The node may
+    // contain only instance overrides; registered class defaults fill the other fields on load.
+    const Node* rawNode() const { return instanceNode_ ? instanceNode_ : defaultsNode_; }
     // The byte size of a byte array field (0 without one)
     size_t bufferSize(std::string_view name) const;
 
@@ -132,5 +138,10 @@ private:
 
 // The node with this hash among a struct's fields, searching base classes too; null if none.
 const Node* findField(const Node& node, u32 hash);
+
+// One reflection node without a KUHC header, as the engine's trigger buffers and the save
+// reflection stream carry it. The save stream's outer framing is still [I] (flow/saves.md 4).
+std::vector<u8> encodeNode(const Node& node);
+Node decodeNode(const std::vector<u8>& bytes);
 
 }  // namespace reflx

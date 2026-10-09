@@ -1,65 +1,99 @@
 #pragma once
 
-#include "core/types.h"
+#include <array>
+#include <map>
+#include <optional>
+#include <vector>
 
-// rabbids::SaveManager (the universe's +0xA4, `SM`; hash 0x81459685; docs/gameplay/flow/saves.md 2):
-// the profiles, the snapshot and the save files. [I] A stand-in until the saves' package (plan.md 2,
-// package 8; docs/deviations.md): what the game flow's direct start reads of it. No file is read
-// or written, its state machine (+0xE88) isn't made, nothing is ever busy, and the restore after a
-// load (0x101BE4F0) does nothing.
+#include "core/types.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/missions/mission_manager.h"
+#include "reflx/reflection.h"
+
+// rabbids::SaveManager (hash 0x81459685, universe +0xA4). The shipped profile and rebirth
+// state are sparse reflected values; keep their node trees so fields not yet interpreted by a
+// mirrored class survive a save and load. The operations are served in the exe's counter order.
 namespace rabbids {
 
 class SaveManager {
 public:
-    // 0x101BCE60: [I] the file names, the slots and the machine aren't mirrored
-    void init() {}
-    // 0x101C0280: the machine's tick with TIME's dt ([I] none)
-    void update() {}
-    // 0x101BD0E0: busy (the machine in its operation state 6, or the save interface's vt+0x50): [I] never
-    bool busy() const { return false; }
-    // 0x101BCE10: a profile is in (+0xAF4, m_HasProfile)
-    bool hasProfile() const { return hasProfile_; }
-    // 0x101BB750: a new game's profile in slot `slot` (< 2): +0xEB4 = the slot, the default profile
-    // copied into the current one (0x101BB160 on +0x340: [I] its data isn't kept), +0xAF4 = 1, the torch's
-    // battery and count at 99 (0x101BDDF0: [I] no inventory here)
-    void newGame(u32 slot);
-    // 0x101BD280: the current profile's survivorMode (+0xAFE)
-    bool survivorMode() const { return false; }
-    // 0x101BD080: the current profile's casual difficulty (+0xAFD; the progress's "chicken")
-    bool casual() const { return false; }
-    // 0x101BCD50 / 0x101BE8B0: the missions completed at a difficulty (0 casual +0x314, 1 normal +0x318,
-    // 2 survival +0x31C; another: 0, not kept), a bit per mission index (the mission manager's 0x102E7C00)
+    explicit SaveManager(const reflx::View& values);
+
+    void init();                          // 0x101BCE60
+    void update();                        // 0x101C0280
+    bool busy() const;                     // 0x101BD0E0
+    bool hasProfile() const { return hasProfile_; }  // 0x101BCE10
+    void newGame(u32 slot);                // 0x101BB750
+    bool continueLoad(u32 slot);           // profile read, before the front end's continue
+    bool survivorMode() const { return survivorMode_; }  // 0x101BD280
+    bool casual() const { return casual_; }              // 0x101BD080
+
     u32 progressionMask(u32 mode) const { return mode < 3 ? progressionMasks_[mode] : 0; }
-    void progressionMaskSet(u32 mode, u32 mask) {
-        if (mode < 3) progressionMasks_[mode] = mask;
-    }
-    // 0x101BCDE0: the profile changed (+0xEBC counted up)
-    void changed() { changes_++; }
-    // 0x101BE4F0: the session restored from the profile after a load ([I] nothing to restore)
-    void restore() {}
-    // The current profile's player character (its DNA, SM+0xB04 (0x1007EE30)): its family (+0x1C, the
-    // m_SpawnData's family enum 38D018F8; 0x101BE890 sets it), its kind (+0x24: 1 and 3 a man, 2 and 4 a
-    // woman) and its voice index (+0x70, -1 none; 0x101BE880), which the loading state reads for the
-    // session's kits (0x1019DB90). [I] A new game's DNA isn't read from m_DefaultProfile: no family (0)
-    // and no kind (0) until the loading's fallbacks set them
+    void progressionMaskSet(u32 mode, u32 mask);
+    void changed();                       // 0x101BCDE0, global counter +0xEBC
+    void snapshot();                      // 0x101C0020
+    void restore();                       // 0x101BE4F0
+    void playerApply();                   // the player made at set-up after restore
+    void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
+    void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
+    void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
+    u32 resumeWog() const { return resumeWog_; }
+    i32 resumeMapId() const { return resumeMapId_; }
+
     i32 family() const { return family_; }
-    void familySet(i32 f) { family_ = f; }  // 0x101BE890
+    void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
-    void voiceSet(i32 v) { voice_ = v; }  // 0x101BE880
-    // 0x101C0020: the session's snapshot (the player, the game manager's, the missions' and a manager's
-    // parts into the save's buffers: docs/gameplay/flow/saves.md 1). [I] An empty stand-in until the
-    // saves' package (plan.md 2, package 8): the flow's log notes it
-    void snapshot();
+    void voiceSet(i32 v) { voice_ = v; }   // 0x101BE880
+
+    struct SequencerRecord {
+        bool complete = false;
+        std::vector<u8> details;
+    };
+    struct DoorRecord {
+        i32 state = 0;
+        u32 unlockedBlockers = 0;
+        i32 digicodeUnlockNumber = -1;
+    };
+    void sequencerWrite(u32 key, const SequencerRecord& record);   // 0x101C0190
+    std::optional<SequencerRecord> sequencerRead(u32 key) const;  // 0x101BE640
+    void doorWrite(u32 key, const DoorRecord& record);           // 0x101BFB20
+    std::optional<DoorRecord> doorRead(u32 key) const;           // 0x101BDFA0
+    void spawnerWrite(u32 key, bool dontRespawn);
+    bool spawnerDontRespawn(u32 key) const;
+    void pickupWrite(u32 key, bool taken);                       // 0x101BFCA0
+    bool pickupTaken(u32 key) const;                             // 0x101BE310
 
 private:
-    u32 progressionMasks_[3] = {};  // +0x314, +0x318, +0x31C
-    bool hasProfile_ = false;  // +0xAF4
-    u32 changes_ = 0;          // +0xEBC
-    u32 slot_ = 0;             // +0xEB4
-    i32 family_ = 0;  // DNA +0x1C
-    i32 kind_ = 0;    // DNA +0x24
-    i32 voice_ = -1;  // DNA +0x70
+    struct World {
+        std::map<u32, SequencerRecord> sequencers;
+        std::map<u32, DoorRecord> doors;
+        std::map<u32, bool> spawners;
+        std::map<u32, bool> pickups;
+    };
+    i32 currentMap() const;              // 0x101BCC80, GF+0xA8
+    World* currentWorld();
+    const World* currentWorld() const;
+    void treeUpdate();
+    void treeRead();
+    bool writeProfileFiles();
+
+    reflx::Node defaultProfile_, profile_, rebirthState_, global_;
+    std::map<i32, World> worlds_;         // one rabbids_save::World per map id
+    std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
+    std::vector<MissionManager::SaveMission> missions_;
+    zd_InventoryLayout inventory_;
+    f32 health_ = 0;
+    u32 resumeWog_ = 0;
+    i32 resumeMapId_ = 0;
+    std::array<u32, 8> requests_{};       // +0xEB8..+0xED4, in machine priority order
+    i32 state_ = 9;                       // +0xE88's idle state
+    u32 slot_ = 0;                        // +0xEB4
+    u32 progressionMasks_[3] = {};       // +0x314..+0x31C
+    i32 family_ = 0, kind_ = 0, voice_ = -1;
+    bool hasProfile_ = false;            // +0xAF4
+    bool hasHealth_ = false;
+    bool casual_ = false, survivorMode_ = false;
 };
 
 }  // namespace rabbids

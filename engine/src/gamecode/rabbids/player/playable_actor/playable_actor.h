@@ -444,6 +444,7 @@ public:
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
     f32 flashLightBattery() const { return battery_; }        // +0xEC0, 0..99
+    f32 sleepTime() const { return sleepTime_; }                // +0x384 m_SleepTime
     // +0xA70 m_flashLight_BatterieMinToBlink, +0xA74 m_flashLight_BatterieMinToOrange (the inventory
     // screen's torch counts, 0x101FCFD0)
     f32 batteryMinToBlink() const { return minToBlink_; }
@@ -573,6 +574,7 @@ private:
     bool bloodOn_ = false;                  // +0xF88
     i32 bloodChannel_ = 0;                  // +0xF90
     f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
+    f32 sleepTime_ = 0;                               // +0x384 m_SleepTime
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
