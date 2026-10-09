@@ -10,6 +10,7 @@
 #include "cob/cob.h"
 #include "cob/modifier.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
 #include "k3d/trail.h"
@@ -604,7 +605,7 @@ void Objects::pass(f32 dt) {
     // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
-    if (universe_) universe_->apply(dt);
+    { core::perf::Scope scope(core::perf::Universe); if (universe_) universe_->apply(dt); }
     for (const auto& m : worldModifiers_) {
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);
@@ -624,6 +625,7 @@ void Objects::pass(f32 dt) {
     // -> 0x6108D0 appends it to its rank's list at once) is applied in this pass when its rank is
     // the current one or a later one, after the object that made it (a thrown projectile, made at
     // rank 30, starts at its rank 32 before the physics step), and in the next pass otherwise
+    core::perf::Scope objectScope(core::perf::WorldObjects);
     std::vector<std::vector<obj::GameObject*>> lists(256);
     size_t seen = objects_.size();
     for (size_t i = 0; i < seen; i++)

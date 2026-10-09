@@ -2,6 +2,8 @@
 // docs/gameplay/flow/streaming.md 4, docs/deviations.md T80).
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <unordered_set>
 
 #include "cob/cob.h"
@@ -11,7 +13,71 @@
 
 namespace tools {
 
+void PlayerSession::enableAsyncLoading() {
+    asyncLoading_ = true;
+    loading_.setPrepare([this](u32 state) { levelPrepBegin(state); },
+                        [this](u32 state) { return levelPrepReady(state); });
+    loading_.setCommitStep([this] { return levelSwapStep(); }, [this] { return pendingSwap_.has_value(); });
+}
+
+void PlayerSession::levelPrepBegin(u32 state) {
+    ++levelPrepGeneration_;
+    if (levelPrep_.valid()) staleLevelPreps_.push_back(std::move(levelPrep_));
+    preparedLevel_.reset();
+    const big::Library* library = &objects_.library();
+    const std::vector<u32> currentWorlds = levelWorlds_;
+    levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
+        const auto start = std::chrono::steady_clock::now();
+        PreparedLevel out;
+        out.state = state;
+        const auto load = wor::worldsToLoad(*library, state);
+        const auto named = wor::worldsToLoad(*library, state, true);
+        const std::unordered_set<u32> keep(named.begin(), named.end());
+        for (u32 w : currentWorlds)
+            if (keep.count(w)) out.worlds.push_back(w);
+        for (u32 w : load)
+            if (std::find(out.worlds.begin(), out.worlds.end(), w) == out.worlds.end()) out.worlds.push_back(w);
+        if (!load.empty() && out.worlds != currentWorlds) {
+            // A private cache keeps the worker's long mesh/material parses from holding the
+            // renderer's Assets mutex during a visible loading frame.
+            k3d::Assets assets(*library);
+            out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds));
+            out.collision = std::make_unique<cob::World>(cob::buildWorld(*library, out.scene->collisionObjects));
+        }
+        out.elapsedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        return out;
+    });
+}
+
+bool PlayerSession::levelPrepReady(u32 state) {
+    for (size_t i = 0; i < staleLevelPreps_.size();) {
+        if (staleLevelPreps_[i].wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+            staleLevelPreps_.erase(staleLevelPreps_.begin() + std::ptrdiff_t(i));
+        else
+            ++i;
+    }
+    if (!preparedLevel_) {
+        if (!levelPrep_.valid() || levelPrep_.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+        try {
+            preparedLevel_ = levelPrep_.get();
+        } catch (const std::exception& e) {
+            LOG_ERROR("loading: %08X: background prepare failed: %s", state, e.what());
+            preparedLevel_ = PreparedLevel{};
+            preparedLevel_->state = state;
+        }
+        if (std::getenv("ZD_LOAD_PROFILE"))
+            LOG_INFO("ZD_LOAD_PROFILE %s: worker scene+collision %.1f ms, renderer warm %d",
+                     objects_.library().nameOf(state).c_str(), preparedLevel_->elapsedMs,
+                     int(bool(levelPrepared_) && bool(preparedLevel_->scene)));
+    }
+    if (preparedLevel_->state != state) return false;
+    return !preparedLevel_->scene || !levelPrepared_ || levelPrepared_(*preparedLevel_->scene, levelPrepGeneration_);
+}
+
 bool PlayerSession::levelSwap(u32 state) {
+    using Clock = std::chrono::steady_clock;
+    const auto begun = Clock::now();
+    auto mark = [&]() { return std::chrono::duration<double, std::milli>(Clock::now() - begun).count(); };
     const big::Library& library = objects_.library();
     // The new state's worlds: its slot 0, which the load creates (0x611920), and every slot's, which
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
@@ -68,11 +134,19 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     std::erase_if(levelBodies_, [&](const k3d::SceneAiObject& b) { return dropped.count(b.worldKey) != 0; });
+    const double dropMs = mark();
 
     // [I] The level built again for the kept and new worlds (the exe adds the new worlds with their
     // sectors, 0x60E420): the scene, the collision, the sectors; the kept objects linked and placed again
-    auto scene = std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
-    auto collision = std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+    const bool prebuilt = preparedLevel_ && preparedLevel_->state == state && preparedLevel_->worlds == worlds &&
+                          preparedLevel_->scene && preparedLevel_->collision;
+    auto scene = prebuilt ? std::move(preparedLevel_->scene)
+                          : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
+    const double sceneMs = mark();
+    auto collision = prebuilt ? std::move(preparedLevel_->collision)
+                              : std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+    preparedLevel_.reset();
+    const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
@@ -80,7 +154,7 @@ bool PlayerSession::levelSwap(u32 state) {
     levelPlaced_ = &scene->placedObjects;
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
-    // commit's init of the new objects, 0x60D9F0: [I] all at once), MOTION's statics and props, then
+    // commit's init of the new objects, 0x60D9F0: 5 ms/frame in the live host), MOTION's statics and props, then
     // their own modifiers, initialised (as the boot's load, after the objects)
     for (u32 w : load) {
         if (!added.count(w)) continue;
@@ -89,14 +163,36 @@ bool PlayerSession::levelSwap(u32 state) {
             navWorlds_.push_back(w);
         }
     }
+    const double navMs = mark();
     auto inAdded = [&](const std::vector<k3d::SceneAiObject>& from) {
         std::vector<k3d::SceneAiObject> out;
         for (const k3d::SceneAiObject& o : from)
             if (added.count(o.worldKey)) out.push_back(o);
         return out;
     };
+    if (asyncLoading_) {
+        PendingSwap pending;
+        pending.state = state;
+        pending.load = load;
+        pending.worlds = std::move(worlds);
+        pending.scene = std::move(scene);
+        pending.collision = std::move(collision);
+        pending.ai = inAdded(pending.scene->aiObjects);
+        pending.zones = inAdded(pending.scene->zoneObjects);
+        pending.added = std::move(added);
+        for (const k3d::SceneMotionObject& m : pending.scene->motionObjects)
+            if (pending.added.count(m.worldKey)) pending.motion.push_back(m);
+        for (const k3d::SceneAiObject& o : pending.scene->aiObjects) pending.motionRun.insert(o.objectKey);
+        for (const k3d::SceneAiObject& o : pending.scene->zoneObjects) pending.motionRun.insert(o.objectKey);
+        pending.propAt = levelBodies_.size();
+        pending.gone = gone;
+        pending.copies = objects_.copiesDropped() - copies;
+        pendingSwap_ = std::move(pending);
+        return false;  // the loader keeps kCommitting until its 5 ms/frame init slices finish
+    }
     size_t taken = objects_.loadLevel(inAdded(scene->aiObjects));
     taken += objects_.loadLevelZones(inAdded(scene->zoneObjects));
+    const double objectMs = mark();
     std::vector<k3d::SceneMotionObject> motion;
     for (const k3d::SceneMotionObject& m : scene->motionObjects)
         if (added.count(m.worldKey)) motion.push_back(m);
@@ -104,6 +200,7 @@ bool PlayerSession::levelSwap(u32 state) {
     setLevelMotion(library, motion);
     const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(bodies), levelBodies_.end());
     taken += objects_.loadLevelBodies(props);
+    const double motionMs = mark();
     size_t modifiers = 0;
     for (u32 w : load)
         if (added.count(w)) modifiers += objects_.loadWorldModifiers(w, true);
@@ -116,7 +213,75 @@ bool PlayerSession::levelSwap(u32 state) {
     levelScenes_.push_back(std::move(scene));
     levelCollisions_.push_back(std::move(collision));
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
+    if (std::getenv("ZD_LOAD_PROFILE"))
+        LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
+                 "objects %.1f, motion %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
+                 dropMs, sceneMs - dropMs, collisionMs - sceneMs, navMs - collisionMs,
+                 objectMs - navMs, motionMs - objectMs, mark() - motionMs);
     return true;
+}
+
+bool PlayerSession::levelSwapStep() {
+    if (!pendingSwap_) return false;
+    PendingSwap& p = *pendingSwap_;
+    const auto begun = std::chrono::steady_clock::now();
+    const big::Library& library = objects_.library();
+    const bool profile = std::getenv("ZD_LOAD_PROFILE") != nullptr;
+    auto withinBudget = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count() < 5.0;
+    };
+    do {
+        const auto operationStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+        const char* operation = nullptr;
+        u32 key = 0;
+        if (p.aiAt < p.ai.size()) {
+            operation = "object";
+            key = p.ai[p.aiAt].objectKey;
+            p.taken += objects_.loadLevel({p.ai[p.aiAt++]});
+        } else if (p.zoneAt < p.zones.size()) {
+            operation = "zone";
+            key = p.zones[p.zoneAt].objectKey;
+            p.taken += objects_.loadLevelZones({p.zones[p.zoneAt++]});
+        } else if (p.motionAt < p.motion.size()) {
+            operation = "MOTION";
+            key = p.motion[p.motionAt].objectKey;
+            setLevelMotion(library, {p.motion[p.motionAt++]}, &p.motionRun);
+        } else if (p.propAt < levelBodies_.size()) {
+            operation = "prop";
+            key = levelBodies_[p.propAt].objectKey;
+            p.taken += objects_.loadLevelBodies({levelBodies_[p.propAt++]});
+        } else if (p.modifierAt < p.load.size()) {
+            operation = "world";
+            const u32 w = p.load[p.modifierAt++];
+            key = w;
+            if (p.added.count(w)) p.modifiers += objects_.loadWorldModifiers(w, true);
+        } else {
+            LOG_INFO("loading: %zu level objects dropped (and %zu copies they made), %zu taken in, %zu world modifiers",
+                     p.gone, p.copies, p.taken, p.modifiers);
+            state_ = p.state;
+            stateWorlds_ = p.load;
+            levelWorlds_ = std::move(p.worlds);
+            levelScenes_.push_back(std::move(p.scene));
+            levelCollisions_.push_back(std::move(p.collision));
+            const auto callbackStart = std::chrono::steady_clock::now();
+            if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
+            const double callbackMs = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - callbackStart).count();
+            if (std::getenv("ZD_LOAD_PROFILE"))
+                LOG_INFO("ZD_LOAD_PROFILE %s: commit %u slices, max init slice %.1f ms, host callback %.1f ms",
+                         library.nameOf(p.state).c_str(), p.steps + 1, p.maxStepMs, callbackMs);
+            pendingSwap_.reset();
+            return true;
+        }
+        if (operation && profile) {
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - operationStart).count();
+            if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE slow %s %08X: %.1f ms", operation, key, ms);
+        }
+    } while (withinBudget());
+    p.steps++;
+    p.maxStepMs = std::max(p.maxStepMs,
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
+    return false;
 }
 
 }  // namespace tools

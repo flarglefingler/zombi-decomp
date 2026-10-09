@@ -85,6 +85,9 @@ public:
 
     // Uploads the meshes, materials and textures the scene uses.
     void setScene(const k3d::Scene& scene, k3d::Assets& assets);
+    // Fill the next scene's mesh, texture and material caches over loading frames, without
+    // replacing the current draw lists. Returns true once all entries are ready.
+    bool prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation);
     // The particle systems to draw (after setScene; the world must outlive the renderer's use).
     // Their quads are built from the world's current state every frame.
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
@@ -119,6 +122,9 @@ public:
     // instances, skinned with their palettes (the first-person body; docs/formats/visual.md,
     // Skinned meshes).
     void setVisualItems(const std::vector<k3d::VisualItem>& items);
+    // Prepare the current run-time visuals' cached meshes, textures and materials before the first
+    // presented play frame. The next encode still collects the draws from that frame's state.
+    void prepareVisualItems();
     // The particle systems the run-time objects' PAR modifiers have registered (wor::Objects::
     // particleItems, after the frame's render update: the effects the gamecode duplicated): from
     // the next frame on, drawn like the scene's systems, after them. The systems must outlive the
