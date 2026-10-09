@@ -9,6 +9,7 @@
 #include "cam/view.h"
 #include "cob/cob.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "ai/instance.h"
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
@@ -396,14 +397,14 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // signals that ended), the listeners of event 0x1000000 (0x463950: the views take their
     // cameras' matrices) and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
     // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
-    objects_.pass(dt);
-    objects_.endFrame();
+    { core::perf::Scope scope(core::perf::ObjectPass); objects_.pass(dt); }
+    { core::perf::Scope scope(core::perf::ObjectEnd); objects_.endFrame(); }
     // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h) unless the world's pause
     // stopped them (+0x20 / +0x21), then the queries the gamecode queued in the asynchronous
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced
-    if (!objects_.physicsPaused()) motion_.update(dt);
-    physics_.zd_QueriesRun(1);
+    { core::perf::Scope scope(core::perf::Motion); if (!objects_.physicsPaused()) motion_.update(dt); }
+    { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
     objects_.flush();
@@ -412,11 +413,12 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // 0x5431E0 takes the third column of the PC camera-world matrix. The game camera's
     // +Y axis is its look direction, so that column is the backward axis in our view.
     const core::Mat4& camera = cam::view(0)->matrix;
-    objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]});
-    slibAi_.update();  // the sounds that follow an object (the caller updates the sound system)
+    { core::perf::Scope scope(core::perf::RenderUpdate);
+      objects_.renderUpdate(dt, {-camera.m[4], -camera.m[5], -camera.m[6]}); }
+    { core::perf::Scope scope(core::perf::AiSound); slibAi_.update(); }
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
-    if (fire_) fire_->advance(dt);
+    { core::perf::Scope scope(core::perf::Fire); if (fire_) fire_->advance(dt); }
     // The world's frame's end (0x603290): the deferred pauses, the reinit (WOR_Reinit); [I] the
     // loader's commit done
     objects_.worldFrameEnd();

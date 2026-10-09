@@ -62,6 +62,7 @@
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
 #include "core/log.h"
+#include "core/perf.h"
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
@@ -412,9 +413,10 @@ public:
         captureHeld_ = in.key('p');
         dt_ = dt;
         clock_ += std::min(dt, 1.0f / 6.0f);  // the renderer's clamp
-        renderer_.advance(dt);
+        { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
-        if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}});  // the listener is the camera
+        { core::perf::Scope scope(core::perf::Sound);
+          if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}}); }
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }

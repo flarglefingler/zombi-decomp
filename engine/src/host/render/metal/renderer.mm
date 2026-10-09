@@ -11,6 +11,8 @@
 #include <fstream>
 #include <sstream>
 
+#include "core/perf.h"
+
 // Frame structure, after the game's deferred renderer:
 //   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
 //   2. G-buffer: albedo, normal, precomputed lighting (lightmap, or SH + ambient)
@@ -222,12 +224,12 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (profiler) profiler->beginFrame();
     FrameStats stats;
     ++shFrameStamp;
-    ensureTargets(w, h);
+    { core::perf::Scope scope(core::perf::RenderTargets); ensureTargets(w, h); }
     collectLightItems();  // the run-time objects' lights, after the scene's
     const ViewSettings vs = settingsAt(cam.position);
     // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
     // settings' camera block +0xDC) for their depth range
-    collectVisualItems(vs.camera.dc);
+    { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
     updateShadowLevels(cam.position, updateSpinningLights(globalTime));
     updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
     // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
@@ -242,7 +244,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
-    if (shadowsDirty) renderShadowMaps(cb, stats);
+    { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
     if (vs.camera.far > 0) clipFar = vs.camera.far;
@@ -254,7 +256,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     depthCull.distance = 0;
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
-    prepareEnvLights(cb, cam, w, h, vs, stats);
+    { core::perf::Scope scope(core::perf::EnvCaptures); prepareEnvLights(cb, cam, w, h, vs, stats); }
 
     // This frame's lights (the scene's and the run-time objects'), with this frame's environment maps
     std::vector<GpuLight> frameList = lights;
@@ -264,12 +266,16 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // block the engine reaches: in practice the far plane x 1.05
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     SceneRefraction refraction;
-    FrameUniforms fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction);
+    FrameUniforms fu;
+    { core::perf::Scope scope(core::perf::SceneEncode);
+      fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
     depthCull.distance = 0;
-    encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats);
+    { core::perf::Scope scope(core::perf::PostEncode);
+      encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
     if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
-    if (!firePlayers.empty()) encodeFire(cb, output, w, h);     // the HUD (fire.mm)
+    { core::perf::Scope scope(core::perf::FireEncode);
+      if (!firePlayers.empty()) encodeFire(cb, output, w, h); }  // the HUD (fire.mm)
     if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());

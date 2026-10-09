@@ -2,6 +2,8 @@
 // docs/gameplay/flow/streaming.md 4, docs/deviations.md T80).
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <unordered_set>
 
 #include "cob/cob.h"
@@ -12,6 +14,9 @@
 namespace tools {
 
 bool PlayerSession::levelSwap(u32 state) {
+    using Clock = std::chrono::steady_clock;
+    const auto begun = Clock::now();
+    auto mark = [&]() { return std::chrono::duration<double, std::milli>(Clock::now() - begun).count(); };
     const big::Library& library = objects_.library();
     // The new state's worlds: its slot 0, which the load creates (0x611920), and every slot's, which
     // the commit keeps (0x613670); [I] the kit groups left out as the boot's load leaves them (the
@@ -68,11 +73,14 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     std::erase_if(levelBodies_, [&](const k3d::SceneAiObject& b) { return dropped.count(b.worldKey) != 0; });
+    const double dropMs = mark();
 
     // [I] The level built again for the kept and new worlds (the exe adds the new worlds with their
     // sectors, 0x60E420): the scene, the collision, the sectors; the kept objects linked and placed again
     auto scene = std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
+    const double sceneMs = mark();
     auto collision = std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
+    const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
@@ -89,6 +97,7 @@ bool PlayerSession::levelSwap(u32 state) {
             navWorlds_.push_back(w);
         }
     }
+    const double navMs = mark();
     auto inAdded = [&](const std::vector<k3d::SceneAiObject>& from) {
         std::vector<k3d::SceneAiObject> out;
         for (const k3d::SceneAiObject& o : from)
@@ -97,6 +106,7 @@ bool PlayerSession::levelSwap(u32 state) {
     };
     size_t taken = objects_.loadLevel(inAdded(scene->aiObjects));
     taken += objects_.loadLevelZones(inAdded(scene->zoneObjects));
+    const double objectMs = mark();
     std::vector<k3d::SceneMotionObject> motion;
     for (const k3d::SceneMotionObject& m : scene->motionObjects)
         if (added.count(m.worldKey)) motion.push_back(m);
@@ -104,6 +114,7 @@ bool PlayerSession::levelSwap(u32 state) {
     setLevelMotion(library, motion);
     const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(bodies), levelBodies_.end());
     taken += objects_.loadLevelBodies(props);
+    const double motionMs = mark();
     size_t modifiers = 0;
     for (u32 w : load)
         if (added.count(w)) modifiers += objects_.loadWorldModifiers(w, true);
@@ -116,6 +127,11 @@ bool PlayerSession::levelSwap(u32 state) {
     levelScenes_.push_back(std::move(scene));
     levelCollisions_.push_back(std::move(collision));
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
+    if (std::getenv("ZD_LOAD_PROFILE"))
+        LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
+                 "objects %.1f, motion %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
+                 dropMs, sceneMs - dropMs, collisionMs - sceneMs, navMs - collisionMs,
+                 objectMs - navMs, motionMs - objectMs, mark() - motionMs);
     return true;
 }
 

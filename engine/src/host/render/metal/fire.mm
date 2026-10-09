@@ -4,6 +4,8 @@
 #include "render/metal/renderer_impl.h"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <utility>
 
@@ -96,6 +98,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     const u32 key = u32(format) | u32(bc4) << 2 | u32(mask) << 3 | blend << 4;
     auto it = pipelines_.find(key);
     if (it != pipelines_.end()) return it->second;
+    const auto compileStart = std::chrono::steady_clock::now();
 
     MTLFunctionConstantValues* cv = [MTLFunctionConstantValues new];
     [cv setConstantValue:&defines type:MTLDataTypeBool atIndex:0];  // FIRE_USE_TEX
@@ -161,6 +164,9 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
         factors(MTLBlendOperationAdd, MTLBlendFactorBlendColor, MTLBlendFactorOne);
     }
     id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
+    if (std::getenv("ZD_CPU_PROFILE"))
+        LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X: %.1f ms", key,
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
     return pipelines_[key] = p;
 }
