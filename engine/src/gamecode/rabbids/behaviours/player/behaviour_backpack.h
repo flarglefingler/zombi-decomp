@@ -10,9 +10,12 @@
 // application on (0x102AC4F0). The weapon put away, the camera to its custom third person (mode 5
 // on the actor's object), the puppet's BackPack_Search_Start (330), BackPack_Search (331) while the
 // inventory is shown (0x102ABDD0), BackPack_Search_End (332) once it isn't, the camera back; the
-// bag (the first-person puppet's backpack object, linked to the third-person puppet's bone
-// 0x9BD6CFAB) shown while a third-person puppet exists. docs/gameplay/inventory.md 9.3.
+// bag (the actor's puppet's backpack object, linked to its bone 0x9BD6CFAB) shown while a
+// third-person puppet exists: the custom camera's third person makes the actor's puppet the third
+// person's (docs/player.md, The swap). docs/gameplay/inventory.md 9.3.
 namespace rabbids {
+
+class PlayableActor;
 
 class zd_BehaviourBackpack final : public zd_Behaviour {
 public:
@@ -30,6 +33,8 @@ public:
 
 private:
     i32 state_ = 0;            // +8
+    // The bag hidden, unlinked and let go (0x100FADD0's state 3, 0x100F8E00)
+    void bagRelease(PlayableActor& a);
     zd_OBJ* bag_ = nullptr;    // +0xC: the bag's reference
     i32 bagLink_ = -1;         // +0x10: its link to the third-person puppet's bone
 };

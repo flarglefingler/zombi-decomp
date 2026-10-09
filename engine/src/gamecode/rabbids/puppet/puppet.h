@@ -201,6 +201,11 @@ public:
     // 0x10273E90: a bone's owner matrix when the skeleton has it, else identity (the ladder's
     // SnapBox1, 0x9BD6CFAB)
     core::Mat4 boneOrIdentity(u32 hash) const;
+    // 0x10272150: `o` linked to the bone of its table (TBL_LinkCreate), at `offset` from it when
+    // given (TBL_LinkOffsetSet); the link's serial, -1 without a table (the backpack's bag, the hammer)
+    i32 boneLink(zd_OBJ* o, u32 bone, const core::Mat4* offset);
+    // 0x102722D0: the link undone when the table still has it (TBL_LinkExists, TBL_LinkDestroy), -1
+    void boneUnlink(i32& link);
 
     // --- The object ---
     core::Mat4 matrix() const;
