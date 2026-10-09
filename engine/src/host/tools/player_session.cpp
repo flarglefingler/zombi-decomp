@@ -210,6 +210,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // the flares are put under the pad here, their files' transforms their locals
         obj::GameObject* pad = objects_.load(requireKey(library, "GPE_DRC.obj"));
         if (!pad) LOG_WARN("player: no scanner model");
+        scannerPad_ = pad;
         for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
             obj::GameObject* flare = objects_.load(requireKey(library, name));
             if (!flare || !pad) continue;

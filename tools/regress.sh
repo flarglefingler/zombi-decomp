@@ -117,6 +117,7 @@ RENDERS=(
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
+  "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
   "inventory_loot_popup||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 30~.;40~E;20~."
   "inventory_pickup_highlight||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~."
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
@@ -323,6 +324,7 @@ TEXTS=(
   "scope_crossbow|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
   "scope_remington|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
   "scope_remington_sound|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 1000 --drc --sound"
+  "scope_remington_set|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+W;2~RMB+W+LMB;150~RMB+W;2~RMB+R;200~RMB;30~.;60~W --every 10 --drc --melee"
   "scope_remington_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+Space~0,-10;20~RMB+Space;30~RMB+Space~40,0;20~RMB+Space;2~RMB+Space+LMB;40~RMB+Space --every 10 --view --melee"
   "pistol_headshots|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;262~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00 --sound"
   "pistol_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_HandGunBrowningMP_Entity --input 60~.;34~RMB~0,1;6~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;28~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
@@ -396,6 +398,7 @@ TEXTS=(
   # supermarket Prepper door scanned from SAS1, the view turned up onto it (analysed, the hack armed with the
   # Prepper's line, 5 s later hacked and open)
   "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
+  "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"

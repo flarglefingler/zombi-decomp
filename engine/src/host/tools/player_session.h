@@ -153,6 +153,9 @@ public:
     const dyn::Dyn& puppetDyn() const;
     // The puppet's object, whose action kit and skeleton zd_player's --anim reads.
     obj::GameObject* puppetObject() const;
+    // The scanner's pad model (GPE_DRC.obj, the scanner application's m_scannerObject), null when
+    // it wasn't loaded; zd_player's --view reads where it is in the view
+    const obj::GameObject* scannerPad() const { return scannerPad_; }
     // The light items the objects registered (the torch's), for the renderer
     // (render::Renderer::setLightItems), as they are after the last frame.
     std::vector<k3d::LightItem> lightItems() const;
@@ -446,6 +449,7 @@ private:
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
+    obj::GameObject* scannerPad_ = nullptr;
 };
 
 }  // namespace tools

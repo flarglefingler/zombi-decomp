@@ -766,6 +766,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp
                             src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
+                            src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded

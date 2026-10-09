@@ -221,6 +221,17 @@ public:
         const u32 i = action - 0x100;
         return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i];
     }
+    // A set-1 action's (0x100..0x120) binding held (its vt+0x1C) or changed (vt+0x20) while the
+    // controller's set is 1 (0x1000A7B0): the scope's RMB 0x10A, LMB 0x10B, R 0x10C, T 0x10D
+    // (0x100F1A90)
+    bool menuHeld(u32 action) const {
+        const u32 i = action - 0x100;
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i];
+    }
+    bool menuChanged(u32 action) const {
+        const u32 i = action - 0x100;
+        return i < 0x21 && actionSet_ == 1 && menuChanged_[i];
+    }
     // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
     // 0x10004860) while the controller's set is its group, 1 (0x1000A7B0): the dead-zoned left
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:

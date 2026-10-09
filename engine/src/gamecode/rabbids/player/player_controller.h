@@ -48,11 +48,13 @@ private:
     bool stopped() const;          // 0x100ED7E0
     // 0x100F1A90 (player_controller_weapon.cpp): the swing, the push, the weapon cycle and the aim
     void weaponControl(f32 dt);
-    void reloadControl();  // 0x100F1A90's end (0x100F3507..0x100F388A): the reload's request
+    // 0x100F1A90's end (0x100F3507..0x100F388A): the reload's request (`drcReload`: the scope's
+    // 0x10C held)
+    void reloadControl(bool drcReload);
     // 0x100F1A90's weapon cycle (0x100F2F1E..0x100F3222, after the push): the wheel's presses kept
     // in the actor's m_SpoolableActions, then behaviour 0x25 (mode 0 the next melee weapon, 1 the
-    // previous gun)
-    void cycleControl();
+    // previous gun); `drcPress`: the scope's 0x10D pressed
+    void cycleControl(bool drcPress);
 
     PlayableActor& actor_;          // +4
     zd_StateMachine machine_;       // +0x1B4

@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/managers/shape_manager.h"
@@ -23,12 +24,29 @@ constexpr i64 kSkeleton = 6, kDyn = 0x15;
 HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     // 0x1007CF00 (over 0x10071860) and the registration's fields (0x10084230). [I] Of its own
     // fields only what the mirrored parts read: m_CompassRose (+0x548, which nothing of this class
-    // reads), the aiming curves and speeds (+0x580..+0x5D8: the aiming IK's, which isn't mirrored,
-    // T82), m_RushAction_Start_Coeff, m_AimWeaponTarget and m_FXItemsList's effects aren't kept
+    // reads), m_RushAction_Start_Coeff, m_AimWeaponTarget and m_FXItemsList's effects aren't kept
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));
     footstepEffectLoad(puppet.base("rabbids::Puppet"));
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));
+    // The aiming IK's curves and speeds (+0x580..+0x5D8)
+    Tuning t(puppet, kClassName);
+    static constexpr const char* kVertical[3] = {"m_VerticalAiming_Spine0", "m_VerticalAiming_Spine1",
+                                                 "m_VerticalAiming_Spine2"};
+    static constexpr const char* kHorizontal[3] = {"m_HorizontalAiming_Spine0", "m_HorizontalAiming_Spine1",
+                                                   "m_HorizontalAiming_Spine2"};
+    static constexpr const char* kSpeed[3] = {"m_Aiming_BlendSpeed_Spine0", "m_Aiming_BlendSpeed_Spine1",
+                                              "m_Aiming_BlendSpeed_Spine2"};
+    for (int i = 0; i < 3; i++) {
+        verticalAimingSpine_[i] = curveGet(t.key(kVertical[i]));
+        horizontalAimingSpine_[i] = curveGet(t.key(kHorizontal[i]));
+        aimingBlendSpeedSpine_[i] = t.f(kSpeed[i]);
+    }
+    verticalAimingShoulder_ = curveGet(t.key("m_VerticalAiming_Shoulder"));
+    horizontalAimingShoulder_ = curveGet(t.key("m_HorizontalAiming_Shoulder"));
+    aimingBlendSpeedShoulder_ = t.f("m_Aiming_BlendSpeed_Shoulder");
+    aimingHead_ = curveGet(t.key("m_Aiming_Head"));
+    aimingBlendSpeedHead_ = t.f("m_Aiming_BlendSpeed_Head");
     steering_.load(puppet.structField("m_Steering"));
     softCol_.load(puppet.structField("m_SoftCol"));
     user_.puppet = this;
@@ -66,10 +84,13 @@ void HumanPuppetThird::zd_Init() {
     look_ = object->zd_SightGet();     // vt+0x2C
     lookUp_ = object->zd_BankingGet();  // vt+0x34
     viewMode_ = 0;                      // +0xB3C
-    // (+0x70C..+0x790: the aiming IK's bones and curves, T82)
-    aimingBlend_ = 0.0f;  // +0x5DC
-    ceiling_ = 3.402822e+38f;
-    // (+0x794 0)
+    // The aiming IK's table (+0x70C..+0x790): its bones (human_puppet_third_ik.cpp's), the
+    // fields' curves and speeds, the turns 0
+    for (auto& a : spineAngles_) a[0] = a[1] = 0.0f;
+    shoulderAngles_[0] = shoulderAngles_[1] = 0.0f;
+    aimingBlend_ = 0.0f;         // +0x5DC
+    aimRoom_ = 3.402822e+38f;    // +0xAE0 (0x7F7FFFF8)
+    headAngle_ = 0.0f;           // +0x794
     hammerLink_ = -1;  // +0x2F8
     frameLook_ = object->zd_SightGet();  // +0xB2C
     effectsReset();  // vt+0x1C4

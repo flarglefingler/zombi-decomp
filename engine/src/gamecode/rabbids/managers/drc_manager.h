@@ -157,6 +157,10 @@ public:
     // 0x102ACC70: the close asked (+0x62A); unless from the exit callback's use, the container
     // closed by the game player (+0x5BC, 0x10177710)
     void lootClose(AI_InteractiveObjectCallback* container, bool fromExit);
+    // 0x102ACBE0(app, 1): no current application when the current one is `app`
+    void currentClear(i32 app) {
+        if (current_ == app) current_ = -1;
+    }
     // 0x102AAB50: no current application when the current one is of group 1 (and its entry's type
     // is its own)
     void groupOneCurrentClear() {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -36,9 +37,9 @@ public:
     // crossable bits 0x40000002 through vt+0xB8, its variations), the soft collision (0x100130E0),
     // the head's and the camera box's matrices (Head 0x07C159A2 into +0x668, CamBox 0x9AB57F8A into
     // +0x6A8), the pitch 0 and the look to rebuild, the look and its up the object's sight and
-    // banking (+0x6F4, +0x700), the aiming bones' table (+0x70C..), the aiming blend (+0x5DC) 0,
-    // the ceiling height (+0xAE0) FLT_MAX, the hammer's link (+0x2F8) −1, the body frame's sight
-    // (+0xB2C) the object's, then the effects' reset (vt+0x1C4)
+    // banking (+0x6F4, +0x700), the aiming IK's table and turns (+0x70C..+0x794), the aiming
+    // blend (+0x5DC) 0, the room ahead (+0xAE0) FLT_MAX, the hammer's link (+0x2F8) −1, the body
+    // frame's sight (+0xB2C) the object's, then the effects' reset (vt+0x1C4)
     void zd_Init() override;
     // vt+0x18 (0x1007F840): BeforeDestroy_CB on its AI modifier, AfterAction_CB on the action kit
     // (0x2FFFF), its user-manager listener (+0x300) on event 0x2000 (the object pass's end)
@@ -138,6 +139,19 @@ private:
     // its blend down at 20/s; while it has run (+0xADC), the bones blended from the animation's
     // toward the IK's by it; then the head's and the camera box's matrices cached (+0x668, +0x6A8)
     void objectPassEnd();
+    // The animation's locals of the bones the aiming IK sets, as 0x1007FBA0 reads them first: the
+    // spine's three, the shoulders' two (right, left), the right arm's and the left arm's three,
+    // Neck and Head
+    struct AimingLocals {
+        core::Mat4 spine[3], shoulder[2], rightArm[3], leftArm[3], neck, head;
+    };
+    // 0x1007FBA0's flag-0x20 branch (human_puppet_third_ik.cpp): the aim's turns of the spine and
+    // shoulders, the arms' chains to their hands' targets and the head's turn, set on the skeleton
+    // and kept (+0x79C..+0xADB)
+    void aimingIk(f32 dt);
+    // 0x1007FBA0's end while the IK has run (+0xADC): each bone from the animation's local toward
+    // the kept one by the blend (+0x5DC) and set back
+    void aimingPoseBlend(AimingLocals& anim);
     // vt+0x6C (0x1007F490): the body frame (+0xAE4) turned toward the target's sight by the
     // steering's sight (0x1027E6E0, its own rates +0xB24) and placed at the object; +0x268 its yaw
     // rate; the pitch from the target's look, ±60°, +0x26C its rate; the soft collision's push; the
@@ -156,6 +170,18 @@ private:
     User user_;                          // +0x300
     Steering steering_;                  // +0x304 m_Steering
     sharedLib::SoftCol softCol_;         // +0x55C m_SoftCol
+    // The aiming IK's fields (0x10084230): the curves from the aim's yaw (horizontal) and pitch
+    // (vertical) to each spine bone's and the shoulders' turns, from the head's angle to the aim to
+    // its turn, and the speeds the turns follow them at; the init copies them into its table
+    // (+0x718..+0x768, +0x5BC.. read in place)
+    zd_MTH_tt_Curve* verticalAimingSpine_[3] = {};          // +0x580 m_VerticalAiming_Spine0..2
+    zd_MTH_tt_Curve* horizontalAimingSpine_[3] = {};        // +0x598 m_HorizontalAiming_Spine0..2
+    f32 aimingBlendSpeedSpine_[3] = {0, 0, 0};              // +0x5B0 m_Aiming_BlendSpeed_Spine0..2
+    zd_MTH_tt_Curve* verticalAimingShoulder_ = nullptr;     // +0x5BC m_VerticalAiming_Shoulder
+    zd_MTH_tt_Curve* horizontalAimingShoulder_ = nullptr;   // +0x5C4 m_HorizontalAiming_Shoulder
+    f32 aimingBlendSpeedShoulder_ = 0;                      // +0x5CC m_Aiming_BlendSpeed_Shoulder
+    zd_MTH_tt_Curve* aimingHead_ = nullptr;                 // +0x5D0 m_Aiming_Head
+    f32 aimingBlendSpeedHead_ = 0;                          // +0x5D8 m_Aiming_BlendSpeed_Head
     f32 aimingBlend_ = 0;                // +0x5DC m_Aiming_Blend_Factor (the init's 0)
     core::Mat4 head_;                    // +0x668: Head's world matrix
     core::Mat4 camBox_;                  // +0x6A8: CamBox's world matrix
@@ -163,9 +189,24 @@ private:
     bool lookDirty_ = true;              // +0x6F0
     core::Vec3 look_, lookUp_;           // +0x6F4, +0x700
     bool jumped_ = false;                // +0x6E8
+    // The aiming IK's turns (the init's 0): each spine bone's by the yaw and by the pitch (+0x748..),
+    // the shoulders' (+0x774 yaw, +0x778 pitch), the head's (+0x794)
+    f32 spineAngles_[3][2] = {{0, 0}, {0, 0}, {0, 0}};
+    f32 shoulderAngles_[2] = {0, 0};
+    f32 headAngle_ = 0;
     bool turning_ = false;               // +0x798: the target's sight follows the object's no more
-    bool ikRan_ = false;                 // +0xADC
-    f32 ceiling_ = 3.402822e+38f;        // +0xAE0
+    // The aiming IK's pose, the locals it set last: the spine's (+0x79C), the shoulders' (+0x85C
+    // right, +0x89C left), the left arm's (+0x8DC), the right arm's (+0x99C), Neck's (+0xA5C) and
+    // Head's (+0xA9C)
+    core::Mat4 spinePose_[3];
+    core::Mat4 shoulderPose_[2];
+    core::Mat4 leftArmPose_[3];
+    core::Mat4 rightArmPose_[3];
+    core::Mat4 neckPose_, headPose_;
+    bool ikRan_ = false;                 // +0xADC: the aiming IK has run (never cleared)
+    // +0xAE0: the room ahead along the aim, the IK's sphere sweep's hit distance (FLT_MAX while the
+    // IK is off; growing back by dt, up to 2, while the sweep is clear)
+    f32 aimRoom_ = 3.402822e+38f;
     core::Mat4 frame_;                   // +0xAE4: the body frame (rows X, sight, up, position)
     f32 frameRates_[2] = {0, 0};         // +0xB24: its sight steering's yaw and pitch rates
     core::Vec3 frameLook_;               // +0xB2C
