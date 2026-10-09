@@ -152,6 +152,8 @@ struct VisualItem {
     u32 objectKey = 0;           // its object's .obj (its model's, for a copy)
     u32 viiKey = 0;
     std::shared_ptr<const VisualInstance> vi;  // the draw mask, lists, colours and the visual (.geo / .lod)
+    u32 instanceColor = 0xFFFFFFFF;  // 0x7DB1E0: per-copy VIS_InstanceColorSet
+    f32 extra[3] = {};               // 0x7DB7B0: per-copy VIS_InstanceExtraSet
     core::Mat4 transform;        // the item's matrix (vi +0x20): its object's (0x63F550, flag 2)
     u8 dynamicState = 0;         // vi +0x70 (0x63F550, flag 8): 3 or more takes SH (0x529FF0)
     std::shared_ptr<VisualShData> shData;  // the render instance's persistent SH block

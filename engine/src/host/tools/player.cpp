@@ -284,6 +284,7 @@ int main(int argc, char** argv) {
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
     bool flowLog = false;  // --flow: the game flow's states and events
+    bool survivorLook = false;
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
@@ -342,6 +343,8 @@ int main(int argc, char** argv) {
             if (!bootState) bootState = key;
         } else if (a == "--flow") {
             flowLog = true;
+        } else if (a == "--survivor-look") {
+            survivorLook = true;
         } else if (a == "--seq") {
             seqLog = true;
         } else if (a == "--missions") {
@@ -1198,6 +1201,36 @@ int main(int argc, char** argv) {
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
     auto objName = [&](zd_OBJ* o) { return o ? lib.nameOf(obj::GameObject::from(o)->key()) : std::string("-"); };
+    std::string lastSurvivorLook;
+    auto survivorLookCheck = [&](u32 f) {
+        if (!survivorLook) return;
+        const zd_SurvivorLook s = player.survivorLook();
+        if (!s.first && !s.third) return;
+        auto material = [&](zd_OBJ* o) {
+            if (!o) return std::pair<u32, u32>{0, 0};
+            auto* v = dynamic_cast<k3d::VisualModifier*>(obj::GameObject::from(o)->modifier(3, 0));
+            if (!v) return std::pair<u32, u32>{0, 0};
+            const k3d::VisualItem it = v->item();
+            const u32 key = !it.matAnims.empty() && !it.matAnims[0].layers.empty() ? it.matAnims[0].layers[0].mtaKey : 0;
+            return std::pair<u32, u32>{key, it.instanceColor};
+        };
+        const auto headMaterial = material(s.head), upperMaterial = material(s.upper), lowerMaterial = material(s.lower);
+        const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
+        char line[800];
+        std::snprintf(line, sizeof line,
+                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
+                      s.index, s.family, s.outfit, objName(s.first).c_str(), objName(s.arms).c_str(),
+                      objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.skinSet, s.skinColor,
+                      headMaterial.first, upperMaterial.first, lowerMaterial.first,
+                      headMaterial.second, upperMaterial.second, lowerMaterial.second,
+                      s.voiceIndex, s.voiceBank, s.corpse ? (s.corpseInfected ? "zombie" : "human") : "-",
+                      objName(s.corpse).c_str(), objName(s.corpseHead).c_str(), objName(s.corpseBag).c_str(),
+                      s.corpseBagVisible ? 1 : 0, s.corpseBagLevel,
+                      objName(s.corpseTorch).c_str(), s.corpseTorchVisible ? 1 : 0,
+                      corpsePos.x, corpsePos.y, corpsePos.z);
+        if (line != lastSurvivorLook) std::printf("%6u %7.3f look %s\n", f, f * dt, line);
+        lastSurvivorLook = line;
+    };
     auto zombieShown = [&](const zd_ZombieState& z) {
         return zombieFilter.empty() || objName(z.spawner).find(zombieFilter) != std::string::npos;
     };
@@ -1668,6 +1701,7 @@ int main(int argc, char** argv) {
         if (loot) lootCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (zombies) zombiesCheck(frame);
+        survivorLookCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
             if (motionRows) {
@@ -1700,6 +1734,7 @@ int main(int argc, char** argv) {
     }
     lastFeet = feetOf();
     print(frame);
+    survivorLookCheck(frame);
     if (zombies) zombiesCheck(frame);
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {

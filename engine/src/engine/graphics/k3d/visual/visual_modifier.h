@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -115,6 +116,9 @@ public:
     // instance registered for it, else a new one (0x4EB000) whose registration goes through the render
     // list (command 1, 0x4D1180), so until the next render a second call makes another. Null without.
     MatAnimInstance* matAnimCreate(u32 sub);
+    MatAnimInstance* matAnimCreateSpec(u32 sub, u32 materialKey);
+    void instanceColorSet(u32 rgba) { instanceColor_ = rgba; }
+    void instanceExtraSet(f32 x, f32 y, f32 z) { extra_ = {x, y, z}; }
     // MATANIM_CustomBitsGet (0x4D2610): the group of level `level` of entry `sub`'s instance-to-be
     i32 matAnimCustomBits(u32 sub, i64 level) const;
     // The render collection's part (0x529FF0 -> 0x52A470): the update of each element's instance (the
@@ -158,6 +162,8 @@ private:
     // The visual's elements' .mat entries (element +4) and its .mat (the first level of a .lod)
     std::vector<u16> elementMaterials_;
     u32 visualMaterialKey_ = 0;
+    u32 instanceColor_ = 0xFFFFFFFF;
+    std::array<f32, 3> extra_{};
     // vi +0xD4
     std::vector<std::pair<std::shared_ptr<MatAnimInstance>, u32>> matAnims_;
     // Every instance it made, registered or not: their +0x10 is cleared when it goes, so a message

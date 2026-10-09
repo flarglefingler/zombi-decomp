@@ -284,15 +284,13 @@ bool PlayerManager::createPlayer() {
     actor->setCamera(camera);  // actor +0xBC4
 
     actor->setManager(this);
-    // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328), its camera
-    // slot 0 still empty
+    // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
     player_.controller = this;
     player_.actor = actor;
     actor->setPlayer(&player_);
-    // 0x100E2BD0, the actor's init: the inventory (PlayerInventory.obj's copy), the puppets
-    // (SetupPuppets 0x100E47B0: no camera yet, so the third person's is made, its set-up left to the
-    // first frame's, which makes the first person's; docs/player.md, The survivor's puppets), the
-    // front kick's weapon (the push's boots)
+    // 0x100E2BD0: the actor's inventory, puppets, and front-kick weapon. The
+    // camera slot is empty during this setup, so its third-person copy is cached
+    // without the saved appearance until it becomes the active puppet.
     actor->inventoryCreate();
     actor->setupPuppets();
     actor->frontKickCreate();

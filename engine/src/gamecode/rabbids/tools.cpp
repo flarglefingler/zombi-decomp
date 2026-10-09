@@ -17,6 +17,7 @@
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/crouch_area.h"
@@ -69,6 +70,57 @@ public:
             o.camera = m->camera()->object;
         }
         return o;
+    }
+    zd_SurvivorLook zd_SurvivorLookGet() override {
+        zd_SurvivorLook s;
+        Universe* universe = Universe::instance();
+        const SaveManager* saves = universe ? &universe->saves() : nullptr;
+        const PlayerManager* pm = PlayerManager::instance();
+        const PlayableActor* actor = pm ? pm->actor() : nullptr;
+        if (saves) {
+            s.index = saves->survivorIndex();
+            s.family = saves->family();
+            s.outfit = saves->kind();
+            s.voiceIndex = saves->voice();
+            if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
+                s.voiceBank = ccm->soundBankWog(s.outfit, s.voiceIndex);
+        }
+        if (actor) {
+            s.first = actor->puppetContextObject(0);
+            s.third = actor->puppetContextObject(1);
+            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr)
+                s.arms = shapes->partObjectGet(4);
+            if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
+                s.head = shapes->headObject();
+                s.upper = shapes->partObjectGet(4);
+                s.lower = shapes->partObjectGet(2);
+                s.headId = shapes->headId();
+                i32 upMat, upColor, lowMat, lowColor;
+                bool hat;
+                shapes->zd_LookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
+            }
+        }
+        const zd_GameFlow* flow = zd_GameFlow::instance();
+        const SaveManager::LastZombie* record = saves && flow ? saves->lastZombieForMap(flow->mapId()) : nullptr;
+        if (record) {
+            s.corpseInfected = record->infected;
+            s.corpseBagLevel = record->backpackLevel;
+            for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All())
+                if (const BunnyActor* corpse = sp->zombie()) {
+                    if (const Puppet* body = corpse->puppet()) {
+                        s.corpse = body->object;
+                        if (const Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
+                            s.corpseHead = shapes->headObject();
+                            s.corpseBag = shapes->partObjectGet(8);
+                            s.corpseTorch = shapes->torchObjectGet();
+                            s.corpseBagVisible = s.corpseBag && s.corpseBag->zd_ControlRenderGet();
+                            s.corpseTorchVisible = s.corpseTorch && s.corpseTorch->zd_ControlRenderGet();
+                        }
+                    }
+                    break;
+                }
+        }
+        return s;
     }
     bool zd_ActionHeld(u32 action) override {
         const PlayerManager* m = PlayerManager::instance();

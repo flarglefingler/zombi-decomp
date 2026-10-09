@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "abi/ai_model.h"
+#include "abi/handles.h"
 #include "reflx/reflection.h"
 
 // rabbids::EnumMtaManager (MNG_Material_Definition.obj in _kit_Zombie_Player_Color_Mat_MNG;
@@ -24,12 +25,15 @@ public:
     // 0x102C7020: the m_DependancyId (a colour list's id) of the material with that id, 0 without
     // one
     i32 dependancy(i32 id) const;
+    // 0x102C7070 -> 0x102BD130: the specified .mta for a skin or garment enum.
+    zd_MaterialRef material(i32 id) const;
 
 private:
     // rabbids::EnumMtaManager::MtaId (0x18 bytes in m_MtasList, +0x30: data +0x34, count +0x38):
     // m_Id +0, m_Mta +8, m_DependancyId +0x10
     struct MtaId {
         i32 id = 0;
+        zd_MaterialRef material;
         i32 dependancy = 0;
     };
     std::vector<MtaId> mtas_;

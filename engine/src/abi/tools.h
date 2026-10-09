@@ -403,6 +403,26 @@ struct zd_PlayerObjects {
     zd_OBJ* camera = nullptr;
 };
 
+// Tools-only resolved identity across the player's two puppets and the last survivor's body.
+struct zd_SurvivorLook {
+    u32 index = 0, voiceBank = 0;
+    i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, skinSet = 0, skinColor = 0;
+    zd_OBJ* first = nullptr;
+    zd_OBJ* arms = nullptr;
+    zd_OBJ* third = nullptr;
+    zd_OBJ* head = nullptr;
+    zd_OBJ* upper = nullptr;
+    zd_OBJ* lower = nullptr;
+    bool corpseInfected = false;
+    zd_OBJ* corpse = nullptr;
+    zd_OBJ* corpseHead = nullptr;
+    zd_OBJ* corpseBag = nullptr;
+    zd_OBJ* corpseTorch = nullptr;
+    bool corpseBagVisible = false;
+    bool corpseTorchVisible = false;
+    i32 corpseBagLevel = -1;
+};
+
 class zd_RabbidsTools {
 public:
     // A test switch (docs/deviations.md 7): the game flow's start (state 0x13, 0x1019D320) places
@@ -442,6 +462,7 @@ public:
     virtual void zd_PlayerTeleport(const core::Mat4* to) = 0;
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
+    virtual zd_SurvivorLook zd_SurvivorLookGet() = 0;
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;

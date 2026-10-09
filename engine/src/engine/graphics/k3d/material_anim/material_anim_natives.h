@@ -12,6 +12,7 @@ namespace k3d {
 // 620 (0x7D5460 -> the modifier's vt+0x58, its render instance -> 0x4D0B30): the instance of the .mat
 // entry `sub`, made when there's none registered; 0 when no element takes the entry
 i64 MATANIM_CreateInstanceAnim(zd_MDF* visual, i64 sub);
+i64 MATANIM_CreateInstanceAnimSpec(zd_MDF* visual, i64 sub, const zd_MaterialRef* material);
 // 621 (0x7D5A60 -> 0x499C30): the class's float parameter of a layer (SplashRabbids: 0x1C the clock,
 // 0x1D the threshold, 0x1E the opacity, 0x1F / 0x20 the scroll), -1 without an instance
 f32 MATANIM_GetFloat(i64 inst, i64 level, i64 param);

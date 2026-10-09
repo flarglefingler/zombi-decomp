@@ -30,6 +30,12 @@ i64 MATANIM_CreateInstanceAnim(zd_MDF* m, i64 sub) {
     return reinterpret_cast<i64>(v->matAnimCreate(u32(sub)));
 }
 
+i64 MATANIM_CreateInstanceAnimSpec(zd_MDF* m, i64 sub, const zd_MaterialRef* material) {
+    VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    if (!v || !material || !material->key) return 0;
+    return reinterpret_cast<i64>(v->matAnimCreateSpec(u32(sub), material->key));
+}
+
 f32 MATANIM_GetFloat(i64 inst, i64 level, i64 param) {
     if (!inst) return -1.0f;
     return instanceOf(inst)->getFloat(u32(level), u32(param));

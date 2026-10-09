@@ -1,6 +1,7 @@
 #include "rabbids/managers/shape_manager.h"
 
 #include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/managers/enum_color_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
@@ -235,6 +236,14 @@ zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
     return o;
 }
 
+zd_OBJ* Shape_Manager::torchObjectGet() const {
+    // Casual_Third_H_M_Reg_TEST.shp shape 18 and Casual_Third_H_F_Reg.shp shape 19
+    // each link ChCom_H_M_Reg_Accs_flashlight_00.obj at Spine2, id 1. The link
+    // is made by TBL_SetShape (0x69EC70); it is not a Shape_Manager body part.
+    return puppet_ ? g_AIFunctionTable->TBL_ObjGetById(g_AIFunctionTable->OBJ_MDFGet(puppet_, kTable, 0),
+                                                       0x1630ABF4, 1) : nullptr;
+}
+
 i32 Shape_Manager::regionOf(zd_OBJ* object, zd_MDF* table) const {
     // 0x1027A8C0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
@@ -259,13 +268,34 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
         if (spawn_.shape < n) ai.TBL_SetShape(table, spawn_.shape);
         // The rest only when m_ShapesTab has as many shapes as the table (+0x50 == n)
         if (spawn_.shape < n && i64(shapes_.size()) == n) {
+            auto materialSet = [&](zd_OBJ* part, i32 id, i32 sub) {
+                const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
+                const zd_MaterialRef ref = mta ? mta->material(id) : zd_MaterialRef{};
+                if (!part || !ref.key) return;
+                if (zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0))
+                    ai.MATANIM_CreateInstanceAnimSpec(visual, sub, &ref);
+            };
+            auto colorSet = [&](zd_OBJ* part, i32 id, bool extra) {
+                const EnumColorManager* colors = ccm ? ccm->colorManager() : nullptr;
+                if (!part || !id || !colors) return;
+                zd_MDF* visual = ai.OBJ_MDFGet(part, 3, 0);
+                if (!visual) return;
+                const u32 rgba = colors->color(id);
+                if (extra) {
+                    ai.VIS_InstanceExtraSet(visual, f32(rgba & 0xFF) / 255.0f,
+                                            f32((rgba >> 8) & 0xFF) / 255.0f,
+                                            f32((rgba >> 16) & 0xFF) / 255.0f);
+                } else {
+                    ai.VIS_InstanceColorSet(visual, rgba);
+                }
+            };
             // The colours and materials: with no material or colour picked (+0x8C, +0x84, +0x7C,
             // +0x74 all 0), each variation's (0x10278F60, no random); else the body's materials
             // (0x10279D90(+0x74, +0x84)) and colours (0x102794E0(+0x7C, +0x8C), no random).
             // 0x10279D90 picks, for the upper then the lower body, a material's colour when it has
             // none yet: the material's colour list (0x102BCE70, m_DependancyId), one draw of the
-            // list's (0x102BD180(3, list)). [I] Their application (0x102BD130's material,
-            // MATANIM_CreateInstanceAnimSpec, 0x10279F80, 0x1027A270) isn't mirrored
+            // list's (0x102BD180(3, list)). The selected material and colour reach the
+            // visual through 0x102BD130, 0x10279F80 and 0x1027A270 below.
             if (spawn_.lowBodyColor != 0 || spawn_.lowBodyMat != 0 || spawn_.upBodyColor != 0 || spawn_.upBodyMat != 0) {
                 const EnumMtaManager* mta = ccm ? ccm->mtaManager() : nullptr;
                 auto materialColour = [&](i32 material, i32& colour) {
@@ -275,20 +305,28 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 };
                 materialColour(spawn_.upBodyMat, spawn_.upBodyColor);    // +0x74, +0x7C
                 materialColour(spawn_.lowBodyMat, spawn_.lowBodyColor);  // +0x84, +0x8C
+                // 0x10279D90 takes the garments' material at sub 1; 0x102794E0 sets their
+                // textile colour through VIS_InstanceExtraSet.
+                materialSet(partObject(4), spawn_.upBodyMat, 1);
+                materialSet(partObject(2), spawn_.lowBodyMat, 1);
+                colorSet(partObject(4), spawn_.upBodyColor, true);
+                colorSet(partObject(2), spawn_.lowBodyColor, true);
             }
             if (!head_) {
                 EnumObjectManager* heads = ccm ? ccm->heads() : nullptr;
                 const i32 headId = spawn_.head;
                 zd_OBJ* headTemplate = headId != 0 && heads ? heads->objectById(headId) : nullptr;  // 0x102C7850
                 if (kind == 1) {
-                    // (the first person's colours, 0x1027A0C0 and 0x1027A270: [I] not mirrored)
+                    // 0x10278FD0 -> 0x1027A0C0 colours the first-person skin.
+                    colorSet(partObject(4), spawn_.skinColor, false);
+                    colorSet(partObject(2), spawn_.skinColor, false);
                 } else if (headId != 0 && headTemplate) {
                     // The shape's default head (Neck, id 1) out of sight
                     if (zd_OBJ* def = ai.TBL_ObjGetById(table, kNeck, 1)) ai.OBJ_ControlRenderSet(def, 0);
                     head_ = ai.OBJ_ObjRefGet(ai.OBJ_Duplicate(headTemplate));
                     // Its skin set and the head material's colour (0x102BCE90, 0x102BD180(2, …),
-                    // 0x102BD1E0, 0x102BCE70, 0x102BD180(3, …)); [I] their application (0x10279880,
-                    // 0x1027A0C0) isn't mirrored
+                    // 0x102BD1E0, 0x102BCE70, 0x102BD180(3, …)); their application follows
+                    // 0x10279880 and 0x1027A0C0 below.
                     const i32 dependancy = heads->dependancy(headId);
                     if (spawn_.skinSet == 0) spawn_.skinSet = ccm->listPick(2, dependancy);
                     const EnumSkinSetManager* sets = ccm->skinSets();
@@ -296,6 +334,14 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         const EnumMtaManager* mta = ccm->mtaManager();
                         const i32 colours = mta ? mta->dependancy(set->head) : 0;
                         if (spawn_.skinColor == 0) spawn_.skinColor = ccm->listPick(3, colours);
+                        // 0x10279880 uses material sub 0 for the copied head and the shape's
+                        // upper/lower body parts. 0x1027A0C0 colours all three instances.
+                        materialSet(headObject(), set->head, 0);
+                        materialSet(partObject(4), set->upBody, 0);
+                        materialSet(partObject(2), set->lowBody, 0);
+                        colorSet(headObject(), spawn_.skinColor, false);
+                        colorSet(partObject(4), spawn_.skinColor, false);
+                        colorSet(partObject(2), spawn_.skinColor, false);
                     }
                     if (family_ != 0x44) {
                         bool none = false;
@@ -368,6 +414,24 @@ void Shape_Manager::zd_PartsShow(u32 bodyParts, bool show) {
         if (zd_OBJ* o = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id)) {
             ai.OBJ_ControlRenderSet(o, show ? 1 : 0);
             ai.OBJ_ControlApplySet(o, show ? 1 : 0);
+        }
+        return;
+    }
+}
+
+void Shape_Manager::zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level) {
+    // 0x1027B660: the first matching object of this puppet kind, its visual's animation.
+    if (!puppet_) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (const ObjectDefinition& d : objects_) {
+        if (!(u32(d.bodyPartType) & bodyParts) || puppetType_ != d.puppet) continue;
+        zd_MDF* table = ai.OBJ_MDFGet(puppet_, kTable, 0);
+        zd_OBJ* part = ai.TBL_ObjGetById(table, i64(i32(channelBone(d.channel))), d.id);
+        zd_MDF* visual = part ? ai.OBJ_MDFGet(part, 3, 0) : nullptr;
+        const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, sub) : 0;
+        if (anim) {
+            if (level != -1) ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
+            ai.MATANIM_SetInt(anim, level, 0x10000001, 1);
         }
         return;
     }

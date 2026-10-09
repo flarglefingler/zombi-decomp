@@ -229,6 +229,8 @@ ENTRIES = [
     (1616, 'f32', '', 'the game clock, seconds (DAT_00D93A58: + dt each frame)', None),
     (1617, 'f32', '', "the frame's dt (DAT_00D93A64)", None),
     (1693, 'void', 'zd_MDF* visual, i64 set, i64 clear', "the visual instance's draw mask (vi +0x18) |= set, &= ~clear", None),
+    (1752, 'void', 'zd_MDF* visual, u32 rgba', "the render instance's packed RGBA colour (0x4D3300)", '0x007db1e0'),
+    (1756, 'void', 'zd_MDF* visual, f32 x, f32 y, f32 z', "the render instance's extra colour/vector (vi +0xD8)", '0x007db7b0'),
     (1758, 'zd_MAT*', 'zd_MDF* visual', "the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)",
      '0x007db960'),
     (1812, 'zd_MDF*', 'i64 type, i64 id',
@@ -348,6 +350,8 @@ ENTRIES = [
      "oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach "
      "read as 32-bit", None),
     (2711, 'i64', 'zd_MDF* kit, i64 tree, i64 key', 'the tree has that variable (0 or 1)', None),
+    (2715, 'i64', 'zd_MDF* visual, i64 sub, const zd_MaterialRef* material',
+     "the visual's material animation for one element, copied from the specified .mta (0x4D0C90)", '0x007d5420'),
     (2718, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundBank (the kit's bank)", None),
     (2720, 'i64', 'zd_MDF* visual, i64 inst, i64 level', "the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last",
      None),

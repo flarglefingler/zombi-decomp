@@ -27,6 +27,8 @@ if [[ -z ${ZD_DATA:-} && ! -d $DATA ]]; then
   [[ -d $COMMON_CHECKOUT/$DATA ]] && DATA=$COMMON_CHECKOUT/$DATA
 fi
 BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the viewer runs)
+PYTHON=$ROOT/.venv/bin/python
+[[ -x $PYTHON ]] || PYTHON=$(dirname "$(git rev-parse --git-common-dir)")/.venv/bin/python
 MODE=new
 ONLY=""
 KIND=all
@@ -192,6 +194,7 @@ RENDERS=(
 
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
+  "survivor_look|check_survivor_look.py"
   "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
   "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
   "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
@@ -451,21 +454,24 @@ TEXTS=(
 run_render() {
   local name=$1 env=$2 args=$3
   [[ -n $ONLY && $name != *$ONLY* ]] && return
+  local save_dir=$(mktemp -d -t "zd-regress-$name")
   local a=(${=args})
   a=("${(@)a//\~/ }")  # the input scripts' spaces are written as ~ above
   local e=(${=env})
   e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ${e[@]} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    env ZD_SAVE_DIR=$save_dir ${e[@]} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   else
-    $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    ZD_SAVE_DIR=$save_dir $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   fi
+  rm -rf "$save_dir"
   echo "rendered $name"
 }
 
 run_text() {
   local name=$1 cmd=$2
   [[ -n $ONLY && $name != *$ONLY* ]] && return
+  local save_dir=$(mktemp -d -t "zd-regress-$name")
   local a=(${=cmd})
   local tool=${a[1]}
   local rest=(${a[2,-1]})
@@ -474,9 +480,16 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
+    if [[ $tool == check_survivor_look.py ]]; then
+      local player_bin=$BIN/zd_player
+      [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
+      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+    else
+      ZD_SAVE_DIR=$save_dir $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
+    fi
     grep -v -E "$filter" $OUT/$name.stderr
   } > $OUT/$name.txt
+  rm -rf "$save_dir"
   rm -f $OUT/$name.stderr
   echo "ran $name"
 }
@@ -514,4 +527,4 @@ if [[ $MODE == base ]]; then
   echo "baselines stored in out/regress/base"
   exit 0
 fi
-exec $ROOT/.venv/bin/python tools/regress_compare.py out/regress/base out/regress/new "${ZD_REGRESS_PIXELS:-300}" $OUT/.selected
+exec $PYTHON tools/regress_compare.py out/regress/base out/regress/new "${ZD_REGRESS_PIXELS:-300}" $OUT/.selected

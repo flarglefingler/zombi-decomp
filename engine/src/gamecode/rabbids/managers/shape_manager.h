@@ -75,15 +75,15 @@ public:
     // 0x10278FD0(other, puppet, kind, accessories): the puppet (+0xAC), its kind (+0xB0: 1 first
     // person, 0 the zombies' third person), the picks when there's no shape yet (0x1027B110(-1, -1,
     // 0, 0, 0, 0)); then with a puppet and a shape: its table wears the shape (TBL_NumShapesGet,
-    // TBL_SetShape), and the rest only when m_ShapesTab has as many shapes as the table: [I] the
+    // TBL_SetShape), and the rest only when m_ShapesTab has as many shapes as the table: the
     // shape's colours and materials (0x10278F60 per variation, 0x10279D90 /
-    // 0x102794E0 with the materials' picks; MATANIM_CreateInstanceAnimSpec) aren't mirrored; then,
+    // 0x102794E0 with the materials' picks; MATANIM_CreateInstanceAnimSpec); then,
     // without a head object yet (+0xC0) and with a head id (+0x5C) whose object MNG_Heads has
     // (0x102C7850): in third person the shape's default head (the table's object on Neck with id 1)
     // stops rendering, the head is copied (+0xC0 its reference), its skin set (+0x64, else
     // 0x102BD180(2, the head's m_DependancyId)) and, with that skin set (the skin sets' manager),
-    // the head material's colour list's colour (+0x6C, else 0x102BD180(3, …)) picked ([I] their
-    // colours, 0x10279880 and 0x1027A0C0, aren't applied); unless the family is 0x44 (the armored),
+    // the head material's colour list's colour (+0x6C, else 0x102BD180(3, …)) picked and applied
+    // (0x10279880, 0x1027A0C0); unless the family is 0x44 (the armored),
     // with `accessories` and no accessory (+0x94) a pick from the head's accessory list
     // (0x102BD180(6, m_HeadAccessoryList)), its object (MNG_HeadAccessories) copied and linked to
     // the table on Head (TBL_LinkCreate, +0xE8; +0xE4 its reference) and rendered; the part of body
@@ -92,11 +92,14 @@ public:
     // table on Neck (TBL_LinkCreate, +0xBC) and rendered unless in first person. Last, in first
     // person the lower body's parts hidden (0x1027B7F0(2, 0)).
     void zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool accessories);
+    bool puppetSetupDone() const { return setUp_; }  // +0xF0
     // 0x1027B7F0: the first of m_Objects whose body part has a bit of `bodyParts` and whose puppet
     // kind is the puppet's (+0xB0): its object on the puppet's table (TBL_ObjGetById with its
     // channel's bone, 0x1027AB00, and its id) renders and applies, or neither
     // (OBJ_ControlRenderSet, OBJ_ControlApplySet).
     void zd_PartsShow(u32 bodyParts, bool show);
+    // 0x1027B660: choose the material-animation level of the first matching part.
+    void zd_PartMaterialLevelSet(u32 bodyParts, i32 sub, i32 level);
     // 0x1027AAC0: the channel (+0xC) and id (+8) of the first of m_Objects of that body part and the
     // puppet's kind (0x1027A9A0), −1 and −1 without one
     void partSlot(i32 bodyPart, i32* channel, i32* id) const;
@@ -104,6 +107,9 @@ public:
     static u32 channelBoneGet(i32 channel);
     // 0x1027AE30: the object of body part `bodyPart` on the puppet's table (partObject, below)
     zd_OBJ* partObjectGet(i32 bodyPart) const { return partObject(bodyPart); }
+    // The human third-person .shp's flashlight is a separate Spine2/id-1 table object,
+    // outside m_Objects. The zombie groups have no such entry (shipped .grp/.shp data).
+    zd_OBJ* torchObjectGet() const;
     // 0x1027A8C0(object, table): the region of one of the table's shape objects, the body part of the
     // first of m_Objects (whatever its puppet kind) that the table links to that object
     // (TBL_ObjGetById with its channel's bone, 0x1027AB00, and its id); 0 for none. The channel map

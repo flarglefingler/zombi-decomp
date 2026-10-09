@@ -45,7 +45,7 @@ public:
     // 0x4EB000(mat, sub), with the .mat's entries: null when the entry is past the last, empty, or its
     // .mta has no layer (0x4EA700). `commands`: the render list its sets go through.
     static std::shared_ptr<MatAnimInstance> create(const std::vector<u32>& mat, u32 sub, Assets& assets,
-                                                   zd_MatAnimCommands* commands);
+                                                   zd_MatAnimCommands* commands, u32 specifiedMaterial = 0);
 
     u16 count() const { return u16(layers_.size()); }  // +0x2
     MatAnimLayer& layer(u16 level) { return layers_[level]; }

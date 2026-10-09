@@ -14,6 +14,8 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/shape_manager.h"
+#include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -110,6 +112,15 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     zombie_ = dynamic_cast<BunnyActor*>(entity);
     if (!zombie_) return;
     zombieRef_ = g_AIFunctionTable->OBJ_ObjRefGet(entity->object);
+    // 0x102373B0: the previous survivor wears the saved backpack level on body part 8.
+    // The human outfit table links the physical flashlight separately at Spine2/id 1;
+    // the zombie outfit tables do not list it. TBL_SetShape (0x69EC70) makes that
+    // link, while the backpack is hidden by default and must be shown here.
+    if (Puppet* body = zombie_->puppet())
+        if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
+            shapes->zd_PartsShow(8, record->backpackLevel >= 0);
+            if (record->backpackLevel >= 0) shapes->zd_PartMaterialLevelSet(8, 0, record->backpackLevel);
+        }
     if (!record->infected) {
         // 0x10236ED0 applies this stationary tuning only in mode 2 (the fake/uninfected
         // former survivor). An infected survivor takes mode 3 and keeps a walking zombie's

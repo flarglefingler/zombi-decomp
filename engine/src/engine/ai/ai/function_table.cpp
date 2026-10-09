@@ -82,9 +82,12 @@ AIFunctionTable build() {
     t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
     t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
     t.VIS_DrawMaskSet = k3d::VIS_DrawMaskSet;
+    t.VIS_InstanceColorSet = k3d::VIS_InstanceColorSet;
+    t.VIS_InstanceExtraSet = k3d::VIS_InstanceExtraSet;
     t.VIS_MaterialGet = k3d::VIS_MaterialGet;
     t.MAT_SubCountGet = k3d::MAT_SubCountGet;
     t.MATANIM_CreateInstanceAnim = k3d::MATANIM_CreateInstanceAnim;
+    t.MATANIM_CreateInstanceAnimSpec = k3d::MATANIM_CreateInstanceAnimSpec;
     t.MATANIM_GetFloat = k3d::MATANIM_GetFloat;
     t.MATANIM_GetInt = k3d::MATANIM_GetInt;
     t.MATANIM_SetFloat = k3d::MATANIM_SetFloat;

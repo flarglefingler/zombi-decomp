@@ -25,6 +25,7 @@
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
+#include "rabbids/managers/enum_color_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enum_textile_set_manager.h"
@@ -166,6 +167,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnumObjectManager>();         // 0x102C7B80
     registerClass<EnumListEnumManager>();       // 0x102C6AA0
     registerClass<EnumMtaManager>();            // (0x102C71B0)
+    registerClass<EnumColorManager>();          // 0x102C60A0's manager
     registerClass<EnumSkinSetManager>();        // (0x102C80E0)
     registerClass<EnumTextileSetManager>();     // 0x102C85D0
     registerClass<EntityManager>();             // 0x102A7C00

@@ -20,6 +20,8 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
       volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
+    instanceColor_ = vi_ ? vi_->instanceColor : 0xFFFFFFFF;
+    if (vi_) std::copy(vi_->extra, vi_->extra + 3, extra_.begin());
     // 0x63EBC0 at the load: the render flag (+0xC & 8) the header's bit 2, for every object's (a
     // copy takes its model's): CineCAM_mesh's camera mesh (header 0x21) doesn't draw though its
     // object renders once it's a game player's camera (0x1019A7C0)
@@ -84,6 +86,8 @@ std::unique_ptr<obj::Modifier> VisualModifier::copy() const {
     m->dynamicState_ = dynamicState_;
     m->elementMaterials_ = elementMaterials_;
     m->visualMaterialKey_ = visualMaterialKey_;
+    m->instanceColor_ = instanceColor_;
+    m->extra_ = extra_;
     return m;
 }
 
@@ -222,6 +226,8 @@ VisualItem VisualModifier::item() const {
     it.objectKey = objectKey();
     it.viiKey = fileKey();
     it.vi = vi_;
+    it.instanceColor = instanceColor_;
+    std::copy(extra_.begin(), extra_.end(), it.extra);
     it.drawMask = drawMask_;
     it.viewportVisibility = viewportVisibility_;
     it.transform = matrix_;

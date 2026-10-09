@@ -23,6 +23,10 @@ struct zd_MTH_tt_Curve;
 // original's pointer as the AI's integer.)
 struct zd_MAT;
 
+// ai::MaterialRef (0x102C7070): the material key and its companion word as copied by the
+// outfits' enum manager. The shipped m_Mta values set only the key.
+struct zd_MaterialRef { u32 key = 0, flags = 0; };
+
 // A texture projector's description (0x88 bytes; abi/texture_projector.h), which MATANIM_AddProjDesc
 // takes as well as the projector manager.
 struct zd_TextureProjectorDesc;

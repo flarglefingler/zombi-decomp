@@ -153,7 +153,9 @@ void PlayableActor::setupPuppets() {
     main->controlSet(true, true);
     softColSet(main, softOn);  // vt+0xE0, 0x10012C80
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(main->object)) {
-        if (created) {
+        // [I] T100: this port's camera-less startup caches the third-person copy with
+        // Shape_Manager +0xF0 still clear. Apply its saved DNA on first use.
+        if (created || !shapes->puppetSetupDone()) {
             // The spawn data into the outfit (0x1026D7E0, 0x1026E7C0, 0x1027B0D0(…, 0): the save's
             // DNA's, its shape, head, skin and outfit materials) and the set-up (0x10278FD0 with the
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into

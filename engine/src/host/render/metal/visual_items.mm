@@ -96,8 +96,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         DrawUniforms du{};
         copyMatrix(model, du.model);
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
-        vi.instanceColorRgba(du.instanceColor);
-        std::copy(vi.extra, vi.extra + 3, du.extraParam);
+        for (int c = 0; c < 4; ++c) du.instanceColor[c] = f32((it.instanceColor >> (8 * c)) & 0xFF) / 255.0f;
+        std::copy(it.extra, it.extra + 3, du.extraParam);
         // The culling volume: the visual instance's (+0x60, which the visual modifier's vt+0x4C
         // returns, 0x7DDE10) through the item's own matrix (vi +0x20), not the skinned draw's. A
         // sector's items are kept when that box is inside the volume the sector was seen through

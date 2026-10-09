@@ -249,7 +249,11 @@ struct AIFunctionTable {
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
     void* zd_unused_1618_1692[75];
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
-    void* zd_unused_1694_1757[64];
+    void* zd_unused_1694_1751[58];
+    void (*VIS_InstanceColorSet)(zd_MDF* visual, u32 rgba);  // 1752, exe 0x7DB1E0: the render instance's packed RGBA colour (0x4D3300)
+    void* zd_unused_1753_1755[3];
+    void (*VIS_InstanceExtraSet)(zd_MDF* visual, f32 x, f32 y, f32 z);  // 1756, exe 0x7DB7B0: the render instance's extra colour/vector (vi +0xD8)
+    void* zd_unused_1757_1757[1];
     zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
     void* zd_unused_1759_1811[53];
     zd_MDF* (*WOR_MDFGetByID)(i64 type, i64 id);  // 1812, exe 0x755970: the worlds' own modifier of that class (u16) and ID, the worlds from the last one (0x6CC350 -> 0x6A2900), null for none
@@ -366,7 +370,9 @@ struct AIFunctionTable {
     void (*MATANIM_AddProjDesc)(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);  // 2706, exe 0x7D4EA0: a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach read as 32-bit
     void* zd_unused_2707_2710[4];
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
-    void* zd_unused_2712_2717[6];
+    void* zd_unused_2712_2714[3];
+    i64 (*MATANIM_CreateInstanceAnimSpec)(zd_MDF* visual, i64 sub, const zd_MaterialRef* material);  // 2715, exe 0x7D5420: the visual's material animation for one element, copied from the specified .mta (0x4D0C90)
+    void* zd_unused_2716_2717[2];
     i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
     void* zd_unused_2719_2719[1];
     i64 (*MATANIM_CustomBitsGetInst)(zd_MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
@@ -524,6 +530,8 @@ static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, VIS_InstanceColorSet) == 1752 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, VIS_InstanceExtraSet) == 1756 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_MDFGetByID) == 1812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_PauseApply) == 1815 * sizeof(void*));
@@ -595,6 +603,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 27
 static_assert(offsetof(AIFunctionTable, TBL_LinkExists) == 2703 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnimSpec) == 2715 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_DuplicateShapeObj) == 2724 * sizeof(void*));

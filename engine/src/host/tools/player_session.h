@@ -120,6 +120,7 @@ public:
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
     i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
+    zd_SurvivorLook survivorLook() const { return tools_->zd_SurvivorLookGet(); }
     void torchFull() { tools_->zd_TorchFull(); }
     std::vector<zd_FlowEvent> flowEvents() const {
         std::vector<zd_FlowEvent> out(8192);

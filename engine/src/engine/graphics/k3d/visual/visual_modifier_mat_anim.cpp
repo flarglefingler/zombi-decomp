@@ -32,7 +32,11 @@ MatAnimInstance* VisualModifier::matAnimFind(u32 sub) const {
 }
 
 MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) {
-    // 0x4D0B30
+    return matAnimCreateSpec(sub, 0);
+}
+
+MatAnimInstance* VisualModifier::matAnimCreateSpec(u32 sub, u32 materialKey) {
+    // 0x4D0B30 / 0x4D0C90: the specified material substitutes the .mat entry's .mta.
     const std::vector<u32>* mat = materialList();
     if (!mat || mat->empty()) return nullptr;
     // An element of the geometry (vt+0x24 of +0x98) whose entry, clamped to the .mat's last, is `sub`
@@ -43,7 +47,7 @@ MatAnimInstance* VisualModifier::matAnimCreate(u32 sub) {
     // The one registered already (0x4EB170, once the container +0xD4 exists)
     if (MatAnimInstance* inst = matAnimFind(sub)) return inst;
     commands_ = &owner()->world().matAnimCommands();
-    auto inst = MatAnimInstance::create(*mat, sub, *assets(), commands_);  // 0x4EB000
+    auto inst = MatAnimInstance::create(*mat, sub, *assets(), commands_, materialKey);  // 0x4EB000 / 0x4EB080
     if (!inst) return nullptr;
     inst->renderInstanceSet(this);  // +0x10
     made_.push_back(inst);

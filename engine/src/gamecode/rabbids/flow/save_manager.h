@@ -82,6 +82,7 @@ public:
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
+    u32 survivorIndex() const;
     void voiceSet(i32 v) { voice_ = v; }   // 0x101BE880
 
     struct SequencerRecord {

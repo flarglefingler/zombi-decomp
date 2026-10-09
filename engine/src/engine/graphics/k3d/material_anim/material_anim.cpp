@@ -31,18 +31,19 @@ u16 clampLevel(u32 level, size_t count) {
 }  // namespace
 
 std::shared_ptr<MatAnimInstance> MatAnimInstance::create(const std::vector<u32>& mat, u32 sub, Assets& assets,
-                                                         zd_MatAnimCommands* commands) {
+                                                         zd_MatAnimCommands* commands, u32 specifiedMaterial) {
     // 0x4EA700: the entry exists, is loaded and has layers
     if (sub >= mat.size() || !mat[sub]) return nullptr;
-    auto mta = assets.material(mat[sub]);
+    const u32 materialKey = specifiedMaterial ? specifiedMaterial : mat[sub];
+    auto mta = assets.material(materialKey);
     if (!mta || mta->layers.empty()) return nullptr;
     auto inst = std::make_shared<MatAnimInstance>();
     inst->commands_ = commands;
-    inst->mtaKey_ = mat[sub];
+    inst->mtaKey_ = materialKey;
     // 0x499DF0 -> 0x499B30: the .mta's header and its layers' copies. [I] A layer after one of a
     // class the engine can't read to its end is missing (docs/formats/material.md: none of the zombies',
     // survivors' or weapons' materials or libraries has one)
-    copyLayers(inst->layers_, mta, mat[sub], assets);
+    copyLayers(inst->layers_, mta, materialKey, assets);
     // 0x4EB000: each of the .mta's layers that names a sub-material appends every layer of every .mta
     // of it (0x4EA9F0(inst, -1): the library's entries in order, empty ones skipped)
     for (const MaterialLayer& l : mta->layers) {

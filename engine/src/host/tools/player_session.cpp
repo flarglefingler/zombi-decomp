@@ -266,7 +266,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
         size_t managers = 0;
         for (const char* k : kits)
             managers += loadKitObjects(k, {"rabbids::EnumObjectManager", "rabbids::EnumListEnumManager",
-                                           "rabbids::EnumMtaManager", "rabbids::EnumSkinSetManager",
+                                           "rabbids::EnumMtaManager", "rabbids::EnumColorManager", "rabbids::EnumSkinSetManager",
                                            "rabbids::EnumTextileSetManager"});
         LOG_INFO("player: %zu of the zombies' kit managers", managers);
         // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,

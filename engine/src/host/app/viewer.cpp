@@ -8,6 +8,7 @@
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
 //              [--play-paf type,damage,period]
+//              [--play-continue slot] (load a saved survivor before this session starts)
 //              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
@@ -306,6 +307,7 @@ struct Play {
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
+    std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
 };
@@ -357,6 +359,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         start = cameraStart(camera);
     }
     try {
+        if (play.continueSlot) player.saveContinueSet(*play.continueSlot);
         player.startSession(start ? &*start : nullptr);
         loadProfile(player, *play.library, play.profile);
         applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
@@ -636,6 +639,7 @@ int main(int argc, char** argv) {
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
     i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
+    std::optional<u32> playContinue;  // --play-continue slot
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
@@ -698,6 +702,7 @@ int main(int argc, char** argv) {
         }
         else if (a == "--play-drc-level") playDrcLevel = std::atoi(value().c_str());
         else if (a == "--play-profile") playProfile = value();
+        else if (a == "--play-continue") playContinue = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
@@ -893,6 +898,7 @@ int main(int argc, char** argv) {
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.zplace = playZplace;
+    playState.continueSlot = playContinue;
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;
     if (!playStart.empty()) {
@@ -1077,7 +1083,8 @@ int main(int argc, char** argv) {
                 renderer.setTrailItems(player.trailItems());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(player.placements());
-                if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));
+                if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse
+                else if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));
             };
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)

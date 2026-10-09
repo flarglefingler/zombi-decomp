@@ -9,6 +9,14 @@ void VIS_DrawMaskSet(zd_MDF* m, i64 set, i64 clear) {
     if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->drawMaskSet(u32(set), u32(clear));
 }
 
+void VIS_InstanceColorSet(zd_MDF* m, u32 rgba) {
+    if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceColorSet(rgba);
+}
+
+void VIS_InstanceExtraSet(zd_MDF* m, f32 x, f32 y, f32 z) {
+    if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->instanceExtraSet(x, y, z);
+}
+
 zd_MAT* VIS_MaterialGet(zd_MDF* m) {
     const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
     const std::vector<u32>* mat = v ? v->materialList() : nullptr;

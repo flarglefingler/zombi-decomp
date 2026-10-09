@@ -425,6 +425,13 @@ reflx::View SaveManager::spawnData() const {
     return viewOf(profile_).structField("player").structField("state").structField("character").structField("m_SpawnData");
 }
 
+u32 SaveManager::survivorIndex() const {
+    // The active PlayerDna's name, read by 0x102D8FB0 when the next name is selected.
+    if (!hasProfile_) return 0;
+    return viewOf(profile_).structField("player").structField("state")
+        .structField("character").u32Field("name").value_or(0);
+}
+
 void SaveManager::newCharacterClear() {
     // 0x101BFCC0: +0xB00 = 0 (its DNA's name, id infos and spawn data are the rebirth's here, T88)
     if (!hasProfile_) return;
