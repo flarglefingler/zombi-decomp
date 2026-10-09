@@ -14,6 +14,8 @@ Part 5 of [../flow.md](../flow.md) (conventions there). The death sequence, waki
 
 `tools/check_death.py` runs a no-prior-save subway death into the Safe House, checks the STMF profile and loadout, continues in a fresh process, checks the recorded zombie and handover, checks John Doe, and checks Survival game over. `--loot-zombie T` is a tool switch invoking the corpse's handover; it bypasses the still-unmirrored real loot screen. `--survival` is the menu's choice as a tool switch.
 
+The area-change check also exposed two lifecycle details: the tools' `--start` override is consumed only on the session's first placement, even when `0x102D93A0` makes a replacement actor; and the mission flags are restored from the save by `0x102E8A60` calling `0x101BE270` at the manager's init, after `WOR_Reinit` has reset the manager. `flow_area_nightmare` now places the replacement at the Safe House start and completes mission 19's first objective after the load.
+
 **Retail checks remaining:** record a death in a `ProhibitedPlayerZombie` zone and compare the corrected spawn point (`0x10288EA0`); die with a score on both sides of the enemy manager's evolved/super thresholds and inspect the old zombie (`0x10237C10`); compare the death movie's recap, fade and the real loot screen with this run; check the generated first/last name and age. The third-person death view and puppet wait for the inventory agent's puppet swap. `REBIRTH_Total.wog`'s Bink remains package 10's start/stop stand-in.
 
 ## 1. The death sequence [V]
