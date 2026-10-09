@@ -5,7 +5,7 @@
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/player/behaviour_player_hit_explosion.h"
 #include "rabbids/behaviours/behaviour_table.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"

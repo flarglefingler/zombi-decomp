@@ -5,7 +5,7 @@
 #include <cmath>
 
 #include "core/log.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"

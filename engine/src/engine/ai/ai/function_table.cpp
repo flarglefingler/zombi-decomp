@@ -5,6 +5,7 @@
 #include "dyn/natives.h"
 #include "io/input.h"
 #include "k3d/material_anim/material_anim_natives.h"
+#include "k3d/natives.h"
 #include "k3d/light_modifier.h"
 #include "k3d/visual/natives.h"
 #include "mth/float.h"
@@ -42,8 +43,13 @@ AIFunctionTable build() {
     t.ACT_TreeClear = act::ACT_TreeClear;
     t.ACT_TreeGet = act::ACT_TreeGet;
     t.CAM_View3Dto2D = cam::CAM_View3Dto2D;
+    t.CAM_ViewFlagsSet = cam::CAM_ViewFlagsSet;
     t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
     t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
+    t.CAM_ViewRectSet = cam::CAM_ViewRectSet;
+    t.K3D_RatioSet = k3d::K3D_RatioSet;
+    t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;
+    t.K3D_LodOffsetSet = k3d::K3D_LodOffsetSet;
     t.DYN_FlagsSet = dyn::DYN_FlagsSet;
     t.DYN_FrictionGet = dyn::DYN_FrictionGet;
     t.DYN_FrictionModel_MinSpeedSet = dyn::DYN_FrictionModel_MinSpeedSet;
@@ -135,6 +141,7 @@ AIFunctionTable build() {
     t.OBJ_VecLocalToGlobal = obj::OBJ_VecLocalToGlobal;
     t.SND_InstanceIsPlaying = snd::SND_InstanceIsPlaying;
     t.SND_InstanceStop = snd::SND_InstanceStop;
+    t.SND_InstanceRqPlay = snd::SND_InstanceRqPlay;
     t.SND_Play = snd::SND_Play;
     t.TIME_Get = time_::TIME_Get;
     t.TIME_GetDT = time_::TIME_GetDT;
@@ -239,6 +246,7 @@ AIFunctionTable build() {
     t.WOR_UnPauseApply = wor::WOR_UnPauseApply;
     t.WOR_Reinit = wor::WOR_Reinit;
     t.WOR_PauseIsActive = wor::WOR_PauseIsActive;
+    t.WOR_MDFGetByID = wor::WOR_MDFGetByID;
     t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
     return t;
 }

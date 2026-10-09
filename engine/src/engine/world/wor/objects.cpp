@@ -465,6 +465,12 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
     return n;
 }
 
+obj::Modifier* Objects::worldModifierById(u32 type, i32 id) const {
+    for (auto it = worldModifiers_.rbegin(); it != worldModifiers_.rend(); ++it)
+        if ((*it)->type() == type && (*it)->id() == id) return it->get();
+    return nullptr;
+}
+
 size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
     // 0x610FD0's part for the objects: the dropped worlds' objects destroyed (their gamecode instances'
     // destructors run at the flush, 0x632A60), their own modifiers destroyed now ([I] after the object
@@ -656,6 +662,9 @@ void Objects::prepare() {
         if (o->zd_appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
     }
+    // (0x63B910's end: [I] the worlds' own modifiers' 0x6A2270 before it isn't mirrored) the
+    // listeners of event 0x1000000 (0x463950): the views manager's views
+    if (users_) users_->prepareEnd();
 }
 
 obj::ObjectRef* Objects::refMake(obj::GameObject& o) {

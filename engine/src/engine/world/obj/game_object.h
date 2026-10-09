@@ -117,7 +117,7 @@ public:
     u32 flags = 0;
     // OBJ_ControlApplySet (0x6CD450): control bit 0x8 set or cleared, then 0x632BA0 when it
     // changed. [I] 0x632BA0 isn't traced: 0x400 follows 0x8 (these objects have no fathers).
-    void zd_ControlApplySet(bool apply);
+    void zd_ControlApplySet(bool apply) override;  // vt+0x6C (0x710E20)
     // OBJ_ControlSet (0x6CD790): control |= set, &= ~clear; then the applied bit (0x632BA0: 0x400
     // follows 0x8) and the rendered bit (0x632D10: 0x40 follows 0x20), each handing the change on as
     // zd_ControlApplySet / zd_ControlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's

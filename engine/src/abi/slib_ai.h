@@ -19,6 +19,9 @@ public:
     // 0x20, 8 -> 4, 4 -> 1, 0x20 -> 0x10, and 2 when bit 1 is clear; 0x20 always), `owner` the
     // kit its switch values come from, and returns the instance's handle (0 when nothing plays).
     virtual i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) = 0;
+    // vt+0x68 (0xC32D60 -> 0x5D5560(2)): the instance's stop request (its fade-out inserts run),
+    // SND_InstanceStop's.
+    virtual void zd_InstanceStop(i32 instance) = 0;
     // vt+0x88 (0xC32B90): ids 0x6E..0x7D set the instance's parameter id - 0x6E, ids 0x96..0xB5
     // the global parameter id - 0x96 (the instance ignored).
     virtual void zd_InstanceParamSet(i32 instance, u32 id, f32 value) = 0;
@@ -27,6 +30,17 @@ public:
     virtual void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) = 0;
     // vt+0xEC (0xC33180): a bank's item, null past its end.
     virtual const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) = 0;
+    // The listeners (SLib's 16, 0xD0 bytes each from +0x3070), which the views manager sets at the
+    // frame's end from its views' cameras (0x102E0C10):
+    // vt+0x110 (0xC333E0 -> 0x5E1010, while SLib's +0x1808 is set): listener `listener`'s position
+    // fixed (+0x3070) and its position object (+0x30B4) dropped
+    virtual void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) = 0;
+    // vt+0x118 (0xC333C0 -> 0x5E0FA0): listener `listener`'s object (+0x30AC; its position and
+    // orientation objects, +0x30B4 / +0x30B0, too), held by a count (0x5E6700, the previous one's
+    // let go, 0x5E6750)
+    virtual void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) = 0;
+    // vt+0x148 (0xC337B0): the object SLib's environment part (+0x181C, its +0x108) listens from
+    virtual void zd_EnvironmentListenerSet(zd_OBJ* object) = 0;
 
 protected:
     ~ai() = default;

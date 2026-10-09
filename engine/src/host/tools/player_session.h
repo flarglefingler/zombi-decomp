@@ -19,6 +19,7 @@
 #include "io/pad.h"
 #include "k3d/scene.h"
 #include "k3d/texture_projector_manager.h"
+#include "cam/display_interface.h"
 #include "lyn/user_manager.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics.h"
@@ -330,6 +331,7 @@ private:
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
     lyn::UserManager users_;
+    cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     std::unique_ptr<ai::Universe> universe_;

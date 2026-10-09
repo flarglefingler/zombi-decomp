@@ -62,6 +62,11 @@ public:
     bool zd_CrosshairShown() const { return true; }
     // 0x10288D60: the move stick read for the crosshair (byte +0x28, the +0x518 one's without +0xF5)
     bool zd_StickRead() const { return true; }
+    // 0x10288CB0 / 0x10288C60 (bytes +0x2A / +0x2C): the views manager's display modes add the
+    // second display word's 0x10000 / 0x20000 without them (0x102E0040). [I] What they stand for
+    // isn't traced
+    bool zd_Allows2A() const { return true; }
+    bool zd_Allows2C() const { return true; }
 
     // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
     static GameManager* instance();

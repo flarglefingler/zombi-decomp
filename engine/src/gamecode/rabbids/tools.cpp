@@ -32,7 +32,7 @@
 #include "rabbids/mat_anim_group.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/paf.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"

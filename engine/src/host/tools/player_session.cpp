@@ -64,6 +64,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
+    registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
@@ -115,6 +116,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
         if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+        // The views manager (Mng_Viewport.obj, in _kit_fixe, [I] by name): the views' cameras and
+        // displays, which the player's camera slots lay out (0x1019A7C0 -> 0x102DF440)
+        if (!objects_.load(requireKey(library, "Mng_Viewport.obj"))) LOG_WARN("player: no views manager");
         if (!objects_.load(requireKey(library, "PC_SoundBank_Male_01.obj"))) LOG_WARN("player: no sound bank object");
         // The game materials' manager (Mng_GMat.obj, in the kit world _kit_interne, [I] by name),
         // whose ground ray the footsteps and landings read the surface with
@@ -371,12 +375,13 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // 0x61DDA0, whatever the pause), the worlds' own modifiers (the AI manager), then, unless the
     // world is paused (WOR_PauseApply), the actor (PC_Actor.obj's copy, rank 10), its puppet (the
     // actor's + 1: its DYN, its AI, its action kit and the kit's after-apply callback), the kit's
-    // managers (32), the camera (50) and the viewport, then the listeners of the pass's end (the
-    // torch, 0x4632E0); then the old transforms (0x610BE0); the world's callbacks of event 1
-    // after the physics step (0x6056B0(1): the actor's AfterPhysics_CB, which follows its puppet
-    // and plays the animation's sound signals); and before the frame renders (0x63BC00) the
-    // visible objects' modifiers' vt+0x3C (0x63B910: the action kits drop the signals that ended)
-    // and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
+    // managers (32: the views manager's views' focal), the camera (50), then the listeners of the
+    // pass's end (the torch, 0x4632E0); then the old transforms (0x610BE0); the world's callbacks
+    // of event 1 after the physics step (0x6056B0(1): the actor's AfterPhysics_CB, which follows
+    // its puppet and plays the animation's sound signals); and before the frame renders
+    // (0x63BC00) the visible objects' modifiers' vt+0x3C (0x63B910: the action kits drop the
+    // signals that ended), the listeners of event 0x1000000 (0x463950: the views take their
+    // cameras' matrices) and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
     // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
     objects_.pass(dt);
     objects_.endFrame();

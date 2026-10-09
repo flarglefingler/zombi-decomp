@@ -22,6 +22,9 @@ void WOR_UnPauseApply(i64 level, i64 unused, i64 now, i64 flag);
 void WOR_Reinit();
 // 0x6B3160: the pause of level 0 (0, 0) or 1 (1, 0); false for anything else
 i64 WOR_PauseIsActive(i64 level, i64 second);
+// 1812, 0x755970 -> 0x6CC350: the worlds' own modifier of that class (the integer's low 16 bits)
+// and ID, null for none (wor::Objects::worldModifierById)
+zd_MDF* WOR_MDFGetByID(i64 type, i64 id);
 // 0x6CEFA0 (an OBJ_ native on the world): the world's object of that key (DAT_00DB9258 vt+0x28), null
 // when it has none. [I] The level's objects are the scene's until named (docs/deviations.md T22): one
 // the level placed is taken into the world now (wor::Objects::levelObject without the model)

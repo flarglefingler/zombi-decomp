@@ -1,7 +1,7 @@
 #include "rabbids/player/player_manager.h"
 
 #include "core/log.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/flow/key_by_mission.h"
@@ -235,7 +235,7 @@ bool PlayerManager::createPlayer() {
     actor->setManager(this);
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328)
     player_.controller = this;
-    player_.camera = camera;
+    player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     player_.actor = actor;
     actor->setPlayer(&player_);
     // 0x100E2BD0's start: the inventory (PlayerInventory.obj's copy) and its game player. [I] Here

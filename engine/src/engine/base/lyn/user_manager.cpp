@@ -24,16 +24,27 @@ void UserManager::zd_UserRemove(zd_LyNUser* user) {
     users_.erase(std::remove_if(users_.begin(), users_.end(), [&](const auto& u) { return u.first == user; }), users_.end());
 }
 
-void UserManager::objectPassEnd() {
-    // 0x4632E0: every listener with event 0x2000, in list order (a listener added meanwhile is
-    // called too: the count is read again each step)
+template <typename Call>
+void UserManager::dispatch(u32 event, Call call) {
+    // Every listener with the event, in list order (a listener added meanwhile is called too: the
+    // count is read again each step)
     dispatching_ = true;
     for (size_t i = 0; i < users_.size(); i++)
-        if (users_[i].second & kObjectPassEnd) users_[i].first->zd_ObjectPassEnd();
+        if (users_[i].second & event) call(users_[i].first);
     dispatching_ = false;
     const std::vector<zd_LyNUser*> removed = std::move(removed_);
     removed_.clear();
     for (zd_LyNUser* u : removed) zd_UserRemove(u);
+}
+
+void UserManager::objectPassEnd() {
+    // 0x4632E0: event 0x2000
+    dispatch(kObjectPassEnd, [](zd_LyNUser* u) { u->zd_ObjectPassEnd(); });
+}
+
+void UserManager::prepareEnd() {
+    // 0x463950: event 0x1000000
+    dispatch(kPrepareEnd, [](zd_LyNUser* u) { u->zd_PrepareEnd(); });
 }
 
 }  // namespace lyn

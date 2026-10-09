@@ -2,7 +2,7 @@
 
 #include <cmath>
 
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet/steering.h"

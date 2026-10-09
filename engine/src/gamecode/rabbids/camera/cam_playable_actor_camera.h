@@ -1,22 +1,22 @@
 #pragma once
 
-#include "abi/ai_model.h"
 #include "abi/handles.h"
 #include "core/math.h"
+#include "rabbids/camera/cam_base_camera.h"
 #include "reflx/reflection.h"
 
 // rabbids::CAM_PlayableActorCamera (CineCAM_mesh.obj's AI, registration 0x10195CD0, vtable
-// 0x10335B18): the player's camera. Its view is the target puppet's head frame (the CamProp1
-// bone), in two modes: 1, the first person (from the start), and 2, asked for by the grab's kills
-// and the player's death (0x10193630) and left at the paired actions' ends (0x101935F0), which in
-// the third person would move the view by m_CamMode and blend the focal toward the mode's. For
-// the first-person puppet the switches only blend, and with CineCAM_mesh's data (times 0, factor
-// curves falling to 0) the view and the focal stay as they are. The view is set as the camera
-// object's matrix; the viewport takes the object's matrix and the field of view from the focal
-// (0x102E0A60, 0x102E0C10). docs/player.md, Camera.
+// 0x10335B18; base rabbids::CAM_CinematicCamera, [I] not mirrored (its m_TargetBone, the CCTV mode's
+// object and offset, m_EmptyObject), and so rabbids::CAM_BaseCamera, cam_base_camera.h): the
+// player's camera, in its game player's camera slot 0. Its view is the target puppet's head frame
+// (the CamProp1 bone), in two modes: 1, the first person (from the start), and 2, asked for by the
+// grab's kills and the player's death (0x10193630) and left at the paired actions' ends
+// (0x101935F0), which in the third person would move the view by m_CamMode and blend the focal
+// toward the mode's. For the first-person puppet the switches only blend, and with CineCAM_mesh's
+// data (times 0, factor curves falling to 0) the view and the focal stay as they are. The view is
+// set as the camera object's matrix; the views manager's views take it (rabbids::ViewportManager:
+// the focal 0x102E0A60, the matrix at the frame's end 0x102E0C10). docs/player.md, Camera.
 namespace rabbids {
-
-class PlayableActor;
 
 // The parameters of a mode-2 switch by request 3 (0x10193060), the struct 0x100F46A0 makes (these
 // defaults) and 0x10192EA0 copies into the camera's +0x27C. Negative times and focal take the
@@ -34,26 +34,31 @@ struct zd_CamModeParams {
     bool collide = true;        // +0x80: the camera's +0x238
 };
 
-class CAM_PlayableActorCamera final : public ai::Model {
+class CAM_PlayableActorCamera final : public CAM_BaseCamera {
 public:
     static constexpr const char* kClassName = "rabbids::CAM_PlayableActorCamera";
 
     explicit CAM_PlayableActorCamera(const reflx::View& camera);
 
-    // vt+0x10 (0x10192170): 0x10190E80 (apply rank 50, no blend, no zoom, the blend's start
-    // matrix the identity), the camera object's action kit, not dead.
+    // vt+0x10 (0x10192170): the base's (0x10190E80: apply and render ranks 50, no blend, no zoom,
+    // the blend's start matrix the identity), the camera object's action kit, not dead.
     void zd_Reset() override;
     // vt+0x14 (0x10195860): first person, the data's blend times kept, no request.
     void zd_Init() override;
-    // vt+0x1C (0x10195AC0): the view (0x10190C40), then the viewport.
+    // vt+0x1C (0x10195AC0): the base's update (0x10190C40: the target puppet's head frame, the
+    // modes, the blend; the player's spawn also runs it, with no time).
     void zd_Update(f32 dt) override;
-
-    // 0x10190970: the actor the camera follows (whose puppet gives the head frame).
-    void setTarget(PlayableActor* actor) { target_ = actor; }
-    // 0x10190C40: the view from the target's puppet (its head frame, the modes, the blend),
-    // orthonormalised and set on the camera object; then the viewport. (The player's spawn also
-    // runs it, with no time.)
-    void update(f32 dt);
+    // vt+0x50 (0x10193660): the base's; then, with the game flags' bits 3, 4 and 8 clear and the game
+    // manager's HUD gauges shown (0x10288C10), the game manager's 0x10289BA0 (its +0x4EC list's
+    // scanned objects, 0x101DF630: [I] not mirrored, the scanner's, docs/deviations.md T71)
+    void frameEnd() override { CAM_BaseCamera::frameEnd(); }
+    // vt+0x54 (0x10192140, the cinematic camera's): m_EmptyObject's copy (+0xAC) when there's one,
+    // else its own object. [I] m_EmptyObject is null in CineCAM_mesh's data: its own
+    zd_OBJ* viewObject() const override { return object; }
+    // vt+0x58 (0x101944A0): the base's (0x10190A00), then for context 0 mode 1 (+0x1E8, +0x1E4),
+    // for 1 mode 2 with no blend and +0x1EC set, for another no blend and +0x1EC set. The camera's
+    // own switches call the base's alone
+    void contextSet(i32 context) override;
 
     // The requests, taken by the view's next update (0x10194DE0; the last one asked wins):
     // 0x101935F0: back to mode 1; `noBlend` (+0x2A8) keeps +0x1EC clear.
@@ -68,8 +73,6 @@ public:
     bool dead() const { return dead_; }
     // +0x1E8: 1 first person, 2 the other modes.
     i32 mode() const { return mode_; }
-    // +0x38: what's left of the blend (behaviour 0x43 waits for 0)
-    f32 blend() const { return blend_; }
     // +0x1ED (the parameters' +0x2D)
     void zd_Flag1EDSet(bool on) { flag1ED_ = on; }
     // +0x154..+0x160: the view's limits (−1, 1, −1, 1 from the init; behaviour 0x43 sets them
@@ -81,22 +84,9 @@ public:
         limits_[3] = d;
     }
 
-    // The vertical field of view in radians before CAM_ViewFocalSet clamps it (0x102E0A60):
-    // zoom · m_Focale_Current · the FOV option (degrees) · π/180.
-    f32 focal(int fovOptionDegrees) const;
-
-    f32 focaleCurrent = 1;  // m_Focale_Current (+0x28)
-    f32 zoom = 1;           // +0x34: 1 / the running zoom (PlayableActor::updateRunningZoom)
-
 private:
     // vt+0x44 (0x10194DE0): the requests, the view relative to the puppet, the modes' changes.
-    void view(core::Mat4& m, f32 dt);
-    // 0x10190AD0: the blend from +0x40 to the view, and the focal.
-    void blend(core::Mat4& m, f32 dt);
-    // 0x10190A30
-    void blendStart(const core::Mat4& from, f32 time, f32 focalTo, zd_MTH_tt_Curve* curve);
-    // 0x10190A00 (vt+0x58 of the base)
-    void thirdFlagSet(i32 on);
+    void view(core::Mat4& m, f32 dt) override;
     // 0x10192FE0, 0x101934B0, 0x10193060: the switches the view makes from the requests.
     void firstPersonSet(bool noBlend);
     void thirdPersonSet(i32 camMode);
@@ -104,8 +94,6 @@ private:
     // The end of a switch to mode 2 (0x101934B0 / 0x10193060): the pad's rumble m_Rumble_Decorpo
     // ([I] not mirrored, 0x10194510).
     void thirdPersonEnd();
-
-    PlayableActor* target_ = nullptr;  // +0x30
 
     // The data's (CineCAM_mesh.reflx)
     f32 firstToThirdTime_ = 0;                     // m_FirstToThirdBlendTime (+0xBC)
@@ -127,12 +115,6 @@ private:
     // The state
     zd_MDF* kit_ = nullptr;          // +0xB0: the camera object's action kit (the shakes)
     bool dead_ = false;              // +0xB4
-    i32 third_ = 0;                  // +0x2C (0x10190A00)
-    f32 blend_ = 0;                  // +0x38: what's left of the blend, 1 -> 0
-    f32 blendTime_ = 0;              // +0x3C
-    core::Mat4 blendFrom_;           // +0x40
-    f32 focalFrom_ = 0, focalTo_ = 0;  // +0x80, +0x84
-    zd_MTH_tt_Curve* blendCurve_ = nullptr;  // +0x88
     core::Mat4 relFirst_;            // +0x164: the first-person view in the puppet's frame
     core::Mat4 relThird_;            // +0x1A4: the other modes' (never set in first person)
     i32 prevMode_ = 0;               // +0x1E4

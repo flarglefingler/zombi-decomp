@@ -45,11 +45,15 @@ struct AIFunctionTable {
     f32 (*ACT_ItemSpeedGet)(zd_MDF* kit, i64 action, i64 item);  // 159, exe 0x7FB660: the item's track list's m_speed times its f32_FreqMul (0 for an item with a tree)
     void* zd_unused_160_198[39];
     void (*CAM_View3Dto2D)(i64 viewport, const core::Vec3* position, core::Vec3* out);  // 199, exe 0x649DF0: the point in the viewport's view (0x48C7A0): x and y from 0 to 1 across the screen (2^31 behind), z its depth
-    void* zd_unused_200_203[4];
+    void* zd_unused_200_201[2];
+    void (*CAM_ViewFlagsSet)(i64 viewport, i64 set, i64 clear);  // 202, exe 0x64A020: the viewport's flags (+0x164, 0x6155A0) = (flags & ~clear) | set, the integers' low words
+    void* zd_unused_203_203[1];
     void (*CAM_ViewFocalSet)(i64 viewport, f32 focal);  // 204, exe 0x64A190: the viewport's vertical field of view (rad), clamped to 0.05..2.8
     void* zd_unused_205_207[3];
     void (*CAM_ViewMatrixSet)(i64 viewport, zd_OBJ* camera);  // 208, exe 0x64A4C0: the viewport's view from the camera object's matrix
-    void* zd_unused_209_403[195];
+    void* zd_unused_209_209[1];
+    void (*CAM_ViewRectSet)(i64 viewport, f32 x, f32 y, f32 w, f32 h);  // 210, exe 0x64A8C0: the viewport's rectangle on its display (+0x154..+0x160: x, y, width, height)
+    void* zd_unused_211_403[193];
     void (*DYN_CrossableSet)(zd_MDF* dyn, i64 set, i64 clear);  // 404, exe 0x7B2460: the DYN's crossable mask (+0x2BC) |= set, &= ~clear
     i64 (*DYN_FlagsGet)(zd_MDF* dyn);  // 405, exe 0x7B2600: the DYN's flags (+0x308; 0x10000000: its last apply ran out of iterations)
     void (*DYN_FlagsSet)(zd_MDF* dyn, i64 set, i64 clear);  // 406, exe 0x7B2790: the DYN's flags |= set, &= ~clear
@@ -97,7 +101,9 @@ struct AIFunctionTable {
     i64 (*IO_MouseButtonPressed)(i64 buttonMask);  // 589, exe 0x6BE0A0: the mouse button is held (1 left, 2 right, 4 middle; 8 the wheel up, 16 down: 0x45F0F0)
     void* zd_unused_590_590[1];
     void (*IO_MouseMove)(core::Vec3* move);  // 591, exe 0x6BE180: the mouse's move since the last frame, in counts (x right, y down)
-    void* zd_unused_592_611[20];
+    void* zd_unused_592_602[11];
+    void (*K3D_RatioSet)(i64 ratio);  // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the integer's low word
+    void* zd_unused_604_611[8];
     i64 (*LIG_TypeGet)(zd_MDF* light);  // 612, exe ?: the light modifier's .lig type byte (+0xC0)
     void* zd_unused_613_619[7];
     i64 (*MATANIM_CreateInstanceAnim)(zd_MDF* visual, i64 sub);  // 620, exe 0x7D5460: the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one (0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it
@@ -222,7 +228,9 @@ struct AIFunctionTable {
     i64 (*SND_InstanceIsPlaying)(i64 instance);  // 1517, exe 0x810400: the instance's state: 0 none or ended, 1 playing, 3, 5, 8 (slib::ai vt+0x74)
     void* zd_unused_1518_1521[4];
     void (*SND_InstanceParamSet)(i64 instance, i64 id, f32 value);  // 1522, exe 0x8109A0: ids 0x6E..0x7D: the instance's parameter id - 0x6E; ids 0x96..0xB5: global parameter id - 0x96 (slib::ai vt+0x88)
-    void* zd_unused_1523_1527[5];
+    void* zd_unused_1523_1524[2];
+    i64 (*SND_InstanceRqPlay)(zd_MDF* kit, i64 item);  // 1525, exe 0x810FA0: plays item `item` of the kit's bank 0 with no owner (0x812720(kit, 0, item, 0, 1): SND_Play's with flags 0); the instance
+    void* zd_unused_1526_1527[2];
     void (*SND_InstanceStop)(i64 instance);  // 1528, exe 0x811360: stops the instance (slib::ai vt+0x68; its fade-out inserts run)
     void* zd_unused_1529_1537[9];
     i64 (*SND_Play)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1538, exe 0x811E80: plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, following `owner`; the instance
@@ -237,7 +245,9 @@ struct AIFunctionTable {
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
     void* zd_unused_1694_1757[64];
     zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
-    void* zd_unused_1759_1814[56];
+    void* zd_unused_1759_1811[53];
+    zd_MDF* (*WOR_MDFGetByID)(i64 type, i64 id);  // 1812, exe 0x755970: the worlds' own modifier of that class (u16) and ID, the worlds from the last one (0x6CC350 -> 0x6A2900), null for none
+    void* zd_unused_1813_1814[2];
     void (*WOR_PauseApply)(i64 level, i64 unused, i64 now, i64 flag);  // 1815, exe 0x6B3060: the world's pause of level 0 or 1 (0x601720: its objects out of the pass, the physics stopped), at once when now or flag, else at the end of the world's frame (+0x7608)
     void* zd_unused_1816_1821[6];
     void (*WOR_Reinit)();  // 1822, exe 0x6B3650: the world's reinit at the end of its frame (+0x7600; 0x601880: its own modifiers' vt+0x1C and vt+0xCC)
@@ -313,9 +323,12 @@ struct AIFunctionTable {
     void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 v0, i64 v1);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450), most others do nothing (0xBC68D0)
     void* zd_unused_2410_2410[1];
     zd_OBJ* (*OBJ_DuplicatePosSet)(zd_OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
-    void* zd_unused_2412_2413[2];
+    void* zd_unused_2412_2412[1];
+    void (*K3D_ClearUncoveredScreenSet)(i64 on, u32 colour);  // 2413, exe 0x6BE350: the screen's uncovered part cleared (0x479180: +0x2E4 on unless both words are 0) with the colour (+0x2E8)
     void (*OBJ_DestroyRequest)(zd_OBJ* object);  // 2414, exe 0x6CDE20: the object destroyed (0x6CDCF0 with 1)
-    void* zd_unused_2415_2428[14];
+    void* zd_unused_2415_2425[11];
+    void (*K3D_LodOffsetSet)(i64 offset);  // 2426, exe 0x6BE470: the levels of detail's offset (DAT_00D9717C, a byte)
+    void* zd_unused_2427_2428[2];
     zd_OBJ* (*TBL_ObjGetById)(zd_MDF* table, i64 channel, i64 id);  // 2429, exe 0x73AC20: the object the table links to that bone (its name's hash) with that id (0x6A0D50), null for none
     void* zd_unused_2430_2457[28];
     i64 (*SKL_RankByChannelGet)(zd_MDF* skeleton, i64 joint);  // 2458, exe 0x71A870: the bone's index in the skeleton (0x635660), -1 for none
@@ -376,8 +389,10 @@ static_assert(offsetof(AIFunctionTable, ACT_TreeClear) == 157 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeGet) == 158 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemSpeedGet) == 159 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_View3Dto2D) == 199 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_ViewFlagsSet) == 202 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewFocalSet) == 204 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, CAM_ViewMatrixSet) == 208 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, CAM_ViewRectSet) == 210 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_CrossableSet) == 404 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FlagsGet) == 405 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_FlagsSet) == 406 * sizeof(void*));
@@ -411,6 +426,7 @@ static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustPressed) == 585 * size
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonJustReleased) == 586 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseButtonPressed) == 589 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_MouseMove) == 591 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, K3D_RatioSet) == 603 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, LIG_TypeGet) == 612 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnim) == 620 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetFloat) == 621 * sizeof(void*));
@@ -428,17 +444,21 @@ static_assert(offsetof(AIFunctionTable, MDF_IsApply) == 661 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_OwnerGet) == 665 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Setf) == 668 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Seti) == 669 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatBlend) == 744 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(void*));
-static_assert(offsetof(AIFunctionTable, MTH_FloatBlend) == 744 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, NET_GetNodeCount) == 905 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, NET_NodeGetObj) == 917 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, NET_NodeGetPos) == 918 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, NET_ShortPathDijkstra) == 927 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BVCenterGet) == 1055 * sizeof(void*));
@@ -484,6 +504,7 @@ static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeo
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SND_InstanceRqPlay) == 1525 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
@@ -492,6 +513,7 @@ static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_MDFGetByID) == 1812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_PauseApply) == 1815 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_Reinit) == 1822 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_UnPauseApply) == 1825 * sizeof(void*));
@@ -538,7 +560,9 @@ static_assert(offsetof(AIFunctionTable, ZDE_OverlapSnPBvBvGetAllMdf) == 2404 * s
 static_assert(offsetof(AIFunctionTable, ZDE_OverlapBvPos) == 2406 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SetViewportVisibility) == 2409 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DuplicatePosSet) == 2411 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, K3D_ClearUncoveredScreenSet) == 2413 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_DestroyRequest) == 2414 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, K3D_LodOffsetSet) == 2426 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_ObjGetById) == 2429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_RankByChannelGet) == 2458 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_NodeActionIsFinished) == 2476 * sizeof(void*));

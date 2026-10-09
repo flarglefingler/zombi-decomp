@@ -18,8 +18,15 @@ public:
 
     // Event 0x2000, at the end of the object pass (wor::Objects::pass; 0x4632E0).
     void objectPassEnd();
+    // Event 0x1000000, at the end of the frame's preparation (wor::Objects::prepare; 0x463950).
+    void prepareEnd();
 
 private:
+    // 0x4632E0 / 0x463950: the listeners with the event, each its call (the count read again each
+    // step), then the ones taken out meanwhile removed (0x463260)
+    template <typename Call>
+    void dispatch(u32 event, Call call);
+
     std::vector<std::pair<zd_LyNUser*, u32>> users_;
     bool dispatching_ = false;          // +0x40
     std::vector<zd_LyNUser*> removed_;  // +0x18: taken out after the calls (0x463260)

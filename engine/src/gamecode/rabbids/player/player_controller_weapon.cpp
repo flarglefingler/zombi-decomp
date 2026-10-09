@@ -18,7 +18,7 @@
 #include "rabbids/behaviours/player/behaviour_push.h"
 #include "rabbids/behaviours/player/behaviour_shoot.h"
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_template.h"

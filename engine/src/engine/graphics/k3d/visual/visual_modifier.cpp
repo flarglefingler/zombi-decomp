@@ -20,6 +20,10 @@ VisualModifier::VisualModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const
       volume_(volume) {  // the loader's (0x7DCB00 -> 0x4D0760: the visual's)
     drawMask_ = vi_ ? vi_->drawMask : 0;
     viewportVisibility_ = vi_ ? vi_->viewportVisibility : 0xFFFF;
+    // 0x63EBC0 at the load: the render flag (+0xC & 8) the header's bit 2, for every object's (a
+    // copy takes its model's): CineCAM_mesh's camera mesh (header 0x21) doesn't draw though its
+    // object renders once it's a game player's camera (0x1019A7C0)
+    if (vi_) renderedSet((vi_->modifierFlags & 4) != 0);
 }
 
 VisualModifier::~VisualModifier() {

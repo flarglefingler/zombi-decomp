@@ -58,6 +58,20 @@ const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
     return reinterpret_cast<const zd_SLIB_Sound*>(&b->items[item]);
 }
 
+void SlibAi::zd_ListenerPositionSet(u32 listener, const core::Vec3* position) {
+    // 0xC333E0 -> 0x5E1010 (listener below 16). [I] SLib's +0x1808 taken as set
+    if (listener >= 16 || !position) return;
+    listeners_[listener].position = *position;
+    listeners_[listener].positionFixed = true;
+}
+
+void SlibAi::zd_ListenerObjectSet(u32 listener, zd_OBJ* object) {
+    // 0xC333C0 -> 0x5E0FA0 (listener below 16): the object for its position and orientation
+    if (listener >= 16) return;
+    listeners_[listener].object = object;
+    listeners_[listener].positionFixed = false;
+}
+
 i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
     // vt+0x38 (0xC32400): a multi-player's (SLib type 7) switch variable (0x5EB9D0), else −1
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);

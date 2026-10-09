@@ -68,6 +68,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/magic_box.cpp
   src/engine/animation/ani/modifier.cpp
   src/engine/graphics/cam/view.cpp
+  src/engine/graphics/cam/display_interface.cpp
   src/engine/base/io/input.cpp
   src/engine/base/io/pad.cpp
   src/engine/base/time/time.cpp
@@ -237,6 +238,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/material.cpp
   src/engine/graphics/k3d/visual/visual.cpp
   src/engine/graphics/k3d/curve.cpp
+  src/engine/graphics/k3d/natives.cpp
   src/engine/graphics/k3d/events.cpp
   src/engine/graphics/k3d/lensflare.cpp
   src/engine/graphics/k3d/light.cpp
@@ -420,11 +422,13 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
-  src/gamecode/rabbids/player/cam_playable_actor_camera.cpp
-  src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
+  src/gamecode/rabbids/camera/cam_base_camera.cpp
+  src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
+  src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/player/player_manager.cpp
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
+  src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
@@ -654,6 +658,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
+  src/gamecode/rabbids/managers/viewport_manager.cpp
+  src/gamecode/rabbids/managers/viewport_manager_layout.cpp
+  src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
@@ -694,7 +701,8 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
-                            src/gamecode/rabbids/player/cam_playable_actor_camera.cpp src/gamecode/rabbids/player/cam_playable_actor_camera_modes.cpp
+                            src/gamecode/rabbids/camera/cam_base_camera.cpp src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
+                            src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp src/gamecode/rabbids/managers/viewport_manager.cpp
                             src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp

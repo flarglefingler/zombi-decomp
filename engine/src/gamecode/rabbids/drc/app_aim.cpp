@@ -2,9 +2,11 @@
 
 #include <cmath>
 
-#include "rabbids/interfaces.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/hud/hud_element.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -12,12 +14,6 @@
 namespace rabbids {
 
 namespace {
-void readCameraFocal(void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
-    if (!instance) return;
-    const reflx::Reflected values(*instance, defaults);
-    *static_cast<f32*>(context) = values.view().f32Field("m_Focale_Current").value_or(1.0f);
-}
-
 std::vector<std::pair<i32, i32>> pairs(const reflx::View& values, const char* list, const char* first,
                                        const char* second) {
     std::vector<std::pair<i32, i32>> out;
@@ -85,7 +81,9 @@ void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
     if (currentType_ != 1) return;
-    if (!on) scopeEnd();
+    // Off: the closing phase at once (vt+0xA0(0), 0x101CF070 -> 0x101D74B0: the scope's end and its
+    // camera out of the game player's slot 1)
+    if (!on) closingStart(0.0f);
     if (on && player_ && player_->actor && player_->actor->puppet())
         // 0x101DB490 -> 0x101D8090 -> the actor's vt+0xA0 and the first-person
         // puppet's vt+0x150 (0x100726C0): bit 0 is removed from its viewport mask.
@@ -108,19 +106,25 @@ bool APPAim::zd_Vt84() const {
 }
 
 void APPAim::openingPhase(f32 dt) {
-    // 0x101D6CF0: mode 1 installs this object's CAM_BaseCamera on camera slot 1. The camera's
-    // m_DisplayTarget is 1 (DRC_AppSniper_Camera.reflx 33004E2D); the starting focal is 2^-2.
-    if (currentType_ != 1 || !player_ || !player_->camera) return;
+    // 0x101D6CF0: mode 1 installs this object's CAM_BaseCamera in the game player's camera slot 1
+    // (0x1019A7C0) with the zoom +0x2B8 and context 6, which the views manager puts in the TV's view
+    // 0 in place of the player's camera (0x102DFD80, its m_DisplayTarget 1 forced to 0; docs/
+    // player.md, Camera, The views); the starting zoom is 2^-m_Zoom_MinZoom.
+    if (currentType_ != 1 || !player_ || !player_->camera()) return;
     if (!scopeOpened_) {
         zoom_ = std::ldexp(1.0f, -zoomMin_);
         zoomAtMin_ = true;
-        // 0x102E0A60 multiplies the camera's +0x34 by +0x28. The second AI modifier of
-        // DRC_AppSniper.obj is CAM_BaseCamera; its shipped m_Focale_Current is 0.885.
-        if (zd_MDF* camera = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 1))
-            g_ai_EngineInterface->zd_ModelValuesRead(camera, readCameraFocal, &cameraFocal_);
         // +0x124 is the reference to the kit object already in the world. 0x101D6100 toggles
         // that object directly; 0x101D74B0 hides it, without destroying a copy.
         if (ironSightKey_ && g_ai_EngineInterface) ironSight_ = g_ai_EngineInterface->zd_KitObjectGet(ironSightKey_);
+        // [I] Of 0x101D6CF0's mode 1 part these aren't mirrored: the player camera's third person
+        // (0x10193630(0), with the puppets' swap), the game flags' 0xA5 (0x101A0850) and the
+        // controller's action set 1 (0x10196A90)
+        camera_ = instanceOf<CAM_BaseCamera>(object);  // 0x1001AE70
+        player_->cameraSet(1, camera_);
+        if (camera_) camera_->zoom = openingZoom_;
+        if (ViewportManager* views = ViewportManager::instance()) views->layout();
+        if (camera_) camera_->CAM_BaseCamera::contextSet(6);  // 0x10190A00
         scopeOpened_ = true;
     }
     scopeViewUpdate();
@@ -148,6 +152,9 @@ void APPAim::scopeZoomUpdate() {
     // approaches the max endpoint by 70% of the remaining distance per shown frame; min uses 30%.
     const f32 min = std::ldexp(1.0f, -zoomMin_), max = std::ldexp(1.0f, -zoomMax_);
     zoom_ = zoomAtMin_ ? zoom_ + (min - zoom_) * 0.3f : max + (zoom_ - max) * 0.7f;
+    // The game player's camera slot 1's +0x34, whose focal the views manager gives its view
+    // (0x102E0A60)
+    if (player_ && player_->cameras[1]) player_->cameras[1]->zoom = zoom_;
     // 0x101D7A80 writes opposite frame pairs to the two indicators as the zoom endpoint changes.
     if (zoom2Hud_ && zoom4Hud_) {
         zoom2Hud_->frameSet(zoomAtMin_ ? 2 : 1);
@@ -155,27 +162,31 @@ void APPAim::scopeZoomUpdate() {
         zoom2Hud_->flagsSet((zoom2Hud_->flags() & ~4u) | 8u);
         zoom4Hud_->flagsSet((zoom4Hud_->flags() & ~4u) | 8u);
     }
-    g_AIFunctionTable->CAM_ViewFocalSet(1, zoom_ * cameraFocal_);  // 0x102E0A60
 }
 
 void APPAim::closingPhase(f32 dt) {
-    // 0x101D74B0: the scope model and camera are taken out of display 1 and its HUD overlay
-    // hidden. The manager's switch owns the next display-1 camera.
+    // 0x101D74B0: the scope model hidden and its HUD overlay; the camera out of the game player's
+    // slot 1 (0x1019A7C0(1, 0)) and the views laid out again. [I] Not mirrored: the player camera's
+    // first person (0x101935F0(1), with the puppets' swap), the controller's action set 0
+    // (0x10196A90) and the worlds' volumes 0xCB..0xCD off (WOR_MDFGetByID, MDF_ControlApplySet)
     (void)dt;
-    if (currentType_ == 1) scopeEnd();
+    if (currentType_ == 1) {
+        scopeEnd();
+        if (player_) player_->cameraSet(1, nullptr);
+        if (ViewportManager* views = ViewportManager::instance()) views->layout();
+    }
     flags_ |= 1;  // base phase done
 }
 
 void APPAim::scopeViewUpdate() {
-    if (!player_ || !player_->camera || !object) return;
-    // 0x101D6100: the sniper's camera starts from the player camera's matrix. Its further
+    if (!player_ || !player_->camera() || !object) return;
+    // 0x101D6100: the sniper's camera starts from the player camera's matrix (its view object,
+    // vt+0x54); the views manager's view takes it at the frame's end (0x102E0C10). Its further
     // mouse/pad and optional gyro rotation is not mirrored yet (deviations.md T81); the static
     // scoped render checks hold the input still.
     core::Mat4 m;
-    player_->camera->object->zd_MatrixGetM44(&m);
+    player_->camera()->viewObject()->zd_MatrixGetM44(&m);
     object->zd_MatrixSetM44(&m);
-    g_AIFunctionTable->CAM_ViewFocalSet(1, zoom_ * cameraFocal_);  // 0x102E0A60, display target 1
-    g_AIFunctionTable->CAM_ViewMatrixSet(1, object);  // 0x102E0C10 for display target 1
     if (ironSight_) {
         // 0x101D6100: its copied view matrix is offset along its Y axis by +0x280, interpolated
         // from m_Model_OffsetY_MinZoom / MaxZoom by 0x101D7A80's zoom fraction.

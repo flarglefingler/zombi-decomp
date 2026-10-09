@@ -9,7 +9,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
-#include "rabbids/player/cam_playable_actor_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -385,7 +385,7 @@ void DRCManager::groupOneStart(i32 type) {
     // 0x102AC4F0
     PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!actor) return;
-    const CAM_PlayableActorCamera* cam = player_->camera;  // (0x100DF330(4): the game player's camera)
+    const CAM_PlayableActorCamera* cam = player_->camera();  // (0x100DF330(4): the game player's camera)
     sounds_.playItem(9, false, cam ? cam->object : nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
     (void)type;  // (0x18 with +0x6C1, the macro map's: no behaviour; [I] +0x6C1 is never set here)
     if (actor->isRunning(0x43) && !backpack_.null()) {
