@@ -16,7 +16,7 @@ namespace rabbids {
 namespace {
 // 0x101A4950: the loading screen's skip button (FIRe's player 9, "DisplaySkipButtonEvent" with the
 // shown or hidden texts and the menus' bank's prompt). [I] The event isn't sent: the loading movie
-// isn't loaded in the session (docs/deviations.md T79); the flow's log notes it
+// isn't loaded in the session (docs/deviations.md T80); the flow's log notes it
 void skipButtonShow(bool on) {
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "loading: the skip button %s", on ? "shown" : "hidden");

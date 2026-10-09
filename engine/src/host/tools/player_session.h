@@ -78,7 +78,7 @@ public:
     // state doesn't name in any slot dropped with their objects, own modifiers and navigation, the
     // scene, collision and sectors built again for the kept and the new slot-0 worlds, the new worlds'
     // objects, own modifiers and navigation loaded. [I] A whole rebuild of the host's level and no
-    // loading thread (docs/deviations.md T79). `changed`: the host's views of the new scene (its
+    // loading thread (docs/deviations.md T80). `changed`: the host's views of the new scene (its
     // renderer, its sound world), after the swap; the previous scenes and collisions are kept for the
     // session's life (the host's views and the destroyed objects' links point into them until the
     // frame's end)

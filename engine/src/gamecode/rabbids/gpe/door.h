@@ -52,7 +52,7 @@ public:
     ~Door() override;
     // 0x10158460's methods (vt+0x28; rabbids/gpe/door_methods.cpp): of its sixteen, the state tests.
     // [I] The others (Exec_OpenDoor, Exec_CloseDoor, the locks', Test_PlayerTryToOpen, Exec_Break...)
-    // aren't registered: a trigger naming one stays unbound (docs/deviations.md T79)
+    // aren't registered: a trigger naming one stays unbound (docs/deviations.md T80)
     static void methodsRegister();
 
     void zd_Reset() override;  // vt+0x10 (0x10157F80)

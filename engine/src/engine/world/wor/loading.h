@@ -9,7 +9,7 @@
 // exe's vtable 0xC8FF3C over the world's loader, PTR_DAT_00D32724 +0x4034..+0x4084): the states
 // loaded (+0x406C, +0x4070), a request's load, the commit and the status.
 //
-// [I] Synchronous (docs/gameplay/flow/plan.md 2, packages 1 and 4; docs/deviations.md T74, T79): the
+// [I] Synchronous (docs/gameplay/flow/plan.md 2, packages 1 and 4; docs/deviations.md T74, T80): the
 // exe loads on its loading thread keeping the current worlds and commits when allowed (0x60DE30),
 // the status going 1 -> 2 -> 3 -> 4. Here a request whose state is loaded already (the direct
 // start's, which asks for the boot's state with the session's kits) loads nothing and is committed

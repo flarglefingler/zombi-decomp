@@ -132,7 +132,7 @@ private:
     // +0x0C: the loading cinematic's instance (a rabbids::ActivatorEvent), which 0xE's enter starts and
     // its update reads: its m_UserCanSkip (+0x94) and whether it's over (+0xFC). [I] The class isn't
     // mirrored (docs/gameplay/flow/plan.md 2, package 10): its object and a stand-in for the two
-    // values (docs/deviations.md T79)
+    // values (docs/deviations.md T80)
     struct zd_LoadingCine {
         zd_OBJ* object = nullptr;
         bool userCanSkip = false;  // +0x94 m_UserCanSkip

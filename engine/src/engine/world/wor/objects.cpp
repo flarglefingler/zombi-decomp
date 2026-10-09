@@ -474,7 +474,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
         }
     // [I] The copies those objects made, and the copies those made (a spawner's zombie, its outfit, its
     // effects), destroyed with them: the exe deletes every copy at the loading's end (WOR_Reinit,
-    // 0x601BC0) and makes the player again, which isn't mirrored (docs/deviations.md T79); the copies
+    // 0x601BC0) and makes the player again, which isn't mirrored (docs/deviations.md T80); the copies
     // the session made (the player's) stay. They go as OBJ_DestroyRequest destroys (control 0x1000000:
     // an entity's BeforeDestroy_CB, its teardown out of the managers' lists, runs), [I] for the
     // managers' reset at the loading's end
@@ -493,7 +493,7 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
 void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
                        const std::vector<k3d::SceneAiObject>* placed) {
     // [I] The level's collision, sectors and placed objects built again for the worlds an area change
-    // keeps and adds (docs/deviations.md T79): the kept level objects' COBs linked to the new
+    // keeps and adds (docs/deviations.md T80): the kept level objects' COBs linked to the new
     // instances (by their object and .coi, as takeIn links them), every object placed again in the
     // new sectors, the placed objects' index rebuilt
     collision_ = collision;

@@ -1,5 +1,5 @@
 // The session's area change: the loader's commit of another level state (wor::Loading's swap;
-// docs/gameplay/flow/streaming.md 4, docs/deviations.md T79).
+// docs/gameplay/flow/streaming.md 4, docs/deviations.md T80).
 
 #include <algorithm>
 #include <unordered_set>

@@ -84,7 +84,7 @@ public:
     // [I] The world's order of the objects it took in (wor::Objects::add, from 1), and the one being
     // applied in the object pass when this one came in (0 none: the universe, the worlds' modifiers,
     // the callbacks, a load), which an area change's unload follows to the copies a dropped object
-    // made (wor::Objects::worldsDrop; docs/deviations.md T79)
+    // made (wor::Objects::worldsDrop; docs/deviations.md T80)
     u32 zd_serial = 0;
     u32 zd_maker = 0;
     u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)

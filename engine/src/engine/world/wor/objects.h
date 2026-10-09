@@ -121,11 +121,11 @@ public:
     // taken in from them destroyed (obj::GameObject::zd_worldKey) and their own modifiers destroyed;
     // how many objects. [I] With them the copies they made, and those copies' copies
     // (obj::GameObject::zd_maker), for the copies the loading's end deletes (0x601BC0); the session's
-    // (the player's) stay (docs/deviations.md T79)
+    // (the player's) stay (docs/deviations.md T80)
     size_t worldsDrop(const std::unordered_set<u32>& worlds);
     // How many copies the area changes' unloads destroyed with their makers (tools' logs)
     size_t copiesDropped() const { return copiesDropped_; }
-    // [I] An area change's level built again (docs/deviations.md T79): its collision, sectors and placed
+    // [I] An area change's level built again (docs/deviations.md T80): its collision, sectors and placed
     // objects, the kept objects' COBs linked again and every object placed again
     void levelSet(cob::World* collision, const k3d::SectorSystem* sectors, const std::vector<k3d::SceneAiObject>* placed);
     // The world modifiers loaded without their init, initialised now in the order they came in.
