@@ -138,6 +138,11 @@ RENDERS=(
   "subway_hanged_rope||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -38.4,-28.2,63.95,180 --play-input 300~.;1~.~0,-90;29~."
   # the supermarket basement's litter hanging by the generator room: the data's (known-bugs.md #104)
   "supermarket_basement_litter||--wog M02_SupermarketEXTtoSupermarketIN --play --play-start 173.6,169.6,-2.6,175 --play-input 30~."
+  # the supermarket's strip curtain and the freezer's carcasses swinging after the player walked
+  # through and into them (bone-linked MOTION bodies posing their skinned meshes; the carcasses
+  # hang from their hooks' keyframed bodies by the joints other objects' files name, 0x7C2DA0)
+  "strip_curtain_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-start 184.663,179.654,2.179,15.4 --play-input 30~.;90~W;5~. --play-camera 183.9,179.45,3.9,15.4,-5"
+  "freezer_carcass_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-start 203.418,187.850,2.180,121.5 --play-input 30~.;90~W;10~. --play-camera 203.9,187.0,4.0,121.5,0"
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
@@ -363,6 +368,8 @@ TEXTS=(
   "prop_package_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
   "prop_cone_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
   "prop_drum_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
+  "strip_curtain_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 184.663,179.654,2.179,15.4 --input 30~.;90~W;120~. --every 20 --motion RideauPlastique"
+  "freezer_carcass_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 203.418,187.850,2.180,121.5 --input 30~.;90~W;120~. --every 10 --motion RottenMeat_Base"
   # the weapons' hits on the props (MOTION package 7: the queries on MOTION's bodies): a pistol shot
   # pushes the package (0x1003C2E0), a bat swing knocks the office chair (0x100675AC)
   "pistol_prop_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"

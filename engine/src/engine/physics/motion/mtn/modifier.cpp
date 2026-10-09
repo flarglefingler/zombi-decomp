@@ -1,5 +1,6 @@
 #include "motion/mtn/modifier.h"
 
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 
@@ -31,8 +32,12 @@ Modifier::~Modifier() {
     // vt+0x14 (0x751E80), then the entity destroyed (0x750E90) with its bodies (and so the
     // library joints); the constraints after
     removeFromWorld();
-    // [I] Its pending effectors and evolving bodies out of the world's lists (the teardown's own
-    // path isn't traced)
+    // [I] The other modifiers' constraints attached to its bodies (+0x70) let go of it, and its
+    // pending effectors and evolving bodies leave the world's lists (the teardown's own path isn't
+    // traced)
+    for (MtnConstraint* c : attached_)
+        if (&c->own != this) c->targetLost();
+    std::erase_if(attached_, [&](const MtnConstraint* c) { return &c->own != this; });
     if (entity_ && Physics::instance()) {
         PhysicsWorld& w = entity_->managerWorld();
         w.cancelEffectors(*this);
@@ -149,6 +154,13 @@ void Modifier::addToWorld() {
     for (auto& b : bodies_)
         if (b->wrapper()) b->wrapper()->setInserted(true);  // 0x752160(1)
     for (auto& c : constraints_) c->createJoint();  // 0x7C3590
+    // Then the constraints attached to its bodies (+0x70): another object's, made before it entered
+    for (size_t i = 0; i < attached_.size(); i++) attached_[i]->createJoint();
+}
+
+void Modifier::attachedRemove(MtnConstraint* c) {
+    // 0x73EEF0
+    if (auto it = std::find(attached_.begin(), attached_.end(), c); it != attached_.end()) attached_.erase(it);
 }
 
 void Modifier::removeFromWorld() {

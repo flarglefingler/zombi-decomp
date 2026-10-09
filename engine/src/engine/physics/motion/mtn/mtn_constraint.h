@@ -20,12 +20,20 @@ struct MtnConstraint {
     MtnConstraint(const MtnConstraint&) = delete;
     MtnConstraint& operator=(const MtnConstraint&) = delete;
 
-    // 0x7C2DA0: the owner object's MOTION modifier of the given rank (0x6339A0(0x44, rank)) linked
-    // (0x7C48C0) with the attached body's index; none when the object has no such modifier. [I] The
-    // owner key names a resource (DAT_00DB9258 vt+0x28) that isn't resolved: the engine takes the
-    // modifier's own object (the ragdolls' constraints join bodies of their own file), and a level
-    // component without an object its own bodies (docs/deviations.md T55 (1))
+    // 0x7C2DA0: the owner object, the loader's resource of the info's key (DAT_00DB9258, loa::Interface
+    // vt+0x28 = 0xB92EE0 -> 0xB88A00: the world's object of that key, as OBJ_IsLoaded), its MOTION
+    // modifier of the given rank (0x6339A0(0x44, rank)) linked (0x7C48C0) with the attached body's
+    // index; none when the object has no such modifier. [I] An owner key the world has no object of
+    // (the ragdolls' Zombie_Puppet_Fixed_Part_Ref.obj: a zombie's body is a copy) names the
+    // modifier's own object, and a level component without an object links its own bodies
+    // (docs/deviations.md T55 (1))
     void link();
+    // 0x7C48C0: a new target is linked: out of the old one's back list (+0x70, 0x73EEF0), into the
+    // new one's (0x857EC0), then the joint tried (0x7C3590)
+    void linkTo(Modifier* m, u32 index);
+    // [I] Its target is destroyed before it: the joint's wrapper let go (the library's joint goes
+    // with the bodies), no target
+    void targetLost();
     // 0x7C3590: the joint, made once when both bodies have wrappers in one world, differ and aren't
     // both static (0x7C2E20): the info's kind (vt+4: 0x7C3610 hinge, 0x7C3840 spherical, 0x72B1E0
     // point-to-point; 6-DOF [I] not made: no shipped file has one)

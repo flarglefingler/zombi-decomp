@@ -361,6 +361,9 @@ void MotionBody::writeBack() {
         const core::Mat4 p = father < 0 ? owner_.objectMatrix()
                                         : mth::mulAffine(skeleton->bone(s.bones()[size_t(father)].hash), owner_.objectMatrix());
         skeleton->localSet(data_.boneChannel, mth::mulRigidInverse(w, p));  // 0x73C930
+        // [I] A level object's skinned visual follows its skeleton once posed (wor::Objects::
+        // renderUpdate, docs/deviations.md T22 (1)): its bodies pose it as the gamecode's natives do
+        skeleton->zd_PosedSet();
     }
 }
 
