@@ -7,6 +7,8 @@ Uses the installed game Data and temporary save folders. No audio or game files 
 from pathlib import Path
 import os
 import re
+import shutil
+import struct
 import sys
 import tempfile
 
@@ -61,6 +63,29 @@ def main():
         assert "player zombie spawned at -11.000 -14.278" in continued
         assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
         print("ok  fresh-process continue restores the new survivor and the old zombie")
+
+        # Mng_Score.reflx's 500/2000 boundaries drive 0x102373B0. Change only the
+        # dead survivor's saved score, then let each fresh process spawn that corpse.
+        score_field = child(zombie, "ScoreWhenDead")
+        for score, expected, hp in ((499, None, None), (500, "evolved", 700),
+                                    (1999, "evolved", 700), (2000, "super", 950)):
+            scored = folder / f"score-{score}"
+            scored.mkdir()
+            for original in folder.glob("ZombiU_*"):
+                shutil.copy(original, scored / original.name)
+            raw = bytearray((scored / "ZombiU_data_0").read_bytes())
+            struct.pack_into("<I", raw, score_field.off, score)
+            size = len(raw) - 16
+            words = struct.unpack_from(f"<{size // 4}I", raw, 16)
+            struct.pack_into("<I", raw, 4, sum(words) & 0xFFFFFFFF)
+            (scored / "ZombiU_data_0").write_bytes(raw)
+            output = run(scored, "--continue", "0", "--input", "30 .", "--flow")
+            assert "player zombie spawned" in output
+            variant = re.search(r"death: player zombie score \d+, variant (\w+), hp (\d+)", output)
+            assert (variant[1] if variant else None) == expected, (score, variant)
+            if variant:
+                assert int(variant[2]) == hp, (score, variant[2])
+        print("ok  previous survivor evolves at score 500 and becomes super at 2000")
 
         john = folder / "john"
         john.mkdir()

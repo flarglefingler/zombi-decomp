@@ -126,9 +126,20 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     }
     std::vector<BunnyActor::PlayerZombieLootItem> loot;
     for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
+    // 0x102373B0 compares ScoreWhenDead (+0x98) with the ScoreManager's +0x54/+0x58,
+    // then calls 0x100960D0 or 0x100993E0. The shipped Mng_Score.reflx has 500 and 2000.
+    // The fake John Doe takes the stuck branch before this comparison.
+    if (!record->fake) {
+        if (record->score >= 2000) zombie_->superZombieSet(true);
+        else if (record->score >= 500) zombie_->evolvedSet(true);
+        if (zombie_->evolved() || zombie_->superZombie()) {
+            char variant[96];
+            std::snprintf(variant, sizeof(variant), "death: player zombie score %u, variant %s, hp %.0f",
+                          record->score, zombie_->superZombie() ? "super" : "evolved", zombie_->maxHealth());
+            note(variant);
+        }
+    }
     zombie_->playerZombieRecordSet(record->fake, loot);
-    // 0x102373B0 selects evolved/super from score against an unmirrored manager's +0x54/+0x58
-    // thresholds [I]. The opening's zero-score survivor remains ordinary.
     zd_FlowEvent log{zd_FlowEvent::kNote};
     std::snprintf(log.text, sizeof(log.text), "death: player zombie spawned at %.3f %.3f %.3f, fake %d, loot %zu",
                   record->position.x, record->position.y, record->position.z, record->fake ? 1 : 0, loot.size());

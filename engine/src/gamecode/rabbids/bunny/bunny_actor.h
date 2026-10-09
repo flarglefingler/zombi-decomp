@@ -146,6 +146,10 @@ public:
     f32 spitDamage() const { return spitDamage_; }            // +0x52C m_Spitter_DamageInYourFace
     bool evolved() const { return evolved_; }          // +0xD25
     bool superZombie() const { return superZombie_; }  // +0xD24
+    // 0x100960D0 / 0x100993E0: the previous survivor's score promotes the newly made
+    // zombie after its ordinary tuning is taken (PlayerZombieSpawner 0x102373B0).
+    void evolvedSet(bool on);
+    void superZombieSet(bool on);
     bool screamer() const { return screamer_; }        // +0xCEC
     // Exec_Screamer_ForceScream's part (0x1023CD30): his attacker (+0x410) and the scream forced
     // (+0xCED), which his scream's test takes at once (0x100B29B0)
