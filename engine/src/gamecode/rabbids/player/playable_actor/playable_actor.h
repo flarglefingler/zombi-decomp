@@ -409,6 +409,11 @@ public:
     // (+0xC50), for the tools
     const zd_SoundInstanceList& breathSounds() const { return breath_; }
     bool wallBumped() const { return wallBumped_; }
+    // 0x100B2DA0, from a chasing zombie's engage decision (0x100B3160): the anxious voice asked for
+    // (+0xCC4) when that enemy is within m_Stimuli_EnemyAttackFeedbackDistance; its list (+0xCB0),
+    // for the tools
+    void zd_EnemyAttackFeedback(const Entity& enemy);
+    const zd_SoundInstanceList& anxiousSounds() const { return anxiousSounds_; }
     bool inAir() const { return inAir_; }                        // +0xC68
     f32 landingAirTime() const { return airTime_; }              // +0xC6C
     f32 timerSinceMoved() const { return timerSinceMoved_; }     // controller +0x44
@@ -469,6 +474,7 @@ private:
     f32 smellDistance_ = 0;        // +0x8C8 m_Stimuli_SmellDistance
     f32 smellNemesisDistance_ = 0; // +0x8CC m_Stimuli_SmellNemesisDistance
     f32 audioDistanceOnRun_ = 0;   // +0x8D0 m_Stimuli_AudioDistanceOnRun
+    f32 enemyAttackFeedbackDistance_ = 0;  // +0x8D4 m_Stimuli_EnemyAttackFeedbackDistance
     f32 noise_ = 0;                // +0xE48: the noise's radius
 
     // --- The zombies' attacks (playable_actor_attacked.cpp) ---
@@ -507,6 +513,8 @@ private:
     // into a wall
     void breathe();
     void runCollision();
+    // 0x100DB340's anxious voice (after the noise): voice item 4 while asked for, else stopped
+    void anxiousVoice();
     void updateRunningZoom(f32 dt);                         // vt+0x204 (0x100DCE10)
     // playable_actor_behaviours.cpp: vt+0x48's end, the arms' behaviour (0x12) started when it may
     void armsStart();
@@ -643,6 +651,9 @@ private:
     // and the wall bump's latch (+0xC50: bumped, until the DYN has no wall report)
     zd_SoundInstanceList breath_;
     bool wallBumped_ = false;
+    // The anxious voice: asked for this frame (+0xCC4, by 0x100B2DA0) and its list (+0xCB0)
+    bool anxious_ = false;
+    zd_SoundInstanceList anxiousSounds_;
     // The walk's first-move foley's tuning (m_FoleyWalkFirstMoveSpeed +0x8A4,
     // m_FoleyWalkFirstMoveTime +0x8A8; the walk behaviour keeps its clock)
     f32 firstMoveSpeed_ = 0, firstMoveTime_ = 0;
