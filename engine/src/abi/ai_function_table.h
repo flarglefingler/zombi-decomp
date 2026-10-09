@@ -25,7 +25,9 @@ struct AIFunctionTable {
     void* zd_unused_40_47[8];
     void (*ACT_CurMBMoveGet)(zd_MDF* kit, core::Vec3* out);  // 48, exe 0x7F7730: the current action node's magic-box move over its last goForward (its +0x50's T row, the object's axes)
     void (*ACT_CurMBRotGet)(zd_MDF* kit, core::Vec3* out);  // 49, exe 0x7F7880: the current action node's magic-box turn over its last goForward (its +0x50's Y row)
-    void* zd_unused_50_71[22];
+    void* zd_unused_50_52[3];
+    void (*ACT_CurSet)(zd_MDF* kit, i64 action, i64 flags);  // 53, exe 0x7F8080: the current action node (+0x10B4) plays the action (0x77BE50), as ACT_NodeActionSet does
+    void* zd_unused_54_71[18];
     i64 (*ACT_ItemCurGet)(zd_MDF* kit);  // 72, exe 0x7FAF90: the current action node's current item, -1 for none
     void* zd_unused_73_94[22];
     void (*ACT_KitMerge)(zd_MDF* kit, zd_MDF* source, i64 flags, i64 from, i64 to);  // 95, exe 0x7FBC10: the source kit component's actions from..to (at most 999) into the kit's table (0x8062D0): every slot, flags 1 only the empty ones, 2 only from the source's set ones
@@ -378,6 +380,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIdGet) == 38 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_CurIsBlending) == 39 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurMBMoveGet) == 48 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurMBRotGet) == 49 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSet) == 53 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ItemCurGet) == 72 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_KitMerge) == 95 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_MBFinalPosGet) == 96 * sizeof(void*));

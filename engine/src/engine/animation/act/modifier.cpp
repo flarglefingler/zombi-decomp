@@ -5,19 +5,21 @@
 #include "core/log.h"
 #include "edge/blend.h"
 #include "obj/game_object.h"
+#include "obj/modifier_header.h"
 #include "skl/modifier.h"
 #include "time/time.h"
 
 namespace act {
 
-Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton)
-    : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton) {
+Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u32 defaultSkeleton, u32 flags)
+    : obj::Modifier(kComponent, fileKey, objectKey), kit_(std::move(kit)), defaultSkeleton_(defaultSkeleton),
+      flags_(flags) {
     tree_.table = &table_;
     tree_.signals = &signals_;
 }
 
 Modifier::Modifier(const Modifier& o)
-    : obj::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_) {
+    : obj::Modifier(o), kit_(o.kit_), defaultSkeleton_(o.defaultSkeleton_), flags_(o.flags_) {
     tree_.table = &table_;
     tree_.signals = &signals_;
 }
@@ -35,7 +37,8 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
     if (aci.version() >= 1) r.skip(4);
     const u32 defaultSkeleton = r.readU32();
     std::shared_ptr<const Kit> kit = kitKey ? Kit::load(library, kitKey) : nullptr;
-    return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton);
+    return std::make_unique<Modifier>(aciKey, objectKey, std::move(kit), defaultSkeleton,
+                                      obj::readModifierHeader(aci).flags);
 }
 
 void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
@@ -48,8 +51,8 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
 }
 
 void Modifier::enterWorld() {
-    // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits, the signals and magic-box parts and the
-    // automatic root action node of flag 0x20000 aren't mirrored: the player's component has none)
+    // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits and the signals and magic-box parts aren't
+    // mirrored)
     table_ = ActionTable{};
     if (kit_)  // 0x75B9C0
         for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
@@ -64,6 +67,11 @@ void Modifier::enterWorld() {
     tree_.signals = &signals_;
     currentNode = nullptr;
     signals_.clear();
+    // With the header's 0x20000, the tree's own action node at its root as the current one
+    // (0x6E8C10(2, 0)): the actions ACT_CurSet plays (the player camera's custom camera,
+    // GPE_Camera.aci; the pickups', the rats', the cinematics'). (With 2 as well it would play
+    // action 0 at once, 0x77BE50(0, 0): no kit in the data has both.)
+    if (flags_ & 0x20000) currentNode = tree_.nodeAdd(Node::kAction, nullptr);
 }
 
 void Modifier::apply(f32) {

@@ -6,7 +6,8 @@
 //             [--play --display 1] (capture the GamePad's camera and FIRe players)
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon[,clip,reserve]] [--play-profile rebirth|new] [--play-paf type,damage,period]
+//              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
+//              [--play-paf type,damage,period]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
@@ -15,7 +16,8 @@
 //   with --fov's field of view when given: a close look at a zombie the play left somewhere)
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
-//   zd_player's --give; --play-paf: a paf to the player every period seconds, as
+//   zd_player's --give; --play-give-item (any number): zd_player's --give-item at the spawn, an item
+//   given as a script's Exec_InventoryAddItem would; --play-paf: a paf to the player every period seconds, as
 //   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
 //   zombie (any number); --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
 //   spawns; --play-zapply (any number): zd_player's --zapply, a spawner started as a script would;
@@ -298,6 +300,7 @@ struct Play {
     bool haveStart = false;  // --play-start: the feet and the sight's yaw, instead of Player_Start_LD
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
+    std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
@@ -360,6 +363,8 @@ bool startSession(Play& play, const render::Camera& camera) {
         return false;
     }
     giveWeapon(player, *play.library, play.give);
+    for (const auto& [type, count] : play.giveItems)
+        if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
     return true;
 }
 
@@ -604,6 +609,7 @@ int main(int argc, char** argv) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
     std::string playGive;   // --play-give weapon (zd_player's --give)
+    std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
@@ -660,6 +666,11 @@ int main(int argc, char** argv) {
         else if (a == "--play-shots") playShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--play-start") playStart = value();
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-give-item") {
+            i32 type = 0, count = 1;
+            if (std::sscanf(value().c_str(), "%d,%d", &type, &count) < 1) LOG_ERROR("--play-give-item needs type,count");
+            playGiveItems.emplace_back(type, count);
+        }
         else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-omniscient") playOmniscient = value();
@@ -851,6 +862,7 @@ int main(int argc, char** argv) {
     playState.library = &library;
     playState.worlds = worlds;
     playState.give = playGive;
+    playState.giveItems = playGiveItems;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.zplace = playZplace;

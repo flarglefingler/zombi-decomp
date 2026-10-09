@@ -52,20 +52,12 @@ i32 zd_BehaviourBackpack::update(f32, bool abort) {
         case 0:
             if (a.loweredOrNone()) {  // 0x100E6D30
                 // The camera's third person (0x10193610) with 0x100F5290's parameters: the custom
-                // camera (mode 5) on the actor's object, no camera action, the identity matrix
-                // (DAT_1035C090), no blend times, the focal −1 (the camera's m_CustomCam_Focale), the
-                // flags 1, 1, 1. [I] The parameters' object and matrix aren't carried (the custom
-                // camera isn't mirrored, cam_playable_actor_camera.h)
+                // camera (mode 5) on the actor's object (+0x1C), its action set 0 (the actions 1 to
+                // 4), the identity matrix (DAT_1035C090), no blend times, the focal −1 (the
+                // camera's m_CustomCam_Focale), the flags 1, 1, 1 (the lag follows the pad)
                 if (cam) {
-                    zd_CamModeParams q;
-                    q.camMode = 5;
-                    q.firstToThirdTime = 0.0f;
-                    q.thirdToFirstTime = 0.0f;
-                    q.focal = -1.0f;
-                    q.flag2C = true;
-                    q.flag2D = true;
-                    q.collide = true;
-                    cam->thirdPersonRequest(q);
+                    cam->thirdPersonRequest(
+                        zd_CamModeParamsCustom(a.object, 0, core::Mat4{}, 0.0f, 0.0f, -1.0f, true, true, true));
                     cam->zd_LimitsSet(-1.0f, 1.0f, -1.0f, 1.0f);  // +0x154..+0x160
                 }
                 if (puppet) puppet->playAction(kSearchStart, false, false, 0);  // 0x1025BF60

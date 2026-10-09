@@ -173,6 +173,11 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // Its m_Model_IronSight points to this rendered kit object (0x101D6100 / 0x101D74B0).
         if (!objects_.load(requireKey(library, "WPN_Crossbow_IronSight_DRC.obj")))
             LOG_WARN("player: no sniper iron sight");
+        // The player camera's custom camera (CineCAM_mesh's m_CustomCam_Object, GPE_Camera.obj, in
+        // _kit_PC_character): its skeleton and action kit the third person's mode 5 views from
+        // (the backpack's kneel; docs/player.md, Camera). The kit world holds it, applied at the
+        // origin; here it's taken into the world by its key ([I] as the kits' managers, T10)
+        if (!objects_.load(requireKey(library, "GPE_Camera.obj"))) LOG_WARN("player: no custom camera object");
         // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
         // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
         if (!objects_.load(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");

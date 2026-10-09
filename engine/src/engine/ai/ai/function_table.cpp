@@ -33,6 +33,7 @@ AIFunctionTable build() {
     AIFunctionTable t{};  // every slot null
     t.ACT_CurMBMoveGet = act::ACT_CurMBMoveGet;
     t.ACT_CurMBRotGet = act::ACT_CurMBRotGet;
+    t.ACT_CurSet = act::ACT_CurSet;
     t.ACT_MBFinalPosGet = act::ACT_MBFinalPosGet;
     t.ACT_ActionItemBonePosGet = act::ACT_ActionItemBonePosGet;
     t.ACT_NodeActionGet = act::ACT_NodeActionGet;

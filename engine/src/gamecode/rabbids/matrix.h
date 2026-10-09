@@ -29,6 +29,16 @@ inline void rotateLocalX(core::Mat4& m, f32 angle) {
         m.m[8 + k] = z * c - y * s;
     }
 }
+// 0x10195BE0, about the world's Z (each axis's x and y turned; the translation kept): x' = x c - y s,
+// y' = y c + x s.
+inline void rotateWorldZ(core::Mat4& m, f32 angle) {
+    const f32 c = std::cos(angle), s = std::sin(angle);
+    for (int k = 0; k < 3; k++) {
+        const f32 x = m.m[4 * k], y = m.m[4 * k + 1];
+        m.m[4 * k] = x * c - y * s;
+        m.m[4 * k + 1] = y * c + x * s;
+    }
+}
 // 0x10024B10, about Y: X' = X c - Z s, Z' = Z c + X s.
 inline void rotateLocalY(core::Mat4& m, f32 angle) {
     const f32 c = std::cos(angle), s = std::sin(angle);
