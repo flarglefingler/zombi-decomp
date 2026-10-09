@@ -26,11 +26,11 @@ void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father) {
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     if (!father) {
-        o.father = nullptr;
+        o.zd_FatherSet(nullptr);
         return;
     }
     GameObject& f = *GameObject::from(father);
-    o.father = &f;
+    o.zd_FatherSet(&f);
     o.hierarchyLocal = mth::mul(o.matrix, mth::invertAffine(f.matrix));
 }
 
@@ -48,7 +48,7 @@ void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1) {
 
 void OBJ_HieResetFather(zd_OBJ* object) {
     // 1090, 0x6CE9C0: with a hierarchy, 0x62F1D0(0): out of its father's children, where it is
-    if (object) GameObject::from(object)->father = nullptr;
+    if (object) GameObject::from(object)->zd_FatherSet(nullptr);
 }
 
 void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {

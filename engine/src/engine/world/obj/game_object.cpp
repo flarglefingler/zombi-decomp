@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "mth/matrix.h"
 #include "wor/objects.h"
 
 namespace obj {
@@ -75,11 +76,37 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
     // [I] The DYN's own moves of its owner (dyn::Dyn::apply) don't note a change here; only
     // objects with lights react to one yet.
     if (inWorld_) world_.changed(*this, 2);
+    // 0x62F880's last argument (vt+0x40 0x710F00, zd_OBJ_SetPosition and 0x62FA40 pass 1) ->
+    // 0x62F250(1): each child's block out of date (+0x18 | 0x8000000) and its matrix change
+    // queued (0x62F3F0(0)), down the hierarchy. The flush's reads bring it up to date from its
+    // father's as he is then (a PAR modifier's 0x7E9C00 -> 0x849990 -> 0x62F340 -> 0x62EB80), so
+    // an effect on the camera (rank 50) takes this frame's view whatever its own rank.
+    // [I] Placed here at once, local × father, rather than when read: the same matrix while the
+    // father moves only through these sets (the pass still places a child before its apply)
+    for (GameObject* c : children) {
+        if (c->destroyed) continue;
+        const core::Mat4 cm = mth::mul(c->hierarchyLocal, matrix);
+        c->zd_MatrixSetM44(&cm);
+    }
+}
+
+void GameObject::zd_FatherSet(GameObject* f) {
+    // 0x62F1D0
+    if (father) father->children.erase(std::remove(father->children.begin(), father->children.end(), this),
+                                       father->children.end());
+    father = f;
+    if (f) f->children.push_back(this);
+}
+
+void GameObject::zd_HierarchyLeave() {
+    zd_FatherSet(nullptr);
+    for (GameObject* c : children) c->father = nullptr;
+    children.clear();
 }
 
 void GameObject::zd_PosSet(const core::Vec3* p) {
-    // 0x710F40 -> zd_OBJ_SetPosition(p, 1, 1). [I] Its flags' other work (the hierarchy, the DYN's
-    // flag) isn't mirrored: the change is noted as a matrix set's.
+    // 0x710F40 -> zd_OBJ_SetPosition(p, 1, 1): a matrix set's change, its children placed. [I] Its
+    // flags' other work (the DYN's flag, the child's own local, 0x62EC80) isn't mirrored.
     core::Mat4 m = matrix;
     m.at(0, 3) = p->x;
     m.at(1, 3) = p->y;
