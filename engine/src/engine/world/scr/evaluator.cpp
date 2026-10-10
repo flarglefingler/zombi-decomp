@@ -2,14 +2,22 @@
 
 #include <bit>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 
 namespace scr {
 
-Evaluator::Evaluator(const Variables& locals) : localDefs_(locals), localBytes_(locals.bufferSize, 0) {
+Evaluator::Evaluator(const Variables& locals, const Variables* globals)
+    : localDefs_(locals), localBytes_(locals.bufferSize, 0),
+      globalBytes_(globals ? globals->bufferSize : 0, 0) {
     if (!locals.initial.empty()) {
         if (locals.initial.size() != localBytes_.size()) throw std::runtime_error("SCR initial variable size mismatch");
         localBytes_ = locals.initial;
+    }
+    if (globals && !globals->initial.empty()) {
+        if (globals->initial.size() != globalBytes_.size())
+            throw std::runtime_error("SCR initial global size mismatch");
+        globalBytes_ = globals->initial;
     }
 }
 
@@ -67,6 +75,14 @@ Evaluator::Address Evaluator::variable(u32 index) {
     return {localBytes_.data() + v.position, v.size};
 }
 
+Evaluator::Address Evaluator::global(u32 position, u32 size) {
+    // 0x6F7630 / 0x6F7970: the current SCR model's live buffer is at model+0x104.
+    // 0x617B70 copies each descriptor's initial bytes from model+0x100 to that buffer.
+    if (!size || position > globalBytes_.size() || globalBytes_.size() - position < size)
+        throw std::runtime_error("SCR global variable address is out of range");
+    return {globalBytes_.data() + position, size};
+}
+
 EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     // The EXE widens each compiled word at 0x6EDD90 before dispatch. For these handlers each
     // wide word is read only in its low 32 bits; indexes here count the original 32-bit words.
@@ -85,6 +101,21 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
                 case 0x0BBA0000:  // 0x6F9BB0: localvar
                     require(ip, 2); push(variable(code[ip + 1])); ip += 2; break;
+                case 0x0C1E0000: {  // 0x6F7630: model-global scalar/structure by byte offset
+                    require(ip, 3);
+                    push(global(code[ip + 1], code[ip + 2])); ip += 3; break;
+                }
+                case 0x0C1F0000: {  // 0x6F7970: model-global array item
+                    require(ip, 4);
+                    const u32 item = load(pop());
+                    const u32 bytes = code[ip + 2], count = code[ip + 3];
+                    if (!count || bytes % count || item >= count)
+                        throw std::runtime_error("SCR global array index or shape invalid");
+                    const u32 stride = bytes / count;
+                    if (item > (std::numeric_limits<u32>::max() - code[ip + 1]) / stride)
+                        throw std::runtime_error("SCR global array position overflow");
+                    push(global(code[ip + 1] + item * stride, stride)); ip += 4; break;
+                }
                 case 0x09F60000: {  // 0x6F4340 -> 0x63A5B0: affect4 resets the frame's stack
                     require(ip, 1);
                     const u32 value = load(pop());

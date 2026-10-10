@@ -23,9 +23,10 @@ struct EvalResult {
 
 class Evaluator {
 public:
-    explicit Evaluator(const Variables& locals);
+    explicit Evaluator(const Variables& locals, const Variables* globals = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
+    const std::vector<u8>& globals() const { return globalBytes_; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; };
@@ -38,9 +39,11 @@ private:
     void push(Address a);
     Address pop();
     Address variable(u32 index);
+    Address global(u32 position, u32 size);
 
     const Variables& localDefs_;
     std::vector<u8> localBytes_;
+    std::vector<u8> globalBytes_;
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
     // deque keeps previously pushed addresses stable while later expressions run.
     std::deque<std::array<u32, 3>> temporary_;

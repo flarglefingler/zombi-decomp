@@ -85,7 +85,27 @@ int vmCheck() {
                      vectorResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector check: 1.25, 0.5 s, false branch 2, vector 3/6/9\n");
+    scr::Variables globals;
+    globals.bufferSize = 80;
+    globals.initial.resize(80);
+    const u32 itemValue = 7;
+    std::memcpy(globals.initial.data() + 32 + 3 * 4, &itemValue, 4);
+    scr::Evaluator globalEvaluator(variables, &globals);
+    const u32 globalStream[] = {
+        0x0BBA0000, 0, // local destination
+        0x00140000, 3, // array index
+        0x0C1F0000, 32, 48, 12, // 0x6F7970: 48 bytes / 12 entries = 4 bytes each
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult globalResult = globalEvaluator.run(globalStream);
+    std::memcpy(&bits, globalEvaluator.locals().data(), sizeof(bits));
+    if (globalResult.status != scr::EvalResult::Returned || bits != 7) {
+        std::fprintf(stderr, "SCR VM global array check failed: status %u value %u (%s)\n",
+                     globalResult.status, bits, globalResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch/vector/global check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7\n");
     return 0;
 }
 
