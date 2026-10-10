@@ -1,6 +1,7 @@
 #include "wor/objects.h"
 
 #include <algorithm>
+#include <functional>
 
 #include "act/modifier.h"
 #include "ani/modifier.h"
@@ -317,6 +318,7 @@ size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
         if (!takeIn(so)) continue;
         n++;
     }
+    linkLevelHierarchy();
     return n;
 }
 
@@ -328,6 +330,7 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
         if (in) continue;
         if (takeIn(so)) n++;
     }
+    linkLevelHierarchy();
     return n;
 }
 
@@ -339,7 +342,36 @@ size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) 
         if (in) continue;
         if (takeIn(so)) n++;
     }
+    linkLevelHierarchy();
     return n;
+}
+
+void Objects::setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
+    placed_ = placed;
+    placedIndex_.clear();
+    placedChildren_.clear();
+    if (!placed) return;
+    placedIndex_.reserve(placed->size());
+    for (size_t i = 0; i < placed->size(); i++) {
+        placedIndex_.emplace((*placed)[i].objectKey, i);
+        if ((*placed)[i].fatherKey) placedChildren_.push_back(i);
+    }
+}
+
+void Objects::linkLevelHierarchy() {
+    if (!placed_) return;
+    std::unordered_map<u32, obj::GameObject*> live;
+    live.reserve(level_.size());
+    for (obj::GameObject* o : level_)
+        if (!o->destroyed) live.emplace(o->key(), o);
+    for (size_t index : placedChildren_) {
+        const k3d::SceneAiObject& placed = (*placed_)[index];
+        const auto child = live.find(placed.objectKey);
+        const auto father = live.find(placed.fatherKey);
+        if (child == live.end() || father == live.end() || child->second->father == father->second) continue;
+        child->second->hierarchyLocal = placed.hierarchyLocal;
+        child->second->zd_FatherSet(father->second);  // 0x62ED80 -> 0x62F1D0
+    }
 }
 
 obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
@@ -380,10 +412,11 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     for (const auto& o : objects_)
         if (o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
     if (placed_) {
-        if (placedIndex_.empty())
-            for (size_t i = 0; i < placed_->size(); i++) placedIndex_.emplace((*placed_)[i].objectKey, i);
         if (auto it = placedIndex_.find(key); it != placedIndex_.end())
-            if (obj::GameObject* o = takeIn((*placed_)[it->second])) return o;
+            if (obj::GameObject* o = takeIn((*placed_)[it->second])) {
+                linkLevelHierarchy();
+                return o;
+            }
     }
     return model ? this->model(key) : nullptr;
 }
@@ -397,8 +430,10 @@ obj::GameObject* Objects::kitObject(u32 key) const {
 
 std::vector<k3d::ObjectPlacement> Objects::placements() const {
     std::vector<k3d::ObjectPlacement> out;
+    std::unordered_map<u32, const obj::GameObject*> live;
     for (const obj::GameObject* o : level_) {
         if (o->destroyed) continue;
+        live.emplace(o->key(), o);
         k3d::ObjectPlacement p;
         p.objectKey = o->key();
         p.transform = o->matrix;
@@ -410,6 +445,42 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
                 if (!v->rendered() || !(o->control & obj::GameObject::kControlRender) || v->zd_DrawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
         out.push_back(std::move(p));
+    }
+    // 0x62F250 marks the hierarchy's children dirty when a father moves;
+    // 0x62F340 -> 0x62EB80 composes each local transform with that father's
+    // current matrix. The scene's non-AI objects aren't run by this host world,
+    // so carry their render placements through the same file hierarchy here.
+    // This also works after a continue: the live door has its restored matrix,
+    // while placed_ holds the newly loaded area's original local child matrix.
+    if (placed_) {
+        std::unordered_map<u32, std::optional<core::Mat4>> cache;
+        std::unordered_set<u32> visiting;
+        std::function<std::optional<core::Mat4>(const k3d::SceneAiObject&)> followed =
+            [&](const k3d::SceneAiObject& child) -> std::optional<core::Mat4> {
+                if (!child.fatherKey) return std::nullopt;
+                if (auto it = cache.find(child.objectKey); it != cache.end()) return it->second;
+                if (!visiting.insert(child.objectKey).second) return std::nullopt;
+                std::optional<core::Mat4> parent;
+                if (auto it = live.find(child.fatherKey); it != live.end()) parent = it->second->matrix;
+                else if (auto it = placedIndex_.find(child.fatherKey); it != placedIndex_.end())
+                    parent = followed((*placed_)[it->second]);
+                visiting.erase(child.objectKey);
+                return cache[child.objectKey] = parent ? std::optional<core::Mat4>(mth::mul(child.hierarchyLocal, *parent))
+                                                        : std::nullopt;
+            };
+        for (size_t index : placedChildren_) {
+            const auto& child = (*placed_)[index];
+            if (live.count(child.objectKey) || !child.renderedAtLoad) continue;
+            const auto world = followed(child);
+            if (!world) continue;
+            k3d::ObjectPlacement p;
+            p.objectKey = child.objectKey;
+            p.transform = *world;
+            if (sectors_ && (!sectors_->empty() || !child.sectoExceptions.empty()))
+                p.sectors = k3d::placeObject(*sectors_, child.volume, child.controlFlags, child.sectoMask,
+                                             child.sectoExceptions, *world).sectors;
+            out.push_back(std::move(p));
+        }
     }
     // The level objects destroyed (a picked-up item): their scene draws hidden for good
     for (const k3d::ObjectPlacement& g : gone_) out.push_back(g);
@@ -512,6 +583,7 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
     collision_ = collision;
     sectors_ = sectors;
     setPlaced(placed);
+    linkLevelHierarchy();
     for (obj::GameObject* o : level_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {

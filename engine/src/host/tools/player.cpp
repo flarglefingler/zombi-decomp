@@ -207,6 +207,7 @@ int main(int argc, char** argv) {
     bool interact = false;
     bool hud = false;
     bool doors = false;
+    std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
     bool loot = false;
@@ -414,6 +415,8 @@ int main(int argc, char** argv) {
             anim = true;
         } else if (a == "--doors") {
             doors = true;
+        } else if (a == "--placement") {
+            placementFilter = value();
         } else if (a == "--commodes") {
             commodes = true;
         } else if (a == "--loot" && i + 1 < argc) {
@@ -1779,6 +1782,13 @@ int main(int argc, char** argv) {
         survivorVisualsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
+            if (!placementFilter.empty())
+                for (const k3d::ObjectPlacement& p : player.placements())
+                    if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)
+                        std::printf("%6u %7.3f placement %s (%08X) at %.4f,%.4f,%.4f sight %.5f,%.5f sectors %u\n",
+                                    frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
+                                    p.transform.at(0, 3), p.transform.at(1, 3), p.transform.at(2, 3),
+                                    p.transform.at(0, 1), p.transform.at(1, 1), p.sectors.count);
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)

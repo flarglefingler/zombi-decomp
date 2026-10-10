@@ -77,6 +77,7 @@ RENDERS=(
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "safehouse_collision|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseRoomSASS --camera -83.7,-5.1,59.5,90,-10"
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 30~W;30~.~20,0"
+  "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
@@ -201,6 +202,7 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
+  "door_attachments|check_door_attachments.py"
   "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
   "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
   "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
@@ -486,7 +488,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_survivor_look.py ]]; then
+    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"

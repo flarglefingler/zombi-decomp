@@ -13,6 +13,7 @@
 namespace k3d {
 class Assets;
 struct Scene;
+struct ObjectPlacement;
 }  // namespace k3d
 
 // The particle runtime: emitters simulated on the CPU (the generator, "mo_PARticuleElem"),
@@ -173,6 +174,9 @@ public:
 
     // Advances the simulation in fixed 1/30 s steps (the remainder carries over).
     void update(f32 dt);
+    // The scene's self-starting emitters are object children too (PAR 0x7E9C00 -> 0x849990).
+    void placeObjects(const std::vector<k3d::ObjectPlacement>& placements);
+    bool hasAttachedObjects() const { return attached_; }
     static constexpr f32 kStep = 1.0f / 30.0f;
 
     // Quads for the current state, facing the camera.
@@ -190,6 +194,7 @@ private:
     std::vector<const ParticleSystem*> list() const;
 
     std::vector<ParticleSystem> systems_;
+    bool attached_ = false;
     f32 carry_ = 0;
 };
 

@@ -407,6 +407,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
 
 void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lights.clear();
+    placedOmniLights.clear();
+    placedOmniMoved = false;
     shadowJobs.clear();
     envLights.clear();
     for (EnvCube& c : envPool) c.lastUsed = 0, c.serial++;  // every capture is stale
@@ -441,6 +443,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             continue;
         }
         addLight(sl, l, assets);
+        if (l.type == k3d::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
     }
     lightRadius.resize(lights.size(), 0.0f);
     lightBounds.resize(lights.size());
@@ -498,9 +501,10 @@ void Renderer::Impl::collectLightItems() {
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
-    if ((lights.size() != before || lights.size() > sceneLights.lights) && !lights.empty())
+    if ((lights.size() != before || lights.size() > sceneLights.lights || placedOmniMoved) && !lights.empty())
         lightBuffer = [device newBufferWithBytes:lights.data() length:lights.size() * sizeof(GpuLight)
                                          options:MTLResourceStorageModeShared];
+    placedOmniMoved = false;
 }
 
 void Renderer::Impl::swapSceneTargets(SceneTargets& t) {

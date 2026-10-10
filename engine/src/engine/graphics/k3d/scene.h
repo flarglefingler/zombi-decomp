@@ -228,6 +228,12 @@ struct SceneAiObject {
     ObjectVolume volume;   // its components' volume, which places it in the sectors (k3d/object_volume.h)
     u32 worldKey = 0;      // the world that listed it (a prefab group's member: the group's world), which
                            // an area change's unload drops it with (wor::Objects::worldsDrop)
+    u32 fatherKey = 0;     // .obj hierarchy's father, 0x62ED80; 0 when this object has none
+    core::Mat4 hierarchyLocal;  // the .obj transform in its father's space, before scene composition
+    u32 controlFlags = 0;
+    u8 sectoMask = 0;
+    std::vector<u16> sectoExceptions;
+    bool renderedAtLoad = true;  // non-AI children kept hidden must stay hidden when their father moves
 };
 
 // A level object the engine's world runs (wor::Objects::loadLevel; a door, which its gamecode
@@ -246,6 +252,7 @@ struct ObjectPlacement {
 // A particle system (component class 10) placed by its object.
 struct SceneParticles {
     u32 objectKey = 0;
+    u32 fatherKey = 0;
     u32 parKey = 0;        // .par
     core::Mat4 transform;  // the object's world transform
     bool scripted = false; // the object also has an .ai component: gamecode starts and drives it

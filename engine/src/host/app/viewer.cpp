@@ -446,7 +446,9 @@ public:
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
-            renderer_.setObjectPlacements(play_.player->placements());  // the doors
+            const auto placements = play_.player->placements();
+            particles_.placeObjects(placements);
+            renderer_.setObjectPlacements(placements);  // the doors and their children
         }
         if (in.key('p') && !captureHeld_ && captureLeft_ == 0) startCapture();
         if (captureAt_ >= 0 && (runTime_ += dt) >= captureAt_) {  // ZD_CAPTURE=seconds
@@ -1043,6 +1045,7 @@ int main(int argc, char** argv) {
             for (const tools::InputStep& step : steps)
                 for (u32 i = 0; i < step.frames; i++) inputs.push_back(&step.input);
             size_t played = 0;
+            std::vector<k3d::ObjectPlacement> placementsNow = player.placements();
             std::set<zd_OBJ*> omniscientDone;
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
@@ -1126,6 +1129,10 @@ int main(int argc, char** argv) {
                         if (player.zombieOmniscient(z.spawner)) omniscientDone.insert(z.spawner);
                     }
                 renderer.advance(dt);
+                if (particles.hasAttachedObjects()) {
+                    placementsNow = player.placements();
+                    particles.placeObjects(placementsNow);
+                }
                 particles.update(dt);
                 if (log && player.puppetObject()) {
                     const core::Vec3 v = player.puppetDyn().speed();
@@ -1143,12 +1150,14 @@ int main(int argc, char** argv) {
             // first-person body, the effects' particles and projected textures, the doors and
             // FIRe's players (the HUD, unless ZD_FIRE draws a movie of its own)
             auto showPlayer = [&]() {
+                placementsNow = player.placements();
+                particles.placeObjects(placementsNow);
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(pcPlayerVisuals(player, captureDisplay));
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setTextureProjectors(player.textureProjectors());
-                renderer.setObjectPlacements(player.placements());
+                renderer.setObjectPlacements(placementsNow);
                 if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse
                 else if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));
             };

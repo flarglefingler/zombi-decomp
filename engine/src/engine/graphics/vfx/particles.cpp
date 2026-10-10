@@ -220,6 +220,7 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             }
             ParticleSystem sys = systemMake(def, sp.objectKey, sp.parKey, sp.transform, assets, defs, true, sp.objectKey);
             if (sys.emitters.empty()) continue;
+            attached_ |= sp.fatherKey != 0;
             systems_.push_back(std::move(sys));
         } catch (const std::exception& e) {
             failed++;
@@ -238,6 +239,16 @@ size_t ParticleWorld::particleCount() const {
     for (const ParticleSystem& s : systems_)
         for (const Emitter& e : s.emitters) n += e.particles.size();
     return n;
+}
+
+void ParticleWorld::placeObjects(const std::vector<k3d::ObjectPlacement>& placements) {
+    if (!attached_) return;
+    for (ParticleSystem& sys : systems_)
+        for (const k3d::ObjectPlacement& p : placements)
+            if (sys.objectKey == p.objectKey) {
+                systemPlace(sys, p.transform);
+                break;
+            }
 }
 
 void ParticleWorld::update(f32 dt) {
